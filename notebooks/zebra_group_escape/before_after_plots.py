@@ -74,12 +74,17 @@ def draw_flight(ax, d, flight, q=None, scale=None):
             ax.plot(c, rad, marker=MARKS[p], ms=3, color=COLORS[p], zorder=6)
 
 
-def draw_concentration(ax, q, d, name, *, ms=6.0, lw=1.6):
+def draw_concentration(ax, q, by_flight, name, *, ms=6.0, lw=1.6):
     """Mean resultant length before and after the approach, as the posterior
     mean and 90% HDI: ``kappa_mu``, the agreement between zebras, or ``kappa``,
-    the concentration within a zebra, with each zebra's estimate as a thin line."""
+    the concentration within a zebra. Thin lines: each flight's own agreement
+    (the ``by_flight`` fit), or each zebra's concentration."""
     r = A_of_kappa(q[name][:, :2])
-    if name == "kappa":
+    if name == "kappa_mu":
+        own = A_of_kappa(by_flight["kappa_mu"]).mean(axis=0)
+        for i in range(len(ba.FLIGHTS)):
+            ax.plot([0, 1], own[2 * i:2 * i + 2], color="0.75", lw=0.8, zorder=1)
+    else:
         for f in ba.FLIGHTS:
             z0, k0 = q["kappa_zebra"][f"{f}_pre"]
             z1, k1 = q["kappa_zebra"][f"{f}_post"]
@@ -104,7 +109,7 @@ def draw_composite_row(fig, before_after, sizes):
     between zebras and the concentration within them."""
     from . import figures as F
 
-    d, q = before_after
+    d, q, by_flight = before_after
     small = sizes["tick"] * 0.85
     top, side = F.G_BA_RING
     for f, x in zip(ba.FLIGHTS, F.G_BA_RING_X):
@@ -124,8 +129,8 @@ def draw_composite_row(fig, before_after, sizes):
                                  ("Between\nindividuals", "Within\nindividuals")):
         ax = fig.add_axes(F._figure_rect(rect), zorder=5)
         F._style_bar(ax, tick_color="0.22", tick_lw=1.0)
-        draw_concentration(ax, q, d, name)
+        draw_concentration(ax, q, by_flight, name)
         ax.tick_params(labelsize=small)
         ax.set_title(title, fontsize=small, pad=4, linespacing=1.0)
         if name == "kappa_mu":
-            ax.set_ylabel("Mean resultant\nlength", fontsize=small, labelpad=3, linespacing=1.0)
+            ax.set_ylabel("Mean resultant\nlength", fontsize=small, labelpad=3, linespacing=1.15)

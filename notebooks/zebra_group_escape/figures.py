@@ -541,8 +541,8 @@ GROUP_CAPTION = (
     "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from "
     'overhead drones at the Mpala Conservancy, Kenya. The models pool four '
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
-    ' 12, 11 and 18 respectively); panels a and d show one approach '
-    '(observation088, 18 tracked individuals), and panels e-i all four '
+    ' 12, 11 and 18 respectively); panels a and e show one approach '
+    '(observation088, 18 tracked individuals), and panels b and f-j all four '
     'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
     'the grazing site: the focal individual in black, its neighbors (the rest'
     " of the group) in white, with the focal individual's body orientation every 8 m of "
@@ -554,13 +554,24 @@ GROUP_CAPTION = (
     'individual\'s trunk length, shoulders to hips, so it is drawn the same '
     'length in both) and centered on the '
     "focal individual, north up, with every tracked individual's posture drawn "
-    'on it as an outline from its keypoints as in b (snout, head, neck, '
+    'on it as an outline from its keypoints as in c (snout, head, neck, '
     'shoulders, hips, tail base and tail tip), the focal individual in color. '
     'Fainter outlines behind and ahead of the focal individual (tinted in its '
     'color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
-    "(b) How one step's predictors come from the pose data: every tracked "
+    '(b) The step headings themselves, before (orange) and after (purple) the approach, '
+    'each flight turned so that its mean direction before the approach is at the top. '
+    'Around the ring, the density of the step headings; outer dots, the '
+    "individuals' observed mean directions; inside, the posterior mean direction with its 90% HDI. "
+    'Under each ring, the shift in mean direction (posterior mean [90% HDI]). '
+    "Right, the agreement between individuals' mean directions (kappa_mu) and the concentration "
+    "of an individual's steps around its own mean direction (kappa), as mean resultant "
+    'lengths (posterior mean, 90% HDI; thin gray lines, a separate fit per flight between individuals '
+    'and each individual within). Groups also change direction without an approach, so the '
+    'shift describes the two periods and is not an estimate of the effect of the approach. '
+    'In the other panels headings are measured from the neighbors at the same moment. '
+    "(c) How one step's predictors come from the pose data: every tracked "
     "individual at the moment of the upper callout of a, drawn as an outline "
     "from its keypoints, the focal individual's 5 m step through it (blue "
     'arrow, start at the white dot, with its smoothed track) and its 3 nearest '
@@ -573,11 +584,11 @@ GROUP_CAPTION = (
     'R of the three) and the relative heading (the step, blue, against the '
     'neighbor direction, dark gray, with the angle between them shaded), all on '
     'a simplified map of vegetation (green) and bare ground from the frame. '
-    "(c) The causal question. The approach "
+    "(d) The causal question. The approach "
     'can change heading concentration directly, or through the state of the group: speed, '
     "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
     "two variables with shared causes that the data cannot separate, the focal individual's speed "
-    "and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). "
+    "and its neighbors' speed, so they enter the decomposition (g) as one mediator (shaded box). "
     'Terms used throughout: '
     'the neighbor direction and neighbor alignment are the circular mean and '
     'resultant length of the other individuals\' body orientations; the '
@@ -585,7 +596,7 @@ GROUP_CAPTION = (
     'heading concentration is how concentrated relative headings are around 0 (the von '
     'Mises kappa in the model, the resultant length A(kappa) in the data). '
     'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (d) One approach, measured as the models measure a '
+    'adjust for them. (e) One approach, measured as the models measure a '
     'step: every second, each individual gets a 5 m step centered on that '
     'moment (the frame window is widened equally both ways until its ends '
     'are 5 m apart; none while it stands or across a tracking gap), and the '
@@ -602,7 +613,7 @@ GROUP_CAPTION = (
     'unrelated to them, negative when they point away) over centered 30 s '
     'windows, per individual (thin) and pooled (thick). Time is in minutes '
     'from the approach (dashed line). '
-    '(e-i) Each track was resampled '
+    '(f-j) Each track was resampled '
     "into 5 m steps; the response is each step's heading, and the group "
     "direction, neighbor alignment, neighbor distance and neighbors' speed are "
     "taken over that step's frames from its 3 nearest neighbors (by mean "
@@ -616,13 +627,13 @@ GROUP_CAPTION = (
     'neighbor alignment (entered as the angular spread of the neighbors\' '
     'headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each '
     'with its approach interaction, with a per-individual intercept and '
-    'per-individual slopes on the approach and each predictor. (e) Model '
+    'per-individual slopes on the approach and each predictor. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density '
     '(ELPD) from the best model, +/- 1 SE of the paired difference across '
     'individuals, from a model with the approach only, adding one at a time the focal '
     'individual\'s speed, the neighbors\' speed, the neighbor distance and '
     'the neighbor alignment.'
-    ' (f) What drives the approach response: the predictive density at the '
+    ' (g) What drives the approach response: the predictive density at the '
     'neighbor direction (heading 0) for a new individual before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
@@ -652,11 +663,11 @@ GROUP_CAPTION = (
     'Limitations: the '
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
-    '(g-i) Predictive density at the '
+    '(h-j) Predictive density at the '
     'neighbor direction (heading 0, rad^-1) for a new individual '
-    'against speed (g; the individual\'s and its neighbors\' speed set '
-    'together), neighbor distance (h) and neighbor alignment (i), log axes for '
-    'g and h; each period over the range of the predictor seen in it (2nd to '
+    'against speed (h; the individual\'s and its neighbors\' speed set '
+    'together), neighbor distance (i) and neighbor alignment (j), log axes for '
+    'h and i; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
     'density over the other predictors at their values observed in that period, '
     'so it is an average over them, not a slice at fixed values of them; '
@@ -671,14 +682,14 @@ GROUP_CAPTION = (
     'distance, per unit log value), over the range of the period\'s curve. '
     'Above the curves, predicted relative headings (0° at the top, clockwise, '
     'density drawn outward from a gray ring) at both ends and the midpoint '
-    '(geometric for g and h) of each period\'s curve, each tied to its point on '
+    '(geometric for h and i) of each period\'s curve, each tied to its point on '
     'the curve, the period whose curve is higher in the upper row. '
     'Each individual\'s curves and the same density over pairs of predictors '
     'are in the supplement, and the '
     'observed densities are compared with the model in the supplementary posterior predictive '
     'check. The models place the von Mises mean directly on the linear '
     'predictor (identity link); directions are wrapped to (-180°, 180°] for'
-    ' display only. Panels f-i come from the full model (4 chains x '
+    ' display only. Panels g-j come from the full model (4 chains x '
     '2,000 draws, zero divergent transitions).'
 )
 
@@ -756,7 +767,8 @@ def check_assets():
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
-def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None):
+def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None,
+                       before_after_by_flight_fit=None):
     """Load and check the five step-level fits and build the model panels' data.
 
     The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
@@ -844,8 +856,12 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
         from zebra_group_escape import before_after
 
         steps = before_after.cell_groups(df)
-        extra["before_after"] = (steps, before_after.quantities(
-            az.from_netcdf(before_after_fit), steps))
+        fits_b = [az.from_netcdf(path) for path in (before_after_fit, before_after_by_flight_fit)]
+        for idata in fits_b:
+            checks = before_after.sampling_checks(idata)
+            if not checks["passed"]:
+                raise ValueError(f"The before/after fit fails its checks: {checks}")
+        extra["before_after"] = (steps, *(before_after.quantities(i, steps) for i in fits_b))
     return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -857,7 +873,8 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
 
 
 def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
-                  group_fit_dir=None, cache_dir=None, before_after_fit=None):
+                  group_fit_dir=None, cache_dir=None, before_after_fit=None,
+                  before_after_by_flight_fit=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
@@ -922,7 +939,8 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
         "df_pos": df_pos, "df_bearings": df_bearings,
         "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
-        "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit),
+        "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit,
+                                    before_after_by_flight_fit),
         "frame_insets": load_frame_insets(root),
         "step_panel": load_step_panel(root),
     }
@@ -2600,6 +2618,8 @@ def main_composite(argv=None):
                              "data or the code change")
     parser.add_argument("--before-after-fit", type=Path, required=True,
                         help="the zebra_before_after_main_integrated.nc fit of panel b")
+    parser.add_argument("--before-after-by-flight-fit", type=Path, required=True,
+                        help="the zebra_before_after_by_flight_integrated.nc fit of panel b")
     parser.add_argument("--no-cache", action="store_true",
                         help="compute every summary again and store nothing")
     parser.add_argument("--font-dir", type=Path,
@@ -2616,7 +2636,8 @@ def main_composite(argv=None):
     # ESS < 400 or R-hat > 1.01.
     ctx = build_context(root, group_fit_dir=args.group_fit_dir,
                         cache_dir=None if args.no_cache else args.cache_dir,
-                        before_after_fit=args.before_after_fit)
+                        before_after_fit=args.before_after_fit,
+                        before_after_by_flight_fit=args.before_after_by_flight_fit)
 
     svg = draw_figure(ctx, family=args.font_family)
     metadata = {
