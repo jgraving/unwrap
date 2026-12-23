@@ -30,10 +30,19 @@ from them; here it is a parameter of each period.
 ``by_flight`` is the check that also gives every flight its own ``kappa_mu``
 and ``kappa`` (one group-level term per flight and period, :func:`cell_groups`).
 
+The Bambi fit missed its sampling checks: 2 divergences, R-hat 1.021 and a
+smallest ESS of 189 on the agreement after the approach (seed 42, 4 x 2,000
+draws, tune 2,000, target_accept 0.95). The zebras' directions are then so
+alike that ``kappa_mu`` has almost no upper limit, and sampling it together
+with the directions mixes slowly. :func:`integrated_model` is the same model
+and priors with the zebras' directions integrated out exactly, as in the
+locust marching study's ``own_direction_model(integrate=True)``;
+:func:`draw_directions` draws them afterwards. ``--integrate`` fits it.
+
 Run as a script, it fits the main model and its checks and saves the fits,
 the sampling checks and the summaries::
 
-    python notebooks/zebra_group_escape/before_after.py --out DIR [--data-root DIR] [--only NAME ...]
+    python notebooks/zebra_group_escape/before_after.py --out DIR [--data-root DIR] [--only NAME ...] [--integrate]
 """
 from __future__ import annotations
 
@@ -139,6 +148,79 @@ def build_model(d, agreement="main", by_flight=False):
         categorical=[f"zebra_{c}" for c in CELLS] if by_flight else None)
 
 
+def direction_table(d):
+    """One row per zebra and period: its flight and period ``cell`` (index in
+    ``CELLS``), ``period`` (0 before, 1 after), ``zebra`` (index in the sorted
+    names), its number of steps ``n`` and the sums ``C`` and ``S`` of the
+    cosines and sines of their headings. Returns ``(table, zebras)``."""
+    g = (d.assign(C=np.cos(d["Heading"]), S=np.sin(d["Heading"]))
+         .groupby(["Track", "Approach"], observed=True)
+         .agg(n=("C", "size"), C=("C", "sum"), S=("S", "sum"), Cell=("Cell", "first"))
+         .reset_index())
+    zebras = sorted(g["Track"].unique())
+    g["zebra"] = [zebras.index(t) for t in g["Track"]]
+    g["cell"] = [CELLS.index(c) for c in g["Cell"]]
+    g["period"] = g["Approach"].astype(int)
+    return g, zebras
+
+
+def integrated_model(d, agreement="main", by_flight=False):
+    """The model of :func:`build_model`, with its priors, in PyMC with every
+    zebra's direction integrated out. The likelihood of the ``n`` headings of
+    one zebra in one period is
+
+        I0(|kappa (C, S) + kappa_mu (cos mu, sin mu)|)
+        / ((2 pi I0(kappa))^n I0(kappa_mu)).
+    """
+    import pymc as pm
+    import pytensor.tensor as pt
+
+    g, zebras = direction_table(d)
+    cell, period, zebra = (g[c].to_numpy() for c in ("cell", "period", "zebra"))
+    n, C, S = (g[c].to_numpy(float) for c in ("n", "C", "S"))
+    level = cell if by_flight else period
+    dim = "cell" if by_flight else "period"
+    family, kw = AGREEMENT_PRIORS[agreement]
+
+    def log_i0(x):
+        return pt.log(pt.ive(0, x)) + x
+
+    with pm.Model(coords={"cell": CELLS, "period": list(PERIODS), "zebra": zebras}) as model:
+        mu = pm.VonMises("mu", 0.0, 1e-6, dims="cell")
+        kappa_mu = getattr(pm, family)("kappa_mu", **kw, dims=dim)
+        if by_flight:
+            eta = pm.Normal("log_kappa", np.log(2.0), 1.0, dims="cell")
+        else:
+            a = pm.Normal("kappa_intercept", np.log(2.0), 1.0)
+            b = pm.Normal("kappa_approach", 0.0, 2.0)
+            eta = pm.Deterministic("log_kappa", pt.stack([a, a + b]), dims="period")
+        sd_u, sd_v = pm.HalfNormal("sd_zebra", 2.0), pm.HalfNormal("sd_zebra_approach", 1.0)
+        u = pm.Deterministic("u", sd_u * pm.Normal("z_u", dims="zebra"), dims="zebra")
+        v = pm.Deterministic("v", sd_v * pm.Normal("z_v", dims="zebra"), dims="zebra")
+        kappa = pt.exp(eta[level] + u[zebra] + v[zebra] * period)
+        km, m = kappa_mu[level], mu[cell]
+        length = pt.sqrt((kappa * C + km * pt.cos(m)) ** 2
+                         + (kappa * S + km * pt.sin(m)) ** 2 + 1e-12)
+        pm.Potential("headings", log_i0(length) - log_i0(km)
+                     - n * (log_i0(kappa) + np.log(2 * np.pi)))
+    return model
+
+
+def draw_directions(q, d, seed=SEED):
+    """Each zebra's direction in each period, drawn from its von Mises
+    distribution given the other parameters: ``cell -> (zebras, draws)``."""
+    g, _ = direction_table(d)
+    rng = np.random.default_rng(seed)
+    out = {}
+    for i, c in enumerate(CELLS):
+        rows = g[g["cell"] == i].sort_values("Track")
+        k, km, m = q["kappa_zebra"][c][1], q["kappa_mu"][:, [i]], q["mu"][:, [i]]
+        x = k * rows["C"].to_numpy() + km * np.cos(m)
+        y = k * rows["S"].to_numpy() + km * np.sin(m)
+        out[c] = (list(rows["Track"]), rng.vonmises(np.arctan2(y, x), np.hypot(x, y)))
+    return out
+
+
 def sampling_checks(idata):
     """Divergences and the worst R-hat and ESS, with circular diagnostics on
     the directions. The unused ``none`` levels of ``by_flight`` are left out."""
@@ -146,7 +228,7 @@ def sampling_checks(idata):
 
     names = list(idata.posterior.data_vars)
     angular = [v for v in names if not v.endswith("_kappa")
-               and v.startswith(("in_", "Cell", "Before|", "After|"))]
+               and v.startswith(("in_", "Cell", "Before|", "After|")) or v == "mu"]
     s = circular_summary(idata, circ_var_names=angular)
     s = s[~s.index.str.contains("none")]
     ess = s[["ess_bulk", "ess_tail"]].astype(float).min(axis=1)
@@ -169,12 +251,30 @@ def _levels(post, name):
     return [str(v) for v in post[name][dim].to_numpy()]
 
 
+def _integrated_quantities(post, d):
+    """:func:`quantities` of a fit of :func:`integrated_model`."""
+    eta, km = _draws(post, "log_kappa"), _draws(post, "kappa_mu")
+    if eta.shape[1] == len(PERIODS):
+        eta, km = np.tile(eta, len(FLIGHTS)), np.tile(km, len(FLIGHTS))
+    out = {"mu": _draws(post, "mu"), "kappa_mu": km, "kappa": np.exp(eta), "kappa_zebra": {}}
+    u, v = _draws(post, "u"), _draws(post, "v")
+    names = _levels(post, "u")
+    for i, c in enumerate(CELLS):
+        zebras = sorted(d.loc[d["Cell"] == c, "Track"].unique())
+        z = [names.index(t) for t in zebras]
+        out["kappa_zebra"][c] = (zebras, np.exp(eta[:, [i]] + u[:, z] + (i % 2) * v[:, z]))
+    out["direction"] = draw_directions(out, d)
+    return out
+
+
 def quantities(idata, d):
     """Posterior draws per flight and period: ``mu`` (radians), ``kappa_mu``
     and ``kappa`` (of a zebra with average concentration effects), each an
     array of draws by ``CELLS``, and ``direction`` and ``kappa_zebra``,
     ``cell -> (zebras, draws by zebra)`` for the zebras seen in that cell."""
     post = idata.posterior
+    if "log_kappa" in post:
+        return _integrated_quantities(post, d)
     by_flight = "Cell" not in post
     out = {"direction": {}, "kappa_zebra": {}}
     if by_flight:
@@ -247,6 +347,8 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--data-root")
     parser.add_argument("--only", nargs="+", default=list(FITS), choices=list(FITS))
+    parser.add_argument("--integrate", action="store_true",
+                        help="fit integrated_model instead of the Bambi model")
     parser.add_argument("--cores", type=int, default=4)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -255,11 +357,17 @@ def main(argv=None) -> int:
     for name in args.only:
         agreement, every, by_flight = FITS[name]
         d = cell_groups(df, every)
-        model = build_model(d, agreement, by_flight)
-        idata = model.fit(random_seed=SEED, cores=args.cores, progressbar=False, **SAMPLING)
+        options = dict(random_seed=SEED, cores=args.cores, progressbar=False, **SAMPLING)
         stem = f"zebra_before_after_{name}"
+        if args.integrate:
+            import pymc as pm
+            stem += "_integrated"
+            with integrated_model(d, agreement, by_flight):
+                idata = pm.sample(**options)
+        else:
+            idata = build_model(d, agreement, by_flight).fit(**options)
         idata.to_netcdf(args.out / f"{stem}.nc")
-        result = {"formula": str(model.formula), "agreement_prior": AGREEMENT_PRIORS[agreement],
+        result = {"integrated": args.integrate, "agreement_prior": AGREEMENT_PRIORS[agreement],
                   "every": every, "by_flight": by_flight, "steps": len(d), "seed": SEED, "sampling": SAMPLING,
                   "checks": sampling_checks(idata), "flights": summarize(idata, d)}
         (args.out / f"{stem}.json").write_text(json.dumps(result, indent=1) + "\n")
