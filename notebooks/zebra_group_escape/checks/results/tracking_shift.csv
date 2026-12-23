@@ -1,0 +1,17 @@
+coefficient,mean_0.05,hdi_low_0.05,hdi_high_0.05,mean_0.1,hdi_low_0.1,hdi_high_0.1,change,inside_study_hdi
+kappa_Intercept,2.0759,1.9571,2.1872,2.0748,1.9574,2.1933,-0.0011,True
+kappa_Approach,-0.4821,-0.6172,-0.3475,-0.4808,-0.6123,-0.3505,0.0013,True
+kappa_SpeedZ,0.3221,0.2479,0.3937,0.289,0.2176,0.3674,-0.033,True
+kappa_NeighborSpeedZ,0.7173,0.6149,0.8185,0.7436,0.6369,0.8459,0.0263,True
+kappa_DistanceZ,-0.3123,-0.3959,-0.2303,-0.3153,-0.3958,-0.228,-0.003,True
+kappa_AlignmentZ,0.511,0.4306,0.5878,0.5113,0.4362,0.5915,0.0003,True
+kappa_Approach:SpeedZ,0.1639,0.0315,0.2926,0.1715,0.0383,0.3058,0.0076,True
+kappa_Approach:NeighborSpeedZ,-0.2121,-0.3634,-0.0715,-0.2159,-0.3683,-0.0622,-0.0039,True
+kappa_Approach:DistanceZ,-0.1481,-0.2453,-0.0463,-0.1464,-0.2485,-0.0471,0.0016,True
+kappa_Approach:AlignmentZ,0.4422,0.3273,0.5601,0.4398,0.3295,0.5566,-0.0024,True
+kappa_1|Track_sigma,0.3328,0.238,0.4238,0.3336,0.2406,0.4227,0.0008,True
+kappa_Approach|Track_sigma,0.2135,0.0341,0.3567,0.2138,0.049,0.3608,0.0004,True
+kappa_SpeedZ|Track_sigma,0.056,0.0001,0.1103,0.0552,0.0,0.1091,-0.0007,True
+kappa_NeighborSpeedZ|Track_sigma,0.1968,0.1232,0.2688,0.1938,0.1212,0.27,-0.003,True
+kappa_DistanceZ|Track_sigma,0.1897,0.11,0.2627,0.1908,0.117,0.2679,0.0011,True
+kappa_AlignmentZ|Track_sigma,0.2006,0.1352,0.2745,0.1987,0.1237,0.2648,-0.0019,True

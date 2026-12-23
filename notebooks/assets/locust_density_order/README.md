@@ -30,14 +30,14 @@ resize policy, the manuscript payload hashes, and each stored image hash.
 `reference.pdf` remains the checksum-pinned original for typography and crop
 comparison; `notebooks/locust_marching/figure_refresh.py` re-extracts the artwork
 from it and deterministically re-applies the high-resolution payloads.
-`psis_loio_selection.json` is parsed from the Python notebook's saved
-five-model PSIS leave-one-individual-out table by
-`notebooks/locust_marching/figure_loio_selection.py`; it is not inferred from plotted
-coordinates.
-`individual_sd.json` holds panel g's between-individual standard deviations
-(posterior mean and 90% HDI of `kappa_1|animal_id_sigma` in each of the five
-cached candidate fits), written by `notebooks/locust_marching/figure_individual_sd.py`
-with the data revision and each fit's checksum.
+`own_direction.json` holds the numbers behind panels f and g: the
+leave-one-individual-out scores of the five full-model fits, in which every
+individual has its own mean direction, with each fit's sampling checks. It is
+written by `notebooks/locust_marching/figure_own_direction.py`.
+
+`model_comparison.json` holds the held-out scores and the concentration of the
+individuals' mean directions in the two simpler models of the supplementary
+comparison, written by `notebooks/locust_marching/figure_model_comparison.py`.
 
 Photo credit: Centre for the Advanced Study of Collective Behaviour. The
 manuscript caption states used with permission; no additional redistribution
@@ -52,9 +52,9 @@ checks that retained a–e pixels are unchanged, excluding the unit line.
 The original scale-label backing and its transparency mask are retained.
 `images.json` records the SVG hash and preservation result. The generator
 rebuilds statistical panels f–h in code and inserts a correctly typeset unit.
-The presentation pass edits a parsed copy of this asset to reduce panel
-letters, replace f–h titles with bold versions of the same wording, and
-lighten d/e borders. Image geometry, clipping, and the complete scale-bar
-path are preserved; the source asset itself is not rewritten.
+The figure script works on a parsed copy of this asset: it cuts panels a–e
+into pieces, moves and scales each piece as a whole, sets the lettering again
+and lightens the d/e borders. Each image keeps its proportions, and the scale
+bar moves with its photograph; the source asset itself is not rewritten.
 
 To repeat extraction, see [the figure instructions](../../locust_marching/FIGURE.md).

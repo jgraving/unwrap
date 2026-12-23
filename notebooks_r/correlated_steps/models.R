@@ -5,9 +5,10 @@
 # model, priors, sampler settings and seed of the study's R notebook, applied
 # to a thinned step table (hac_thin):
 #
-#   locust density-order  hier_formula / hier_priors of
-#                         notebooks_r/locust_marching/posthoc.R; seed 123,
-#                         iter 9000, warmup 2000, adapt_delta 0.97;
+#   locust density-order  the full model of
+#                         notebooks_r/locust_marching/own_direction.stan, with
+#                         the settings OWN_DIRECTION of own_direction.R: seed
+#                         123, iter 6000, warmup 2000, adapt_delta 0.95;
 #   locust mixture        locust_decision.ipynb cells 17-20; seed 42,
 #                         iter 8000, warmup 4000, adapt_delta 0.9,
 #                         max_treedepth 12;
@@ -34,27 +35,15 @@ hac_candidate_tag <- function(rhs) {
 # `hac_r_` prefix on the fit-cache names).
 HAC_REFITS <- c(
   list(
-    # init = 0: at the study's default random inits (seed 123), chain 3 of
-    # this refit stayed in a mode with the mean-direction coefficients near
-    # 5 pi (b_Intercept 15.7, b_t_density 18.7, b_t_order 15.7 against
-    # -0.004, -0.18, -0.02 in chains 1, 2 and 4; lp__ -17303 against -17176):
-    # R-hat 1.5283 (b_t_order), bulk ESS 7.1 (b_t_density), 0 divergences.
-    # Starting every chain at zero on the unconstrained scale is the one
-    # change tested; see the PR for its gates.
-    hac_r_locust_density_hier_every2 = list(study = "locust_marching",
-      model = "t_density * t_order", every = 2L, offset = 0L, init = 0),
-    hac_r_locust_density_hier_every2_other = list(study = "locust_marching",
+    hac_r_locust_density_own_direction_every2 = list(study = "locust_marching",
+      model = "t_density * t_order", every = 2L, offset = 0L),
+    hac_r_locust_density_own_direction_every2_other = list(study = "locust_marching",
       model = "t_density * t_order", every = 2L, offset = 1L)),
-  # init = 0 for "Density + Order" on every third step, for the same reason:
-  # at the default inits chain 1 stayed in a mode with b_Intercept -17.3,
-  # b_t_density -9.5, b_t_order -7.9 and b_kappa_Intercept -1.6 (0.01,
-  # -0.07, -0.007 and 0.47 in chains 2-4; lp__ -13523 against -11904):
-  # R-hat 1.5286 (b_kappa_t_order), bulk ESS 7, 0 divergences.
-  setNames(lapply(HAC_CANDIDATES, function(rhs) c(list(study = "locust_marching",
-      model = rhs, every = 3L, offset = 0L),
-      if (rhs == "t_density + t_order") list(init = 0))),
-    paste0("hac_r_locust_density_hier_", vapply(HAC_CANDIDATES, hac_candidate_tag,
-                                                character(1)), "_every3")),
+  # The five candidates on every third step (leave-one-individual-out ranking).
+  setNames(lapply(HAC_CANDIDATES, function(rhs) list(study = "locust_marching",
+      model = rhs, every = 3L, offset = 0L)),
+    paste0("hac_r_locust_density_own_direction_", vapply(HAC_CANDIDATES, hac_candidate_tag,
+                                                         character(1)), "_every3")),
   list(
     hac_r_locust_direction_bimodal_every2 = list(study = "locust_decision",
       model = "bimodal", every = 2L, offset = 0L),
@@ -66,8 +55,7 @@ HAC_REFITS <- c(
       model = "+ neighbor alignment", every = 2L, offset = 0L)))
 
 HAC_SAMPLERS <- list(
-  locust_marching = list(seed = 123, iter = 9000L, warmup = 2000L,
-                          control = list(adapt_delta = 0.97)),
+  locust_marching = list(seed = 123, iter = 6000L, warmup = 2000L),
   locust_decision = list(seed = 42L, iter = 8000L, warmup = 4000L,
                          control = list(adapt_delta = 0.9, max_treedepth = 12)),
   bat_homing = list(seed = 123, iter = 4000L, warmup = 2000L,
@@ -188,7 +176,8 @@ hac_vmu_init <- function(df, chains, seed) {
   })
 }
 
-# The brm() arguments of refit `name` on the thinned table `df`.
+# The brm() arguments of refit `name` on the thinned table `df` (not the locust
+# density-order model, which is a Stan program: hac_load_or_fit).
 hac_model_args <- function(name, df, chains = 4L) {
   r <- HAC_REFITS[[name]]
   s <- HAC_SAMPLERS[[r$study]]
@@ -196,8 +185,6 @@ hac_model_args <- function(name, df, chains = 4L) {
                  iter = s$iter, warmup = s$warmup, seed = s$seed, control = s$control,
                  refresh = 0)
   spec <- switch(r$study,
-    locust_marching = list(formula = hier_formula(r$model), prior = hier_priors(r$model),
-                            stanvars = stan_unwrap_fun + modulo_circular_fun),
     locust_decision = list(formula = hac_mix_form, prior = hac_mix_priors,
                            stanvars = hac_mix_stanvars),
     bat_homing = list(formula = hac_vmu_form, prior = hac_vmu_priors,
@@ -240,7 +227,7 @@ hac_refit_table <- function(refits = names(HAC_REFITS)) {
 }
 
 # The refits on every second step, by study.
-HAC_EVERY2 <- c(locust_marching = "hac_r_locust_density_hier_every2",
+HAC_EVERY2 <- c(locust_marching = "hac_r_locust_density_own_direction_every2",
                 locust_decision = "hac_r_locust_direction_bimodal_every2",
                 bat_homing = "hac_r_bats_vmu_h2_every2",
                 zebra_group_escape = "hac_r_zebra_masked5m_k3_log_lin_spread_M2_every2")

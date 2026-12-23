@@ -1,0 +1,13 @@
+Density_x_Order  elpd R -28964.73 py -28964.49 max|locust diff| 0.081 max k 0.25/0.33 dir max 3.37 deg; 10/10 params, max mean diff 0.096 SD (sigma), HDI edge max 0.16 SD; missing set() set()
+Density_Order    elpd R -28975.54 py -28975.55 max|locust diff| 0.022 max k 0.23/0.22 dir max 2.19 deg; 8/8 params, max mean diff 0.034 SD (kappa_slope[1]), HDI edge max 0.13 SD; missing set() set()
+Order            elpd R -28983.73 py -28983.82 max|locust diff| 0.061 max k 0.21/0.19 dir max 5.36 deg; 6/6 params, max mean diff 0.063 SD (kappa_intercept), HDI edge max 0.22 SD; missing set() set()
+Density          elpd R -29121.42 py -29121.60 max|locust diff| 0.035 max k 0.27/0.18 dir max 4.59 deg; 6/6 params, max mean diff 0.055 SD (kappa_slope[1]), HDI edge max 0.11 SD; missing set() set()
+Intercept_only   elpd R -29130.16 py -29130.12 max|locust diff| 0.027 max k 0.23/0.17 dir max 3.57 deg; 4/4 params, max mean diff 0.055 SD (kappa_intercept), HDI edge max 0.12 SD; missing set() set()
+R Density_Order -10.8 ± 5.2
+R Order -19.0 ± 8.1
+R Density -156.7 ± 16.8
+R Intercept_only -165.4 ± 17.3
+py Density_Order -11.1 ± 5.2
+py Order -19.3 ± 8.1
+py Density -157.1 ± 16.7
+py Intercept_only -165.6 ± 17.2

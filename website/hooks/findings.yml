@@ -8,6 +8,7 @@
 #   detail   one or two more sentences that qualify it
 #   section  id of the heading on both the Python and the R page where the
 #            result is worked out
+#   section_r  the same for the R page, only where its heading differs
 #   panel    where the picture is cut from: a committed figure (PDF) and the box
 #            around the panel as fractions of the page (left, top, right,
 #            bottom). The figure can also be a notebook, with "cell" the
@@ -53,18 +54,19 @@ locust_marching:
     Locusts follow a group more consistently when it is more ordered.
   detail: >-
     Models that include order predict a new locust better than models without it.
-    Adding the group's density does not clearly improve them.
-  section: reading-the-final-predictions
+    Adding the group's density helps much less.
+  section: what-the-full-model-predicts-for-a-new-locust
   panel:
     figure: assets/locust-density-publication/locust_density_publication.pdf
-    box: [0.494, 0.749, 0.730, 0.996]
+    box: [0.030, 0.664, 0.270, 0.990]
   caption: >-
-    How likely a locust is to head in the group's direction, against the group's
-    order. The dashed line is random headings.
+    How likely a locust's mean direction is to point the way the group marches,
+    against the group's order. Darker lines are denser groups. The dashed line
+    is random directions.
   alt: >-
-    Predictive density in the marching direction rises with order, from near the
-    value for random headings when the group is disordered, at each of six
-    densities.
+    Predictive density of the locusts' mean directions in the marching direction
+    rises with order, from near the value for random directions when the group is
+    disordered, at each of six densities.
 
 zebra_group_escape:
   finding: >-

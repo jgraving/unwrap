@@ -2,13 +2,19 @@
 
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the seed and sampler settings, the fit-cache names and metadata, and
-the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
-:data:`PIN_SHA256`). Two kinds of fit:
+the pinned snapshots in ``jgraving/unwrap-fits`` (:data:`PIN_REVISION`,
+:data:`PIN_SHA256`). Three kinds of fit:
 
-* the five candidates (:func:`fit_candidates`,
-  ``locust_density_hier_<terms>``), sampled with nutpie and checked against
-  the hard gates of ``posthoc``;
-* the final fit (:func:`load_or_fit_final`, ``locust_density_hier``).
+* the first look (``locust_density_mean_direction``), density x order on one
+  mean direction per animal;
+* the individual-direction models (``locust_density_individual_direction``
+  and ``..._by_order``), density x order in Bambi with a mean direction for
+  each animal;
+* the own-direction models (``locust_density_own_direction_<terms>``), the
+  five candidates in PyMC, in which the agreement between animals depends on
+  the stimulus too. The study reports the fits with the animals' directions
+  integrated out (``..._integrated``) and checks them against the same models
+  with every direction sampled.
 
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
@@ -18,7 +24,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_marching/fit.py [--dry-run] [--only candidates final]
+    python notebooks/locust_marching/fit.py [--dry-run] [--only mean-direction own-direction]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -43,37 +49,65 @@ from locust_marching import data, models, posthoc
 
 SEED = 123
 
-#: unwrap-data commit holding the snapshots the paper's numbers come from,
-#: and the SHA-256 of each file.
-PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
+#: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
+#: the paper's numbers come from, and the SHA-256 of each file.
+PIN_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
 PIN_SHA256 = {
-    "fit_cache/locust_density_hier.meta.json":
-        "7063ad60d6829d9860f32555b59dafc54a1b6a98cb5e6e6414ffbc543a71a201",
-    "fit_cache/locust_density_hier.nc":
-        "fcea4676fe2f1005b86835bad304e708bc157e9d679da43b26ee039e7ede3d5a",
-    "fit_cache/locust_density_hier_intercept.meta.json":
-        "9aa59cf77d3aa9f22784f65962c3254efca947ea61eb80fa0c8a586f726e6c32",
-    "fit_cache/locust_density_hier_intercept.nc":
-        "e4bed92b70b7a8cfd72151f80821935ad45ab17f4eb3942238bfcfeb58fe4f36",
-    "fit_cache/locust_density_hier_t_density.meta.json":
-        "f473160ae66a61d9c2697e6937a2f8cfa2ab9a20ead756f4a280a9d3a15ab763",
-    "fit_cache/locust_density_hier_t_density.nc":
-        "0fbd3a7a782fa76fca8038b5740e807e5f5b512e9f484b6d954775206277466a",
-    "fit_cache/locust_density_hier_t_densitypt_order.meta.json":
-        "93d3d4366d08190b555a876f66688e6cb0ae74f88f950aa0585aafbe3c1be28d",
-    "fit_cache/locust_density_hier_t_densitypt_order.nc":
-        "23bf764e55ba1e0a68179e6580f0b8d569fe9c7dcc1bf2cef043e6c533e5d29a",
-    "fit_cache/locust_density_hier_t_densityxt_order.meta.json":
-        "7d851a1262ff760fb1013f06fd92fa850b0f57a5531c1dd51bccd824d5737902",
-    "fit_cache/locust_density_hier_t_densityxt_order.nc":
-        "2bec58c6c8f5ba91272b51947199e671dfbf487ea9bd73eb1caaf795f98e5657",
-    "fit_cache/locust_density_hier_t_order.meta.json":
-        "bcfcf583fc5a85f9177342aaea59ffa3eaac48b20b3304033aa08429901cb2bb",
-    "fit_cache/locust_density_hier_t_order.nc":
-        "fc91d75ead8b71aab0149f4fee91c434f5dfaba2951246aef7a81f9405528a49",
+    "fit_cache/locust_density_individual_direction.meta.json":
+        "6bb74cb1f523dc73e37494c165b4a1e51279b8ba965b1707cbc7758843219355",
+    "fit_cache/locust_density_individual_direction.nc":
+        "04da3a40895c1ac30a2aacc83e8d34852abba127507c9f4f399883d8b9265941",
+    "fit_cache/locust_density_individual_direction_by_order.meta.json":
+        "f3522d8bf4dbf26453f4169f6ce20ca30ff3c95c4a2d316d62976f418c365b35",
+    "fit_cache/locust_density_individual_direction_by_order.nc":
+        "c7853b5d45051a4e90a0e853a854d253b229a00807e0142636bb58765d0554b0",
+    "fit_cache/locust_density_own_direction_intercept_integrated.meta.json":
+        "3bd1c4b62bce93e49916284d35ad4899879088f6c5af1f2a1a5891477ba7b319",
+    "fit_cache/locust_density_own_direction_intercept_integrated.nc":
+        "787ea45ae6d0bd78468873a22cd8fe5297f6e01603ad1378973813575401c879",
+    "fit_cache/locust_density_own_direction_t_density_integrated.meta.json":
+        "bd49203933f6b7ce7be286b358599fe1915853ebc083f176e1d90b86705e46fd",
+    "fit_cache/locust_density_own_direction_t_density_integrated.nc":
+        "1ffbf3e58282de3c83e2d5699e9f7d56f42f64db2f4d772613221a295aaf9c83",
+    "fit_cache/locust_density_own_direction_t_order_integrated.meta.json":
+        "9e00f83f2591c821253c904719371b491b622fdba0b4a88a433b4eaaa90557ce",
+    "fit_cache/locust_density_own_direction_t_order_integrated.nc":
+        "0d5915fd85189b20bf44d41d94274f1f6bc1de2a984a314a94d5351678a45924",
+    "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.meta.json":
+        "2fb4f6326be2dda7069c91876f10569f165f8bac285ba33fa2c4aaca25502708",
+    "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.nc":
+        "7f7af0c617bc08852bce38a7ba16de5b6cc1dfbc1c110d26d0da714eaf83b57c",
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.meta.json":
+        "b9661c1258da8c205e53a617d754f90057c2ad4b8d75ae6bed31cbf1a52fc0b9",
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc":
+        "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+    "fit_cache/locust_density_mean_direction.meta.json":
+        "d004e4ee3a3c04ee86d1d6e2c0722f18e3fc70e62575d6a0766025ec8ebf2c6a",
+    "fit_cache/locust_density_mean_direction.nc":
+        "fe98498e9e57dc041fdac55be9e5a401f37e0b84fbcd1b3ef797a11e22f2d41f",
+    "fit_cache/locust_density_own_direction_intercept.meta.json":
+        "e219562d93b96b6f042d0e2a461413113e16166fbb25f5205b964dbbf7b85779",
+    "fit_cache/locust_density_own_direction_intercept.nc":
+        "f3e3cb60b084743b28dbfb0facfef517ffb9a97e0b5e35d8a279a444de07b5ae",
+    "fit_cache/locust_density_own_direction_t_density.meta.json":
+        "82aa5daa0ce495a6c6a839d02cf792d610161523d3e224201f0125cb6b03db1a",
+    "fit_cache/locust_density_own_direction_t_density.nc":
+        "0822b64e35b9dcfe6168fb06b4864978f6ed7ef8163b6d2d316fce7686b4b64a",
+    "fit_cache/locust_density_own_direction_t_densitypt_order.meta.json":
+        "a481cc1539c008df4bfff96e271c1f80f5628b41d5bd1bead449bc68a05473f7",
+    "fit_cache/locust_density_own_direction_t_densitypt_order.nc":
+        "5695b76b78f02eea692a7e61c949c1e3c162f0c992ef9e42cb443b1895e14d73",
+    "fit_cache/locust_density_own_direction_t_densityxt_order.meta.json":
+        "85895cb54e10c7633a1d77160a4defeecbbf36034b31928108d4c0f7aac5ab15",
+    "fit_cache/locust_density_own_direction_t_densityxt_order.nc":
+        "9543e7afc3212a6317695d178f5d8949ae3a4c8f649ebf3b979e57c2a15764a8",
+    "fit_cache/locust_density_own_direction_t_order.meta.json":
+        "75bdf57cdbac99b6894a3e3030c3e97e2797e72c3a5098619c980b1cb846650e",
+    "fit_cache/locust_density_own_direction_t_order.nc":
+        "65758a4df7e8d85a0d26793a89be9028077dd373903b21ae6557a994a60e7095",
 }
 #: The tables the pinned fits were sampled on are built from the
-#: ``density_order/`` parts at :data:`PIN_REVISION` with this study's
+#: ``density_order/`` parts of ``jgraving/unwrap-data`` with this study's
 #: preprocessing. The headings come from ``arctan2`` on interpolated
 #: positions, so their last bits, and with them an exact
 #: :func:`~unwrap.fit_cache.data_fingerprint`, vary between CPUs and NumPy
@@ -82,11 +116,9 @@ PIN_SHA256 = {
 #: pinned one is compared row by row with the stored rows of the pinned
 #: table (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`).
 #:
-#: Fingerprints of the tables of the pinned fits whose metadata records none
-#: (the others are read from their ``.meta.json``): the final fit's
-#: ``df[["animal_id", "y", "t_density", "t_order"]]`` (23,740 rows, the same
-#: table as the five candidates).
-HIER_DATA_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
+#: Fingerprint of the table of every fit,
+#: ``df[["animal_id", "y", "t_density", "t_order"]]`` (23,740 rows).
+STEPS_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
 #: unwrap-data commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
 ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
@@ -97,69 +129,118 @@ PIN_ROWS_SHA256 = {
 #: Columns of each model's data that the fit depends on.
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
 #: where the snapshots are downloaded when no checkout holds them
-PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
+#: (keyed by the fits commit, because a refit keeps its file names)
+PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / f"locust-marching-{PIN_REVISION[:8]}"
 
-#: Final fit (``model.fit``; Bambi's default sampler, the published fit).
-FINAL = "locust_density_hier"
-FINAL_SAMPLER = dict(draws=1000, tune=2000, chains=4, cores=4, target_accept=0.9,
-                     init="jitter+adapt_diag", omit_offsets=False)
-
-
-def final_meta(seed=SEED):
-    return {"model": FINAL, "seed": int(seed), "tune": 2000, "draws": 1000,
-            "target_accept": 0.9, "chains": 4, "init": "jitter+adapt_diag",
-            "omit_offsets": False}
+#: The first look at one mean direction per animal, and the model with a
+#: direction of its own for each animal.
+MEAN_DIRECTION = "locust_density_mean_direction"
+OWN_DIRECTION = "locust_density_own_direction"
 
 
-def candidate_name(rhs):
-    """Fit-cache name of the candidate with right-hand side ``rhs``."""
+#: The Bambi models with a mean direction for each animal
+#: (``models.individual_direction_model``): one agreement for all stimuli, or
+#: one per order level.
+INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
+INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
+
+
+#: Divergent transitions that are allowed, per fit: two of the five sampled
+#: own-direction fits and one individual-direction fit. The gate itself is
+#: unchanged and still reports such a fit as not passed. Each of these fits has
+#: one in 12,000 draws, away from the edges of the posterior, and passes every
+#: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
+#: none and the density model five, with nearly the same estimates.
+#: The study's author accepted these three (jgraving/unwrap#578).
+ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1, f"{OWN_DIRECTION}_intercept": 1,
+                        INDIVIDUAL_DIRECTION: 1}
+
+
+def check_gate(name, gate):
+    """Raise if ``gate`` (``posthoc.own_direction_gate``) misses the limits, except
+    for the divergences that :data:`ACCEPTED_DIVERGENCES` allows ``name``."""
+    allowed = max(posthoc.GATES["max_divergences"], ACCEPTED_DIVERGENCES.get(name, 0))
+    if gate["failed"] or gate["divergences"] > allowed:
+        raise RuntimeError(f"{name} failed the sampling gates: {gate['failed'] or gate}")
+
+
+def own_direction_name(rhs, integrate=True):
+    """Fit-cache name of the own-direction model with right-hand side ``rhs``,
+    with the animals' directions integrated out or sampled."""
     tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
-    return f"{FINAL}_{tag}"
+    name = f"{OWN_DIRECTION}_{tag}"
+    return f"{name}_integrated" if integrate else name
 
 
-#: Fingerprint of each pinned fit's input table (see :data:`HIER_DATA_SHA256`).
+def step_meta(name, seed=SEED):
+    """Fit metadata of :data:`MEAN_DIRECTION`, the
+    :data:`INDIVIDUAL_DIRECTION` fits and the own-direction fits."""
+    intercepts = "centred" if name.startswith(OWN_DIRECTION) else "uncentred"
+    priors = models.MEAN_DIRECTION_PRIORS if name == MEAN_DIRECTION else models.KAPPA_PRIORS
+    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
+            "kappa_priors": priors, "intercepts": intercepts}
+    if name.startswith(OWN_DIRECTION):
+        meta["agreement_priors"] = models.AGREEMENT_PRIORS
+    elif name.startswith(INDIVIDUAL_DIRECTION):
+        meta["agreement_priors"] = f"HalfNormal({models.AGREEMENT_SCALE:g})"
+    return meta
+
+
+#: Fingerprint of each pinned fit's input table (see :data:`STEPS_SHA256`).
 PIN_DATA_SHA256 = {
-    FINAL: HIER_DATA_SHA256,
-    **{candidate_name(rhs): HIER_DATA_SHA256 for _, rhs in models.MODELS},
+    MEAN_DIRECTION: STEPS_SHA256,
+    INDIVIDUAL_DIRECTION: STEPS_SHA256,
+    INDIVIDUAL_DIRECTION_BY_ORDER: STEPS_SHA256,
+    **{own_direction_name(rhs, integrate): STEPS_SHA256
+       for _, rhs in models.MODELS for integrate in (False, True)},
 }
 
 
-def candidate_meta(rhs, seed=SEED):
-    return {"model": f"{FINAL} ({rhs or '1'})", "seed": int(seed),
-            "sampler": "nutpie", **SAMPLER}
-
-
-#: Sampler settings of the candidate fits: nutpie with a low-rank mass
-#: matrix and 2000 tuning steps. With 1000 tuning steps (seed 123) the
-#: order-only model failed the gates on kappa_Intercept (R-hat 1.025, bulk
-#: ESS 347, 0 divergences), and centred random intercepts were worse
-#: (R-hat 1.032, bulk ESS 214). With 2000 tuning steps it passes (max R-hat
-#: 1.006, min bulk ESS 1404, min tail ESS 579, 0 divergences).
+#: Sampler settings: nutpie with a low-rank mass matrix.
 SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
                adaptation="low_rank")
 
-def fit_hierarchical(model, seed=123, cores=4):
-    """Sample ``model`` with nutpie (low-rank mass matrix, ``SAMPLER``)."""
+#: Draws per chain of the fits that sample every animal's mean direction, the
+#: own-direction ones and the two Bambi ones.
+#: With 1000 the kappa intercept and slopes mixed too slowly: density + order
+#: failed the gates (R-hat 1.020, bulk ESS 316, 0 divergences), as did order
+#: (R-hat 1.019, bulk ESS 370) and intercept-only (bulk ESS 345). With 3000
+#: density + order passes (max R-hat 1.007, min bulk ESS 898, min tail ESS
+#: 1709, 0 divergences). The integrated version keeps ``SAMPLER``.
+OWN_DIRECTION_DRAWS = 3000
+
+
+def _sampler(name):
+    """The sampler settings of the fit ``name``."""
+    if (name.startswith((OWN_DIRECTION, INDIVIDUAL_DIRECTION))
+            and not name.endswith("_integrated")):
+        return {**SAMPLER, "draws": OWN_DIRECTION_DRAWS}
+    return SAMPLER
+
+
+def fit_hierarchical(model, seed=123, cores=4, sampler=None):
+    """Sample ``model``, a Bambi or PyMC model, with nutpie (low-rank mass
+    matrix, ``sampler`` or else ``SAMPLER``)."""
     import nutpie
 
     # Store the parameters only: the per-observation deterministics (mu,
     # kappa: 23,740 values per draw) are left out, and Bambi's predict
     # recomputes them. (In the intercept-only model they also have a
     # broadcast shape that nutpie rejects.)
-    pm_model = model.backend.model
+    pm_model = model.backend.model if hasattr(model, "backend") else model
     keep = [v.name for v in pm_model.free_RVs]
     keep += [v.name for v in pm_model.deterministics
              if not any(str(d).startswith("__obs__") for d in pm_model.named_vars_to_dims.get(v.name, ()))]
     compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
-    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False,
-                          **SAMPLER)
+    idata = nutpie.sample(compiled, seed=seed, cores=cores, progress_bar=False, save_warmup=False,
+                          **(sampler or SAMPLER))
     return idata
 
 
 def _pinned_root() -> Path:
-    """An unwrap-data checkout that already holds the pinned snapshots, or
+    """A checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
-    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
+    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE, repo=pinned.FITS_REPO)
 
 
 def load_pinned(name, *, meta, data=None, label=None, root=None):
@@ -182,12 +263,12 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
         except fit_cache.CacheMismatch as exc:
             raise ValueError(
                 f"{name}: the model's input data differ from the data the pinned fit "
-                f"was sampled on ({exc}). Restore unwrap-data "
-                f"{PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.") from None
+                f"was sampled on ({exc}). Restore the unwrap-data "
+                f"tracks, or refit with UNWRAP_PY_FIT_CACHE=1.") from None
     files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, download=True)
+    pinned.fetch(root, files, PIN_REVISION, repo=pinned.FITS_REPO, download=True)
     obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
-    print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
+    print(f"Pinned fit: {label or name} <- unwrap-fits {PIN_REVISION[:8]}")
     return obj
 
 
@@ -199,31 +280,59 @@ def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def load_or_fit_final(model, seed=SEED, fit_fn=None):
-    """The final fit of ``model`` (``models.hierarchical_model(df,
-    "t_density * t_order")``).
+def load_or_fit_mean_direction(model, df, seed=SEED):
+    """The fit of ``models.mean_direction_model(posthoc.mean_direction_table(df))``;
+    ``df`` is the step table that the directions come from."""
+    return load_or_fit(MEAN_DIRECTION, lambda: uncentre_intercepts(
+                           model, fit_hierarchical(model, seed=seed)),
+                       meta=step_meta(MEAN_DIRECTION, seed), data=df[FIT_COLUMNS],
+                       label="density x order on one direction per locust")
 
-    ``model`` may be built outside this module (the notebook writes the
-    final model out); it is checked against
-    :func:`models.hierarchical_model` (formula, family, links and priors, as
-    Bambi prints them), so the pinned fit belongs to it, and a difference
-    raises ``ValueError``. ``fit_fn`` samples it (default: ``model.fit`` with
-    :data:`FINAL_SAMPLER`); it is only called with ``UNWRAP_PY_FIT_CACHE=1``
-    and no valid snapshot."""
-    reference = models.hierarchical_model(model.data, "t_density * t_order")
+
+def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
+    """The fit of ``models.individual_direction_model(df, by_order)``. Sampling
+    takes about one hour, or two with ``by_order``, on 4 cores."""
+    name = INDIVIDUAL_DIRECTION_BY_ORDER if by_order else INDIVIDUAL_DIRECTION
+    reference = models.individual_direction_model(df, by_order)
     if model.backend is None:
         model.build()
-    if str(model) != str(reference):
-        raise ValueError(
-            "The model differs from models.hierarchical_model(df, 't_density * t_order'), "
-            f"which the pinned fit {FINAL} was sampled from:\n{model}\n-- expected --\n{reference}")
-    if fit_fn is None:
-        def fit_fn():
-            return model.fit(**FINAL_SAMPLER, random_seed=seed, progressbar=False)
+    if str(model) != str(reference):  # the notebook writes this model out
+        raise ValueError(f"The model differs from the one that {name} was sampled from:\n"
+                         f"{model}\n-- expected --\n{reference}")
     return load_or_fit(
-        FINAL, fit_fn,
-        meta=final_meta(seed), data=model.data[FIT_COLUMNS],
-        label=f"density hierarchical fit ({FINAL})")
+        name, lambda: uncentre_intercepts(
+            model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),
+        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
+        label="a mean direction for each locust, one agreement "
+              + ("per order level" if by_order else "for all stimuli"))
+
+
+def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
+                              integrate=True):
+    """The fit of ``models.own_direction_model(df, rhs, integrate)``. The
+    study reports the integrated version; the one that samples every animal's
+    direction is the same model and checks it."""
+    name = own_direction_name(rhs, integrate)
+    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=_sampler(name)),
+                       meta=step_meta(name, seed), data=df[FIT_COLUMNS],
+                       label=f"a direction for each locust, {rhs or 'intercept only'}")
+
+
+def fit_own_direction(df, seed=SEED, integrate=True):
+    """Fit the five own-direction candidates and check each against ``GATES``
+    (``posthoc.own_direction_gate``). Raises if a fit misses the gate, except
+    for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
+    version (``integrate=False``).
+    Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
+    fits, rows = {}, []
+    for name, rhs in models.MODELS:
+        model = models.own_direction_model(df, rhs, integrate)
+        idata = load_or_fit_own_direction(model, df, rhs, seed, integrate)
+        g = posthoc.own_direction_gate(idata)
+        check_gate(own_direction_name(rhs, integrate), g)
+        rows.append({"model": name, **{k: v for k, v in g.items() if k != "failed"}})
+        fits[name] = idata
+    return fits, pd.DataFrame(rows)
 
 
 def uncentre_intercepts(model, idata):
@@ -233,7 +342,7 @@ def uncentre_intercepts(model, idata):
     the stored ``Intercept`` and ``kappa_Intercept`` are those of the
     graph, which uses centred predictors. ``model.fit`` would subtract
     ``mean(X) @ coefs`` from each intercept after sampling, and Bambi's
-    ``predict`` (and :func:`loio`) expect that. This does the same
+    ``predict`` expects that. This does the same
     subtraction, mirroring ``bambi.backend.pymc`` ``_clean_results``, on
     the posterior in place, and marks it so it is applied only once.
     Returns ``idata``."""
@@ -255,42 +364,6 @@ def uncentre_intercepts(model, idata):
     return idata
 
 
-def fit_candidates(df, seed=SEED):
-    """Fit the five candidates and check each against ``GATES``.
-
-    Each fit comes from :func:`load_or_fit` (the pinned snapshot by
-    default). Raises if a fit fails a gate, after printing its numbers. Returns ``(fits, gates)``:
-    ``fits`` maps a name to ``(model, idata)``, ``gates`` is a DataFrame."""
-    fits, rows = {}, []
-    for name, rhs in models.MODELS:
-        model = models.hierarchical_model(df, rhs)
-        idata = load_or_fit(
-            candidate_name(rhs), lambda model=model: fit_hierarchical(model, seed=seed),
-            meta=candidate_meta(rhs, seed),
-            data=df[FIT_COLUMNS],
-            label=f"hierarchical fit {name}")
-        # The fit and its cached snapshot both hold the graph's centred
-        # intercepts; convert them once, after the cache.
-        idata = uncentre_intercepts(model, idata)
-        g = posthoc.sampling_gates(idata)
-        rows.append({"model": name, **g})
-        print(f"{name}: R-hat {g['max_rhat']:.4f}, bulk ESS {g['min_ess_bulk']:.0f}, "
-              f"tail ESS {g['min_ess_tail']:.0f}, divergences {g['divergences']}")
-        if not g["passed"] and name in posthoc.TAIL_ESS_FLOOR:
-            g["passed"] = (g["max_rhat"] <= posthoc.GATES["max_rhat"]
-                           and g["min_ess_bulk"] >= posthoc.GATES["min_ess"]
-                           and g["min_ess_tail"] >= posthoc.TAIL_ESS_FLOOR[name]
-                           and g["divergences"] <= posthoc.GATES["max_divergences"])
-            if g["passed"]:
-                print(f"  {name}: tail ESS below {posthoc.GATES['min_ess']} accepted "
-                      f"(floor {posthoc.TAIL_ESS_FLOOR[name]}; see posthoc.TAIL_ESS_FLOOR)")
-            rows[-1]["passed"] = g["passed"]
-        if not g["passed"]:
-            raise RuntimeError(f"{name} failed the sampling gates: {g}")
-        fits[name] = (model, idata)
-    return fits, pd.DataFrame(rows)
-
-
 def load_steps(data_root=None, step_length=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
     rediscretized, then ``posthoc.fit_table``), at 6 body lengths unless
@@ -300,14 +373,18 @@ def load_steps(data_root=None, step_length=None):
         load_locust_marching(data_root=data_root), **kw))
 
 
+#: What ``--only`` selects.
+KINDS = ("mean-direction", "individual-direction",
+         "own-direction", "own-direction-sampled")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Refit the locust marching models and save the snapshots.")
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", choices=("candidates", "final"),
-                        default=["candidates", "final"])
+    parser.add_argument("--only", nargs="+", default=list(KINDS), choices=KINDS)
     args = parser.parse_args(argv)
 
     if not args.dry_run:
@@ -317,23 +394,34 @@ def main(argv=None) -> int:
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
-    if "candidates" in args.only:
-        plan += [(candidate_name(rhs), models.hierarchical_model(df, rhs), candidate_meta(rhs))
-                 for _, rhs in models.MODELS]
-    if "final" in args.only:
-        plan.append((FINAL, models.hierarchical_model(df, "t_density * t_order"), final_meta()))
+    if "mean-direction" in args.only:
+        plan.append((MEAN_DIRECTION, models.mean_direction_model(posthoc.mean_direction_table(df)),
+                     step_meta(MEAN_DIRECTION)))
+    if "individual-direction" in args.only:
+        plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
+                 for name, by_order in ((INDIVIDUAL_DIRECTION, False),
+                                        (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
+    own_direction = [integrate for kind, integrate in (("own-direction", True),
+                                                       ("own-direction-sampled", False))
+                     if kind in args.only]
+    for integrate in own_direction:
+        for _, rhs in models.MODELS:
+            name = own_direction_name(rhs, integrate)
+            plan.append((name, models.own_direction_model(df, rhs, integrate), step_meta(name)))
     for name, model, meta in plan:
-        if model.backend is None:
-            model.build()
-        print(f"{name}: {len(model.backend.model.free_RVs)} free variables, "
-              f"{len(model.data)} rows; meta {meta}")
+        pm_model = model.backend.model if hasattr(model, "backend") else model
+        print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
         print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
-    if "candidates" in args.only:
-        fit_candidates(df)
-    if "final" in args.only:
-        load_or_fit_final(plan[-1][1])
+    built = {name: model for name, model, _ in plan}
+    if "mean-direction" in args.only:
+        load_or_fit_mean_direction(built[MEAN_DIRECTION], df)
+    if "individual-direction" in args.only:
+        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
+        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
+    for integrate in own_direction:
+        fit_own_direction(df, integrate=integrate)
     return 0
 
 

@@ -16,7 +16,6 @@
 hac_angular_parameters <- function(fit, study) {
   vars <- posterior::variables(posterior::as_draws_array(fit))
   pattern <- switch(study,
-    locust_marching = "^b_Intercept$",
     locust_decision = "^b_(popone|poptwo|devone|devtwo)_",
     bat_homing = "^b_(mu0|mutreat|mutag)_",
     zebra_group_escape = NULL)
@@ -28,6 +27,12 @@ hac_angular_parameters <- function(fit, study) {
 # parameter (the studies' gates: R-hat <= 1.01, bulk ESS >= 400, no
 # divergences), with the worst parameters named.
 hac_gates <- function(fit, study, df = NULL) {
+  if (study == "locust_marching") {
+    # also checks the tail ESS and every locust's mean direction
+    g <- own_direction_gates(fit)
+    return(g[c("divergences", "max_rhat", "max_rhat_param", "min_ess_bulk",
+               "min_ess_bulk_param", "passed")])
+  }
   s <- if (study == "locust_decision") hac_mixture_gate_table(fit, df) else
     diagnose_fit(fit, hac_angular_parameters(fit, study))
   data.frame(divergences = attr(s, "divergences"),
@@ -63,11 +68,20 @@ hac_mixture_gate_table <- function(fit, df) {
   out
 }
 
+hac_own_direction_stan <- function()
+  file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.stan")
+
 # The refit `name` on its thinned table, from the fit cache or sampled.
 hac_load_or_fit <- function(name, full) {
   r <- HAC_REFITS[[name]]
   s <- HAC_SAMPLERS[[r$study]]
   df <- hac_thin(full, r$every, r$offset)
+  if (r$study == "locust_marching") {
+    stopifnot(s$iter == OWN_DIRECTION$warmup + OWN_DIRECTION$sampling,
+              s$warmup == OWN_DIRECTION$warmup, s$seed == OWN_DIRECTION$seed)
+    return(unwrap_brms_fit(name, s$seed, s$iter, s$warmup, data = hac_model_columns(name, df),
+      function() fit_own_direction(own_direction_data(df, r$model), hac_own_direction_stan())))
+  }
   args <- hac_model_args(name, df)
   unwrap_brms_fit(name, s$seed, s$iter, s$warmup, data = hac_model_columns(name, df),
                   function() do.call(brms::brm, args))
@@ -75,11 +89,12 @@ hac_load_or_fit <- function(name, full) {
 
 # The pinned full fits (each study's own R fit, read from the fit cache:
 # UNWRAP_R_FIT_CACHE=1 with UNWRAP_R_FIT_CACHE_DIR at unwrap-data's
-# fit_cache): the final density-order fit, the direction-choice mixtures,
+# fit_cache): the full density-order model, the direction-choice mixtures,
 # the bat vMU and von Mises models, the zebra "+ neighbor alignment" model
 # and the beetle treatment model.
 HAC_FULL_FITS <- list(
-  locust_marching = list(name = "locust_d_final", seed = 123, iter = 9000L, warmup = 2000L),
+  locust_marching = list(name = "locust_d_own_direction_log_kappa_Density_x_Order", seed = 123,
+                         iter = 6000L, warmup = 2000L),
   locust_decision = list(name = "locust_mix_bimodal", seed = 42L, iter = 8000L, warmup = 4000L),
   locust_decision_unimodal = list(name = "locust_mix_unimodal", seed = 42L, iter = 8000L,
                                   warmup = 4000L),
@@ -87,7 +102,7 @@ HAC_FULL_FITS <- list(
   bat_homing_vm = list(name = "bats_fit_vm_h2_d4000", seed = 123, iter = 6000L, warmup = 2000L),
   zebra_group_escape = list(name = "zebra_masked5m_k3_log_lin_spread_M2_v1", seed = 42, iter = 4000L,
                             warmup = 2000L),
-  beetle_light_pollution = list(name = "beetles_fit_v2", seed = 42, iter = 4000L,
+  beetle_light_pollution = list(name = "beetles_light_fit_r", seed = 42, iter = 4000L,
                                 warmup = 2000L))
 
 hac_load_pinned <- function(name, seed, iter, warmup) {
@@ -103,21 +118,18 @@ hac_load_full <- function(key) {
   hac_load_pinned(f$name, f$seed, f$iter, f$warmup)
 }
 
-# The four density-order candidates besides the final fit (pinned as
-# locust_d_hier_<name>), with the final fit as "Density x Order".
+# The full density-order model with each of the five predictor sets, on all steps.
 hac_load_density_order_candidates <- function() {
   s <- HAC_SAMPLERS$locust_marching
   fits <- lapply(names(HAC_CANDIDATES), function(name) {
-    if (name == "Density x Order") return(hac_load_full("locust_marching"))
-    hac_load_pinned(paste0("locust_d_hier_", gsub("[^A-Za-z]+", "_", name)), s$seed,
-                    s$iter, s$warmup)
+    hac_load_pinned(own_direction_cache_name(name), s$seed, s$iter, s$warmup)
   })
   setNames(fits, names(HAC_CANDIDATES))
 }
 
 # The five candidates refitted to every third step.
 hac_thinned_candidates <- function(full) {
-  names3 <- paste0("hac_r_locust_density_hier_",
+  names3 <- paste0("hac_r_locust_density_own_direction_",
                    vapply(HAC_CANDIDATES, hac_candidate_tag, character(1)), "_every3")
   setNames(lapply(names3, hac_load_or_fit, full = full), names(HAC_CANDIDATES))
 }
@@ -151,6 +163,7 @@ if (sys.nframe() == 0L) {
   for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
               "R/unwrap_preprocess.R",
               "notebooks_r/locust_marching/posthoc.R",
+              "notebooks_r/locust_marching/own_direction.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/correlated_steps/data.R",
@@ -162,16 +175,16 @@ if (sys.nframe() == 0L) {
 }
 
 # The refits on every second step of each study's table (HAC_EVERY2) and the
-# locust density-order final fit on the other half, with the sampling gates
+# locust density-order model on the other half, with the sampling gates
 # of each: list(thinned = {study: fit}, other_half = fit, gates = table).
 hac_load_every_second <- function(tables) {
   thinned <- lapply(setNames(nm = names(HAC_EVERY2)), function(k)
     hac_load_or_fit(HAC_EVERY2[[k]], tables[[k]]))
-  other_half <- hac_load_or_fit("hac_r_locust_density_hier_every2_other",
+  other_half <- hac_load_or_fit("hac_r_locust_density_own_direction_every2_other",
                                 tables$locust_marching)
   gates <- do.call(rbind, c(lapply(names(thinned), function(k)
     cbind(fit = HAC_EVERY2[[k]], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
-    list(cbind(fit = "hac_r_locust_density_hier_every2_other",
+    list(cbind(fit = "hac_r_locust_density_own_direction_every2_other",
                hac_gates(other_half, "locust_marching")))))
   list(thinned = thinned, other_half = other_half, gates = gates)
 }
