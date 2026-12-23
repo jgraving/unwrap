@@ -479,7 +479,7 @@ G_BA_HEIGHT = 190.0
 #: concentrations between and within individuals.
 G_BA_RING_X = (372.0, 480.0, 588.0, 696.0)
 G_BA_RING = (46.0, 124.0)      # top and side
-G_BA_R = ((806.0, 62.0, 910.0, 152.0), (938.0, 62.0, 1042.0, 152.0))
+G_BA_R = ((816.0, 62.0, 916.0, 152.0), (942.0, 62.0, 1042.0, 152.0))
 _G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
 
 
@@ -560,14 +560,17 @@ GROUP_CAPTION = (
     'color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
-    '(b) The step headings themselves, before (orange) and after (purple) the approach, '
-    'each flight turned so that its mean direction before the approach is at the top. '
-    'Around the ring, the density of the step headings; outer dots, the '
-    "individuals' observed mean directions; inside, the posterior mean direction with its 90% HDI. "
+    '(b) The step headings before (orange) and after (purple) the approach, '
+    'each flight turned so that its population mean direction before the approach is at the top. '
+    "Outside the ring, the population distribution of the individuals' mean directions, a von Mises "
+    'with concentration kappa_mu around the population mean direction (averaged over the posterior of '
+    'kappa_mu, centered on the posterior mean direction; the height is the square root of the density); '
+    "inside, each individual's mean direction (posterior mean). "
     'Under each ring, the shift in mean direction (posterior mean [90% HDI]). '
-    "Right, the agreement between individuals' mean directions (kappa_mu) and the concentration "
-    "of an individual's steps around its own mean direction (kappa) in each flight, as mean "
-    'resultant lengths (posterior mean, 90% HDI; small gray dots, each individual). Groups also change direction without an approach, so the '
+    'Right, the predictive density at the mean direction in each flight (rad^-1, log scale; posterior '
+    "mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the "
+    'population mean (between, from kappa_mu), and of the headings of a typical individual around its own mean '
+    '(within, from the population kappa). Groups also change direction without an approach, so the '
     'shift describes the two periods and is not an estimate of the effect of the approach. '
     'In the other panels headings are measured from the neighbors at the same moment. '
     "(c) How one step's predictors come from the pose data: every tracked "

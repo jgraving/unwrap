@@ -321,9 +321,16 @@ def _linear(x):
     return {"mean": float(np.mean(x)), "median": float(np.median(x)), "lo": float(lo), "hi": float(hi)}
 
 
+def peak_density(kappa):
+    """Von Mises density (rad^-1) at its mean direction for each ``kappa``."""
+    from scipy.special import i0e
+
+    return 1.0 / (2 * np.pi * i0e(kappa))
+
+
 def summarize(idata, d):
     """The mean direction, both concentrations (also as mean resultant
-    lengths) and their change with the approach, per flight; mean and 90% HDI.
+    lengths and as the density at the mean direction, in rad^-1) and their change with the approach, per flight; mean and 90% HDI.
     ``P_increase`` is the posterior probability of an increase."""
     q = quantities(idata, d)
     out = {}
@@ -333,12 +340,13 @@ def summarize(idata, d):
                "shift": _angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
         for name in ("kappa", "kappa_mu"):
             k = q[name]
-            r = A_of_kappa(k)
+            r, y = A_of_kappa(k), peak_density(k)
             row[name] = {
                 **{p: _linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "ratio": _linear(k[:, b] / k[:, a]),
                 "R": {p: _linear(r[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "R_change": _linear(r[:, b] - r[:, a]),
+                "density": {p: _linear(y[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "P_increase": float(np.mean(k[:, b] > k[:, a]))}
         out[f] = row
     return out
