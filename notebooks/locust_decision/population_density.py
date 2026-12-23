@@ -5,7 +5,12 @@ import pytensor.tensor as pt
 from joblib import Parallel, delayed
 from numba import jit
 
-from unwrap.circular import linear_hdi, von_mises_kde as _von_mises_kde, wrap_pi as wrap_pm_pi
+from unwrap.circular import (
+    linear_hdi,
+    resample_groups,
+    von_mises_kde as _von_mises_kde,
+    wrap_pi as wrap_pm_pi,
+)
 
 from .mixture_density import N_POINTS, HDI_PROB
 
@@ -65,23 +70,12 @@ def _hierarchical_bootstrap(data, labels, compute_func, n_bootstraps,
 
     rng = np.random.default_rng(random_state)
 
-    unique_labels, inverse = np.unique(labels, return_inverse=True)
-    label_to_indices = [np.flatnonzero(inverse == i)
-                        for i in range(len(unique_labels))]
-    n_labels = len(unique_labels)
+    groups = [data[labels == label] for label in np.unique(labels)]
 
     def single_bootstrap(seed):
         r = np.random.default_rng(seed)
-        sampled_label_ids = r.integers(
-            0, n_labels, size=n_labels, endpoint=False)
-        per_label_results = []
-        for lid in sampled_label_ids:
-            idx = label_to_indices[lid]
-            boot_idx = idx[r.integers(0, len(idx), size=len(idx), endpoint=False)]
-            per_label_results.append(compute_func(data[boot_idx]))
-        per_label_results = np.array(per_label_results)
-        # duplicates are naturally weighted by multiplicity
-        return np.mean(per_label_results, axis=0)
+        # an individual drawn twice counts twice in the mean
+        return np.mean([compute_func(g) for g in resample_groups(groups, r)], axis=0)
 
     seeds = rng.integers(0, np.iinfo(np.int32).max, size=n_bootstraps, endpoint=False)
 

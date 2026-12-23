@@ -2,219 +2,12 @@
 import numpy as np
 import pandas as pd
 
-from unwrap.inference import graph_response_params
-from unwrap.circular import (
-    A_of_kappa as _A_of_kappa,
-    bootstrap_track_condition as _bootstrap_track_condition,
-    circ_mod as _circ_mod,
-    hierarchical_bootstrap_group as _hierarchical_bootstrap_group,
-    linear_hdi as _linear_hdi,
-    resultant_length_angles as _resultant_length,
-    sorted_groups as _sorted_tracks,
-    stack_posterior_1d as _stack_1d,
-    vonmises_logpdf,
-)
+from unwrap.circular import linear_hdi as _linear_hdi, resample_groups
 
 from .models import _kappa_of
 from .step_terms import (
-    PPC_HDI_PROB, SUMMARY_HDI_PROB, _circ_hdi_centered, _draws, _observation_terms,
-    _step_kappa_eta, _track_draws,
+    SUMMARY_HDI_PROB, _draws, _observation_terms, _step_kappa_eta, _track_draws,
 )
-
-
-def ppc_bootstrap_stats(idata, model, df_blocks):
-    """Data-based (hierarchical bootstrap) and model-based (posterior)
-    summaries for the PPC figure.
-
-    Empirical side: a hierarchical bootstrap (resample tracks, resample
-    windows within tracks) at the group level and per track-condition.
-    Posterior side: per-observation response parameters (mean direction and
-    concentration) from Bambi's ``predict(kind="response_params")`` (via
-    :func:`unwrap.inference.graph_response_params`),
-    cross-checked against the per-observation log-likelihood, then
-    aggregated by Track x Condition and compared against the bootstraps.
-    All 90% HDI summaries and the per-track tables returned come from this
-    dict.
-    """
-    # ----------------------------
-    # Data
-    # ----------------------------
-    df = df_blocks.copy()
-    df["Track"] = (
-        df["Track"].astype(str)
-        .str.replace(r"^observation088-", "", regex=True)
-    )
-    tracks = _sorted_tracks(df["Track"])
-    nT = len(tracks)
-
-    # ----------------------------
-    # Empirical bootstraps
-    # ----------------------------
-    B_GROUP = 2000
-    B_INDIV = 1500
-
-    bootG = _hierarchical_bootstrap_group(df, B=B_GROUP, seed=123)
-
-    boot_mu_pre  = {}
-    boot_mu_post = {}
-    boot_R_pre   = {}
-    boot_R_post  = {}
-
-    for j, t in enumerate(tracks):
-        y_pre  = df.loc[(df["Track"] == t) & (df["PostStimulus"] == 0), "HeadingRadians"].dropna().to_numpy(float)
-        y_post = df.loc[(df["Track"] == t) & (df["PostStimulus"] == 1), "HeadingRadians"].dropna().to_numpy(float)
-
-        mu_b, R_b = _bootstrap_track_condition(y_pre,  B=B_INDIV, seed=1000 + j)
-        boot_mu_pre[t] = mu_b
-        boot_R_pre[t]  = R_b
-
-        mu_b, R_b = _bootstrap_track_condition(y_post, B=B_INDIV, seed=2000 + j)
-        boot_mu_post[t] = mu_b
-        boot_R_post[t]  = R_b
-
-    # ----------------------------
-    # Posterior stats for comparison
-    # ----------------------------
-    post = idata.posterior
-
-    # fixed effects mu for group mean direction panel
-    mu_intercept = _stack_1d(post, "Intercept")
-    mu_post_fx   = _stack_1d(post, "PostStimulus") if "PostStimulus" in post.data_vars else np.zeros_like(mu_intercept)
-    mu_pop_pre_draw  = _circ_mod(mu_intercept)
-    mu_pop_post_draw = _circ_mod(mu_intercept + mu_post_fx)
-
-    # Track-level posterior mu and kappa via response_params -> aggregate by Track x Condition.
-    # Bambi >= 0.22 applies each component's actual link here
-    # (bambinos/bambi#1085); graph_response_params wraps
-    # model.predict(kind="response_params") without modifying the fit.
-    params = graph_response_params(idata, model, ["mu", "kappa"])
-    mu_da, kappa_da = params["mu"], params["kappa"]
-    assert np.isfinite(mu_da.values).all()
-    assert np.isfinite(kappa_da.values).all()
-    assert (kappa_da.values > 0).all()
-
-    # Cross-check the graph parameters against the per-observation
-    # log-likelihood stored in the fit result: they must agree to
-    # floating-point precision.
-    _obs_ll = idata.log_likelihood["HeadingRadians"]
-    _expected = vonmises_logpdf(
-        df_blocks["HeadingRadians"].to_numpy(),
-        mu_da.transpose(*_obs_ll.dims).values,
-        kappa_da.transpose(*_obs_ll.dims).values,
-    )
-    np.testing.assert_allclose(_expected, _obs_ll.values, rtol=1e-10, atol=1e-10)
-    print("response params from PyMC graph OK; log-likelihood cross-check passed")
-
-    obs_dim = [d for d in mu_da.dims if d not in ("chain", "draw")][0]
-
-    mu_samps    = mu_da.stack(sample=("chain", "draw")).transpose("sample", obs_dim).values
-    kappa_samps = kappa_da.stack(sample=("chain", "draw")).transpose("sample", obs_dim).values
-    S_total, n_obs = mu_samps.shape
-
-    track_codes = pd.Categorical(df["Track"], categories=tracks).codes
-    cond_codes  = df["PostStimulus"].to_numpy(int)
-    group = track_codes + nT * cond_codes
-    G = 2 * nT
-
-    cnt = np.bincount(group, minlength=G).astype(float)
-    cnt[cnt == 0] = np.nan
-
-    z_mu = np.exp(1j * mu_samps)
-    sum_re = np.vstack([np.bincount(group, weights=np.real(z_mu[s]), minlength=G) for s in range(S_total)])
-    sum_im = np.vstack([np.bincount(group, weights=np.imag(z_mu[s]), minlength=G) for s in range(S_total)])
-    mean_re = sum_re / cnt[None, :]
-    mean_im = sum_im / cnt[None, :]
-    mu_group_draw = _circ_mod(np.arctan2(mean_im, mean_re))  # (S, G)
-
-    R_obsparam = _A_of_kappa(kappa_samps)
-    sum_R = np.vstack([np.bincount(group, weights=R_obsparam[s], minlength=G) for s in range(S_total)])
-    R_group_draw = sum_R / cnt[None, :]  # (S, G)
-
-    mu_pre_draw  = mu_group_draw[:, 0:nT]
-    mu_post_draw = mu_group_draw[:, nT:2 * nT]
-    R_pre_draw   = R_group_draw[:, 0:nT]
-    R_post_draw  = R_group_draw[:, nT:2 * nT]
-
-    # Group alignment (posterior): alignment of individual mean directions per condition
-    R_group_pre_draw  = _resultant_length(mu_pre_draw,  axis=1)
-    R_group_post_draw = _resultant_length(mu_post_draw, axis=1)
-
-    # ----------------------------
-    # Summaries: 90% HDIs
-    # ----------------------------
-    # Group mean direction: bootstrap vs posterior fixed effects
-    muG_pre_m_b,  muG_pre_lo_b,  muG_pre_hi_b  = _circ_hdi_centered(bootG["mu_pre"][~np.isnan(bootG["mu_pre"])],   prob=PPC_HDI_PROB)
-    muG_post_m_b, muG_post_lo_b, muG_post_hi_b = _circ_hdi_centered(bootG["mu_post"][~np.isnan(bootG["mu_post"])], prob=PPC_HDI_PROB)
-    muG_pre_m_p,  muG_pre_lo_p,  muG_pre_hi_p  = _circ_hdi_centered(mu_pop_pre_draw,  prob=PPC_HDI_PROB)
-    muG_post_m_p, muG_post_lo_p, muG_post_hi_p = _circ_hdi_centered(mu_pop_post_draw, prob=PPC_HDI_PROB)
-
-    # Group alignment: bootstrap Pre/Post and posterior Pre/Post
-    R_pre_b = bootG["R_pre"][~np.isnan(bootG["R_pre"])]
-    R_post_b = bootG["R_post"][~np.isnan(bootG["R_post"])]
-
-    R_pre_m_b = float(np.nanmean(R_pre_b)) if R_pre_b.size else np.nan
-    R_pre_lo_b, R_pre_hi_b = _linear_hdi(R_pre_b, prob=PPC_HDI_PROB) if R_pre_b.size else (np.nan, np.nan)
-
-    R_post_m_b = float(np.nanmean(R_post_b)) if R_post_b.size else np.nan
-    R_post_lo_b, R_post_hi_b = _linear_hdi(R_post_b, prob=PPC_HDI_PROB) if R_post_b.size else (np.nan, np.nan)
-
-    R_pre_m_p = float(np.mean(R_group_pre_draw))
-    R_pre_lo_p, R_pre_hi_p = _linear_hdi(R_group_pre_draw, prob=PPC_HDI_PROB)
-
-    R_post_m_p = float(np.mean(R_group_post_draw))
-    R_post_lo_p, R_post_hi_p = _linear_hdi(R_group_post_draw, prob=PPC_HDI_PROB)
-
-    # Individual-level tables (mu and R)
-    track_mu_rows = []
-    track_R_rows  = []
-    for j, t in enumerate(tracks):
-        # bootstrap mu
-        mu_b = boot_mu_pre[t]
-        if mu_b.size:
-            m, lo, hi = _circ_hdi_centered(mu_b, prob=PPC_HDI_PROB)
-            track_mu_rows.append(("Pre", t, m, lo, hi, "bootstrap"))
-        mu_b = boot_mu_post[t]
-        if mu_b.size:
-            m, lo, hi = _circ_hdi_centered(mu_b, prob=PPC_HDI_PROB)
-            track_mu_rows.append(("Post", t, m, lo, hi, "bootstrap"))
-
-        # posterior mu
-        m, lo, hi = _circ_hdi_centered(mu_pre_draw[:, j], prob=PPC_HDI_PROB)
-        track_mu_rows.append(("Pre", t, m, lo, hi, "posterior"))
-        m, lo, hi = _circ_hdi_centered(mu_post_draw[:, j], prob=PPC_HDI_PROB)
-        track_mu_rows.append(("Post", t, m, lo, hi, "posterior"))
-
-        # bootstrap R
-        Rb = boot_R_pre[t]
-        if Rb.size:
-            track_R_rows.append(("Pre", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=PPC_HDI_PROB), "bootstrap"))
-        Rb = boot_R_post[t]
-        if Rb.size:
-            track_R_rows.append(("Post", t, float(np.mean(Rb)), *_linear_hdi(Rb, prob=PPC_HDI_PROB), "bootstrap"))
-
-        # posterior R
-        Rp = R_pre_draw[:, j]
-        track_R_rows.append(("Pre", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=PPC_HDI_PROB), "posterior"))
-        Rp = R_post_draw[:, j]
-        track_R_rows.append(("Post", t, float(np.mean(Rp)), *_linear_hdi(Rp, prob=PPC_HDI_PROB), "posterior"))
-
-    mu_tbl = pd.DataFrame(track_mu_rows, columns=["Condition", "Track", "mean", "low", "high", "Source"])
-    R_tbl  = pd.DataFrame(track_R_rows,  columns=["Condition", "Track", "mean", "low", "high", "Source"])
-
-    return {
-        "tracks": tracks,
-        "nT": nT,
-        "muG_pre_m_b": muG_pre_m_b,  "muG_pre_lo_b": muG_pre_lo_b,  "muG_pre_hi_b": muG_pre_hi_b,
-        "muG_post_m_b": muG_post_m_b, "muG_post_lo_b": muG_post_lo_b, "muG_post_hi_b": muG_post_hi_b,
-        "muG_pre_m_p": muG_pre_m_p,  "muG_pre_lo_p": muG_pre_lo_p,  "muG_pre_hi_p": muG_pre_hi_p,
-        "muG_post_m_p": muG_post_m_p, "muG_post_lo_p": muG_post_lo_p, "muG_post_hi_p": muG_post_hi_p,
-        "R_pre_m_b": R_pre_m_b,  "R_pre_lo_b": R_pre_lo_b,  "R_pre_hi_b": R_pre_hi_b,
-        "R_post_m_b": R_post_m_b, "R_post_lo_b": R_post_lo_b, "R_post_hi_b": R_post_hi_b,
-        "R_pre_m_p": R_pre_m_p,  "R_pre_lo_p": R_pre_lo_p,  "R_pre_hi_p": R_pre_hi_p,
-        "R_post_m_p": R_post_m_p, "R_post_lo_p": R_post_lo_p, "R_post_hi_p": R_post_hi_p,
-        "mu_tbl": mu_tbl,
-        "R_tbl": R_tbl,
-    }
 
 
 def _simulate_rel_heading(idata, df, n_draws, rng):
@@ -294,8 +87,7 @@ def ppc_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
     by_track = [np.flatnonzero(j == t) for t in range(len(tracks))]
     bs_cell = np.empty((n_boot, len(cells)))
     for b in range(n_boot):
-        pick = rng.integers(0, len(tracks), len(tracks))
-        idx = np.concatenate([rng.choice(by_track[t], by_track[t].size) for t in pick])
+        idx = np.concatenate(resample_groups(by_track, rng))
         xb, kb, rb = x[idx], bins[idx], rel_obs[idx]
         bs_cell[b] = [R(rb[(xb == c) & (kb == k)]) if np.any((xb == c) & (kb == k))
                       else np.nan for c, k in cells]
@@ -442,8 +234,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
     by_track = [np.flatnonzero(j == t) for t in range(len(tracks))]
     bs_cell = np.empty((n_boot, len(cells)))
     for b in range(n_boot):
-        pick = rng.integers(0, len(tracks), len(tracks))
-        idx = np.concatenate([rng.choice(by_track[t], by_track[t].size) for t in pick])
+        idx = np.concatenate(resample_groups(by_track, rng))
         xb, kb, rb = x[idx], bins[idx], rel_obs[idx]
         bs_cell[b] = [M(rb[(xb == c) & (kb == k)]) if np.any((xb == c) & (kb == k))
                       else np.nan for c, k in cells]

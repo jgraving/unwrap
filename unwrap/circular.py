@@ -53,6 +53,8 @@ __all__ = [
     "circular_ess",
     "circular_summary",
     "stack_posterior_1d",
+    "bootstrap_statistic",
+    "resample_groups",
     "bootstrap_track_condition",
     "hierarchical_bootstrap_group",
     "sorted_groups",
@@ -560,111 +562,86 @@ def stack_posterior_1d(post, name):
     return post[name].stack(sample=("chain", "draw")).values.astype(float)
 
 
+def bootstrap_statistic(values, statistic, B, seed=0):
+    """``B`` bootstrap replicates of ``statistic`` over one sample of ``values``.
+
+    Each replicate resamples the values with replacement and stores what
+    ``statistic`` returns, a number or an array.
+    """
+    rng = np.random.default_rng(seed)
+    values = np.asarray(values)
+    return np.array([statistic(values[rng.integers(0, len(values), size=len(values))])
+                     for _ in range(B)])
+
+
+def resample_groups(groups, rng):
+    """One replicate of the two-level bootstrap: individuals, then their steps.
+
+    ``groups`` holds one array per individual. Draws as many individuals as
+    there are, with replacement, and resamples the values within each one.
+    Returns the resampled arrays, one per drawn individual, so the caller
+    decides whether to pool the steps or to average over individuals.
+    """
+    picks = rng.integers(0, len(groups), size=len(groups))
+    return [g[rng.integers(0, len(g), size=len(g))] if len(g) else g
+            for g in (groups[i] for i in picks)]
+
+
 def bootstrap_track_condition(y, B=1200, seed=0):
     """Nonparametric bootstrap of ``(mu, R)`` for one track's heading vector.
 
     Returns two ``(B,)`` arrays of bootstrapped circular means and mean
     resultant lengths; empty ``y`` yields empty arrays.
     """
-    rng = np.random.default_rng(seed)
     y = np.asarray(y, float)
     if y.size == 0:
         return np.array([]), np.array([])
-    z = np.exp(1j * y)
-    n = z.size
-
-    mu = np.empty(B, float)
-    R = np.empty(B, float)
-
-    for b in range(B):
-        idx = rng.integers(0, n, size=n)
-        zbar = z[idx].mean()
-        mu[b] = circ_mod(np.angle(zbar))
-        R[b] = np.abs(zbar)
-
-    return mu, R
+    zbar = bootstrap_statistic(np.exp(1j * y), np.mean, B, seed)
+    return circ_mod(np.angle(zbar)), np.abs(zbar)
 
 
-def hierarchical_bootstrap_group(df, B=1500, seed=123):
+def hierarchical_bootstrap_group(df, B=1500, seed=123, *, group="Track",
+                                 condition="PostStimulus",
+                                 heading="HeadingRadians",
+                                 names=("pre", "post")):
     """Two-level (individual -> step) bootstrap of group-level summaries.
 
-    Expects a long DataFrame with columns ``Track`` (id), ``PostStimulus``
-    (0/1 condition) and ``HeadingRadians``. Each replicate resamples
-    individuals with replacement AND resamples the heading steps inside each
-    chosen individual, then reports per condition:
+    Expects a long DataFrame with the individual's id in ``group``, a 0/1
+    ``condition`` and the ``heading`` in radians. ``names`` label conditions
+    0 and 1 in the result. Each replicate resamples individuals with
+    replacement AND resamples the heading steps inside each chosen
+    individual, then reports per condition:
 
     * group mean direction (angle of the mean of individual mean phasors), and
     * group alignment ``R`` (mean resultant length of the individual mean
       directions, i.e. alignment between individuals).
 
     Individuals whose resampled step vector averages to zero are skipped.
-    Returns a dict with ``mu_pre, mu_post, R_pre, R_post`` (each ``B``) and
+    Returns a dict with ``mu_<name>`` and ``R_<name>`` (each ``B``) and
     the ``tracks`` ordering used.
     """
     rng = np.random.default_rng(seed)
-    df = df.copy()
-    df["Track"] = df["Track"].astype(str)
+    ids = df[group].astype(str)
+    tracks = sorted_groups(ids)
+    steps = [[np.exp(1j * df.loc[(ids == t) & (df[condition] == c), heading]
+                     .dropna().to_numpy(float)) for c in (0, 1)]
+             for t in tracks]
 
-    tracks = sorted_groups(df["Track"])
-    nT = len(tracks)
-
-    unit = {}
-    post_unit = {}
-    for t in tracks:
-        y_pre = df.loc[(df["Track"] == t) & (df["PostStimulus"] == 0), "HeadingRadians"].dropna().to_numpy(float)
-        y_post = df.loc[(df["Track"] == t) & (df["PostStimulus"] == 1), "HeadingRadians"].dropna().to_numpy(float)
-        unit[t] = np.exp(1j * y_pre) if y_pre.size else None
-        post_unit[t] = np.exp(1j * y_post) if y_post.size else None
-
-    mu_pre_s = np.empty(B, float)
-    mu_post_s = np.empty(B, float)
-    R_pre_s = np.empty(B, float)
-    R_post_s = np.empty(B, float)
-
+    out = {f"{stat}_{name}": np.full(B, np.nan) for stat in ("mu", "R") for name in names}
     for b in range(B):
-        samp_tracks = rng.choice(tracks, size=nT, replace=True)
-
-        u_pre = []
-        u_post = []
-
-        for t in samp_tracks:
-            z = unit[t]
-            if z is not None:
-                idx = rng.integers(0, z.size, size=z.size)
-                zbar = z[idx].mean()
-                if np.abs(zbar) > 0:
-                    u_pre.append(zbar / np.abs(zbar))
-
-            z = post_unit[t]
-            if z is not None:
-                idx = rng.integers(0, z.size, size=z.size)
-                zbar = z[idx].mean()
-                if np.abs(zbar) > 0:
-                    u_post.append(zbar / np.abs(zbar))
-
-        if len(u_pre) > 0:
-            zG = np.mean(u_pre)
-            mu_pre_s[b] = circ_mod(np.angle(zG))
-            R_pre_s[b] = np.abs(zG)
-        else:
-            mu_pre_s[b] = np.nan
-            R_pre_s[b] = np.nan
-
-        if len(u_post) > 0:
-            zG = np.mean(u_post)
-            mu_post_s[b] = circ_mod(np.angle(zG))
-            R_post_s[b] = np.abs(zG)
-        else:
-            mu_post_s[b] = np.nan
-            R_post_s[b] = np.nan
-
-    return {
-        "mu_pre": mu_pre_s,
-        "mu_post": mu_post_s,
-        "R_pre": R_pre_s,
-        "R_post": R_post_s,
-        "tracks": tracks,
-    }
+        directions = ([], [])
+        for i in rng.integers(0, len(tracks), size=len(tracks)):
+            for z, units in zip(steps[i], directions):
+                if z.size:
+                    zbar = z[rng.integers(0, z.size, size=z.size)].mean()
+                    if np.abs(zbar) > 0:
+                        units.append(zbar / np.abs(zbar))
+        for name, units in zip(names, directions):
+            if units:
+                zG = np.mean(units)
+                out[f"mu_{name}"][b] = circ_mod(np.angle(zG))
+                out[f"R_{name}"][b] = np.abs(zG)
+    return {**out, "tracks": tracks}
 
 
 def sorted_groups(x):

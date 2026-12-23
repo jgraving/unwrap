@@ -5,6 +5,7 @@ from scipy.integrate import simpson
 
 from unwrap.circular import (
     A_of_kappa,
+    bootstrap_statistic,
     bootstrap_track_condition,
     hierarchical_bootstrap_group,
     circ_dist,
@@ -17,6 +18,7 @@ from unwrap.circular import (
     linear_hdi,
     linear_hdi_mean,
     resultant_length_angles,
+    resample_groups,
     sorted_groups,
     stack_posterior_1d,
     von_mises_kde,
@@ -234,6 +236,40 @@ def test_hierarchical_bootstrap_group_keys():
     assert len(out["tracks"]) == 6
     assert (np.isnan(out["R_pre"]).sum() == 0)
     assert (out["R_pre"] <= 1).all()
+
+
+def test_hierarchical_bootstrap_group_takes_column_and_condition_names():
+    import pandas as pd
+
+    rng = np.random.default_rng(4)
+    df = pd.DataFrame({"Track": rng.integers(1, 12, 300), "PostStimulus": rng.integers(0, 2, 300),
+                       "HeadingRadians": rng.vonmises(0.3, 2.0, 300)})
+    expected = hierarchical_bootstrap_group(df, B=40, seed=0)
+    renamed = df.rename(columns={"Track": "Beetle", "PostStimulus": "Light",
+                                 "HeadingRadians": "Heading"})
+    out = hierarchical_bootstrap_group(renamed, B=40, seed=0, group="Beetle", condition="Light",
+                                       heading="Heading", names=("off", "on"))
+    assert out["tracks"] == [str(i) for i in range(1, 12)]
+    for new, old in (("off", "pre"), ("on", "post")):
+        np.testing.assert_array_equal(out[f"mu_{new}"], expected[f"mu_{old}"])
+        np.testing.assert_array_equal(out[f"R_{new}"], expected[f"R_{old}"])
+
+
+def test_bootstrap_statistic_matches_a_loop():
+    y = np.arange(20.0)
+    rng = np.random.default_rng(3)
+    expected = [y[rng.integers(0, 20, 20)].mean() for _ in range(15)]
+    np.testing.assert_array_equal(bootstrap_statistic(y, np.mean, 15, seed=3), expected)
+
+
+def test_resample_groups_draws_groups_then_values():
+    groups = [np.full(3, 0.0), np.full(5, 1.0), np.arange(10.0, 14.0), np.array([])]
+    for seed in range(20):
+        out = resample_groups(groups, np.random.default_rng(seed))
+        assert len(out) == len(groups)
+        for sample in out:
+            # every sample comes from one group and keeps that group's size
+            assert any(len(sample) == len(g) and np.isin(sample, g).all() for g in groups)
 
 
 def test_stack_posterior_1d_missing_raises():
