@@ -31,6 +31,8 @@ import arviz as az
 import xarray as xr
 
 from unwrap.circular import (
+    circular_ess,
+    circular_rhat,
     circular_summary,
     A_of_kappa as _A_of_kappa,
 )
@@ -148,11 +150,15 @@ def fit_table(merged_df):
 # ----------------------------------------------------------------------
 #: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
+#: The angles among the parameters, which need the circular diagnostics.
+ANGLES = ("Intercept", "mu", "direction")
 
 
 def sampling_gates(idata):
     """R-hat, bulk and tail ESS over every free parameter, and the number
     of divergences. Tail ESS is the smaller of the 5% and 95% quantile ESS.
+    The angles (:data:`ANGLES`) are measured on the circle, as in
+    ``unwrap.circular.circular_rhat`` and ``circular_ess``.
     Returns a dict with the worst values and the parameters that hold them."""
     post = idata.posterior
     names, rhat, bulk, tail = [], [], [], []
@@ -163,6 +169,11 @@ def sampling_gates(idata):
         x = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
         for j in range(x.shape[2]):
             names.append(v if x.shape[2] == 1 else f"{v}[{j}]")
+            if v in ANGLES:
+                rhat.append(circular_rhat(x[..., j]))
+                bulk.append(circular_ess(x[..., j], "bulk"))
+                tail.append(circular_ess(x[..., j], "tail"))
+                continue
             rhat.append(float(az.rhat(x[..., j])))
             bulk.append(float(az.ess(x[..., j], method="bulk")))
             tail.append(min(float(az.ess(x[..., j], method="quantile", prob=p))
