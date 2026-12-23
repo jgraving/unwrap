@@ -95,9 +95,9 @@ running a notebook in an existing analysis environment.
 The locust decision study has its own folder, `locust_decision/`: the
 notebook and a package of its scripts (`models.py` builds the two PyMC models,
 `fit.py` fits them or loads the fits pinned in `unwrap-data`, `posthoc.py` and
-`plots.py` hold the post-fit computation and figures, `figures.py` the
-publication composite and the supplement figures). Its R version is in
-`../notebooks_r/locust_decision/`. The notebook loads the pinned fits by
+`plots.py` re-export the post-fit computation and figures, which are in one
+file per topic, and `figures.py` draws the publication composite and the
+supplement figures). Its R version is in `../notebooks_r/locust_decision/`. The notebook loads the pinned fits by
 default; `python locust_decision/fit.py` refits them into the development fit
 cache (`--dry-run` builds the models and prints the sampler settings only).
 

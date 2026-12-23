@@ -113,7 +113,7 @@ from unwrap import fit_cache  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
-from locust_decision import plots, posthoc  # noqa: E402
+from locust_decision import plots, posthoc, ppc, result_plots  # noqa: E402
 
 ASSETS = NB / "assets" / "locust_circ_stats"
 PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
@@ -971,7 +971,7 @@ class _house_panel:
     - ``plt.subplots`` adds one axes to the composite at ``rect`` (PDF
       points, top-left origin) and ``plt.tight_layout`` is a no-op, so the
       page fixes the layout;
-    - the module type size ``plots.FONT_SZ`` (used for the
+    - the module type size ``result_plots.FONT_SZ`` (used for the
       in-axes "Uniform" label) becomes the page's 17 pt;
     - dot / error-bar / reference-line strokes are scaled by ``mark_scale``
       to the reference weights.
@@ -1003,14 +1003,14 @@ class _house_panel:
             self.ax = ax
             return fig, ax
 
-        self._saved = plt.subplots, plt.tight_layout, plots.FONT_SZ
+        self._saved = plt.subplots, plt.tight_layout, result_plots.FONT_SZ
         plt.subplots = subplots
         plt.tight_layout = lambda *a, **k: None
-        plots.FONT_SZ = TYPE_SZ
+        result_plots.FONT_SZ = TYPE_SZ
         return self
 
     def __exit__(self, *exc):
-        plt.subplots, plt.tight_layout, plots.FONT_SZ = self._saved
+        plt.subplots, plt.tight_layout, result_plots.FONT_SZ = self._saved
 
 
 def _scaled(method, factor, keys):
@@ -1955,7 +1955,7 @@ def main_supplements(argv=None):
     checkout = data_checkout()
     verify_inputs(checkout)
 
-    posthoc.N_JOBS = min(posthoc.N_JOBS, KDE_WORKERS)
+    ppc.N_JOBS = min(ppc.N_JOBS, KDE_WORKERS)
     apply_style(plots)
 
     df = supp_load_data(checkout)
