@@ -88,9 +88,9 @@ def sampling(idata):
     of the population parameters, also per gradient evaluation."""
     steps = np.asarray(idata.sample_stats["n_steps"].values, float)
     total = steps.sum()
-    s = circular_summary(idata, circ_var_names=["mu"],
+    s = circular_summary(idata, circ_var_names=[v for v in ("mu",) if v in idata.posterior],
                          var_names=[v for v in idata.posterior.data_vars
-                                    if v not in ("z", "direction")])
+                                    if "locust" not in idata.posterior[v].dims])
     ess = {p: {"ess_bulk": round(float(r["ess_bulk"]), 1),
                "ess_tail": round(float(r["ess_tail"]), 1),
                "r_hat": round(float(r["r_hat"]), 5),
