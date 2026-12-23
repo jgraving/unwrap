@@ -665,6 +665,10 @@ lognormal_target_prior <- function(param, mu, sigma) {
 # stale or changed unwrap-data checkout: name, seed and settings alone
 # cannot. Without data = a data change goes unnoticed, and a message
 # says so.
+# The hash is exact, and the same preprocessing can differ in the last
+# digits between R versions or platforms. So when the hashes differ, a brms
+# fit's own copy of its data is compared with the current data, and the fit
+# is kept if they differ only by rounding (unwrap_data_rounding).
 # Snapshots saved before data hashing have no stored data hash. With
 # data = they count as stale and are refit, unless
 # UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1 is set (reuse them once and stamp
@@ -687,6 +691,12 @@ lognormal_target_prior <- function(param, mu, sigma) {
 #' and, when `data` is given, the hash of the input data
 #' ([unwrap_data_hash()]) is unchanged. Bump `name` whenever the model
 #' changes. With the variable unset these functions do nothing.
+#'
+#' If the hash differs, `data` is compared with the data stored in the brms
+#' fit, and the snapshot is still reused when the two differ only by
+#' rounding: non-integer numbers may differ by up to 1e-9 of their column's
+#' range, and everything else must be identical. Fits without stored data
+#' need the same hash.
 #'
 #' `unwrap_brms_fit()` is the usual entry point: it loads a valid snapshot
 #' or calls `fit_call()` and saves the result.
@@ -795,6 +805,44 @@ unwrap_data_hash <- function(data) {
   digest::digest(do.call(c, chunks), algo = "sha256", serialize = FALSE)
 }
 
+# Whether two versions of a model's data frame differ only by rounding, as
+# the same preprocessing can between R versions or platforms. Compares the
+# values themselves, because rounding them before hashing would still split
+# two values on either side of a rounding boundary. saved is the data a fit
+# holds and may have extra columns (brms adds its own). Doubles may differ by
+# up to tol times the range of the saved column; types, factor levels, row
+# order, missing values and everything else must be identical. An angle that
+# rounding moves across the -pi/pi wrap counts as a change. Returns the
+# largest difference in any column, or NULL if the data differ by more.
+#' @noRd
+unwrap_data_rounding <- function(saved, current, tol = 1e-9) {
+  if (!is.data.frame(saved) || !is.data.frame(current) ||
+        nrow(saved) != nrow(current) || !all(names(current) %in% names(saved))) {
+    return(NULL)
+  }
+  largest <- 0
+  for (nm in names(current)) {
+    a <- saved[[nm]]
+    b <- current[[nm]]
+    if (is.double(a) && is.double(b) && identical(class(a), class(b)) &&
+          identical(dim(a), dim(b)) && length(a) == length(b)) {
+      a <- as.double(unclass(a))
+      b <- as.double(unclass(b))
+      finite <- is.finite(a)
+      if (!identical(finite, is.finite(b)) || !identical(a[!finite], b[!finite])) {
+        return(NULL)
+      }
+      if (!any(finite)) next
+      difference <- max(abs(a[finite] - b[finite]))
+      if (difference > tol * diff(range(a[finite]))) return(NULL)
+      largest <- max(largest, difference)
+    } else if (!identical(unwrap_data_hash(list(a)), unwrap_data_hash(list(b)))) {
+      return(NULL)
+    }
+  }
+  largest
+}
+
 #' @rdname unwrap_fit_cache_enabled
 #' @export
 unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
@@ -847,10 +895,16 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
               substr(current, 1, 12),
               " (UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1).")
     } else if (!identical(stored, current)) {
-      message("Unwrap fit cache: '", name, "' input data changed since it ",
-              "was fit (stored data hash ", substr(stored, 1, 12),
-              ", current ", substr(current, 1, 12), "); refitting.")
-      return(NULL)
+      rounding <- if (inherits(entry, "brmsfit")) unwrap_data_rounding(entry$data, data)
+      if (is.null(rounding)) {
+        message("Unwrap fit cache: '", name, "' input data changed since it ",
+                "was fit (stored data hash ", substr(stored, 1, 12),
+                ", current ", substr(current, 1, 12), "); refitting.")
+        return(NULL)
+      }
+      message("Unwrap fit cache: '", name, "' input data differ from the ",
+              "data it was fit to only by rounding (at most ",
+              signif(rounding, 2), ").")
     }
   }
   message("Unwrap fit cache: reusing '", name, "' (seed ", meta$seed,
