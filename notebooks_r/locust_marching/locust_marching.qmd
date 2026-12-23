@@ -33,7 +33,10 @@ $$
 
 so strong alignment needs both a direction near the reference and concentrated headings. Modeling $\mu$ and $\kappa$ separately tells the two apart.
 
-The analysis fits a hierarchical model of every heading, with five predictor sets compared by how well they predict a held-out individual.
+Strong alignment can also come about in two ways: each locust's headings may concentrate more around its own mean direction, and different locusts' mean directions may agree more. The analysis has two steps:
+
+1. **One mean direction per locust** (brms). The concentration $\kappa$ is how closely the locusts agree.
+2. **The full model** (Stan) of every heading, in which each locust has a mean direction of its own. Density and order act on the concentration of each locust's headings and on the agreement between locusts' mean directions.
 
 
 ## Setup
@@ -99,6 +102,7 @@ source(file.path(repo_root, "R", "unwrap_preprocess.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
+source(file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
@@ -115,26 +119,16 @@ SEED <- 123
 set.seed(SEED)
 quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
-# Hierarchical models need longer adaptation and more retained draws than
-# the introductory GLM. Quick mode keeps the full data and model and shortens
-# the Monte Carlo plotting/bootstrapping budgets and the screening fits below.
-# The final fit keeps its full sampling budget even in quick mode: its
-# R-hat/ESS gate needs the ESS the full budget provides (the same convention
-# as the mixture notebook).
-# Budget decision (2026-12-05): on the corrected rediscretization the gate
-# table flagged b_kappa_Intercept (ESS bulk 291.7) and b_kappa_t_density
-# (332.1) with R-hat 1.002 - plenty of draws in wall-clock terms, too
-# autocorrelated for the ESS gate. Retained draws per chain go 1000 -> 7000
-# (ITER 3000 -> 9000, warmup unchanged).
-ITER <- 9000L
+# Quick mode shortens the bootstraps and simulations below. The fits keep their
+# full number of draws, which their R-hat and ESS checks need.
+ITER <- 4000L
 WARMUP <- 2000L
 ADAPT_DELTA <- 0.97
-# The tighter adapt_delta protects the grouped concentration geometry;
-# these are execution budgets, not a claim of verified convergence.
 
 c(R = as.character(getRversion()),
   brms = as.character(packageVersion("brms")),
   cmdstanr = as.character(packageVersion("cmdstanr")),
+  cmdstan = as.character(cmdstanr::cmdstan_version()),
   posterior = as.character(packageVersion("posterior")),
   loo = as.character(packageVersion("loo")),
   circular = as.character(packageVersion("circular")),
@@ -149,8 +143,9 @@ A locust walks freely on a motion-compensating spherical treadmill inside a pano
 
 ```{r}
 #| cell-id: "037e7aa9"
-# Panels a-c of the paper figure (photographs and renderings of the setup).
-show_paper_image(PAPER_FIGURE, c(0, 0, 1, 182 / 525), width = 900)
+# Panels a-c of the paper figure (photographs and renderings of the setup),
+# as fractions of its 750 x 560 point page.
+show_paper_image(PAPER_FIGURE, c(0, 0, 478 / 750, 140 / 560), width = 900)
 ```
 
 ## Reading directions in the figures
@@ -247,25 +242,19 @@ The virtual swarm imitates a real one (d). Density sets how many virtual locusts
 # Panels d and e of the paper figure: a real swarm next to a rendering of
 # the virtual one (d), and example configurations and trajectories of the
 # virtual locusts at each density and order (e).
-show_paper_image(PAPER_FIGURE, c(0, 182 / 525, 345 / 750, 1), width = 520)
+show_paper_image(PAPER_FIGURE, c(478 / 750, 0, 1, 156 / 560), width = 520)
+show_paper_image(PAPER_FIGURE, c(0, 156 / 560, 348 / 750, 312 / 560), width = 520)
 ```
 
-## A hierarchical model for all headings
+## Step 1: one mean direction per locust
 
-The final model uses all 23,740 headings. For heading $j$ in recording $i$,
-
-$$
-Y_{ij}\sim\operatorname{vonMises}(\mu_i,\kappa_i),
-$$
+The simplest model asks whether locusts' mean directions agree more under a more coherent stimulus. It takes one observation per locust, the direction $\bar\theta_i$ of its mean step, so it needs no random effects:
 
 $$
-\mu_i=\beta_0+\beta_d x_{d,i}+\beta_o x_{o,i}+\beta_{do}x_{d,i}x_{o,i},
+\bar\theta_i\sim\operatorname{vonMises}(\mu_i,\kappa_i),
 $$
 
-$$
-\kappa_i=\operatorname{softplus}\!\left(\alpha_0+\alpha_d x_{d,i}+\alpha_o x_{o,i}+\alpha_{do}x_{d,i}x_{o,i}+b_i\right),
-\qquad b_i\sim\mathcal N(0,\sigma_\kappa^2).
-$$
+with density, order and their interaction in both $\mu_i$ (identity link) and $\kappa_i$ (softplus link). Here $\kappa$ describes how closely the locusts' mean directions agree with each other. How concentrated each locust's headings were is not in the model, and a locust with two steps counts as much as one with two hundred.
 
 Density enters on a log scale. The scaled predictors
 
@@ -275,251 +264,184 @@ $$
 
 both run from $-1$ to $1$, so a doubling of density adds $1/3$ to $x_d$.
 
-The mean direction uses the identity link and the concentration the softplus link. Recordings share a mean direction within a condition but differ in concentration through the offset $b_i$. Each recording saw only one condition, so there are no individual slopes, and per-recording direction offsets did not mix.
-
-Priors: von Mises(0, 3) on the direction intercept, Normal(0, π/2) on the direction slopes (π/4 for the interaction), Normal(softplus⁻¹(2), 0.5) on the concentration intercept, Normal(0, 2) on the concentration slopes and their interaction, and HalfNormal(2) on $\sigma_\kappa$. The intercepts describe density 8 and order 0.5.
-
-The five candidates use, in both components, no predictors, density alone, order alone, density + order, or density × order. All keep $b_i$ and the same priors.
-
+Priors: von Mises(0, 3) on the direction intercept, Normal(0, π/2) on the direction slopes (π/4 for the interaction), Normal(softplus⁻¹(2), 1) on the concentration intercept and Normal(0, 2) on the concentration slopes and their interaction.
 
 ```{r}
-#| cell-id: "locust-density-order-17"
-# Step-level modelling table: the wrapped heading y and the predictors
-# scaled to [-1, 1].
+#| cell-id: "mean-direction-table"
+# Step-level modeling table: the wrapped heading y and the predictors scaled
+# to [-1, 1]. `means` has one row per locust, with its mean direction.
 data <- locust_fit_table(merged_df)
-# What varies between the five candidates: the population terms, used in
-# both the mean direction and the concentration.
-print(candidate_table())
-# Fit the five candidates with the final fit's sampling budget (ITER,
-# WARMUP, ADAPT_DELTA), and gate every b_, sd_ and r_ parameter of every
-# fit: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences. A fit that
-# fails a gate stops the notebook.
-candidates <- fit_candidates(data, SEED, ITER, WARMUP, ADAPT_DELTA, CHAINS)
+means <- mean_direction_table(data)
+head(means)
+```
+
+```{r}
+#| cell-id: "mean-direction-fit"
+form_mean <- bf(y ~ t_density * t_order, kappa ~ t_density * t_order,
+                family = unwrap_von_mises)
+prior_mean <-
+  prior(unwrap_von_mises(0, 3), class = Intercept) +
+  prior(normal(0, pi()/2), class = b, coef = t_density) +
+  prior(normal(0, pi()/2), class = b, coef = t_order) +
+  prior(normal(0, pi()/4), class = b, coef = t_density:t_order) +
+  prior(normal(log(exp(2) - 1), 1), class = Intercept, dpar = kappa) +
+  prior(normal(0, 2), class = b, coef = t_density, dpar = kappa) +
+  prior(normal(0, 2), class = b, coef = t_order, dpar = kappa) +
+  prior(normal(0, 2), class = b, coef = t_density:t_order, dpar = kappa)
+
+# Reads the saved fit, or samples it with brm().
+fit_mean <- unwrap_brms_fit("locust_d_mean_direction", SEED, ITER, WARMUP, function()
+  brm(form_mean, data = means, prior = prior_mean,
+      stanvars = stan_unwrap_fun + modulo_circular_fun, backend = "cmdstanr",
+      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS, seed = SEED,
+      control = list(adapt_delta = ADAPT_DELTA)), data = means)
+# R-hat, ESS and divergences over every parameter.
+gates_mean <- sampling_gates(fit_mean)
+stopifnot(gates_mean$passed)
+gates_mean
+```
+
+```{r}
+#| cell-id: "mean-direction-effects"
+# Agreement between locusts by order (at the mean density, 90% HDI), with the
+# observed resultant length of their mean directions (open circles).
+effects_mean <- mean_direction_order_effects(fit_mean, data)
+save_figure(order_effects_plot(effects_mean, observed_agreement(means)),
+  "order_effects_mean_direction", 5.6, 2.0)
+effects_mean
+```
+
+## Step 2: the full model
+
+The full model uses all 23,740 headings. Each locust $i$ has a mean direction $\phi_i$ and a concentration $\kappa_i$ of its own, and its heading $j$ is
+
+$$
+\phi_i\sim\operatorname{vonMises}(\mu,\kappa_{\mu,i}),\qquad
+Y_{ij}\sim\operatorname{vonMises}(\phi_i,\kappa_i),
+$$
+
+$$
+\kappa_i=\exp(\alpha^\top x_i+\sigma_\kappa z_i),\qquad
+\kappa_{\mu,i}=\operatorname{softplus}(\gamma^\top x_i),
+$$
+
+with $x_i$ the intercept, density, order and their interaction, and $z_i\sim\mathcal N(0,1)$. Now $\kappa_i$ is how **concentrated** locust $i$'s headings are around its own mean direction, and $\kappa_{\mu,i}$ how closely the mean directions of different locusts **agree**. The population mean direction $\mu$ is one constant, because headings are measured from the march direction.
+
+A brms formula can give each locust a mean direction, but it cannot put predictors on the concentration $\kappa_\mu$ of these directions, so the model is written in Stan (`own_direction.stan`). The mean directions integrate out exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of locust $i$'s $n_i$ headings,
+
+$$
+p(y_i\mid\mu,\kappa_i,\kappa_{\mu,i})=\frac{I_0(r_i)}{(2\pi I_0(\kappa_i))^{n_i}\,I_0(\kappa_{\mu,i})},\qquad
+r_i=\left|\kappa_i(C_i,S_i)+\kappa_{\mu,i}(\cos\mu,\sin\mu)\right|,
+$$
+
+which leaves one term per locust instead of one per heading. The program then draws the mean directions from their exact conditional distribution. The [Python notebook](../notebooks/locust_marching.ipynb) does the same, builds up to this model through simpler ones, and checks it against a version that samples the directions.
+
+The concentration of the headings has a log link, which predicts held-out locusts better than softplus. The agreement between locusts keeps the softplus link of step 1.
+
+Priors: von Mises(0, 3) on $\mu$, Normal(log 2, 0.5) on the intercept of $\kappa$, Normal(0, 1) on its slopes and their interaction, HalfNormal(1) on $\sigma_\kappa$, Normal(softplus⁻¹(2), 1) on the intercept of $\kappa_\mu$ and Normal(0, 2) on its slopes. We fit the model with five predictor sets, each used for both $\kappa$ and $\kappa_\mu$: none, density, order, density + order, and density × order.
+
+```{r}
+#| cell-id: "full-model-program"
+STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.stan")
+cat(readLines(STAN_FILE), sep = "\n")
+```
+
+```{r}
+#| cell-id: "full-model-fits"
+# Reads the five saved fits, or samples them (4 chains, 2,000 warmup and 4,000
+# retained draws each). Every parameter and every locust's mean direction must
+# pass: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences.
+candidates <- fit_own_direction_candidates(data, STAN_FILE)
 candidates$gates
 ```
 
 ```{r}
-#| cell-id: "locust-density-order-18"
-# PSIS leave-one-individual-out of every candidate: each held-out
-# individual's concentration offset is integrated over N(0, sd^2) by
-# adaptive quadrature (loo_group_marginal), on 1000 evenly
-# spaced draws per chain; the candidates are ranked by ELPD with
-# differences paired across individuals (best model at 0).
-# n_k_over_threshold counts individuals with Pareto k > 0.7.
-loio_cmp <- loio_comparison(candidates$fits, data)
-sweep_df <- loio_cmp$table
-print(sweep_df)
-p_selection <- selection_forest_plot(sweep_df)
-save_figure(p_selection, "order_density_model_selection", 3.4, 2.0)
+#| cell-id: "full-model-summary"
+# Population parameters of the density x order model (90% HDIs).
+fit <- candidates$fits[["Density x Order"]]
+own_direction_summary(fit)
 ```
 
-## Comparing models by leaving out whole individuals
+## Comparing models by leaving out whole locusts
 
-We compare candidates by how well they predict a **new individual**. Each individual is held out whole and scored with its concentration offset integrated over $\mathcal N(0,\sigma_\kappa^2)$:
+We compare models by how well they predict all headings of a **new locust**. Each locust is held out whole. Its mean direction and concentration offset are unknown, so both are integrated out:
 
 $$
-\mathrm{elpd}_i=\log\int p(\mathbf y_i\mid\Theta,b)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d b\,\mathrm d\Theta .
+\mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
 $$
 
-PSIS approximates this from one full-data fit instead of 444 refits (`unwrap.inference.loo_group_marginal`), and differences are paired across individuals. Individuals with Pareto $\hat k>0.7$ have unreliable scores and are listed after the final fit.
-
-All candidates are fitted with brms (4 chains, 2000 warmup iterations) and must pass R-hat ≤ 1.01, bulk and tail ESS ≥ 400 and no divergences on every population-level, group-level and standard-deviation parameter.
-
+The integral over $\phi$ has a closed form, and the one over $b$ is done on a grid. PSIS approximates the score from one full-data fit instead of 444 refits, and differences are paired across locusts. Scores with Pareto $\hat k>0.7$ would be unreliable and are counted in the table.
 
 ```{r}
-#| cell-id: "locust-density-order-20"
-# The final model, written out: Density x Order in both the mean direction
-# and the concentration, plus a concentration intercept per animal, with the
-# unwrap_von_mises family (identity link for the mean direction, softplus
-# for the concentration).
-form_vonmises <- bf(y ~ t_density * t_order,
-                    kappa ~ t_density * t_order + (1 | animal_id),
-                    family = unwrap_von_mises)
-# Mean direction (radians): centred on the march direction, 0 deg.
-# Concentration: kappa near 2 at the intercept with wide
-# priors on the slopes and on the between-animal SD (brms truncates an sd
-# prior at 0, so normal(0, 2) is Python's HalfNormal(2)).
-prior_vonmises <-
-  prior(unwrap_von_mises(0, 3), class = Intercept) +
-  prior(normal(log(exp(2) - 1), 0.5), class = Intercept, dpar = kappa) +
-  prior(normal(0, 2), class = sd, dpar = kappa) +
-  prior(normal(0, pi()/2), class = b, coef = t_density) +
-  prior(normal(0, 2), class = b, coef = t_density, dpar = kappa) +
-  prior(normal(0, pi()/2), class = b, coef = t_order) +
-  prior(normal(0, 2), class = b, coef = t_order, dpar = kappa) +
-  prior(normal(0, pi()/4), class = b, coef = t_density:t_order) +
-  prior(normal(0, 2), class = b, coef = t_density:t_order, dpar = kappa)
-
-# Reads the saved fit of this model (after checking that its Stan code is
-# that of the model the fit was sampled from: the Density x Order candidate
-# above), or samples it with brm().
-fit <- load_final_fit(form_vonmises, prior_vonmises, data, SEED, ITER, WARMUP, function()
-  brm(form_vonmises, data = data, prior = prior_vonmises,
-      stanvars = stan_unwrap_fun + modulo_circular_fun,
-      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS, seed = SEED,
-      control = list(adapt_delta = ADAPT_DELTA)))
-prior_vonmises
+#| cell-id: "model-comparison-table"
+comparison <- own_direction_comparison(candidates$fits)
+save_figure(selection_forest_plot(comparison$table), "order_density_model_selection", 3.4, 2.0)
+comparison$table
 ```
 
 ```{r}
-#| cell-id: "locust-density-order-21"
-# Individuals whose PSIS score is unreliable (Pareto k > 0.7), per model.
-high_k_individuals(loio_cmp$results)
+#| cell-id: "full-model-effects"
+# The two effects of order, at the mean density: how concentrated a typical
+# locust's headings are, and how closely the locusts' mean directions agree.
+effects_own <- own_direction_order_effects(fit, data)
+save_figure(order_effects_plot(effects_own), "order_effects_own_direction", 5.6, 2.0)
+effects_own
 ```
 
-## Diagnostics and limits of the comparison
+## What the full model predicts for a new locust
 
-The gate table covers every parameter of the five candidate fits, including divergences, and the summary below repeats the checks for the final fit. ELPD differences are sums over 444 individuals, so read them against their paired standard errors.
+The curves below describe a **new locust**, whose own mean direction and concentration are unknown. They average over both, so they combine the agreement between locusts with the concentration of each locust's headings.
 
-
-```{r}
-#| cell-id: "locust-density-order-23"
-circular_parameters <- "b_Intercept"
-summary_frame <- locust_diagnose_fit(fit, circular_parameters)
-# The 444 per-locust concentration offsets: their sampling diagnostics,
-# worst case (the offsets themselves are summarised by sd_animal_id).
-# The population-level rows follow in full.
-per_locust <- grepl("^r_animal_id__", summary_frame$parameter)
-print(data.frame(term = "r_animal_id__kappa[, Intercept]",
-  n = sum(per_locust), max_rhat = max(summary_frame$rhat[per_locust]),
-  min_ess_bulk = min(summary_frame$ess_bulk[per_locust])), row.names = FALSE)
-summary_frame[!per_locust, ]
-```
+- **Alignment** is $E[\cos Y]$. For this model it is the mean resultant length of a locust's headings, times that of the locusts' mean directions, times $\cos\mu$.
+- **Polar panels** show the whole predicted heading distribution per condition.
 
 ```{r}
-#| cell-id: "locust-density-order-24"
-summary_frame[!is.finite(summary_frame$rhat) | summary_frame$rhat >= 1.01 |
-              !is.finite(summary_frame$ess_bulk) | summary_frame$ess_bulk <= 400, ]
-
+#| cell-id: "new-locust-alignment"
+# Expected alignment of a new locust across order and across density
+# (posterior mean and 90% HDI).
+alignment <- own_direction_alignment(fit, data)
+save_figure(patchwork::wrap_plots(alignment_order_plot(alignment$order),
+  alignment_density_plot(alignment$density), ncol = 2), "order_density_alignment", 6.4, 2.2)
 ```
 
 ```{r}
-#| cell-id: "locust-density-order-25"
-trace_parameters <- c("b_Intercept", "b_t_density", "b_t_order", "b_t_density:t_order",
-  "b_kappa_Intercept", "b_kappa_t_density", "b_kappa_t_order", "b_kappa_t_density:t_order")
-save_figure(trace_plot(fit, trace_parameters, circular_parameters), "trace", 9, 6)
-
-```
-
-```{r}
-#| cell-id: "locust-density-order-26"
-# PSIS leave-one-individual-out of the final model (not per-step LOO):
-# ELPD, its SE and the Pareto k summary over the 444 individuals.
-final_loio <- loio_cmp$results[["Density x Order"]]
-c(elpd = final_loio$elpd, se = final_loio$se,
-  max_pareto_k = max(final_loio$pareto_k),
-  n_pareto_k_above_0.7 = sum(final_loio$pareto_k > 0.7))
-```
-
-## Reading the final predictions
-
-The analytic predictions below set the recording offset to zero, so they are **reference predictions** for a typical recording, with 90% intervals.
-
-- **Alignment** $E[\cos Y]$ across order (at fixed density) and across density (at fixed order, log axis). It rises if the mean direction moves toward zero, if headings concentrate, or both.
-- **Density at the reference direction** $f(0)$, per radian (uniform is $1/(2\pi)$), summarized on the log scale.
-- **Polar panels** show the full fitted heading distribution per condition, which separates a narrow peak at the reference from a displaced or broad one.
-
-
-```{r}
-#| cell-id: "locust-density-order-28"
-grid_stats <- final_grid_stats(fit, data)
-save_figure(patchwork::wrap_plots(alignment_order_plot(grid_stats$alignment_summary),
-  alignment_density_plot(grid_stats$density_summary), ncol = 2), "order_density_alignment", 6.4, 2.2)
-
-pdf0 <- summarize_log_density(grid_stats$mu_grid, grid_stats$k_grid, grid_stats$grid)
-p_elpd0_order <- elpd0_order_plot(pdf0)
-pdf0_density <- summarize_log_density(grid_stats$mu_density, grid_stats$k_density, grid_stats$density_grid)
-# Panel h of the paper figure (without its insets): the predictive density
-# in the march direction across order and across density.
-save_figure(patchwork::wrap_plots(p_elpd0_order, elpd0_density_plot(pdf0_density), ncol = 2),
-  "order_density_elpd0", 6.4, 2.2)
-
-```
-
-```{r}
-#| cell-id: "locust-density-order-29"
-polar_stats <- polar_pdf_stats(fit, data)
-# Two-row polar grid following the Python twin (locust_density_plots.py,
-# plot_polar_pdfs): row 1 facets by order (curves = density levels, red
-# shades), row 2 facets by density (curves = order levels, purple
-# shades). The radius is 1 + pdf/peak_max, where peak_max is the shared
-# peak of every cell's 90% HDI upper curve, so density zero sits on the
-# ring at radius 1 and the shared peak on the ring at radius 2. The twin
-# uses the mathematical orientation (0 at 3 o'clock,
-# counter-clockwise) and no tick labels; the rings and a 0-degree spoke
-# are drawn explicitly.
-save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta), "order_density_polar_pdfs_grid", 11, 10)
-
-cs <- coefficient_summary(fit, trace_parameters)
-save_figure(coefficients_plot(cs), "order_density_coefficients", 3.4, 2.0)
-
+#| cell-id: "new-locust-polar"
+# Predicted heading distribution of a new locust in each condition (median and
+# 90% HDI), per order (top row) and per density (bottom row).
+polar_stats <- own_direction_polar(fit, data)
+save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
+  "order_density_polar_pdfs_grid", 11, 4.6)
 ```
 
 ## Comparing observed and replicated alignment
 
-Observed alignment per recording is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and condition summaries weight recordings equally. A hierarchical bootstrap (recordings, then headings within recordings) gives the data intervals. Posterior predictive checks simulate headings for the observed recordings, with their fitted offsets and sample sizes, and recompute the same statistic.
-
-The condition-level check asks whether the model reproduces aggregate alignment at each stimulus. The recording-level check is stricter: because recordings share a mean direction within a condition, a recording that consistently moves against it can only be fitted with low concentration, so the model pulls its alignment toward zero.
-
-
-
-## Model comparison and coefficients
-
-The left panel compares how well each candidate predicts a new individual; the right shows the final model's coefficients with 95% intervals. Direction coefficients are in radians; concentration coefficients act before softplus. With the interaction, each main effect is the slope at the centre of the other predictor (density 8, order 0.5). The positive order coefficient for concentration is the most prominent: headings concentrate as the virtual group becomes more coherent.
-
+Observed alignment per locust is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and condition summaries weight locusts equally. A hierarchical bootstrap (locusts, then headings within locusts) gives the data intervals. The predictions simulate headings for the observed locusts, from their fitted mean directions and concentrations and with their numbers of steps, and recompute the same statistic per locust and per condition.
 
 ```{r}
-#| cell-id: "980010fd"
-# Combined selection + coefficient figure: the sweep forest (left) beside
-# the coefficient posteriors (right); both halves reuse the objects built
-# above and share the inverted row order.
-p_coef_comp <- coef_comp_plot(cs)
-p_composite <- patchwork::wrap_plots(p_selection, p_coef_comp, ncol = 2)
-save_figure(p_composite,
-  "order_density_model_selection_and_coefficients", 6.4, 2.3)
-
-```
-
-```{r}
-#| cell-id: "locust-density-order-31"
+#| cell-id: "ppc-individual"
 set.seed(SEED + 30L)
 B_DATA <- if (quick_run) 150L else 1000L
 B_MODEL <- if (quick_run) 100L else 600L
 B_INDIV <- if (quick_run) 150L else 800L
 N_REPLICATES <- if (quick_run) 100L else 400L
 ppc_sim <- individual_ppc_simulation(fit, data)
-yrep <- ppc_sim$yrep
-animal_rows <- ppc_sim$animal_rows
-animal_metadata <- ppc_sim$animal_metadata
-individual_ppc <- ppc_sim$individual_ppc
-# Python twin: 36-panel individual PPC (rows = density low top -> high
-# bottom, columns = order). Per animal: the within-animal data bootstrap
-# (open black marker + black CI) sits left of the individual-level
-# posterior predictive (filled red marker + red CI); dashed zero,
-# animal ids along x at 90 degrees, shared y on [-1.05, 1.05] with
-# ticks every 0.5, "Model/Data" legend on the bottom-right panel.
-ind_ppc <- individual_ppc_plot(individual_ppc)
-save_figure(ind_ppc$plt, "order_density_individual_cell_ppc", ind_ppc$width,
-  ind_ppc$height)
+# One panel per condition: each locust's alignment in the data (open black)
+# and in the simulations (filled red), with intervals.
+ind_ppc <- individual_ppc_plot(ppc_sim$individual_ppc)
+save_figure(ind_ppc$plt, "order_density_individual_cell_ppc", ind_ppc$width, ind_ppc$height)
 ```
 
 ```{r}
-#| cell-id: "locust-density-order-32"
-cell_ppc <- cell_ppc_stats(animal_metadata, data, animal_rows, yrep)
-# 2 columns x 6 panels, one row per condition: the left column walks
-# x = order inside each density row (reds, densest = darkest) and the right
-# column walks x = density (log 2) inside each order row (purples, most
-# ordered = darkest). Open markers = the data bootstrap, filled markers =
-# the posterior predictive; marker size grows with the animal count in the
-# cell; the dashed line is zero alignment. This build drops a labs call
-# bundled into a theme object when the composite is added to a plot, so the
-# per-panel labels are attached to the plot itself.
+#| cell-id: "ppc-condition"
+# Alignment per condition: data bootstrap (open markers) against the
+# simulations (filled markers). Marker size grows with the number of locusts.
+cell_ppc <- cell_ppc_stats(ppc_sim$animal_metadata, data, ppc_sim$animal_rows, ppc_sim$yrep)
 save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
 ```
 
 ## Biological interpretation
 
-Locusts move more consistently along the reference direction as the virtual group becomes more coherent, and leave-one-individual-out places every model with order ahead of the density-only and intercept-only models, with the order-containing models close to one another. This matches the original study, which found a strong effect of order and no significant density dependence. A close comparison does not show that density has exactly zero effect, and these are responses to imposed virtual stimuli, not evidence for a specific interaction rule in free swarms.
+As the virtual group becomes more coherent, each locust's headings concentrate more around its own mean direction, and different locusts' mean directions agree more. At order 0, locusts already keep a mean direction of their own, but those directions have almost nothing in common. Leave-one-individual-out places every model with order far ahead of the density-only and intercept-only models. Adding density to order improves the predictions only a little. These are responses to imposed virtual stimuli, not evidence for a specific interaction rule in free swarms.
 
 The original study retained 421 trials, one locust per trial; this preprocessing groups by recording filename and retains 444, and the two have not yet been reconciled.
 

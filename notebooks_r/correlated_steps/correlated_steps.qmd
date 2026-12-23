@@ -86,7 +86,7 @@ suppressPackageStartupMessages({
 })
 
 # The repository's R helpers, the study scripts this notebook reuses (the
-# density-order models and leave-one-locust-out, the zebra step table and
+# density-order model and leave-one-individual-out, the zebra step table and
 # models) and this notebook's own scripts: data.R (step tables, runs,
 # thinning), models.R (the refits), fit.R (the fit cache), posthoc.R and
 # plots.R.
@@ -97,6 +97,7 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) fil
 for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
             "R/unwrap_preprocess.R",
             "notebooks_r/locust_marching/posthoc.R",
+            "notebooks_r/locust_marching/own_direction.R",
             "notebooks_r/zebra_group_escape/data.R",
             "notebooks_r/zebra_group_escape/posthoc.R",
             "notebooks_r/correlated_steps/data.R",
@@ -238,9 +239,7 @@ $$
 
 summed over the pairs of steps $k$ apart. We compute $\rho_k$ for 300 posterior draws and compare
 it with a null in which each animal's steps are permuted (200 permutations). The null is not
-exactly zero, because each animal's parameters are estimated from the same steps; in the
-density–order model, which pools the mean direction across animals, it also holds the
-differences in direction between animals that the model does not represent. For comparison,
+exactly zero, because each animal's parameters are estimated from the same steps. For comparison,
 the **heading autocorrelation** is the same ratio for headings centred on each animal's mean
 resultant vector, with a bootstrap over animals.
 
@@ -266,7 +265,7 @@ Some dependence between successive steps remains in every trajectory dataset, as
 for animals that hold a direction over many steps, and it decays with the separation between
 steps. The zebra model's step-level predictors (the neighbors' direction, alignment, distance
 and speed) absorb much of it: the zebra residual autocorrelation is well below the heading
-autocorrelation and reaches the null within a few steps. Successive beetle trials are only weakly
+autocorrelation and stays above the null up to a separation of 6 steps (30 m). Successive beetle trials are only weakly
 dependent.
 
 If the steps were independent, the stated intervals of effects that vary between the steps of an
@@ -295,7 +294,7 @@ bulk ESS at least 400; the mixture on its label-ordered quantities, as in its ow
 # What varies between the refits: each is its study's own model, priors,
 # sampler settings and seed on a thinned step table.
 print(hac_refit_table())
-# The refits on every second step (and the locust final fit on the other
+# The refits on every second step (and the locust density-order model on the other
 # half), with their sampling gates.
 every2 <- hac_load_every_second(tables)
 thinned <- every2$thinned
@@ -317,10 +316,9 @@ aggregate(ratio ~ study + kind, ratios, function(x) round(c(min = min(x), median
 ```
 
 Effects estimated from differences between animals (the bat treatments, the locust-mixture
-population concentrations and the density–order concentration effects) keep almost the same
+population concentrations and the density–order effects on both concentrations) keep almost the same
 posterior standard deviation, because their precision is set by the number of animals. Effects
-estimated from variation between the steps of an animal (the pooled mean-direction slopes of the
-density–order model, the mixture's mode directions and the zebra's step-level predictors) widen by
+estimated from variation between the steps of an animal (the mixture's mode directions and the zebra's step-level predictors) widen by
 close to $\sqrt 2$, so their stated intervals assume more independent information than the steps
 hold. The figure below shows that the estimates themselves keep their sign and size.
 
@@ -334,7 +332,6 @@ dependence between steps.
 
 ```{r}
 #| cell-id: "29c70716"
-df3 <- hac_thin(tables$locust_marching, 3L)
 every3 <- hac_thinned_candidates(tables$locust_marching)
 do.call(rbind, lapply(names(every3), function(n)
   cbind(model = n, hac_gates(every3[[n]], "locust_marching"))))
@@ -343,9 +340,8 @@ do.call(rbind, lapply(names(every3), function(n)
 ```{r}
 #| cell-id: "39d15d75"
 options(mc.cores = 4L)
-loio <- list("All steps" = loio_comparison(hac_load_density_order_candidates(),
-                                           tables$locust_marching)$table,
-             "Every 3rd step" = loio_comparison(every3, df3)$table)
+loio <- list("All steps" = own_direction_comparison(hac_load_density_order_candidates())$table,
+             "Every 3rd step" = own_direction_comparison(every3)$table)
 merge(loio[[1]][, c("model", "delta_elpd", "se_delta_elpd")],
       loio[[2]][, c("model", "delta_elpd", "se_delta_elpd")],
       by = "model", suffixes = c("_all", "_every3"), sort = FALSE)

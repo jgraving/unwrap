@@ -14,7 +14,8 @@
 #   headings centred on each animal's mean resultant vector, with a
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
-#   density-order ranking (loio_comparison of locust_marching/posthoc.R)
+#   density-order ranking (own_direction_comparison of
+#   locust_marching/own_direction.R)
 #   and the step-level PSIS-LOO SE recomputed with the animal as the unit;
 # * turning-angle correlation (hac_turning_angle_correlation): the Pearson
 #   correlation between the sines of successive turns, against two
@@ -34,7 +35,7 @@ hac_A1 <- function(kappa) besselI(kappa, 1, expon.scaled = TRUE) /
   besselI(kappa, 0, expon.scaled = TRUE)
 
 hac_draw_ids <- function(fit, n = HAC_N_DRAWS) {
-  total <- posterior::ndraws(fit)
+  total <- posterior::ndraws(if (is.null(fit$draws)) fit else fit$draws)
   unique(round(seq(1, total, length.out = min(n, total))))
 }
 
@@ -46,6 +47,11 @@ hac_dpar <- function(fit, df, dpar, ids) {
 # E[u_t] as a complex matrix (draws x steps) under `fit` on table `df`.
 hac_expected_vectors <- function(study, fit, df, n_draws = HAC_N_DRAWS) {
   ids <- hac_draw_ids(fit, n_draws)
+  if (study == "locust_marching") {
+    # each locust's own mean direction and concentration
+    p <- own_direction_fitted(fit, df, ids)
+    return(hac_A1(p$kappa) * exp(1i * p$mu))
+  }
   g <- function(dpar) hac_dpar(fit, df, dpar, ids)
   if (study == "locust_decision") {
     w <- plogis(g("eta"))
@@ -152,17 +158,20 @@ hac_deg <- function(x) wrap(x) * 180 / pi
 # The effects of the thinning figure: a list of (label, kind, draws); kind
 # is "kappa" (link scale), "mu" (degrees) or "sd".
 hac_effects <- function(study, fit) {
-  d <- as.data.frame(posterior::as_draws_df(fit))
+  d <- as.data.frame(posterior::as_draws_df(if (study == "locust_marching") fit$draws else fit))
   out <- list()
   add <- function(label, kind, x) out[[length(out) + 1L]] <<- list(label = label, kind = kind,
                                                                    draws = as.numeric(x))
   if (study == "locust_marching") {
-    for (t in list(c("order", "t_order"), c("density", "t_density"),
-                   c("density × order", "t_density:t_order"))) {
-      add(paste0("κ: ", t[1]), "kappa", d[[paste0("b_kappa_", t[2])]])
-      add(paste0("μ: ", t[1]), "mu", hac_deg(d[[paste0("b_", t[2])]]))
-    }
-    add("σ: individual κ", "sd", d[["sd_animal_id__kappa_Intercept"]])
+    # kappa: the concentration of a locust's headings around its own mean
+    # direction; kappa_mu: the agreement between locusts' mean directions
+    labels <- c(t_order = "order", t_density = "density", "t_density:t_order" = "density × order")
+    for (s in list(c("κ", "kappa_slope"), c("κ_μ", "kmu_slope")))
+      for (t in names(labels))
+        add(paste0(s[1], ": ", labels[[t]]), "kappa",
+            d[[sprintf("%s[%d]", s[2], match(t, fit$data$terms))]])
+    add("μ: population", "mu", hac_deg(d[["mu"]]))
+    add("σ: individual κ", "sd", d[["sigma"]])
   } else if (study == "locust_decision") {
     # mode 1 is the component whose population direction is smaller (the
     # model's own ordering, first_component)

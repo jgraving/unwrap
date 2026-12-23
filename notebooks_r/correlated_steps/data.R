@@ -49,11 +49,17 @@ hac_cores <- function() {
 
 hac_lapply <- function(X, FUN, cores = hac_cores(), preschedule = TRUE) {
   if (.Platform$OS.type == "windows" || cores <= 1L || length(X) <= 1L) return(lapply(X, FUN))
-  out <- parallel::mclapply(X, FUN, mc.cores = cores,
-                                mc.preschedule = preschedule)
+  # Each result is wrapped in a list, because FUN may itself return NULL.
+  out <- parallel::mclapply(X, function(x) list(FUN(x)), mc.cores = cores,
+                            mc.preschedule = preschedule)
   failed <- vapply(out, inherits, logical(1), "try-error")
   if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
-  out
+  # A worker that dies (for example killed for memory) leaves NULL with only a
+  # warning from mclapply, and rbind would then drop its rows.
+  lost <- vapply(out, is.null, logical(1))
+  if (any(lost)) stop(sum(lost), " of ", length(out), " parallel results are missing ",
+    "(a worker died, often for lack of memory); rerun with a smaller options(unwrap.cores)")
+  lapply(out, `[[`, 1L)
 }
 
 # Fixed-length re-discretisation of a locust trajectory (the locust R

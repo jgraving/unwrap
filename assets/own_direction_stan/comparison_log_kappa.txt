@@ -1,0 +1,31 @@
+Stan (R) against the Python refits on unwrap-fits, branch locust-log-kappa (full models 10eeced, thinned 26f8b41).
+The Python Density fit has 1 divergence and does not pass its sampling checks.
+The Python Intercept_only fit has 1 divergence too. A test of it with target_accept 0.95 passes (551c9cd).
+
+Full models. Density_x_Order is against the Python fit that integrates the directions out:
+Density_x_Order  elpd R -28884.04 py -28884.09 max|locust diff| 0.056 max k 0.32/0.32 dir max nan deg; 10/10 params, max mean diff 0.047 SD (kmu_slope[3]), HDI edge max 0.19 SD; missing set() set()
+Density_Order    elpd R -28893.69 py -28893.58 max|locust diff| 0.039 max k 0.23/0.15 dir max 2.44 deg; 8/8 params, max mean diff 0.061 SD (sigma), HDI edge max 0.15 SD; missing set() set()
+Order            elpd R -28901.65 py -28901.61 max|locust diff| 0.017 max k 0.29/0.15 dir max 2.59 deg; 6/6 params, max mean diff 0.033 SD (kappa_intercept), HDI edge max 0.14 SD; missing set() set()
+Density          elpd R -29049.94 py -29049.93 max|locust diff| 0.013 max k 0.19/0.20 dir max 4.38 deg; 6/6 params, max mean diff 0.054 SD (kappa_slope[1]), HDI edge max 0.10 SD; missing set() set()
+R Density_Order -9.7 ± 5.1
+R Order -17.6 ± 7.8
+R Density -165.9 ± 17.8
+py Density_Order -9.5 ± 5.0
+py Order -17.5 ± 7.8
+py Density -165.8 ± 17.8
+
+Intercept_only against the two Python fits:
+Intercept_only (Python target_accept 0.9) elpd R -29058.44 py -29058.43 max|locust diff| 0.017 max k 0.18/0.17 dir max 2.03 deg; 4/4 params, max mean diff 0.047 SD (kappa_intercept), HDI edge max 0.10 SD; missing set() set()
+Intercept_only (Python target_accept 0.95) elpd R -29058.44 py -29058.31 max|locust diff| 0.004 max k 0.18/0.12 dir max 2.24 deg; 4/4 params, max mean diff 0.019 SD (mu), HDI edge max 0.15 SD; missing set() set()
+
+Density_x_Order against the Python fit that samples the directions:
+DxO_sampled      elpd R -28884.04 py -28883.91 max|locust diff| 0.038 max k 0.32/0.34 dir max 2.04 deg; 10/10 params, max mean diff 0.072 SD (sigma), HDI edge max 0.16 SD; missing set() set()
+
+Thinned steps (estimates only); every2 and every2_other are density x order:
+every2 hac_locust_density_own_direction_t_densityxt_order_integrated_every2.nc 10/10 params, max mean diff 0.032 SD (kappa_slope[3]), HDI edge max 0.14 SD
+every2_other hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.nc 10/10 params, max mean diff 0.025 SD (kmu_intercept), HDI edge max 0.12 SD
+t_densityxt_order_every3 hac_locust_density_own_direction_t_densityxt_order_integrated_every3.nc 10/10 params, max mean diff 0.028 SD (kappa_slope[2]), HDI edge max 0.20 SD
+t_densitypt_order_every3 hac_locust_density_own_direction_t_densitypt_order_integrated_every3.nc 8/8 params, max mean diff 0.050 SD (sigma), HDI edge max 0.17 SD
+t_order_every3 hac_locust_density_own_direction_t_order_integrated_every3.nc 6/6 params, max mean diff 0.027 SD (kmu_intercept), HDI edge max 0.20 SD
+t_density_every3 hac_locust_density_own_direction_t_density_integrated_every3.nc 6/6 params, max mean diff 0.024 SD (mu), HDI edge max 0.14 SD
+intercept_every3 hac_locust_density_own_direction_intercept_integrated_every3.nc 4/4 params, max mean diff 0.040 SD (sigma), HDI edge max 0.17 SD

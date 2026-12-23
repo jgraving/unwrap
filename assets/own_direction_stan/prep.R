@@ -1,0 +1,7 @@
+suppressPackageStartupMessages(library(cmdstanr))
+repo_root <- "."; data_root <- Sys.getenv("UNWRAP_DATA_ROOT"); for (f in c("R/unwrap_functions.R","R/unwrap_helpers.R","R/unwrap_preprocess.R","notebooks_r/locust_marching/data.R")) source(f)
+df <- locust_fit_table(locust_rediscretize(locust_load_raw(ensure_data("density_order"))))
+stopifnot(nlevels(df$animal_id) == 444L, nrow(df) == 23740L)
+saveRDS(df[, c("animal_id","y","t_density","t_order")], "../df.rds")
+g <- split(df, df$animal_id); write.csv(data.frame(id = names(g), n = sapply(g, nrow), C = sapply(g, function(d) sum(cos(d$y))), S = sapply(g, function(d) sum(sin(d$y))), d = sapply(g, function(d) d$t_density[1]), o = sapply(g, function(d) d$t_order[1])), "../locusts.csv", row.names = FALSE)
+m <- cmdstan_model("notebooks_r/locust_marching/own_direction.stan", dir = "..", compile_model_methods = TRUE); cat("compiled\n")

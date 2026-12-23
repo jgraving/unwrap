@@ -365,22 +365,26 @@ selection_forest_plot <- function(sweep_df) {
       axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
-trace_plot <- function(fit, parameters, angular = character()) {
-  # as_draws_df is wide: explicitly assemble a long trace table.
-  draws_df <- posterior::as_draws_df(posterior::subset_draws(
-      posterior::as_draws_array(fit), variable = trace_parameters))
-  trace_df <- do.call(rbind, lapply(trace_parameters, function(p) {
-    value <- as.numeric(draws_df[[p]])
-    if (p %in% angular) value <- mod_circular(value - circ_mean(value))
-    data.frame(parameter = p, value = value,
-               iteration = draws_df[[".iteration"]],
-               chain = factor(draws_df[[".chain"]]))
-  }))
-  p_trace <- ggplot(trace_df, aes(iteration, value, colour = chain)) +
-    geom_line(alpha = 0.6, linewidth = 0.25) +
-    facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "retained iteration", y = "draw (angular traces centered)") +
-    theme(legend.position = "bottom")
+# Mean resultant lengths by order with 90% HDIs: how closely the locusts' mean
+# directions agree, how concentrated a typical locust's headings are, and
+# optionally the observed agreement (open circles).
+order_effects_plot <- function(effects, observed = NULL) {
+  labels <- c(concentration = "concentration of a typical locust's headings",
+              agreement = "agreement between locusts' mean directions")
+  p <- ggplot(effects, aes(order, mean, colour = quantity, shape = quantity)) +
+    geom_errorbar(aes(ymin = low, ymax = high), width = 0.03, linewidth = pt(0.8)) +
+    geom_line(linewidth = pt(1)) + geom_point(size = 1.6) +
+    scale_colour_manual(values = c(concentration = "#2CA02C", agreement = "#8C564B"),
+      labels = labels, name = NULL) +
+    scale_shape_manual(values = c(concentration = 15, agreement = 16), labels = labels,
+      name = NULL) +
+    scale_x_continuous(breaks = seq(0, 1, 0.2)) +
+    coord_cartesian(ylim = c(0, 1)) +
+    labs(x = "Order", y = "Mean resultant length")
+  if (!is.null(observed))
+    p <- p + geom_point(data = observed, aes(order, observed), inherit.aes = FALSE,
+      shape = 1, size = 2.4, colour = PAPER_INK)
+  p
 }
 
 # Curves for each level of `group` across `x` (order or density), with
@@ -394,14 +398,11 @@ level_colours <- function(levels, ramp) {
   shade <- seq(0.45, 0.95, length.out = length(levels))
   stats::setNames(grDevices::rgb(ramp(shade), maxColorValue = 255), format(levels))
 }
-level_curves_plot <- function(summary, x, group, y_label, uniform = NULL) {
+level_curves_plot <- function(summary, x, group, y_label) {
   levels <- sort(unique(summary[[group]]))
   colours <- level_colours(levels, if (group == "density") DENSITY_RAMP else ORDER_RAMP)
   summary$level <- factor(format(summary[[group]]), levels = rev(format(levels)))
   p <- ggplot(summary, aes(.data[[x]], mean, colour = level, fill = level))
-  if (!is.null(uniform))
-    p <- p + geom_hline(yintercept = uniform, linetype = "dashed", colour = PAPER_INK,
-      linewidth = pt(0.6))
   p <- p +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.35, colour = NA) +
     geom_line(linewidth = pt(1)) +
@@ -423,16 +424,6 @@ alignment_order_plot <- function(alignment_summary) {
 
 alignment_density_plot <- function(density_summary) {
   level_curves_plot(density_summary, "density", "order", "Alignment")
-}
-
-elpd0_order_plot <- function(pdf0) {
-  level_curves_plot(pdf0, "order", "density", "Predictive density (rad\u207b\u00b9)",
-    uniform = 1 / (2 * pi))
-}
-
-elpd0_density_plot <- function(pdf0_density) {
-  level_curves_plot(pdf0_density, "density", "order", "Predictive density (rad\u207b\u00b9)",
-    uniform = 1 / (2 * pi))
 }
 
 polar_pdfs_plot <- function(pdf_summary, theta) {
@@ -493,35 +484,6 @@ polar_pdfs_plot <- function(pdf_summary, theta) {
   patchwork::wrap_plots(p_row_orders, p_row_density, ncol = 1)
 }
 
-coef_label <- c("Intercept", "Density", "Order", "Density \u00d7 Order")
-
-# The final model's coefficients (posterior mean and 95% HDI), mean
-# direction in brown circles and concentration in green squares.
-coefficients_plot <- function(cs) {
-  ggplot(cs, aes(mean, ypos, colour = comp)) +
-    geom_vline(xintercept = 0, linetype = "dashed", colour = PAPER_MUTED,
-      linewidth = pt(0.6)) +
-    geom_errorbar(aes(xmin = low, xmax = high), width = 0.22,
-      linewidth = pt(0.8), orientation = "y") +
-    geom_point(aes(shape = comp), size = 1.6) +
-    scale_colour_manual(values = c(mu = "#8C564B", kappa = "#2CA02C"),
-      labels = c(mu = "Direction (\u03bc)", kappa = "Concentration (\u03ba)"),
-      breaks = c("mu", "kappa"), name = NULL) +
-    scale_shape_manual(values = c(mu = 16, kappa = 15),
-      labels = c(mu = "Direction (\u03bc)", kappa = "Concentration (\u03ba)"),
-      breaks = c("mu", "kappa"), name = NULL) +
-    scale_y_reverse(limits = c(4.5, 0.5), breaks = 1:4,
-      labels = coef_label, expand = c(0, 0)) +
-    labs(x = "Coefficient (link scale)", y = NULL) +
-    theme(axis.ticks.y = element_blank(), axis.line.y = element_blank())
-}
-
-coef_comp_plot <- function(cs) {
-  coefficients_plot(cs) + labs(title = "Coefficients") +
-    theme(legend.position = "top", legend.justification = "right",
-      legend.margin = margin(0, 0, 0, 0))
-}
-
 model_red <- "#D62728"
 
 fmt_num <- function(v) format(v, digits = 15, trim = TRUE)
@@ -566,7 +528,7 @@ individual_ppc_plot <- function(individual_ppc) {
       geom_point(data = pmodel, inherit.aes = FALSE, aes(x = x, y = y),
         shape = 16, colour = model_red, size = 1.3) +
       scale_x_continuous(
-        limits = c(0.25, n_an + if (last_panel) 2.4 else 0.75),
+        limits = c(0.25, n_an + if (last_panel) 4.2 else 0.75),
         breaks = seq_len(n_an), labels = aids, expand = c(0, 0)) +
       scale_y_continuous(limits = c(-1.05, 1.05), expand = c(0, 0),
         breaks = seq(-1, 1, by = 0.5)) +
@@ -589,17 +551,17 @@ individual_ppc_plot <- function(individual_ppc) {
     if (last_panel) {
       lg_x <- n_an + 0.30
       p <- p +
-        annotate("rect", xmin = lg_x, xmax = lg_x + 1.85,
+        annotate("rect", xmin = lg_x, xmax = lg_x + 3.6,
           ymin = -1.00, ymax = -0.56,
           fill = "white", colour = "black", linewidth = 0.3) +
         annotate("point", x = lg_x + 0.30, y = -0.66, shape = 16,
           colour = model_red, size = 1.5) +
         annotate("text", x = lg_x + 0.50, y = -0.66, hjust = 0,
-          vjust = 0, size = 3, colour = "black", label = "Model") +
+          vjust = 0.5, size = 2.4, colour = "black", label = "Model") +
         annotate("point", x = lg_x + 0.30, y = -0.90, shape = 21,
           colour = "black", fill = "white", size = 1.5) +
         annotate("text", x = lg_x + 0.50, y = -0.90, hjust = 0,
-          vjust = 0, size = 3, colour = "black", label = "Data")
+          vjust = 0.5, size = 2.4, colour = "black", label = "Data")
     }
     p
   }
