@@ -1,4 +1,12 @@
-"""Experiment: mediators measured before the step whose heading they predict.
+"""Do the results hold when the predictors are measured before the heading?
+
+Answer: mostly. With speed, distance and alignment measured before the step,
+the approach still aligns the zebras with their neighbors, mostly through their
+speed, but the effect is smaller (total 0.48 to 0.64, against 0.91 in the study,
+which also has the steps dropped here). The earlier measurements predict the
+headings much worse than those from the same step (final model: ELPD -780 to
+-927, SE 94 to 100). With the neighbors' direction taken from before the step
+as well, the total effect is smaller again and the direct effect is negative.
 
 In the study's step table (:func:`data.build_zebra_step_table`) the four
 mediators of the approach effect, the focal zebra's speed, the neighbors'
@@ -29,20 +37,20 @@ same-step predictors on exactly the steps that window keeps. Its fits are
 the reference for the lagged ones: both predict the same headings, so their
 leave-one-zebra-out ELPDs can be compared zebra by zebra (``compare``).
 
-Neighbors are the 3 nearest over the lag window (:func:`knn_sweep.knn_features`).
+Neighbors are the 3 nearest over the lag window (:func:`nearest_neighbors.knn_features`).
 A step is dropped when its lag window starts before the recording, leaves
 the focal zebra's tracking piece, crosses the approach onset, or has fewer
 than :data:`data.MIN_NEIGHBORS` neighbors with a body orientation.
 
 Stages::
 
-    python notebooks/zebra_group_escape/lagged_mediators.py tables --out DIR
-    python notebooks/zebra_group_escape/lagged_mediators.py fit --out DIR --window 5s [--only NAME ...]
-    python notebooks/zebra_group_escape/lagged_mediators.py loio --out DIR --window 5s [--only NAME ...]
-    python notebooks/zebra_group_escape/lagged_mediators.py combine --out DIR --window 5s
-    python notebooks/zebra_group_escape/lagged_mediators.py decompose --out DIR --window 5s
-    python notebooks/zebra_group_escape/lagged_mediators.py compare --out DIR --scores DIR --window 5s
-    python notebooks/zebra_group_escape/lagged_mediators.py collect --out assets/zebra_lagged --scores DIR
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py tables --out DIR
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py fit --out DIR --window 5s [--only NAME ...]
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py loio --out DIR --window 5s [--only NAME ...]
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py combine --out DIR --window 5s
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py decompose --out DIR --window 5s
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py compare --out DIR --scores DIR --window 5s
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py collect --out notebooks/zebra_group_escape/checks/results/lagged_predictors --scores DIR
 
 ``fit`` refits the five models of :data:`models.MODELS` on the lagged
 table with the study's priors, sampler settings and seed; ``loio`` is the
@@ -52,7 +60,7 @@ study's :func:`posthoc.approach_decomposition` on the lagged full model;
 ``compare`` is each lagged model's ELPD minus that of the same model with
 same-step predictors, on the same steps. These stages write one file per
 window or model, so that fits can run on different machines; ``collect``
-merges the files of all of them into the tables in ``assets/zebra_lagged/``.
+merges the files of all of them into the tables in ``results/lagged_predictors/``.
 """
 from __future__ import annotations
 
@@ -62,13 +70,13 @@ import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
 
 from zebra_group_escape import data, models
-from zebra_group_escape.knn_sweep import FEATURES, _flight_arrays, knn_features
+from zebra_group_escape.nearest_neighbors import FEATURES, flight_arrays, knn_features
 
 #: Lag windows: seconds before the step, or "prev" for the previous step.
 WINDOWS = {"2s": 2.0, "5s": 5.0, "10s": 10.0, "prev": None}
@@ -138,7 +146,7 @@ def lagged_table(window, study, data_root=None):
     window = base
     parts = []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, segments, approach = _flight_arrays(obs, data_root)
+        tracks, positions, bearings, segments, approach = flight_arrays(obs, data_root)
         steps = study[study["Observation"].astype(str) == obs]
         a, b, ok = lag_windows(steps, segments, approach, tracks, window)
         lag = steps[["Track"]].assign(FrameStart=a, FrameEnd=b)[ok]

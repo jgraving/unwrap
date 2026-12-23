@@ -140,7 +140,7 @@ Each track is resampled into **5 m steps** in space (about two body lengths), so
 
 Each step also has its own **speed**, the step length over its duration.
 
-Three neighbors predict new zebras better than all tracked group mates by 1,031 ± 106 ELPD (56 of 59 zebras) and as well as two (`zebra_group_escape/knn_sweep.py`, `assets/zebra_knn/`); with two, alignment is just the agreement of two bearings. The R and Python step tables agree row for row.
+Three neighbors predict new zebras better than all tracked group mates by 1,031 ± 106 ELPD (56 of 59 zebras) and as well as two (`zebra_group_escape/checks/neighbors.py`); with two, alignment is just the agreement of two bearings. The R and Python step tables agree row for row.
 
 Tracking glitches (including a georeferencing shift in flight 083 at frame 33,008) are cut wherever a track moves faster than 15 m/s, pieces shorter than 1 s are dropped, and the rest are smoothed with a 0.5 s rolling median. Steps that span the start of the approach or have fewer than three tracked neighbors are dropped.
 
