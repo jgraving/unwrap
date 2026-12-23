@@ -63,37 +63,37 @@
     "12": 0.6141248720573184
   },
   "k2_corr_with_all": {
-    "AlignmentZ": 0.5091762589697278,
+    "AlignmentZ": 0.5374895406664049,
     "DistanceZ": 0.8327857962256494,
     "NeighborSpeedZ": 0.9107384623636547
   },
   "k2_heading_mean_cos_with_all": 0.8741079529411333,
   "k3_corr_with_all": {
-    "AlignmentZ": 0.6496055788915875,
+    "AlignmentZ": 0.6748548765205847,
     "DistanceZ": 0.8600010073752218,
     "NeighborSpeedZ": 0.9414350993262212
   },
   "k3_heading_mean_cos_with_all": 0.9098760322142454,
   "k4_corr_with_all": {
-    "AlignmentZ": 0.7391796624663487,
+    "AlignmentZ": 0.7640503176415069,
     "DistanceZ": 0.8821102523468652,
     "NeighborSpeedZ": 0.9568799999158597
   },
   "k4_heading_mean_cos_with_all": 0.9272485355377331,
   "k6_corr_with_all": {
-    "AlignmentZ": 0.8401993431571324,
+    "AlignmentZ": 0.8655717425064143,
     "DistanceZ": 0.9054597480658335,
     "NeighborSpeedZ": 0.9756645220882358
   },
   "k6_heading_mean_cos_with_all": 0.9596419331389202,
   "k8_corr_with_all": {
-    "AlignmentZ": 0.8907606696236398,
+    "AlignmentZ": 0.9147037205139151,
     "DistanceZ": 0.9179318174428537,
     "NeighborSpeedZ": 0.9874698141243171
   },
   "k8_heading_mean_cos_with_all": 0.9741239772583271,
   "k12_corr_with_all": {
-    "AlignmentZ": 0.952638450176568,
+    "AlignmentZ": 0.9622994660476104,
     "DistanceZ": 0.9721602006800035,
     "NeighborSpeedZ": 0.9955095866813279
   },

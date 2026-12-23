@@ -70,9 +70,9 @@ ZEBRA = "zebra_group_escape"
 #: the study's own pinned 5 m fit (``fit.load_full``). All three use group
 #: predictors from the 3 nearest neighbors. ``--fit LABEL=NAME`` overrides
 #: an entry in the ``zebra-step-length`` subcommand.
-ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_log_lin_M2"),
+ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_log_lin_spread_M2"),
                    "5 m (paper)": (5.0, None),
-                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_k3_log_lin_M2_every2")}
+                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_k3_log_lin_spread_M2_every2")}
 #: the lags that are 10 m apart at 2 m and at 5 m
 LAG_10M = {2.0: 5, 5.0: 2}
 SWEEP_STUDIES = ("locust_marching", "locust_decision", ZEBRA, "bat_homing")
@@ -80,7 +80,7 @@ TRAJECTORY = ("locust_marching", "locust_decision", "bat_homing", "zebra_group_e
 EVERY2 = {"locust_marching": "hac_locust_density_hier_every2",
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_M2_every2"}
+          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
 
 
 def compute(data_root=None, *, loio=True, log=print):

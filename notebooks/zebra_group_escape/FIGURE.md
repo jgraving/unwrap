@@ -74,8 +74,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (`knn_sweep.knn_features`). Rows: speed, neighbor distance and neighbor
   alignment of each individual (thin; thick, the median) in 5 s bins,
   averaged on the model scale and converted back (geometric means of
-  speed and distance; the mean log neighbor concentration shown as a
-  resultant length), and heading alignment in blue: the mean cosine of
+  speed and distance; the plain mean of the alignment score), and heading alignment in blue: the mean cosine of
   the step's heading minus its neighbor direction (1 when steps follow the
   neighbors, 0 when unrelated, negative when they point away), over
   centred 30 s windows, per individual (thin) and pooled (thick).
@@ -117,10 +116,9 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   speed / log distance (per unit log value), cut at the curve's end points.
 - Supplementary: each individual's curves against the three predictors
   (`plots.plot_density_curves_supplement`,
-  `assets/zebra-group/zebra_density_curves.png`); two predictors together,
-  one curve per level of the other (`posthoc.joint_density_curves`,
-  `plots.plot_joint_density_curves`,
-  `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
+  `assets/zebra-group/zebra_density_curves.png`); the density
+  over each pair of predictors (`posthoc.joint_density_grid`,
+  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
   directions and per-zebra curves, the LOIO table, the posterior predictive
   checks and the same summary for every flight
   (`plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
@@ -161,17 +159,17 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_masked5m_k3_log_lin_M0..M4` caches of the notebook
+The fits are the `zebra_masked5m_k3_log_lin_spread_M0..M4` caches of the notebook
 (`fit.py`; SHA-256 pinned in `GROUP_FIT_HASHES`), whose group predictors
 come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`), with own
 speed, neighbor speed (a shifted geometric mean) and neighbor distance on
-the log scale, all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
+the log scale and neighbor alignment as the angular spread of the
+neighbors' headings, √(2(1 − R)), all five in `jgraving/unwrap-fits` (`GROUP_FIT_REPO`) at
 `GROUP_FIT_REVISION`. The earlier
 log1p fits (`zebra_masked5m_k3_M0..M4`) are in `jgraving/unwrap-data` at
 10b10ab. With `UNWRAP_ZEBRA_NEIGHBOR_K=all` the script draws
-the former all-neighbor version instead, from the `zebra_masked5m_M0..M4`
-fits (`GROUP_FIT_HASHES_ALL`: M0–M2 at b00ff2f, jgraving/unwrap-data#26, M3
-and M4 at c11771c); `knn_sweep.py` compares the two by leave-one-zebra-out
+the all-neighbor version instead, from the
+`zebra_masked5m_log_lin_spread_M0..M4` fits (`GROUP_FIT_HASHES_ALL`); `knn_sweep.py` compares the two by leave-one-zebra-out
 ELPD (`assets/zebra_knn/`). Each fit must pass the notebook
 gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400 with circular diagnostics
 on angular parameters) before the figure is drawn.
@@ -204,16 +202,18 @@ script's own drawing code, each on a figure of its own that shows that
 panel's window of the page (`_page`): `plot_callouts` (a's two callouts,
 from `load_frame_insets`, with the drone frame drawn under the poses),
 `plot_step_panel` (b, from `load_step_panel`, with its cartoon ground),
-`plot_density_sweeps` (g-i, `_draw_density_sweeps`) and `plot_joint_maps`
-(j-l, `_draw_joint_row`). The composite calls the same functions, so the
-two cannot drift apart.
+and `plot_density_sweeps` (g-i, `_draw_density_sweeps`). The composite calls
+the same functions, so the two cannot drift apart. The notebook also draws the
+supplement on pairs of predictors (`plot_joint_maps`).
 
 ### Supplementary figures
 
-The same script draws the paper's two zebra supplementary figures,
-`zebra_ppc.png` (`plots.plot_ppc`) and `zebra_density_curves.png`
-(`plots.plot_density_curves_supplement`), from the pinned "+ neighbor
-alignment" fit (`zebra_masked5m_k3_log_lin_M2`):
+The same script draws the paper's three zebra supplementary figures,
+`zebra_ppc.png` (`plots.plot_ppc`), `zebra_density_curves.png`
+(`plots.plot_density_curves_supplement`) and `zebra_joint_density.png`
+(`plot_joint_maps`: the density of g-i over each pair of predictors, before
+and after the approach, one row per pair), from the pinned "+ neighbor
+alignment" fit (`zebra_masked5m_k3_log_lin_spread_M2`):
 
 ```bash
 python notebooks/zebra_group_escape/figures.py supplements \
