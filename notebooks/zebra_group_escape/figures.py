@@ -560,7 +560,7 @@ GROUP_CAPTION = (
     'color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
     "(top right) shows a Grevy's zebra. "
-    '(b) The step headings before (orange) and after (purple) the approach, '
+    '(b) Mean directions before (orange) and after (purple) the approach, '
     'in compass directions (north at the top, clockwise, as in a). '
     "Outside the ring, the population distribution of the individuals' mean directions, a von Mises "
     'with concentration kappa_mu around the population mean direction (averaged over the posterior of '
