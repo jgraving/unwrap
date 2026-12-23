@@ -410,16 +410,19 @@ def main(argv=None) -> int:
     parser.add_argument("--integrate", action="store_true",
                         help="fit integrated_model instead of the Bambi model")
     parser.add_argument("--cores", type=int, default=4)
+    parser.add_argument("--draws", type=int, default=SAMPLING["draws"],
+                        help="draws per chain; another number than the default is added to the file name")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
 
+    sampling = {**SAMPLING, "draws": args.draws}
     df = data.build_zebra_step_table(data_root=args.data_root)
     (args.out / "zebra_before_after_raw.json").write_text(
         json.dumps(raw_summaries(df, data_root=args.data_root), indent=1) + "\n")
     for name in args.only:
         agreement, every, by_flight = FITS[name]
         d = cell_groups(df, every)
-        options = dict(random_seed=SEED, cores=args.cores, progressbar=False, **SAMPLING)
+        options = dict(random_seed=SEED, cores=args.cores, progressbar=False, **sampling)
         stem = f"zebra_before_after_{name}"
         if args.integrate:
             import pymc as pm
@@ -428,9 +431,11 @@ def main(argv=None) -> int:
                 idata = pm.sample(**options)
         else:
             idata = build_model(d, agreement, by_flight).fit(**options)
+        if args.draws != SAMPLING["draws"]:
+            stem += f"_{args.draws}_draws"
         idata.to_netcdf(args.out / f"{stem}.nc")
         result = {"integrated": args.integrate, "agreement_prior": AGREEMENT_PRIORS[agreement],
-                  "every": every, "by_flight": by_flight, "steps": len(d), "seed": SEED, "sampling": SAMPLING,
+                  "every": every, "by_flight": by_flight, "steps": len(d), "seed": SEED, "sampling": sampling,
                   "checks": sampling_checks(idata), "flights": summarize(idata, d)}
         (args.out / f"{stem}.json").write_text(json.dumps(result, indent=1) + "\n")
         print(name, len(d), "steps", json.dumps(result["checks"]), flush=True)
