@@ -58,9 +58,8 @@ bat_homing:
     question: Does the way the lake's direction is measured change the results?
     answer: >-
       Mostly not, when the lake's direction comes from a smoothed distance to the
-      shore. The exception is the drop in steps within 30° of the goal with an eye
-      cover, which is smaller and no longer clearly different from zero. These
-      saved numbers predate the wider prior on the agreement between bats.
+      shore. The exception is the eye cover alone: its drops in steps within 30° of
+      the goal and in concentration are no longer clearly different from zero.
     results:
       - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
