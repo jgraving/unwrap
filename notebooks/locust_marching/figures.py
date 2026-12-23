@@ -401,7 +401,7 @@ def draw_selection_titles(fig, *, second="Individual-level prediction"):
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
     fig.legend(handles=key, frameon=False, loc="upper left", fontsize=9,
-               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 208 / PAGE_HEIGHT),
+               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 184 / PAGE_HEIGHT),
                handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
 
 
