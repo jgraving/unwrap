@@ -128,8 +128,7 @@ CAPTION = (
     "(g) Difference in held-out ELPD from the intercept-only model for each "
     "individual: the model with density (top, red), with order (middle, "
     "purple), and with density, order and their interaction (bottom, blue). "
-    "Left: mean over individuals, with bars of ±1 standard error. Right: "
-    "every individual, ranked. The numbers count the individuals whose "
+    "Individuals are ranked by the difference. The numbers count the individuals whose "
     "held-out ELPD is higher under the model with the predictors (color) or "
     "under the intercept-only model (gray). "
     "(h) Between individuals: posterior predictive density, at the march "
@@ -589,44 +588,33 @@ def ranked_differences(scores, first, second):
 
 def draw_ranked_scores(fig, scores):
     """Panel g on the page: how much higher each held-out individual's ELPD is
-    under each :data:`RANKED` model than under :data:`REFERENCE`. Left, the
-    mean with its standard error, on a finer scale; right, every individual,
-    ranked. The numbers count the individuals above zero (coloured) and below
-    it (grey). The rows share their axes."""
+    under each :data:`RANKED` model than under :data:`REFERENCE`, ranked. The
+    numbers count the individuals above zero (coloured) and below it (grey).
+    The rows share their axes."""
     values = [ranked_differences(scores, model, REFERENCE) for model, _ in RANKED]
     low, high = min(v[-1] for v in values), max(v[0] for v in values)
     height, gap = 38.0, 8.0
     total = len(RANKED) * (height + gap) - gap
-    zero = {"lw": .8, "color": MUTED, "ls": (0, (4, 3))}
     for row, ((_, color), v) in enumerate(zip(RANKED, values)):
         n, higher = len(v), int((v > 0).sum())
-        top = 182.0 + row * (height + gap)
-        mean = axes_at(fig, 598.0, top, 15.0, height)
-        style_axis(mean)
-        mean.axhline(0, **zero)
-        mean.errorbar(0, v.mean(), yerr=v.std(ddof=1) / np.sqrt(n), fmt="o", ms=4.5,
-                      color=color, capsize=2, lw=1.1, capthick=1.1)
-        mean.set_xlim(-1, 1); mean.set_ylim(-.08, .5)
-        mean.set_xticks([]); mean.set_yticks([0, .4])
-        ax = axes_at(fig, 640.0, top, 96.0, height)
+        ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
         style_axis(ax)
         for part, start, c in ((v[:higher], 0, color), (v[higher:], higher, WITHOUT_COLOR)):
             if len(part):
                 ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0,
                           fill=True, color=c, lw=0)
-        ax.axhline(0, **zero)
+        ax.axhline(0, lw=.8, color=MUTED, ls=(0, (4, 3)))
         ax.set_xlim(0, n); ax.set_ylim(1.08 * low, 1.18 * high)
         ax.set_yticks([t for t in range(-9, 10, 3) if 1.08 * low <= t <= 1.18 * high])
-        ax.set_xticks(range(0, n + 1, 200))
+        ax.set_xticks(range(0, n + 1, 100))
         for count, x, y, c in ((higher, higher / 2, .78, color),
-                               (n - higher, (higher + n) / 2 - 45, .22, WITHOUT_COLOR)):
+                               (n - higher, (higher + n) / 2 - 28, .22, WITHOUT_COLOR)):
             ax.text(x, y, f"{count}", transform=ax.get_xaxis_transform(),
                     ha="center", va="center", color=c)
         if row < len(RANKED) - 1:
             ax.tick_params(labelbottom=False)
     ax.set_xlabel("Individuals (ranked)", labelpad=3)
-    page_text(fig, 605.5, 335.3, "Mean", ha="center", va="baseline")
-    page_text(fig, 569, 182.0 + total / 2, "ELPD difference", rotation=90,
+    page_text(fig, 571, 182.0 + total / 2, "ELPD difference", rotation=90,
               ha="center", va="center")
 
 
