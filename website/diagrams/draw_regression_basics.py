@@ -318,9 +318,45 @@ def shrinkage(phone=False):
     return rows
 
 
+def within_between():
+    """One cue acting on each individual's concentration, on the agreement
+    between individuals, or on both."""
+    low, high = (1.5, 0.8), (8.0, 12.0)  # (within, between) without and with an effect
+    cases = [("No cue", low[0], low[1], GREY),
+             ("More consistent\nindividuals", high[0], low[1], AMBER),
+             ("Closer agreement\nbetween individuals", low[0], high[1], AMBER),
+             ("Both", high[0], high[1], AMBER)]
+    n = 7
+    scale, rim = 0.75, 1.92
+    fig = plt.figure(figsize=(8.2, 3.1))
+    gs = GridSpec(1, 4, figure=fig, left=0.02, right=0.98, top=0.76, bottom=0.16, wspace=0.28)
+    for i, (title, k_in, k_mu, color) in enumerate(cases):
+        ax = ring_axes(fig, gs[i], rim=rim, labels=SIGNED, label_size=8)
+        means = vonmises.ppf((np.arange(n) + 0.5) / n, k_mu)
+        for m in means:
+            ring_curve(ax, vonmises.pdf(THETA, k_in, loc=m), color, scale=scale, fill=False,
+                       lw=1.0, zorder=3)
+        rim_points(ax, np.rad2deg(means), r=0.86, s=9)
+        ax.set_title(title, y=1.1, size=10)
+    ring_legend(fig, [
+        Line2D([], [], color=GREY, lw=1.2, label="Each individual's headings, no cue"),
+        Line2D([], [], color=AMBER, lw=1.2, label="With the cue"),
+        Line2D([], [], marker="o", ls="none", color=DATA, markersize=3.5,
+               label="Individual mean directions"),
+    ], y=0.0)
+    save(fig, "regression-within-between",
+         "A cue can act within individuals, between them, or both",
+         "Four ring plots of the headings of seven individuals, with their mean directions as "
+         "dots inside the ring. No cue: broad curves with widely spread means. More "
+         "consistent individuals: narrow curves with the same spread of means. Closer "
+         "agreement between individuals: broad curves whose means sit close together near 0°. "
+         "Both: narrow curves close together near 0°.")
+
+
 def main():
     with figure_style():
         cue_effects()
+        within_between()
         continuous()
         continuous(phone=True)
         treatment_interaction()

@@ -25,6 +25,8 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 When a human observer approaches a grazing group, do zebras move the way their neighbors face, and does that change once the group is disturbed? We model each step's travel direction with a circular regression in which the mean follows the neighbors' direction and the concentration is built up one predictor at a time: the approach, the zebra's own speed, the neighbors' speed, the neighbor distance, and how closely the neighbors agree (their alignment). The stages are compared by leave-one-zebra-out cross-validation, and the approach's effect is split into a direct part and the parts that run through speed, distance and alignment. This is the R twin of the Python notebook, with the same step table and models written in brms; the joint density maps, per-flight summary, direction checks and site map are drawn only in Python.
 
+The first model, written in Stan, only describes each flight's headings before and after the approach. The others ask what drives the change.
+
 The data are four drone flights over Grevy's zebras (*Equus grevyi*) at Mpala Conservancy, Kenya (observations 066, 074, 083 and 088; 11 to 18 zebras each), from B. Koger et al., *Journal of Animal Ecology* **92**(7), 1357–1371 (2023), [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904). Body orientations (tail base to neck base) come from DeepPoseKit tracking (J. M. Graving et al., *eLife* **8**, e47994 (2019), [doi:10.7554/eLife.47994](https://doi.org/10.7554/eLife.47994)). The approach starts at the frame the first animal became aware of the observers. Impala in two flights are left out.
 
 
@@ -90,6 +92,7 @@ source(file.path(repo_root, "R", "unwrap_helpers.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "data.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "plots.R"))
+source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "before_after.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
@@ -137,7 +140,7 @@ Each track is resampled into **5 m steps** in space (about two body lengths), so
 
 Each step also has its own **speed**, the step length over its duration.
 
-Three neighbors predict new zebras better than all tracked group mates by 1,014 ± 108 ELPD (56 of 59 zebras) and as well as two (`zebra_group_escape/knn_sweep.py`, `assets/zebra_knn/`); with two, alignment is just the agreement of two bearings. The R and Python step tables agree row for row.
+Three neighbors predict new zebras better than all tracked group mates by 1,031 ± 106 ELPD (56 of 59 zebras) and as well as two (`zebra_group_escape/knn_sweep.py`, `assets/zebra_knn/`); with two, alignment is just the agreement of two bearings. The R and Python step tables agree row for row.
 
 Tracking glitches (including a georeferencing shift in flight 083 at frame 33,008) are cut wherever a track moves faster than 15 m/s, pieces shorter than 1 s are dropped, and the rest are smoothed with a 0.5 s rolling median. Steps that span the start of the approach or have fewer than three tracked neighbors are dropped.
 
@@ -160,12 +163,12 @@ head(df_steps)
 
 Flight 074 has only 55 steps before the approach and flight 083 only 74 steps from 4 zebras after it. Mean neighbor alignment is high, 0.72 to 0.97 per flight and period (0.63 in flight 083 after the approach).
 
-The time series for flight 088 (panel d of the publication figure) measures each zebra as the models measure a step. Every second, it gets a 5 m step centred on that moment: the frame window widens equally both ways until its ends are 5 m apart, and there is no step while the zebra stands or across a tracking gap. Speed, neighbor distance, neighbor alignment and heading come from the step-table code, with each step's own 3 nearest neighbors (`zebra_flight_time_series` in `zebra_group_escape/data.R`). The 5 s bins average speed and distance on the log scale, converted back to m/s and m, and alignment as it is. Heading alignment is the mean cosine of the step's heading relative to its neighbors' direction over 30 s; it is negative when steps point away from where the neighbors face, as grazing zebras often do before the approach. Every centred step and every binned value agrees with the Python twin to within 1e-10. Speed, neighbor distance and alignment, and heading alignment change together when the group starts moving, which is why the models include speed.
+The time series for flight 088 (panel e of the publication figure) measures each zebra as the models measure a step. Every second, it gets a 5 m step centred on that moment: the frame window widens equally both ways until its ends are 5 m apart, and there is no step while the zebra stands or across a tracking gap. Speed, neighbor distance, neighbor alignment and heading come from the step-table code, with each step's own 3 nearest neighbors (`zebra_flight_time_series` in `zebra_group_escape/data.R`). The 5 s bins average speed and distance on the log scale, converted back to m/s and m, and alignment as it is. Heading alignment is the mean cosine of the step's heading relative to its neighbors' direction over 30 s; it is negative when steps point away from where the neighbors face, as grazing zebras often do before the approach. Every centred step and every binned value agrees with the Python twin to within 1e-10. Speed, neighbor distance and alignment, and heading alignment change together when the group starts moving, which is why the models include speed.
 
 ```{r}
 #| cell-id: "b5c65f2c"
 per_flight <- zebra_flight_table(df_steps)
-# The time series of flight 088 (panel d of the publication figure): every
+# The time series of flight 088 (panel e of the publication figure): every
 # second, each zebra's 5 m step centred on that moment, measured with the
 # step table's code and its own 3 nearest neighbors (twin of Python's
 # data.flight_time_series).
@@ -173,6 +176,40 @@ ts_088 <- zebra_flight_time_series(data_dir, "observation088", step_table = df_s
 save_figure(zebra_time_series_plot(ts_088), "zebra_time_series", 7.2, 5.4)
 per_flight
 ```
+
+## Describe the headings before and after the approach
+
+A simple first model describes the compass headings $\theta$ of the steps, without the neighbors. Zebra $i$ in flight $f$ has a mean direction $m_{i,x}$ in each period $x$ (0 before, 1 after the approach):
+
+$$
+\theta_{i,x} \sim \mathrm{VonMises}(m_{i,x}, \kappa_{i,x}), \qquad
+m_{i,x} \sim \mathrm{VonMises}(\mu_{f,x}, \kappa_{\mu,f,x}), \qquad
+\log\kappa_{i,x} = \alpha_{f,x} + a_{0i} + a_{1i}\,x .
+$$
+
+Each flight has its own mean direction $\mu$, concentration between zebras $\kappa_\mu$ (how closely their mean directions agree) and concentration within zebras $\kappa$ (how closely each zebra keeps to its own mean direction), before and after the approach.
+
+Priors, the same for every flight and period: circular-uniform on $\mu$, LogNormal($\log 2$, 2) on $\kappa_\mu$, Normal($\log 2$, 1) on $\alpha$, and non-centred per-zebra effects with HalfNormal(2) and HalfNormal(1) standard deviations. The zebras' mean directions are integrated out exactly for sampling and drawn afterwards (`zebra_group_escape/before_after.stan`; brms has no formula for a separate concentration of the zebras' mean directions in every flight and period). Same settings and seed as the Python twin.
+
+```{r}
+#| cell-id: "before-after-fit"
+# Reads the saved fit, or samples it in Stan.
+fit_ba <- fit_zebra_before_after(df_steps, file.path(
+  repo_root, "notebooks_r", "zebra_group_escape", "before_after.stan"))
+checks_ba <- zebra_before_after_checks(fit_ba)
+print(checks_ba)
+stopifnot(checks_ba$passed)
+```
+
+```{r}
+#| cell-id: "before-after-figure"
+save_figure(zebra_before_after_plot(fit_ba), "zebra_before_after", 7.2, 1.7)
+# Posterior mean [90% HDI]: the shift in mean direction (clockwise) and the
+# predictive density at the mean direction (per radian; uniform is 0.16).
+zebra_before_after_table(fit_ba)
+```
+
+Orange squares are before the approach and purple circles after it. Outside each ring is the population distribution of the zebras' mean directions (north at the top; height is the square root of the density), and inside are the zebras' mean directions. The approach made the zebras turn, most clearly in flights 066 and 088, and it concentrated the headings within and between individuals in every flight. The models below ask what drives the rise in concentration, by comparing each zebra's heading with its neighbors' at the same moment.
 
 ## Build the model one predictor at a time
 
@@ -191,7 +228,7 @@ Each step's travel direction $\theta$ is von Mises with mean $\mu$ and concentra
   $$
   The $x_j$ are the focal speed (standardized log), the neighbors' speed (standardized log), the neighbor distance (standardized log) and the neighbor alignment (the angular spread of the neighbors' headings, $\sqrt{2(1-R)}$, with its sign reversed and standardized, where $R$ is their 0 to 1 resultant length; the figures show $R$). Each zebra has its own intercept, approach slope and slopes on every predictor.
 
-On the log scale own speed enters as a straight line: adding its square changes leave-one-zebra-out by about 1 ELPD in the Python twin (−1.0 ± 2.4 for the full model). We report concentration as the mean resultant length $A(\kappa)=I_1(\kappa)/I_0(\kappa)$.
+Own speed enters as a straight line on the log scale. We report concentration as the mean resultant length $A(\kappa)=I_1(\kappa)/I_0(\kappa)$.
 
 ### Five models
 
@@ -296,7 +333,7 @@ zebra_gate_table(fits)
 
 Each zebra's whole track is held out in turn (PSIS leave-one-individual-out) and scored with its own direction and concentration effects integrated over their population distributions. The direction offset is integrated in closed form; the concentration effects by adaptive Gauss–Hermite quadrature for the two smallest models and randomized quasi-Monte Carlo for the larger ones (scrambled differently from Python, so the twins agree to the rule's error). Standard errors are across the 59 zebras.
 
-Each addition helps by more than three standard errors: focal speed +719 (SE 86; 54 of 59 zebras better), neighbors' speed +413 (SE 58; 49), neighbor distance +175 (SE 38; 44) and neighbor alignment +341 (SE 50; 55). Neighbor alignment therefore predicts how closely a new zebra follows the group beyond the group's motion and spacing. "Approach only" is 1,647 (SE 156) behind the full model, within about 1 ELPD of the Python twin.
+Each addition helps by more than four standard errors: focal speed +718 (SE 86; 54 of 59 zebras better), neighbors' speed +413 (SE 58; 49), neighbor distance +175 (SE 38; 44) and neighbor alignment +350 (SE 53; 54). Neighbor alignment therefore predicts how closely a new zebra follows the group beyond the group's motion and spacing. "Approach only" is 1,656 (SE 159) behind the full model, within about 1 ELPD of the Python twin.
 
 
 ```{r}
@@ -339,11 +376,11 @@ cat("left out:", if (length(k$high_k)) paste(k$high_k, collapse = ", ") else "no
 zebra_loio_steps(loo_table, exclude = k$high_k)
 ```
 
-One zebra has $k$ above 0.7: observation083-8, in "Approach only" (0.95) and "+ Focal speed" (0.79); the larger models stay below 0.6. Which zebras are flagged depends on the posterior draws. Leaving it out, every step stays positive and more than four standard errors from zero (neighbor distance, the smallest, still gains 164, SE 37).
+One zebra has $k$ above 0.7: observation083-8, in "Approach only" (0.90) and "+ Focal speed" (0.70); the larger models stay below 0.5. Which zebras are flagged depends on the posterior draws. Leaving it out, every step stays positive and more than four standard errors from zero (neighbor distance, the smallest, still gains 164, SE 37).
 
 ## Read the effects as mean resultant length
 
-For a reference zebra (zebra terms at zero), averaged over each period's observed speeds and distances, the full model predicts a mean resultant length of 0.590 [0.545, 0.631] at alignment 0.6 and 0.654 [0.618, 0.689] at 0.8 before the approach, and 0.745 [0.708, 0.783] and 0.810 [0.785, 0.837] after it. At the same alignment, zebras follow the neighbor direction more closely after the approach, by about 0.15. Most steps sit above this range (mean alignment 0.90), where the curves are steepest.
+For a reference zebra (zebra terms at zero), averaged over each period's observed speeds and distances, the full model predicts a mean resultant length of 0.554 [0.501, 0.600] at alignment 0.6 and 0.671 [0.637, 0.707] at 0.8 before the approach, and 0.615 [0.550, 0.681] and 0.790 [0.760, 0.822] after it. At the same alignment, zebras follow the neighbor direction more closely after the approach, by 0.12 at 0.8. At 0.6 the difference is 0.06 and the intervals overlap. Most steps sit above this range (mean alignment 0.90), where the curves are steepest.
 
 
 ```{r}
@@ -353,13 +390,13 @@ zebra_resultant_length_table(fit_best, df_steps)
 
 Lines and bands are posterior means and 90% HDIs; open markers are the observed mean resultant length in eight alignment bins, sized by the number of steps. These are associations within the four recorded approaches, adjusted for speed and distance.
 
-The second figure shows alignment and speed together. Alignment moves the curves more than speed: across the observed alignment range the mean resultant length rises by 0.37 to 0.46 before the approach and 0.19 to 0.38 after, while going from 0.1 to 1 m/s before the approach raises it by 0.12 to 0.16.
+The second figure shows alignment and speed together. Alignment moves the curves more than speed: across the observed alignment range the mean resultant length rises by 0.45 to 0.53 before the approach and 0.39 to 0.61 after, while going from 0.1 to 1 m/s before the approach raises it by 0.11 to 0.17.
 
 ## What drives the approach response
 
 The approach also changes the group: zebras move faster, bunch up and line up. We split the approach's total effect on the predictive density at the neighbor direction (for a new zebra) into a direct effect and an indirect effect through speed, neighbor distance and alignment, using causal Shapley values (Heskes et al. 2020) with the three mediators as one block (`zebra_approach_decomposition` in `zebra_group_escape/posthoc.R`). The per-mediator split is an attribution, not a path-specific effect.
 
-The density at the neighbor direction rises from 0.758 to 1.736 per radian, a total effect of +0.978 [0.730, 1.211] (90% HDI). Speed (+0.662 [0.525, 0.802]), alignment (+0.278 [0.205, 0.333]) and distance (+0.205 [0.137, 0.277]) give an indirect effect of +1.146 [0.936, 1.366], and the direct effect is small and negative, −0.168 [−0.292, −0.031]. The approach's effect therefore runs through the group moving faster, packing together and lining up, with speed carrying about two thirds, as in the Python twin (total +0.920, direct −0.165). The Python notebook also shows the sensitivity to a quadratic speed term and to using all neighbors.
+The density at the neighbor direction rises from 0.757 to 1.729 per radian, a total effect of +0.971 [0.737, 1.204] (90% HDI). Speed (+0.665 [0.531, 0.809]), alignment (+0.275 [0.202, 0.326]) and distance (+0.201 [0.118, 0.267]) give an indirect effect of +1.141 [0.934, 1.347], and the direct effect is small and negative, −0.169 [−0.303, −0.055]. The approach's effect therefore runs through the group moving faster, packing together and lining up, with speed carrying about two thirds, as in the Python twin (total +0.908, direct −0.164). The Python notebook also shows the sensitivity to using all neighbors.
 
 
 ```{r}

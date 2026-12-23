@@ -31,6 +31,8 @@ import arviz as az
 import xarray as xr
 
 from unwrap.circular import (
+    circular_ess,
+    circular_rhat,
     circular_summary,
     A_of_kappa as _A_of_kappa,
 )
@@ -148,11 +150,15 @@ def fit_table(merged_df):
 # ----------------------------------------------------------------------
 #: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
+#: The angles among the parameters, which need the circular diagnostics.
+ANGLES = ("Intercept", "mu", "direction")
 
 
 def sampling_gates(idata):
     """R-hat, bulk and tail ESS over every free parameter, and the number
     of divergences. Tail ESS is the smaller of the 5% and 95% quantile ESS.
+    The angles (:data:`ANGLES`) are measured on the circle, as in
+    ``unwrap.circular.circular_rhat`` and ``circular_ess``.
     Returns a dict with the worst values and the parameters that hold them."""
     post = idata.posterior
     names, rhat, bulk, tail = [], [], [], []
@@ -163,6 +169,11 @@ def sampling_gates(idata):
         x = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
         for j in range(x.shape[2]):
             names.append(v if x.shape[2] == 1 else f"{v}[{j}]")
+            if v in ANGLES:
+                rhat.append(circular_rhat(x[..., j]))
+                bulk.append(circular_ess(x[..., j], "bulk"))
+                tail.append(circular_ess(x[..., j], "tail"))
+                continue
             rhat.append(float(az.rhat(x[..., j])))
             bulk.append(float(az.ess(x[..., j], method="bulk")))
             tail.append(min(float(az.ess(x[..., j], method="quantile", prob=p))
@@ -637,14 +648,16 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 def fitted_animals(idata, df):
     """The animals of the fit: a table with ``animal_id``, ``density``,
     ``order`` and ``n_steps``, and the draws of each one's mean direction and
-    concentration, both (draw, animal) in the table's order."""
+    concentration, both (draw, animal) in the table's order. If the fit
+    integrated the directions out, :func:`own_directions` draws them."""
     post = idata.posterior
     table = (df.groupby("animal_id", observed=True)
              .agg(density=("density", "first"), order=("order", "first"), n_steps=("y", "size"))
              .reset_index())
     table["animal_id"] = table["animal_id"].astype(str)
     assert list(post["locust"].values.astype(str)) == list(table["animal_id"])
-    direction = post["direction"].values.reshape(-1, len(table))
+    direction = (post["direction"].values.reshape(-1, len(table)) if "direction" in post
+                 else own_directions(idata, df))
     offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
     return table, direction, np.exp(_own_direction_eta(idata, df, "kappa") + offset)
 

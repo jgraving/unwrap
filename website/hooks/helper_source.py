@@ -5,12 +5,11 @@ functions from their study's helper modules (``notebooks/<study>/plots.py``,
 ``notebooks/circular_regression_plots.py``, ``notebooks_r/<study>/posthoc.R``
 and so on). This hook lets a reader open that code without leaving the page:
 
-- Under every code cell that calls a helper, a collapsed "Helper code"
-  block lists the helpers. Opening it shows each function's source, with a
-  link to the same lines on GitHub.
-- Helper names in the cell's code (and in the helper source itself, for
-  the functions it calls in turn) become buttons that open the source in a
-  popover (``docs/javascripts/helper-source.js``).
+- Helper names in a cell's code become buttons that open the function's
+  source in a popover (``docs/javascripts/helper-source.js``), with a link to
+  the same lines on GitHub.
+- Helper names in that source are buttons too, so a reader can follow a
+  helper into the functions it calls.
 
 Everything is resolved at build time from the source notebook and the
 helper files, without importing or running either:
@@ -448,23 +447,6 @@ def render_helper(helper: Helper, blob: str) -> str:
     )
 
 
-def render_details(helpers) -> str:
-    # Each name keeps its comma, so a wrapped list never starts a line with one.
-    names = " ".join(
-        f'<span class="uw-src-item"><code>{html.escape(h.name)}()</code>{"," if i < len(helpers) - 1 else ""}</span>'
-        for i, h in enumerate(helpers)
-    )
-    slots = "".join(
-        f'<div class="uw-src-slot" data-uw-src="{h.key}">'
-        f'<code>{html.escape(h.name)}</code> in <code>{h.rel}</code></div>'
-        for h in helpers
-    )
-    return (
-        f'<details class="uw-src-details"><summary><span class="uw-src-label">Helper code</span> '
-        f'<span class="uw-src-names">{names}</span></summary>{slots}</details>'
-    )
-
-
 def _source_notebook(src_uri: str):
     top, name = src_uri.split("/", 1) if "/" in src_uri else ("", src_uri)
     if top not in ("notebooks", "notebooks_r") or "/" in name:
@@ -477,7 +459,7 @@ def _source_notebook(src_uri: str):
 
 
 def _cell_spans(page_html: str):
-    """``{cell_id: (pre_start, pre_end, insert_at)}`` of the rendered code cells."""
+    """``{cell_id: (pre_start, pre_end)}`` of the rendered code cells."""
     spans = {}
     for match in re.finditer(r'<div class="jp-Cell jp-CodeCell[^"]*" id="cell-id=([^"]+)">', page_html):
         start = match.end()
@@ -485,15 +467,7 @@ def _cell_spans(page_html: str):
         if pre is None:
             continue
         pre_end = page_html.find("</pre>", pre.end())
-        txt = re.compile(r'<div class="clipboard-copy-txt" id="cell-\d+">').search(page_html, pre_end)
-        if txt is None:
-            continue
-        # The copy text, editor, input area and input wrapper close in turn.
-        close = page_html.find("</div>", txt.end())
-        tail = re.compile(r"</div>(?:\s*</div>){4}").match(page_html, close)
-        if tail is None:
-            continue
-        spans[match.group(1)] = (pre.end(), pre_end, tail.end())
+        spans[match.group(1)] = (pre.end(), pre_end)
     return spans
 
 
@@ -537,13 +511,12 @@ def on_page_content(html_text, page, config, **kwargs):
 
     spans = _cell_spans(html_text)
     edits = []
-    for cell_id, (found, links) in cells.items():
+    for cell_id, (_, links) in cells.items():
         if cell_id not in spans:
             continue
-        pre_start, pre_end, insert_at = spans[cell_id]
+        pre_start, pre_end = spans[cell_id]
         lang = "r" if language == "r" else "python"
         edits.append((pre_start, pre_end, linkify(html_text[pre_start:pre_end], links, lang)))
-        edits.append((insert_at, insert_at, render_details(found)))
     for start, end, text in sorted(edits, key=lambda e: e[0], reverse=True):
         html_text = html_text[:start] + text + html_text[end:]
 

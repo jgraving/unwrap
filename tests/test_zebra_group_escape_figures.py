@@ -192,7 +192,7 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     monkeypatch.setitem(figure.G_INSET_FRAMES, "post", 60)
     monkeypatch.setattr(figure, "ANCHOR_WINDOW_FRAMES", 5)
     monkeypatch.setattr(figure, "load_group_context",
-                        lambda root, group_fit_dir, cache_dir: {})
+                        lambda root, group_fit_dir, cache_dir, before_after_fit: {})
     monkeypatch.setattr(figure, "load_frame_insets", lambda root: {})
     monkeypatch.setattr(figure, "load_step_panel", lambda root: {})
     monkeypatch.setattr(datasets, "load_zebra_group_escape_mosaic",

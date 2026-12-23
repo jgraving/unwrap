@@ -14,6 +14,7 @@ import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
 from locust_marching import figures as figure
+from locust_marching import fit
 
 MODELS = ("Density × Order", "Density + Order", "Order", "Density", "Intercept-only")
 CENTRES = {"t_density": .15, "t_order": .2, "t_density:t_order": .08}
@@ -161,6 +162,17 @@ def test_level_density_matches_scipy(own_direction):
         figure.level_density(own_direction, "kmu", CENTRES, 0, 128)
 
 
+def test_figure_ignores_the_active_style(own_direction, comparison):
+    """The notebook's style must not change the paper figure's text sizes."""
+    import matplotlib as mpl
+
+    stats = figure.level_statistics(own_direction, CENTRES)
+    expected = figure.draw_figure(stats, comparison, family="DejaVu Sans")
+    with mpl.rc_context({"axes.labelsize": 5, "axes.titlesize": 5, "xtick.labelsize": 5,
+                         "ytick.labelsize": 5, "legend.fontsize": 5}):
+        assert figure.draw_figure(stats, comparison, family="DejaVu Sans") == expected
+
+
 def test_ring_meets_its_curve(own_direction):
     stats = figure.level_statistics(own_direction, CENTRES)
     for prefix in ("kmu", "kappa"):
@@ -192,7 +204,8 @@ def test_model_comparison_table(own_direction):
     np.testing.assert_allclose(rows["by_order"], (d.sum(), np.sqrt(444 * d.var(ddof=1))))
     for model in table["models"].values():
         np.testing.assert_allclose(sum(model["scores"]), model["elpd"], atol=.01)
-        assert model["gate"]["divergences"] == 0 and model["n_k_over_0_7"] == 0
+        allowed = fit.ACCEPTED_DIVERGENCES.get(model["fit"], 0)
+        assert model["gate"]["divergences"] <= allowed and model["n_k_over_0_7"] == 0
         assert all(low <= mean <= high for mean, low, high in model["kappa_mu"])
     assert len(table["models"]["by_order"]["kappa_mu"]) == len(figure.ORDER_LEVELS)
 

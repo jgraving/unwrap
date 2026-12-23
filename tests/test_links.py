@@ -72,6 +72,20 @@ def test_softplus_extreme_inputs_stay_finite(backend):
     assert_allclose(recovered, eta, atol=1e-12)
 
 
+@pytest.mark.parametrize("backend", [np_links, pt_links])
+def test_logit_roundtrip_and_extreme_inputs(backend):
+    def value(x):
+        return x.eval() if backend is pt_links else x
+
+    assert backend.inv_logit is backend.inverse_logit
+    eta = np.array([-700.0, -30.0, -1.0, 0.0, 1.0, 10.0])
+    p = value(backend.LINKS["logit"].linkinv(eta))
+    assert np.all((p > 0) & (p < 1))
+    assert_allclose(value(backend.LINKS["logit"].link(p)), eta, atol=1e-10)
+    assert_allclose(value(backend.logit(np.array([0.5, 0.8]))), [0.0, np.log(4.0)], atol=1e-12)
+    assert_allclose(value(backend.inverse_logit(np.array([-1000.0, 1000.0]))), [0.0, 1.0])
+
+
 def test_symbolic_inverse_softplus_gradient_at_large_input():
     mu = pt.dscalar("mu")
     derivative = pt.grad(pt_links.inverse_softplus(mu), mu)
@@ -82,7 +96,7 @@ def test_public_registry_names_and_bambi_exports():
     from unwrap.link import bambi as bambi_links
     expected = {
         "identity",
-        "softplus", "logexpm1", "log1pexp",
+        "softplus", "logexpm1", "log1pexp", "logit",
         "modulo", "mod", "shifted_modulo", "shift_mod", "rotated_modulo",
         "rot_mod", "circular_modulo", "circ_mod", "rectifier", "relu", "atan2",
     }

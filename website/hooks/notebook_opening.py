@@ -111,10 +111,13 @@ def _fold_setup(page_html, notebook, page):
 
 
 def _box(entry, stem, page, page_html):
-    if f'id="{entry["section"]}"' not in page_html:
+    section = entry["section"]
+    if page.file.src_uri.startswith("notebooks_r/"):
+        section = entry.get("section_r", section)
+    if f'id="{section}"' not in page_html:
         # A warning, so the strict docs build fails when a heading is renamed.
         log.warning("%s: findings.yml links to #%s, which is not on the page",
-                    page.file.src_uri, entry["section"])
+                    page.file.src_uri, section)
     up = "../" * page.url.count("/")
     text = {k: html.escape(entry[k].strip()) for k in ("finding", "detail", "caption", "alt")}
     return (
@@ -125,7 +128,7 @@ def _box(entry, stem, page, page_html):
         f"<figcaption>{text['caption']}</figcaption></figure>"
         '<div class="uw-finding__text"><p class="uw-finding__label">What we found</p>'
         f'<p class="uw-finding__claim">{text["finding"]}</p><p>{text["detail"]}</p>'
-        f'<p><a href="#{entry["section"]}">See how we worked it out</a></p></div></section>'
+        f'<p><a href="#{section}">See how we worked it out</a></p></div></section>'
     )
 
 

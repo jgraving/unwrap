@@ -132,12 +132,12 @@ def numbers(out):
     lag1 = {}
     for key, (resid, head) in out["acf"].items():
         r = resid.iloc[0]
-        lag1[key] = {"residual": round(float(r["mean"]), 3),
-                     "residual_interval": [round(float(r["lo"]), 3), round(float(r["hi"]), 3)],
-                     "null_mean": round(float(r["null_mean"]), 3),
-                     "null_interval": [round(float(r["null_lo"]), 3),
-                                       round(float(r["null_hi"]), 3)],
-                     "heading": round(float(head.iloc[0]["mean"]), 3)}
+        lag1[key] = {"residual": round(float(r["mean"]), 4),
+                     "residual_interval": [round(float(r["lo"]), 4), round(float(r["hi"]), 4)],
+                     "null_mean": round(float(r["null_mean"]), 4),
+                     "null_interval": [round(float(r["null_lo"]), 4),
+                                       round(float(r["null_hi"]), 4)],
+                     "heading": round(float(head.iloc[0]["mean"]), 4)}
     zebra = out["acf"]["zebra_group_escape"][0]
     first = zebra[zebra["mean"] > zebra["null_hi"]]["lag"]
     ratios = posthoc.sd_ratios(out["effects"])

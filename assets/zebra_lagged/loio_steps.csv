@@ -1,0 +1,161 @@
+window,predictors,neighbor_direction,flight,step,delta_elpd,se,zebras_better,zebras
+2s,lagged,same_step,all,Approach only -> Self,310.1330104896166,57.175005420915696,47,59
+2s,lagged,same_step,all,Self -> + neighbor speed,336.4154295294478,63.61502354339306,46,59
+2s,lagged,same_step,all,+ neighbor speed -> + others' motion,33.974767570164644,14.601707688127346,30,59
+2s,lagged,same_step,all,+ others' motion -> + neighbor alignment,161.51327542930673,40.61073735790764,38,59
+2s,lagged,same_step,observation066,Approach only -> Self,112.98014902135066,44.248892416385885,15,18
+2s,lagged,same_step,observation074,Approach only -> Self,39.322682210171436,12.54312416457745,10,12
+2s,lagged,same_step,observation083,Approach only -> Self,8.105367578830652,8.010111445448217,7,11
+2s,lagged,same_step,observation088,Approach only -> Self,149.72481167926384,27.2763041357286,15,18
+2s,lagged,same_step,observation066,Self -> + neighbor speed,172.54431313978682,44.73504224215798,16,18
+2s,lagged,same_step,observation074,Self -> + neighbor speed,7.41392918739821,6.216674659973203,8,12
+2s,lagged,same_step,observation083,Self -> + neighbor speed,71.27573105434573,29.032615138909406,8,11
+2s,lagged,same_step,observation088,Self -> + neighbor speed,85.18145614791705,26.857867199486,14,18
+2s,lagged,same_step,observation066,+ neighbor speed -> + others' motion,17.90434370489801,10.163331185541768,10,18
+2s,lagged,same_step,observation074,+ neighbor speed -> + others' motion,1.4648821852596114,2.8504567726891494,4,12
+2s,lagged,same_step,observation083,+ neighbor speed -> + others' motion,14.640329771580767,8.480831751034081,6,11
+2s,lagged,same_step,observation088,+ neighbor speed -> + others' motion,-0.03478809157374485,4.748782533978442,10,18
+2s,lagged,same_step,observation066,+ others' motion -> + neighbor alignment,106.73854201092067,31.43118055312219,15,18
+2s,lagged,same_step,observation074,+ others' motion -> + neighbor alignment,-1.9803792075686104,5.756114946777801,5,12
+2s,lagged,same_step,observation083,+ others' motion -> + neighbor alignment,31.08994126728524,14.510545455929428,6,11
+2s,lagged,same_step,observation088,+ others' motion -> + neighbor alignment,25.665171358669447,12.638558037500786,12,18
+5s,lagged,same_step,all,Approach only -> Self,249.9283259634271,54.496367909103746,45,58
+5s,lagged,same_step,all,Self -> + neighbor speed,294.0316323382464,54.70261444908598,47,58
+5s,lagged,same_step,all,+ neighbor speed -> + others' motion,32.85252976469012,14.771954137941453,29,58
+5s,lagged,same_step,all,+ others' motion -> + neighbor alignment,103.34079262344873,26.296075259246845,37,58
+5s,lagged,same_step,observation066,Approach only -> Self,120.6248807246367,44.44294972730829,15,17
+5s,lagged,same_step,observation074,Approach only -> Self,12.510110460620218,12.01987019947244,6,12
+5s,lagged,same_step,observation083,Approach only -> Self,8.752372294566719,6.51978198359059,8,11
+5s,lagged,same_step,observation088,Approach only -> Self,108.04096248360347,21.612429058411834,16,18
+5s,lagged,same_step,observation066,Self -> + neighbor speed,148.41101896656625,37.72660441778889,15,17
+5s,lagged,same_step,observation074,Self -> + neighbor speed,10.450101108458604,5.333355115367909,8,12
+5s,lagged,same_step,observation083,Self -> + neighbor speed,63.13869505643101,28.352652531862713,9,11
+5s,lagged,same_step,observation088,Self -> + neighbor speed,72.03181720679059,20.04654075948288,15,18
+5s,lagged,same_step,observation066,+ neighbor speed -> + others' motion,16.970245227379625,9.254298044811948,10,17
+5s,lagged,same_step,observation074,+ neighbor speed -> + others' motion,6.043120519389397,4.275175819524593,7,12
+5s,lagged,same_step,observation083,+ neighbor speed -> + others' motion,13.622122904132596,9.108880700414005,4,11
+5s,lagged,same_step,observation088,+ neighbor speed -> + others' motion,-3.782958886211503,4.894098544707589,8,18
+5s,lagged,same_step,observation066,+ others' motion -> + neighbor alignment,68.17280991468846,19.705600580625802,15,17
+5s,lagged,same_step,observation074,+ others' motion -> + neighbor alignment,-2.1338746532880464,2.7374628698659085,4,12
+5s,lagged,same_step,observation083,+ others' motion -> + neighbor alignment,12.80244357333045,9.441494698680103,6,11
+5s,lagged,same_step,observation088,+ others' motion -> + neighbor alignment,24.499413788717867,9.669342765505357,12,18
+10s,lagged,same_step,all,Approach only -> Self,252.2596894565369,54.76778240408509,45,58
+10s,lagged,same_step,all,Self -> + neighbor speed,258.93962052232615,52.37503920596367,43,58
+10s,lagged,same_step,all,+ neighbor speed -> + others' motion,46.835775137739816,16.40615236112159,35,58
+10s,lagged,same_step,all,+ others' motion -> + neighbor alignment,66.43385444535778,17.933851571870235,37,58
+10s,lagged,same_step,observation066,Approach only -> Self,132.52473073775627,44.43850407755873,17,17
+10s,lagged,same_step,observation074,Approach only -> Self,26.461457104903875,15.359375493482586,8,12
+10s,lagged,same_step,observation083,Approach only -> Self,21.219441526516295,10.94823740245593,6,11
+10s,lagged,same_step,observation088,Approach only -> Self,72.05406008736041,21.591431991818066,14,18
+10s,lagged,same_step,observation066,Self -> + neighbor speed,135.71445243455508,38.896441657852954,13,17
+10s,lagged,same_step,observation074,Self -> + neighbor speed,8.994973804624014,5.012050861542302,8,12
+10s,lagged,same_step,observation083,Self -> + neighbor speed,63.32769599547477,23.029779702659905,8,11
+10s,lagged,same_step,observation088,Self -> + neighbor speed,50.90249828767226,18.523311739857657,14,18
+10s,lagged,same_step,observation066,+ neighbor speed -> + others' motion,14.532154849090531,8.75917942282964,9,17
+10s,lagged,same_step,observation074,+ neighbor speed -> + others' motion,9.455865158748882,4.13169567457947,8,12
+10s,lagged,same_step,observation083,+ neighbor speed -> + others' motion,11.972131239761502,7.393084313013421,8,11
+10s,lagged,same_step,observation088,+ neighbor speed -> + others' motion,10.875623890138904,11.519166795642645,10,18
+10s,lagged,same_step,observation066,+ others' motion -> + neighbor alignment,37.81754908105394,10.477940652429126,16,17
+10s,lagged,same_step,observation074,+ others' motion -> + neighbor alignment,-0.9530449853687273,4.4440554913058925,4,12
+10s,lagged,same_step,observation083,+ others' motion -> + neighbor alignment,8.662639832833143,9.372588907782372,5,11
+10s,lagged,same_step,observation088,+ others' motion -> + neighbor alignment,20.906710516839425,8.94521647859708,12,18
+prev,lagged,same_step,all,Approach only -> Self,284.2631492153016,52.419831971474,49,59
+prev,lagged,same_step,all,Self -> + neighbor speed,295.169062231163,57.015017336611706,46,59
+prev,lagged,same_step,all,+ neighbor speed -> + others' motion,38.206822998457156,14.852662679497403,30,59
+prev,lagged,same_step,all,+ others' motion -> + neighbor alignment,120.07017675676984,36.12416578616464,36,59
+prev,lagged,same_step,observation066,Approach only -> Self,114.85282985195076,41.63563945319263,16,18
+prev,lagged,same_step,observation074,Approach only -> Self,35.06008861042703,14.357952627497522,11,12
+prev,lagged,same_step,observation083,Approach only -> Self,18.672242535700963,10.74096383807698,7,11
+prev,lagged,same_step,observation088,Approach only -> Self,115.67798821722288,23.675653231685786,15,18
+prev,lagged,same_step,observation066,Self -> + neighbor speed,149.7668192695989,38.28449599863134,16,18
+prev,lagged,same_step,observation074,Self -> + neighbor speed,5.659292130891956,5.814459777768835,7,12
+prev,lagged,same_step,observation083,Self -> + neighbor speed,51.06559814104294,31.372339124933465,7,11
+prev,lagged,same_step,observation088,Self -> + neighbor speed,88.67735268962919,21.573827707998966,16,18
+prev,lagged,same_step,observation066,+ neighbor speed -> + others' motion,20.844382544785603,9.866584979504932,10,18
+prev,lagged,same_step,observation074,+ neighbor speed -> + others' motion,5.575106833084547,4.285504735438576,7,12
+prev,lagged,same_step,observation083,+ neighbor speed -> + others' motion,10.921292957258704,8.415529678456021,5,11
+prev,lagged,same_step,observation088,+ neighbor speed -> + others' motion,0.8660406633282989,5.71363260585973,8,18
+prev,lagged,same_step,observation066,+ others' motion -> + neighbor alignment,96.37890295390159,29.363977380134003,15,18
+prev,lagged,same_step,observation074,+ others' motion -> + neighbor alignment,-5.576887926358502,4.429687467873036,6,12
+prev,lagged,same_step,observation083,+ others' motion -> + neighbor alignment,12.59546438141507,6.88582491403268,6,11
+prev,lagged,same_step,observation088,+ others' motion -> + neighbor alignment,16.672697347811678,10.455885440652267,9,18
+2s,lagged,lagged,all,Approach only -> Self,239.78372277337112,43.05383643438426,45,59
+2s,lagged,lagged,all,Self -> + neighbor speed,344.78646480502385,59.981883289473664,48,59
+2s,lagged,lagged,all,+ neighbor speed -> + others' motion,13.856087072491748,7.879185281268114,27,59
+2s,lagged,lagged,all,+ others' motion -> + neighbor alignment,302.52305847453897,61.59923443364657,48,59
+2s,lagged,lagged,observation066,Approach only -> Self,106.47809873606079,29.898363231090887,17,18
+2s,lagged,lagged,observation074,Approach only -> Self,2.256256153928021,8.502225494718166,4,12
+2s,lagged,lagged,observation083,Approach only -> Self,7.912108403141723,6.170826624456462,7,11
+2s,lagged,lagged,observation088,Approach only -> Self,123.1372594802406,19.879470249069225,17,18
+2s,lagged,lagged,observation066,Self -> + neighbor speed,200.638636290251,44.48552171373377,17,18
+2s,lagged,lagged,observation074,Self -> + neighbor speed,12.035882700896991,5.446513047515931,7,12
+2s,lagged,lagged,observation083,Self -> + neighbor speed,55.797283891388815,22.96454996983536,8,11
+2s,lagged,lagged,observation088,Self -> + neighbor speed,76.31466192248703,18.43567430013298,16,18
+2s,lagged,lagged,observation066,+ neighbor speed -> + others' motion,1.9237670257600126,4.8798331242917,7,18
+2s,lagged,lagged,observation074,+ neighbor speed -> + others' motion,1.0724856786307413,1.008608166253567,6,12
+2s,lagged,lagged,observation083,+ neighbor speed -> + others' motion,9.189016590344455,5.508621665691215,5,11
+2s,lagged,lagged,observation088,+ neighbor speed -> + others' motion,1.6708177777565396,2.33334952933367,9,18
+2s,lagged,lagged,observation066,+ others' motion -> + neighbor alignment,193.4013698337228,49.249130226217105,17,18
+2s,lagged,lagged,observation074,+ others' motion -> + neighbor alignment,11.884025291266276,8.179860992606308,8,12
+2s,lagged,lagged,observation083,+ others' motion -> + neighbor alignment,44.77666626972542,18.664644982357498,9,11
+2s,lagged,lagged,observation088,+ others' motion -> + neighbor alignment,52.46099707982451,14.095350534535966,14,18
+5s,lagged,lagged,all,Approach only -> Self,153.27509516947683,31.21338905349798,42,58
+5s,lagged,lagged,all,Self -> + neighbor speed,266.2108226996126,52.98025396408859,47,58
+5s,lagged,lagged,all,+ neighbor speed -> + others' motion,6.9753513791555655,5.996023962025532,29,58
+5s,lagged,lagged,all,+ others' motion -> + neighbor alignment,259.0423198268487,51.341877832078936,47,58
+5s,lagged,lagged,observation066,Approach only -> Self,97.11047384738545,22.03325391129175,16,17
+5s,lagged,lagged,observation074,Approach only -> Self,-6.238745841695376,5.399557170550695,2,12
+5s,lagged,lagged,observation083,Approach only -> Self,6.9112371309705125,4.792770445055391,8,11
+5s,lagged,lagged,observation088,Approach only -> Self,55.492130032816235,11.487162362001047,16,18
+5s,lagged,lagged,observation066,Self -> + neighbor speed,170.53044916651322,36.02975074103671,16,17
+5s,lagged,lagged,observation074,Self -> + neighbor speed,7.242270822479256,3.456649836634394,10,12
+5s,lagged,lagged,observation083,Self -> + neighbor speed,55.82695397390137,22.981834171428385,9,11
+5s,lagged,lagged,observation088,Self -> + neighbor speed,32.611148736718775,14.914455027038024,12,18
+5s,lagged,lagged,observation066,+ neighbor speed -> + others' motion,1.7358453841134533,3.622385150625047,9,17
+5s,lagged,lagged,observation074,+ neighbor speed -> + others' motion,1.5699553106389743,1.4434430328161827,7,12
+5s,lagged,lagged,observation083,+ neighbor speed -> + others' motion,3.087451704233107,4.009227717320077,5,11
+5s,lagged,lagged,observation088,+ neighbor speed -> + others' motion,0.5820989801700307,2.526991698670075,8,18
+5s,lagged,lagged,observation066,+ others' motion -> + neighbor alignment,165.13371128988615,39.53541772561402,17,17
+5s,lagged,lagged,observation074,+ others' motion -> + neighbor alignment,24.300513672844147,8.3657942003431,10,12
+5s,lagged,lagged,observation083,+ others' motion -> + neighbor alignment,39.624748043778666,12.864742357923399,9,11
+5s,lagged,lagged,observation088,+ others' motion -> + neighbor alignment,29.983346820339747,15.116451967533335,11,18
+10s,lagged,lagged,all,Approach only -> Self,158.1811129015074,35.518418343444054,40,58
+10s,lagged,lagged,all,Self -> + neighbor speed,260.9800091600343,58.44110421864073,42,58
+10s,lagged,lagged,all,+ neighbor speed -> + others' motion,4.788291909805955,5.794942186261186,29,58
+10s,lagged,lagged,all,+ others' motion -> + neighbor alignment,237.45329929542993,48.617699240725905,47,58
+10s,lagged,lagged,observation066,Approach only -> Self,111.75537646830983,25.774853047948742,16,17
+10s,lagged,lagged,observation074,Approach only -> Self,-2.2340255128454487,4.173340180912234,4,12
+10s,lagged,lagged,observation083,Approach only -> Self,22.01014415614095,9.779788449680629,7,11
+10s,lagged,lagged,observation088,Approach only -> Self,26.649617789902052,11.479351168212196,13,18
+10s,lagged,lagged,observation066,Self -> + neighbor speed,172.74616040447884,39.684087521079675,16,17
+10s,lagged,lagged,observation074,Self -> + neighbor speed,4.03492111755844,5.801266090977254,4,12
+10s,lagged,lagged,observation083,Self -> + neighbor speed,68.80427866291663,26.11326750587763,10,11
+10s,lagged,lagged,observation088,Self -> + neighbor speed,15.39464897508033,14.46417160276686,12,18
+10s,lagged,lagged,observation066,+ neighbor speed -> + others' motion,-0.17177606033904258,3.3281040388839696,9,17
+10s,lagged,lagged,observation074,+ neighbor speed -> + others' motion,3.565801999625222,2.409729774285854,7,12
+10s,lagged,lagged,observation083,+ neighbor speed -> + others' motion,1.7812095555240504,3.675684845388454,5,11
+10s,lagged,lagged,observation088,+ neighbor speed -> + others' motion,-0.38694358500427484,2.060442275371777,8,18
+10s,lagged,lagged,observation066,+ others' motion -> + neighbor alignment,145.32885988897496,39.747463311232565,16,17
+10s,lagged,lagged,observation074,+ others' motion -> + neighbor alignment,37.68752029638327,7.982597496735336,12,12
+10s,lagged,lagged,observation083,+ others' motion -> + neighbor alignment,26.457841319962906,10.920161979324563,8,11
+10s,lagged,lagged,observation088,+ others' motion -> + neighbor alignment,27.979077790108775,13.55171297222487,11,18
+prev,lagged,lagged,all,Approach only -> Self,578.6978911851894,79.92033263154813,54,59
+prev,lagged,lagged,all,Self -> + neighbor speed,283.17581028554275,53.42387445565909,41,59
+prev,lagged,lagged,all,+ neighbor speed -> + others' motion,6.904253401614097,6.538079958112739,26,59
+prev,lagged,lagged,all,+ others' motion -> + neighbor alignment,287.0895854777188,63.73457029120048,46,59
+prev,lagged,lagged,observation066,Approach only -> Self,245.52137333689726,59.063558569198555,18,18
+prev,lagged,lagged,observation074,Approach only -> Self,44.14559911314133,11.958333596002573,11,12
+prev,lagged,lagged,observation083,Approach only -> Self,45.38415424746834,12.213047649588335,9,11
+prev,lagged,lagged,observation088,Approach only -> Self,243.6467644876824,38.46248111428687,16,18
+prev,lagged,lagged,observation066,Self -> + neighbor speed,146.90625591268702,32.149009193141055,17,18
+prev,lagged,lagged,observation074,Self -> + neighbor speed,5.478482524374584,6.912451444452171,5,12
+prev,lagged,lagged,observation083,Self -> + neighbor speed,54.36327153888961,30.06658362153138,7,11
+prev,lagged,lagged,observation088,Self -> + neighbor speed,76.42780030959149,23.65461158170858,12,18
+prev,lagged,lagged,observation066,+ neighbor speed -> + others' motion,2.0341166994865585,4.028048237622202,9,18
+prev,lagged,lagged,observation074,+ neighbor speed -> + others' motion,0.8213053996260697,1.2100445218541802,6,12
+prev,lagged,lagged,observation083,+ neighbor speed -> + others' motion,4.7729173628906665,4.86366065297314,4,11
+prev,lagged,lagged,observation088,+ neighbor speed -> + others' motion,-0.7240860603891974,1.551371638033335,7,18
+prev,lagged,lagged,observation066,+ others' motion -> + neighbor alignment,194.24871636353782,52.1219710827002,18,18
+prev,lagged,lagged,observation074,+ others' motion -> + neighbor alignment,29.235774771920447,7.154646336622297,11,12
+prev,lagged,lagged,observation083,+ others' motion -> + neighbor alignment,36.15071077960953,12.642971063828943,8,11
+prev,lagged,lagged,observation088,+ others' motion -> + neighbor alignment,27.45438356265103,17.942015263087857,9,18

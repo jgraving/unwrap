@@ -1,13 +1,10 @@
 /* Helper source on notebook pages (see website/hooks/helper_source.py).
  *
  * The build attaches the source of every example helper a page uses as a
- * <template id="uw-src-..."> at the end of the page. This script
- *
- * - fills a cell's "Helper code" block from those templates when it is
- *   first opened, and
- * - opens a popover with a helper's source when its name (a .uw-src-ref
- *   button in the code) is pressed. Names inside the popover open the
- *   helpers they call in the same popover, with a Back button.
+ * <template id="uw-src-..."> at the end of the page. This script opens a
+ * popover with a helper's source when its name (a .uw-src-ref button in the
+ * code) is pressed. Names inside the popover open the helpers they call in
+ * the same popover, with a Back button.
  *
  * Listeners sit on the document, so they keep working across instant
  * page loads.
@@ -19,19 +16,6 @@
     var t = document.getElementById(key);
     return t && t.content ? t.content.firstElementChild : null;
   }
-
-  // ---- "Helper code" blocks under the cells
-  document.addEventListener("toggle", function (event) {
-    var details = event.target;
-    if (!details.classList || !details.classList.contains("uw-src-details") || !details.open) return;
-    details.querySelectorAll(".uw-src-slot:not(.is-filled)").forEach(function (slot) {
-      var block = template(slot.getAttribute("data-uw-src"));
-      if (!block) return;
-      slot.textContent = "";
-      slot.appendChild(block.cloneNode(true));
-      slot.classList.add("is-filled");
-    });
-  }, true);
 
   // ---- popover
   var pop = null, stack = [], anchor = null;

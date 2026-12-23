@@ -123,7 +123,7 @@ def order_groups(df):
     return df, levels
 
 
-def individual_direction_model(df, by_order=False):
+def individual_direction_model(df, by_order=False, centred=False):
     """The step-level Bambi model with a mean direction for each animal::
 
         y     ~ 0 + (1 | animal_id)
@@ -141,7 +141,10 @@ def individual_direction_model(df, by_order=False):
 
     The formula has no intercept for ``y``. With one, the intercept and the
     mean of the animals' offsets can shift against each other, and the fits
-    failed the gate (R-hat 1.036, bulk ESS 226)."""
+    failed the gate (R-hat 1.036, bulk ESS 226).
+
+    ``centred=True`` samples the animals' offsets on ``kappa`` directly
+    instead of standardized (``parameterization_tests.py``)."""
     terms = _terms("t_density * t_order")
     agreement = bmb.Prior("HalfNormal", sigma=AGREEMENT_SCALE)
     if by_order:
@@ -162,7 +165,7 @@ def individual_direction_model(df, by_order=False):
             **{t: bmb.Prior("Normal", mu=0.0, sigma=KAPPA_SLOPE_SD) for t in terms},
             "1|animal_id": bmb.Prior(
                 "Normal", mu=0.0, sigma=bmb.Prior("HalfNormal", sigma=SIGMA_PRIOR),
-                noncentered=True)}},
+                noncentered=not centred)}},
         link={"mu": "identity", "kappa": "log"},
         center_predictors=True,
         noncentered=False,  # Bambi has no non-centred form of a von Mises prior
@@ -186,7 +189,7 @@ def animal_predictors(df, terms=TERMS):
     return x[list(terms)] - np.average(x[list(terms)], axis=0, weights=n)
 
 
-def own_direction_model(df, rhs="t_density * t_order", integrate=False):
+def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=False):
     """The step-level model with a direction of its own for each animal::
 
         direction_i ~ vonMises(mu, kappa_mu(x_i))
@@ -199,9 +202,9 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
     ``kappa_mu`` with softplus. A Bambi formula cannot put predictors on the
     concentration of a group-level effect, so this one is written in PyMC.
 
-    ``integrate=False`` samples every animal's direction. The study reports
-    this version. ``integrate=True`` is a faster way to fit the same model:
-    the directions integrate out exactly. With ``C`` and ``S`` the sums of the
+    ``integrate=False`` samples every animal's direction. ``integrate=True``,
+    the version the study reports, is the same model and samples far more
+    efficiently: the directions integrate out exactly. With ``C`` and ``S`` the sums of the
     cosines and sines of an animal's ``n`` headings, the likelihood of all its
     headings is
 
@@ -210,7 +213,12 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
 
     so there is one term per animal instead of one per heading. The other
     parameters keep their names, and ``posthoc.own_directions`` draws the
-    directions afterwards."""
+    directions afterwards.
+
+    ``centred=True`` samples each animal's ``log_kappa`` around its linear
+    predictor instead of the standardized offset ``z``, which is then computed
+    from it. It is the same model in another parameterization
+    (``parameterization_tests.py``)."""
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -232,8 +240,13 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=False):
         kappa_intercept = pm.Normal("kappa_intercept", np.log(2.0), KAPPA_INTERCEPT_SD)
         eta = kappa_intercept + effect("kappa", KAPPA_SLOPE_SD)
         sigma = pm.HalfNormal("sigma", SIGMA_PRIOR)
-        z = pm.Normal("z", 0.0, 1.0, dims="locust")
-        kappa = pt.exp(eta + sigma * z)
+        if centred:
+            log_kappa = pm.Normal("log_kappa", eta, sigma, dims="locust")
+            pm.Deterministic("z", (log_kappa - eta) / sigma, dims="locust")
+            kappa = pt.exp(log_kappa)
+        else:
+            z = pm.Normal("z", 0.0, 1.0, dims="locust")
+            kappa = pt.exp(eta + sigma * z)
 
         # how closely the animals' directions agree
         kmu_intercept = pm.Normal("kmu_intercept", inverse_softplus(2.0), 1.0)
