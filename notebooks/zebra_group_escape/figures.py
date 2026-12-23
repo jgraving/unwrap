@@ -470,8 +470,16 @@ _G_SCALE = (G_PAGE_W - 20.0 - _G_X1) / (880.0 - _G_X0)
 #: Then b-f are enlarged together, about the top of the page, to fill the
 #: width beside the map (a), which ends level with e and f: their left edge
 #: moves from _G_X1 to _G_BLOCK_X. Type keeps its size.
-_G_BLOCK_X = 274.0
+_G_BLOCK_X = 318.0
 _G_BLOCK_Y = 12.0
+#: b, the before/after model (:mod:`before_after`), is a row above the other
+#: panels beside the map, which move down by its height (pt).
+G_BA_HEIGHT = 190.0
+#: b: centres (x) and box side of the four flights' rings, and the axes of the
+#: concentrations between and within individuals.
+G_BA_RING_X = (372.0, 480.0, 588.0, 696.0)
+G_BA_RING = (46.0, 124.0)      # top and side
+G_BA_R = ((812.0, 62.0, 898.0, 158.0), (944.0, 62.0, 1030.0, 158.0))
 _G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
 
 
@@ -489,7 +497,7 @@ def _block_x(x):
 
 
 def _block_y(y):
-    return _G_BLOCK_Y + (y - _G_BLOCK_Y) * _G_BLOCK_SCALE
+    return _G_BLOCK_Y + G_BA_HEIGHT + (y - _G_BLOCK_Y) * _G_BLOCK_SCALE
 
 
 def _block_rect(rect):
@@ -507,12 +515,22 @@ G_STEP_TILE_X = tuple(map(_block_x, G_STEP_TILE_X))
 G_STEP_TILE_Y = tuple(map(_block_y, G_STEP_TILE_Y))
 # Headings keep their 25.5 pt offset from their row letters.
 G_HEADINGS = [(t, _block_x(_widen_x(x - 25.5)) + 25.5, _block_y(y)) for t, x, y in G_HEADINGS]
+G_HEADINGS.append(("Headings before and after the approach", _G_BLOCK_X + 25.5, 22.0))
 G_LETTERS = [(c, x if c == "a" else
               _block_x(x if c == "b" else 662.0 if c == "c" else _widen_x(x)),
               y if c == "a" else _block_y(y), col)
              for c, x, y, col in G_LETTERS]
-G_LETTERS += [(c, max(rect[0] - 58.0 if c == "g" else rect[0] - 24.0, 18.0),
-               G_CURVE_LETTERS_Y, "black") for c, rect in zip("ghi", G_CURVES)]
+# Panel b is the before/after model, so the others move up one letter.
+G_LETTERS = [(c if c == "a" else chr(ord(c) + 1), x, y, col) for c, x, y, col in G_LETTERS]
+G_LETTERS += [("b", _G_BLOCK_X, 22.0, "black")]
+# g-i (now h-j) follow the bottom of the row above.
+_G_CURVE_SHIFT = G_FOREST[3] + 38.0 - 754.3
+G_CURVES = tuple((x0, y0 + _G_CURVE_SHIFT, x1, y1 + _G_CURVE_SHIFT)
+                 for x0, y0, x1, y1 in G_CURVES)
+G_MINI_ROWS = tuple(y + _G_CURVE_SHIFT for y in G_MINI_ROWS)
+G_CURVE_LETTERS_Y += _G_CURVE_SHIFT
+G_LETTERS += [(c, max(rect[0] - 58.0 if c == "h" else rect[0] - 24.0, 18.0),
+               G_CURVE_LETTERS_Y, "black") for c, rect in zip("hij", G_CURVES)]
 #: Page y where the map (a) ends: level with the bottom of e's and f's x labels.
 G_MAP_BOTTOM = G_FOREST[3] + 38.0
 #: Angle labels of the relative-heading polars (0 = the other zebras' mean
@@ -738,7 +756,7 @@ def check_assets():
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
-def load_group_context(root, group_fit_dir=None, cache_dir=None):
+def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None):
     """Load and check the five step-level fits and build the model panels' data.
 
     The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
@@ -821,7 +839,14 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
     if cache_dir is not None:
         print(f"Summaries: {len(cache.hits)} read from {cache_dir}, "
               f"{len(cache.misses)} computed")
-    return {"df": df, "loo": loo, "rel": rel, "effects": effects,
+    extra = {}
+    if before_after_fit is not None:
+        from zebra_group_escape import before_after
+
+        steps = before_after.cell_groups(df)
+        extra["before_after"] = (steps, before_after.quantities(
+            az.from_netcdf(before_after_fit), steps))
+    return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
             "speed_curves": speed_curves, "distance_curves": distance_curves,
@@ -832,7 +857,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None):
 
 
 def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
-                  group_fit_dir=None, cache_dir=None):
+                  group_fit_dir=None, cache_dir=None, before_after_fit=None):
     """Load every input and assemble the drawing context.
 
     Returns a dict with the mosaic array + extent, the posture/bearing
@@ -897,7 +922,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
         "df_pos": df_pos, "df_bearings": df_bearings,
         "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
-        "group": load_group_context(root, group_fit_dir, cache_dir),
+        "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit),
         "frame_insets": load_frame_insets(root),
         "step_panel": load_step_panel(root),
     }
@@ -1614,6 +1639,11 @@ def _draw_group_panels(fig, g, sizes):
         # neighbors over the step, panel d's per frame.
         ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
         return ax
+
+    if "before_after" in g:
+        from zebra_group_escape import before_after_plots
+
+        before_after_plots.draw_composite_row(fig, g["before_after"], sizes)
 
     # c: the causal diagram (speed is adjusted for as a common cause).
     ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
@@ -2568,6 +2598,8 @@ def main_composite(argv=None):
                         help="where the summaries computed from the fits are "
                              "kept; they are recomputed when the fits, the "
                              "data or the code change")
+    parser.add_argument("--before-after-fit", type=Path, required=True,
+                        help="the zebra_before_after_main_integrated.nc fit of panel b")
     parser.add_argument("--no-cache", action="store_true",
                         help="compute every summary again and store nothing")
     parser.add_argument("--font-dir", type=Path,
@@ -2583,7 +2615,8 @@ def main_composite(argv=None):
     # fits (load_group_context): zero divergences, and no estimate with bulk
     # ESS < 400 or R-hat > 1.01.
     ctx = build_context(root, group_fit_dir=args.group_fit_dir,
-                        cache_dir=None if args.no_cache else args.cache_dir)
+                        cache_dir=None if args.no_cache else args.cache_dir,
+                        before_after_fit=args.before_after_fit)
 
     svg = draw_figure(ctx, family=args.font_family)
     metadata = {
