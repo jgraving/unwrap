@@ -16,6 +16,11 @@ is on ``sys.path``)::
 * ``figures``: the paper figures (CLI; ``composite`` needs no
                Bambi).
 
+``posthoc`` and ``plots`` only re-export the functions, which are in
+``step_table``, ``own_direction``, ``order_density_effects``,
+``model_comparison`` and ``ppc``, and in ``plot_common``,
+``trajectory_plots``, ``result_plots`` and ``ppc_plots``.
+
 The ``figure_*`` scripts prepare the inputs that ``figures`` reads (see
 ``FIGURE.md``): ``figure_assets`` and ``figure_images`` extract the panel
 artwork and photos from the manuscript PDF, ``figure_refresh`` re-exports
