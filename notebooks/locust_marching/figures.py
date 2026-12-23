@@ -198,7 +198,7 @@ def add_compact_unit_label(fig, x, y, label, unit, exponent, *,
                  .scale(1/(fig.get_figwidth()*72), 1/(fig.get_figheight()*72))
                  + fig.transFigure)
     patch = PathPatch(path, transform=transform, facecolor=INK, edgecolor="none",
-                      gid=f"{label.lower().replace(' ', '-')}-label")
+                      gid=f"{label.lower().replace(' ', '-') or 'unit'}-label")
     fig.patches.append(patch)
     return patch
 
@@ -285,7 +285,7 @@ PAGE_WIDTH, PAGE_HEIGHT = 750, 560
 #: The page of the original manuscript artwork (panels a-e).
 SOURCE_WIDTH, SOURCE_HEIGHT = 750, 525
 PHOTO_TOP, PHOTO_HEIGHT = 8.0, 111.0
-STIMULUS_LEFT, STIMULUS_STEP, STIMULUS_SIZE = 77.0, 45.0, 39.25
+STIMULUS_LEFT, STIMULUS_STEP, STIMULUS_SIZE = 58.0, 45.0, 39.25
 DENSITY_TOP, ORDER_TOP = 191.0, 257.0
 
 
@@ -378,10 +378,11 @@ def draw_artwork_labels(fig, *, family="Arial"):
     panel_letter(fig, 19, 159, "e")
     page_text(fig, STIMULUS_LEFT + 2.5 * STIMULUS_STEP + STIMULUS_SIZE / 2, 162, "Virtual swarm stimuli",
               ha="center", va="top", fontsize=11, weight="bold")
-    add_compact_unit_label(fig, 45, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 3),
-                           "Density", "m", -2, family=family)
-    page_text(fig, 45, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
-    march_arrow(fig, 32, 59, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
+    page_text(fig, 35, DENSITY_TOP + STIMULUS_SIZE / 2 - 6, "Density", ha="center", va="center")
+    add_compact_unit_label(fig, 35, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 9),
+                           "", "m", -2, family=family)
+    page_text(fig, 35, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
+    march_arrow(fig, 21.5, 48.5, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
     for level, (density, order) in enumerate(zip(DENSITY_LEVELS, ORDER_LEVELS, strict=True)):
         x = STIMULUS_LEFT + level * STIMULUS_STEP + STIMULUS_SIZE / 2
         page_text(fig, x, DENSITY_TOP + STIMULUS_SIZE + 4, f"{density:g}", ha="center", va="top")
