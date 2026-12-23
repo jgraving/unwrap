@@ -1,4 +1,9 @@
-"""The full locust model with sampled and with integrated mean directions.
+"""Do the results change when the locusts' mean directions are integrated out?
+
+Answer: no. For all five predictor sets, the estimates (within 0.07 posterior
+SDs) and the leave-one-individual-out scores are the same as when every mean
+direction is sampled. The integrated fits have no divergences and give 16 to 36
+times as many effective samples for the same number of gradient evaluations.
 
 ``models.own_direction_model`` can sample a mean direction for every locust or
 integrate the directions out of the likelihood, which gives the same posterior
@@ -12,13 +17,13 @@ cache, or loads it from there. Density x order is
 already pinned::
 
     UNWRAP_PY_FIT_CACHE=1 UNWRAP_PY_FIT_CACHE_DIR=DIR \\
-        python notebooks/locust_marching/compare_integrated.py fit "t_density + t_order"
+        python notebooks/locust_marching/checks/integrated_directions.py fit "t_density + t_order"
 
 ``compare`` reads the pinned fits and the four fits in ``DIR`` and writes the
 JSON. It never samples::
 
-    python notebooks/locust_marching/compare_integrated.py compare \\
-        --fits DIR --output assets/locust-integrated-comparison/integrated_comparison.json
+    python notebooks/locust_marching/checks/integrated_directions.py compare \\
+        --fits DIR --output notebooks/locust_marching/checks/results/integrated_directions.json
 """
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
