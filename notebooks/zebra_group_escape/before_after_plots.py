@@ -61,7 +61,8 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
     """Predictive density at the mean direction before and after the approach
     in each flight (posterior mean, 90% HDI): of the zebras' mean directions
     around the population mean (``kappa_mu``), or of a typical zebra's
-    headings around its own mean (``kappa``). Dashed: the uniform density."""
+    headings around its own mean (``kappa``). The first spans about a
+    hundredfold and has a log axis. Dashed: the uniform density."""
     y = ba.peak_density(q[name])
     ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.8, ls=(0, (3, 2)), zorder=0)
     for i, f in enumerate(ba.FLIGHTS):
@@ -74,10 +75,14 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
             ax.plot(x, y[:, k].mean(), marker=MARKS[p], ms=ms, color=COLORS[p], zorder=4)
     ax.set_xlim(-0.5, len(ba.FLIGHTS) - 0.5)
     ax.set_xticks(range(len(ba.FLIGHTS)), ba.FLIGHTS)
-    ax.set_yscale("log")
-    ax.set_ylim(0.13, 25)
-    ax.set_yticks([0.3, 1, 3, 10], ["0.3", "1", "3", "10"])
-    ax.minorticks_off()
+    if name == "kappa_mu":
+        ax.set_yscale("log")
+        ax.set_ylim(0.13, 25)
+        ax.set_yticks([0.3, 1, 3, 10], ["0.3", "1", "3", "10"])
+        ax.minorticks_off()
+    else:
+        ax.set_ylim(0, 1.5)
+        ax.set_yticks([0, 0.5, 1.0, 1.5], ["0", "0.5", "1.0", "1.5"])
 
 
 def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_rect, style_bar):

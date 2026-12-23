@@ -566,10 +566,10 @@ GROUP_CAPTION = (
     'with concentration kappa_mu around the population mean direction (averaged over the posterior of '
     'kappa_mu, centered on the posterior mean direction; the height is the square root of the density); '
     "inside, each individual's mean direction (posterior mean). "
-    'Right, the predictive density at the mean direction in each flight (rad^-1, log scale; posterior '
+    'Right, the predictive density at the mean direction in each flight (rad^-1; posterior '
     "mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the "
-    'population mean (between, from kappa_mu), and of the headings of a typical individual around its own mean '
-    '(within, from the population kappa). '
+    'population mean (between, from kappa_mu; log axis), and of the headings of a typical individual '
+    'around its own mean (within, from the population kappa; linear axis). '
     'In the other panels headings are measured from the neighbors at the same moment. '
     "(c) How one step's predictors come from the pose data: every tracked "
     "individual at the moment of the upper callout of a, drawn as an outline "
