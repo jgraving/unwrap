@@ -179,16 +179,16 @@
     "zebra_bearings/scare_frames.csv": "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
     "zebra_bearings/spp_ids.csv": "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df"
   },
-  "code_revision": "362e9bb3f6769cc3b1760f5efa026dac0cfd09fb",
+  "code_revision": "cf428359397c482cdb556a297f87a2f8e8fc22e9",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arial_Bold.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -200,7 +200,7 @@
     "xarray": "2026.12.0",
     "h5netcdf": "1.9.0",
     "h5py": "3.16.0",
-    "arviz": "1.3.0",
+    "arviz": "1.4.0",
     "cairosvg": "2.9.1",
     "pymupdf": "1.28.2"
   },
@@ -271,7 +271,537 @@
     }
   },
   "scare_frame_note": "The raw per-frame pre_scare flag flips at frame 53902 for all 18 observation088 tracks, while scare_frames.csv lists observation088 at frame 72703. The map splits pre- and post-approach arrows at the scare_frames.csv frame (72703), the frame the models use.",
-  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and d show one approach (observation088, 18 tracked individuals), and panels e-i all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in b (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra. (b) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (c) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (f) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (d) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (e-i) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction, neighbor alignment, neighbor distance and neighbors' speed are taken over that step's frames from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log speed, the standardised log neighbors' speed (the geometric-mean speed of the 3 nearest neighbors), the standardised log neighbor distance (the geometric-mean distance to the 3 nearest neighbors) and the standardised neighbor alignment (entered as the angular spread of the neighbors' headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor. (e) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed, the neighbors' speed, the neighbor distance and the neighbor alignment. (f) What drives the approach response: the predictive density at the neighbor direction (heading 0) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.81 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.91 [0.67, 1.11], direct \u22120.16 [\u22120.28, \u22120.04], indirect (all mediators together) +1.07 [0.87, 1.27] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (g-i) Predictive density at the neighbor direction (heading 0, rad^-1) for a new individual against speed (g; the individual's and its neighbors' speed set together), neighbor distance (h) and neighbor alignment (i), log axes for g and h; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors at their values observed in that period, so it is an average over them, not a slice at fixed values of them; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for g and h) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Each individual's curves and the same density over pairs of predictors are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels f-i come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
+  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra. (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (g) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction, neighbor alignment, neighbor distance and neighbors' speed are taken over that step's frames from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log speed, the standardised log neighbors' speed (the geometric-mean speed of the 3 nearest neighbors), the standardised log neighbor distance (the geometric-mean distance to the 3 nearest neighbors) and the standardised neighbor alignment (entered as the angular spread of the neighbors' headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed, the neighbors' speed, the neighbor distance and the neighbor alignment. (g) What drives the approach response: the predictive density at the neighbor direction (heading 0) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.81 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.91 [0.67, 1.11], direct \u22120.16 [\u22120.28, \u22120.04], indirect (all mediators together) +1.07 [0.87, 1.27] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (h-j) Predictive density at the neighbor direction (heading 0, rad^-1) for a new individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors at their values observed in that period, so it is an average over them, not a slice at fixed values of them; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Each individual's curves and the same density over pairs of predictors are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
+  "before_after": {
+    "fit_sha256": "7ffc55bd7f5fb8e86c5c5cb004e55da12f544bcd1ae33a7ce9ae8b91fdfb706c",
+    "checks": {
+      "parameters": 262,
+      "divergences": 0,
+      "max_rhat": 1.0082464546054393,
+      "max_rhat_parameter": "sd_zebra_approach",
+      "min_ess": 505.8437738460729,
+      "min_ess_parameter": "sd_zebra_approach",
+      "passed": true
+    },
+    "flights": {
+      "066": {
+        "mu": {
+          "pre": {
+            "mean": 57.13723456613844,
+            "lo": 41.1004420331851,
+            "hi": 75.23411230291066
+          },
+          "post": {
+            "mean": -130.06118924423626,
+            "lo": -137.36200892167864,
+            "hi": -123.63868050119447
+          }
+        },
+        "shift": {
+          "mean": 172.8017066288742,
+          "lo": 155.24517302454805,
+          "hi": 192.17219968608444
+        },
+        "kappa": {
+          "pre": {
+            "mean": 1.6550692460549417,
+            "median": 1.6424188757525084,
+            "lo": 1.2986021495153193,
+            "hi": 1.9847755288650573
+          },
+          "post": {
+            "mean": 4.685601459850677,
+            "median": 4.621414307709429,
+            "lo": 3.5625364041280925,
+            "hi": 5.714495102257569
+          },
+          "ratio": {
+            "mean": 2.842861670220163,
+            "median": 2.807124666189054,
+            "lo": 2.3286197773463377,
+            "hi": 3.3340881215864866
+          },
+          "R": {
+            "pre": {
+              "mean": 0.6281988264325311,
+              "median": 0.6294187171133618,
+              "lo": 0.5535337890750678,
+              "hi": 0.704468709656155
+            },
+            "post": {
+              "mean": 0.8826011484765774,
+              "median": 0.8837935431167641,
+              "lo": 0.8525870733733818,
+              "hi": 0.9124465882088002
+            }
+          },
+          "R_change": {
+            "mean": 0.25440232204404645,
+            "median": 0.25331580636343165,
+            "lo": 0.19426455976750667,
+            "hi": 0.3128999496567014
+          },
+          "density": {
+            "pre": {
+              "mean": 0.4589633744345688,
+              "median": 0.4576908207271969,
+              "lo": 0.39721101460991753,
+              "hi": 0.5135073471018419
+            },
+            "post": {
+              "mean": 0.8349176270830335,
+              "median": 0.8313667261711294,
+              "lo": 0.7312825204350208,
+              "hi": 0.9400505240923346
+            }
+          },
+          "P_increase": 1.0
+        },
+        "kappa_mu": {
+          "pre": {
+            "mean": 3.6254424017130376,
+            "median": 3.396084368006154,
+            "lo": 1.385954884164918,
+            "hi": 5.923068361012732
+          },
+          "post": {
+            "mean": 20.129381470851634,
+            "median": 17.692664430588366,
+            "lo": 5.285986109337068,
+            "hi": 34.666625017425886
+          },
+          "ratio": {
+            "mean": 6.826937872469009,
+            "median": 5.290026281669946,
+            "lo": 1.0317073023820702,
+            "hi": 12.76118530314347
+          },
+          "R": {
+            "pre": {
+              "mean": 0.8125940106090689,
+              "median": 0.8354861999017997,
+              "lo": 0.6846392491683267,
+              "hi": 0.9356795913476942
+            },
+            "post": {
+              "mean": 0.9670342888087422,
+              "median": 0.9713155388129259,
+              "lo": 0.9426237431304227,
+              "hi": 0.9914997855028925
+            }
+          },
+          "R_change": {
+            "mean": 0.15444027819967324,
+            "median": 0.1328748250638332,
+            "lo": 0.023450631970165836,
+            "hi": 0.29343909249049405
+          },
+          "density": {
+            "pre": {
+              "mean": 0.7098358904726704,
+              "median": 0.7024313743937453,
+              "lo": 0.445990773643104,
+              "hi": 0.9752729824677681
+            },
+            "post": {
+              "mean": 1.7208388927907021,
+              "median": 1.665888898835591,
+              "lo": 0.9987939040324318,
+              "hi": 2.4049791894245547
+            }
+          },
+          "P_increase": 0.995
+        }
+      },
+      "074": {
+        "mu": {
+          "pre": {
+            "mean": -114.90133000231391,
+            "lo": -132.69966445581147,
+            "hi": -96.6617435553004
+          },
+          "post": {
+            "mean": -96.74978923595818,
+            "lo": -99.74866251859393,
+            "hi": -94.01296162271916
+          }
+        },
+        "shift": {
+          "mean": 18.152175741238665,
+          "lo": 0.445959128112283,
+          "hi": 36.75927813910143
+        },
+        "kappa": {
+          "pre": {
+            "mean": 1.4289058659432334,
+            "median": 1.3901549722440412,
+            "lo": 0.828935505090449,
+            "hi": 2.034003846584141
+          },
+          "post": {
+            "mean": 2.1396911659708135,
+            "median": 2.1142895574248914,
+            "lo": 1.574368961648654,
+            "hi": 2.6246230075706016
+          },
+          "ratio": {
+            "mean": 1.579880825371557,
+            "median": 1.5173390010721688,
+            "lo": 0.9458672842074244,
+            "hi": 2.1377777599875865
+          },
+          "R": {
+            "pre": {
+              "mean": 0.5644642998173742,
+              "median": 0.5677825432985252,
+              "lo": 0.42138194085595804,
+              "hi": 0.7322783108720571
+            },
+            "post": {
+              "mean": 0.7131428324962835,
+              "median": 0.7156777005691836,
+              "lo": 0.6388577055542989,
+              "hi": 0.7925674958402706
+            }
+          },
+          "R_change": {
+            "mean": 0.1486785326789092,
+            "median": 0.14429175603326438,
+            "lo": 0.0010872418981309195,
+            "hi": 0.2827883567010108
+          },
+          "density": {
+            "pre": {
+              "mean": 0.4182041496717153,
+              "median": 0.41372152815986174,
+              "lo": 0.3091695778753239,
+              "hi": 0.5211653924217912
+            },
+            "post": {
+              "mean": 0.5354187858291987,
+              "median": 0.533461324537912,
+              "lo": 0.4547444674337392,
+              "hi": 0.6134782367515219
+            }
+          },
+          "P_increase": 0.96775
+        },
+        "kappa_mu": {
+          "pre": {
+            "mean": 34.410756042653986,
+            "median": 11.657089652337831,
+            "lo": 1.0169671508827307,
+            "hi": 63.902100341262006
+          },
+          "post": {
+            "mean": 776.0732300303742,
+            "median": 430.7362486983485,
+            "lo": 30.776588367534224,
+            "hi": 1600.805093950883
+          },
+          "ratio": {
+            "mean": 93.7021316506904,
+            "median": 36.020198594035975,
+            "lo": 0.026854971793971893,
+            "hi": 209.67756732385072
+          },
+          "R": {
+            "pre": {
+              "mean": 0.9344770123062216,
+              "median": 0.9560958101322647,
+              "lo": 0.8523869535258897,
+              "hi": 0.9997254912540379
+            },
+            "post": {
+              "mean": 0.9983447788732547,
+              "median": 0.9988385215201222,
+              "lo": 0.996543071635911,
+              "hi": 0.9999719012596363
+            }
+          },
+          "R_change": {
+            "mean": 0.06386776656703311,
+            "median": 0.04232409891069078,
+            "lo": -0.002818147602588361,
+            "hi": 0.14763013784017998
+          },
+          "density": {
+            "pre": {
+              "mean": 1.7799951118959685,
+              "median": 1.3468759993979043,
+              "lo": 0.44942745771719705,
+              "hi": 3.244450604623905
+            },
+            "post": {
+              "mean": 9.630684998372285,
+              "median": 8.277317166033065,
+              "lo": 2.941373663863797,
+              "hi": 16.28775204217891
+            }
+          },
+          "P_increase": 0.983875
+        }
+      },
+      "083": {
+        "mu": {
+          "pre": {
+            "mean": -98.53976112187013,
+            "lo": -170.561677295017,
+            "hi": -30.405424203818914
+          },
+          "post": {
+            "mean": -141.36647998602484,
+            "lo": -151.21698722826935,
+            "hi": -129.95054383948624
+          }
+        },
+        "shift": {
+          "mean": -42.76623464670616,
+          "lo": -112.31311738365181,
+          "hi": 29.8009162101774
+        },
+        "kappa": {
+          "pre": {
+            "mean": 0.7524171508251295,
+            "median": 0.742396021958361,
+            "lo": 0.5332990361366503,
+            "hi": 0.9545929247905265
+          },
+          "post": {
+            "mean": 8.668529875026296,
+            "median": 8.41489307895824,
+            "lo": 5.034420024983044,
+            "hi": 12.277145804717684
+          },
+          "ratio": {
+            "mean": 11.673908780903316,
+            "median": 11.330149510148258,
+            "lo": 7.005369316607309,
+            "hi": 16.43599812160784
+          },
+          "R": {
+            "pre": {
+              "mean": 0.3501016127287159,
+              "median": 0.34777064205435004,
+              "lo": 0.26823336628356437,
+              "hi": 0.4397968756309101
+            },
+            "post": {
+              "mean": 0.9357587716727515,
+              "median": 0.9385528508250893,
+              "lo": 0.9097428208406977,
+              "hi": 0.9643329230726922
+            }
+          },
+          "R_change": {
+            "mean": 0.5856571589440355,
+            "median": 0.5871521974431083,
+            "lo": 0.5083344352620591,
+            "hi": 0.6662561617751792
+          },
+          "density": {
+            "pre": {
+              "mean": 0.29457421044663484,
+              "median": 0.29264526659865897,
+              "lo": 0.25297751850175654,
+              "hi": 0.33310483103710015
+            },
+            "post": {
+              "mean": 1.1461314999364913,
+              "median": 1.139043318582467,
+              "lo": 0.8890382016791758,
+              "hi": 1.3975534186118481
+            }
+          },
+          "P_increase": 1.0
+        },
+        "kappa_mu": {
+          "pre": {
+            "mean": 0.980726342387582,
+            "median": 0.8957442508067671,
+            "lo": 0.006262507957723735,
+            "hi": 1.8939759046123934
+          },
+          "post": {
+            "mean": 119.55569091805208,
+            "median": 43.22299979945061,
+            "lo": 0.04856420355817036,
+            "hi": 237.26724276310523
+          },
+          "ratio": {
+            "mean": 391.014578926869,
+            "median": 57.95180766982686,
+            "lo": 0.05047844292530581,
+            "hi": 554.7983532292063
+          },
+          "R": {
+            "pre": {
+              "mean": 0.3944618468835789,
+              "median": 0.4082322336936892,
+              "lo": 0.00834434755296107,
+              "hi": 0.682903637162295
+            },
+            "post": {
+              "mean": 0.9710028270660439,
+              "median": 0.9883635695301826,
+              "lo": 0.9369331931299317,
+              "hi": 0.999974588651549
+            }
+          },
+          "R_change": {
+            "mean": 0.5765409801824651,
+            "median": 0.5648148566767149,
+            "lo": 0.27013452548223604,
+            "hi": 0.966386583823559
+          },
+          "density": {
+            "pre": {
+              "mean": 0.33442742618855575,
+              "median": 0.32191219220516765,
+              "lo": 0.1601532093977841,
+              "hi": 0.499142034434484
+            },
+            "post": {
+              "mean": 3.319102286123451,
+              "median": 2.615150306988446,
+              "lo": 0.40431352683030614,
+              "hi": 6.275627535096122
+            }
+          },
+          "P_increase": 0.99475
+        }
+      },
+      "088": {
+        "mu": {
+          "pre": {
+            "mean": 133.281747995383,
+            "lo": 127.30520646786526,
+            "hi": 139.2521656639361
+          },
+          "post": {
+            "mean": -161.40589554325803,
+            "lo": -163.4718511169959,
+            "hi": -159.4079142664999
+          }
+        },
+        "shift": {
+          "mean": 65.31238131643627,
+          "lo": 58.88327317511808,
+          "hi": 71.53961148301607
+        },
+        "kappa": {
+          "pre": {
+            "mean": 0.9879211871862337,
+            "median": 0.9815325201460219,
+            "lo": 0.775889735742837,
+            "hi": 1.1668006577352805
+          },
+          "post": {
+            "mean": 2.827156242889513,
+            "median": 2.8086603424518506,
+            "lo": 2.26852580145625,
+            "hi": 3.3832389949672965
+          },
+          "ratio": {
+            "mean": 2.870104910120354,
+            "median": 2.860709868002848,
+            "lo": 2.478445611104493,
+            "hi": 3.2151190052722414
+          },
+          "R": {
+            "pre": {
+              "mean": 0.4404903433361722,
+              "median": 0.43980785048668947,
+              "lo": 0.3720832401462262,
+              "hi": 0.5110220463714481
+            },
+            "post": {
+              "mean": 0.7924923246685258,
+              "median": 0.7947804427346097,
+              "lo": 0.7435112607035586,
+              "hi": 0.8385037332028443
+            }
+          },
+          "R_change": {
+            "mean": 0.3520019813323537,
+            "median": 0.35197745189953333,
+            "lo": 0.3102270485475414,
+            "hi": 0.3972930994268161
+          },
+          "density": {
+            "pre": {
+              "mean": 0.3393088889988548,
+              "median": 0.33821419642900885,
+              "lo": 0.3003765110055237,
+              "hi": 0.3743007086664034
+            },
+            "post": {
+              "mean": 0.6314469701046591,
+              "median": 0.63067673111427,
+              "lo": 0.559686899996093,
+              "hi": 0.703984851734416
+            }
+          },
+          "P_increase": 1.0
+        },
+        "kappa_mu": {
+          "pre": {
+            "mean": 94.59878327100576,
+            "median": 49.62721574670523,
+            "lo": 5.564051144802074,
+            "hi": 191.04421185475357
+          },
+          "post": {
+            "mean": 1124.755349339563,
+            "median": 664.825903587833,
+            "lo": 70.76300621481349,
+            "hi": 2316.742851245926
+          },
+          "ratio": {
+            "mean": 29.04031035692897,
+            "median": 12.975358957200484,
+            "lo": 0.05545943517511779,
+            "hi": 61.94533997028101
+          },
+          "R": {
+            "pre": {
+              "mean": 0.9871897965320251,
+              "median": 0.9898730727774713,
+              "lo": 0.9739620152444316,
+              "hi": 0.9997695475108508
+            },
+            "post": {
+              "mean": 0.9989786509053397,
+              "median": 0.9992476401657528,
+              "lo": 0.9978535325420389,
+              "hi": 0.9999791150968517
+            }
+          },
+          "R_change": {
+            "mean": 0.01178885437331467,
+            "median": 0.009089244369599014,
+            "lo": -0.0009777460885557199,
+            "hi": 0.025997756957229057
+          },
+          "density": {
+            "pre": {
+              "mean": 3.339403844588497,
+              "median": 2.8032696114040747,
+              "lo": 1.202600691541349,
+              "hi": 5.653719868185393
+            },
+            "post": {
+              "mean": 11.82274481682393,
+              "median": 10.284479443530445,
+              "lo": 4.082885785093052,
+              "hi": 19.65373992981587
+            }
+          },
+          "P_increase": 0.97075
+        }
+      }
+    }
+  },
   "group_models": {
     "fit_revision": "4985ac2550699f78043814232555b890acdeb960",
     "fit_revision_m3": {
@@ -371,7 +901,7 @@
       "Self": {
         "divergences": 0,
         "max_r_hat": 1.002471107854592,
-        "min_ess_bulk": 2591.2077725461054,
+        "min_ess_bulk": 2591.2077725461045,
         "meta": {
           "data_sha256": "b23c3b16101ac2398b426dbc862c561197ec9ed75b5fc99ac505eb59bb887eee",
           "extra": {
@@ -588,7 +1118,7 @@
       "+ others' motion": {
         "divergences": 0,
         "max_r_hat": 1.002545112503834,
-        "min_ess_bulk": 2026.5216638052195,
+        "min_ess_bulk": 2026.52166380522,
         "meta": {
           "data_sha256": "b23c3b16101ac2398b426dbc862c561197ec9ed75b5fc99ac505eb59bb887eee",
           "extra": {
@@ -728,7 +1258,7 @@
       "+ neighbor alignment": {
         "divergences": 0,
         "max_r_hat": 1.006563874175494,
-        "min_ess_bulk": 1378.6189496602663,
+        "min_ess_bulk": 1378.6189496602665,
         "meta": {
           "data_sha256": "b23c3b16101ac2398b426dbc862c561197ec9ed75b5fc99ac505eb59bb887eee",
           "extra": {
@@ -895,7 +1425,7 @@
         "se": 284.30887196067965,
         "delta_elpd": 0.0,
         "se_delta": 0.0,
-        "pareto_k_max": 0.7732979126957054,
+        "pareto_k_max": 0.7732979126957026,
         "n_k_over_0.7": 1
       },
       {
@@ -903,17 +1433,17 @@
         "elpd_loio": -3356.867213864869,
         "se": 283.17243025507094,
         "delta_elpd": -349.76481371544014,
-        "se_delta": 53.3206493235782,
-        "pareto_k_max": 0.47020611893194963,
+        "se_delta": 53.32064932357822,
+        "pareto_k_max": 0.4702061189320374,
         "n_k_over_0.7": 0
       },
       {
         "model": "+ neighbor speed",
         "elpd_loio": -3531.336214749853,
         "se": 286.3481110232524,
-        "delta_elpd": -524.233814600424,
-        "se_delta": 82.79412309269446,
-        "pareto_k_max": 0.5405626513436245,
+        "delta_elpd": -524.2338146004242,
+        "se_delta": 82.79412309269449,
+        "pareto_k_max": 0.5405626513436371,
         "n_k_over_0.7": 0
       },
       {
@@ -921,17 +1451,17 @@
         "elpd_loio": -3944.517522578144,
         "se": 312.5613338043351,
         "delta_elpd": -937.4151224287147,
-        "se_delta": 118.20007833944963,
-        "pareto_k_max": 0.8788768818945226,
+        "se_delta": 118.20007833944966,
+        "pareto_k_max": 0.8788768818944807,
         "n_k_over_0.7": 1
       },
       {
         "model": "Approach only",
         "elpd_loio": -4662.538847342454,
         "se": 323.05585428701846,
-        "delta_elpd": -1655.4364471930253,
-        "se_delta": 158.64153026802512,
-        "pareto_k_max": 0.9899632009406995,
+        "delta_elpd": -1655.4364471930255,
+        "se_delta": 158.64153026802515,
+        "pareto_k_max": 0.989963200940699,
         "n_k_over_0.7": 1
       }
     ],
@@ -2467,9 +2997,9 @@
     ]
   },
   "outputs_sha256": {
-    ".svg": "6fe420cd205de8c3dfdeaa9c5360b02f2363a2618072bd400ccc3b31314cb3cf",
-    ".pdf": "df9fb4b1ffb461a3431d2397176f4c9ce97872cc1d005a494db8931461c41312",
-    ".png": "f541432d3ce7b628bfeff222ff999aa57414e05daa8c0275f24fa4ec8b5a1eed",
-    ".html": "5d1727505c621e9d451cc920960d604814bdfa0f2a7e4be3a1ecb0865d459cd5"
+    ".svg": "fd9269996f998408df9b997f2ef83f9cab76f75c16765c99a48704423b994fa8",
+    ".pdf": "b13e98913c2d572bb660b6a3bc300b390495ba8cff0936eb679d88f713648075",
+    ".png": "ccb1100ccf904b346c4ffc27a34fa755a6820235508f12bd19e6460e0dcdcebb",
+    ".html": "6d37db95dfa5a064596ae2f01d3cb7461183e04405dc4842ced72da072d95608"
   }
 }
