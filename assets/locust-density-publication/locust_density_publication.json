@@ -4,9 +4,9 @@
   "inputs_sha256": {
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9"
   },
-  "code_revision": "56de3a45b5c7d5cdfbd5cde5c9b66734cf5c21ac",
+  "code_revision": "801bd267dbbbe8ed02ff01bcf0a334b52f94b8a7",
   "source_sha256": {
-    "notebooks/locust_marching/figures.py": "ef7ab49ba6170275065f24d300aecee63d32fa7e72c278a3082b9bbab0bf4c73",
+    "notebooks/locust_marching/figures.py": "cfe1ef43b0b5733e57d3408f4a68ffebc65d7d298c542ff705f517c86a379696",
     "notebooks/locust_marching/figure_assets.py": "94b5a7e4ce713bd6cae73c10b4c3a9772278553012b8aeee5bbd2a76edc53098",
     "unwrap/link/numpy.py": "f1168f6f67979625c5c44149ddc6779b06f8767e825ff305cf4697148d145033",
     "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
@@ -63,7 +63,7 @@
     "legend_columns": 1,
     "legend_frames": false
   },
-  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real (left) and virtual (right) swarms; the arrow indicates the virtual march direction. (e) Seeded illustrations of density (top) and motion order (bottom); these are stimulus schematics, not recorded trajectories. Panels f-i come from a model in which each of the 444 individuals has its own mean direction. Red marks density and purple order throughout. (f) Model selection by PSIS leave-one-individual-out: ELPD difference of each model from the best one, with bars of \u00b11 standard error. Purple circles are models with order and gray squares models without it. (g) Difference in held-out ELPD from the intercept-only model for each individual, ranked, on shared axes: the model with density (top, red), with order (middle, purple), and with both and their interaction (Density \u00d7 Order; bottom, blue). Individuals in color are predicted better with the predictors, those in gray better without them. (h) Between individuals: posterior predictive density, at the march direction, of the individuals' mean directions, against order (left, one curve per density) and density (right, one curve per order). (i) Within individuals: the same for the headings of an individual whose mean direction is the population's, with its concentration offset at zero. Curves are posterior means with 90% highest-density intervals; dashed lines mark the uniform density 1/(2\u03c0). Rings show the whole predictive density at three points of the darkest curve, with the march direction to the right. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
+  "caption": "Order and density of a virtual swarm shape locust directional responses. (a) Real locust. (b) Original front, lateral, and rear renderings of the virtual locust. (c) Panoramic VR arena and spherical treadmill, with the projection screen raised. (d) Real (left) and virtual (right) swarms; the arrow indicates the virtual march direction. (e) Seeded illustrations of density (top) and motion order (bottom); these are stimulus schematics, not recorded trajectories. Panels f-i come from a model in which each of the 444 individuals has its own mean direction. Red marks density and purple order throughout. (f) Model selection by PSIS leave-one-individual-out: ELPD difference of each model from the best one, with bars of \u00b11 standard error. Purple circles are models with order and gray squares models without it. (g) Difference in held-out ELPD from the intercept-only model for each individual: the model with density (top, red), with order (middle, purple), and with density, order and their interaction (bottom, blue). Left: mean over individuals, with bars of \u00b11 standard error. Right: every individual, ranked. The numbers count the individuals whose held-out ELPD is higher under the model with the predictors (color) or under the intercept-only model (gray). (h) Between individuals: posterior predictive density, at the march direction, of the individuals' mean directions, against order (left, one curve per density) and density (right, one curve per order). (i) Within individuals: the same for the headings of an individual whose mean direction is the population's, with its concentration offset at zero. Curves are posterior means with 90% highest-density intervals; dashed lines mark the uniform density 1/(2\u03c0). Rings show the whole predictive density at three points of the darkest curve, with the march direction to the right. Photos and stimulus renderings are extracted from the manuscript figure; photo credit: Centre for the Advanced Study of Collective Behaviour (manuscript states used with permission).",
   "summaries": {
     "models": [
       {
@@ -157,7 +157,7 @@
         "min_ess_tail": 1710.6538676521268
       }
     ],
-    "better_predicted_individuals": {
+    "individuals_with_higher_elpd": {
       "Density vs. Intercept-only": 246,
       "Order vs. Intercept-only": 336,
       "Density \u00d7 Order vs. Intercept-only": 338
@@ -350,9 +350,9 @@
     }
   },
   "outputs_sha256": {
-    ".svg": "6a6e7c21afa3a22a591543d9e5cd6b09dba7a836f3d557295c4bf50853acf438",
-    ".pdf": "411cbbad7275bb2b191a0b1e0fc878bc983b15a5ea9d4c79453c3ba10eca0771",
-    ".png": "4e2299c7105657eb31506901d44196b5bb9bb08fc25e4ac4c2f3b4b3d69a022e",
-    ".html": "2d787c3fef084e16bb2ba141d2c87f342810988a1a2597e050e4993c47ec0322"
+    ".svg": "81fc10d6573c076f90b3df4dd5f87911c2a99af97c5af072414a1a5d8049deaf",
+    ".pdf": "3e790a644d911d8703df4a81a903ebb233fb72a1a702d47289b404948add027c",
+    ".png": "be6e2584cd62bc354adb78d63f267b5ff24614e0a81d578d5132e5637210314b",
+    ".html": "bc08000418acc58d2919837f40438a462f33f1508b19c4c161d06f8fd28910c7"
   }
 }
