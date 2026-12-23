@@ -93,7 +93,9 @@ THIN_PANELS = (("a", "locust_marching", "Locust density–order"),
                ("b", "locust_decision", "Locust mixture"),
                ("c", "bat_homing", "Bats"),
                ("d", "zebra_group_escape", "Zebras (5 m)"))
-KAPPA_XLABEL = {"locust_marching": "κ and κ_μ (link scale)",
+#: ``κ_μ`` of the effect names, set with a subscript in the figure's font.
+KAPPA_MU = r"$\mathregular{κ_μ}$"
+KAPPA_XLABEL = {"locust_marching": f"κ and {KAPPA_MU} (link scale)",
                 "locust_decision": "Concentration (link scale)",
                 "bat_homing": "Effect (link scale)",
                 "zebra_group_escape": "Concentration (log link, per SD)"}
@@ -112,7 +114,7 @@ def _forest(ax, rows, fits, colors, *, zero=0.0):
             ax.plot([r["lo"], r["hi"]], [y, y], color=color, lw=1.4, solid_capstyle="butt")
             ax.plot(r["mean"], y, "o", color=color, ms=3.5)
     ax.axvline(zero, color=GREY, lw=0.6, zorder=0)
-    ax.set_yticks(range(len(effects)), effects)
+    ax.set_yticks(range(len(effects)), [e.replace("κ_μ", KAPPA_MU) for e in effects])
     ax.set_ylim(len(effects) - 0.5, -0.5)
     ax.tick_params(axis="y", length=0)
 
