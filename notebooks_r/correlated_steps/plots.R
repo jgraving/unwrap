@@ -165,7 +165,7 @@ hac_plot_thinning <- function(effects, loio = NULL,
     scale_colour_manual(values = setNames(colours[seq_along(labels)], labels)) +
     scale_y_reverse(breaks = seq_along(order), labels = order,
                     limits = c(length(order) + 0.5, 0.5), expand = c(0, 0)) +
-    labs(x = "Δ ELPD vs best, leave one animal out (± SE)", y = NULL,
+    labs(x = "Δ ELPD vs best, leave-one-individual-out (± SE)", y = NULL,
          title = "Locust density–order model ranking", tag = "e.") +
     hac_theme() +
     theme(axis.ticks.y = element_blank(), legend.position = "inside",

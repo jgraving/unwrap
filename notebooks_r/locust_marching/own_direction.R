@@ -142,7 +142,11 @@ own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores"
     top <- apply(ll, 1, max)
     top + log(rowSums(exp(ll - top))) + log(step) - log_i0_wide(kappa_mu[, i])
   }
-  out <- simplify2array(parallel::mclapply(seq_len(data$I), one, mc.cores = cores))
+  parts <- parallel::mclapply(seq_len(data$I), one, mc.cores = cores)
+  lost <- !vapply(parts, is.numeric, logical(1))
+  if (any(lost)) stop(sum(lost), " of ", length(parts), " locusts have no result ",
+    "(a parallel worker failed or died, often for lack of memory); rerun with fewer cores")
+  out <- simplify2array(parts)
   colnames(out) <- data$ids
   out
 }
