@@ -1653,7 +1653,7 @@ SUPP_STEM = "locust_direction_supplement_figures"
 #: unwrap-data revision the trajectories come from (the driver's
 #: LOCUST_DECISION_PIN in tools/reproduce_paper.py). The fits are from
 #: unwrap-fits (``fit.PIN_REVISION``).
-DATA_REVISION = "bbf3949f60a7066f4411c1cdd87748b2280f737d"
+DATA_REVISION = "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4"
 
 #: Every file this script reads from the unwrap-data checkout.
 INPUT_SHA256 = {

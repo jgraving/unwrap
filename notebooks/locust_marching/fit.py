@@ -51,40 +51,40 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
+PIN_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
-        "6bb74cb1f523dc73e37494c165b4a1e51279b8ba965b1707cbc7758843219355",
+        "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
     "fit_cache/locust_density_individual_direction.nc":
-        "04da3a40895c1ac30a2aacc83e8d34852abba127507c9f4f399883d8b9265941",
+        "9c326225b43fa3c89803a4d1e6411a8b14533567b1696a3cfe13aee7ce4deb3d",
     "fit_cache/locust_density_individual_direction_by_order.meta.json":
         "f3522d8bf4dbf26453f4169f6ce20ca30ff3c95c4a2d316d62976f418c365b35",
     "fit_cache/locust_density_individual_direction_by_order.nc":
         "c7853b5d45051a4e90a0e853a854d253b229a00807e0142636bb58765d0554b0",
     "fit_cache/locust_density_own_direction_intercept_integrated.meta.json":
-        "3bd1c4b62bce93e49916284d35ad4899879088f6c5af1f2a1a5891477ba7b319",
+        "1de80a56b743cf1ea939159078012cae77b9cbe48a79aeae038a451d7d1bc152",
     "fit_cache/locust_density_own_direction_intercept_integrated.nc":
-        "787ea45ae6d0bd78468873a22cd8fe5297f6e01603ad1378973813575401c879",
+        "29eff9cc621e5fee671b8bfff9d2e5735c977c0bdfa8d2d69fa600782b56dfec",
     "fit_cache/locust_density_own_direction_t_density_integrated.meta.json":
-        "bd49203933f6b7ce7be286b358599fe1915853ebc083f176e1d90b86705e46fd",
+        "37debe05b42585d293e46ffd7421aacd90d01e9d00208e89441d4b38ac56e307",
     "fit_cache/locust_density_own_direction_t_density_integrated.nc":
-        "1ffbf3e58282de3c83e2d5699e9f7d56f42f64db2f4d772613221a295aaf9c83",
+        "7f18676c8f0b077246da259085406fcbb2e7094bf9ca09dad2bd357718e95e6d",
     "fit_cache/locust_density_own_direction_t_order_integrated.meta.json":
-        "9e00f83f2591c821253c904719371b491b622fdba0b4a88a433b4eaaa90557ce",
+        "45a4698d7db862c1ec683cb515cc712bdea2f726a2ef0e3c1a47fc3a1658ec8f",
     "fit_cache/locust_density_own_direction_t_order_integrated.nc":
-        "0d5915fd85189b20bf44d41d94274f1f6bc1de2a984a314a94d5351678a45924",
+        "acbe38a097bd709ff9d7602fc7bab49ca512d083f6a2570003b89e086a575c50",
     "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.meta.json":
-        "2fb4f6326be2dda7069c91876f10569f165f8bac285ba33fa2c4aaca25502708",
+        "fc166ffc579444776becc8666b3b3f644950bdbcd98b3b18a93c051737c44711",
     "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.nc":
-        "7f7af0c617bc08852bce38a7ba16de5b6cc1dfbc1c110d26d0da714eaf83b57c",
+        "098936fc581b956c8a620933dfed1141121235387ea2baf9f592ef99e97675d2",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.meta.json":
-        "b9661c1258da8c205e53a617d754f90057c2ad4b8d75ae6bed31cbf1a52fc0b9",
+        "42396443cf5adf96f45b95b2cf7bfba62e6e6d6aed611dab60cdfa4c403536e2",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc":
-        "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+        "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",
     "fit_cache/locust_density_mean_direction.meta.json":
-        "d004e4ee3a3c04ee86d1d6e2c0722f18e3fc70e62575d6a0766025ec8ebf2c6a",
+        "09e90012db016ff65b90ecf3f088acd96661d6b911fc5ca2e64df0f39b35becc",
     "fit_cache/locust_density_mean_direction.nc":
-        "fe98498e9e57dc041fdac55be9e5a401f37e0b84fbcd1b3ef797a11e22f2d41f",
+        "004cea3e0ec5189108563ac70e1d92cc067a65eac04dabf53a57f207f8bb646d",
     "fit_cache/locust_density_own_direction_intercept.meta.json":
         "e219562d93b96b6f042d0e2a461413113e16166fbb25f5205b964dbbf7b85779",
     "fit_cache/locust_density_own_direction_intercept.nc":
@@ -111,20 +111,20 @@ PIN_SHA256 = {
 #: preprocessing. The headings come from ``arctan2`` on interpolated
 #: positions, so their last bits, and with them an exact
 #: :func:`~unwrap.fit_cache.data_fingerprint`, vary between CPUs and NumPy
-#: builds (the same table hashes to ``80445e42`` in one environment and
-#: ``f7f26915`` on an older Xeon). A table whose fingerprint differs from the
+#: builds (the same table hashes to ``bf7f201f`` in one environment and
+#: ``19d27e5a`` on an older Xeon). A table whose fingerprint differs from the
 #: pinned one is compared row by row with the stored rows of the pinned
 #: table (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`).
 #:
 #: Fingerprint of the table of every fit,
 #: ``df[["animal_id", "y", "t_density", "t_order"]]``.
-STEPS_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
-#: unwrap-data commit holding the stored rows of those tables
+STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
+#: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
+ROWS_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1.json.gz":
-        "78f8c5d4599b45929310d45b26e6c54cb4be0810522b266885599c6060f8fffa",
+    "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
+        "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",
 }
 #: Columns of each model's data that the fit depends on.
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
@@ -249,7 +249,7 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     return pinned.load_fit(
         name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
         repo=pinned.FITS_REPO, data=data, data_sha256=PIN_DATA_SHA256.get(name),
-        rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.DATA_REPO,
+        rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.FITS_REPO,
         label=label)
 
 

@@ -95,7 +95,7 @@ if str(NB) not in sys.path:
 ASSETS = NB / "assets/locust_density_order"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
-FIT_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
+FIT_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
 OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
 INPUT_HASHES = {
     OWN_DIRECTION_FIT: "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
@@ -932,7 +932,7 @@ SUPP_STEM = "locust_density_supplement_figures"
 STEP_CACHE = ROOT / ".cache" / SUPP_STEM
 
 DATA_REPO = "jgraving/unwrap-data"
-SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
+SUPP_DATA_REVISION = "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4"
 NOTEBOOK_SEED = 123
 
 #: SHA-256 of every input file, relative to the unwrap-data checkout.
@@ -947,6 +947,10 @@ SUPP_INPUT_HASHES = {
     "density_order/XY_part_00007.parquet": "f4b5c9f29b63507e687b4b21372693a2feab8caa99b00af53dc99e969b4e438d",
     "density_order/XY_part_00008.parquet": "03d248727d6eb0c4a6c8b6ec66962f5fe2ff5f806cc66eda905ab99239a1bbaf",
     "density_order/XY_part_00009.parquet": "f205e99658d485703fd978f1b128d1f57a7aa35772d7f312ff487b981175cd43",
+    "density_order/XY_part_00010.parquet": "0451fb13091e9f2d819b3eae6ba4b9a16520e962de20eeffd109419417ef74b1",
+    "density_order/XY_part_00011.parquet": "e34669500d57fb7a87afd134d9b8720e9e65070235c27c13191232a59b12f1a8",
+    "density_order/XY_part_00012.parquet": "5475c02c2a9c55aad68bff5ccd1f56ae07f61978a2d22967b0416006c88c9992",
+    "density_order/XY_part_00013.parquet": "647db71c6961b772e34a3aa7cfcd2c89be5d7b59102c36866a97fb256ab70ca2",
     "density_order/XY_part_00014.parquet": "96a9108f245ff4b363dddfb2e5eef61eb83d47b743a30af5cc96a9b776b37044",
     "density_order/XY_part_00015.parquet": "78c8f7a76416833cb7736c1f69cc5b2dba159a4e15b1234f2b6164bd81fdeea5",
     "density_order/XY_part_00016.parquet": "0012d0a4ecad661bdd9e827ea5b433c29c496daa60159c11007613a70cb626ec",
