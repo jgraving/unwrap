@@ -6,6 +6,9 @@ import pytest
 from scipy.integrate import simpson
 
 from unwrap.bootstrap import (
+    bootstrap_histogram,
+    bootstrap_kde,
+    bootstrap_mean,
     bootstrap_statistic,
     bootstrap_mean_vector,
     hierarchical_bootstrap,
@@ -259,6 +262,37 @@ def test_hierarchical_bootstrap_without_conditions():
     one = hierarchical_bootstrap(y, group, np.full(60, "x"), n_boot=30)["x"]
     np.testing.assert_array_equal(direction, one[0])
     np.testing.assert_array_equal(length, one[1])
+
+
+def test_bootstrap_mean_matches_a_loop():
+    rng = np.random.default_rng(5)
+    values, group = rng.normal(size=(23, 4)), rng.integers(8, 13, 23)
+    one = bootstrap_mean(values, n_boot=130, seed=2)
+    np.testing.assert_allclose(
+        one, bootstrap_statistic(values, lambda v: v.mean(axis=0), 130, seed=2), atol=1e-14)
+    # groups first, then rows, and every drawn group counts the same
+    groups = [values[group == g] for g in np.unique(group)]
+    seeds = np.random.default_rng(2).integers(0, np.iinfo(np.int32).max, size=130)
+    loop = [np.mean([g.mean(axis=0) for g in resample_groups(groups, np.random.default_rng(s))],
+                    axis=0) for s in seeds]
+    np.testing.assert_allclose(bootstrap_mean(values, group, n_boot=130, seed=2), loop, atol=1e-14)
+    assert bootstrap_mean(np.arange(5.0), n_boot=7).shape == (7,)
+
+
+def test_bootstrap_densities_of_groups():
+    rng = np.random.default_rng(6)
+    y = np.append(rng.vonmises(3.0, 2.0, 300), np.nan)   # crosses the seam
+    group = np.append(np.repeat(np.arange(10), 30), 0)
+    centers, histograms = bootstrap_histogram(y, 12, group, n_boot=200)
+    assert histograms.shape == (200, 12)
+    np.testing.assert_allclose(histograms.sum(axis=1) * (2 * np.pi / 12), 1.0)
+    np.testing.assert_allclose(histograms.mean(axis=0),
+                               np.histogram(wrap_pi(y[:-1]), 12, (-np.pi, np.pi), density=True)[0],
+                               atol=0.02)
+    kde = bootstrap_kde(y, centers, 10.0, group, n_boot=200)
+    np.testing.assert_allclose(kde.mean(axis=0), vonmises_kde(y[:-1], centers, 10.0), atol=0.02)
+    with pytest.raises(ValueError):
+        bootstrap_kde([np.nan], centers, 10.0)
 
 
 def test_bootstrap_statistic_matches_a_loop():
