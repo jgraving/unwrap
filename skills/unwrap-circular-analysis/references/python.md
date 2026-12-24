@@ -150,6 +150,9 @@ posterior predictive checks of circular mean and mean resultant length.
 - Predictions for a new animal: `unwrap.population.NewIndividuals(model, idata)`,
   with `density`, `resultant_length` and `alignment` at the rows of a table
   of conditions.
+- How much of a treatment's effect passes through measured mediators:
+  `unwrap.mediation.split_effect(new.alignment, data, "treatment",
+  {"Speed": "speed"})`. State its causal assumptions in the report.
 - PSIS-LOO: `unwrap.loo.loo_pointwise`, `elpd_diff_from_pointwise`,
   `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
 

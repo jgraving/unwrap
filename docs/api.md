@@ -482,6 +482,42 @@ low, high = linear_hdi(agreement[:, 1] - agreement[:, 0], 0.9)
 `data` needs the model's predictors only. The same individuals appear in every
 row and every call, so differences between conditions compare like with like.
 
+## Direct and mediated effects: `unwrap.mediation`
+
+A treatment can change headings directly, and through other variables that it
+also changes (its mediators). `split_effect(response, data, treatment,
+mediators, ...)` splits the total effect into the direct part and one part per
+mediator, for each posterior draw. The [zebra
+example](examples.md) uses it to ask how much of the response to
+an approach comes from faster movement and tighter groups.
+
+`response` is any function that takes a table of predictor values and returns
+posterior draws, such as a method of `NewIndividuals`, so the model, its links
+and its group effects are up to you:
+
+```python
+from unwrap.mediation import split_effect
+from unwrap.population import NewIndividuals
+
+new = NewIndividuals(model, idata, n=20, n_draws=400)
+split = split_effect(
+    new.alignment, data, "treatment",
+    {"Speed": ["speed", "speed_squared"], "Neighbor distance": "distance"},
+    levels=("control", "treated"),
+)
+split.table()       # mean, HDI and share of the total for each part
+```
+
+A list of columns moves together as one mediator. `split.direct`,
+`split.indirect`, `split.total` and `split.contributions` hold the draws. The
+parts are causal Shapley values
+([Heskes et al. 2020](https://arxiv.org/abs/2011.01625)): they add up to the
+total in every draw, and a mediator without its own effect on the response
+gets zero. `within="conditional"` lets correlated mediators share credit
+instead. Reading the parts as causes assumes that nothing unmeasured drives
+the treatment, the mediators and the headings together, and the order of the
+mediators is treated as unknown.
+
 ## Bootstrap: `unwrap.bootstrap`
 
 | Function | Result |
