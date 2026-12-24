@@ -156,7 +156,8 @@ def _mode_stage(problem, B, B_scan, scan_arrays, *, n_newton, n_polish, seed):
     precision is slow on consumer GPUs, and this keeps the mode exact.
     """
     E = problem.structure.n_effects
-    grid = rules._blocks(rules.scan_grid(problem.structure.circular, seed=seed), 256, 0.0)
+    if E:
+        grid = rules._blocks(rules.scan_grid(problem.structure.circular, seed=seed), 256, 0.0)
 
     def find(B, arrays, s, g, n_iter, theta0=None):
         xp, P = B.xp, s.shape[0]

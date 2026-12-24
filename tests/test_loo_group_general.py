@@ -216,3 +216,30 @@ def test_group_effect_validation():
         GroupEffect("mu")
     with pytest.raises(ValueError, match="target"):
         GroupEffect("rho", sigma=1.0)
+
+
+def test_no_effects_is_the_plain_likelihood():
+    from scipy.stats import vonmises
+
+    rng = np.random.default_rng(0)
+    y, g = rng.vonmises(0.0, 2.0, 20), np.repeat(np.arange(4), 5)
+    mu, eta = rng.normal(0, 0.2, (3, 20)), rng.normal(1, 0.2, (3, 20))
+    ll, _ = group_marginal_log_likelihood(y, g, mu, eta, effects=[], backend="numpy")
+    each = vonmises.logpdf(y, np.logaddexp(0, eta), loc=mu)
+    np.testing.assert_allclose(ll, each.reshape(3, 4, 5).sum(axis=2), rtol=1e-12)
+
+
+def test_qmc_in_single_precision():
+    """More than three effects with ``float32=True`` agree with double precision."""
+    pytest.importorskip("jax")
+    rng = np.random.default_rng(1)
+    y, g = rng.vonmises(0.0, 2.0, 20), np.repeat(np.arange(4), 5)
+    x = rng.normal(size=20)
+    kw = dict(effects=[GroupEffect("mu", kappa=5.0), GroupEffect("mu", x=x, sigma=0.3),
+                       GroupEffect("kappa", sigma=0.5), GroupEffect("kappa", x=x, sigma=0.3)],
+              backend="jax", n_qmc=256)
+    mu, eta = np.zeros((3, 20)), np.ones((3, 20))
+    with pytest.warns(UserWarning, match="quasi-Monte Carlo"):
+        double, _ = group_marginal_log_likelihood(y, g, mu, eta, **kw)
+        single, _ = group_marginal_log_likelihood(y, g, mu, eta, float32=True, **kw)
+    np.testing.assert_allclose(single, double, rtol=0, atol=5e-3)

@@ -284,7 +284,9 @@ def importance_qmc(B, h, theta, lam, V, circular, t_pts, prior_pts, *, df=3.0, n
     log_det = -0.5 * xp.sum(xp.log(lam), axis=-1)               # log |L|
     from scipy.special import gammaln
 
-    log_t_const = (gammaln((df + D) / 2) - gammaln(df / 2) - 0.5 * D * math.log(df * math.pi))
+    # A Python float: a NumPy one would turn single precision into double.
+    log_t_const = float(gammaln((df + D) / 2) - gammaln(df / 2)
+                        - 0.5 * D * math.log(df * math.pi))
     circ = np.array(circular, bool)
     shifts = np.array(list(product(*[(-2, -1, 0, 1, 2) if c else (0,) for c in circ])), float)
     shifts = xp.asarray(shifts * 2 * math.pi, dtype=B.dtype)    # (M, D)
