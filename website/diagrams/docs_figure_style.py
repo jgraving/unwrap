@@ -46,6 +46,8 @@ import numpy as np  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 from matplotlib.font_manager import FontProperties  # noqa: E402
 
+from unwrap import plots  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "docs" / "assets"
 PROVENANCE = ASSETS / "docs-figures.json"
@@ -211,25 +213,8 @@ def ring_axes(fig, spec, *, rim=2.0, labels=("0°", "90°", "180°", "−90°"),
     the outer circle on which observations sit.
     """
     ax = fig.add_subplot(spec, projection="polar")
-    ax.set_theta_zero_location("N")
-    ax.set_theta_direction(-1)
-    ax.grid(False)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    ax.spines["polar"].set_visible(False)
-    ax.set_ylim(0, rim * 1.16)
-    t = np.linspace(0, 2 * np.pi, 361)
-    if cross:
-        for a in (0, np.pi / 2, np.pi, 3 * np.pi / 2):
-            ax.plot([a, a], [BASE, rim], color=FAINT, lw=0.8, zorder=0)
-    ax.plot(t, np.full_like(t, rim), color=RULE, lw=0.9, zorder=1)
-    ax.plot(t, np.full_like(t, BASE), color=RULE, lw=0.8, zorder=1)
-    if labels:
-        for a, text in zip((0, 90, 180, 270), labels):
-            ax.text(np.deg2rad(a), rim * 1.14, text, ha="center", va="center",
-                    size=label_size, color=MUTED)
-    ax._rim = rim
-    return ax
+    return plots.ring_axes(ax, base=BASE, rim=rim, labels=labels or None, label_size=label_size,
+                           label_color=MUTED, rule_color=RULE, cross_color=FAINT if cross else None)
 
 
 def ring_curve(ax, density, color, *, scale=1.0, fill=True, lw=1.8, ls="-", label=None,
@@ -243,22 +228,14 @@ def ring_curve(ax, density, color, *, scale=1.0, fill=True, lw=1.8, ls="-", labe
 
 
 def rim_points(ax, angles_deg, color=DATA, *, r=None, s=30, **kw):
-    r = ax._rim if r is None else r
-    a = np.deg2rad(np.asarray(angles_deg, dtype=float))
-    kw.setdefault("edgecolor", PAPER)
-    kw.setdefault("linewidths", 0.6)
-    ax.scatter(a, np.full(a.size, r), s=s, color=color, zorder=6, clip_on=False, **kw)
+    plots.ring_points(ax, np.deg2rad(np.asarray(angles_deg, dtype=float)), radius=r, color=color,
+                      s=s, **{"edgecolor": PAPER, **kw})
 
 
 def hdi_arc(ax, lo_deg, hi_deg, r, color, *, lw=1.4, cap=0.06):
     """Capped arc from lo to hi (clockwise) at radius r, as in the study figures."""
-    span = (hi_deg - lo_deg) % 360 or 360
-    t = np.deg2rad(lo_deg + np.linspace(0, span, 200))
-    ax.plot(t, np.full_like(t, r), color=color, lw=lw, solid_capstyle="butt", zorder=7)
-    for end in (lo_deg, lo_deg + span):
-        e = np.deg2rad(end)
-        ax.plot([e, e], [r - cap, r + cap], color=color, lw=lw, zorder=7,
-                solid_capstyle="butt")
+    plots.ring_interval(ax, np.deg2rad(lo_deg), np.deg2rad(hi_deg), radius=r, color=color, lw=lw,
+                        cap=cap)
 
 
 def radial_tick(ax, angle_deg, r0, r1, color, *, lw=1.4, ls="-", zorder=5):

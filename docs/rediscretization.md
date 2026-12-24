@@ -70,13 +70,12 @@ length is called $L$.
    lines, and each line is filled with points no more than `tolerance`
    apart. This lets the walk land between raw fixes.
 2. **Step to the circle (b).** Starting from the first fix, the next kept
-   point is the filled-in point whose straight-line distance from the
-   current point is closest to the step length $L$, searching forward
-   along the track only. That is where the track crosses a circle of
-   radius $L$ around the current point. The walk then repeats from the new
-   point.
-3. **Stop at the end.** The walk stops when no remaining point is at least
-   $L$ − `tolerance` away. The leftover piece of track shorter than one
+   point is the first filled-in point at least the step length $L$ away
+   from the current point in a straight line, searching forward along the
+   track. That is where the track first crosses a circle of radius $L$
+   around the current point. The walk then repeats from the new point.
+3. **Stop at the end.** The walk stops when the track never leaves the
+   circle again. The leftover piece of track shorter than one
    step is dropped.
 4. **One heading per step (c).** Each pair of consecutive kept points
    gives a displacement $(\Delta x, \Delta y)$ and one heading,
@@ -89,8 +88,11 @@ The step length is always a straight-line distance between consecutive
 kept points, not a distance measured along the recorded track. The
 [locust marching](../notebooks/locust_marching.ipynb) and
 [locust decision-making](../notebooks/locust_decision.ipynb) studies use
-`rediscretize_trajectory` this way. The [bat homing study](../notebooks/bat_homing.ipynb)
-does the same in latitude and longitude, with 20 m of geodesic distance between
+`method="nearest"`, which takes the remaining point whose distance is
+closest to $L$. The two agree on a path that keeps moving away, but on a path
+that comes back near itself `"nearest"` can jump ahead to a later pass and
+skip the stretch in between. The [bat homing study](../notebooks/bat_homing.ipynb)
+uses the first crossing, in latitude and longitude, with 20 m of geodesic distance between
 points (`rediscretize_latlon`). Every step has the same length,
 so every heading has the same precision. On a bend more of the track lies
 between two kept points than on a straight stretch, and turns much
@@ -248,13 +250,10 @@ studies. The functions for your own tracks are in
 ## In code
 
 ```python
-import warnings
 import numpy as np
 from unwrap.trajectory import rediscretize_trajectory
 
-with warnings.catch_warnings():
-    warnings.simplefilter("error", RuntimeWarning)   # fail on a truncated track
-    xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
 headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 ```
 

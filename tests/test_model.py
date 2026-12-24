@@ -2,6 +2,8 @@
 import arviz as az
 import bambi as bmb
 import numpy as np
+import pandas as pd
+import pymc as pm
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal
 
@@ -53,3 +55,12 @@ def test_bambi_fit_and_circular_summary():
         assert np.isfinite(idata.posterior[name]).all()
     summary = circular_summary(idata, var_names=names, circ_var_names=["Intercept"])
     assert np.isfinite(summary["mean"]).all()
+
+
+def test_circular_uniform_prior_in_a_bambi_model():
+    data = pd.DataFrame({"y": np.random.default_rng(0).vonmises(0, 2, 30)})
+    model = bmb.Model("y ~ 1", data, family="vonmises",
+                      priors={"Intercept": CircularUniformPrior()})
+    model.build()
+    intercept = model.backend.model["Intercept"]
+    assert_allclose(pm.logp(intercept, np.array([-3.0, -1.0, 2.0])).eval(), -np.log(2 * np.pi))

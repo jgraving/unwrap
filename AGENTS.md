@@ -28,7 +28,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | Path | What it holds |
 | --- | --- |
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
-| `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
+| `unwrap/prior.py` | Bambi prior: `CircularUniformPrior()` (von Mises with machine-epsilon concentration). |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`, `TwoVonMisesMixture`. |
 | `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`, and `TwoVonMises` (two directions), with formulas for `mu1`, `mu2`, `kappa1`, `kappa2` and `w`. |
 | `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `TwoVonMises` fit, `sort_two_vonmises` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
@@ -122,6 +122,8 @@ by hand.
 - Import package functions under their own names
   (`from unwrap.link.numpy import softplus`), not as `_softplus`. Use an
   alias only where two names clash, or for a standard short name (`np`, `az`).
+  `tests/test_plain_names.py` checks this, and that no function of the package
+  or the examples has "track" in its name.
 - Notebooks are the source of truth, and their committed outputs are what
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs

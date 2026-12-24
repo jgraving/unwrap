@@ -19,8 +19,7 @@
 #' vonmises_pdf(0, 0, 10)                      # 1.245 per radian
 #' @export
 vonmises_logpdf <- function(theta, mu, kappa) {
-  kappa * (cos(theta - mu) - 1) - log(2 * pi) -
-    log(besselI(kappa, 0, expon.scaled = TRUE))
+  kappa * (cos(theta - mu) - 1) - log(2 * pi) - (log_i0(kappa) - kappa)
 }
 
 #' @rdname vonmises_logpdf
@@ -95,9 +94,12 @@ log_i0 <- function(x) {
 #' @rdname circular_mean
 #' @export
 resultant_length_from_concentration <- function(k) {
-  out <- besselI(k, 1, expon.scaled = TRUE) /
-    besselI(k, 0, expon.scaled = TRUE)
-  if (is.matrix(k)) dim(out) <- dim(k)
+  large <- !is.na(k) & k > 1e4      # besselI() returns 0 above 1e5
+  out <- k
+  out[!large] <- besselI(k[!large], 1, expon.scaled = TRUE) /
+    besselI(k[!large], 0, expon.scaled = TRUE)
+  y <- 1 / k[large]
+  out[large] <- 1 - y * (1 / 2 + y * (1 / 8 + y / 8))
   out
 }
 

@@ -872,7 +872,7 @@ def main_composite(argv=None):
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
         "posterior_chains": post.sizes["chain"], "posterior_draws_per_chain": post.sizes["draw"],
         "divergences": divergences,
-        "prediction_basis": "Own-direction model: predictors centred on their step-weighted means; concentration offset zero",
+        "prediction_basis": "Direction-agreement model: predictors centred on their step-weighted means; concentration offset zero",
         "prediction_summary": "Posterior mean and 90% HDI of the von Mises density at the marching direction", "layout": f"{PAGE_WIDTH} × {PAGE_HEIGHT}-point page; original artwork moved and scaled piece by piece",
         "illustration_basis": "Original PDF artwork for panels a–e, including calibrated scale bar",
         "presentation": {"panel_letter_points": 16, "title_points": 11, "title_weight": "bold",

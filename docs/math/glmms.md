@@ -244,8 +244,9 @@ The specific rules are these. With one concentration offset, the points
 follow a trapezoid rule on $a=\hat a+\tau\sinh t$, which places more of
 them in the long tail towards $\kappa\to0$. With group slopes on the
 concentration, the offsets are integrated jointly with adaptive
-Gauss–Hermite quadrature. A Normal offset on $b$ uses Gauss–Hermite
-quadrature.
+Gauss–Hermite quadrature. A Normal offset on $b$ is integrated over the
+circle on equally spaced angles, close enough together for the group's
+headings.
 
 These integrals give each animal's score under every posterior draw from
 one fit to all the data. Pareto smoothed importance sampling (PSIS)

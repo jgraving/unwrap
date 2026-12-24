@@ -287,3 +287,16 @@ def test_sort_two_vonmises_needs_the_same_terms():
     fit = xr.DataTree.from_dict({"posterior": xr.Dataset({name: draws for name in terms})})
     with pytest.raises(ValueError, match="x"):
         sort_two_vonmises(fit)
+
+
+def test_sort_two_vonmises_takes_predictors_named_like_the_weight():
+    """A predictor ``w_x`` of a direction is not a term of the weight ``w``."""
+    values = {"Intercept": [1.0, -1.0], "mu2_Intercept": [-1.0, 1.0],
+              "w_x": [5.0, 6.0], "mu2_w_x": [6.0, 5.0],
+              "kappa1": [2.0, 3.0], "kappa2": [3.0, 2.0],
+              "w_Intercept": [0.4, -0.4], "w_a_sigma": [0.3, -0.3], "w_1|a_sigma": [0.2, 0.2]}
+    fit = xr.DataTree.from_dict({"posterior": xr.Dataset(
+        {name: (("chain", "draw"), np.array([v])) for name, v in values.items()})})
+    post = sort_two_vonmises(fit).posterior
+    for name, (_, second) in values.items():
+        assert_allclose(post[name], second)

@@ -207,3 +207,17 @@ def test_ring_axes_on_a_given_axis():
     assert plots.ring_axes(ax, zero="E", clockwise=False, labels=None, cross_color="0.9") is ax
     assert ax.get_theta_direction() == 1 and ax.get_theta_offset() == 0 and not ax.texts
     plt.close(fig)
+
+
+def test_ring_plot_uses_the_rings_of_its_axis():
+    ax = plots.ring_axes(base=0.5, rim=3.0)
+    theta = np.linspace(-np.pi, np.pi, 90)
+    line = plots.ring_density(ax, theta, np.zeros(90))
+    assert np.allclose(line.get_ydata(), 0.5)
+    assert plots.ring_points(ax, [0.1]).get_offsets()[0, 1] == 3.0
+    before = ax.get_ylim()[1]
+    plots.ring_density(ax, theta, np.full(90, 2.0))
+    assert ax.get_ylim()[1] == before                 # it fits
+    plots.ring_density(ax, theta, np.full(90, 9.0))
+    assert ax.get_ylim()[1] > 9.5                     # a tall density is not cut off
+    plt.close("all")
