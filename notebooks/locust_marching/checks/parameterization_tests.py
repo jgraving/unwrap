@@ -1,4 +1,9 @@
-"""Why the sampled-direction locust models mix slowly: tests of parameterization.
+"""Why do the locust models with sampled mean directions mix slowly?
+
+Answer: mostly because of how each locust's concentration was written. Sampling
+its log concentration directly, not a standardized offset, raises the smallest
+effective sample size from between 1,009 and 1,780 to between 5,689 and 8,112,
+with the same estimates.
 
 The data, model, priors, links, seed and sampler settings are those of the
 study's fits (``fit.py``). Only the parameterization changes, so the posterior
@@ -17,8 +22,8 @@ is the same. Nothing here is used by the notebook, and nothing is pinned.
 
 ::
 
-    python notebooks/locust_marching/parameterization_tests.py fit "centred:t_density" --fits DIR
-    python notebooks/locust_marching/parameterization_tests.py report --fits DIR --output FILE.json
+    python notebooks/locust_marching/checks/parameterization_tests.py fit "centred:t_density" --fits DIR
+    python notebooks/locust_marching/checks/parameterization_tests.py report --fits DIR --output FILE.json
 """
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import xarray as xr
@@ -38,7 +43,7 @@ from unwrap.circular import circ_mean, circular_summary
 from unwrap.link.numpy import inverse_softplus
 
 from locust_marching import fit, models, posthoc
-from locust_marching.compare_integrated import sampling
+from locust_marching.checks.integrated_directions import sampling
 
 TESTS = ([f"centred:{rhs}" for _, rhs in models.MODELS]
          + ["bambi-centred:shared", "bambi-centred:by_order", "winding"]
