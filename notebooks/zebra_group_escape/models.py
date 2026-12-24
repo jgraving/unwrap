@@ -153,7 +153,7 @@ MODELS = {
 KAPPA_LINK = "log"
 
 
-def _kappa_of(eta):
+def kappa_from_eta(eta):
     """Concentration from its linear predictor (inverse of :data:`KAPPA_LINK`)."""
     return np.exp(np.minimum(eta, 50.0))
 

@@ -60,7 +60,7 @@ def cell_color(order_idx, density_idx, n_rows, n_cols,
     return tuple(np.clip(c, 0, 1))
 
 
-def _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
+def color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
     """Draw the shared square 2D order/density color key off to the right of
     ``fig``, matching the ``cell_color`` panel palette (row 0 on top)."""
     key_ax = fig.add_axes([x, 0.5 - size / 2, size, size])
@@ -80,7 +80,7 @@ def _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
     return key_ax
 
 
-def _style_axis(ax, ax_lw=0.6):
+def style_axis(ax, ax_lw=0.6):
     """The paper's axis style: open top and right, thin spines, outward
     ticks."""
     plots.despine(ax)

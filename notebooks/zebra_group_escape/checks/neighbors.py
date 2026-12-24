@@ -86,7 +86,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
     out.mkdir(parents=True, exist_ok=True)
     paper = data.build_zebra_step_table(data_root=data_root, neighbor_k="all")
     try:
-        pinned.check_table(zfit._pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
+        pinned.check_table(zfit.pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
                            download=True, label="paper step table", repo=pinned.FITS_REPO)
     except fit_cache.CacheMismatch as exc:

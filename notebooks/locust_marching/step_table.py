@@ -19,7 +19,7 @@ def log2_scale(x, min_size=DENS_MIN, max_size=DENS_MAX):
     return np.log2(x / min_size) / np.log2(max_size / min_size)
 
 
-def _make_X(order_vals, density_vals):
+def design_matrix(order_vals, density_vals):
     """The scaled predictors of the prediction grids."""
     X = pd.DataFrame({"order": order_vals, "density": density_vals})
     X["t_order"] = normalize(X["order"].astype(float))
@@ -27,7 +27,7 @@ def _make_X(order_vals, density_vals):
     return X
 
 
-def _levels(df):
+def factor_levels(df):
     """Descending level vectors and the prediction grids (descending so
     legends/rows run largest -> smallest, as in the original figures)."""
     dens_levels = np.sort(df["density"].unique())[::-1]

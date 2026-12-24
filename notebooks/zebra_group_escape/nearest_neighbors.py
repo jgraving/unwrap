@@ -50,15 +50,15 @@ def flight_arrays(obs, data_root=None):
     pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
     pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
     n_frames = last + 1
-    positions = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
-    segments = np.nan_to_num(data._frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
+    positions = data.frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+    segments = np.nan_to_num(data.frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
                              nan=-1).astype(int)
     raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
     bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
     raw = raw[~pd.MultiIndex.from_arrays(
         [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-    bearings = data._frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
+    bearings = data.frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
     approach = np.arange(n_frames) >= scare[obs]
     return tracks, positions, bearings, segments, approach
 
@@ -70,9 +70,9 @@ def knn_features(tracks, positions, bearings, steps, ks):
     index = {t: i for i, t in enumerate(tracks)}
     n_tracks = len(tracks)
     valid_b = np.isfinite(bearings)
-    cum_c = data._cumulative(np.where(valid_b, np.cos(bearings), 0.0))
-    cum_s = data._cumulative(np.where(valid_b, np.sin(bearings), 0.0))
-    cum_n = data._cumulative(valid_b.astype(float))
+    cum_c = data.cumulative_sum(np.where(valid_b, np.cos(bearings), 0.0))
+    cum_s = data.cumulative_sum(np.where(valid_b, np.sin(bearings), 0.0))
+    cum_n = data.cumulative_sum(valid_b.astype(float))
     tr = steps["Track"].astype(str).to_numpy()
     f0 = steps["FrameStart"].to_numpy(int)
     f1 = steps["FrameEnd"].to_numpy(int)

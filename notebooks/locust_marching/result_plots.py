@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from unwrap import plots
 
 from . import posthoc
-from .plot_common import _save, _style_axis
+from .plot_common import _save, style_axis
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ def plot_alignment(idata, df, *, save=True,
     ax1.set_yticks([0.0, 0.5, 1.0])
     ax1.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax1.set_xticklabels(["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
-    _style_axis(ax1)
+    style_axis(ax1)
     ax1.legend(h_i, l_i, title="Density", loc="center left",
                bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
@@ -81,7 +81,7 @@ def plot_alignment(idata, df, *, save=True,
     ax2.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
     ax2.set_yticks([0.0, 0.5, 1.0])
     ax2.set_ylim(-0.0, 1.0)
-    _style_axis(ax2)
+    style_axis(ax2)
     ax2.legend(h_ii, l_ii, title="Order", loc="center left",
                bbox_to_anchor=(1.02, 0.5), frameon=False, handlelength=1.2,
                borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
@@ -235,7 +235,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                 mew=0.8, label="observed agreement")
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
-    _style_axis(ax)
+    style_axis(ax)
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5),
               fontsize=7)
     fig.tight_layout()

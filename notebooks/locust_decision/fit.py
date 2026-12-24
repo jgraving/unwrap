@@ -108,7 +108,7 @@ def sample(model, seed: int = SEED):
         )
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
@@ -118,7 +118,7 @@ def load_pinned(kind: str, root=None):
     """The pinned snapshot of ``kind`` (:func:`unwrap.pinned.load_fit`),
     checked against :func:`meta`; never refits."""
     return models.name_sorted(pinned.load_fit(
-        FITS[kind], root=root or _pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
+        FITS[kind], root=root or pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
         revision=PIN_REVISION, label=label(kind)))
 
 

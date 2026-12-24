@@ -40,17 +40,17 @@ from unwrap.link.numpy import inverse_softplus
 #: LogNormal(log 5, 1) the pooled per-condition fits fail (1,933 and 1,866
 #: divergences, R-hat 1.55 and 1.50; jgraving/unwrap#523,
 #: ``checks/direction_prior.py``).
-def _direction_offsets(median=30, sigma=0.5):
+def direction_offsets(median=30, sigma=0.5):
     return bmb.Prior("VonMises", mu=0,
                      kappa=bmb.Prior("LogNormal", mu=np.log(median), sigma=sigma))
 
 
 #: A circular-uniform direction (von Mises with negligible concentration).
-def _uniform_direction():
+def uniform_direction():
     return bmb.Prior("VonMises", mu=0, kappa=1e-6)
 
 
-def _concentration_priors():
+def default_concentration_priors():
     return {
         # Fixed effects for kappa:
         "Intercept": bmb.Prior("Normal", mu=inverse_softplus(5.0), sigma=1.0),
@@ -81,11 +81,11 @@ def treatment_priors():
     return {
         # Light on: the population direction and each beetle's offset from it
         # (concentration on|Individual_kappa).
-        "on": _uniform_direction(),
-        "on|Individual": _direction_offsets(),
+        "on": uniform_direction(),
+        "on|Individual": direction_offsets(),
         # Light off: each beetle's own direction, unpooled.
-        "off:Individual": _uniform_direction(),
-        "kappa": _concentration_priors(),
+        "off:Individual": uniform_direction(),
+        "kappa": default_concentration_priors(),
     }
 
 
@@ -119,13 +119,13 @@ def treatment_model(df, *, concentration_priors=None, concentration_link="softpl
 def pooled_offsets_priors():
     """Priors of :func:`pooled_offsets_model` (Bambi names)."""
     return {
-        "Intercept": _uniform_direction(),
+        "Intercept": uniform_direction(),
         "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
         # One direction offset per beetle and condition, each condition with
         # its own concentration (off|Individual_kappa, on|Individual_kappa):
-        "off|Individual": _direction_offsets(),
-        "on|Individual": _direction_offsets(),
-        "kappa": _concentration_priors(),
+        "off|Individual": direction_offsets(),
+        "on|Individual": direction_offsets(),
+        "kappa": default_concentration_priors(),
     }
 
 
@@ -153,11 +153,11 @@ def pooled_offsets_model(df):
 def additive_offsets_priors():
     """Priors of :func:`additive_offsets_model` (the earlier treatment model)."""
     return {
-        "Intercept": _uniform_direction(),
+        "Intercept": uniform_direction(),
         "Light": bmb.Prior("VonMises", mu=0, kappa=2.0),
-        "1|Individual": _direction_offsets(),
-        "Light|Individual": _direction_offsets(),
-        "kappa": _concentration_priors(),
+        "1|Individual": direction_offsets(),
+        "Light|Individual": direction_offsets(),
+        "kappa": default_concentration_priors(),
     }
 
 

@@ -40,7 +40,7 @@ from shapely.geometry.polygon import orient
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
-    PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, _population_parameters, _read_context,
+    PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
 )
 
@@ -123,7 +123,7 @@ POPULATION_BOOTSTRAP_SEED = 20261219
 
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     """Average baseline-adjusted evidence over the control population draws."""
-    mu, kappa = _population_parameters(posterior, levels)
+    mu, kappa = population_parameters(posterior, levels)
     centers = ((bearing_edges[:-1] + bearing_edges[1:]) / 2)[:, None]
     return directed_probability(centers, mu[:, 0], kappa[:, 0]).mean(axis=1)
 
@@ -631,7 +631,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
     that extract is absent it falls back to live CartoDB "Positron" raster
     tiles (tiles fetched and reprojected onto the map's metric CRS; a
     ``CARTO_API_KEY`` in the environment, see
-    :func:`bat_homing.plots._carto_auth`, gets clean tiles rather than
+    :func:`bat_homing.plots.carto_auth`, gets clean tiles rather than
     the watermarked anonymous pool); without either, the plain ``MAP_FACE``
     remains and the renderer says so.  ``zoom`` selects the fallback tile
     zoom (default: contextily's pick from the axis size, which overshoots
@@ -643,11 +643,11 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
     if basemap and not draw_vector_basemap(ax, xlim, ylim):
         try:
             import contextily as cx
-            from bat_homing.plots import _carto_auth, _cartodb_quiet
-            with _cartodb_quiet():
+            from bat_homing.plots import carto_auth, cartodb_quiet
+            with cartodb_quiet():
                 cx.add_basemap(
                     ax, crs=f"EPSG:{source.METRIC_EPSG}", zorder=1, zoom=zoom,
-                    source=_carto_auth(cx.providers.CartoDB.PositronNoLabels),
+                    source=carto_auth(cx.providers.CartoDB.PositronNoLabels),
                     attribution=False)
         except Exception:  # offline renderer: keep the flat face
             # Never echo the exception text: tile failures quote the request
@@ -736,7 +736,7 @@ def route_maps(data, tracks, xlim, ylim, levels, plots, *, map_height=150.0, gap
                  va="center", color=colors[level], fontsize=9.1, weight="bold")
         draw_track_map(ax, data, tracks.loc[tracks["treatment"].eq(level)], colors[level],
                        xlim, ylim, show_scale=level == levels[-1], zoom=TILE_ZOOM)
-    map_key = plots._compact_destination_legend(
+    map_key = plots.compact_destination_legend(
         show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
         gap_color=MAP_DROPOUT_COLOR)
     fig.legend(handles=map_key, frameon=False, loc="center", ncols=len(map_key),
@@ -886,7 +886,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, group_loo=No
         map_ax = axes_at(center - route_w / 2, route_top, route_w, route_h)
         draw_track_map(map_ax, data, treatments[level], color, xlim, ylim, show_scale=level == levels[-1],
                        zoom=TILE_ZOOM)
-    map_key = plots._compact_destination_legend(
+    map_key = plots.compact_destination_legend(
         show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
         gap_color=MAP_DROPOUT_COLOR,
     )
@@ -1042,7 +1042,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = source.prepare_inputs(args.data_root, download=args.download)
     fonts = source.resolve_fonts(args.font_dir, args.font_family)
-    ctx, posthoc, plots, lake_path = _read_context(root)
+    ctx, posthoc, plots, lake_path = read_context(root)
     data = assemble_layout_data(ctx, posthoc, plots, lake_path)
     data["heading_evidence"] = control_heading_evidence(
         ctx["idata_vmu"].posterior, data["levels"], posthoc, data["density_bearings"]

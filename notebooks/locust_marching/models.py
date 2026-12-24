@@ -66,7 +66,7 @@ AGREEMENT_PRIORS = ("intercept Normal(inverse_softplus(2), 1), slopes and intera
                     f"Normal(0, {SLOPE_PRIORS['t_order'][1]:g})")
 
 
-def _terms(rhs):
+def formula_terms(rhs):
     terms = [t.strip() for t in rhs.split("+") if t.strip()]
     out = []
     for t in terms:
@@ -145,7 +145,7 @@ def individual_direction_model(df, by_order=False, centred=False):
 
     ``centred=True`` samples the animals' offsets on ``kappa`` directly
     instead of standardized (``parameterization_tests.py``)."""
-    terms = _terms("t_density * t_order")
+    terms = formula_terms("t_density * t_order")
     agreement = bmb.Prior("HalfNormal", sigma=AGREEMENT_SCALE)
     if by_order:
         df, levels = order_groups(df)
@@ -224,7 +224,7 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=F
 
     from unwrap.distributions import log_i0
 
-    terms = _terms(rhs)
+    terms = formula_terms(rhs)
     X = animal_predictors(df, terms)
     animal = X.index.get_indexer(df["animal_id"])
 

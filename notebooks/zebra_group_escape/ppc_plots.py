@@ -5,7 +5,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 from .plot_common import (
-    LEGEND_MS, POST_COLOR, POST_MARK, PRE_COLOR, PRE_MARK, _despine, _restore_ticks,
+    LEGEND_MS, POST_COLOR, POST_MARK, PRE_COLOR, PRE_MARK, despine, restore_ticks,
     _save,
 )
 
@@ -127,8 +127,8 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
         ax.set_ylabel("Mean direction from group")
 
     def finish(ax):
-        _despine(ax)
-        _restore_ticks(ax)
+        despine(ax)
+        restore_ticks(ax)
 
     def by_zebra(ax, table, ylabel):
         for (cond, _, color, mark), off in zip(conds, (-0.2, 0.2)):

@@ -8,7 +8,7 @@ from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
-from .step_terms import SUMMARY_HDI_PROB, _as_samples
+from .step_terms import SUMMARY_HDI_PROB, as_samples
 
 
 def posterior_directions(idata, df_blocks):
@@ -101,20 +101,20 @@ def posterior_directions(idata, df_blocks):
     eta_kapp = np.zeros((S, 2 * nT))
 
     # intercepts
-    eta_mu   += _as_samples(post[mu_intercept_name])[:, None]
-    eta_kapp += _as_samples(post[k_intercept_name])[:, None]
+    eta_mu   += as_samples(post[mu_intercept_name])[:, None]
+    eta_kapp += as_samples(post[k_intercept_name])[:, None]
 
     # fixed effect PostStimulus
     if mu_post_name is not None:
-        b = _as_samples(post[mu_post_name])  # (S,)
+        b = as_samples(post[mu_post_name])  # (S,)
         eta_mu[:, idx_post] += b[:, None]
     if k_post_name is not None:
-        bk = _as_samples(post[k_post_name])
+        bk = as_samples(post[k_post_name])
         eta_kapp[:, idx_post] += bk[:, None]
 
     # random intercepts per Track for mu
     if mu_g_name is not None:
-        mu_g = _as_samples(post[mu_g_name])  # (S, L)
+        mu_g = as_samples(post[mu_g_name])  # (S, L)
         coord_name = [cn for cn in post[mu_g_name].coords if cn not in ("chain", "draw")][0]
         levels = np.array(post[mu_g_name][coord_name].values).astype(str)
         level_idx = {lev: i for i, lev in enumerate(levels)}
@@ -127,7 +127,7 @@ def posterior_directions(idata, df_blocks):
 
     # random slope PostStimulus|Track for mu (post rows only)
     if mu_g_post_name is not None:
-        mu_g_post = _as_samples(post[mu_g_post_name])  # (S, L)
+        mu_g_post = as_samples(post[mu_g_post_name])  # (S, L)
         coord_name_mu_post = [cn for cn in post[mu_g_post_name].coords
                               if cn not in ("chain", "draw")][0]
         levels_mu_post = np.array(post[mu_g_post_name][coord_name_mu_post].values).astype(str)
@@ -140,7 +140,7 @@ def posterior_directions(idata, df_blocks):
 
     # random intercepts per Track for kappa
     if k_g_name is not None:
-        kg = _as_samples(post[k_g_name])  # (S, L)
+        kg = as_samples(post[k_g_name])  # (S, L)
         coord_name_k = [cn for cn in post[k_g_name].coords if cn not in ("chain", "draw")][0]
         levels_k = np.array(post[k_g_name][coord_name_k].values).astype(str)
         level_idx_k = {lev: i for i, lev in enumerate(levels_k)}
@@ -153,7 +153,7 @@ def posterior_directions(idata, df_blocks):
 
     # random slope kappa_PostStimulus|Track (post rows only)
     if k_g_post_name is not None:
-        kg_post = _as_samples(post[k_g_post_name])  # (S, L)
+        kg_post = as_samples(post[k_g_post_name])  # (S, L)
         coord_name_kg_post = [cn for cn in post[k_g_post_name].coords
                               if cn not in ("chain", "draw")][0]
         levels_kg_post = np.array(post[k_g_post_name][coord_name_kg_post].values).astype(str)

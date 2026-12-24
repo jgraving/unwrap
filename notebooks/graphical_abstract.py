@@ -518,7 +518,7 @@ def font_report(family):
                 "code": dict(family=CODE_FONT)}.items()}
 
 
-def _html_page(svg: bytes) -> str:
+def html_page(svg: bytes) -> str:
     return (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         "<title>graphical abstract</title>\n<style>\n"
@@ -548,7 +548,7 @@ def render(output_dir: Path, *, family="Arial") -> dict:
     plt.close(fig)
     with pymupdf.open(stream=paths["pdf"].read_bytes(), filetype="pdf") as doc:
         doc[0].get_pixmap(matrix=pymupdf.Matrix(3, 3)).save(str(paths["png"]))
-    paths["html"].write_text(_html_page(paths["svg"].read_bytes()), encoding="utf-8")
+    paths["html"].write_text(html_page(paths["svg"].read_bytes()), encoding="utf-8")
 
     rounded = {k: round(v, 4) for k, v in model.diagnostics().items()}
     record = {

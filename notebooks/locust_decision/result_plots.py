@@ -6,7 +6,7 @@ import numpy as np
 from unwrap import plots
 
 from . import posthoc
-from .plot_common import FONT_SZ, BIMODAL, UNIMODAL, OBSERVED, _density_disc, _despine, _save
+from .plot_common import FONT_SZ, BIMODAL, UNIMODAL, OBSERVED, density_disc, despine, _save
 
 # Per-individual two-panel figures: ROW_GAP / Y_OFF keep the rows spaced and
 # the two markers offset per row.
@@ -94,7 +94,7 @@ def _horizontal_dots(vals, xerr, xlabel, uniform=None, invert=False,
     ax.set_xlabel(xlabel)
     ax.set_ylabel("")
     ax.set_title("")
-    _despine(ax)
+    despine(ax)
 
     if uniform is not None:
         ax.axvline(uniform, ls="--", c="k", lw=1, zorder=1)
@@ -130,7 +130,7 @@ def plot_trajectories(df, *, save=True,
         ax.set_xlabel("x (m)")
         ax.set_ylabel("y (m)")
         ax.set_title(title, fontsize=FONT_SZ, fontweight="bold")
-        _despine(ax)
+        despine(ax)
     _save(fig, save, save_path)
 
 
@@ -173,7 +173,7 @@ def plot_loo_elpd(models, *, save=True,
     ax.set_xlabel("ELPD")
     ax.set_ylabel("")
     ax.set_title("")
-    _despine(ax)
+    despine(ax)
 
     plt.tight_layout()
     _save(fig, save, save_path)
@@ -290,7 +290,7 @@ def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
     ax.add_artist(Circle((0, 0), edge_radius, transform=ax.transData._b,
                          color="black", fill=False, linewidth=0.5))
 
-    _density_disc(ax, edge_radius, np.max(stats["density_upper"]))
+    density_disc(ax, edge_radius, np.max(stats["density_upper"]))
 
     handles.append((uniform, "Uniform"))
     ax.legend([h for h, _ in handles], [label for _, label in handles],
@@ -499,7 +499,7 @@ def plot_hypothesis_density_swarm(trace_bimodal, *, save=True,
     ax.set_ylabel("")
     ax.set_title("")
     ax.set_xlabel("Predictive density")
-    _despine(ax)
+    despine(ax)
 
     # The packing needs the axes box, and the box is only settled once
     # tight_layout has sized the labels - which it can do now, because the

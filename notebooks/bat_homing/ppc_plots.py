@@ -16,7 +16,7 @@ from unwrap import plots
 
 from .posthoc import (
     mixture_draws,
-    _format_treatment_name,
+    format_treatment_name,
     summarize_band,
     format_polar,
 )
@@ -142,7 +142,7 @@ def plot_ppc_by_treatment(
 
         title = str(t)
         if treatment_label_map is not None:
-            title = _format_treatment_name(treatment_label_map.get(t, t))
+            title = format_treatment_name(treatment_label_map.get(t, t))
 
         ax.set_title(title, pad=6)
 
@@ -293,11 +293,11 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     nonref = treat_levels[1:]
 
     # labels
-    nice = {t: _format_treatment_name(t) for t in treat_levels}
+    nice = {t: format_treatment_name(t) for t in treat_levels}
     if "treatmentName" in df_track.columns:
         name_map = df_track.groupby("treatment", observed=False)["treatmentName"].first().to_dict()
         for t in treat_levels:
-            nice[t] = _format_treatment_name(name_map.get(t, t))
+            nice[t] = format_treatment_name(name_map.get(t, t))
 
     # panels: include all treatments if any treatment effect exists; else just control
     has_any_treat = has_any_effect and (len(nonref) > 0)

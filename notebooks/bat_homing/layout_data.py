@@ -17,7 +17,7 @@ PANEL_C_CLOSE_HALF_WIDTH_DEG = 30
 PANEL_C_GOAL_HALF_WIDTH_DEG = 90
 
 
-def _read_context(data_root):
+def read_context(data_root):
     # The notebook helpers resolve a lake path at import time. Supply the
     # pinned path to those imports so a figure build does not need a checkout
     # in the default dataset cache.
@@ -37,7 +37,7 @@ def _read_context(data_root):
     return ctx, posthoc, plots, lake_path
 
 
-def _population_parameters(posterior, levels):
+def population_parameters(posterior, levels):
     """Return the pinned vMU directed-component draws with individual offsets set to zero."""
     if levels != [1, 2, 3, 4]:
         raise ValueError(f"Unexpected treatment order for the bat fit: {levels}")
@@ -50,7 +50,7 @@ def _population_parameters(posterior, levels):
 # Panel c shows the directed von Mises component only. The uniform component
 # and the mixture weight are left out, so each density integrates to one over
 # the circle and each sector probability is conditional on the directed state.
-def _goal_window_probability(mu, kappa, half_width_degrees):
+def goal_window_probability(mu, kappa, half_width_degrees):
     """Integrate the directed component over the goal sector in each draw."""
     return sector_probability(mu, kappa, np.deg2rad(half_width_degrees))
 
@@ -76,7 +76,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
     # so only one column per bat is read, including for lazily restored observations.
     mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
     kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
-    probabilities = _goal_window_probability(mu, kappa, PANEL_C_GOAL_HALF_WIDTH_DEG)
+    probabilities = goal_window_probability(mu, kappa, PANEL_C_GOAL_HALF_WIDTH_DEG)
     if not np.isfinite(probabilities).all():
         raise ValueError("Non-finite posterior goal-sector probability for a fitted bat")
     rows = []
@@ -97,9 +97,9 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
 
 
-def _mixture_predictions(posterior, levels, counts, posthoc):
+def mixture_predictions(posterior, levels, counts, posthoc):
     """Summarize the pinned population-level directed-component densities."""
-    mu, kappa = _population_parameters(posterior, levels)
+    mu, kappa = population_parameters(posterior, levels)
 
     def summary(draws):
         return (float(np.mean(draws)), *linear_hdi(draws, PANEL_C_HDI_PROB))
@@ -116,7 +116,7 @@ def _mixture_predictions(posterior, levels, counts, posthoc):
     window_summaries = {}
     treatment_counts = [counts[level] for level in levels[1:]]
     for half_width in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
-        mass = _goal_window_probability(mu, kappa, half_width)
+        mass = goal_window_probability(mu, kappa, half_width)
         by_treatment = mass - mass[:, :1]
         pooled = np.average(by_treatment[:, 1:], axis=1, weights=treatment_counts)
         window_summaries[half_width] = {
@@ -173,7 +173,7 @@ def assemble_layout_data(ctx, posthoc, plots, lake_path):
     sites = [transform.transform(lon, lat) for lat, lon in plots.TRANS_POINTS]
     roost = transform.transform(core.ROOST_LON, core.ROOST_LAT)
     posterior = ctx["idata_vmu"].posterior
-    population = _mixture_predictions(posterior, levels, counts, posthoc)
+    population = mixture_predictions(posterior, levels, counts, posthoc)
     return {
         "tracks": tracks[["tag", "treatment", "dest", *coordinates, "gap_before",
                           "step_bearing_deg", "bearing_to_dest_deg"]],

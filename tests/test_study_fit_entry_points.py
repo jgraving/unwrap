@@ -176,7 +176,7 @@ def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name
     monkeypatch.setitem(beetle_fit.PIN_DATA_SHA256, name,
                         fit_cache.data_fingerprint(table[columns]))
     monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
-    monkeypatch.setattr(beetle_fit, "_pinned_root", lambda: Path("/nowhere"))
+    monkeypatch.setattr(beetle_fit, "pinned_root", lambda: Path("/nowhere"))
     monkeypatch.setattr(beetle_fit.pinned, "fetch", lambda *a, **k: None)
     monkeypatch.setattr(beetle_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
 

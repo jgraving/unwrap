@@ -7,7 +7,7 @@ from unwrap import plots
 from unwrap.vonmises import concentration_from_resultant_length
 
 from .data import STEP_LENGTH
-from .plot_common import _save, cell_color, _color_key_axes
+from .plot_common import _save, cell_color, color_key_axes
 
 
 def _sorted_unique(series):
@@ -87,7 +87,7 @@ def plot_trajectory_grid(merged_df, *, save=True,
             ax.plot([0, XLIM[1]], [0, 0], color="black", linewidth=1.0, zorder=10)
 
     fig.tight_layout(rect=[0.0, 0.0, 0.86, 1.0])
-    _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12)
+    color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12)
 
     _save(fig, save, save_path)
     plt.show()
@@ -166,7 +166,7 @@ def plot_mean_vector_grid(merged_df, *, save=True,
                     solid_capstyle="round")
 
     fig.tight_layout(rect=[0.0, 0.0, 0.86, 1.0])
-    _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12)
+    color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12)
 
     _save(fig, save, save_path)
     plt.show()
@@ -353,7 +353,7 @@ def plot_order_density_pairwise_trajectories(*, save=True,
 
     fig.text(0.5, 0.95, "Density (m$^{-2}$)", ha="center", va="top")
     fig.text(0.07, 0.5, "Order", ha="left", va="center", rotation=90)
-    _color_key_axes(fig, n_rows, n_cols, x=0.95, size=0.13)
+    color_key_axes(fig, n_rows, n_cols, x=0.95, size=0.13)
 
     _save(fig, save, save_path)
     plt.show()

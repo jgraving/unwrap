@@ -50,7 +50,7 @@ from bat_homing.data import wrap_deg  # noqa: E402
 from bat_homing.goalward_sweep import HALF_WIDTHS, population_parameters, sweep  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
-    _goal_window_probability)
+    goal_window_probability)
 
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
 STEM = "bat_field_sensitivity"
@@ -134,7 +134,7 @@ def contrast_signs(path):
         sign("direction", label, center + around)
         sign("kappa", label, kappa[:, t] - kappa[:, 0])
         for d in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
-            mass = _goal_window_probability(mu, kappa, d)
+            mass = goal_window_probability(mu, kappa, d)
             sign(f"goalward_{d}", label, mass[:, t] - mass[:, 0])
     return out
 

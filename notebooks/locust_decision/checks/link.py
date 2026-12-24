@@ -62,7 +62,7 @@ def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5, di
     around the population's. The defaults are the study's model."""
     inverse = {"softplus": pt.softplus, "log": pt.exp}[link]
     centre = {"softplus": models.inverse_softplus(2.0), "log": np.log(2.0)}[link]
-    directions, individuals, n = models._observations(df)
+    directions, individuals, n = models.observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop_unsorted", mu=0, kappa=1e-6, shape=(2,))
         order = pt.argsort(circular_modulo(mu_pop))

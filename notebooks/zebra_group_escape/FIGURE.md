@@ -67,7 +67,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   shaded box, which takes their common arrows, and are joined by a dashed
   double-headed edge (shared causes, not one driving the other): the data
   cannot separate them, so g moves them as one mediator. All arrows are
-  black. Each node carries a small vector icon (`plots._dag_icon`), and the
+  black. Each node carries a small vector icon (`design_plots._dag_icon`), and the
   response, heading concentration, is blue as in e.
 - e: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`). Every second,

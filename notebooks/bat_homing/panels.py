@@ -89,14 +89,14 @@ def model_selection_figure(delta_df, colors, plots):
 def predictive_density(idata_mix_full, df_track, posthoc):
     """The population-level vMU heading densities by treatment and their
     paired differences from control at the goal, and the treatment levels."""
-    from bat_homing.layout_data import _mixture_predictions
+    from bat_homing.layout_data import mixture_predictions
 
     levels = [int(code) for code in (df_track["treatment"].cat.categories
                                      if hasattr(df_track["treatment"], "cat")
                                      else sorted(df_track["treatment"].dropna().unique()))]
     counts = {level: int(n) for level, n in
               df_track.groupby("treatment", observed=True)["tag"].nunique().items()}
-    density_data = _mixture_predictions(idata_mix_full.posterior, levels, counts, posthoc)
+    density_data = mixture_predictions(idata_mix_full.posterior, levels, counts, posthoc)
     density_data["levels"] = levels
     return density_data, levels
 

@@ -54,8 +54,6 @@ from unwrap.link import circular_modulo, softplus
 from .posthoc import (
     KAPPA_UNIFORM,
     stack_draws,
-    _format_treatment_name,
-    _title_first_alpha,
     build_res_treat_from_vonmises_idata,
     summarize_band,
     format_polar,
@@ -63,11 +61,10 @@ from .posthoc import (
 
 from .plot_common import (  # noqa: E402
     FIG_DIR,
-    _EXTRA_RC,
     set_style,
     _save,
-    _cartodb_quiet,
-    _carto_auth,
+    cartodb_quiet,
+    carto_auth,
     EVIDENCE_LABEL,
     LAKE_GEOJSON,
     LAKE_FILL,
@@ -83,7 +80,7 @@ from .plot_common import (  # noqa: E402
     AMP,
     OUTER_LW,
     add_compass,
-    _compact_destination_legend,
+    compact_destination_legend,
     lake_outer_polygon_largest,
 )
 from .treatment_plots import (  # noqa: E402
@@ -101,8 +98,6 @@ from .ppc_plots import (  # noqa: E402
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,
     plot_tag_curves_faceted_4panel,
-    _treatment_plot_df,
-    _dots_median_interval,
     plot_alignment,
     plot_individual_summaries,
 )

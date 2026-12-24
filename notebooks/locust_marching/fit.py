@@ -177,7 +177,7 @@ def step_meta(name, seed=SEED):
     :data:`INDIVIDUAL_DIRECTION` fits and the own-direction fits."""
     intercepts = "centred" if name.startswith(OWN_DIRECTION) else "uncentred"
     priors = models.MEAN_DIRECTION_PRIORS if name == MEAN_DIRECTION else models.KAPPA_PRIORS
-    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
+    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **sampler_settings(name),
             "kappa_priors": priors, "intercepts": intercepts}
     if name.startswith(OWN_DIRECTION):
         meta["agreement_priors"] = models.AGREEMENT_PRIORS
@@ -210,7 +210,7 @@ SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
 OWN_DIRECTION_DRAWS = 3000
 
 
-def _sampler(name):
+def sampler_settings(name):
     """The sampler settings of the fit ``name``."""
     if (name.startswith((OWN_DIRECTION, INDIVIDUAL_DIRECTION))
             and not name.endswith("_integrated")):
@@ -237,7 +237,7 @@ def fit_hierarchical(model, seed=123, cores=4, sampler=None):
     return idata
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """A checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE, repo=pinned.FITS_REPO)
@@ -247,7 +247,7 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
     against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
     return pinned.load_fit(
-        name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
+        name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
         repo=pinned.FITS_REPO, data=data, data_sha256=PIN_DATA_SHA256.get(name),
         rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.DATA_REPO,
         label=label)
@@ -280,7 +280,7 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
     pinned.check_same_model(model, reference, name)  # the notebook writes this model out
     return load_or_fit(
         name, lambda: uncentre_intercepts(
-            model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),
+            model, fit_hierarchical(model, seed=seed, sampler=sampler_settings(name))),
         meta=step_meta(name, seed), data=df[FIT_COLUMNS],
         label="a mean direction for each locust, one agreement "
               + ("per order level" if by_order else "for all stimuli"))
@@ -292,7 +292,7 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
     study reports the integrated version; the one that samples every animal's
     direction is the same model and checks it."""
     name = own_direction_name(rhs, integrate)
-    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=_sampler(name)),
+    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=sampler_settings(name)),
                        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 

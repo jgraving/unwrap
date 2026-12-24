@@ -2,9 +2,9 @@
 import numpy as np
 import pandas as pd
 
-from .models import KAPPA_LINK, _kappa_of
+from .models import KAPPA_LINK, kappa_from_eta
 from .step_terms import (
-    SWEPT_PREDICTORS, _draws, _n_draws, _step_kappa_eta, _window_density,
+    SWEPT_PREDICTORS, flat_draws, number_of_draws, step_kappa_eta, window_density,
 )
 
 
@@ -26,7 +26,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
     The two-predictor version of :func:`predictor_density_curves`: for a
     reference zebra (zebra terms at zero) before and after the approach, the
     posterior-mean density at the group direction (heading 0,
-    ``_window_density``, per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
+    ``window_density``, per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
     to each point of a ``grid_size`` x ``grid_size`` grid over the period's
     ``range_q`` range of each (log-spaced for speed and distance), and
     every other predictor at the observed values of up to ``n_steps`` steps
@@ -54,9 +54,9 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
     col_x, ov_x = SWEPT_PREDICTORS[x]
     col_y, ov_y = SWEPT_PREDICTORS[y]
     rng = np.random.default_rng(seed)
-    S = _n_draws(idata)
+    S = number_of_draws(idata)
     draws = rng.choice(S, size=min(n_draws, S), replace=False)
-    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
+    b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
 
     def space(lo, hi, name):
         if name == "alignment":
@@ -72,7 +72,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
         gy = space(*np.quantile(d[col_y], range_q), y)
 
         def eta(vx, vy):
-            return _step_kappa_eta(idata, sub, draws, track=False,
+            return step_kappa_eta(idata, sub, draws, track=False,
                                    override={**ov_x(df, vx), **ov_y(df, vy)})
 
         eta_x = np.array([eta(v, gy[0]) for v in gx])                    # (G, D, N)
@@ -84,8 +84,8 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
             from unwrap import _decomposition_jax
             dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
         else:
-            dens = np.array([_window_density(mu[None, :, None],
-                                             _kappa_of(eta_x + dy[None, :, None]))
+            dens = np.array([window_density(mu[None, :, None],
+                                             kappa_from_eta(eta_x + dy[None, :, None]))
                              .mean(axis=(1, 2)) for dy in d_y])
         pts = np.vstack([_kde_space(x, d[col_x]), _kde_space(y, d[col_y])])
         kde = gaussian_kde(pts)

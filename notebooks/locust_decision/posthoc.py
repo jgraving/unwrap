@@ -57,8 +57,6 @@ from .ppc import (
     N_PREDICTIVE,
     PRED_SEED,
     individual_ppc_stats,
-    _reps_summary,
-    _replicate_model,
     both_models_ppc_stats,
     unimodal_chain_gate,
 )
