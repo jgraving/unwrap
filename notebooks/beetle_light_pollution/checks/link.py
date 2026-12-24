@@ -17,7 +17,7 @@ on a GPU)::
 
     python notebooks/beetle_light_pollution/checks/link.py
 
-``--no-loio`` leaves out the ELPD scores. ``--refit DIR`` samples the three
+``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the three
 fits again, saves them in ``DIR`` and reads those. Run it on a compute machine.
 """
 import argparse
@@ -142,7 +142,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the fits again")
-    parser.add_argument("--no-loio", action="store_true", help="leave out the ELPD scores")
+    parser.add_argument("--no-group-loo", action="store_true", help="leave out the ELPD scores")
     parser.add_argument("--data-root")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
@@ -163,8 +163,8 @@ def main(argv=None):
     for name, idata in fits.items():
         link = SPECS[name][0] if name in SPECS else "softplus"
         row = {"fit": name, **sampling(idata)}
-        if not args.no_loio:
-            loo = posthoc.loio_light(idata, df, kappa_link=link)
+        if not args.no_group_loo:
+            loo = posthoc.group_loo_light(idata, df, kappa_link=link)
             main_elpd = loo.elpd_i if name == MAIN else main_elpd
             gain = loo.elpd_i - main_elpd
             row |= {"loio_elpd": loo.elpd, "max_pareto_k": loo.pareto_k.max(),
@@ -176,7 +176,7 @@ def main(argv=None):
                         for q, x in effects(idata, link).items()]
 
     tables = {"link_effects": pd.DataFrame(effect_rows).sort_values("quantity", kind="stable")}
-    if args.no_loio:
+    if args.no_group_loo:
         print(pd.DataFrame(fit_rows).round(4).to_string(index=False))
     else:
         tables["link_fits"] = pd.DataFrame(fit_rows)

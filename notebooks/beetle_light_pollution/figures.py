@@ -65,7 +65,7 @@ INPUT_HASHES = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
 }
-#: The treatment fit and the LOIO ELPD per beetle (``fit.py --loio``), from
+#: The treatment fit and the LOIO ELPD per beetle (``fit.py --group-loo``), from
 #: jgraving/unwrap-fits at :data:`fit.FITS_PIN_REVISION`.
 FIT_NAME = "beetles_light_fit"
 FITS_HASHES = {
@@ -85,16 +85,16 @@ FITS_HASHES = {
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
 #: read as the light-off/light-on colours).
-LOIO_MODELS = (("light", "Pooled light-on only"), ("pooled", "Pooled per treatment"),
+GROUP_LOO_MODELS = (("light", "Pooled light-on only"), ("pooled", "Pooled per treatment"),
                ("additive", "Pooled contrast"), ("baseline", "No treatment"))
-LOIO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
+GROUP_LOO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a",
              "baseline": "#a8a8a8"}
-LOIO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
+GROUP_LOO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
 
 
-def _loio_models(summary):
-    """The rows of panel g present in ``summary``, in :data:`LOIO_MODELS` order."""
-    return [(m, label) for m, label in LOIO_MODELS if m in summary]
+def _group_loo_models(summary):
+    """The rows of panel g present in ``summary``, in :data:`GROUP_LOO_MODELS` order."""
+    return [(m, label) for m, label in GROUP_LOO_MODELS if m in summary]
 INK = "#262626"
 MUTED = "#686868"
 RULE = "#dededc"
@@ -584,13 +584,13 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     return ax
 
 
-def loio_summary(root):
+def group_loo_summary(root):
     """Total LOIO ELPD of each model and its paired difference
     from the best model, with the standard error across beetles."""
     import pandas as pd
 
     frames = {m: pd.read_csv(Path(root) / f"fit_cache/beetles_loio_{m}.csv", dtype={"beetle": str})
-              for m, _ in LOIO_MODELS
+              for m, _ in GROUP_LOO_MODELS
               if (Path(root) / f"fit_cache/beetles_loio_{m}.csv").exists()}
     beetles = frames["light"]["beetle"].to_numpy()
     for m, f in frames.items():
@@ -612,11 +612,11 @@ def loio_summary(root):
     return out
 
 
-def loio_intervals_overlap(summary):
+def group_loo_intervals_overlap(summary):
     """Whether the models' ELPD ± 1 SE intervals overlap; only then does g
     show paired differences from the best model instead of each ELPD."""
     bounds = [(summary[m]["elpd"] - summary[m]["se"], summary[m]["elpd"] + summary[m]["se"])
-              for m, _ in _loio_models(summary)]
+              for m, _ in _group_loo_models(summary)]
     return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
 
 
@@ -649,7 +649,7 @@ def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
     return forward, inverse
 
 
-def draw_loio(fig, rect, summary, drop=0.0):
+def draw_group_loo(fig, rect, summary, drop=0.0):
     """LOIO ELPD of each model as rows, in the axes style of c-f: the paired
     difference from the best model (± 1 SE of the difference across
     beetles). A model far below the rest (no treatment) is shown past a
@@ -659,7 +659,7 @@ def draw_loio(fig, rect, summary, drop=0.0):
     from matplotlib.transforms import blended_transform_factory
 
     ax = fig.add_axes(rect)
-    models = _loio_models(summary)
+    models = _group_loo_models(summary)
     rows = [(summary[m]["delta_elpd"], summary[m]["se_delta_elpd"]) for m, _ in models]
     # The first label takes two lines, so the axes extend below the other
     # panels' rows (same scale) to keep an even, clear gap between the names.
@@ -711,12 +711,12 @@ def draw_loio(fig, rect, summary, drop=0.0):
                     clip_on=False)
     ax.axvline(0, color=MUTED, lw=0.9, linestyle=(0, (3, 3)), zorder=1)
     for y, ((m, _), (mean, se)) in zip(ys, zip(models, rows)):
-        color = LOIO_INKS[m]
+        color = GROUP_LOO_INKS[m]
         if se:
             ax.plot([mean - se, mean + se], [y, y], color=color, lw=1.5, zorder=3)
             for end in (mean - se, mean + se):
                 ax.plot([end, end], [y - 0.13, y + 0.13], color=color, lw=1.5)
-        ax.scatter([mean], [y], s=32, marker=LOIO_MARKERS[m], color=color,
+        ax.scatter([mean], [y], s=32, marker=GROUP_LOO_MARKERS[m], color=color,
                    edgecolor="white", linewidth=0.45, zorder=4, clip_on=False)
     ax.set_yticks(list(ys), [label for _, label in models])
     ax.set_xlabel("ELPD difference",
@@ -745,7 +745,7 @@ FIVE_PANEL_LABELS = {"difference": "Change in exit\nprobability (±45°)"}
 ROW_BOTTOM, ROW_HEIGHT, ROW_TITLE_Y = (v / FIG_HEIGHT for v in (1.01, 0.72, 1.91))
 #: Height (inches) of the key to the levels of c-f, under the row.
 LEVELS_KEY_Y = 0.13
-LOIO_DROP = 0.3  # inches panel f's axis sits below the others, for its four names
+GROUP_LOO_DROP = 0.3  # inches panel f's axis sits below the others, for its four names
 ROW_TITLES = {}
 HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and b
 LETTER_GAP = 4  # points between a panel letter and its heading
@@ -775,9 +775,9 @@ def draw_levels_key(fig, y, *, x=0.36):
                fontsize=7.5, handlelength=1.5, handletextpad=0.5, columnspacing=1.8)
 
 
-def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
+def draw_five_panel_row(fig, arrays, panels, group_loo, *, left=0.012, right=0.992,
                         bottom=None, height=None, title_y=None):
-    """Bottom row c-g (c-f when ``loio`` is None). Each axes is drawn, its tick and axis labels and its
+    """Bottom row c-g (c-f when ``group_loo`` is None). Each axes is drawn, its tick and axis labels and its
     heading are measured, and the panels are then spaced so that equal gaps
     separate the widest of (labels + axes) and heading of neighbours.
     ``bottom``, ``height`` and ``title_y`` place the row on ``fig`` (figure
@@ -788,7 +788,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
     renderer = fig.canvas.get_renderer()
     # With the model comparison, c-e take its extra depth too, so the row's
     # panels share a height and centre and the individual points have room.
-    extra = LOIO_DROP / FIG_HEIGHT if loio is not None else 0.0
+    extra = GROUP_LOO_DROP / FIG_HEIGHT if group_loo is not None else 0.0
     items = []
     for letter, title, ylabel, key in panels:
         ax = draw_summary(fig, None, arrays[key], FIVE_PANEL_LABELS.get(key, ylabel),
@@ -797,9 +797,9 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
                           individuals=arrays.get(f"{key}_individual"),
                           rect=(0.4, bottom - extra, FIVE_PANEL_WIDTHS[key], height + extra))
         items.append((ax, letter, title))
-    if loio is not None:
-        ax = draw_loio(fig, (0.4, bottom - extra, FIVE_PANEL_WIDTHS["loio"], height + extra),
-                       loio, drop=extra / (height + extra))
+    if group_loo is not None:
+        ax = draw_group_loo(fig, (0.4, bottom - extra, FIVE_PANEL_WIDTHS["loio"], height + extra),
+                       group_loo, drop=extra / (height + extra))
         items.append((ax, chr(ord(panels[-1][0]) + 1), "Model comparison"))
     # The row's headings, shortened where five do not fit across the page.
     items = [(ax, letter, ROW_TITLES.get(title, title)) for ax, letter, title in items]
@@ -841,7 +841,7 @@ def draw_five_panel_row(fig, arrays, panels, loio, *, left=0.012, right=0.992,
             centre += steps[i] + slack / len(steps)
 
 
-def build_svg(arrays, df, *, family="Arial", loio=None):
+def build_svg(arrays, df, *, family="Arial", group_loo=None):
     """Compose a vector figure; text outlines preserve the exact chosen font.
 
     With ``arrays=None`` only the schematic of panel a is drawn (it needs no
@@ -873,7 +873,7 @@ def build_svg(arrays, df, *, family="Arial", loio=None):
                 ("d", "Between individuals", "Mean resultant length", "between"),
                 ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
             )
-            draw_five_panel_row(fig, arrays, panels, loio)
+            draw_five_panel_row(fig, arrays, panels, group_loo)
             draw_levels_key(fig, LEVELS_KEY_Y / FIG_HEIGHT)
         buffer = io.StringIO()
         fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap beetles_figure.py"})
@@ -1022,14 +1022,14 @@ SUMMARY_HEIGHT = 1.75
 SUMMARY_LAYOUT = (0.6, 0.66, 1.44)
 
 
-def summary_panels(idata, *, loio_results=None, family="Arial"):
+def summary_panels(idata, *, group_loo_results=None, family="Arial"):
     """Panels c-f (c-g with ``loio_results``) from a fit: concentration
     within and between beetles, the probability of an exit within ±45° of
     the lamp and its change, and the leave-one-beetle-out comparison.
     Population posterior means with 90% HDIs; the small points are the
     beetles' posterior means."""
     arrays = posterior_arrays(idata.posterior)
-    loio = None if loio_results is None else loio_summary_from_results(loio_results)
+    group_loo = None if group_loo_results is None else group_loo_summary_from_results(group_loo_results)
     panels = (
         ("c", "Within individuals", "Mean resultant length", "within"),
         ("d", "Between individuals", "Mean resultant length", "between"),
@@ -1038,7 +1038,7 @@ def summary_panels(idata, *, loio_results=None, family="Arial"):
     bottom, height, title_y = (v / SUMMARY_HEIGHT for v in SUMMARY_LAYOUT)
     with mpl.rc_context(_notebook_style(family)):
         fig = plt.figure(figsize=(FIG_WIDTH, SUMMARY_HEIGHT))
-        draw_five_panel_row(fig, arrays, panels, loio, bottom=bottom, height=height,
+        draw_five_panel_row(fig, arrays, panels, group_loo, bottom=bottom, height=height,
                             title_y=title_y)
     return fig
 
@@ -1077,8 +1077,8 @@ def schematic(*, family="Arial"):
     return DisplaySVG(crop_svg(build_svg(None, None, family=family), SCHEMATIC_REGION))
 
 
-def loio_summary_from_results(results):
-    """:func:`loio_summary` from the notebook's ``posthoc.loio_comparison``
+def group_loo_summary_from_results(results):
+    """:func:`group_loo_summary` from the notebook's ``posthoc.group_loo_comparison``
     results (the treatment model first, the baseline last, and the
     additive-offsets model between them when it was scored) instead of the
     pinned per-beetle tables."""
@@ -1099,23 +1099,23 @@ def loio_summary_from_results(results):
     return out
 
 
-def paper_figure(idata, df, *, loio_results=None, family="Arial"):
+def paper_figure(idata, df, *, group_loo_results=None, family="Arial"):
     """The complete publication figure (panels a-g) from the fits, with the
     vector artwork of the schematics and the floodlight."""
     from IPython.display import SVG as DisplaySVG
 
-    loio = None if loio_results is None else loio_summary_from_results(loio_results)
-    return DisplaySVG(build_svg(posterior_arrays(idata.posterior), df, family=family, loio=loio))
+    group_loo = None if group_loo_results is None else group_loo_summary_from_results(group_loo_results)
+    return DisplaySVG(build_svg(posterior_arrays(idata.posterior), df, family=family, group_loo=group_loo))
 
 
-def write_outputs(output, arrays, df, metadata, *, family="Arial", loio=None):
+def write_outputs(output, arrays, df, metadata, *, family="Arial", group_loo=None):
     import cairosvg
     from stable_pdf import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     stem = output / "beetles_publication"
-    svg = build_svg(arrays, df, family=family, loio=loio)
+    svg = build_svg(arrays, df, family=family, group_loo=group_loo)
     stem.with_suffix(".svg").write_text(svg, encoding="utf-8")
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     stabilize_pdf(stem.with_suffix(".pdf"))
@@ -1191,7 +1191,7 @@ def main_composite(argv=None):
     if divergences:
         raise ValueError(f"Saved fit has {divergences} divergent transitions; review before plotting.")
     arrays = posterior_arrays(post)
-    loio = loio_summary(data_root)
+    group_loo = group_loo_summary(data_root)
     observed_ids = {str(value) for value in df.Individual.unique()}
     fitted_ids = set(post["Individual__factor_dim"].values.astype(str))
     if observed_ids != fitted_ids or df.groupby("Light").size().to_dict() != {0: 100, 1: 96}:
@@ -1200,7 +1200,7 @@ def main_composite(argv=None):
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
         "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
-        "loio": loio, "code_revision": pinned.code_revision(REPO),
+        "loio": group_loo, "code_revision": pinned.code_revision(REPO),
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
                            HERE / "data.py",
@@ -1216,7 +1216,7 @@ def main_composite(argv=None):
         **STUDY,
         "caption": CAPTION,
     }
-    stem = write_outputs(args.output_dir, arrays, df, metadata, family=args.font_family, loio=loio)
+    stem = write_outputs(args.output_dir, arrays, df, metadata, family=args.font_family, group_loo=group_loo)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
 
 

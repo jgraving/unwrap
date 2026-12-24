@@ -215,7 +215,7 @@ and image export; saved numerical summaries and sampling specifications are unch
 (nutpie, low-rank mass matrix, 4 chains × 3000 draws after 2000 tuning
 steps, seed 123) and stops unless every parameter has R-hat ≤ 1.01 and bulk
 and tail ESS ≥ 400. No divergences are allowed, except one each in the
-density-only and intercept-only fits (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_loio`
+density-only and intercept-only fits (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_group_loo`
 then scores each held-out individual: its mean direction integrates out
 exactly, its concentration offset on a grid, and PSIS reweights the
 full-data posterior. No individual has Pareto k > 0.7.

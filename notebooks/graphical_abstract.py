@@ -107,7 +107,7 @@ def individual_density(rng, j, n=400):
     return density(phi[pick, j], softplus(eta[pick, j])).mean(0)
 
 
-def new_individual_densities(rng, c, n):
+def simulated_group_densities(rng, c, n):
     """Heading densities of ``n`` new individuals of condition ``c``."""
     result = model.fit()
     pick = rng.choice(len(result.flat("mu")), n, replace=False)
@@ -400,7 +400,7 @@ def draw_predictive_check(page, top):
             ax.contourf(grid, grid, z, levels=[level, 2 * z.max()], colors=[color],
                         alpha=0.28, zorder=1)
             if row == 0:
-                densities = new_individual_densities(rng, c, 1500)
+                densities = simulated_group_densities(rng, c, 1500)
                 for d in densities[:30]:
                     ax.plot(*polar(THETA, 1 + 0.5 * d), color=color, lw=0.35, alpha=0.22)
                 ax.plot(*polar(THETA, 1 + 0.5 * densities.mean(0)), color=color, lw=1.2)

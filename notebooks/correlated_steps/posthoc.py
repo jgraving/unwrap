@@ -21,7 +21,7 @@ treatments).
 The robustness checks compare each refit on thinned steps with the full fit
 (:func:`effect_table`, :func:`sd_ratios`), rank the density--order
 candidates by leave-one-locust-out on every third step
-(:func:`loio_ranking`) and recompute the standard errors of the step-level
+(:func:`group_loo_ranking`) and recompute the standard errors of the step-level
 PSIS-LOO comparisons with the animal as the unit (:func:`se_by_animal`).
 """
 from __future__ import annotations
@@ -243,7 +243,7 @@ def sd_ratios(table, full="All steps"):
 # ----------------------------------------------------------------------
 # Model comparisons
 # ----------------------------------------------------------------------
-def loio_ranking(fits, df):
+def group_loo_ranking(fits, df):
     """Leave-one-locust-out of the five density--order candidates
     (``locust_marching.posthoc.own_direction_comparison``)."""
     from locust_marching import posthoc as la_posthoc

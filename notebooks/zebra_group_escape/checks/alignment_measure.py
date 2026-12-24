@@ -53,9 +53,9 @@ def summarise_fit(idata, table, out, tag, backend=None):
     """
     from zebra_group_escape import posthoc
 
-    loio = posthoc.loio_comparison({MODEL: (None, idata)}, table)
-    elpd = loio.attrs["elpd_i"][MODEL]
-    k = loio.attrs["pareto_k"][MODEL]
+    group_loo = posthoc.group_loo_comparison({MODEL: (None, idata)}, table)
+    elpd = group_loo.attrs["elpd_i"][MODEL]
+    k = group_loo.attrs["pareto_k"][MODEL]
     pop, ind = posthoc.ppc_stats(idata, table)
     thirds = posthoc.ppc_individual_alignment(idata, table)
     dec = posthoc.approach_decomposition(idata, table, backend=backend)

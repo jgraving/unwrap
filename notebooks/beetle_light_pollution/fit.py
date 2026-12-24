@@ -203,7 +203,7 @@ def load_or_fit_baseline(model, seed=SEED):
                               f"baseline fit ({BASELINE})", seed, BASELINE_COLUMNS)
 
 
-def write_loio(out, *, data_root=None, backend=None) -> int:
+def write_group_loo(out, *, data_root=None, backend=None) -> int:
     """``beetles_loio_light.csv``, ``beetles_loio_pooled.csv``,
     ``beetles_loio_additive.csv`` and ``beetles_loio_baseline.csv`` in
     ``out``: each beetle's LOIO ELPD and Pareto k
@@ -216,7 +216,7 @@ def write_loio(out, *, data_root=None, backend=None) -> int:
     pooled = load_pinned(POOLED, meta=pooled_meta(), data=columns)
     additive = load_pinned(ADDITIVE, meta=additive_meta(), data=columns)
     baseline = load_pinned(BASELINE, meta=baseline_meta(), data=df[BASELINE_COLUMNS])
-    table, results = posthoc.loio_comparison(baseline, treatment, df, idata_pooled=pooled,
+    table, results = posthoc.group_loo_comparison(baseline, treatment, df, idata_pooled=pooled,
                                              idata_additive=additive, backend=backend)
     print(table.to_string())
     out.mkdir(parents=True, exist_ok=True)
@@ -238,13 +238,13 @@ def main(argv=None) -> int:
     parser.add_argument("--only", nargs="+",
                         choices=("treatment", "pooled", "additive", "baseline"),
                         default=["treatment", "pooled", "additive", "baseline"])
-    parser.add_argument("--loio", metavar="DIR",
+    parser.add_argument("--group-loo", metavar="DIR",
                         help="instead of fitting, write the per-beetle LOIO tables of the "
                              "treatment fit (fit cache with UNWRAP_PY_FIT_CACHE=1, else pinned) "
                              "and the pinned pooled, additive and baseline fits to DIR")
     args = parser.parse_args(argv)
-    if args.loio:
-        return write_loio(Path(args.loio), data_root=args.data_root)
+    if args.group_loo:
+        return write_group_loo(Path(args.group_loo), data_root=args.data_root)
 
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work

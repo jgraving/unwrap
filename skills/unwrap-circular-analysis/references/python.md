@@ -155,11 +155,11 @@ Values above the null mean that the intervals are too narrow.
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.intervals.circ_hdi`.
 - Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
-- Predictions for a new animal: `unwrap.population.NewIndividuals(model, idata)`,
+- Predictions for a new animal: `groups = unwrap.population.SimulatedGroups(model, idata)`,
   with `density`, `resultant_length` and `alignment` at the rows of a table
   of conditions.
 - How much of a treatment's effect passes through measured mediators:
-  `unwrap.mediation.split_effect(new.alignment, data, "treatment",
+  `unwrap.mediation.split_effect(groups.alignment, data, "treatment",
   {"Speed": "speed"})`. State its causal assumptions in the report.
 - Compare models with `unwrap.loo.compare_elpd({name: idata}, group=df["animal"])`
   and report `delta_elpd` with `se_delta_group`. `by=df[["treatment"]]` or

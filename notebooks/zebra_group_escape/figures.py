@@ -777,7 +777,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     <= 1.01 on every estimate). The step table is rebuilt from the pinned
     positions and bearings (the notebook's ``build_zebra_step_table``),
     model selection is PSIS leave-one-zebra-out from the draws
-    (``posthoc.loio_comparison``), and the
+    (``posthoc.group_loo_comparison``), and the
     panel summaries come from ``posthoc.group_summary_stats``.
 
     With ``cache_dir`` the summaries are read from disk when the fits, the
@@ -820,7 +820,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
                                           .read_text())}
     # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
     # integrated out).
-    loo = cache(posthoc.loio_comparison, fits, df)
+    loo = cache(posthoc.group_loo_comparison, fits, df)
     best = fits["+ neighbor alignment"][1]
     # Compass directions only mean something within one flight: panels e-h
     # show the mapped flight, with its fitted flight offsets.

@@ -88,7 +88,7 @@ def compare_versions(sampled, integrated, df, hdi_prob=0.9):
     return out
 
 
-def own_direction_loio(idata, df):
+def own_direction_group_loo(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
     ll = own_direction_log_lik(idata, df)
@@ -105,8 +105,8 @@ def own_direction_comparison(fits, df, hdi_prob=0.9):
     (``fit.fit_own_direction``), ranked by ELPD with paired differences
     across animals, and the between-animal SD ``sigma`` of the concentration
     with its HDI. Returns ``(table, results)`` with one table of
-    :func:`own_direction_loio` per candidate in ``results``."""
-    results = {name: own_direction_loio(idata, df) for name, idata in fits.items()}
+    :func:`own_direction_group_loo` per candidate in ``results``."""
+    results = {name: own_direction_group_loo(idata, df) for name, idata in fits.items()}
     table = compare_elpd(results).rename(columns={"delta_elpd": "delta", "n_k_over_threshold": "n_k_over_0_7"})
     table[["sigma", "sigma_low", "sigma_high"]] = [
         linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob) for name in table["model"]]

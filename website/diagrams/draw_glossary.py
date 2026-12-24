@@ -885,7 +885,7 @@ def pareto_k():
         "are observations whose leave-one-out estimate is unreliable.")
 
 
-def loio():
+def group_loo():
     fig, ax = small_axes(rect=(0.1, 0.22, 0.86, 0.7))
     rng = np.random.default_rng(13)
     for i in range(6):
@@ -911,7 +911,7 @@ FIGURES = (
     label_switching, glm, linear_predictor, intercept_slope, link_function, softplus,
     interaction, contrast, multilevel, partial_pooling, prior_posterior,
     posterior_predictive_check, hierarchical_bootstrap, hdi, predictive_density, mcmc, rhat,
-    ess, divergence, elpd, loo, pareto_k, loio,
+    ess, divergence, elpd, loo, pareto_k, group_loo,
 )
 
 

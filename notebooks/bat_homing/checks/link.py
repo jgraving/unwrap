@@ -17,7 +17,7 @@ hours on a GTX 1080)::
 
     python notebooks/bat_homing/checks/link.py --data-root PATH
 
-``--no-loio`` leaves out the ELPD scores and needs no bat tracks.
+``--no-group-loo`` leaves out the ELPD scores and needs no bat tracks.
 ``--refit DIR`` samples the fits again, saves them in ``DIR`` and reads those.
 """
 import argparse
@@ -111,7 +111,7 @@ def effects(idata, link):
             for q, x in quantities.items() for t in range(1, len(TREATMENTS))}
 
 
-def loio(idata, df_track, link, thin=4):
+def group_loo(idata, df_track, link, thin=4):
     """Leave-one-bat-out ELPD, each bat's three offsets integrated out."""
     idata = idata.isel(draw=slice(None, None, thin))
     _, treatment, _ = models.indices(df_track)
@@ -133,12 +133,12 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", type=Path, help="unwrap-data checkout")
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the fits again")
-    parser.add_argument("--no-loio", action="store_true", help="leave out the ELPD scores")
+    parser.add_argument("--no-group-loo", action="store_true", help="leave out the ELPD scores")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
     df_track = None
-    if args.refit or not args.no_loio:
+    if args.refit or not args.no_group_loo:
         if args.data_root is None:
             parser.error("--data-root is needed to refit or to score the fits")
         from bat_homing import figure_core
@@ -155,8 +155,8 @@ def main(argv=None):
     for name, (link, _) in SPECS.items():
         idata = az.from_netcdf(root / FILES[name])
         row = {"fit": name, **fit.gates(idata)}
-        if not args.no_loio:
-            loo = loio(idata, df_track, link)
+        if not args.no_group_loo:
+            loo = group_loo(idata, df_track, link)
             main_elpd = loo.elpd_i if name == MAIN else main_elpd
             gain = loo.elpd_i - main_elpd
             row |= {"loio_elpd": loo.elpd, "max_pareto_k": loo.pareto_k.max(),
@@ -171,7 +171,7 @@ def main(argv=None):
 
     tables = {"link_effects": pd.DataFrame(effect_rows).sort_values(
         ["quantity", "treatment_minus_control"], kind="stable")}
-    if args.no_loio:
+    if args.no_group_loo:
         print(pd.DataFrame(fit_rows).round(4).to_string(index=False))
     else:
         tables["link_fits"] = pd.DataFrame(fit_rows)

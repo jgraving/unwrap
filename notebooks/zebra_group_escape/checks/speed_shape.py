@@ -59,8 +59,8 @@ DESCRIPTION = (
     "angular spread of the neighbors' headings. direct.mediators_at_pre = approach effect "
     "with all three mediators at the pre-approach step's values; direct.mediators_at_post = "
     "the same with them at the post-approach step's values; direct is their average.")
-LOIO_DESCRIPTION = (
-    "PSIS leave-one-zebra-out (posthoc.loio_comparison defaults, JAX backend): ELPD of the "
+GROUP_LOO_DESCRIPTION = (
+    "PSIS leave-one-zebra-out (posthoc.group_loo_comparison defaults, JAX backend): ELPD of the "
     "model with SpeedSq minus the same model with own speed as a straight line, summed over "
     "zebras; se from the paired per-zebra differences (sqrt(n) * sd); zebras_better = zebras "
     "the quadratic predicts better.")
@@ -118,14 +118,14 @@ def compare(folders, df, backend=None):
     for name, stem, idata in ((FINAL, fit.fit_name(FINAL), linear[FINAL]),
                               (FINAL + QUADRATIC, QUADRATIC_FITS[FINAL][0], quadratic[FINAL])):
         out["fits"][name] = decomposition_record(name, stem, idata, df, backend)
-    loio = {"description": LOIO_DESCRIPTION}
+    group_loo = {"description": GROUP_LOO_DESCRIPTION}
     for name in QUADRATIC_FITS:
-        a, b = (posthoc.loio_comparison({name: (None, i)}, df).attrs["elpd_i"][name]
+        a, b = (posthoc.group_loo_comparison({name: (None, i)}, df).attrs["elpd_i"][name]
                 for i in (quadratic[name], linear[name]))
         d = elpd_difference(a, b, df)
-        loio[name] = {"delta_elpd": round(d["elpd"], 2), "se": round(d["se"], 2),
+        group_loo[name] = {"delta_elpd": round(d["elpd"], 2), "se": round(d["se"], 2),
                       "zebras_better": d["zebras_better"], "zebras": d["zebras"]}
-    out["loio_quadratic_minus_linear"] = loio
+    out["loio_quadratic_minus_linear"] = group_loo
     return out
 
 

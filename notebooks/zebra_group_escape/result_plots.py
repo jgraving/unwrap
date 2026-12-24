@@ -42,7 +42,7 @@ def plot_loo_comparison(table, *, save=True,
     the approach-only model an orange square (dark grey circles and no key
     when every model has the neighbor direction); error bars are +/- 1 per-zebra
     SE (``se_delta_track``); the best model sits at zero, at the top.
-    ``table`` is ``posthoc.loio_comparison``'s or ``loo_comparison``'s
+    ``table`` is ``posthoc.group_loo_comparison``'s or ``loo_comparison``'s
     output (best first).
     """
     import textwrap

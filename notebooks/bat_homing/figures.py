@@ -477,39 +477,39 @@ def draw_elpd_difference(plots, delta, ax, colors):
 
 #: Leave-one-individual-out (LOIO) treatment codings, top to bottom, with their axis
 #: labels. Drawn in neutral inks so they don't read as treatment groups.
-LOIO_CODINGS = (("full", "All treatments"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
-LOIO_INKS = {"full": INK, "pooled": "#6e6e6e", "null": "#a8a8a8"}
-LOIO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
+GROUP_LOO_CODINGS = (("full", "All treatments"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
+GROUP_LOO_INKS = {"full": INK, "pooled": "#6e6e6e", "null": "#a8a8a8"}
+GROUP_LOO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
 
 
-def loio_treatment_summary(loio_dir):
+def group_loo_treatment_summary(loio_dir):
     """Total leave-one-individual-out (LOIO) ELPD of each treatment coding, and its paired
     difference from the best coding with the standard error across bats."""
     import pandas as pd
     from unwrap.loo import compare_elpd
 
     scores = {c: pd.read_csv(Path(loio_dir) / f"loio_{c}.csv", dtype={"tag": str}, index_col="tag")
-              .rename(columns={"elpd": "elpd_i"}) for c, _ in LOIO_CODINGS}
+              .rename(columns={"elpd": "elpd_i"}) for c, _ in GROUP_LOO_CODINGS}
     table = compare_elpd(scores).set_index("model")
     return {c: {"elpd": row["elpd"], "se": row["se"], "delta_elpd": row["delta_elpd"],
                 "se_delta_elpd": row["se_delta"], "max_pareto_k": row["pareto_k_max"],
                 "n_pareto_k_above_0.7": int(row["n_k_over_threshold"])}
-            for c, row in ((c, table.loc[c]) for c, _ in LOIO_CODINGS)}
+            for c, row in ((c, table.loc[c]) for c, _ in GROUP_LOO_CODINGS)}
 
 
-def draw_loio_treatment(ax, summary):
+def draw_group_loo_treatment(ax, summary):
     """Leave-one-individual-out (LOIO) ELPD of each treatment coding, relative to the best,
     in the row layout of the neighbouring vMU − vM panel, best first as in the
     other ELPD rankings."""
-    labels = dict(LOIO_CODINGS)
+    labels = dict(GROUP_LOO_CODINGS)
     order = sorted(labels, key=lambda c: -summary[c]["delta_elpd"])
     for y, coding in enumerate(order):
         row = summary[coding]
         ax.errorbar(row["delta_elpd"], y, xerr=row["se_delta_elpd"] or None,
-                    fmt=LOIO_MARKERS[coding], color=LOIO_INKS[coding], ms=4.2,
+                    fmt=GROUP_LOO_MARKERS[coding], color=GROUP_LOO_INKS[coding], ms=4.2,
                     elinewidth=1, capsize=2.2, capthick=.8)
     ax.axvline(0, ls="--", lw=1, color="k", zorder=0)
-    ax.set_ylim(len(LOIO_CODINGS) - .4, -.6)
+    ax.set_ylim(len(GROUP_LOO_CODINGS) - .4, -.6)
     ax.set_yticks(range(len(order)), [labels[c] for c in order])
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter(StrMethodFormatter("{x:.0f}"))
@@ -828,7 +828,7 @@ def draw_onsets(ax, onsets):
         ax.plot(median, y, marker="o", ms=size, mfc=fill, mec=edge, mew=.5, zorder=6)
 
 
-def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
+def draw_composite(data, delta, flights, plots, *, photo_path=None, group_loo=None):
     """Place the model panels above two matching grids of flight views."""
     route_scores, heatmaps, onsets, population = flights
     levels = data["levels"]
@@ -895,7 +895,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     body_top = 170
     letter(18, body_top, "b")
     page_text(39, body_top, "Model selection", weight="bold", fontsize=11)
-    vm_center, vmu_center = (48, 134) if loio is None else (44, 118)
+    vm_center, vmu_center = (48, 134) if group_loo is None else (44, 118)
     model_top, model_size = 197, MODEL_POLAR_SIZE
     page_text(vm_center, 190, "von Mises (vM)", fontsize=8.7, ha="center")
     page_text(vmu_center, 190, "vM–Uniform mixture", fontsize=8.7, ha="center")
@@ -905,7 +905,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
     )
     components = [Patch(facecolor=DIRECTED_FILL, label="Directed"),
                   Patch(facecolor=UNDIRECTED_FILL, label="Undirected")]
-    if loio is None:
+    if group_loo is None:
         fig.legend(handles=components, frameon=False, loc="center left",
                    bbox_to_anchor=(177 / PAGE_W, 1 - (model_top + model_size / 2) / PAGE_H),
                    fontsize=8.6, handlelength=1.3, handletextpad=.45, borderaxespad=0)
@@ -916,7 +916,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
                                    1 - (model_top + model_size + 9) / PAGE_H),
                    fontsize=8.2, handlelength=1.2, handletextpad=.4, columnspacing=1.2,
                    borderaxespad=0)
-    if loio is None:
+    if group_loo is None:
         delta_ax = axes_at(320, 182, 193, 49)
         draw_elpd_difference(plots, delta, delta_ax, colors)
     else:
@@ -928,8 +928,8 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, loio=None):
         delta_ax.xaxis.label.set_size(8.2)
         page_text(222 + 122 / 2, 177, "Likelihood",
                   ha="center", fontsize=8.4)
-        loio_ax = axes_at(440, 188, 72, 43)
-        draw_loio_treatment(loio_ax, loio)
+        group_loo_ax = axes_at(440, 188, 72, 43)
+        draw_group_loo_treatment(group_loo_ax, group_loo)
         page_text(440 + 72 / 2, 177, "Treatment",
                   ha="center", fontsize=8.4)
 
@@ -1034,7 +1034,7 @@ def main(argv=None):
     parser.add_argument("--font-dir", type=Path)
     parser.add_argument("--font-family", default="Arial")
     parser.add_argument("--photo", type=Path)
-    parser.add_argument("--loio-dir", type=Path,
+    parser.add_argument("--group-loo-dir", type=Path,
                         help="folder with loio_{full,pooled,null}.csv (leave-one-individual-out (LOIO) "
                              "per bat); default: the pinned data root's loio/bat_treatment/")
     args = parser.parse_args(argv)
@@ -1051,10 +1051,10 @@ def main(argv=None):
              "text.color": INK, "axes.labelcolor": INK,
              "axes.edgecolor": INK, "axes.linewidth": .65}
     with mpl.rc_context(style):
-        loio_dir = args.loio_dir or root / "loio" / "bat_treatment"
-        loio = loio_treatment_summary(loio_dir)
+        loio_dir = args.group_loo_dir or root / "loio" / "bat_treatment"
+        group_loo = group_loo_treatment_summary(loio_dir)
         fig = draw_composite(data, ctx["delta_df"], flights, plots, photo_path=args.photo,
-                             loio=loio)
+                             group_loo=group_loo)
         save_figure(fig, args.output_dir, STEM)
     summary = {
         "inputs_sha256": source.INPUT_HASHES,
@@ -1078,7 +1078,7 @@ def main(argv=None):
             }
             for row in ctx["delta_df"].itertuples()
         },
-        "loio_treatment_codings": loio,
+        "loio_treatment_codings": group_loo,
         "panel_c_hdi_probability": PANEL_C_HDI_PROB,
         "goal_window_by_bat": data["goal_window_by_bat"],
         "individual_density_tags_by_treatment": {

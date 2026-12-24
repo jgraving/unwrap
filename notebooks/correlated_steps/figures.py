@@ -84,7 +84,7 @@ EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"
           "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
 
 
-def compute(data_root=None, *, loio=True, log=print):
+def compute(data_root=None, *, group_loo=True, log=print):
     """Every table behind the two figures and the appendix text."""
     tables = {key: data.load_steps(key, data_root=data_root) for key in data.STUDIES}
     out = {"acf": {}, "effects": [], "se_rows": [], "diagnostics": {}}
@@ -113,7 +113,7 @@ def compute(data_root=None, *, loio=True, log=print):
     out["se_rows"] += posthoc.bat_se_rows(tables["bat_homing"],
                                           *fit.load_bat_pair(tables["bat_homing"]))
     out["se_table"] = posthoc.se_table(out["se_rows"])
-    if loio:
+    if group_loo:
         df = tables["locust_marching"]
         df3 = data.thin(df, 3)
         every3 = fit.thinned_candidates(df3)
@@ -123,8 +123,8 @@ def compute(data_root=None, *, loio=True, log=print):
         t3 = posthoc.effect_table("locust_marching",
                                   {"Every 3rd step": every3["Density × Order"]})
         out["effects"] = pd.concat([out["effects"], t3], ignore_index=True)
-        out["loio"] = {"All steps": posthoc.loio_ranking(fit.load_density_order_candidates(df), df),
-                       "Every 3rd step": posthoc.loio_ranking(every3, df3)}
+        out["loio"] = {"All steps": posthoc.group_loo_ranking(fit.load_density_order_candidates(df), df),
+                       "Every 3rd step": posthoc.group_loo_ranking(every3, df3)}
     return out
 
 

@@ -13,7 +13,7 @@ nearest neighbors (:data:`data.NEIGHBOR_K`), chosen with this sweep; it was
 every other tracked Grevy's zebra of the flight. This script rebuilds those four predictors from
 each step's ``k`` nearest neighbors, refits the same model for every ``k``
 (same priors, sampler settings and seed) and compares the fits by
-leave-one-zebra-out ELPD (:func:`posthoc.loio_comparison`).
+leave-one-zebra-out ELPD (:func:`posthoc.group_loo_comparison`).
 
 The neighbors are chosen, and the predictors measured, by
 :func:`nearest_neighbors.knn_features`. A step with fewer than ``k`` neighbors
@@ -30,7 +30,7 @@ Stages::
 
     python notebooks/zebra_group_escape/checks/neighbors.py tables --out DIR
     python notebooks/zebra_group_escape/checks/neighbors.py fit --out DIR --k 4 [--sampler numpyro]
-    python notebooks/zebra_group_escape/checks/neighbors.py loio --out DIR
+    python notebooks/zebra_group_escape/checks/neighbors.py group-loo --out DIR
     python notebooks/zebra_group_escape/checks/neighbors.py figure --out DIR
 """
 from __future__ import annotations
@@ -280,7 +280,7 @@ def _load_fit(out, k):
 # ----------------------------------------------------------------------
 # Leave-one-zebra-out comparison
 # ----------------------------------------------------------------------
-def loio(out, ks=None, backend=None):
+def group_loo(out, ks=None, backend=None):
     """Leave-one-zebra-out ELPD of every fitted ``k``, and paired differences
     against the paper's "all" fit and against the best ``k``."""
     from zebra_group_escape import posthoc
@@ -294,7 +294,7 @@ def loio(out, ks=None, backend=None):
         model.build()
         idata = _load_fit(out, k)
         t0 = time.time()
-        table = posthoc.loio_comparison({MODEL: (model, idata)}, df, backend=backend)
+        table = posthoc.group_loo_comparison({MODEL: (model, idata)}, df, backend=backend)
         e = table.attrs["elpd_i"][MODEL]
         pk = table.attrs["pareto_k"][MODEL]
         elpd_i[str(k)] = e
@@ -376,7 +376,7 @@ def figure(out):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("stage", choices=("tables", "hybrids", "duplicates", "fit", "loio", "figure"))
+    p.add_argument("stage", choices=("tables", "hybrids", "duplicates", "fit", "group-loo", "figure"))
     p.add_argument("--out", required=True)
     p.add_argument("--k", default=None, help="neighbor count, or 'all'")
     p.add_argument("--sampler", choices=("numpyro", "pymc"), default="numpyro")
@@ -393,8 +393,8 @@ def main(argv=None):
         build_tables(a.out, None if a.data_root is None else Path(a.data_root))
     elif a.stage == "fit":
         fit_one(a.out, k, a.sampler, a.chain_method)
-    elif a.stage == "loio":
-        loio(a.out, backend=a.backend)
+    elif a.stage == "group-loo":
+        group_loo(a.out, backend=a.backend)
     else:
         figure(a.out)
 

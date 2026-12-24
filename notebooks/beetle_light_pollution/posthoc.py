@@ -297,7 +297,7 @@ def _default_backend():
     return "jax"
 
 
-def loio_baseline(idata, df):
+def group_loo_baseline(idata, df):
     """PSIS LOIO of the baseline model (no light terms).
 
     The held-out beetle's direction offset (von Mises) is integrated in
@@ -490,7 +490,7 @@ def _group_loo(idata, ll, labels, threshold=0.7):
     return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
 
 
-def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="softplus"):
+def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="softplus"):
     """PSIS LOIO of a light model: the treatment model
     (:func:`condition_group_log_likelihood`) or the additive model
     (:func:`light_group_log_likelihood`, with ``n_grid`` and ``n_nodes``).
@@ -506,23 +506,23 @@ def loio_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="sof
     return _group_loo(idata, ll, labels)
 
 
-def loio_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
+def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
                     idata_additive=None, **kw):
     """LOIO ELPD of the models, ranked with paired differences across
     beetles. With ``idata_pooled`` and ``idata_additive``, the pooled
     light-off and additive-offsets models are scored too. Returns
     ``(table, results)``: the treatment model first in ``results``, then the
     pooled and additive models, the baseline last."""
-    results = {"Pooled light-on only": loio_light(idata_treat, df, **kw)}
+    results = {"Pooled light-on only": group_loo_light(idata_treat, df, **kw)}
     if idata_pooled is not None:
-        results["Pooled per treatment"] = loio_light(idata_pooled, df, **kw)
+        results["Pooled per treatment"] = group_loo_light(idata_pooled, df, **kw)
     if idata_additive is not None:
-        results["Pooled contrast"] = loio_light(idata_additive, df, **kw)
-    results["No treatment"] = loio_baseline(idata_baseline, df)
+        results["Pooled contrast"] = group_loo_light(idata_additive, df, **kw)
+    results["No treatment"] = group_loo_baseline(idata_baseline, df)
     return compare_elpd(results), results
 
 
-def loio_by_beetle(results):
+def group_loo_by_beetle(results):
     """Per-beetle ELPD of each model, their difference and Pareto k."""
     names = list(results)
     first = results[names[0]]

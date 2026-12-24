@@ -86,7 +86,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   neighbors, 0 when unrelated, negative when they point away), over
   centred 30 s windows, per individual (thin) and pooled (thick).
 - f: model comparison by PSIS leave-one-individual-out cross-validation
-  (`posthoc.loio_comparison`): ELPD difference from the best model
+  (`posthoc.group_loo_comparison`): ELPD difference from the best model
   ± 1 SE of the paired difference, for "Approach only", "+ Focal speed",
   "+ Neighbor speed", "+ Neighbor distance" and "+ Neighbor alignment", each adding one
   predictor (`plots.MODEL_LABELS`; the model keys and fit caches keep

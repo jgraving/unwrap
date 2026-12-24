@@ -4,7 +4,7 @@ LOIO for the beetle light-pollution models, with an
 exact refit of every beetle whose PSIS Pareto k exceeds 0.7.
 
 1. PSIS LOIO of both pinned fits, exactly as the notebook does
-   (``posthoc.loio_comparison``).
+   (``posthoc.group_loo_comparison``).
 2. For each (model, beetle) with k > 0.7: refit that model without the
    beetle (same priors, sampler settings and seed as the pinned fit), check a
    convergence gate, and score the held-out beetle's exits with all of its
@@ -42,7 +42,7 @@ from unwrap.loo import compare_elpd  # noqa: E402
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
 
 LIGHT, BASE = "light", "baseline"
-NAMES = {LIGHT: "Pooled light-on only", BASE: "No treatment"}  # as posthoc.loio_comparison
+NAMES = {LIGHT: "Pooled light-on only", BASE: "No treatment"}  # as posthoc.group_loo_comparison
 CIRC = {LIGHT: ["on", "off:Individual", "on|Individual"],
         BASE: ["Intercept", "1|Individual"]}
 THRESHOLD = 0.7
@@ -58,7 +58,7 @@ def heldout_elpd(kind, idata, df_out):
     if kind == LIGHT:
         ll, labels = posthoc.condition_group_log_likelihood(idata, df_out)
     else:
-        r = posthoc.loio_baseline(idata, df_out)
+        r = posthoc.group_loo_baseline(idata, df_out)
         ll, labels = r.log_lik.values.reshape(-1, r.groups.size), r.groups
     assert labels.size == 1
     ll = np.asarray(ll)[:, 0]
@@ -78,7 +78,7 @@ def main():
     idata_treat = fit.load_or_fit_treatment(m_treat)
     idata_base = fit.load_or_fit_baseline(m_base)
 
-    table, results = posthoc.loio_comparison(idata_base, idata_treat, df)
+    table, results = posthoc.group_loo_comparison(idata_base, idata_treat, df)
     print(table.to_string(index=False, float_format="{:.2f}".format), flush=True)
     res = {LIGHT: results[NAMES[LIGHT]], BASE: results[NAMES[BASE]]}
 

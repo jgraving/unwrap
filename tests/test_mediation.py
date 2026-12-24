@@ -6,7 +6,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 from unwrap.mediation import DIRECT, CounterfactualPairs, split_effect
-from unwrap.population import NewIndividuals
+from unwrap.population import SimulatedGroups
 
 B = np.linspace(0.5, 1.5, 20)        # draws of a coefficient
 
@@ -102,7 +102,7 @@ def test_wrong_input_is_refused():
         split_effect(additive, data, "treated", {DIRECT: "speed"})
 
 
-def test_bambi_model_with_new_individuals():
+def test_bambi_model_with_simulated_groups():
     data = observations(120)
     rng = np.random.default_rng(1)
     data["heading"] = rng.vonmises(0.0, np.exp(0.5 + 0.6 * data["speed"].clip(-2, 2)))
@@ -110,8 +110,8 @@ def test_bambi_model_with_new_individuals():
     model = bmb.Model(bmb.Formula("heading ~ 1", "kappa ~ treated + speed + distance + (1 | animal)"),
                       data, family="vonmises", link={"mu": "identity", "kappa": "log"})
     idata = model.fit(draws=100, tune=200, chains=2, cores=1, random_seed=1, progressbar=False)
-    new = NewIndividuals(model, idata, 10, n_draws=50)
-    split = split_effect(new.alignment, data, "treated", MEDIATORS, n_pairs=100)
+    groups = SimulatedGroups(model, idata, 10, n_draws=50)
+    split = split_effect(groups.alignment, data, "treated", MEDIATORS, n_pairs=100)
     assert split.total.shape == (50,)
     assert_allclose(sum(split.contributions.values()), split.total)
     table = split.table().set_index("factor")
