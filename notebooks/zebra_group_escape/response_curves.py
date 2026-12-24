@@ -402,80 +402,40 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
 
 def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
                         flight=None):
-    """Group- and individual-level quantities of the "× alignment" model.
+    """Mean resultant length against neighbor alignment before and after the
+    approach, for the population and for each zebra, in the "× alignment" model.
 
-    **Directions** are compass bearings, as on the map. A step's predicted
-    mean direction is the group direction over that step plus the fitted
-    shift (``Intercept`` + ``Approach``) and the zebra's ``1|Track``
-    offset. A zebra's direction in a period is the circular mean of that
-    over its steps, which is exactly the circular mean of the group
-    direction over those steps plus the shift and offset. The group-level
-    direction is the circular mean over zebras (each zebra weighted
-    equally). Both are per draw, so they carry the posterior uncertainty.
-    The observed counterparts are circular means of ``Heading``.
-
-    **Alignment** is the mean resultant length ``A(kappa)`` against group
-    alignment: the population curve (zebra offsets at zero) with HDI
-    bands, and one posterior-mean curve per zebra (adding its
-    ``kappa_1|Track`` offset) over the alignment range it experienced.
-    In a pooled fit each zebra's direction and curve also include its
-    flight's terms (``Observation``, ``kappa_Observation``), and the
-    population curve is that of the flight ``flight``, or the equally
-    weighted average over the flights in ``df`` (one flight for the main
-    figure). Curves are averaged over the speeds observed in the period
-    (each zebra's curve over its own observed speeds).
+    The population curve (zebra offsets at zero) has HDI bands, and each zebra
+    has a posterior-mean curve (adding its ``kappa_1|Track`` offset) over the
+    alignment range it experienced. In a pooled fit each zebra's curve also
+    includes its flight's terms (``kappa_Observation``), and the population
+    curve is that of the flight ``flight``, or the equally weighted average
+    over the flights in ``df``. Curves are averaged over the speeds observed
+    in the period (each zebra's curve over its own observed speeds).
     """
-    b0 = flat_draws(idata, "Intercept")
-    b1 = flat_draws(idata, "Approach")
     a0 = flat_draws(idata, "kappa_Intercept")
     a1 = flat_draws(idata, "kappa_Approach")
     ba = flat_draws(idata, "kappa_AlignmentZ")
     bpa = flat_draws(idata, "kappa_Approach:AlignmentZ")
-    b_i, tracks = track_draws(idata, "1|Track")
-    a_i, tracks_k = track_draws(idata, "kappa_1|Track")
-    if tracks_k != tracks:
-        a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
+    a_i, tracks = track_draws(idata, "kappa_1|Track")
     aZ_i, aP_i = track_kappa_slopes(idata, tracks)
     nT = len(tracks)
     # Pooled fits: each zebra also carries its flight's terms, and the
     # population curve is that of ``flight`` or of the average flight in df.
     post = idata.posterior
-    S = b_i.shape[0]
+    S = a_i.shape[0]
     if "Observation" in df:
         obs_of = df.groupby(df["Track"].astype(str), observed=True)["Observation"].first()
         labels = obs_of.reindex(tracks).astype(str).to_numpy()
         keep = ~pd.isna(obs_of.reindex(tracks)).to_numpy()
-        for name in ("Observation", "1|Observation"):
-            t = level_draws(post, name, labels, draws=np.arange(S))
-            if t is not None:
-                b_i = b_i + np.where(keep, t, 0.0)
         for name in ("kappa_Observation", "kappa_1|Observation"):
             t = level_draws(post, name, labels, draws=np.arange(S))
             if t is not None:
                 a_i = a_i + np.where(keep, t, 0.0)
     flight_terms = flight_kappa_terms(idata, df, flight)
 
-    theta = np.linspace(-np.pi, np.pi, 360)
-    out = {"nT": nT, "tracks": tracks, "theta": theta}
-    kde = {}
+    out = {"nT": nT, "tracks": tracks}
     for k, x in (("pre", 0), ("post", 1)):
-        gbar = np.full(nT, np.nan)
-        emp = np.full(nT, np.nan)
-        for j, t in enumerate(tracks):
-            d = df[(df["Track"] == t) & (df["Approach"] == x)]
-            if len(d):
-                gbar[j] = circular_mean(d["GroupHeading"].to_numpy())
-                emp[j] = circular_mean(d["Heading"].to_numpy())
-        ok = np.isfinite(gbar)
-        mu_i = wrap_pi(gbar[None, ok] + (b0 + x * b1)[:, None] + b_i[:, ok])   # (S, n)
-        mu_g = circular_mean(mu_i, axis=1)                                      # (S,)
-        kde[f"group_{k}"] = np.mean(vonmises_pdf(theta[None, :], mu_g[:, None], 500), axis=0)
-        kde[f"ind_{k}"] = np.array([np.mean(vonmises_pdf(theta[None, :], mu_i[:, j][:, None], 300), axis=0)
-                                    for j in range(mu_i.shape[1])])
-        out[f"mu_group_{k}"] = circ_hdi_centered(mu_g, prob=hdi_prob)
-        out[f"emp_ind_{k}"] = emp[ok]
-        out[f"emp_group_{k}"] = float(circular_mean(emp[ok]))
-
         # Alignment curves, over the alignment range of this period (2-98%),
         # so a curve never extends past the alignments observed in it.
         lo, hi = np.quantile(df.loc[df["Approach"] == x, "GroupAlignment"], [0.02, 0.98])
@@ -506,9 +466,6 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         out[f"R_ind_{k}"] = curves
         out[f"R_ind_tracks_{k}"] = curve_tracks
         out[f"R_ind_hdi_{k}"] = curve_bands
-    top = max(v.max() for v in kde.values())
-    for key, v in kde.items():
-        out[f"r_{key}"] = 1.0 + v / (top + 1e-12)
     return out
 
 
