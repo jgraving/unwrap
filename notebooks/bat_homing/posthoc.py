@@ -42,9 +42,6 @@ from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import A_of_kappa, von_mises_kde, vonmises_pdf as vonmises_pdf_scalar
-from unwrap.loo import (
-    loo_pointwise as _loo_pointwise_elpd, pareto_k_report as _pareto_report, se_of_sum as _se_sum,
-)
 from unwrap.posterior import graph_free_rvs
 
 from .numerics import (  # noqa: E402
@@ -64,7 +61,6 @@ from .modeling_table import (  # noqa: E402
 from .loo import (  # noqa: E402
     compute_psisloo_elpd_summary,
     elpd_diff_total_and_by_treatment,
-    _guess_col,
     delta_by_individual_treatment,
 )
 from .summaries import (  # noqa: E402

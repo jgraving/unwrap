@@ -84,12 +84,14 @@ def summarise_fit(idata, table, out, tag, backend=None):
 
 def elpd_difference(a, b, df):
     """Paired leave-one-zebra-out difference ``a - b``, in total and by flight."""
-    d = a - b
+    from unwrap.loo import compare_elpd
+
+    total = compare_elpd({"a": a, "b": b}, reference="b").set_index("model").loc["a"]
     flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
     flight.index = flight.index.astype(str)
-    return {"elpd": float(d.sum()), "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
-            "zebras_better": int((d > 0).sum()), "zebras": len(d),
-            "by_flight": d.groupby(flight.reindex(d.index)).sum().to_dict()}
+    return {"elpd": float(total["delta_elpd"]), "se": float(total["se_delta"]),
+            "zebras_better": int(total["n_better"]), "zebras": int(total["n"]),
+            "by_flight": (a - b).groupby(flight.reindex(a.index)).sum().to_dict()}
 
 
 def main(argv=None):

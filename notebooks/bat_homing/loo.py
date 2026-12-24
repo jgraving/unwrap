@@ -4,231 +4,97 @@ Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
-from unwrap.loo import (
-    loo_pointwise as _loo_pointwise_elpd, pareto_k_report as _pareto_report, se_of_sum as _se_sum,
-)
+from unwrap.loo import compare_elpd, loo_pointwise, pareto_k_report
 
 from .numerics import _format_treatment_name
 
 
-# ---------------------------------------------------------------------------
-# PSIS-LOO model comparison (vMU mixture vs the von Mises baseline)
-# ---------------------------------------------------------------------------
-def compute_psisloo_elpd_summary(
-    models,          # dict: {name: idata}  (insertion order matters)
-    df_fit,          # EXACT df used in all fits (same rows/order)
-    *,
-    var_name=None,
-    pareto_thresh=0.7,
-    order_best_first=True,
-):
+def pointwise_loo(models, df_fit, var_name=None):
+    """The PSIS-LOO of each fit in ``models`` (``{name: idata}``), one score per row
+    of ``df_fit``, the exact table that every model was fitted to."""
+    loo = {name: loo_pointwise(idata, var_name=var_name)[2] for name, idata in models.items()}
+    for name, result in loo.items():
+        if result.elpd_i.size != len(df_fit):
+            raise ValueError(f"{name!r} has {result.elpd_i.size} scores and df_fit {len(df_fit)} "
+                             "rows: df_fit must be the table used in all fits")
+    return loo
+
+
+def compute_psisloo_elpd_summary(models, df_fit, *, var_name=None, pareto_thresh=0.7,
+                                 order_best_first=True):
+    """The ELPD of each model with its SE and Pareto k diagnostics.
+
+    ``models`` is ``{name: idata}``. Returns ``(table, best_name, loo)``,
+    with the PSIS-LOO result of each model in ``loo``.
     """
-    Compute PSIS-LOO pointwise ELPD and return a summary table with *absolute* ELPD
-    (no deltas).
-
-    Columns:
-      - elpd: sum of pointwise elpd (loo_i)
-      - se_elpd: rough SE for that sum (based on pointwise variability)
-      - is_best: True for max elpd model (optional ordering)
-      - pareto diagnostics summary
-    """
-    if not isinstance(models, dict) or len(models) < 1:
-        raise ValueError("models must be a non-empty dict: {name: idata}")
-
-    model_order = list(models.keys())  # preserves insertion order
-    n = len(df_fit)
-
-    loo_i_map = {}
-    pareto_k_map = {}
-    loo_obj_map = {}
-    total_elpd = {}
-    se_elpd = {}
-
-    for name in model_order:
-        idata = models[name]
-        loo_i, k, loo = _loo_pointwise_elpd(idata, var_name=var_name)
-
-        if loo_i.size != n:
-            raise ValueError(
-                f"Row mismatch for model '{name}': df_fit has {n} rows but loo_i has {loo_i.size}. "
-                "df_fit MUST be the exact df used in all fits (same rows/order)."
-            )
-
-        loo_i_map[name] = loo_i
-        pareto_k_map[name] = k
-        loo_obj_map[name] = loo
-
-        total_elpd[name] = float(np.sum(loo_i))
-        se_elpd[name] = _se_sum(loo_i)
-
-    best_name = max(total_elpd, key=total_elpd.get)
-
+    loo = pointwise_loo(models, df_fit, var_name)
+    compared = compare_elpd(loo, threshold=pareto_thresh).set_index("model")
+    best_name = compared.index[0]
+    names = list(models)
     if order_best_first:
-        ordered_names = [best_name] + [m for m in model_order if m != best_name]
-    else:
-        ordered_names = model_order
-
+        names = [best_name] + [name for name in names if name != best_name]
     rows = []
-    for name in ordered_names:
-        rep = _pareto_report(pareto_k_map[name], threshold=pareto_thresh)
+    for name in names:
+        k = pareto_k_report(loo[name].pareto_k, threshold=pareto_thresh)
         rows.append({
             "model": name,
-            "elpd": total_elpd[name],
-            "se_elpd": se_elpd[name],
-            "is_best": (name == best_name),
-            "pareto_n": rep["n"],
-            f"pareto_n_gt_{pareto_thresh}": rep["n_gt"],
-            "pareto_max_k": rep["max_k"],
-            f"pareto_mean_excess_over_{pareto_thresh}": rep["mean_excess"],
-            f"pareto_max_excess_over_{pareto_thresh}": rep["max_excess"],
+            "elpd": compared.loc[name, "elpd"],
+            "se_elpd": compared.loc[name, "se"],
+            "is_best": name == best_name,
+            "pareto_n": k["n"],
+            f"pareto_n_gt_{pareto_thresh}": k["n_gt"],
+            "pareto_max_k": k["max_k"],
+            f"pareto_mean_excess_over_{pareto_thresh}": k["mean_excess"],
+            f"pareto_max_excess_over_{pareto_thresh}": k["max_excess"],
         })
-
-    out = pd.DataFrame(rows)
-
-    cache = {
-        "loo_i_map": loo_i_map,
-        "pareto_k_map": pareto_k_map,
-        "loo_obj_map": loo_obj_map,
-        "total_elpd": total_elpd,
-        "se_elpd": se_elpd,
-        "model_order": model_order,
-        "ordered_names": ordered_names,
-        "best_name": best_name,
-    }
-    return out, best_name, cache
+    return pd.DataFrame(rows), best_name, loo
 
 
-def elpd_diff_total_and_by_treatment(
-    idata_vmu,
-    idata_vm,
-    df_fit,
-    *,
-    treat_col="treatment",
-    treat_name_col="treatmentName",
-    var_name=None,
-):
-    """
-    Compute ΔELPD = vMU - vM:
-      - total across all rows
-      - stratified by treatment group
-    df_fit MUST be the exact rows/order used in both fits.
-    """
-    vmu_i, vmu_k, _loo_vmu = _loo_pointwise_elpd(idata_vmu, var_name=var_name)
-    vm_i,  vm_k,  _loo_vm  = _loo_pointwise_elpd(idata_vm,  var_name=var_name)
-
-    n = len(df_fit)
-    if vmu_i.size != n or vm_i.size != n:
-        raise ValueError(
-            f"Row mismatch: df_fit has {n} rows but loo_i has "
-            f"{vmu_i.size} (vMU) and {vm_i.size} (vM)."
-        )
-
-    delta_i = vmu_i - vm_i
-    k_max_i = np.maximum(vmu_k, vm_k)
-
-    cols = [treat_col]
-    if treat_name_col in df_fit.columns:
-        cols.append(treat_name_col)
-
-    tmp = df_fit[cols].copy().reset_index(drop=True)
-    tmp["delta_i"] = delta_i
-    tmp["k_max_i"] = k_max_i
-
-    rows = []
-
-    # TOTAL row
-    rows.append({
-        "row_type": "total",
-        "treatment": None,
-        "label": "Total",
-        "n_obs": int(len(tmp)),
-        "delta_elpd": float(np.sum(tmp["delta_i"].to_numpy())),
-        "se_delta_elpd": _se_sum(tmp["delta_i"].to_numpy()),
-        "pareto_k_max": float(np.max(tmp["k_max_i"].to_numpy())) if len(tmp) else np.nan,
-    })
-
-    # BY TREATMENT rows
-    for treat, sub in tmp.groupby(treat_col, sort=False):
-        tname = sub[treat_name_col].iloc[0] if treat_name_col in sub.columns else str(treat)
-        rows.append({
-            "row_type": "treatment",
-            "treatment": treat,
-            "label": _format_treatment_name(tname),
-            "n_obs": int(len(sub)),
-            "delta_elpd": float(np.sum(sub["delta_i"].to_numpy())),
-            "se_delta_elpd": _se_sum(sub["delta_i"].to_numpy()),
-            "pareto_k_max": float(np.max(sub["k_max_i"].to_numpy())) if len(sub) else np.nan,
-        })
-
-    return pd.DataFrame(rows)
+def vmu_minus_vm(idata_vmu, idata_vm, df_fit, cells=(), var_name=None):
+    """The ELPD of the vMU minus the vM model (:func:`unwrap.loo.compare_elpd`),
+    in total or for every combination of the columns ``cells``, in the order
+    in which they first appear in ``df_fit``."""
+    loo = pointwise_loo({"vMU": idata_vmu, "vM": idata_vm}, df_fit, var_name)
+    cells = list(cells)
+    table = compare_elpd(loo, df_fit[cells] if cells else None, reference="vM")
+    k_max = (table.groupby(cells, observed=True)["pareto_k_max"].transform("max") if cells
+             else table["pareto_k_max"].max())
+    table = table.assign(pareto_k_max=k_max)[table["model"] == "vMU"]
+    table = table.rename(columns={"n": "n_obs", "se_delta": "se_delta_elpd"})
+    columns = [*cells, "n_obs", "delta_elpd", "se_delta_elpd", "pareto_k_max"]
+    if cells:
+        table = df_fit[cells].drop_duplicates().merge(table, on=cells)
+    return table[columns].reset_index(drop=True)
 
 
-def _guess_col(df, candidates):
-    for c in candidates:
-        if c in df.columns:
-            return c
-    return None
+def treatment_labels(df_fit, treat_col, treat_name_col):
+    """The label of each treatment, ``{treatment: label}``."""
+    column = treat_name_col if treat_name_col in df_fit.columns else treat_col
+    first = df_fit.drop_duplicates(treat_col)
+    return {t: _format_treatment_name(str(name)) for t, name in zip(first[treat_col], first[column])}
 
 
-def delta_by_individual_treatment(
-    idata_vmu,
-    idata_vm,
-    df_fit,
-    *,
-    individual_col=None,
-    treat_col="treatment",
-    treat_name_col="treatmentName",
-    var_name=None,
-):
-    """
-    Pointwise Δelpd = vMU - vM, aggregated per (individual, treatment).
-    df_fit MUST be the exact rows/order used to fit BOTH models.
-    """
-    if individual_col is None:
-        individual_col = _guess_col(df_fit, ["individual", "participant", "subject", "id", "ID"])
-        if individual_col is None:
-            raise ValueError(
-                "Couldn't guess individual column. Pass individual_col='...'. "
-                f"Available columns: {list(df_fit.columns)}"
-            )
+def elpd_diff_total_and_by_treatment(idata_vmu, idata_vm, df_fit, *, treat_col="treatment",
+                                     treat_name_col="treatmentName", var_name=None):
+    """ELPD of the vMU minus the vM model, in total and within each treatment."""
+    total = vmu_minus_vm(idata_vmu, idata_vm, df_fit, var_name=var_name)
+    total = total.assign(row_type="total", treatment=None, label="Total")
+    each = vmu_minus_vm(idata_vmu, idata_vm, df_fit, [treat_col], var_name)
+    each = each.rename(columns={treat_col: "treatment"}).assign(row_type="treatment")
+    labels = treatment_labels(df_fit, treat_col, treat_name_col)
+    each["label"] = [labels[t] for t in each["treatment"]]
+    columns = ["row_type", "treatment", "label", "n_obs", "delta_elpd", "se_delta_elpd", "pareto_k_max"]
+    return pd.DataFrame([*total[columns].to_dict("records"), *each[columns].to_dict("records")])
 
-    vmu_i, vmu_k, _loo_vmu = _loo_pointwise_elpd(idata_vmu, var_name=var_name)
-    vm_i,  vm_k,  _loo_vm  = _loo_pointwise_elpd(idata_vm,  var_name=var_name)
 
-    n = len(df_fit)
-    if vmu_i.size != n or vm_i.size != n:
-        raise ValueError(
-            f"Row mismatch: df_fit has {n} rows but loo_i has "
-            f"{vmu_i.size} (vMU) and {vm_i.size} (vM)."
-        )
-
-    delta_i = vmu_i - vm_i
-    k_max_i = np.maximum(vmu_k, vm_k)
-
-    cols = [individual_col, treat_col]
-    if treat_name_col in df_fit.columns:
-        cols.append(treat_name_col)
-
-    tmp = df_fit[cols].copy().reset_index(drop=True)
-    tmp["delta_i"] = delta_i
-    tmp["k_max_i"] = k_max_i
-
-    out = []
-    gb_cols = [treat_col, individual_col]
-    for (treat, indiv), sub in tmp.groupby(gb_cols, sort=False):
-        v = sub["delta_i"].to_numpy()
-        tname = sub[treat_name_col].iloc[0] if treat_name_col in sub.columns else str(treat)
-        out.append({
-            "treatment": treat,
-            "treatment_label": _format_treatment_name(tname),
-            "individual": indiv,
-            "n_obs": int(v.size),
-            "delta_elpd": float(np.sum(v)),
-            "se_delta_elpd": _se_sum(v),
-            "pareto_k_max": float(np.max(sub["k_max_i"].to_numpy())) if len(sub) else np.nan,
-        })
-
-    return pd.DataFrame(out)
+def delta_by_individual_treatment(idata_vmu, idata_vm, df_fit, *, individual_col="tag",
+                                  treat_col="treatment", treat_name_col="treatmentName",
+                                  var_name=None):
+    """ELPD of the vMU minus the vM model for each individual in each treatment."""
+    table = vmu_minus_vm(idata_vmu, idata_vm, df_fit, [treat_col, individual_col], var_name)
+    labels = treatment_labels(df_fit, treat_col, treat_name_col)
+    table = table.rename(columns={treat_col: "treatment", individual_col: "individual"})
+    table.insert(1, "treatment_label", [labels[t] for t in table["treatment"]])
+    return table

@@ -29,8 +29,6 @@ from .mixture_density import (
 )
 from .model_comparison import (
     loo_elpd_rows,
-    _pointwise_loo_contrib,
-    _aggregate_by_individual,
     elpd_by_individual,
 )
 from .population_density import (

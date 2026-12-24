@@ -453,8 +453,8 @@ models differ in.
   offsets drawn from the population. Pointwise LOO would let the animal's
   other headings stay in the fit, which rewards models that memorize
   animals rather than generalize to new ones. `loo_group_marginal` does
-  this from one fit, in Python and R, and `compare_group_loo` ranks the
-  models. See [leave-one-individual-out](math/glmms.md#leave-one-individual-out)
+  this from one fit, in Python and R, and `compare_elpd`
+  (`compare_group_loo` in R) ranks the models. See [leave-one-individual-out](math/glmms.md#leave-one-individual-out)
   and the [zebra example](notebooks/zebra_group_escape.ipynb).
 
 Both use Pareto smoothed importance sampling to avoid refitting. Report

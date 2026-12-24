@@ -486,26 +486,15 @@ def loio_treatment_summary(loio_dir):
     """Total leave-one-individual-out (LOIO) ELPD of each treatment coding, and its paired
     difference from the best coding with the standard error across bats."""
     import pandas as pd
+    from unwrap.loo import compare_elpd
 
-    frames = {c: pd.read_csv(Path(loio_dir) / f"loio_{c}.csv", dtype={"tag": str})
-              for c, _ in LOIO_CODINGS}
-    tags = frames["full"]["tag"].to_numpy()
-    for c, f in frames.items():
-        if not (f["tag"].to_numpy() == tags).all():
-            raise ValueError(f"loio_{c}.csv lists the bats in a different order")
-    elpd = {c: f["elpd"].to_numpy(float) for c, f in frames.items()}
-    best = max(elpd, key=lambda c: elpd[c].sum())
-    n = tags.size
-    out = {}
-    for c, f in frames.items():
-        diff = elpd[c] - elpd[best]
-        out[c] = {"elpd": float(elpd[c].sum()),
-                  "se": float(np.sqrt(n * np.var(elpd[c], ddof=1))),
-                  "delta_elpd": float(diff.sum()),
-                  "se_delta_elpd": 0.0 if c == best else float(np.sqrt(n * np.var(diff, ddof=1))),
-                  "max_pareto_k": float(f["pareto_k"].max()),
-                  "n_pareto_k_above_0.7": int((f["pareto_k"] > .7).sum())}
-    return out
+    scores = {c: pd.read_csv(Path(loio_dir) / f"loio_{c}.csv", dtype={"tag": str}, index_col="tag")
+              .rename(columns={"elpd": "elpd_i"}) for c, _ in LOIO_CODINGS}
+    table = compare_elpd(scores).set_index("model")
+    return {c: {"elpd": row["elpd"], "se": row["se"], "delta_elpd": row["delta_elpd"],
+                "se_delta_elpd": row["se_delta"], "max_pareto_k": row["pareto_k_max"],
+                "n_pareto_k_above_0.7": int(row["n_k_over_threshold"])}
+            for c, row in ((c, table.loc[c]) for c, _ in LOIO_CODINGS)}
 
 
 def draw_loio_treatment(ax, summary):
