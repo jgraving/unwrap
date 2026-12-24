@@ -1105,6 +1105,67 @@ def smoothed_distance_target_vector_to_polygon(
     return bearing, tx_out, ty_out, ray_max_m
 
 # -------------------------
+# Average direction to the whole lake at points (bearing + unit tx/ty)
+# -------------------------
+def average_direction_target_vector_to_polygon(
+    x: np.ndarray,
+    y: np.ndarray,
+    lake_poly_m,
+    *,
+    grid_res_m: float = 20.0,
+):
+    """
+    Compute the average direction to the whole lake at each (x,y):
+
+      - Cover the lake polygon with an even grid of points (grid_res_m apart)
+      - Target vector t(x) = sum of the unit vectors from (x,y) to every
+        grid point, normalised: the circular mean of the directions
+      - Bearing = atan2(t_x, t_y) in degrees from North clockwise
+
+    There is no nearest point to switch and no smoothing width. Far away the
+    direction points at the middle of the lake.
+
+    Returns:
+      bearing_deg : (N,)
+      tx, ty      : (N,) unit vector components (E,N) of t(x)
+      ray_max_m   : scalar length long enough to cross the lake from any point
+    """
+    x = np.asarray(x, float)
+    y = np.asarray(y, float)
+    res = float(grid_res_m)
+    if res <= 0:
+        raise ValueError("grid_res_m must be > 0")
+
+    # Whole multiples of the spacing, so the grid does not depend on the tracks.
+    xmin, ymin, xmax, ymax = lake_poly_m.bounds
+    gx = np.arange(np.floor(xmin / res), np.ceil(xmax / res) + 1) * res
+    gy = np.arange(np.floor(ymin / res), np.ceil(ymax / res) + 1) * res
+    rows, cols = np.nonzero(polygon_mask_on_grid(lake_poly_m, gx, gy))
+    if rows.size == 0:
+        raise ValueError(f"no grid point inside the lake at a spacing of {res:g} m")
+    lake_x, lake_y = gx[cols], gy[rows]
+
+    tx = np.full(x.size, np.nan)
+    ty = np.full(x.size, np.nan)
+    for i in np.flatnonzero(np.isfinite(x) & np.isfinite(y)):
+        dx, dy = lake_x - x[i], lake_y - y[i]
+        d = np.hypot(dx, dy)
+        seen = d > 0
+        sx, sy = np.sum(dx[seen] / d[seen]), np.sum(dy[seen] / d[seen])
+        norm = np.hypot(sx, sy)
+        if norm > 0:
+            tx[i], ty[i] = sx / norm, sy / norm
+
+    ok = np.isfinite(tx)
+    bearing = np.full(x.size, np.nan)
+    bearing[ok] = bearing_deg_from_xy(tx[ok], ty[ok])
+    if not np.any(ok):
+        return bearing, tx, ty, np.nan
+    ray_max_m = float(np.hypot(max(x[ok].max(), xmax) - min(x[ok].min(), xmin),
+                               max(y[ok].max(), ymax) - min(y[ok].min(), ymin)))
+    return bearing, tx, ty, ray_max_m
+
+# -------------------------
 # Distance to FIRST lake intersection along a ray
 # -------------------------
 def distance_to_polygon_along_direction(
@@ -1213,7 +1274,7 @@ def add_dist_and_angle_to_destination(
     lake_domain_margin_m: float | None = None,
     lake_jacobi_tol: float = 1e-5,
     # NEW: choose target field for lake
-    lake_field: str = "harmonic",          # {"harmonic","smoothed_distance"}
+    lake_field: str = "harmonic",          # {"harmonic","smoothed_distance","average_direction"}
     lake_smooth_sigma_pix: float = 3.0,    # only used when lake_field="smoothed_distance"
     tag_col: str = "tag",
     time_col: str = "time",
@@ -1292,8 +1353,16 @@ def add_dist_and_angle_to_destination(
             domain_margin_m=lake_domain_margin_m,
             smooth_sigma_pix=lake_smooth_sigma_pix,
         )
+    elif field == "average_direction":
+        bearing_to_lake, lake_tx, lake_ty, ray_max_m = average_direction_target_vector_to_polygon(
+            df["x_m"].to_numpy(),
+            df["y_m"].to_numpy(),
+            lake_poly_m,
+            grid_res_m=lake_grid_res_m,
+        )
     else:
-        raise ValueError("lake_field must be one of {'harmonic','smoothed_distance'}")
+        raise ValueError("lake_field must be one of "
+                         "{'harmonic','smoothed_distance','average_direction'}")
 
     # distance to lake along chosen field ray
     df["dist_to_lake_grad_m"] = distance_to_polygon_along_direction(
