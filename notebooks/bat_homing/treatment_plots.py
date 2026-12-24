@@ -20,13 +20,15 @@ from .summaries import build_res_treat_from_vonmises_idata, treatment_coefficien
 from .plot_common import DPI, _save
 
 
-def _treatment_colors(levels, palette="colorblind"):
-    """One color per treatment, in the order of ``levels``."""
+def treatment_palette(levels, palette="colorblind"):
+    """Map each treatment level to a color of the seaborn ``palette``."""
     return dict(zip(levels, sns.color_palette(palette, n_colors=len(levels))))
 
 
-def _coefficient_points(ax, y, mean, below, above, colors, marker):
-    """Coefficients with their intervals, skipping those the model leaves out."""
+def draw_coefficients(ax, y, mean, below, above, colors, marker):
+    """Draw each coefficient at height ``y`` as a ``marker`` with an error bar
+    from ``mean - below`` to ``mean + above``. A NaN ``mean`` (a coefficient that
+    the model does not have) is skipped."""
     for row in np.flatnonzero(np.isfinite(mean)):
         ax.errorbar(mean[row], y[row], xerr=[[below[row]], [above[row]]],
                     fmt=marker, color=colors[row], ecolor=colors[row],
@@ -41,7 +43,7 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     :func:`bat_homing.summaries.treatment_coefficients`.
 
     ``ax``: draw into an existing axes (for multi-panel figures) instead of
-    creating its own figure; ``save`` is then the caller's business."""
+    creating its own figure, which is then not saved."""
     table = treatment_coefficients(idata_treatment, df_track, hdi_prob=0.95)
     has_mu, has_kappa = table["mu_mean"].notna().any(), table["kappa_mean"].notna().any()
     y = np.arange(len(table), dtype=float)
@@ -54,8 +56,8 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     colors = [mpl.colormaps["tab10"](i % 10) for i in range(len(table))]
     mu, mu_lo, mu_hi, kappa, kappa_lo, kappa_hi = table[
         ["mu_mean", "mu_lo", "mu_hi", "kappa_mean", "kappa_lo", "kappa_hi"]].to_numpy().T
-    _coefficient_points(ax, y - offset, mu, circ_dist(mu_lo, mu), circ_dist(mu, mu_hi), colors, "D")
-    _coefficient_points(ax, y + offset, kappa, kappa - kappa_lo, kappa_hi - kappa, colors, "^")
+    draw_coefficients(ax, y - offset, mu, circ_dist(mu_lo, mu), circ_dist(mu, mu_hi), colors, "D")
+    draw_coefficients(ax, y + offset, kappa, kappa - kappa_lo, kappa_hi - kappa, colors, "^")
 
     ax.axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
     ax.set_yticks(y)
@@ -80,7 +82,7 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
     not labelled, because the panel sits beside the coefficients.
 
     ``ax``: draw into an existing axes (for multi-panel figures) instead of
-    creating its own figure; ``save`` is then the caller's business."""
+    creating its own figure, which this function then does not save."""
     summary = build_res_treat_from_vonmises_idata(idata_treatment, df_track, hdi_prob=0.95)
     uniform = 1.0 / (2.0 * np.pi)
     left = min(summary["dens0_lo"].min(), uniform)
@@ -165,8 +167,9 @@ def plot_delta_total_and_by_treatment(
     return ax.figure, ax
 
 
-def _shared_xlim(center, error, pad=0.06):
-    """x-limits that fit every error bar, with a margin of ``pad`` of the span."""
+def shared_xlim(center, error, pad=0.06):
+    """x-limits that contain every ``center`` ± ``error``, plus a margin on each
+    side of ``pad`` times the width."""
     error = np.where(np.isfinite(error), error, 0.0)
     left, right = np.min(center - error), np.max(center + error)
     margin = pad * (right - left if right > left else 1.0)
@@ -180,8 +183,8 @@ def plot_delta_subplots_by_treatment(res_ind, treatment_order, *, save=True, sav
     panels = {t: res[res["treatment"] == t].sort_values("delta_elpd", ascending=False)
               for t in treatment_order}
     n_rows = max(len(individuals) for individuals in panels.values())
-    xlim = _shared_xlim(res["delta_elpd"].to_numpy(), res["se_delta_elpd"].to_numpy())
-    colors = _treatment_colors(treatment_order)
+    xlim = shared_xlim(res["delta_elpd"].to_numpy(), res["se_delta_elpd"].to_numpy())
+    colors = treatment_palette(treatment_order)
 
     fig, axes = plt.subplots(
         1, len(panels), figsize=(max(5.5, 1.6 * len(panels)), max(2.0, 0.18 * n_rows + 0.8)),

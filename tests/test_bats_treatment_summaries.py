@@ -1,4 +1,6 @@
-"""The tables behind the bats' treatment figures."""
+"""``bat_homing.summaries.treatment_coefficients`` (the plotted coefficients) and
+``bat_homing.treatment_plots.total_then_treatments`` (the row order of the ELPD
+differences)."""
 from pathlib import Path
 from types import SimpleNamespace
 import sys

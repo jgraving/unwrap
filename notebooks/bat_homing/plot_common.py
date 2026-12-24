@@ -29,10 +29,10 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
-_EXTRA_RC = plots.ARIAL_MATHTEXT
+EXTRA_RC = plots.ARIAL_MATHTEXT
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 @contextmanager

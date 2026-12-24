@@ -18,9 +18,11 @@ from .posthoc import (
 from .plot_common import DPI, LINE_LW, N_COLS, _save
 
 
-def _data_and_model_bands(ax, angles, data, model, color, *, data_style, model_style):
-    """Two densities around the circle as (median, low, high) radii: the
-    headings (dashed black) and the model's (solid, in the treatment's color)."""
+def draw_data_and_model_bands(ax, angles, data, model, color, *, data_style, model_style):
+    """Draw the kernel densities of the observed headings (``data``, dashed
+    black line) and of the model's simulated headings (``model``, solid line in
+    ``color``) on a polar axis. Each is a (median, low, high) triple of radii at
+    ``angles``, drawn as a line with a shaded band."""
     bands = ((data, "black", "--", data_style), (model, color, "-", model_style))
     for layer, ((median, low, high), color, line, style) in enumerate(bands):
         style = {"face": color, "ink": color, **style}
@@ -29,9 +31,12 @@ def _data_and_model_bands(ax, angles, data, model, color, *, data_style, model_s
         ax.plot(angles, median, color=style["ink"], ls=line, lw=style["lw"], zorder=3 + layer)
 
 
-def _around_circle(angles):
-    """How to draw a curve over ``angles`` as one closed line: the angles from
-    0 to 2 pi, and the positions that put its values in that order."""
+def around_circle(angles):
+    """Sort ``angles`` from 0 to 2 pi and close the circle.
+
+    Returns the sorted angles with 2 pi added at the end, and the index array
+    that puts values computed at ``angles`` in the same order (the first value
+    is repeated at the end)."""
     angles = np.mod(angles, 2 * np.pi)
     order = np.argsort(angles)
     return np.append(angles[order], 2 * np.pi), np.append(order, order[0])
@@ -49,7 +54,7 @@ def plot_ppc_by_treatment(
     k = len(treat_levels)
     fig, axes = plt.subplots(1, k, figsize=(0.95 * k, 1.25), dpi=DPI,
                              subplot_kw={"projection": "polar"}, squeeze=False)
-    circle, order = _around_circle(angles)
+    circle, order = around_circle(angles)
     style = {"alpha": 0.25, "lw": LINE_LW}
 
     def radii(curves):
@@ -58,8 +63,8 @@ def plot_ppc_by_treatment(
     for ax, t, color in zip(axes[0], treat_levels, sns.color_palette("colorblind", k)):
         format_polar(ax, edge_radius=ring, outer_radius=ring + 0.5)
         ax.set_ylim(0, ring + 0.5 * 1.15)
-        _data_and_model_bands(ax, circle, radii(obs_boot[t]), radii(ppc[t]), color,
-                              data_style=style, model_style=style)
+        draw_data_and_model_bands(ax, circle, radii(obs_boot[t]), radii(ppc[t]), color,
+                                  data_style=style, model_style=style)
         title = str(t)
         if treatment_label_map is not None:
             title = format_treatment_name(treatment_label_map.get(t, t))
@@ -75,8 +80,10 @@ def plot_ppc_by_treatment(
     return fig
 
 
-def _format_tag_panel(ax, ppc):
-    """The rings, goal ray and 0 deg label of one tag's panel."""
+def format_tag_panel(ax, ppc):
+    """Set up one bat's polar axis: 0° (the goal) at the top and labelled, a
+    line from the ring towards the goal, and rings at zero and half density.
+    ``ppc`` is the dict from :func:`bat_homing.ppc.individual_ppc`."""
     ring, radius_max = ppc["EDGE_RADIUS"], ppc["RMAX"]
     plots.bare_polar(ax, ray=(ring, radius_max, "0.85", 0.8),
                      rings=[(ring, "0.80", 0.6), (ring + 0.5 * ppc["AMP"], "0.86", 0.6)])
@@ -103,8 +110,8 @@ def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
         fig.delaxes(ax)
 
     for ax, tag in zip(axes, tags):
-        _format_tag_panel(ax, ppc)
-        _data_and_model_bands(
+        format_tag_panel(ax, ppc)
+        draw_data_and_model_bands(
             ax, ppc["angles"],
             [ppc["to_r"](tag[f"obs_{part}"]) for part in ("med", "lo", "hi")],
             [ppc["to_r"](tag[f"ppc_{part}"]) for part in ("med", "lo", "hi")],

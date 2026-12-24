@@ -21,8 +21,10 @@ from .numerics import (
 )
 
 
-def _goal_density_and_alignment(p, mu, kappa, kappa_uniform):
-    """The mixture's density at the goal and its mean cosine to the goal."""
+def goal_density_and_alignment(p, mu, kappa, kappa_uniform):
+    """Predictive density at the goal direction (0 rad) of a mixture of a
+    von Mises(``mu``, ``kappa``) with weight ``p`` and a uniform component, and
+    the expected cosine of the angle between heading and goal, per draw."""
     uniform = float(vonmises_pdf(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
     density = p * vonmises_pdf(0.0, mu, kappa) + (1.0 - p) * uniform
     alignment = (p * (resultant_length_from_concentration(kappa) * np.cos(mu))
@@ -73,7 +75,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         # Directed component only (conditional on the directed state), and the
         # full mixture
         f0_dir = vonmises_pdf(0.0, mu, kappa)
-        f0_mix, align0 = _goal_density_and_alignment(p, mu, kappa, kappa_uniform)
+        f0_mix, align0 = goal_density_and_alignment(p, mu, kappa, kappa_uniform)
 
         # Goalward probability within ±d of the goal (directed component)
         goalward = {}
@@ -313,20 +315,15 @@ def summarize_taglevel_from_model_terms(
         mu_s, eta_k_s, logit_s = params.of_bat(t_idx, i_tag)
         kappa_s = softplus(eta_k_s)
         p_s = inverse_logit(logit_s)
-        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
-
-        # summarize helper
-        def _summ(x):
-            lo, hi = linear_hdi(x, prob=hdi_prob)
-            return float(np.mean(x)), lo, hi
+        dens0_s, align0_s = goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
 
         draws[tag_val] = {"treatment": t, "treatment_label": treat_labels[t_idx],
                           "p": p_s, "kappa": kappa_s, "dens0": dens0_s, "align0": align0_s}
 
-        p_m, p_lo, p_hi = _summ(p_s)
-        k_m, k_lo, k_hi = _summ(kappa_s)
-        d_m, d_lo, d_hi = _summ(dens0_s)
-        a_m, a_lo, a_hi = _summ(align0_s)
+        p_m, p_lo, p_hi = linear_hdi_mean(p_s, hdi_prob)
+        k_m, k_lo, k_hi = linear_hdi_mean(kappa_s, hdi_prob)
+        d_m, d_lo, d_hi = linear_hdi_mean(dens0_s, hdi_prob)
+        a_m, a_lo, a_hi = linear_hdi_mean(align0_s, hdi_prob)
 
         rows.append({
             "treatment": t,
@@ -397,12 +394,11 @@ def treatment_new_bat_average(
         mu_s = draws.mu[:, t_idx, None] + mu_new
         kappa_s = softplus(draws.eta_kappa[:, t_idx, None] + zk * sigma_kappa)
         p_s = inverse_logit(draws.logit_p[:, t_idx, None] + zp * sigma_p)
-        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
+        dens0_s, align0_s = goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
         row = {"treatment": t, "treatment_label": labels[t_idx]}
         for q, x in (("p", p_s), ("kappa", kappa_s), ("dens0", dens0_s), ("align0", align0_s)):
-            x = x.mean(axis=1)
-            lo, hi = linear_hdi(x, prob=hdi_prob)
-            row.update({f"{q}_mean": float(np.mean(x)), f"{q}_lo": lo, f"{q}_hi": hi})
+            mean, lo, hi = linear_hdi_mean(x.mean(axis=1), hdi_prob)
+            row.update({f"{q}_mean": mean, f"{q}_lo": lo, f"{q}_hi": hi})
         rows.append(row)
     out = pd.DataFrame(rows)
     out["treatment"] = pd.Categorical(out["treatment"], categories=treat_levels, ordered=True)
@@ -424,21 +420,17 @@ def pop_summary_by_treatment_from_model_terms(
     draws = mixture_draws(idata_mix_full.posterior, len(treat_levels),
                           max_draws=max_draws, seed=seed)
 
-    def _summ(x):
-        lo, hi = linear_hdi(x, prob=hdi_prob)
-        return float(np.mean(x)), lo, hi
-
     rows = []
     for t_idx, t in enumerate(treat_levels):
         kappa_s = softplus(draws.eta_kappa[:, t_idx])
         p_s = inverse_logit(draws.logit_p[:, t_idx])
-        dens0_s, align0_s = _goal_density_and_alignment(
+        dens0_s, align0_s = goal_density_and_alignment(
             p_s, draws.mu[:, t_idx], kappa_s, kappa_uniform)
 
-        p_m, p_lo, p_hi = _summ(p_s)
-        k_m, k_lo, k_hi = _summ(kappa_s)
-        d_m, d_lo, d_hi = _summ(dens0_s)
-        a_m, a_lo, a_hi = _summ(align0_s)
+        p_m, p_lo, p_hi = linear_hdi_mean(p_s, hdi_prob)
+        k_m, k_lo, k_hi = linear_hdi_mean(kappa_s, hdi_prob)
+        d_m, d_lo, d_hi = linear_hdi_mean(dens0_s, hdi_prob)
+        a_m, a_lo, a_hi = linear_hdi_mean(align0_s, hdi_prob)
 
         rows.append({
             "treatment": t,

@@ -424,9 +424,10 @@ N_JOBS = -1
 PREFER = "threads"
 
 
-def _tag_bands(headings, draws, angles, rng):
+def tag_bands(headings, draws, angles, rng):
     """Median and 90% band of one tag's bootstrap KDE (``obs_*``) and
-    posterior-predictive KDE (``ppc_*``), and the larger band's peak.
+    posterior-predictive KDE (``ppc_*``), and the largest upper limit of the
+    two bands (``peak``).
 
     ``draws`` holds the tag's ``(mu, eta_kappa, logit_p)``. A tag with fewer
     than 5 headings gets NaN bands.
@@ -440,7 +441,7 @@ def _tag_bands(headings, draws, angles, rng):
             for _ in range(N_BOOT)])
         mu, eta_kappa, logit_p = draws
         simulated = np.array([
-            vonmises_kde(wrap_0_2pi(_simulate_tag(n, *draw, rng)), angles, kappa=KAPPA_KDE)
+            vonmises_kde(wrap_0_2pi(simulate_tag(n, *draw, rng)), angles, kappa=KAPPA_KDE)
             for draw in zip(mu, softplus(eta_kappa), inverse_logit(logit_p))])
     bands = {}
     for name, curves in (("obs", observed), ("ppc", simulated)):
@@ -450,8 +451,10 @@ def _tag_bands(headings, draws, angles, rng):
     return bands
 
 
-def _simulate_tag(n, mu, kappa, p_directed, rng):
-    """``n`` headings of one posterior draw of the vMU mixture."""
+def simulate_tag(n, mu, kappa, p_directed, rng):
+    """Simulate ``n`` headings of one bat from the vMU mixture: with
+    probability ``p_directed`` from the von Mises(``mu``, ``kappa``), otherwise
+    from the uniform component."""
     directed = rng.uniform(size=n) < p_directed
     headings = np.empty(n)
     headings[directed] = rng.vonmises(mu, kappa, size=directed.sum())
@@ -490,7 +493,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         draws = params.of_bat(treat_levels.index(treat), tag_to_model_idx[tag])
         headings = wrap_0_2pi(df_track.loc[tag_to_rows[tag], "HeadingRadians"].to_numpy(dtype=float))
         return {"tag": tag, "treat": treat,
-                **_tag_bands(headings, draws, angles, np.random.default_rng(seed))}
+                **tag_bands(headings, draws, angles, np.random.default_rng(seed))}
 
     results = Parallel(n_jobs=N_JOBS, prefer=PREFER)(
         delayed(one_tag)(tag, seed=10_000 + i)
@@ -520,7 +523,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     }
 
 
-class _QuietBar:
+class QuietBar:
     """Stand-in for tqdm that renders nothing."""
 
     def __init__(self, iterable=None, *_a, **_k):
@@ -548,7 +551,7 @@ def quiet_progress():
     widget placeholders) while the deterministic, seeded computations run."""
     global tqdm
     original = tqdm
-    tqdm = _QuietBar
+    tqdm = QuietBar
     try:
         yield
     finally:
