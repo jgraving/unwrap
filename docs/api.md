@@ -329,6 +329,48 @@ scores = smooth_scores(draws[:, trajectory == "a"].T)
 summarize_first_bout(first_bout(scores > 0.5, min_length=15))
 ```
 
+## Direction to a target: `unwrap.targets`
+
+A heading becomes informative when it is measured from the direction to
+something: a nest, a roost, a shoreline. A point has one direction. An area with
+an edge, such as a lake or a coast, has several, so its definition is a choice:
+
+| Method | "Toward the area" means |
+| --- | --- |
+| `"harmonic"` | Downhill in a potential between the area and the edge of a grid around the data. Smooth, and drawn by the whole edge of the area. |
+| `"smoothed_distance"` | Downhill in the smoothed distance to the area. Close to the nearest point, without its jumps. |
+| `"average"` | The circular mean of the directions to all of the area. |
+| `"nearest"` | Straight at the nearest point. |
+
+| Function | Returns |
+| --- | --- |
+| `direction_to_point(x, y, target)` | Per position: the unit vector `dx`, `dy`, the angle as `direction` and `bearing`, and the `distance`. |
+| `direction_field(area, x, y, *, method="harmonic", resolution=None, margin=None, smoothing=None, round_to=None)` | The definition of the direction to a shapely polygon, for positions around it. |
+| `direction_to_area(x, y, target, *, distance=True)` | The same columns, measured to the area in such a field, and `distance_along`, the distance along that direction. |
+
+Positions are planar, so project latitude and longitude first. `direction` is
+counterclockwise from the x axis and `bearing` is clockwise from north, both in
+radians. Areas need shapely, which `pip install "unwrap-circular[trajectory]"`
+adds:
+
+```python
+from shapely.geometry import Polygon
+
+from unwrap.circular import wrap_pi
+from unwrap.targets import direction_field, direction_to_area, direction_to_point
+
+nest = direction_to_point(x, y, (120.0, 80.0))
+y_nest = wrap_pi(heading - nest["direction"])        # 0 is toward the nest
+
+lake = Polygon([(0, 0), (900, 0), (900, 400), (0, 400)])
+field = direction_field(lake, x, y, method="harmonic", resolution=20)
+shore = direction_to_area(x, y, field)
+y_lake = wrap_pi(heading - shore["direction"])
+```
+
+Fit the model with more than one definition when the conclusion could depend on
+it, as the [bat example](notebooks/bat_homing.ipynb) does.
+
 ## Angles: `unwrap.circular`
 
 ### Wrapping
