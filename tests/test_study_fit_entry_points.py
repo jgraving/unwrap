@@ -357,6 +357,7 @@ def test_load_fit_names_an_unpinned_fit(tmp_path):
 
 
 def test_load_fit_checks_data_against_the_rows_saved_with_the_fit(monkeypatch, tmp_path):
+    pytest.importorskip("h5netcdf")  # the cache writes NetCDF snapshots
     import arviz as az
 
     table = _table()
