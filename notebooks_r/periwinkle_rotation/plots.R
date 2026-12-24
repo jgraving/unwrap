@@ -6,29 +6,6 @@ FRAME_TITLES <- c(original = "Original", rotated = "Rotated")
 PI_BREAKS <- c(-pi, 0, pi)
 PI_LABELS <- c("−π", "0", "π")
 
-unwrap_angles <- function(theta) cumsum(c(theta[1], mod_circular(diff(theta))))
-
-# Twin of unwrap.circular.circular_band: circular mean at each grid point,
-# unwrapped along the grid, and the shortest interval of the wrapped
-# deviations from it.
-circular_band <- function(draws, prob = 0.90) {
-  center <- unwrap_angles(Arg(colMeans(exp(1i * draws))))
-  deviations <- mod_circular(sweep(draws, 2, center, "-"))
-  offsets <- apply(deviations, 2, function(z) as.numeric(hdi(z, prob = prob)))
-  list(center = center, low = center + offsets[1, ], high = center + offsets[2, ])
-}
-
-# Twin of unwrap.plots.plot_wrapped_band: one copy of the curve and band
-# per whole-turn shift overlapping [-pi, pi); coord_cartesian() clips them,
-# so nothing jumps across the seam.
-wrapped_band <- function(x, band, lower = -pi, period = 2 * pi) {
-  k <- seq(floor((lower - max(band$high)) / period),
-           ceiling((lower + period - min(band$low)) / period))
-  do.call(rbind, lapply(k, function(i) data.frame(x = x, piece = i,
-    value = band$center + i * period, low = band$low + i * period,
-    high = band$high + i * period)))
-}
-
 model_factor <- function(m) factor(m, levels = PERIWINKLE_MODELS,
                                    labels = PERIWINKLE_LABELS[PERIWINKLE_MODELS])
 frame_factor <- function(f) factor(f, levels = names(FRAME_TITLES), labels = FRAME_TITLES)
@@ -47,7 +24,7 @@ fitted_means_plot <- function(fits, data, gate, n_grid = 400) {
   bands <- do.call(rbind, lapply(names(fits), function(frame)
     do.call(rbind, lapply(PERIWINKLE_MODELS, function(name) {
       b <- circular_band(mean_direction_draws(frame, name, fits[[frame]][[name]], log1p(dist)))
-      cbind(wrapped_band(dist, b), frame = frame, model = name)
+      cbind(wrapped_band(dist, b$center, b$low, b$high), frame = frame, model = name)
     }))))
   bands$panel <- paste(bands$frame, bands$model, bands$piece)
   points <- merge(expand.grid(frame = names(fits), model = PERIWINKLE_MODELS,

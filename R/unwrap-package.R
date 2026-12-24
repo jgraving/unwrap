@@ -26,5 +26,6 @@ utils::globalVariables(c(
   "data_root", "FIG_DIR",
   "col_obs", "col_rho", "col_sd", "col_pdf",
   "density", "mids", "x", "y", "z",
-  "Intercept", "b_x", "Intercept_kappa", "b_kappa_x", "kappa"
+  "Intercept", "b_x", "Intercept_kappa", "b_kappa_x", "kappa",
+  "iteration", "value", "chain"
 ))

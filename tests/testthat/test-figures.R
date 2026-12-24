@@ -31,3 +31,14 @@ test_that("palette_png maps many colours to their nearest palette entry", {
                                      back[, , 2] * 255 * 256 + back[, , 3] * 255))), 256)
   expect_lt(mean(abs(back - img)), 0.15)
 })
+
+test_that("trace_plot centres angles and reads fits and data frames", {
+  skip_if_not_installed("ggplot2")
+  draws <- array(c(rep(c(3.1, -3.1), 50), rnorm(100, 5)), c(50, 2, 2),
+                 dimnames = list(NULL, NULL, c("angle", "slope")))
+  p <- trace_plot(posterior::as_draws_array(draws), c("angle", "slope"), "angle")
+  expect_lt(max(abs(p$data$value[p$data$parameter == "angle"])), 0.1)
+  expect_gt(min(p$data$value[p$data$parameter == "slope"]), 1)
+  frame <- posterior::as_draws_df(posterior::as_draws_array(draws))
+  expect_equal(trace_plot(frame, "slope")$data$value, as.numeric(draws[, , "slope"]))
+})

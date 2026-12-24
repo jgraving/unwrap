@@ -5,25 +5,6 @@
 # values, the KDE grids and the bootstrap tables; only the plot
 # construction lives here.
 
-trace_plot <- function(fit, trace_parameters, circular_parameters) {
-  # as_draws_df is wide: explicitly assemble a long trace table.
-  draws_df <- posterior::as_draws_df(posterior::subset_draws(
-      posterior::as_draws_array(fit), variable = trace_parameters))
-  trace_df <- do.call(rbind, lapply(trace_parameters, function(p) {
-    value <- as.numeric(draws_df[[p]])
-    if (p %in% circular_parameters) value <- mod_circular(value - circ_mean(value))
-    data.frame(parameter = p, value = value,
-               iteration = draws_df[[".iteration"]],
-               chain = factor(draws_df[[".chain"]]))
-  }))
-  p_trace <- ggplot(trace_df, aes(iteration, value, colour = chain)) +
-    geom_line(alpha = 0.6, linewidth = 0.25) +
-    facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "Retained iteration", y = "Draw (angular traces centred)", colour = "Chain") +
-    theme(legend.position = "bottom")
-  p_trace
-}
-
 # One ring per beetle, drawn like panel b of the paper figure (twin of
 # beetle_light_pollution/plots.py's plot_data_polar): bearings clockwise from
 # north, light-off exits as grey dots on the ring and light-on exits as gold

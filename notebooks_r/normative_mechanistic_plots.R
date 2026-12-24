@@ -79,30 +79,6 @@ nm_theme <- function(base_size = 9) {
       plot.tag = element_text(face = "bold"))
 }
 
-# Twin of unwrap.plots.plot_wrapped_band: instead of wrapping values (which
-# makes lines jump at the seam), repeat the curve and band once per whole
-# turn that overlaps the window; coord_cartesian() clips the pieces. Angles
-# in degrees; `piece` groups each copy.
-wrapped_pieces <- function(x, center, low = NULL, high = NULL,
-  lower = -180, period = 360) {
-  low_v <- if (is.null(low)) center else low
-  high_v <- if (is.null(high)) center else high
-  k_min <- floor((lower - max(high_v)) / period)
-  k_max <- ceiling((lower + period - min(low_v)) / period)
-  pieces <- lapply(seq(k_min, k_max), function(k) {
-    shift <- k * period
-    if (max(high_v) + shift < lower || min(low_v) + shift > lower + period)
-      return(NULL)
-    data.frame(x = x, value = center + shift, low = low_v + shift,
-      high = high_v + shift, piece = k)
-  })
-  do.call(rbind, pieces[!vapply(pieces, is.null, logical(1))])
-}
-
-# Sequential unwrap along time (numpy.unwrap): remove 2*pi jumps between
-# neighbouring values so a curve stays continuous.
-nm_unwrap <- function(x) x[1] + c(0, cumsum(wrap(diff(x))))
-
 # Half-width of the central `prob` interval of a von Mises(0, kappa).
 vm_halfwidth <- function(kappa, prob = 0.9) {
   w <- seq(0, pi, length.out = 2001L)
@@ -130,12 +106,13 @@ belief_figure <- function(t, phi, light, mu_filter, kappa_filter, pref, rates,
   shade <- geom_rect(data = spans, inherit.aes = FALSE,
     aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf),
     fill = "#ececec", colour = NA)
-  centre <- nm_unwrap(mu_filter) * 180 / pi
+  centre <- unwrap_angles(mu_filter) * 180 / pi
   half <- vm_halfwidth(kappa_filter, prob) * 180 / pi
   mu_net <- atan2(x_net[, 2], x_net[, 1])
   k_net <- sqrt(rowSums(x_net^2))
-  belief <- wrapped_pieces(t, centre, centre - half, centre + half)
-  ring <- wrapped_pieces(t, nm_unwrap(mu_net) * 180 / pi)
+  belief <- wrapped_band(t, centre, centre - half, centre + half,
+    lower = -180, period = 360)
+  ring <- wrapped_band(t, unwrap_angles(mu_net) * 180 / pi, lower = -180, period = 360)
   truth <- data.frame(x = t, value = ((phi * 180 / pi) + 180) %% 360 - 180)
   # Landmark strip above panel a: pale amber while the landmark is visible,
   # grey in darkness.
