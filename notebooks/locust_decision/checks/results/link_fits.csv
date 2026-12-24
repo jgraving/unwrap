@@ -1,0 +1,4 @@
+fit,draws_per_chain,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed
+softplus,1000,0,1.0071,607.058,652.3293,True
+log,1000,0,1.0056,618.3925,304.8071,False
+"log, twice the draws",2000,0,1.0722,38.674,11.4918,False

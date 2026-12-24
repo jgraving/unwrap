@@ -1,0 +1,6 @@
+model,prior_sd,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed
+two directions,0.1,0,1.0071,607.058,652.3293,True
+two directions,0.5,2,1.53,,,False
+one direction,0.1,0,1.1168,28.9074,22.6747,False
+one direction,0.3,,1.045,,,False
+one direction,0.5,,1.084,,,False
