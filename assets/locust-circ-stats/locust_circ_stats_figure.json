@@ -4,9 +4,9 @@
     900.0,
     844.0
   ],
-  "code_revision": "40c23b535c58dfbf27a6259fc12d3475e570fa0b",
+  "code_revision": "847a299b6174d16a4c4d2b16ca31541656e4cacc",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "df425cc5feca1e05644c63e20e116f69f7268398",
+  "data_revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
   "font_family": "Arial",
   "fonts": {
     "normal": "arial.ttf",
@@ -18,8 +18,8 @@
     "scipy": "1.18.1",
     "pandas": "3.1.2",
     "matplotlib": "3.11.2",
-    "arviz": "1.3.0",
-    "pymc": "6.5.0",
+    "arviz": "1.4.0",
+    "pymc": "6.5.1",
     "pytensor": "3.4.1",
     "xarray": "2026.12.0",
     "pillow": "13.0.0"
@@ -34,7 +34,7 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/df425cc5feca1e05644c63e20e116f69f7268398/unwrap-data/fit_cache/locust_direction_bimodal.nc",
+      "snapshot": "/home/claude/work/centralize-check/cache/locust-direction/bbf3949f60a7066f4411c1cdd87748b2280f737d/unwrap-data/fit_cache/locust_direction_bimodal.nc",
       "sha256": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
       "draws": 1000,
       "mean_link": "identity",
@@ -44,7 +44,7 @@
       "tune": 2000
     },
     "locust_direction_unimodal": {
-      "snapshot": "/home/claude/lbf-1214/unwrap/.cache/paper/locust-direction/df425cc5feca1e05644c63e20e116f69f7268398/unwrap-data/fit_cache/locust_direction_unimodal.nc",
+      "snapshot": "/home/claude/work/centralize-check/cache/locust-direction/bbf3949f60a7066f4411c1cdd87748b2280f737d/unwrap-data/fit_cache/locust_direction_unimodal.nc",
       "sha256": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
       "draws": 1000,
       "mean_link": "identity",
@@ -64,7 +64,7 @@
       {
         "model": "Unimodal",
         "elpd": -3889.5642067856816,
-        "se": 41.2276182933173
+        "se": 41.22761829331731
       }
     ],
     "hypothesis_density": [
@@ -181,8 +181,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "eb059ce50edbd9fa7e44c4b3ccd90293888d7cd42277a7c7b8c284cb8229f4b8",
-    ".png": "6afb6fdeb8a07dfbc8df9e0e90b698738ed5e03cb1c6cf6cdcc839f05f0766b3",
-    ".svg": "183259c67d44c7020a661164c8f27627a0f06d7c0df9c65116cf18cbcd5c718d"
+    ".pdf": "f431b7353ccdf0f1a8296461a803a6ffc8a163270a3a432a9f7812d0f47326de",
+    ".png": "ab699ca9f80063bbf771d917cb3c4d16757c3facb7f87846e8a5dfb3d80be876",
+    ".svg": "5c4048f5c0772dfc42b4c31d40948685b34fc29592e2e3f56e64c8334a2d524e"
   }
 }
