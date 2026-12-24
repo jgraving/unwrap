@@ -57,7 +57,8 @@ locust_rediscretize <- function(raw) {
 # on the log2 scale).
 locust_fit_table <- function(merged_df) {
   data <- merged_df
-  data$y <- wrap_pi(data$direction)
+  # The saved fits store a heading of 180 degrees as +pi, and wrap_pi() gives -pi.
+  data$y <- atan2(sin(data$direction), cos(data$direction))
   data$t_order <- 2 * data$order - 1
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data
