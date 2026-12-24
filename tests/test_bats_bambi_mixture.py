@@ -7,13 +7,15 @@ import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
+from scipy.special import expit
 
 bmb = pytest.importorskip("bambi")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
-from bat_homing import fit, models  # noqa: E402
+from bat_homing import models  # noqa: E402
+from bat_homing.summaries import VMU_BAMBI_CHECK_VARS  # noqa: E402
 from unwrap import pinned  # noqa: E402
 from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
 
@@ -59,24 +61,37 @@ def test_another_prior_is_not_the_pinned_model(notebook_model, df_track):
                                 same_as={**models.VMU_NAMES, "Intercept": "mu_other"})
 
 
-def test_bambi_draws_read_like_the_pinned_ones(notebook_model, df_track):
-    """Renamed Bambi draws give the per-step parameters Bambi itself predicts."""
+def test_helpers_read_the_bambi_fit(notebook_model, df_track):
+    """The helpers' parameters of each step are the ones Bambi predicts."""
     from bat_homing import posthoc
+    from bat_homing.numerics import mixture_draws, stack_draws, step_parameter
 
     idata = notebook_model.fit(draws=20, tune=20, chains=2, cores=1, random_seed=1,
                                progressbar=False)
-    renamed = fit.with_pinned_names(idata)
-    assert set(renamed.posterior.data_vars) == set(models.VMU_NAMES.values()) - {"Heading_obs"}
-    xr.testing.assert_equal(renamed.sample_stats["diverging"], idata.sample_stats["diverging"])
-
-    tag_idx, treat_idx, _ = models.indices(df_track)
-    steps = posthoc.restore_per_obs_deterministics(renamed, tag_idx, treat_idx).posterior
     notebook_model.predict(idata, kind="response_params")
-    np.testing.assert_allclose(np.exp(1j * steps["mu"].values),
-                               np.exp(1j * idata.posterior["mu"].values), atol=1e-9)
-    np.testing.assert_allclose(steps["kappa"].values, idata.posterior["kappa"].values)
-    np.testing.assert_allclose(steps["p_goal"].values[..., 0], idata.posterior["w"].values)
-    np.testing.assert_allclose(
-        softplus(renamed.posterior["eta_kappa0"].values + renamed.posterior["sigma_kappa_tag"].values
-                 * renamed.posterior["eta_kappa_tag"].values[..., 0]),
-        idata.posterior["kappa"].values[..., 0])
+    post = idata.posterior
+    tag_idx, treat_idx, levels = models.indices(df_track)
+    mu, eta_kappa, logit_w = mixture_draws(post, len(levels), bats=True).of_bat(treat_idx, tag_idx)
+    steps = {name: stack_draws(step_parameter(post, name)) for name in ("mu", "kappa", "w")}
+    np.testing.assert_allclose(np.exp(1j * mu), np.exp(1j * steps["mu"]), atol=1e-9)
+    np.testing.assert_allclose(softplus(eta_kappa), steps["kappa"])
+    np.testing.assert_allclose(expit(logit_w), steps["w"])
+
+    table = posthoc.vmu_convergence(idata)
+    assert set(table.index) == set(VMU_BAMBI_CHECK_VARS)
+    assert table["n"].sum() == 3 * (1 + 3 + N_BATS + 1)
+    new_bats = posthoc.treatment_new_bat_average(idata, df_track, n_new_bats=5)
+    assert np.isfinite(new_bats.filter(like="_mean").to_numpy()).all()
+
+
+def test_directed_share_of_either_fit():
+    """PyMC stores the shares of both components, Bambi that of the directed one."""
+    from bat_homing.numerics import step_parameter
+
+    w = np.random.default_rng(0).random((2, 3, 5))
+    dims = ("chain", "draw", "obs")
+    bambi_post = xr.Dataset({"w": (dims, w)})
+    pymc_post = xr.Dataset({"p_goal": (dims + ("component",), np.stack([w, 1 - w], axis=-1))})
+    for post in (bambi_post, pymc_post):
+        xr.testing.assert_equal(step_parameter(post, "w").drop_vars("w", errors="ignore"),
+                                xr.DataArray(w, dims=("chain", "draw", "step"), name=None))

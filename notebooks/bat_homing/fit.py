@@ -1,8 +1,11 @@
 """Fit, or load, the two models of the bat homing study.
 
-By default both fits are the pinned snapshots the paper figure reads
-(``figure_core.INPUT_HASHES``): downloaded once from ``jgraving/unwrap-fits``,
-checked against their SHA-256, fit metadata and input data, never refit.
+By default the fits are pinned snapshots, downloaded once from
+``jgraving/unwrap-fits``, checked against their SHA-256, fit metadata and input
+data, never refit. The mixture has two: the notebook loads the one sampled in
+Bambi (:func:`load_vmu_bambi_fit`), and the paper figure the one sampled in PyMC
+(:func:`load_vmu_fit`, pinned with the figure's other inputs in
+``figure_core.INPUT_HASHES``).
 With ``UNWRAP_PY_FIT_CACHE=1`` they go through
 :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is loaded, anything else is refit and saved.
@@ -31,10 +34,9 @@ import sys
 from pathlib import Path
 
 import pymc as pm
-import xarray as xr
 
 from unwrap import fit_cache, pinned
-from unwrap.posterior import graph_free_rvs
+from unwrap.posterior import graph_free_rvs, graph_log_likelihood
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -49,6 +51,12 @@ VM_SAMPLER = {"tune": 2000, "draws": 2000, "target_accept": 0.9}
 VMU_SAMPLER = {"tune": 2000, "draws": 4000, "target_accept": 0.9}
 #: per-observation deterministics the vMU snapshot does not store
 VMU_STRIPPED_POSTERIOR = ("mu", "kappa", "p_goal")
+#: SHA-256 of the mixture's Bambi fit, which only the notebook loads
+BAMBI_FIT_HASHES = {
+    "fit_cache/bats_vmu_bambi.meta.json": "@META@",
+    "fit_cache/bats_vmu_bambi.nc": "@NC@",
+    "fit_cache/bats_vmu_bambi.rows.json.gz": "@ROWS@",
+}
 #: where the pinned snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / "bats"
 
@@ -74,7 +82,7 @@ def load_pinned(name, *, meta, data, label=None):
     """
     from bat_homing.figure_core import DATA_REVISION, INPUT_HASHES
 
-    files = {path: sha for path, sha in INPUT_HASHES.items()
+    files = {path: sha for path, sha in {**INPUT_HASHES, **BAMBI_FIT_HASHES}.items()
              if Path(path).name.startswith(name + ".")}
     root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / pinned.FITS_REVISION)
     return pinned.load_fit(name, root=root, meta=meta, hashes=files,
@@ -120,51 +128,42 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
     return idata
 
 
-def with_pinned_names(idata):
-    """A fit of the notebook's Bambi mixture, its draws named and scaled as in
-    the pinned fit (:data:`bat_homing.models.VMU_NAMES`).
+def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_bambi"):
+    """The notebook's mixture fit, with each step's ``mu``, ``kappa`` and ``w``
+    and the log-likelihood.
 
-    Bambi stores each bat's offset on ``kappa`` and ``w`` already multiplied
-    by the between-bat SD; the pinned fit stores it in units of that SD.
+    ``model`` must have the joint log density of :func:`models.vmu_model`, the
+    PyMC version the paper's fit was sampled from. ``fit_fn()`` samples
+    ``model``; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
     """
-    post = idata.posterior
-    out = {}
-    for bambi_name, name in models.VMU_NAMES.items():
-        if name == "Heading_obs":
-            continue
-        if bambi_name.endswith("_offset"):
-            term = bambi_name.removesuffix("_offset")
-            draws = post[term] / post[f"{term}_sigma"]
-        else:
-            draws = post[bambi_name]
-        draws = draws.transpose("chain", "draw", ...)
-        dims = ["chain", "draw"] + [f"{name}_dim_{i}" for i in range(draws.ndim - 2)]
-        out[name] = (dims, draws.values)
-    coords = {"chain": post["chain"].values, "draw": post["draw"].values}
-    return xr.DataTree.from_dict({
-        "posterior": xr.Dataset(out, coords=coords, attrs=post.attrs),
-        "sample_stats": idata.sample_stats.to_dataset()})
+    pinned.check_same_model(model, models.vmu_model(df_track), "bats_vmu_h2",
+                            same_as=models.VMU_NAMES)
+    idata = _load_or_fit(
+        name,
+        fit_fn,
+        meta={"model": "vmu_bambi", "seed": int(seed), **VMU_SAMPLER,
+              **models.MU_TAG_KAPPA_META, "stripped": ["log_likelihood"]},
+        data=fit_data(df_track),
+        pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
+        label=f"vMU mixture fit ({name})",
+    )
+    if getattr(idata, "log_likelihood", None) is None:
+        idata = graph_log_likelihood(idata, model)
+    model.predict(idata, kind="response_params")
+    print("Divergences:", int(idata.sample_stats.diverging.sum()))
+    return idata
 
 
 def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
                  sampler=VMU_SAMPLER):
-    """The vMU fit (``name``) of ``model``, with its per-observation
+    """The PyMC fit (``name``) of ``model``, with its per-observation
     deterministics and log-likelihood.
 
-    ``model`` is the notebook's Bambi mixture or :func:`models.vmu_model`, the
-    PyMC version the pinned fit was sampled from. Either way the draws have
-    the PyMC version's names. ``fit_fn()`` samples ``model`` and returns its
-    InferenceData; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
+    ``fit_fn()`` samples ``model`` (with the log-likelihood) and returns
+    its InferenceData; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a
+    cache miss.
     """
-    reference = models.vmu_model(df_track)
-    if hasattr(model, "backend"):  # a Bambi model
-        pinned.check_same_model(model, reference, name, same_as=models.VMU_NAMES)
-        sample = fit_fn
-
-        def fit_fn():
-            return with_pinned_names(sample())
-    else:
-        pinned.check_same_model(model, reference, name)
+    pinned.check_same_model(model, models.vmu_model(df_track), name)
     idata = _load_or_fit(
         name,
         fit_fn,
@@ -182,7 +181,7 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
         tag_idx, treat_idx, _ = models.indices(df_track)
         idata = posthoc.restore_per_obs_deterministics(idata, tag_idx, treat_idx)
     if getattr(idata, "log_likelihood", None) is None:
-        idata = pm.compute_log_likelihood(idata, model=reference, progressbar=False)
+        idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
     print("Divergences:", int(idata.sample_stats.diverging.sum()))
     return idata
 
@@ -201,9 +200,9 @@ def gates(idata, model="vmu"):
     """The convergence check of the vMU (or ``model="vm"``) fit, as a dict."""
     from unwrap.diagnostics import check_convergence
 
-    from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
+    from bat_homing.summaries import vmu_check_vars
 
-    names, angles = {"vmu": (VMU_CHECK_VARS, VMU_ANGULAR_VARS),
+    names, angles = {"vmu": vmu_check_vars(idata.posterior),
                      "vm": (VM_CHECK_VARS, VM_ANGULAR_VARS)}[model]
     return check_convergence(idata, angles, var_names=names, max_rhat=MAX_RHAT,
                              min_ess=MIN_ESS).as_dict()

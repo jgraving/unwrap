@@ -42,6 +42,7 @@ from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,
     GOALWARD_HALF_WIDTHS_DEG,
     mixture_draws,
+    mixture_terms,
     stack_draws,
     treatment_draws,
     _title_first_alpha,

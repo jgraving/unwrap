@@ -6,7 +6,7 @@ the goal and treatment labels. Re-exported by
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import NamedTuple, Optional
 
 import numpy as np
 import pandas as pd
@@ -67,6 +67,52 @@ def _treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="trea
     return treat_levels, labels
 
 
+class MixtureTerm(NamedTuple):
+    """The variables of one parameter of the vMU mixture (direction,
+    concentration or weight), before its inverse link."""
+
+    control: str
+    treatment: str
+    bat: str
+    #: concentration (direction) or SD of the bats' offsets
+    spread: str
+    #: whether the stored bat offsets are in units of ``spread``
+    standardized: bool
+
+
+#: The mixture sampled in Bambi (``bats_vmu_bambi``), which the notebook loads.
+BAMBI_TERMS = {
+    "mu": MixtureTerm("Intercept", "treatment", "1|tag", "1|tag_kappa", False),
+    "eta_kappa": MixtureTerm("kappa_Intercept", "kappa_treatment", "kappa_1|tag",
+                             "kappa_1|tag_sigma", False),
+    "logit_p": MixtureTerm("w_Intercept", "w_treatment", "w_1|tag", "w_1|tag_sigma", False),
+}
+#: The same model sampled in PyMC (``bats_vmu_h2`` and the checks), which the paper uses.
+PYMC_TERMS = {
+    "mu": MixtureTerm("mu0", "mu_treat", "mu_tag", "mu_tag_kappa", False),
+    "eta_kappa": MixtureTerm("eta_kappa0", "kappa_treat", "eta_kappa_tag",
+                             "sigma_kappa_tag", True),
+    "logit_p": MixtureTerm("logit_p0", "beta_treat", "logit_p_tag", "sigma_p_tag", True),
+}
+
+
+def mixture_terms(post):
+    """The variable names in the posterior of a vMU fit, from Bambi or PyMC."""
+    return BAMBI_TERMS if "w_Intercept" in post.data_vars else PYMC_TERMS
+
+
+def step_parameter(post, name):
+    """Posterior of each step's ``"mu"``, ``"kappa"`` or directed share ``"w"``,
+    with the steps along the dimension ``"step"``."""
+    if name == "w" and "w" not in post.data_vars:  # PyMC stores both components' shares
+        both = post["p_goal"]
+        values = both.isel({both.dims[-1]: 0})
+    else:
+        values = post[name]
+    step, = (d for d in values.dims if d not in ("chain", "draw"))
+    return values.rename({step: "step"})
+
+
 @dataclass(frozen=True)
 class MixtureDraws:
     """Posterior draws of the vMU mixture's parameters before the inverse links.
@@ -103,11 +149,11 @@ def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
     ``max_draws`` keeps that many random draws; ``seed`` is a seed or a
     ``numpy.random.Generator``. ``bats=True`` also reads the bats' offsets.
     """
-    terms = {"mu": ("mu0", "mu_treat", "mu_tag", None),
-             "eta_kappa": ("eta_kappa0", "kappa_treat", "eta_kappa_tag", "sigma_kappa_tag"),
-             "logit_p": ("logit_p0", "beta_treat", "logit_p_tag", "sigma_p_tag")}
-    needed = [name for base, _, bat, sd in terms.values()
-              for name in ((base, bat, sd) if bats else (base,)) if name is not None]
+    terms = mixture_terms(post)
+    needed = [name for term in terms.values()
+              for name in ((term.control, term.bat) if bats else (term.control,))]
+    if bats:
+        needed += [term.spread for term in terms.values() if term.standardized]
     missing = [name for name in needed if name not in post.data_vars]
     if missing:
         raise KeyError(f"Missing {missing} in the vMU posterior. "
@@ -123,11 +169,12 @@ def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
         return stack_draws(post[name], index).reshape(S, -1)
 
     if n_treat is None:
-        sizes = [read(effect).shape[1] for _, effect, _, _ in terms.values()
-                 if effect in post.data_vars]
+        sizes = [read(term.treatment).shape[1] for term in terms.values()
+                 if term.treatment in post.data_vars]
         n_treat = 1 + max(sizes, default=0)
     out = {}
-    for key, (base, effect, bat, sd) in terms.items():
+    for key, term in terms.items():
+        effect = term.treatment
         contrasts = np.zeros((S, n_treat))
         if effect in post.data_vars:
             effects = read(effect)
@@ -135,9 +182,9 @@ def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
                 raise ValueError(f"{effect} has {effects.shape[1]} treatments "
                                  f"besides the control, expected {n_treat - 1}")
             contrasts[:, 1:] = effects
-        out[key] = read(base) + contrasts
+        out[key] = read(term.control) + contrasts
         if bats:
-            out[f"bat_{key}"] = read(bat) * (1.0 if sd is None else read(sd))
+            out[f"bat_{key}"] = read(term.bat) * (read(term.spread) if term.standardized else 1.0)
     out["mu"] = circular_modulo(out["mu"])
     return MixtureDraws(**out, index=index)
 

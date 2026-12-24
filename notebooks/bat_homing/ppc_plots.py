@@ -16,6 +16,7 @@ from unwrap import plots
 
 from .posthoc import (
     mixture_draws,
+    mixture_terms,
     _format_treatment_name,
     summarize_band,
     format_polar,
@@ -281,7 +282,7 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     post = idata_mix_full.posterior
 
     # treatment effects in the fit
-    has_any_effect = any(v in post.data_vars for v in ("mu_treat", "kappa_treat", "beta_treat"))
+    has_any_effect = any(t.treatment in post.data_vars for t in mixture_terms(post).values())
 
     # treatment levels/order (reference = first level)
     treat_levels = (
