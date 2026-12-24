@@ -29,9 +29,9 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | --- | --- |
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
-| `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`. |
-| `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`. |
-| `unwrap/mixture.py` | Mixture densities, `sort_components` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
+| `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`, `TwoVonMisesMixture`. |
+| `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`, and `TwoVonMises` (two directions), with formulas for `mu1`, `mu2`, `kappa1`, `kappa2` and `w`. |
+| `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `TwoVonMises` fit, `sort_two_vonmises` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
 | `unwrap/circular.py` | Angles: wrapping (`wrap_pi`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
 | `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`resultant_length_from_concentration`, `concentration_from_resultant_length`, and the scalar `resultant_length_from_concentration`). |
 | `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |

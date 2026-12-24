@@ -239,6 +239,10 @@ directed. `mu` and `kappa` are the directed component's mean direction and
 concentration. It also has a `.dist`. For a regression on any of the three
 parameters, the Bambi family below needs less code.
 
+`TwoVonMisesMixture(name, w, mu1, mu2, kappa1, kappa2, **kwargs)` is the
+two-component mixture with one argument per parameter, as the Bambi family
+below needs them.
+
 ## Bambi families: `unwrap.families`
 
 `VonMisesUniform(link=None)` is the von Mises–uniform mixture as a Bambi
@@ -247,6 +251,15 @@ family. The mean direction `mu` (the response formula), the concentration
 group-specific terms. The links are identity, softplus and logit, and `link`
 replaces any of them. `kappa` and `w` are single parameters when they have
 no formula, with `HalfNormal(10)` and `Beta(2, 2)` priors. An example is in
+[Mixture extensions](math/mixtures.md#implementation).
+
+`TwoVonMises(link=None)` is a mixture of two von Mises components, for
+headings around two directions. Its parameters are the directions `mu1` (the
+response formula) and `mu2`, the concentrations `kappa1` and `kappa2`, and
+the weight `w` of the first component. Each takes a formula. The links are
+identity, softplus and logit. Without a formula, `mu2` has a uniform prior,
+`kappa1` and `kappa2` `HalfNormal(10)`, and `w` `Beta(2, 2)`. Sort the
+components of the fit with `sort_two_vonmises`. An example is in
 [Mixture extensions](math/mixtures.md#implementation).
 
 ## Mixtures: `unwrap.mixture`
@@ -258,6 +271,7 @@ These functions take posterior draws or numbers as arrays.
 | `vonmises_uniform_logpdf(y, mu, kappa, w)` | Log density of the von Mises–uniform mixture. |
 | `vonmises_mixture_logpdf(y, mu, kappa, w)` | Log density of a mixture of von Mises components, which are the last axis of `mu`, `kappa` and `w`. |
 | `sort_components(fit, by, dim="component", *, start=-np.pi)` | The fit with its components in the same order in every draw, sorted counterclockwise from `start` by the direction `by` (or by a plain value with `start=None`). |
+| `sort_two_vonmises(fit, by="Intercept", *, start=-np.pi)` | The same for a Bambi fit with the `TwoVonMises` family. The result is a fit of the same model, so `model.predict` works on it. |
 | `mixture_log_density(directions, mu, kappa, w)` | Log density of the mixture at one direction, or its average density over several. |
 | `mixture_alignment(direction, mu, w, kappa=None, *, axial=False)` | Expected cosine between a direction (or an axis) and the headings, or the component means without `kappa`. |
 | `compare_directions(log_densities, *, prob=0.90)` | A table that compares the directions which several hypotheses predict: density with its HDI, and the probability that it is above uniform and that it is the highest. |
