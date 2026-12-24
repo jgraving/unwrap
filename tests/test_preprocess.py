@@ -2,6 +2,7 @@
 import warnings
 
 import numpy as np
+import pandas as pd
 import pytest
 
 # unwrap.trajectory needs the "notebook" extra (joblib, numba).
@@ -48,7 +49,7 @@ def test_issue_169_track_is_not_cut_short(tolerance):
     x, y = _straight_track(2.9e-4)
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
-        xr, yr = rediscretize_trajectory(x, y, 0.05, tolerance=tolerance)
+        xr, yr = rediscretize_trajectory(x, y, 0.05, tolerance=tolerance, method="nearest")
     assert len(xr) == 21
     steps = np.hypot(np.diff(xr), np.diff(yr))
     np.testing.assert_allclose(steps, 0.05, atol=tolerance)
@@ -75,7 +76,7 @@ def test_truncation_warns(monkeypatch):
     monkeypatch.setattr(pre, "densely_interpolate", sparse)
     x, y = _straight_track(2.9e-4)
     with pytest.warns(RuntimeWarning, match="stopped early"):
-        xr, _ = pre.rediscretize_trajectory(x, y, 0.05)
+        xr, _ = pre.rediscretize_trajectory(x, y, 0.05, method="nearest")
     assert len(xr) == 1
 
 
@@ -221,3 +222,23 @@ def test_latlon_short_tracks_and_errors():
         rediscretize_latlon(fixes, 30.0, trajectory="bird", max_time=1.0)
     with pytest.raises(ValueError, match="no column"):
         rediscretize_latlon(fixes, 30.0, trajectory="bat")
+
+
+def test_the_default_follows_a_path_that_returns():
+    angle = np.linspace(0, 6 * np.pi, 3000)
+    x, y = np.cos(angle), np.sin(angle)               # three laps of a circle
+    xr, _ = rediscretize_trajectory(x, y, 0.5)
+    assert len(xr) == pytest.approx(6 * np.pi / (2 * np.arcsin(0.25)), abs=2)
+
+
+def test_columns_that_the_result_computes_cannot_be_kept():
+    df = pd.DataFrame({"t": 0, "x": np.arange(5.0), "y": 0.0, "direction": 1.0})
+    with pytest.raises(ValueError, match="direction"):
+        pre.rediscretize_trajectories(df, 1.0, trajectory="t", keep=["direction"])
+
+
+def test_dates_are_refused_as_the_time_of_a_gps_track():
+    df = pd.DataFrame({"t": 0, "lat": [0.0, 0.1], "lon": 0.0,
+                       "time": pd.to_datetime(["2020-01-01", "2020-01-02"])})
+    with pytest.raises(ValueError, match="total_seconds"):
+        pre.rediscretize_latlon(df, 100.0, trajectory="t", time="time")

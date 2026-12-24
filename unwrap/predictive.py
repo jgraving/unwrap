@@ -48,6 +48,10 @@ def simulate_headings(mu, kappa, w=1.0, *, seed=0):
 def quantile_bins(x, n_bins):
     """The bin of each value of ``x`` (0 to ``n_bins - 1``) between its
     quantiles, so that the bins hold about the same number of values."""
+    x = np.asarray(x, float)
+    if np.isnan(x).any():
+        raise ValueError(f"{int(np.isnan(x).sum())} of {x.size} values are missing; leave them "
+                         "out first")
     edges = np.quantile(x, np.linspace(0, 1, n_bins + 1))
     return np.clip(np.digitize(x, edges[1:-1]), 0, n_bins - 1)
 
@@ -112,6 +116,9 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
     if y.ndim != 1 or y_rep.shape[1] != y.size:
         raise ValueError(f"y has shape {y.shape} and y_rep {y_rep.shape}: y_rep needs one "
                          "column per observed heading")
+    if not np.isfinite(y).all():
+        raise ValueError(f"{int((~np.isfinite(y)).sum())} of {y.size} headings are missing; leave "
+                         "them out of y, y_rep, by and group first")
     circular = statistic == "mean_direction" if circular is None else circular
     if isinstance(statistic, str):
         if statistic not in STATISTICS:

@@ -108,3 +108,14 @@ def test_with_a_bambi_model(kappa_formula):
                                  group=table["animal"], n_boot=50, prob=0.99)
         assert check["inside"].all()
         assert_allclose(check["ppc_mean"], resultant_length_from_concentration(3.0), atol=0.02)
+
+
+def test_missing_values_are_refused():
+    y, mu, kappa = np.zeros(4), np.zeros((10, 4)), np.ones((10, 4))
+    y_rep = simulate_headings(mu, kappa)
+    with pytest.raises(ValueError, match="1 of 4 headings are missing"):
+        predictive_check(np.array([0, np.nan, 0, 0]), y_rep)
+    with pytest.raises(ValueError, match="no label"):
+        predictive_check(y, y_rep, ["a", None, "b", "b"])
+    with pytest.raises(ValueError, match="1 of 3 values are missing"):
+        quantile_bins([1.0, np.nan, 2.0], 2)

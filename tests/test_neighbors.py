@@ -54,3 +54,9 @@ def test_coincident_positions_use_the_shortest_distance():
     table = neighbor_measures(np.zeros((2, 1, 2)), [0], [0], [0], min_distance=0.1)
     assert table["distance"][0] == pytest.approx(0.1)
     assert_allclose(geometric_speed([1.0, 4.0], 2.0), 1.0)
+
+
+@pytest.mark.parametrize("start, stop", [(-1, 2), (3, 2), (0, 5)])
+def test_windows_outside_the_recording_are_refused(group, start, stop):
+    with pytest.raises(ValueError, match="window"):
+        neighbor_measures(group[0], [0], [start], [stop])

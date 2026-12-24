@@ -15,7 +15,7 @@ def decision_steps(raw, step_length=STEP_LENGTH, n_jobs=-1):
     and ``file_path`` is the source table of the recording."""
     steps = rediscretize_trajectories(
         raw, step_length, trajectory="fname", x="X", y="Y",
-        keep=["source_table"], tolerance=TOLERANCE, n_jobs=n_jobs)
+        keep=["source_table"], tolerance=TOLERANCE, method="nearest", n_jobs=n_jobs)
     steps["animal_id"] = pd.factorize(steps["fname"])[0]
     return steps.rename(columns={"source_table": "file_path"})[
         ["X", "Y", "dX", "dY", "fname", "direction", "animal_id", "file_path"]]

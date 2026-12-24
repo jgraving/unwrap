@@ -633,7 +633,7 @@ lo, hi = linear_hdi(densities, 0.9, axis=0)
 ### Comparing models
 
 `compare_elpd(scores, by=None, *, group=None, reference="best",
-threshold=0.7)` ranks models by their expected log predictive density (ELPD),
+threshold=None)` ranks models by their expected log predictive density (ELPD),
 with differences paired over the same observations. It takes fits, the results
 of `loo_group_marginal`, ArviZ LOO objects or pointwise scores, as
 `{name: result}`:
@@ -653,7 +653,8 @@ repeated measures pass `group` and read `se_delta_group`, the standard error
 over animals. `n_better` counts the animals (or scores) that a model predicts
 better. `reference` is `"best"`, the name of a model, or `"previous"` for
 a ladder in which each model extends the one before it. `n_k_over_threshold`
-counts the scores that PSIS could not estimate reliably.
+counts the scores that PSIS could not estimate reliably: a Pareto k̂ above
+`threshold`, by default the one of the `loo_group_marginal` result and otherwise 0.7.
 
 ### PSIS-LOO bookkeeping
 
@@ -902,28 +903,30 @@ heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 
-`rediscretize_trajectory(x, y, step_length, tolerance=None)` returns
-`(new_x, new_y)`, starting at the first point. The track is first
+`rediscretize_trajectory(x, y, step_length, tolerance=None, method="first_crossing", return_index=False)`
+returns `(new_x, new_y)`, starting at the first point. The trajectory is first
 interpolated so dense points are at most `tolerance` apart
-(`densely_interpolate`), then walked: each new point is the dense point
-whose distance from the previous one is closest to `step_length`. The
-walk ends when no remaining point is at least `step_length - tolerance`
-away. If it ends while the end of the track is still more than
-`step_length` from the last point, the result is truncated and a
-`RuntimeWarning` reports how far the end remains. Keep `tolerance` well
+(`densely_interpolate`), then walked: each new point is the first dense point
+at least `step_length` away from the previous one, so a step is at most
+`tolerance` longer than `step_length`. The walk ends when the rest of the
+trajectory stays within one step of the last point. Keep `tolerance` well
 below `step_length`. The default is a thousandth of `step_length`.
 
+`method="nearest"` takes the remaining point whose distance is closest to
+`step_length` instead. On a trajectory that comes back near itself, it can
+jump to the later pass and skip the path in between. If it ends while the
+end of the trajectory is still more than `step_length` away, a
+`RuntimeWarning` reports how far. With `return_index=True` the index of the
+recorded position behind every kept point is returned too.
+
 ```python
-import warnings
 from unwrap.trajectory import rediscretize_trajectory
 
-with warnings.catch_warnings():
-    warnings.simplefilter("error", RuntimeWarning)   # fail on a truncated track
-    xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="nearest", n_jobs=-1)`
+`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="first_crossing", n_jobs=-1)`
 applies this to every trajectory of a table in parallel. `trajectory`, `x`
 and `y` name the columns, and `keep` lists the columns to carry over, such
 as the individual and its treatment. The result has one row per step: the
@@ -1059,7 +1062,7 @@ outer circle. These functions work on any polar axis, with angles in radians:
 | --- | --- |
 | `ring_axes(ax=None, *, zero="N", clockwise=True, base=1.0, rim=2.0, labels=("0°", "90°", "180°", "−90°"), label_size=9, ...)` | The two circles and four labels, on a given polar axis or a new one. Returns the axis |
 | `ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0, fill=True, ...)` | A density at radius `1 + scale * density`, with the band from `lo` to `hi` if given. Returns the line |
-| `ring_points(ax, angles, *, radius=2.0, color="#3a3a3a", s=30, ...)` | Headings as dots on the outer circle |
+| `ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, ...)` | Headings as dots on the outer circle, or at `radius` |
 | `ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06)` | An interval of directions as an arc with caps, also across the ±180° seam |
 
 ```python
