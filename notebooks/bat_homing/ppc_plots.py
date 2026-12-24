@@ -11,12 +11,11 @@ from matplotlib.lines import Line2D
 import seaborn as sns
 
 from unwrap.vonmises import vonmises_pdf
-from unwrap.link import inverse_logit
+from unwrap.link import inverse_logit, softplus
 from unwrap import plots
 
 from .posthoc import (
     mixture_draws,
-    softplus,
     _format_treatment_name,
     summarize_band,
     format_polar,
