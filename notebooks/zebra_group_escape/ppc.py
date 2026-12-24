@@ -226,8 +226,8 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
         lo, hi = min(lo, 0.0), max(hi, 0.0)
         return tuple(float(np.rad2deg(v)) for v in (m, m + lo, m + hi))
 
-    pp_cell = np.stack([circular_mean(rel_pp[:, cell_of[ck]]) for ck in cells], axis=1)
-    pp_ind = np.stack([circular_mean(rel_pp[:, ind_of[tc]]) for tc in ind], axis=1)
+    pp_cell = np.stack([circular_mean(rel_pp[:, cell_of[ck]], axis=1) for ck in cells], axis=1)
+    pp_ind = np.stack([circular_mean(rel_pp[:, ind_of[tc]], axis=1) for tc in ind], axis=1)
     by_track = [np.flatnonzero(j == t) for t in range(len(tracks))]
     bs_cell = np.empty((n_boot, len(cells)))
     for b in range(n_boot):
