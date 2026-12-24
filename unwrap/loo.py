@@ -23,6 +23,7 @@ import pandas as pd
 from unwrap.vonmises import log_i0
 from unwrap.cells import label_cells
 from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
+from unwrap.group_integral.normal_direction import normal_direction_integral
 
 __all__ = [
     "loo_pointwise",
@@ -429,14 +430,15 @@ def _defensive_qmc(value, modes, sd, n_points, d, df=3.0, seed=0):
 
 
 def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_nodes,
-                       step, reach, n_qmc=1024, max_iter=60):
+                       step, reach, n_qmc=1024, max_iter=60, sd_b=None):
     """log of int exp(l_g(theta)) N(theta | 0, diag(sd^2)) dtheta per draw and group.
 
     Units ``u`` (observations, or groups with their sufficient statistics)
     contribute ``k_u c_u - w_u (log 2pi + log I0(k_u))`` with
     ``k_u = link(e_u + X_u . theta_g)``. ``c_u``, ``s_u``, ``e_u``: (s, U);
     ``w_u``: (U,); ``X``: (U, d); ``sd``: (s, d); ``kb``: (s,) or None, a von
-    Mises direction offset integrated in closed form. The integral is taken
+    Mises direction offset integrated in closed form. ``sd_b``: (s,) or None, a
+    Normal one, integrated over the circle. The integral is taken
     around each draw's and group's mode, on the scale of the curvature there
     (adaptive quadrature): ``rule="sinh"``, a trapezoid rule on
     ``theta = mode + L sinh(t)`` (any d, used for one dimension), or
@@ -463,7 +465,9 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         k = link3(x)[0]
         li0 = log_i0(k)
         norm = -seg(w_u * (_LOG_2PI + li0))
-        if kb is None:
+        if sd_b is not None:
+            ll = norm + normal_direction_integral(seg(k * c_u), seg(k * s_u), sd_b[:, None])
+        elif kb is None:
             ll = norm + seg(k * c_u)
         else:
             C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
@@ -481,7 +485,7 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         x = e_u + np.einsum("sud,ud->su", theta[:, grp, :], X)
         k, k1, k2 = link3(x)
         li0, A, dA = _log_i0_ratio(k)
-        if kb is None:
+        if kb is None and sd_b is None:
             gu = (c_u - w_u * A) * k1
             hu = (c_u - w_u * A) * k2 - w_u * dA * k1 ** 2
             g = seg(gu[..., None] * X)
@@ -489,18 +493,27 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         else:
             g = -seg((w_u * A * k1)[..., None] * X)
             H = -seg((w_u * (A * k2 + dA * k1 ** 2))[..., None, None] * XX)
-            C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
-            R = np.maximum(np.hypot(C, Sn), 1e-300)
+            C, Sn = seg(k * c_u), seg(k * s_u)
             dC, dS = seg((k1 * c_u)[..., None] * X), seg((k1 * s_u)[..., None] * X)
             d2C = seg((k2 * c_u)[..., None, None] * XX)
             d2S = seg((k2 * s_u)[..., None, None] * XX)
-            dR = (C[..., None] * dC + Sn[..., None] * dS) / R[..., None]
-            outer = lambda a: a[..., :, None] * a[..., None, :]  # noqa: E731
-            d2R = (outer(dC) + C[..., None, None] * d2C + outer(dS) + Sn[..., None, None] * d2S
-                   - outer(dR)) / R[..., None, None]
-            _, AR, dAR = _log_i0_ratio(R)
-            g = g + AR[..., None] * dR
-            H = H + dAR[..., None, None] * outer(dR) + AR[..., None, None] * d2R
+            outer = lambda a, b: a[..., :, None] * b[..., None, :]  # noqa: E731
+            if sd_b is not None:
+                _, x1, y1, xx, xy, yy = normal_direction_integral(C, Sn, sd_b[:, None],
+                                                                  moments=True)
+                g = g + x1[..., None] * dC + y1[..., None] * dS
+                H = (H + x1[..., None, None] * d2C + y1[..., None, None] * d2S
+                     + xx[..., None, None] * outer(dC, dC) + yy[..., None, None] * outer(dS, dS)
+                     + xy[..., None, None] * (outer(dC, dS) + outer(dS, dC)))
+            else:
+                C = C + kb[:, None]
+                R = np.maximum(np.hypot(C, Sn), 1e-300)
+                dR = (C[..., None] * dC + Sn[..., None] * dS) / R[..., None]
+                d2R = (outer(dC, dC) + C[..., None, None] * d2C + outer(dS, dS)
+                       + Sn[..., None, None] * d2S - outer(dR, dR)) / R[..., None, None]
+                _, AR, dAR = _log_i0_ratio(R)
+                g = g + AR[..., None] * dR
+                H = H + dAR[..., None, None] * outer(dR, dR) + AR[..., None, None] * d2R
         g = g - theta * prec[:, None, :]
         H = H - prec[:, None, :, None] * np.eye(d)
         # Far from the mode the sums can overflow; fall back on the prior
@@ -641,7 +654,7 @@ def _jax_adaptive(kappa_link, float32):
     try:
         from unwrap import _group_loo_jax
     except ImportError:
-        warnings.warn("backend='jax' needs JAX (pip install 'unwrap[jax]'); using NumPy",
+        warnings.warn("backend='jax' needs JAX (pip install 'unwrap-circular[jax]'); using NumPy",
                       stacklevel=3)
         return _adaptive_group_ll
 
@@ -690,7 +703,8 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     direction_sigma : (S,) or None
         Standard deviation of a Normal direction offset,
         ``b ~ Normal(0, direction_sigma)`` (Bambi's ``1|g_sigma`` on the
-        mean direction). Integrated by Gauss-Hermite quadrature. Give at
+        mean direction). Integrated over the circle on equally spaced
+        angles, as many as the group's headings need (in NumPy). Give at
         most one of ``direction_kappa`` and ``direction_sigma``.
     concentration_sigma : (S,) or None
         Standard deviation of a Normal offset on the concentration linear
@@ -717,8 +731,6 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         spread over the prior. It needs many nodes for groups with many
         observations, whose likelihood is much narrower than the prior
         (on the locust fit, 60 nodes left errors up to 1.9 per draw).
-        A Normal direction offset (``direction_sigma``) always uses
-        ``"gauss_hermite"``.
     n_nodes : int
         Gauss-Hermite nodes per dimension (``method="gauss_hermite"``, or
         ``"adaptive"`` with slopes, where 5 to 7 suffice).
@@ -741,10 +753,10 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         adaptive method with ``d`` concentration effects).
     backend : ``"numpy"`` (default) or ``"jax"``
         ``"jax"`` runs the adaptive rule in JAX, on a GPU when JAX has one
-        (install with ``pip install "unwrap[jax]"``, or JAX's CUDA build for
+        (install with ``pip install "unwrap-circular[jax]"``, or JAX's CUDA build for
         a GPU). It is the same algorithm and agrees with NumPy to rounding
         in float64. Other rules, and a callable ``kappa_link``, run in
-        NumPy. Without JAX it warns and falls back on NumPy. The draws run
+        NumPy, and so does ``direction_sigma``. Without JAX it warns and falls back on NumPy. The draws run
         on the device in batches of one size, started from the device's free
         memory and the problem size. A batch that runs out of device memory
         is retried at half the size (a ``MemoryError`` if not even one draw
@@ -892,7 +904,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     # Quadrature grid over the concentration effects: (Q, d) nodes, (Q,) log
     # weights; d counts the intercept (if any) and the slopes.
     dims_q = ([None] if sd_a is not None else []) + slopes
-    adaptive = method == "adaptive" and bool(dims_q) and sd_b is None
+    adaptive = method == "adaptive" and bool(dims_q)
     # The fixed grid is only needed without the adaptive rule (it has
     # n_nodes**d nodes, which with several slopes would not fit in memory).
     if dims_q and not adaptive:
@@ -918,7 +930,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     adaptive_ll = _adaptive_group_ll
     if adaptive:
         link3 = _link_derivs(kappa_link)
-        if backend == "jax":
+        if backend == "jax" and sd_b is None:
             adaptive_ll = _jax_adaptive(kappa_link, float32)
     if constant:
         n_g = np.diff(np.r_[starts, n]).astype(float)
@@ -951,7 +963,8 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                 cos_r, sin_r, w_u, np.array(e, float), X, st, sd,
                 None if kb is None else kb[sl], link3,
                 rule=rule or ("sinh" if len(dims_q) == 1 else "gauss_hermite"),
-                n_nodes=n_nodes, step=step, reach=reach, n_qmc=n_qmc)
+                n_nodes=n_nodes, step=step, reach=reach, n_qmc=n_qmc,
+                **({} if sd_b is None else {"sd_b": sd_b[sl]}))
             continue
         per_a = np.empty((len(za), s, labels.size))
         for q, zq in enumerate(za):
@@ -973,9 +986,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
                 k0 = kb[sl, None]
                 ll = norm + log_i0(np.hypot(C + k0, Sn)) - log_i0(k0)
             elif sd_b is not None:
-                b = sd_b[sl, None, None] * z[None, None, :]          # (s, 1, J)
-                ll = norm + logsumexp(C[..., None] * np.cos(b) + Sn[..., None] * np.sin(b)
-                                      + logw, axis=-1)
+                ll = norm + normal_direction_integral(C, Sn, sd_b[sl, None])
             else:
                 ll = norm + C
             per_a[q] = ll
@@ -1047,7 +1058,7 @@ def _general_group_ll(y, group, mu, eta, *, weight_eta, uniform, effects, effect
             backend = "jax"
         except ImportError:
             warnings.warn("general group effects run much faster with JAX "
-                          "(pip install 'unwrap[jax]'); using NumPy", stacklevel=3)
+                          "(pip install 'unwrap-circular[jax]'); using NumPy", stacklevel=3)
             backend = "numpy"
     ll, labels, info = marginal_log_likelihood(
         y, group, mu, eta, logit, eff, scales, effect_cholesky, uniform=uniform,
@@ -1106,6 +1117,16 @@ def _posterior_value(idata, value, *, sample_dims):
     return a
 
 
+def _per_observation(idata, value, dims):
+    """Draws of a parameter of the observations. A parameter without predictors
+    has one value per draw, ``(chain, draw)``, which holds for every
+    observation: ``(S, 1)``, not one value per observation."""
+    constant = (value in idata.posterior and idata.posterior[value].ndim == 2
+                if isinstance(value, str) else np.shape(value) == dims)
+    value = _posterior_value(idata, value, sample_dims=dims)
+    return value.reshape(-1, 1) if constant else value
+
+
 def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None,
                        direction_kappa=None, direction_sigma=None,
                        concentration_sigma=None, concentration_slopes=None,
@@ -1133,7 +1154,9 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         ``observed_data[var_name]``) when ``y`` is not given, and posterior
         variables named by string arguments.
     group : (n,) group label of each observation.
-    mu : (chain, draw, n) mean direction without the group's offsets.
+    mu : (chain, draw, n) mean direction without the group's offsets. This and
+        the parameters below may also be ``(chain, draw)``, the same for every
+        observation, as Bambi gives a parameter without predictors.
     eta, kappa : (chain, draw, n) concentration without the group's
         offsets, as the linear predictor ``eta`` or as ``kappa`` (converted
         with the inverse of ``kappa_link``). Give one.
@@ -1177,9 +1200,9 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         obs = idata.observed_data
         name = var_name or list(obs.data_vars)[0]
         y = obs[name].values
-    mu_a = _posterior_value(idata, mu, sample_dims=dims)
+    mu_a = _per_observation(idata, mu, dims)
     if kappa is not None:
-        k = _posterior_value(idata, kappa, sample_dims=dims)
+        k = _per_observation(idata, kappa, dims)
         if kappa_link == "softplus":
             from unwrap.link.numpy import inverse_softplus
             eta_a = inverse_softplus(k)
@@ -1190,7 +1213,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         else:
             raise ValueError("pass eta, not kappa, with a custom kappa_link")
     else:
-        eta_a = _posterior_value(idata, eta, sample_dims=dims)
+        eta_a = _per_observation(idata, eta, dims)
     scales = {}
     for key, v in (("direction_kappa", direction_kappa), ("direction_sigma", direction_sigma),
                    ("concentration_sigma", concentration_sigma)):
@@ -1208,7 +1231,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
 
         effects = [replace(e, sigma=resolved(e.sigma), kappa=resolved(e.kappa)) for e in effects]
     if weight_eta is not None:
-        weight_eta = _posterior_value(idata, weight_eta, sample_dims=dims)
+        weight_eta = _per_observation(idata, weight_eta, dims)
     if effect_cholesky is not None:
         effect_cholesky = _posterior_value(idata, effect_cholesky, sample_dims=dims)
     ll, labels, info = group_marginal_log_likelihood(

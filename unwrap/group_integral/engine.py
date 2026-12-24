@@ -26,6 +26,7 @@ import numpy as np
 
 from . import rules
 from .backend import get_backend
+from .normal_direction import WIDEST
 from .likelihood import check_structure, log_integrand, structure_from_effects
 
 #: Rule above which the nested rule is replaced by importance sampling.
@@ -76,7 +77,7 @@ def pad_groups(group):
 
 def marginal_log_likelihood(y, group, mu, eta, logit, effects, scales, cholesky, *,
                             uniform, kappa_link="softplus", backend="jax", float32=False,
-                            rule=None, n_t=61, reach=7.0, n_b=9, n_qmc=2048, qmc_tol=1e-2,
+                            rule=None, n_t=61, reach=7.0, n_b=9, n_circle=25, n_qmc=2048, qmc_tol=1e-2,
                             pair_batch=128, node_block=256, n_newton=30, n_polish=1, seed=0):
     """(S, G) log-likelihood of each group with its effects integrated out.
 
@@ -88,7 +89,13 @@ def marginal_log_likelihood(y, group, mu, eta, logit, effects, scales, cholesky,
     gradient at the mode, the QMC two-set difference and float64 retries.
     """
     S, n, K = mu.shape
-    st = structure_from_effects(effects, K, uniform, logit is not None, kappa_link)
+    # A Normal direction intercept beyond WIDEST is uniform on the circle.
+    scales = {i: np.minimum(v, WIDEST) if effects[i].target == "mu" and effects[i].x is None
+              and not effects[i].circular else v for i, v in scales.items()}
+    st = structure_from_effects(
+        effects, K, uniform, logit is not None, kappa_link, independent=cholesky is None,
+        widest=max((float(np.max(scales[i])) for i, e in enumerate(effects)
+                    if e.target == "mu" and e.x is None and not e.circular), default=0.0))
     problem = check_structure(st)
     if problem:
         raise ValueError(problem)
@@ -179,7 +186,8 @@ def marginal_log_likelihood(y, group, mu, eta, logit, effects, scales, cholesky,
                 return v, B.xp.zeros_like(v)
             if which == "nested":
                 v = rules.nested(B, h, theta, lam, V, st.outer, st.inner, n_t=n_t, reach=reach,
-                                 n_b=n_b, node_block=node_block)
+                                 n_b=n_b, n_circle=n_circle, circular=st.circular,
+                                 node_block=node_block)
                 return v, B.xp.zeros_like(v)
             ests = [rules.importance_qmc(B, h, theta, lam, V, st.circular, t, p, node_block=node_block)
                     for t, p in qmc_sets]

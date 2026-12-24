@@ -6,9 +6,10 @@ value, ``theta`` of shape (..., P, D)) and work on a batch of P pairs.
 * :func:`find_mode`: the best point of a coarse scan, refined by Newton's
   method with a line search (never accepting a worse point).
 * :func:`nested`: a sinh-mapped trapezoid over the "outer" coordinates
-  (concentration and weight effects) and, at each outer node, adaptive
-  Gauss-Hermite over the "inner" coordinates (direction effects) around
-  their conditional mode. Deterministic; used for up to 3 coordinates.
+  (concentration and weight effects) and, at each outer node, a rule over the
+  "inner" coordinates (direction effects) around their conditional mode: one
+  turn of the circle for a direction intercept (:func:`circle_rule`), adaptive
+  Gauss-Hermite for a slope. Deterministic; used for up to 3 coordinates.
 * :func:`importance_qmc`: defensive importance sampling with randomized
   quasi-Monte Carlo points, from a Student-t on the mode and its curvature
   mixed with the population distribution. Used above 3 coordinates; it is
@@ -68,6 +69,22 @@ def qmc_points(d, circular, n_points, df, seed):
                  1e-12, 1 - 1e-12)
     prior = np.where(np.array(circular), (qp - 0.5) * 2 * math.pi, norm.ppf(qp))
     return t, prior
+
+
+def circle_rule(xp, u, scale, n):
+    """Offsets from the mode for ``n`` points ``u`` evenly spaced over one turn, and the log
+    of their weights.
+
+    ``b = 2 atan(s tan(u / 2))`` maps the circle onto itself and puts the
+    points where an integrand of width ``scale`` is, and with ``s = 1``, for
+    a flat one, leaves them evenly spaced. The integrand stays periodic and
+    smooth in ``u``, so the sum converges geometrically (a trapezoid rule on
+    the circle), and every angle counts once.
+    """
+    s = xp.minimum(3.0 * scale, 1.0)
+    half = 0.5 * u
+    weight = s / (xp.cos(half) ** 2 + (s * xp.sin(half)) ** 2) * 2 * math.pi / n
+    return 2.0 * xp.arctan2(s * xp.sin(half), xp.cos(half)), xp.log(weight)
 
 
 def _blocks(a, size, fill):
@@ -160,8 +177,8 @@ def find_mode(B, h, grid_blocks, P, D, n_newton=60, theta0=None):
 # ---------------------------------------------------------------------------
 # Nested rule (up to 3 coordinates)
 # ---------------------------------------------------------------------------
-def nested(B, h, theta, lam, V, outer, inner, *, n_t=61, reach=7.0, n_b=9,
-           n_inner_newton=4, scale_mult=3.0, node_block=256):
+def nested(B, h, theta, lam, V, outer, inner, *, circular=(), n_t=61, reach=7.0, n_b=9,
+           n_circle=25, n_inner_newton=4, scale_mult=3.0, node_block=256):
     """log of the integral of exp(h) for each pair, by the nested rule.
 
     Outer coordinates: ``theta_j = c_j + s_j sinh(t)``, with ``n_t`` evenly
@@ -170,12 +187,17 @@ def nested(B, h, theta, lam, V, outer, inner, *, n_t=61, reach=7.0, n_b=9,
     the mode, at most ``scale_mult``). The sinh map puts nodes densely near
     the mode and still reaches far tails, which matters when the likelihood
     flattens out (a mixture weight going to 1). Inner coordinates: at each
-    outer node, a few Newton steps to their conditional mode, then ``n_b``
-    Gauss-Hermite nodes per coordinate on the conditional Laplace scale.
+    outer node, a few Newton steps to their conditional mode, then, on the
+    conditional Laplace scale, ``n_circle`` points around the circle for a
+    direction intercept (``circular``) and ``n_b`` Gauss-Hermite nodes for a
+    slope.
     """
     xp = B.xp
     P, D = theta.shape
     H = -xp.einsum("pij,pj,pkj->pik", V, lam, V)             # regularised Hessian
+    # The direction intercepts first, so that a slope follows them.
+    inner = tuple(sorted(inner, key=lambda i: not (circular and circular[i])))
+    on_circle = [bool(circular and circular[i]) for i in inner]
     d_o, d_i = len(outer), len(inner)
 
     # Outer nodes per pair: (Q_o, P, d_o) and log weights (Q_o, P).
@@ -209,6 +231,34 @@ def nested(B, h, theta, lam, V, outer, inner, *, n_t=61, reach=7.0, n_b=9,
     u_gh, lw_gh = gauss_hermite_tensor(n_b, d_i)
     u_gh = xp.asarray(u_gh, dtype=B.dtype)
     lw_gh = xp.asarray(lw_gh, dtype=B.dtype)
+    if any(on_circle):
+        z, w = np.polynomial.hermite_e.hermegauss(int(n_b))
+        turn = 2 * math.pi * (np.arange(n_circle) + 0.5) / n_circle - math.pi
+        grid = np.array(list(product(*(turn if c else z for c in on_circle))), float)
+        gh_w = np.array(list(product(*(np.zeros(n_circle) if c else np.log(w) + 0.5 * z * z
+                                       for c in on_circle))), float)
+        grid, gh_w = xp.asarray(grid, dtype=B.dtype), xp.asarray(gh_w, dtype=B.dtype)
+
+    def circle_shift(lam_i, V_i):
+        """Offsets of the inner coordinates and their log weights, ``(Kq, ...,
+        d_i)`` and ``(Kq, ...)``: the first on its own scale, and the second on its
+        scale given the first, around its mean given the first."""
+        cov = xp.einsum("...ij,...j,...kj->...ik", V_i, 1.0 / lam_i, V_i)
+        shifts, logw, slope = [], 0.0, 0.0
+        for a in range(d_i):
+            var = cov[..., a, a]
+            if a:
+                slope = cov[..., 0, 1] / cov[..., 0, 0]
+                var = xp.maximum(var - slope * cov[..., 0, 1], 1e-12)
+            sd = xp.sqrt(var)
+            u = grid[:, a].reshape((-1,) + (1,) * sd.ndim)
+            if on_circle[a]:
+                s, lw = circle_rule(xp, u, sd, n_circle)
+            else:
+                s, lw = u * sd, xp.log(sd) + gh_w[:, a].reshape(u.shape)
+            shifts.append(s + (slope * shifts[0] if a else 0.0))
+            logw = logw + lw
+        return xp.stack(shifts, axis=-1), logw
 
     def inner_value(th):
         """log integral over the inner coordinates at the outer node ``th``."""
@@ -227,15 +277,18 @@ def nested(B, h, theta, lam, V, outer, inner, *, n_t=61, reach=7.0, n_b=9,
         th = B.fori(n_inner_newton, newton, th)
         _, Hi = B.grad_hess(h, th, inner)
         lam_i, V_i = _precision(B, Hi, 1.0)
-        Lc = V_i / xp.sqrt(lam_i)[..., None, :]                 # inner = mode + Lc u
-        shift = xp.einsum("...ij,qj->q...i", Lc, u_gh)          # (Kq, ..., d_i)
-        full = xp.broadcast_to(th[None], (u_gh.shape[0],) + th.shape)
+        if any(on_circle):
+            shift, lw = circle_shift(lam_i, V_i)
+        else:
+            Lc = V_i / xp.sqrt(lam_i)[..., None, :]             # inner = mode + Lc u
+            shift = xp.einsum("...ij,qj->q...i", Lc, u_gh)      # (Kq, ..., d_i)
+            lw = (lw_gh.reshape((-1,) + (1,) * (lam_i.ndim - 1))
+                  - 0.5 * xp.sum(xp.log(lam_i), axis=-1))
+        full = xp.broadcast_to(th[None], (shift.shape[0],) + th.shape)
         for a, i in enumerate(inner):
             full = full.at[..., i].add(shift[..., a]) if hasattr(full, "at") else _add(full, i, shift[..., a])
         vals = h(full)                                          # (Kq, ..., P)
-        log_det = -0.5 * xp.sum(xp.log(lam_i), axis=-1)
-        lw = lw_gh.reshape((-1,) + (1,) * (vals.ndim - 1))
-        return log_det + B.logsumexp(lw + vals, axis=0)
+        return B.logsumexp(lw + vals, axis=0)
 
     def body(acc, block):
         nd, lw = block                                          # (Bk, P, d_o), (Bk, P)
