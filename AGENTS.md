@@ -41,7 +41,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/predictive.py` | `predictive_check`: a summary of the observed headings against headings simulated from the model, per cell (condition, individual, bin), with bootstrap and predictive intervals. `simulate_headings` and `quantile_bins`. |
 | `unwrap/population.py` | `NewIndividuals`: headings, densities and agreement predicted for new individuals of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
 | `unwrap/mediation.py` | `split_effect`: a treatment's effect split into a direct part and one per mediator (causal Shapley values), for any model whose response can be predicted for a table of predictors. |
-| `unwrap/bootstrap.py` | Bootstraps of one sample and of individuals and their steps. |
+| `unwrap/bootstrap.py` | Bootstraps of one sample (`bootstrap_statistic`, `bootstrap_mean_vector`) and of groups and the headings within them (`hierarchical_bootstrap`, `resample_groups`). |
 | `unwrap/loo.py` | Model comparison: `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `elpd_by_group`, `compare_elpd` (any models, overall or within treatments or individuals), and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`. The R versions (with `compare_group_loo` for the comparison) are in `R/unwrap_helpers.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/group_integral/`, which has no R version. |
 | `unwrap/group_integral/` | The general group-effect integral behind `group_marginal_log_likelihood(effects=...)`: `effects.py` (`GroupEffect`), `likelihood.py` (the group's log integrand), `rules.py` (mode search, nested sinh/Gauss–Hermite rule, quasi-Monte Carlo importance sampling), `engine.py` (rule choice and batching), `backend.py` (one implementation for JAX and NumPy). |
 | `unwrap/simulate.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
@@ -107,6 +107,10 @@ by hand.
 - Summarise angular parameters and draws on the circle (`circ_mean`,
   `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
   never with a linear mean or a linear R-hat on raw angles.
+- In the package, `group` is the sampling unit (an individual, a recording),
+  `condition` or `by` is what is compared, and `trajectory` is a path. Do not
+  use a word of one study ("track", "beetle", "light") in the name, argument
+  or default of a package function. Pass a study's own column names in.
 - Notebooks are the source of truth, and their committed outputs are what
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs

@@ -44,7 +44,7 @@ def circ_dist(a, b, axis=None):
 def circ_mean(a, axis=None):
     """Circular mean in ``[0, 2pi)`` (vector mean of unit phasors).
 
-    Note the original zebra-analysis convention: result in ``[0, 2pi)``,
+    The result is in ``[0, 2pi)``,
     so callers that mix it with ``(-pi, pi]`` angles wrap explicitly.
     """
     a = np.asarray(a, float)

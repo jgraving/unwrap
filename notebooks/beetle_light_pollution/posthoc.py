@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pymc as pm
 
-from unwrap.bootstrap import bootstrap_track_condition, hierarchical_bootstrap_group, sorted_groups
+from unwrap.bootstrap import bootstrap_mean_vector, hierarchical_bootstrap, sorted_groups
 from unwrap.circular import circ_mod, resultant_length_angles
 from unwrap.diagnostics import check_convergence
 from unwrap.vonmises import A_of_kappa
@@ -211,17 +211,19 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     # ----------------------------
     # Bootstrap routines
     # ----------------------------
-    bootG = hierarchical_bootstrap_group(df, B=2000, seed=123, group="Individual",
-                                         condition="Light", names=("off", "on"))
+    groups = hierarchical_bootstrap(df["HeadingRadians"], df["Individual"], df["Light"],
+                                    n_boot=2000, seed=123)
+    bootG = {f"{stat}_{name}": groups[light][i] for light, name in enumerate(("off", "on"))
+             for i, stat in enumerate(("mu", "R"))}
     boot_mu_off, boot_mu_on, boot_R_off, boot_R_on = {}, {}, {}, {}
 
     for j, t in enumerate(indivs):
         y_off = df.loc[(df["Individual"] == t) & (df["Light"] == 0), "HeadingRadians"].dropna().to_numpy(float)
         y_on  = df.loc[(df["Individual"] == t) & (df["Light"] == 1), "HeadingRadians"].dropna().to_numpy(float)
 
-        m_b, r_b = bootstrap_track_condition(y_off, B=1500, seed=1000 + j)
+        m_b, r_b = bootstrap_mean_vector(y_off, n_boot=1500, seed=1000 + j)
         boot_mu_off[t], boot_R_off[t] = m_b, r_b
-        m_b, r_b = bootstrap_track_condition(y_on,  B=1500, seed=2000 + j)
+        m_b, r_b = bootstrap_mean_vector(y_on, n_boot=1500, seed=2000 + j)
         boot_mu_on[t], boot_R_on[t] = m_b, r_b
 
     # ----------------------------

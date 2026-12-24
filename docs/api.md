@@ -573,11 +573,14 @@ mediators is treated as unknown.
 
 | Function | Result |
 | --- | --- |
-| `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
-| `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
-| `bootstrap_statistic(values, statistic, B, seed=0)` | `B` bootstrap replicates of any `statistic` of one sample |
-| `resample_groups(groups, rng)` | One replicate of the two-level bootstrap: individuals, then the values within each one. Returns one array per drawn individual |
-| `hierarchical_bootstrap_group(df, B=1500, seed=123, *, group="Track", condition="PostStimulus", heading="HeadingRadians", names=("pre", "post"))` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R` in two conditions. `group`, `condition` (0/1) and `heading` name the columns. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks`, where `names` sets the suffixes |
+| `bootstrap_statistic(values, statistic, n_boot=1000, seed=0)` | Bootstrap replicates of any `statistic` of one sample |
+| `bootstrap_mean_vector(y, n_boot=1000, seed=0)` | `(direction, resultant_length)`: replicates of the circular mean and mean resultant length of one sample of headings |
+| `hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0)` | Resamples groups, then the headings within them. Replicates of the mean direction of the groups and of how closely they agree, for each condition: `{condition: (direction, resultant_length)}` |
+| `resample_groups(groups, rng)` | One replicate of the two-level resampling, for your own statistic: one array per drawn group |
+| `sorted_groups(group)` | Group labels as strings, sorted as numbers where possible |
+
+`group` is the sampling unit, such as an individual, in every function of the
+package.
 
 ## Model comparison: `unwrap.loo`
 

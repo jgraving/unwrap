@@ -10,7 +10,7 @@
   with paired differences, overall or within treatments or individuals.
 
 * **Leave-one-group-out.** :func:`loo_group_marginal` scores each group
-  (individual, track, recording) as a new group: its own direction and
+  (an individual, a recording) as a new group: its own direction and
   concentration offsets are integrated over their population distributions
   (:func:`group_marginal_log_likelihood`) and PSIS reweights the full-data
   posterior. Groups with Pareto k above 0.7 are listed, since their scores
@@ -1071,7 +1071,7 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
                        n_t=61, n_b=9, qmc_tol=1e-2, pair_batch=128):
     """PSIS leave-one-group-out with each group's own effects integrated out.
 
-    Scores every group (an individual, track or recording) as if it had
+    Scores every group (such as an individual or a recording) as if it had
     been left out of the fit and predicted as a new group: its direction
     and concentration offsets are integrated over their population
     distributions (:func:`group_marginal_log_likelihood`), and Pareto
