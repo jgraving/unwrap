@@ -15,9 +15,8 @@ from unwrap.link import inverse_logit
 from unwrap import plots as _plots
 
 from .posthoc import (
-    circular_modulo,
+    mixture_draws,
     softplus,
-    stack_draws,
     _format_treatment_name,
     summarize_band,
     format_polar,
@@ -282,16 +281,8 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     SHOW_LEGEND = False
     post = idata_mix_full.posterior
 
-    # required base vars
-    required = ["mu0", "eta_kappa0", "logit_p0"]
-    missing = [v for v in required if v not in post.data_vars]
-    if missing:
-        raise KeyError(f"Missing {missing}. Available: {list(post.data_vars)[:120]} ...")
-
-    # optional treatment vars (present in full model)
-    has_mu_treat    = "mu_treat" in post.data_vars
-    has_kappa_treat = "kappa_treat" in post.data_vars
-    has_beta_treat  = "beta_treat" in post.data_vars
+    # treatment effects in the fit
+    has_any_effect = any(v in post.data_vars for v in ("mu_treat", "kappa_treat", "beta_treat"))
 
     # treatment levels/order (reference = first level)
     treat_levels = (
@@ -310,7 +301,7 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
             nice[t] = _format_treatment_name(name_map.get(t, t))
 
     # panels: include all treatments if any treatment effect exists; else just control
-    has_any_treat = (has_mu_treat or has_kappa_treat or has_beta_treat) and (len(nonref) > 0)
+    has_any_treat = has_any_effect and (len(nonref) > 0)
     if has_any_treat:
         panel_levels = [ref] + nonref
         panel_labels = ["Control"] + [nice[t] for t in nonref]
@@ -331,42 +322,9 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     panel_colors = [treat_to_color[t] for t in panel_levels]
 
     # posterior draws (population-level only)
-    rng = np.random.default_rng(123)
     theta = np.linspace(-np.pi, np.pi, THETA_N, endpoint=False)
 
-    mu0 = circular_modulo(stack_draws(post["mu0"]))          # (S,)
-    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)        # (S,)
-    lp0 = stack_draws(post["logit_p0"]).reshape(-1)          # (S,)
-
-    if has_mu_treat:
-        mu_tr = stack_draws(post["mu_treat"])                # (S, Kmu)
-        if mu_tr.ndim == 1:
-            mu_tr = mu_tr[:, None]
-
-    if has_kappa_treat:
-        kt = stack_draws(post["kappa_treat"])                # (S, Kk)
-        if kt.ndim == 1:
-            kt = kt[:, None]
-
-    if has_beta_treat:
-        bt = stack_draws(post["beta_treat"])                 # (S, Kp)
-        if bt.ndim == 1:
-            bt = bt[:, None]
-
-    # subsample once
-    S = mu0.shape[0]
-    if MAX_DRAWS is not None and S > MAX_DRAWS:
-        idx = rng.choice(S, size=MAX_DRAWS, replace=False)
-        mu0 = mu0[idx]
-        ek0 = ek0[idx]
-        lp0 = lp0[idx]
-        if has_mu_treat:
-            mu_tr = mu_tr[idx, :]
-        if has_kappa_treat:
-            kt = kt[idx, :]
-        if has_beta_treat:
-            bt = bt[idx, :]
-        S = MAX_DRAWS
+    draws = mixture_draws(post, len(treat_levels), max_draws=MAX_DRAWS)
 
     # uniform component
     pdf_unif = vonmises_pdf(theta[None, :], 0.0, KAPPA_UNIFORM)  # (1, T)
@@ -374,28 +332,10 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     summ = {}
     peak_max = 0.0
 
-    for t, lab in zip(panel_levels, panel_labels):
-        is_ref = (t == ref)
-
-        # mu(t): circular add on linear scale then wrap
-        mu_t = mu0.copy()
-        if (not is_ref) and has_mu_treat:
-            j = nonref.index(t)
-            mu_t = circular_modulo(mu_t + mu_tr[:, j])
-
-        # kappa(t): eta_kappa0 + kappa_treat then softplus
-        ek_t = ek0.copy()
-        if (not is_ref) and has_kappa_treat:
-            j = nonref.index(t)
-            ek_t = ek_t + kt[:, j]
-        k_t = softplus(ek_t)
-
-        # p(t): logit_p0 + beta_treat then sigmoid
-        lp_t = lp0.copy()
-        if (not is_ref) and has_beta_treat:
-            j = nonref.index(t)
-            lp_t = lp_t + bt[:, j]
-        p_goal = inverse_logit(lp_t)
+    for i, (t, lab) in enumerate(zip(panel_levels, panel_labels)):
+        mu_t = draws.mu[:, i]
+        k_t = softplus(draws.eta_kappa[:, i])
+        p_goal = inverse_logit(draws.logit_p[:, i])
 
         # mixture pdf
         pdf_goal = vonmises_pdf(theta[None, :], mu_t[:, None], k_t[:, None])  # (S, T)

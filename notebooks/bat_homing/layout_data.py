@@ -5,9 +5,10 @@ from unittest.mock import patch
 import numpy as np
 
 from . import figure_core as core
+from .numerics import mixture_draws
 from unwrap import datasets
 from unwrap.circular import linear_hdi, sector_probability
-from unwrap.link.numpy import circular_modulo, softplus
+from unwrap.link.numpy import softplus
 
 
 PANEL_C_HDI_PROB = 0.90
@@ -35,20 +36,13 @@ def _read_context(data_root):
     return ctx, posthoc, plots, lake_path
 
 
-def _population_parameters(posterior, levels, posthoc):
+def _population_parameters(posterior, levels):
     """Return the pinned vMU directed-component draws with individual offsets set to zero."""
     if levels != [1, 2, 3, 4]:
         raise ValueError(f"Unexpected treatment order for the bat fit: {levels}")
 
-    def population_draws(intercept, effect):
-        base = posthoc.stack_draws(posterior[intercept])
-        offsets = posthoc.stack_draws(posterior[effect])
-        if base.ndim != 1 or offsets.shape != (base.size, len(levels) - 1):
-            raise ValueError(f"Unexpected shape for {intercept} or {effect} in the pinned fit")
-        return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
-
-    mu = circular_modulo(population_draws("mu0", "mu_treat"))
-    kappa = softplus(population_draws("eta_kappa0", "kappa_treat"))
+    draws = mixture_draws(posterior, len(levels))
+    mu, kappa = draws.mu, softplus(draws.eta_kappa)
     return mu, kappa
 
 
@@ -104,7 +98,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
 
 def _mixture_predictions(posterior, levels, counts, posthoc):
     """Summarize the pinned population-level directed-component densities."""
-    mu, kappa = _population_parameters(posterior, levels, posthoc)
+    mu, kappa = _population_parameters(posterior, levels)
 
     def summary(draws):
         return (float(np.mean(draws)), *linear_hdi(draws, PANEL_C_HDI_PROB))

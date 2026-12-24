@@ -57,6 +57,7 @@ from unwrap.inference import (
 from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,
     GOALWARD_HALF_WIDTHS_DEG,
+    mixture_draws,
     stack_draws,
     treatment_draws,
     _title_first_alpha,

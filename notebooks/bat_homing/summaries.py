@@ -18,10 +18,20 @@ from unwrap.circular import (
 from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
     KAPPA_UNIFORM,
+    mixture_draws,
     stack_draws,
     _treat_levels_and_labels,
     treatment_draws,
 )
+
+
+def _goal_density_and_alignment(p, mu, kappa, kappa_uniform):
+    """The mixture's density at the goal and its mean cosine to the goal."""
+    uniform = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
+    density = p * vonmises_pdf_scalar(0.0, mu, kappa) + (1.0 - p) * uniform
+    alignment = (p * (A_of_kappa(kappa) * np.cos(mu))
+                 + (1.0 - p) * float(A_of_kappa(kappa_uniform)))
+    return density, alignment
 
 
 # ---------------------------------------------------------------------------
@@ -55,85 +65,19 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
                         (no mixture weight, no uniform component)
       - align0_*      : full mixture E[cos(theta)]
     """
-    post = idata_mix_full.posterior
-
-    for v in ["mu0", "logit_p0", "eta_kappa0"]:
-        if v not in post.data_vars:
-            raise KeyError(f"Missing '{v}'. Available: {list(post.data_vars)[:120]} ...")
-
-    has_beta = "beta_treat" in post.data_vars
-    has_kt   = "kappa_treat" in post.data_vars
-    has_mt   = "mu_treat" in post.data_vars
-
     treat_levels, labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    rng = np.random.default_rng(123)
-
-    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))   # (S,)
-    lp0 = stack_draws(post["logit_p0"]).reshape(-1)               # (S,)
-    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)             # (S,)
-
-    if has_beta:
-        beta = stack_draws(post["beta_treat"])
-        if beta.ndim == 1:
-            beta = beta[:, None]
-
-    if has_kt:
-        kt = stack_draws(post["kappa_treat"])
-        if kt.ndim == 1:
-            kt = kt[:, None]
-
-    if has_mt:
-        mt = stack_draws(post["mu_treat"])
-        if mt.ndim == 1:
-            mt = mt[:, None]
-
-    S = lp0.size
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=max_draws, replace=False)
-        mu0 = mu0[idx]
-        lp0 = lp0[idx]
-        ek0 = ek0[idx]
-        if has_beta: beta = beta[idx, :]
-        if has_kt:   kt   = kt[idx, :]
-        if has_mt:   mt   = mt[idx, :]
-        S = max_draws
-
-    f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))  # ~ 1/(2π)
-    A_unif  = float(A_of_kappa(kappa_uniform))
+    draws = mixture_draws(idata_mix_full.posterior, len(treat_levels), max_draws=max_draws)
 
     rows = []
     for i, t in enumerate(treat_levels):
-        is_ref = (t == ref)
+        p = inverse_logit(draws.logit_p[:, i])
+        kappa = softplus(draws.eta_kappa[:, i])
+        mu = draws.mu[:, i]
 
-        # Mixture weight p
-        lp = lp0.copy()
-        if (not is_ref) and has_beta:
-            j = nonref.index(t)
-            lp = lp + beta[:, j]
-        p = inverse_logit(lp)
-
-        # Directed concentration kappa
-        ek = ek0.copy()
-        if (not is_ref) and has_kt:
-            j = nonref.index(t)
-            ek = ek + kt[:, j]
-        kappa = softplus(ek)
-
-        # Directed mean mu
-        mu = mu0.copy()
-        if (not is_ref) and has_mt:
-            j = nonref.index(t)
-            mu = circular_modulo(mu + mt[:, j])
-
-        # Predictive density at theta=0
-        # Directed component only (conditional on directed state)
+        # Directed component only (conditional on the directed state), and the
+        # full mixture
         f0_dir = vonmises_pdf_scalar(0.0, mu, kappa)
-
-        # Full mixture predictive density
-        f0_mix = p * f0_dir + (1.0 - p) * f0_unif
+        f0_mix, align0 = _goal_density_and_alignment(p, mu, kappa, kappa_uniform)
 
         # Goalward probability within ±d of the goal (directed component)
         goalward = {}
@@ -141,10 +85,6 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
             half = np.deg2rad(float(d))
             g = vonmises_interval_mass(-half, half, mu, kappa)
             goalward[f"goal{int(round(d))}"] = g
-
-        # Alignment to 0 (full mixture)
-        A_goal = A_of_kappa(kappa)
-        align0 = p * (A_goal * np.cos(mu)) + (1.0 - p) * A_unif
 
         # Summaries
         p_lo, p_hi = linear_hdi(p, prob=hdi_prob)
@@ -197,7 +137,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         })
 
     out = pd.DataFrame(rows)
-    out.attrs["uniform_density_at_0"] = float(f0_unif)
+    out.attrs["uniform_density_at_0"] = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
     out.attrs["goalward_half_widths_deg"] = tuple(float(d) for d in goalward_half_widths_deg)
     # Under uniform headings the goalward probability within ±d is d / 180.
     out.attrs["uniform_goalward"] = {
@@ -295,25 +235,9 @@ def summarize_taglevel_from_model_terms(
     """
     post = idata_mix_full.posterior
 
-    # required vars in *your* model
-    required = ["mu0", "mu_tag", "eta_kappa0", "eta_kappa_tag", "sigma_kappa_tag",
-                "logit_p0", "logit_p_tag", "sigma_p_tag"]
-    missing = [v for v in required if v not in post.data_vars]
-    if missing:
-        raise KeyError(f"Missing required posterior vars: {missing}. Available: {list(post.data_vars)[:120]} ...")
-
-    # optional treatment contrasts
-    has_mt   = "mu_treat" in post.data_vars
-    has_kt   = "kappa_treat" in post.data_vars
-    has_beta = "beta_treat" in post.data_vars
-
     # treatment levels
     treat_levels, treat_labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
     n_treat = len(treat_levels)
-
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-    treat_to_j = {t: nonref.index(t) for t in nonref}  # nonref -> 0..K-1
 
     # map each tag -> its (single) treatment (mode if messy)
     tmp = df_fit[[individual_col, treat_col]].copy()
@@ -333,62 +257,10 @@ def summarize_taglevel_from_model_terms(
     if len(tag_codes_model) != n_tag:
         raise ValueError("Tag code mismatch between df grouping and np.unique. Check df contents.")
 
-    # posterior arrays
-    rng = np.random.default_rng(seed)
-
-    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))                 # (S,)
-    mu_tag = stack_draws(post["mu_tag"])                                        # (S, n_tag)
-
-    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)                           # (S,)
-    ek_tag = stack_draws(post["eta_kappa_tag"])                                 # (S, n_tag)
-    sigk = stack_draws(post["sigma_kappa_tag"]).reshape(-1)                     # (S,)
-
-    lp0 = stack_draws(post["logit_p0"]).reshape(-1)                             # (S,)
-    lp_tag = stack_draws(post["logit_p_tag"])                                   # (S, n_tag)
-    sigp = stack_draws(post["sigma_p_tag"]).reshape(-1)                         # (S,)
-
-    # treatment arrays -> full (S, n_treat) with 0 at ref
-    def _full_contr(arr_name):
-        if arr_name not in post.data_vars:
-            return None
-        arr = stack_draws(post[arr_name])
-        if arr.ndim == 1:
-            arr = arr[:, None]
-        if arr.shape[1] != (n_treat - 1):
-            raise ValueError(f"{arr_name} second dim {arr.shape[1]} != n_treat-1={n_treat-1}")
-        z = np.zeros((arr.shape[0], 1), float)
-        return np.concatenate([z, arr], axis=1)  # (S, n_treat)
-
-    mu_treat_full = _full_contr("mu_treat")       # (S, n_treat) or None
-    ktreat_full   = _full_contr("kappa_treat")    # (S, n_treat) or None
-    beta_full     = _full_contr("beta_treat")     # (S, n_treat) or None
-
-    # basic shape checks
-    S = mu0.size
-    if mu_tag.shape[1] != len(tag_codes_model):
-        raise ValueError(f"mu_tag has n={mu_tag.shape[1]} but df unique tags has {len(tag_codes_model)}.")
-    if ek_tag.shape[1] != len(tag_codes_model) or lp_tag.shape[1] != len(tag_codes_model):
-        raise ValueError("Tag RE shapes don't match df unique tags; check tag indexing order.")
-
-    # subsample draws once
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=max_draws, replace=False)
-        mu0 = mu0[idx]
-        mu_tag = mu_tag[idx, :]
-        ek0 = ek0[idx]
-        ek_tag = ek_tag[idx, :]
-        sigk = sigk[idx]
-        lp0 = lp0[idx]
-        lp_tag = lp_tag[idx, :]
-        sigp = sigp[idx]
-        if mu_treat_full is not None: mu_treat_full = mu_treat_full[idx, :]
-        if ktreat_full   is not None: ktreat_full   = ktreat_full[idx, :]
-        if beta_full     is not None: beta_full     = beta_full[idx, :]
-        S = max_draws
-
-    # constants for uniform component
-    f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
-    A_unif  = float(A_of_kappa(kappa_uniform))
+    params = mixture_draws(post, n_treat, max_draws=max_draws, seed=seed, bats=True)
+    if params.bat_mu.shape[1] != len(tag_codes_model):
+        raise ValueError(f"mu_tag has n={params.bat_mu.shape[1]} but df unique tags "
+                         f"has {len(tag_codes_model)}.")
 
     # tag index lookup in model order
     tag_to_index = {tag_codes_model[i]: i for i in range(len(tag_codes_model))}
@@ -407,30 +279,10 @@ def summarize_taglevel_from_model_terms(
 
         t_idx = treat_levels.index(t)
 
-        # mu(tag,treat)
-        mu_s = mu0 + mu_tag[:, i_tag]
-        if mu_treat_full is not None:
-            mu_s = mu_s + mu_treat_full[:, t_idx]
-        mu_s = circular_modulo(mu_s)
-
-        # kappa(tag,treat)
-        eta_k_s = ek0 + (ek_tag[:, i_tag] * sigk)
-        if ktreat_full is not None:
-            eta_k_s = eta_k_s + ktreat_full[:, t_idx]
+        mu_s, eta_k_s, logit_s = params.of_bat(t_idx, i_tag)
         kappa_s = softplus(eta_k_s)
-
-        # p(tag,treat)
-        logit_s = lp0 + (lp_tag[:, i_tag] * sigp)
-        if beta_full is not None:
-            logit_s = logit_s + beta_full[:, t_idx]
         p_s = inverse_logit(logit_s)
-
-        # derived
-        f0_goal = vonmises_pdf_scalar(0.0, mu_s, kappa_s)
-        dens0_s = p_s * f0_goal + (1.0 - p_s) * f0_unif
-
-        A_goal = A_of_kappa(kappa_s)
-        align0_s = p_s * (A_goal * np.cos(mu_s)) + (1.0 - p_s) * A_unif
+        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
 
         # summarize helper
         def _summ(x):
@@ -496,53 +348,25 @@ def treatment_new_bat_average(
     post = idata_mix_full.posterior
     treat_levels, labels = _treat_levels_and_labels(
         df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
-    n_treat = len(treat_levels)
-
-    def _flat(name):
-        return stack_draws(post[name]).reshape(-1)
-
-    def _full_contr(name):
-        if name not in post.data_vars:
-            return None
-        arr = stack_draws(post[name])
-        if arr.ndim == 1:
-            arr = arr[:, None]
-        if arr.shape[1] != n_treat - 1:
-            raise ValueError(f"{name} dim {arr.shape[1]} != n_treat-1={n_treat - 1}")
-        return np.concatenate([np.zeros((arr.shape[0], 1)), arr], axis=1)
-
-    terms = {"mu0": _flat("mu0"), "mu_tag_kappa": _flat("mu_tag_kappa"),
-             "ek0": _flat("eta_kappa0"), "sigk": _flat("sigma_kappa_tag"),
-             "lp0": _flat("logit_p0"), "sigp": _flat("sigma_p_tag")}
-    contr = {k: _full_contr(v) for k, v in
-             (("mu", "mu_treat"), ("kappa", "kappa_treat"), ("p", "beta_treat"))}
-
     rng = np.random.default_rng(seed)
-    S = terms["mu0"].size
-    if max_draws is not None and S > max_draws:
-        idx = rng.choice(S, size=max_draws, replace=False)
-        terms = {k: v[idx] for k, v in terms.items()}
-        contr = {k: (None if v is None else v[idx]) for k, v in contr.items()}
-        S = max_draws
+    draws = mixture_draws(post, len(treat_levels), max_draws=max_draws, seed=rng)
+    S = len(draws.mu)
+    mu_tag_kappa, sigma_kappa, sigma_p = (
+        stack_draws(post[name], draws.index).reshape(S, 1)
+        for name in ("mu_tag_kappa", "sigma_kappa_tag", "sigma_p_tag"))
 
     # New-bat offsets, one set per draw (S, n_new_bats), shared by every
     # treatment so the treatments are compared on the same bats.
-    mu_new = np.stack([rng.vonmises(0.0, k, size=n_new_bats) for k in terms["mu_tag_kappa"]])
+    mu_new = np.stack([rng.vonmises(0.0, k, size=n_new_bats) for k in mu_tag_kappa[:, 0]])
     zk = rng.standard_normal((S, n_new_bats))
     zp = rng.standard_normal((S, n_new_bats))
 
-    f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
-    A_unif = float(A_of_kappa(kappa_uniform))
-
     rows = []
     for t_idx, t in enumerate(treat_levels):
-        def _add(name):
-            return 0.0 if contr[name] is None else contr[name][:, t_idx, None]
-        mu_s = terms["mu0"][:, None] + _add("mu") + mu_new
-        kappa_s = softplus(terms["ek0"][:, None] + _add("kappa") + zk * terms["sigk"][:, None])
-        p_s = inverse_logit(terms["lp0"][:, None] + _add("p") + zp * terms["sigp"][:, None])
-        dens0_s = p_s * vonmises_pdf_scalar(0.0, mu_s, kappa_s) + (1.0 - p_s) * f0_unif
-        align0_s = p_s * A_of_kappa(kappa_s) * np.cos(mu_s) + (1.0 - p_s) * A_unif
+        mu_s = draws.mu[:, t_idx, None] + mu_new
+        kappa_s = softplus(draws.eta_kappa[:, t_idx, None] + zk * sigma_kappa)
+        p_s = inverse_logit(draws.logit_p[:, t_idx, None] + zp * sigma_p)
+        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
         row = {"treatment": t, "treatment_label": labels[t_idx]}
         for q, x in (("p", p_s), ("kappa", kappa_s), ("dens0", dens0_s), ("align0", align0_s)):
             x = x.mean(axis=1)
@@ -565,46 +389,9 @@ def pop_summary_by_treatment_from_model_terms(
     kappa_uniform=KAPPA_UNIFORM,
     seed=123,
 ):
-    post = idata_mix_full.posterior
-
-    for v in ["mu0", "logit_p0", "eta_kappa0"]:
-        if v not in post.data_vars:
-            raise KeyError(f"Missing '{v}' in posterior. Available: {list(post.data_vars)[:120]} ...")
-
     treat_levels, labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
-    n_treat = len(treat_levels)
-
-    rng = np.random.default_rng(seed)
-
-    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))    # (S,)
-    lp0 = stack_draws(post["logit_p0"]).reshape(-1)                # (S,)
-    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)              # (S,)
-
-    def _full_contr(arr_name):
-        if arr_name not in post.data_vars:
-            return None
-        arr = stack_draws(post[arr_name])
-        if arr.ndim == 1:
-            arr = arr[:, None]
-        if arr.shape[1] != (n_treat - 1):
-            raise ValueError(f"{arr_name} dim {arr.shape[1]} != n_treat-1={n_treat-1}")
-        return np.concatenate([np.zeros((arr.shape[0], 1)), arr], axis=1)   # (S, n_treat)
-
-    mu_treat_full = _full_contr("mu_treat")
-    ktreat_full   = _full_contr("kappa_treat")
-    beta_full     = _full_contr("beta_treat")
-
-    S = lp0.size
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=max_draws, replace=False)
-        mu0 = mu0[idx]; lp0 = lp0[idx]; ek0 = ek0[idx]
-        if mu_treat_full is not None: mu_treat_full = mu_treat_full[idx, :]
-        if ktreat_full   is not None: ktreat_full   = ktreat_full[idx, :]
-        if beta_full     is not None: beta_full     = beta_full[idx, :]
-        S = max_draws
-
-    f0_unif = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
-    A_unif  = float(A_of_kappa(kappa_uniform))
+    draws = mixture_draws(idata_mix_full.posterior, len(treat_levels),
+                          max_draws=max_draws, seed=seed)
 
     def _summ(x):
         lo, hi = linear_hdi(x, prob=hdi_prob)
@@ -612,27 +399,10 @@ def pop_summary_by_treatment_from_model_terms(
 
     rows = []
     for t_idx, t in enumerate(treat_levels):
-        mu_s = mu0.copy()
-        if mu_treat_full is not None:
-            mu_s = circular_modulo(mu_s + mu_treat_full[:, t_idx])
-        else:
-            mu_s = circular_modulo(mu_s)
-
-        ek_s = ek0.copy()
-        if ktreat_full is not None:
-            ek_s = ek_s + ktreat_full[:, t_idx]
-        kappa_s = softplus(ek_s)
-
-        lp_s = lp0.copy()
-        if beta_full is not None:
-            lp_s = lp_s + beta_full[:, t_idx]
-        p_s = inverse_logit(lp_s)
-
-        f0_goal = vonmises_pdf_scalar(0.0, mu_s, kappa_s)
-        dens0_s = p_s * f0_goal + (1.0 - p_s) * f0_unif
-
-        A_goal = A_of_kappa(kappa_s)
-        align0_s = p_s * (A_goal * np.cos(mu_s)) + (1.0 - p_s) * A_unif
+        kappa_s = softplus(draws.eta_kappa[:, t_idx])
+        p_s = inverse_logit(draws.logit_p[:, t_idx])
+        dens0_s, align0_s = _goal_density_and_alignment(
+            p_s, draws.mu[:, t_idx], kappa_s, kappa_uniform)
 
         p_m, p_lo, p_hi = _summ(p_s)
         k_m, k_lo, k_hi = _summ(kappa_s)

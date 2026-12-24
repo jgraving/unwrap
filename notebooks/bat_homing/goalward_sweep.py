@@ -21,7 +21,7 @@ import numpy as np
 import xarray as xr
 
 from unwrap.circular import linear_hdi
-from unwrap.link.numpy import circular_modulo, softplus
+from unwrap.link.numpy import softplus
 
 NB = Path(__file__).resolve().parents[1]
 if str(NB) not in sys.path:
@@ -31,6 +31,7 @@ from bat_homing import figure_core as core  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
     _goal_window_probability)
+from bat_homing.numerics import mixture_draws  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-goalward-sweep"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
@@ -39,15 +40,8 @@ HALF_WIDTHS = np.arange(0, 91)
 
 
 def population_parameters(path):
-    posterior = xr.open_dataset(path, group="posterior")
-
-    def draws(intercept, effect):
-        base = posterior[intercept].values.reshape(-1)
-        offsets = posterior[effect].values.reshape(base.size, -1)
-        return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
-
-    return (circular_modulo(draws("mu0", "mu_treat")),
-            softplus(draws("eta_kappa0", "kappa_treat")))
+    draws = mixture_draws(xr.open_dataset(path, group="posterior"))
+    return draws.mu, softplus(draws.eta_kappa)
 
 
 def sweep(mu, kappa):

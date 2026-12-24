@@ -123,7 +123,7 @@ POPULATION_BOOTSTRAP_SEED = 20261219
 
 def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     """Average baseline-adjusted evidence over the control population draws."""
-    mu, kappa = _population_parameters(posterior, levels, posthoc)
+    mu, kappa = _population_parameters(posterior, levels)
     centers = ((bearing_edges[:-1] + bearing_edges[1:]) / 2)[:, None]
     return expit(posthoc.evidence_log_ratio(centers, mu[:, 0], kappa[:, 0])).mean(axis=1)
 
