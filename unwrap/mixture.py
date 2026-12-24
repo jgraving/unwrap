@@ -4,7 +4,8 @@
 two mixtures' densities.
 
 For a mixture of several von Mises components, :func:`sort_components` puts
-the components in the same order in every draw, :func:`mixture_log_density`
+the components in the same order in every draw (:func:`sort_two_vonmises` for
+a Bambi model with two components), :func:`mixture_log_density`
 and :func:`mixture_alignment` measure how well the mixture fits a direction
 that a hypothesis predicts, and :func:`compare_directions` puts several
 hypotheses in one table.
@@ -32,6 +33,7 @@ __all__ = [
     "vonmises_uniform_logpdf",
     "vonmises_mixture_logpdf",
     "sort_components",
+    "sort_two_vonmises",
     "mixture_log_density",
     "mixture_alignment",
     "compare_directions",
@@ -127,6 +129,82 @@ def sort_components(fit, by, dim="component", *, start=-np.pi):
 
     return posterior.assign({name: reorder(values) for name, values in posterior.items()
                              if dim in values.dims})
+
+
+def sort_two_vonmises(fit, by="Intercept", *, start=-np.pi):
+    """Put the two components of a Bambi fit in the same order in every draw.
+
+    For a model with the family :func:`unwrap.families.TwoVonMises`. In the
+    draws where the second component comes first, every coefficient of
+    ``mu1`` and ``kappa1`` changes places with the same one of ``mu2`` and
+    ``kappa2``, and the coefficients of the weight change sign, because
+    ``w`` becomes ``1 - w``. The result is a fit of the same model, so
+    ``model.predict`` works on it.
+
+    Parameters
+    ----------
+    fit : fit with a ``posterior`` group
+    by : str
+        Coefficient of the mean direction to sort by, such as ``"Intercept"``,
+        by its name in the response formula. It must be a single number per draw.
+    start : float
+        Components are ordered counterclockwise from this direction
+        (radians). Choose one far from both, so that neither crosses it from
+        draw to draw.
+
+    Returns
+    -------
+    A copy of ``fit`` with sorted ``posterior`` draws. The log-likelihood and
+    the predicted headings are the same for either order.
+
+    Both components need the same terms in their formulas, and ``w`` its
+    default logit link.
+    """
+    group = fit["posterior"]
+    posterior = group.to_dataset() if hasattr(group, "to_dataset") else group
+    swapped = _swapped_names(posterior)
+    if posterior[by].ndim != 2:
+        raise ValueError(f"{by!r} has the dimensions {posterior[by].dims}; sort by a "
+                         "coefficient with one value per draw")
+    first, second = posterior[by], posterior[swapped[by]]
+    swap = (second - start) % (2 * np.pi) < (first - start) % (2 * np.pi)
+
+    def sort(name, values):
+        if name == "w" or name.startswith("w_"):
+            if name.endswith("_sigma"):        # the spread of the groups' weights
+                return values
+            other = 1 - values if name == "w" else -values
+        else:
+            # the same term of the other component, whose dimensions have its name
+            other = values.copy(data=posterior[swapped[name]].transpose(
+                "chain", "draw", ...).to_numpy())
+        return xr.where(swap, other, values, keep_attrs=True).transpose(*values.dims)
+
+    out = fit.copy()
+    out["posterior"] = type(group)(posterior.assign(
+        {name: sort(name, values.transpose("chain", "draw", ...))
+         for name, values in posterior.items()}))
+    return out
+
+
+def _swapped_names(posterior):
+    """The variable of the other component for each variable of a two-component fit."""
+    names = set(posterior.data_vars)
+    pairs = {}
+    for name in names:
+        if name.startswith("mu2_"):
+            pairs[name] = name.removeprefix("mu2_")
+        elif name == "mu2":                    # predicted, or a direction without a formula
+            pairs[name] = "mu1" if "mu1" in names else "Intercept"
+        elif name == "kappa2" or name.startswith("kappa2_"):
+            pairs[name] = "kappa1" + name.removeprefix("kappa2")
+    pairs |= {first: second for second, first in pairs.items()}
+    unpaired = [name for name in names
+                if name != "w" and not name.startswith("w_") and pairs.get(name) not in names]
+    if unpaired or not pairs or set(pairs) - names:
+        raise ValueError("the two components need the same terms in their formulas; "
+                         f"without a counterpart: {sorted(unpaired + list(set(pairs) - names))}")
+    return pairs
 
 
 def mixture_log_density(directions, mu, kappa, w):

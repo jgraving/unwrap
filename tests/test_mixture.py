@@ -12,10 +12,11 @@ from scipy.stats import vonmises
 import xarray as xr
 
 from unwrap.diagnostics import check_convergence
-from unwrap.distributions import VonMisesMixture, VonMisesUniformMixture
-from unwrap.families import VonMisesUniform
+from unwrap.distributions import TwoVonMisesMixture, VonMisesMixture, VonMisesUniformMixture
+from unwrap.families import TwoVonMises, VonMisesUniform
 from unwrap.mixture import (compare_directions, directed_log_ratio, directed_probability,
                             mixture_alignment, mixture_log_density, sort_components,
+                            sort_two_vonmises,
                             summarize_directed, vonmises_mixture_logpdf,
                             vonmises_uniform_logpdf)
 
@@ -200,3 +201,89 @@ def test_compare_directions():
     assert_allclose(table["highest"], [1 / 3, 1, 2 / 3, 0])
     assert_allclose(table["above_uniform"], [2 / 3, 1, 1, 1])
     assert "group" not in compare_directions({"a": draws[:, 0]})
+
+
+def test_two_component_distribution():
+    args = dict(w=np.array([0.3, 0.8])[:, None], mu1=-1.0, mu2=np.float64(2.0),
+                kappa1=np.float64(4.0), kappa2=1.5)
+    got = pm.logp(TwoVonMisesMixture.dist(**args), np.tile(GRID, (2, 1))).eval()
+    expected = [vonmises_mixture_logpdf(GRID, np.array([-1.0, 2.0]), np.array([4.0, 1.5]),
+                                        np.array([w, 1 - w])) for w in (0.3, 0.8)]
+    assert_allclose(got, expected, atol=1e-10)
+
+
+@pytest.fixture(scope="module")
+def two_directions():
+    rng = np.random.default_rng(0)
+    group = np.repeat(np.arange(10), 40)
+    x = np.tile([0.0, 1.0], 200)
+    first = rng.random(400) < 0.65
+    y = np.where(first, rng.vonmises(-1.5 + 0.3 * x, 6.0), rng.vonmises(1.5, 3.0, 400))
+    return pd.DataFrame({"y": y, "x": x, "group": group.astype(str)})
+
+
+def test_two_component_family_fits_and_sorts(two_directions):
+    """A short fit of two chains that start with opposite labels."""
+    direction = bmb.Prior("VonMises", mu=0, kappa=0.01)
+    offset = bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=0.2))
+    concentration = {"Intercept": bmb.Prior("Normal", mu=3, sigma=1.5)}
+    terms = {"Intercept": direction, "x": bmb.Prior("Normal", mu=0, sigma=0.5), "1|group": offset}
+    model = bmb.Model(
+        bmb.Formula("y ~ x + (1 | group)", "mu2 ~ x + (1 | group)", "kappa1 ~ 1", "kappa2 ~ 1",
+                    "w ~ 1 + (1 | group)"),
+        two_directions, family=TwoVonMises(),
+        priors={**terms, "mu2": terms, "kappa1": concentration, "kappa2": concentration,
+                "w": {"Intercept": bmb.Prior("Normal", mu=0, sigma=1), "1|group": offset}})
+    starts = [{"Intercept": -a, "mu2_Intercept": a} for a in (1.5, -1.5)]
+    idata = model.fit(draws=100, tune=200, chains=2, cores=1, random_seed=1, progressbar=False,
+                      initvals=starts)
+    raw = idata.posterior["Intercept"].mean("draw").values
+    assert np.sign(raw[0]) != np.sign(raw[1])          # the labels differ
+
+    fit = sort_two_vonmises(idata)
+    post = fit.posterior
+    assert_allclose(post["Intercept"].mean("draw"), -1.5, atol=0.3)
+    assert_allclose(post["mu2_Intercept"].mean("draw"), 1.5, atol=0.3)
+    assert (post["kappa1_Intercept"].mean("draw") > post["kappa2_Intercept"].mean("draw")).all()
+    assert (post["w_Intercept"].mean("draw") > 0).all()
+    assert_allclose(idata.posterior["Intercept"].mean("draw"), raw)     # not changed in place
+
+    # the sorted fit is one of the same model: same likelihood and mean density
+    for each in (idata, fit):
+        model.compute_log_likelihood(each)
+        model.predict(each, kind="response_params")
+    assert_allclose(fit.log_likelihood["y"], idata.log_likelihood["y"], atol=1e-8)
+    w = fit.posterior["w"].values
+    expected = vonmises_mixture_logpdf(
+        two_directions["y"].values,
+        *(np.stack([fit.posterior[f"{p}{k}"].values for k in (1, 2)], axis=-1)
+          for p in ("mu", "kappa")), np.stack([w, 1 - w], axis=-1))
+    assert_allclose(fit.log_likelihood["y"].values, expected, atol=1e-8)
+    # sorting after the prediction gives the prediction of the sorted fit
+    again = sort_two_vonmises(idata).posterior
+    for name in ("mu1", "mu2", "kappa1", "kappa2", "w"):
+        assert_allclose(again[name], fit.posterior[name], atol=1e-10)
+    model.predict(fit, kind="response")
+    assert np.isfinite(fit.posterior_predictive["y"].values).all()
+
+
+def test_two_component_family_with_constant_parameters(two_directions):
+    model = bmb.Model("y ~ 1", two_directions, family=TwoVonMises())
+    model.build()
+    assert np.isfinite(sum(model.backend.model.point_logps().values()))
+    names = ["Intercept", "mu2", "kappa1", "kappa2", "w"]
+    assert set(names) == {v.name for v in model.backend.model.free_RVs}
+    values = np.array([[1.0, -1.0, 2.0, 3.0, 0.2], [-1.0, 1.0, 3.0, 2.0, 0.8]])
+    fit = xr.DataTree.from_dict({"posterior": xr.Dataset(
+        {n: (("chain", "draw"), v[None]) for n, v in zip(names, values.T)})})
+    post = sort_two_vonmises(fit).posterior
+    for name, value in zip(names, values[1]):
+        assert_allclose(post[name], value)
+
+
+def test_sort_two_vonmises_needs_the_same_terms():
+    draws = ("chain", "draw"), np.zeros((1, 3))
+    terms = ["Intercept", "mu2_Intercept", "x", "kappa1", "kappa2", "w"]
+    fit = xr.DataTree.from_dict({"posterior": xr.Dataset({name: draws for name in terms})})
+    with pytest.raises(ValueError, match="x"):
+        sort_two_vonmises(fit)
