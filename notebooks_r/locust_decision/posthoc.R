@@ -45,8 +45,8 @@ mixture_at <- function(theta, state, clip = FALSE) {
     log_w1 <- -softplus(-state$eta)
     log_w2 <- -softplus(state$eta)
   }
-  log_add_exp(log_w1 + vm_logpdf(theta, state$muone, state$kone),
-          log_w2 + vm_logpdf(theta, state$mutwo, state$ktwo))
+  log_add_exp(log_w1 + vonmises_logpdf(theta, state$muone, state$kone),
+          log_w2 + vonmises_logpdf(theta, state$mutwo, state$ktwo))
 }
 
 circular_kde <- function(theta, y, bw) {
@@ -54,7 +54,7 @@ circular_kde <- function(theta, y, bw) {
   # would otherwise coerce the raw numeric grid internally, which emits
   # a default-value coercion warning on every call (thousands of them in
   # the bootstrap cells).
-  y <- circular::circular(wrap(y), units = "radians", template = "none",
+  y <- circular::circular(wrap_pi(y), units = "radians", template = "none",
                           modulo = "asis")
   z <- circular::circular(theta, units = "radians", template = "none",
                           modulo = "asis")
@@ -88,15 +88,15 @@ extract_state <- function(fit, bimodal = TRUE) {
     stopifnot(identical(dim(x), c(num_individuals, nrow(draw_index))))
     x
   }
-  m1 <- wrap(predict_matrix("mu"))
+  m1 <- wrap_pi(predict_matrix("mu"))
   k1 <- predict_matrix("kappa", transform = TRUE)
   p1 <- get("b_popone_Intercept")
   kp1 <- softplus(get("b_kappa_Intercept"))
   if (!bimodal) {
     return(list(draws = draw_index, muone = m1, kone = k1,
-      pop_muone = matrix(wrap(p1), nrow = 1L),
+      pop_muone = matrix(wrap_pi(p1), nrow = 1L),
       pop_kone = matrix(kp1, nrow = 1L),
-      quantities = c(list(mu_pop = wrap(p1), mu_kappa = get("kmu_one"),
+      quantities = c(list(mu_pop = wrap_pi(p1), mu_kappa = get("kmu_one"),
         kappa_log_pop = get("b_kappa_Intercept"), kappa_pop = kp1,
         kappa_sigma = get("sd_animal__kappa_Intercept")),
         setNames(lapply(seq_len(num_individuals), function(i) m1[i, ]),
@@ -104,7 +104,7 @@ extract_state <- function(fit, bimodal = TRUE) {
         setNames(lapply(seq_len(num_individuals), function(i) k1[i, ]),
                  paste0("kappa[", seq_len(num_individuals), "]")))))
   }
-  m2 <- wrap(predict_matrix("mutwo"))
+  m2 <- wrap_pi(predict_matrix("mutwo"))
   k2 <- predict_matrix("kappatwo", transform = TRUE)
   eta <- predict_matrix("eta")
   p2 <- get("b_poptwo_Intercept")
@@ -112,7 +112,7 @@ extract_state <- function(fit, bimodal = TRUE) {
   eta_pop <- get("b_eta_Intercept")
   first_component <- get("first_component")
   stopifnot(all(first_component %in% 1:2),
-            all((first_component == 2) == (wrap(p1) > wrap(p2))))
+            all((first_component == 2) == (wrap_pi(p1) > wrap_pi(p2))))
   swap <- first_component == 2
   # Read the saved Stan index for all summaries and predictive draws.
   reorder_pair <- function(a, b) {
@@ -217,10 +217,10 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
     ii <- seq.int(start, min(start + chunk_size - 1L, nrow(df)))
     a <- df$animal_id[ii] + 1L
     y <- matrix(rep(df$direction[ii], S), nrow = length(ii))
-    l1 <- vm_logpdf(y, state$muone[a, , drop = FALSE], state$kone[a, , drop = FALSE])
+    l1 <- vonmises_logpdf(y, state$muone[a, , drop = FALSE], state$kone[a, , drop = FALSE])
     if (bimodal) {
       eta <- state$eta[a, , drop = FALSE]
-      l2 <- vm_logpdf(y, state$mutwo[a, , drop = FALSE], state$ktwo[a, , drop = FALSE])
+      l2 <- vonmises_logpdf(y, state$mutwo[a, , drop = FALSE], state$ktwo[a, , drop = FALSE])
       ll[, ii] <- t(log_add_exp(-softplus(-eta) + l1, -softplus(eta) + l2))
     } else {
       ll[, ii] <- t(l1)
@@ -253,9 +253,9 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
 # explicit parLapply arguments.)
 ppc_worker <- function(i, state, draws, n, theta_grid, bins, bin_widths,
                        bin_centers, rng_seed) {
-  wrap <- function(x) (x + pi) %% (2 * pi) - pi
+  wrap_pi <- function(x) (x + pi) %% (2 * pi) - pi
   circular_kde <- function(theta, y, bw) {
-    yc <- circular::circular(wrap(y), units = "radians", template = "none",
+    yc <- circular::circular(wrap_pi(y), units = "radians", template = "none",
                              modulo = "asis")
     z <- circular::circular(theta, units = "radians", template = "none",
                             modulo = "asis")
@@ -263,7 +263,7 @@ ppc_worker <- function(i, state, draws, n, theta_grid, bins, bin_widths,
                                kernel = "vonmises")$y
   }
   bin_heading_density <- function(y) {
-    b <- findInterval(wrap(y), bins, rightmost.closed = TRUE)
+    b <- findInterval(wrap_pi(y), bins, rightmost.closed = TRUE)
     tabulate(b, nbins = length(bin_centers)) /
       (length(y) * bin_widths)
   }
@@ -277,12 +277,12 @@ ppc_worker <- function(i, state, draws, n, theta_grid, bins, bin_widths,
   }
   if (is.null(state$weight)) {
     rep_head <- function(draw) {
-      wrap(draw_vm(n, state$muone[i, draw], state$kone[i, draw]))
+      wrap_pi(draw_vm(n, state$muone[i, draw], state$kone[i, draw]))
     }
   } else {
     rep_head <- function(draw) {
       first <- rbinom(1, n, state$weight[i, draw])
-      wrap(c(draw_vm(first, state$muone[i, draw], state$kone[i, draw]),
+      wrap_pi(c(draw_vm(first, state$muone[i, draw], state$kone[i, draw]),
              draw_vm(n - first, state$mutwo[i, draw], state$ktwo[i,
                draw])))
     }
@@ -359,7 +359,7 @@ hypothesis_interval <- function(x, mode = c("density", "elpd", "alignment")) {
     error <- 1.96 * sd(x) / sqrt(length(x))
     return(c(center = center, low = center - error, high = center + error))
   }
-  bounds <- hdi(x)
+  bounds <- linear_hdi(x)
   if (mode == "density") {
     return(c(center = exp(median(x)), low = exp(unname(bounds[1])), high = exp(unname(bounds[2]))))
   }

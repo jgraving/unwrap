@@ -6,10 +6,10 @@ test_that("without group effects the group log-likelihood is the sum", {
   group <- rep(c("a", "b", "c"), each = 4)
   mu <- matrix(rnorm(S * n, 0, 0.5), S, n)
   eta <- matrix(rnorm(S * n, 1, 0.3), S, n)
-  ll <- group_marginal_log_lik(y, group, mu, eta)
+  ll <- group_marginal_log_likelihood(y, group, mu, eta)
   expect_equal(dim(ll), c(S, 3L))
   expect_equal(colnames(ll), c("a", "b", "c"))
-  pointwise <- vm_logpdf(matrix(y, S, n, byrow = TRUE), mu, softplus(eta))
+  pointwise <- vonmises_logpdf(matrix(y, S, n, byrow = TRUE), mu, softplus(eta))
   expected <- t(rowsum(t(pointwise), group))
   expect_equal(unname(ll), unname(expected), tolerance = 1e-10)
 })
@@ -18,11 +18,11 @@ test_that("a von Mises direction offset integrates in closed form", {
   set.seed(2)
   y <- c(0.2, -0.1, 0.4)
   kb <- 3
-  ll <- group_marginal_log_lik(y, rep(1, 3), mu = rep(0, 3),
+  ll <- group_marginal_log_likelihood(y, rep(1, 3), mu = rep(0, 3),
                                eta = rep(inv_softplus(2), 3),
                                direction_kappa = kb)
   integrand <- function(b) vapply(b, function(bi)
-    exp(sum(vm_logpdf(y, bi, 2)) + vm_logpdf(bi, 0, kb)), 0)
+    exp(sum(vonmises_logpdf(y, bi, 2)) + vonmises_logpdf(bi, 0, kb)), 0)
   expected <- log(stats::integrate(integrand, -pi, pi)$value)
   expect_equal(unname(ll[1, 1]), expected, tolerance = 1e-6)
 })
@@ -34,8 +34,8 @@ test_that("adaptive and Gauss-Hermite concentration quadrature agree", {
   group <- rep(1:4, each = 5)
   mu <- matrix(0, 2, n)
   eta <- matrix(inv_softplus(3), 2, n)
-  a <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5)
-  g <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+  a <- group_marginal_log_likelihood(y, group, mu, eta, concentration_sigma = 0.5)
+  g <- group_marginal_log_likelihood(y, group, mu, eta, concentration_sigma = 0.5,
                               method = "gauss_hermite", n_nodes = 60)
   expect_equal(a, g, tolerance = 1e-4)
 })
@@ -86,8 +86,8 @@ test_that("groups with constant predictors match the per-observation path", {
                     list(concentration_sigma = sd_a, direction_kappa = kb),
                     list(concentration_sigma = sd_a, method = "gauss_hermite",
                          n_nodes = 30))) {
-    a <- do.call(group_marginal_log_lik, c(list(y, group, mu, eta), args))
-    b <- do.call(group_marginal_log_lik, c(list(y2, group2, mu2, eta2), args))
+    a <- do.call(group_marginal_log_likelihood, c(list(y, group, mu, eta), args))
+    b <- do.call(group_marginal_log_likelihood, c(list(y2, group2, mu2, eta2), args))
     expect_equal(a, b[, c("a", "b", "c")], tolerance = 1e-6)
   }
 })
@@ -101,9 +101,9 @@ test_that("draws run in parallel give the same result", {
   group <- rep(1:6, each = 5)
   mu <- matrix(rnorm(S * n, 0, 0.3), S, n)
   eta <- matrix(rnorm(S * n, 1, 0.3), S, n)
-  a <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+  a <- group_marginal_log_likelihood(y, group, mu, eta, concentration_sigma = 0.5,
                               chunk = 8)
-  b <- group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+  b <- group_marginal_log_likelihood(y, group, mu, eta, concentration_sigma = 0.5,
                               chunk = 8, cores = 2)
   expect_equal(a, b)
 })
@@ -126,7 +126,7 @@ test_that("a parallel worker that returns nothing is an error", {
     },
     .package = "parallel")
   expect_error(
-    group_marginal_log_lik(y, group, mu, eta, concentration_sigma = 0.5,
+    group_marginal_log_likelihood(y, group, mu, eta, concentration_sigma = 0.5,
                            chunk = 8, cores = 2),
     "returned no result")
 })
@@ -142,7 +142,7 @@ test_that("the qmc rule agrees with adaptive Gauss-Hermite on several effects", 
   mu <- matrix(rnorm(S * n, 0, 0.05), S, n)
   eta <- matrix(log(3), S, n)
   slopes <- list(list(sigma = rep(0.5, S), x = x1), list(sigma = rep(0.7, S), x = x2))
-  ll <- function(...) group_marginal_log_lik(y, group, mu, eta, direction_kappa = 20,
+  ll <- function(...) group_marginal_log_likelihood(y, group, mu, eta, direction_kappa = 20,
                                              concentration_sigma = 0.8,
                                              concentration_slopes = slopes,
                                              kappa_link = exp, ...)

@@ -217,7 +217,7 @@ This synthetic $6\times6$ grid illustrates the two stimulus factors: order chang
 # Python twin: synthetic 6 x 6 order-density stimulus grid (7 x 6 figure).
 # Rows = order (0.0 top -> 1.0 bottom), columns = density (1 left -> 64
 # right); each panel shows density walks of 60 steps (length 0.04),
-# von Mises about 0 degrees with kappa = inverse_A1(order) (order 1 is
+# von Mises about 0 degrees with kappa = concentration_from_resultant_length(order) (order 1 is
 # straight). Panel colors come from the shared deep-purple 2D map
 # (black -> red along order + black -> blue along density, channelwise
 # max), with the 2D color key on the right.

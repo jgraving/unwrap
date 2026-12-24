@@ -30,7 +30,7 @@ fitted_means_plot <- function(fits, data, gate, n_grid = 400) {
   points <- merge(expand.grid(frame = names(fits), model = PERIWINKLE_MODELS,
                                stringsAsFactors = FALSE),
                    data.frame(distance = data$distance,
-                              direction = wrap(data$direction_unshifted)))
+                              direction = wrap_pi(data$direction_unshifted)))
   notes <- gate[!gate$passed, ]
   notes$label <- sprintf("did not converge\n(R-hat %.2f, bulk ESS %.0f)", notes$rhat, notes$ess)
   for (d in list("bands", "points", "notes")) {

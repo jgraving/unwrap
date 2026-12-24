@@ -340,7 +340,7 @@ same direction, and the likelihood treats them identically.
 
 Wrap draws, predictions and contrasts into $[-\pi,\pi)$ with
 `circular_modulo` before you report them, and summarize them on the
-circle with `circular_mean` (`circ_mean` in R) or `circular_summary(..., circ_var_names=[...])`,
+circle with `circular_mean` or `circular_summary(..., circ_var_names=[...])`,
 never with an ordinary mean. On a linear plot axis, draw directions with
 `circular_band` and `plot_wrapped_band` so lines do not jump at ±180°. See
 [Wrapping for reporting](links.md#wrapping-for-reporting-the-circular-modulo).

@@ -5,7 +5,7 @@
 # notebook keeps the fit, the diagnostic values and the posterior
 # computation; only the plot construction lives here.
 
-bearing_degrees <- function(theta) (pi/2 + mod_circular(theta - pi/2)) * 180/pi
+bearing_degrees <- function(theta) (pi/2 + wrap_pi(theta - pi/2)) * 180/pi
 
 # wrapped_band() for angles in degrees, on an axis from `lower`.
 wrapped_deg <- function(..., lower = -90) wrapped_band(..., lower = lower, period = 360)
@@ -15,7 +15,7 @@ wrapped_deg <- function(..., lower = -90) wrapped_band(..., lower = lower, perio
 # used by the replicated-data figure, twin of the Python _direction_summary).
 direction_band <- function(x, draws) {
   center <- Arg(colMeans(exp(1i * draws)))
-  deviations <- mod_circular(sweep(draws, 2, center, "-"))
+  deviations <- wrap_pi(sweep(draws, 2, center, "-"))
   offsets <- apply(deviations, 2, quantile, probs = c(0.05, 0.95)) * 180/pi
   value <- bearing_degrees(center)
   data.frame(x, value, low = value + offsets[1, ], high = value + offsets[2, ])
@@ -31,7 +31,7 @@ linear_band <- function(x, draws) {
 # the equal-tailed linear_band above.
 hdi_band <- function(x, draws) {
   q <- t(apply(draws, 2, function(z) {
-    iv <- as.numeric(hdi(z, prob = 0.90))
+    iv <- as.numeric(linear_hdi(z, prob = 0.90))
     c(iv[1], iv[2], median(z))
   }))
   data.frame(x, value = q[, 3], low = q[, 1], high = q[, 2])
@@ -139,7 +139,7 @@ ppc_plot <- function(levels, observed, predicted) {
 # treated, and each group's concentration. group_pred holds, for each
 # group name, list(mu = draws x grid, kappa = draws x grid); true_mu and
 # true_kappa hold the generating curves by group; turn_draws is
-# wrap(mu_treated - mu_control) for each draw.
+# wrap_pi(mu_treated - mu_control) for each draw.
 treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
   true_kappa, true_turn) {
   degrees <- 180 / pi

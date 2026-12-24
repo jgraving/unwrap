@@ -18,7 +18,7 @@ cmdstanr::install_cmdstan()
 - In the analysis script:
 
 ```r
-library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circ_mean, mod_circular, diagnose_fit, ...; attaches brms
+library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circular_mean, wrap_pi, diagnose_fit, ...; attaches brms
 ```
 
 - To reproduce the example notebooks exactly, clone the repository
@@ -103,13 +103,13 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 - `posterior_linpred(fit, dpar = "mu")` and
   `posterior_linpred(fit, dpar = "kappa")` give linear-predictor draws
   per observation (draws by observations). Wrap the mean with
-  `mod_circular` and pass the concentration through `softplus`
+  `wrap_pi` and pass the concentration through `softplus`
   yourself, then check a few values against the Stan fit. brms
   handles the centring of design columns here. Do not rebuild
   predictions from the coefficients by hand.
 - `posterior_predict(fit)` draws replicate headings (draws by
   observations, wrapped to `[-pi, pi)`) for predictive checks of
-  `circ_mean` and `resultant`, and `pp_check(fit)` works.
+  `circular_mean` and `resultant_length`, and `pp_check(fit)` works.
   `posterior_epred(fit)` is the wrapped mean direction. Summarise both
   on the circle: `predict(fit)` and `fitted(fit)` average linearly.
   `simulate_angles(mu, kappa)` draws replicates

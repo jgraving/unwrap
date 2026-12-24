@@ -105,14 +105,15 @@ by hand.
   Concentration uses the `softplus` inverse link by default, so its
   coefficients are on the pre-softplus scale. The zebra models use a log
   link instead. Mixture weights use the logit link.
-- Summarise angular parameters and draws on the circle (`circular_mean`, `circ_mean` in R,
+- Summarise angular parameters and draws on the circle (`circular_mean`,
   `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
   never with a linear mean or a linear R-hat on raw angles.
 - In the package, `group` is the sampling unit (an individual, a recording),
   `condition` or `by` is what is compared, and `trajectory` is a path. Do not
   use a word of one study ("track", "beetle", "light") in the name, argument
   or default of a package function. Pass a study's own column names in.
-- Name code after what it does, and use `group` for the sampling unit in
+- The R functions have the names of their Python versions. Name code after
+  what it does, and use `group` for the sampling unit in
   the examples' code too: leave-one-group-out is `group_loo` (never `loio`,
   except in the paths of files that are already pinned). Text about a study
   says what its groups are, as in "leave one individual out".

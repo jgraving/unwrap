@@ -200,7 +200,7 @@ own_direction_summary <- function(fit) {
   out <- do.call(rbind, lapply(posterior::variables(d), function(v) {
     x <- posterior::extract_variable_matrix(d, v)
     angular <- v == "mu"
-    z <- if (angular) mod_circular(x - circ_mean(x)) else x
+    z <- if (angular) wrap_pi(x - circular_mean(x)) else x
     data.frame(parameter = v, as.list(interval_row(as.numeric(x), angular, 0.9)),
       rhat = posterior::rhat(z), ess_bulk = posterior::ess_bulk(z),
       ess_tail = posterior::ess_tail(z))
@@ -239,8 +239,8 @@ own_direction_population <- function(fit, df, grid, n_draws = 2000L) {
 new_locust_alignment <- function(pop, nodes = gauss_hermite_normal(21L)) {
   within <- 0
   for (j in seq_along(nodes$z))
-    within <- within + exp(nodes$logw[j]) * A1_safe(pop$inverse_kappa(pop$eta + pop$sigma * nodes$z[j]))
-  within * A1_safe(pop$kappa_mu) * cos(pop$mu)
+    within <- within + exp(nodes$logw[j]) * resultant_length_from_concentration(pop$inverse_kappa(pop$eta + pop$sigma * nodes$z[j]))
+  within * resultant_length_from_concentration(pop$kappa_mu) * cos(pop$mu)
 }
 
 # Density of a heading of a new locust at the angles theta, for one row of the
@@ -278,7 +278,7 @@ own_direction_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
   theta <- seq(-pi, pi, length.out = n_theta)
   pdf_summary <- do.call(rbind, lapply(seq_len(nrow(grid)), function(row) {
     p <- new_locust_pdf(theta, pop, row)
-    h <- apply(p, 2, hdi, prob = 0.9)
+    h <- apply(p, 2, linear_hdi, prob = 0.9)
     data.frame(order = grid$order[row], density = grid$density[row], theta = theta %% (2 * pi),
                median = apply(p, 2, stats::median), low = h[1, ], high = h[2, ])
   }))
@@ -292,8 +292,8 @@ own_direction_order_effects <- function(fit, df) {
   # The mean of t_density, written back as a density.
   grid <- data.frame(order = order_levels, density = 2^(3 * (mean(df$t_density) + 1)))
   pop <- own_direction_population(fit, df, grid, Inf)
-  parts <- list(concentration = A1_safe(pop$inverse_kappa(pop$eta)),
-                agreement = A1_safe(pop$kappa_mu))
+  parts <- list(concentration = resultant_length_from_concentration(pop$inverse_kappa(pop$eta)),
+                agreement = resultant_length_from_concentration(pop$kappa_mu))
   do.call(rbind, lapply(names(parts), function(q) do.call(rbind, lapply(seq_along(order_levels),
     function(j) data.frame(quantity = q, order = order_levels[j],
       as.list(interval_row(parts[[q]][, j], prob = 0.9)))))))

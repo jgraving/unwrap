@@ -3,7 +3,7 @@
 #' A von Mises custom family for brms ([unwrap_von_mises],
 #' [stan_unwrap_fun]) with an identity link for the mean direction and a
 #' softplus link for the concentration, and helpers for circular summaries
-#' ([circ_mean()], [hdi()]), circular R-hat ([circular_rhat()]),
+#' ([circular_mean()], [linear_hdi()]), circular R-hat ([circular_rhat()]),
 #' convergence checks ([diagnose_fit()]), posterior-target priors
 #' ([vm_target_prior()]), a development fit cache ([unwrap_brms_fit()]) and
 #' leave-one-group-out cross-validation ([loo_group_marginal()]).

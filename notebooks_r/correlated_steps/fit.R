@@ -57,7 +57,7 @@ hac_mixture_gate_table <- function(fit, df) {
   angular <- env$is_direction
   out <- do.call(rbind, lapply(names(state$quantities), function(p) {
     x <- env$chain_matrix(state$quantities[[p]], state$draws)
-    z <- if (angular(p)) wrap(x - circ_mean(x)) else x
+    z <- if (angular(p)) wrap_pi(x - circular_mean(x)) else x
     data.frame(parameter = p,
                rhat = if (angular(p)) circular_rhat(x) else posterior::rhat(x),
                ess_bulk = posterior::ess_bulk(z))

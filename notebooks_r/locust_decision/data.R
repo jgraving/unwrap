@@ -38,7 +38,7 @@ locust_decision_steps <- function(raw) {
   rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
   step_tables <- lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows_by_animal[[i]], ]
-    path <- rediscretize_trajectory(g$X, g$Y)
+    path <- rediscretize_trajectory(g$X, g$Y, step_length = 6 * 0.04, tolerance = 0.0001)
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -68,7 +68,7 @@ observed_direction_densities <- function(df, n_bins = 16L) {
   bins <- seq(-pi, pi, length.out = n_bins + 1L)
   out <- do.call(rbind, lapply(seq_len(n_ind), function(i) {
     y <- df$direction[df$animal_id == i - 1L]
-    bin <- findInterval(wrap(y), bins, rightmost.closed = TRUE)
+    bin <- findInterval(wrap_pi(y), bins, rightmost.closed = TRUE)
     data.frame(individual = i, left = head(bins, -1L), right = tail(bins, -1L),
       density = tabulate(bin, nbins = n_bins) / (length(y) * diff(bins)))
   }))

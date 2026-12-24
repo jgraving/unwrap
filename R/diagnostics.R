@@ -147,10 +147,10 @@ diagnose_fit <- function(fit, circular_parameters = character(), parameters = NU
 parameter_diagnostics <- function(name, x, angular = FALSE) {
   stopifnot(is.matrix(x), all(is.finite(x)))
   data.frame(parameter = name,
-    mean = if (angular) circ_mean(x) else mean(x),
-    sd = if (angular) circ_sd(x) else sd(as.numeric(x)),
+    mean = if (angular) circular_mean(x) else mean(x),
+    sd = if (angular) circular_sd(x) else sd(as.numeric(x)),
     rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-    ess_bulk = posterior::ess_bulk(if (angular) mod_circular(x - circ_mean(x)) else x),
+    ess_bulk = posterior::ess_bulk(if (angular) wrap_pi(x - circular_mean(x)) else x),
     row.names = NULL, check.names = FALSE)
 }
 
@@ -175,7 +175,7 @@ trace_plot <- function(draws, parameters, angular = character()) {
   }
   traces <- do.call(rbind, lapply(parameters, function(p) {
     value <- as.numeric(draws[[p]])
-    if (p %in% angular) value <- mod_circular(value - circ_mean(value))
+    if (p %in% angular) value <- wrap_pi(value - circular_mean(value))
     data.frame(parameter = p, value = value, iteration = draws[[".iteration"]],
                chain = factor(draws[[".chain"]]))
   }))

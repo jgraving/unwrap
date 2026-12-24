@@ -533,7 +533,7 @@ zebra_resultant_length_table <- function(fit, data, alignments = c(0.6, 0.8),
     adj <- zebra_adjust_terms(d, data, x)
     do.call(rbind, lapply(alignments, function(a) {
       eta <- zebra_kappa_eta(d, x, zebra_alignment_to_z(data, a))
-      R <- Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
+      R <- Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
       iv <- interval_row(R, prob = prob)
       data.frame(approach = label, group_alignment = a,
                  mean_resultant_length = iv[["mean"]],
@@ -553,7 +553,7 @@ zebra_alignment_response <- function(fit, data, grid_size = 60L, prob = 0.9) {
     adj <- zebra_adjust_terms(d, data, x)
     do.call(rbind, lapply(seq_along(grid), function(g) {
       eta <- zebra_kappa_eta(d, x, z[g])
-      R <- Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
+      R <- Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
       iv <- interval_row(R, prob = prob)
       data.frame(condition = label, alignment = grid[g], mean = iv[["mean"]],
                  low = iv[["low"]], high = iv[["high"]])
@@ -595,7 +595,7 @@ zebra_speed_alignment_response <- function(fit, data, speeds = c(0.1, 0.3, 1, 3)
     q_sp <- zebra_speed_sq_of(data, z_sp)
     eta <- outer(b0 + p * bp, rep(1, length(z_al))) + outer(ba + p * bpa, z_al) +
       outer(bsp + p * bpsp, z_sp) + outer(bsq + p * bpsq, q_sp)
-    R <- Reduce(`+`, lapply(others, function(v) A1_safe(zebra_kappa(eta + v)))) / length(others)
+    R <- Reduce(`+`, lapply(others, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(others)
     iv <- t(apply(R, 2, interval_row, prob = prob))
     list(mean = iv[, "mean"], low = iv[, "low"], high = iv[, "high"])
   }
@@ -633,7 +633,7 @@ zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
     do.call(rbind, lapply(sort(unique(b)), function(i) {
       r <- g$RelHeading[b == i]
       data.frame(condition = cond, alignment = mean(g$GroupAlignment[b == i]),
-                 R = resultant(r), n = length(r))
+                 R = resultant_length(r), n = length(r))
     }))
   }))
 }
@@ -666,10 +666,10 @@ zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
   aZ_i <- zebra_track_draws(d, tracks, "AlignmentZ")
   aP_i <- zebra_track_draws(d, tracks, "Approach")
   mean_A <- function(eta, adj)
-    Reduce(`+`, lapply(adj, function(v) A1_safe(zebra_kappa(eta + v)))) / length(adj)
+    Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
   theta <- seq(-pi, pi, length.out = 360L)
   ring <- function(draws, kappa)
-    vapply(theta, function(t) mean(exp(vm_logpdf(t, draws, kappa))), numeric(1))
+    vapply(theta, function(t) mean(exp(vonmises_logpdf(t, draws, kappa))), numeric(1))
   kde <- list(); group_mu <- list(); observed <- list()
   curves <- list(); band <- list()
   for (k in c("pre", "post")) {
@@ -678,12 +678,12 @@ zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
     for (j in seq_along(tracks)) {
       dj <- data[data$Track == tracks[j] & data$Approach == x, ]
       if (nrow(dj)) {
-        gbar[j] <- circ_mean(dj$GroupHeading)
-        emp[j] <- circ_mean(dj$Heading)
+        gbar[j] <- circular_mean(dj$GroupHeading)
+        emp[j] <- circular_mean(dj$Heading)
       }
     }
     ok <- which(is.finite(gbar))
-    mu_i <- mod_circular(outer(b0 + x * b1, gbar[ok], "+") + b_i[, ok, drop = FALSE])
+    mu_i <- wrap_pi(outer(b0 + x * b1, gbar[ok], "+") + b_i[, ok, drop = FALSE])
     mu_g <- atan2(rowMeans(sin(mu_i)), rowMeans(cos(mu_i)))
     kde[[k]] <- rbind(
       data.frame(level = "group", id = k, theta = theta, density = ring(mu_g, 500)),
@@ -691,7 +691,7 @@ zebra_group_summary <- function(fit, data, prob = 0.9, grid_size = 40L) {
         data.frame(level = "individual", id = paste(k, tracks[ok[j]]),
                    theta = theta, density = ring(mu_i[, j], 300)))))
     kde[[k]]$condition <- k
-    group_mu[[k]] <- data.frame(condition = k, mu = circ_mean(mu_g))
+    group_mu[[k]] <- data.frame(condition = k, mu = circular_mean(mu_g))
     observed[[k]] <- data.frame(condition = k, mu = emp[ok])
 
     al_k <- data$GroupAlignment[data$Approach == x]
@@ -741,7 +741,7 @@ rvonmises_vec <- function(mu, kappa) {
     out[todo[ok]] <- sign(u3[ok] - 0.5) * acos(pmin(1, pmax(-1, f[ok])))
     todo <- todo[!ok]
   }
-  mod_circular(out + mu)
+  wrap_pi(out + mu)
 }
 
 # Posterior predictive check of the interaction model (twin of Python's
@@ -823,8 +823,8 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
 # observed density is measured (twin of Python's DENSITY_HALF_WIDTH).
 ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
 # Von Mises density (per radian) at heading 0, the group direction: the
-# package's target_density (twin of _window_density).
-zebra_window_density <- function(mu, kappa) target_density(mu, kappa)
+# package's vonmises_pdf (twin of _window_density).
+zebra_window_density <- function(mu, kappa) vonmises_pdf(0, mu, kappa)
 
 # The factors of zebra_approach_decomposition, in display order: the
 # approach itself (the direct effect) and the three mediators, each with the
@@ -955,7 +955,7 @@ zebra_decomposition_from <- function(d, data, i, j, match, rand,
   R_of <- function(shifted) {
     s <- state(shifted)
     v <- if (stat == "density") zebra_window_density(s$mu, s$kappa)
-      else A1_safe(s$kappa) * cos(s$mu)
+      else resultant_length_from_concentration(s$kappa) * cos(s$mu)
     apply(v, 1, mean)
   }
   subsets <- unlist(lapply(0:length(all_f), function(r)

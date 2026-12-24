@@ -28,7 +28,7 @@ posterior_directions <- function(fit, data, condition_labels) {
                                        levels = c(0, 1), labels = condition_labels)
   # Draw x individual-condition matrices. Evaluate each fitted distributional
   # predictor explicitly; no arithmetic averaging across the angular seam.
-  mu <- mod_circular(posterior_linpred(fit, newdata = prediction_data,
+  mu <- wrap_pi(posterior_linpred(fit, newdata = prediction_data,
                                        transform = FALSE, dpar = "mu"))
   kappa <- posterior_linpred(fit, newdata = prediction_data,
                              transform = TRUE, dpar = "kappa")
@@ -46,7 +46,7 @@ posterior_directions <- function(fit, data, condition_labels) {
       as.list(interval_row(mu[, j], angular = TRUE, prob = 0.90))),
       data.frame(id = as.character(prediction_data$Individual[j]),
       condition = prediction_data$condition[j], quantity = "within-individual R(kappa)",
-      as.list(interval_row(A1_safe(kappa[, j]), prob = 0.90))))
+      as.list(interval_row(resultant_length_from_concentration(kappa[, j]), prob = 0.90))))
   }))
   list(ids = ids, prediction_data = prediction_data, mu = mu,
     kappa = kappa, J = J, pre = pre, post = post,
@@ -72,10 +72,10 @@ ppc_bootstrap_stats <- function(mu, prediction_data, ys, J,
       jj <- selected + (c - 1L) * J
       directions <- vapply(jj, function(j) {
         y <- ys[[j]]
-        circ_mean(y[sample.int(length(y), length(y), replace = TRUE)])
+        circular_mean(y[sample.int(length(y), length(y), replace = TRUE)])
       }, numeric(1))
-      boot_group_mu[b, c] <- circ_mean(directions)
-      boot_group_R[b, c] <- resultant(directions)
+      boot_group_mu[b, c] <- circular_mean(directions)
+      boot_group_R[b, c] <- resultant_length(directions)
     }
   }
   # The group mean direction of the fitted beetles per draw, comparable
@@ -97,8 +97,8 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
     yrep <- simulate_angles(rep_mu, rep_kappa)
     data.frame(id = as.character(prediction_data$Individual[j]),
       condition = prediction_data$condition[j],
-      as.list(interval_row(apply(yrep, 1, resultant), prob = 0.90)),
-      observed = resultant(ys[[j]]))
+      as.list(interval_row(apply(yrep, 1, resultant_length), prob = 0.90)),
+      observed = resultant_length(ys[[j]]))
   }))
 }
 
@@ -106,7 +106,7 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
 # R twin of the Python notebook's posthoc.loio_* functions. Each beetle is
 # scored as a new beetle, with all of its own offsets integrated over their
 # population distributions, and PSIS reweights the full-data posterior
-# towards the fit without it (group_marginal_log_lik / loo_group_marginal in
+# towards the fit without it (group_marginal_log_likelihood / loo_group_marginal in
 # R/loo.R).
 
 beetle_draw <- function(fit, name) {
@@ -266,21 +266,21 @@ beetle_check_stancode <- function(formula, data, prior, stanvars) {
 # never the posterior.
 beetle_inits <- function(data, chains, seed, light = TRUE) {
   if (!light) {
-    mu_ind <- as.numeric(tapply(data$HeadingRadians, data$Individual, circ_mean))
-    anchor <- as.numeric(circ_mean(data$HeadingRadians))
+    mu_ind <- as.numeric(tapply(data$HeadingRadians, data$Individual, circular_mean))
+    anchor <- as.numeric(circular_mean(data$HeadingRadians))
     return(lapply(seq_len(chains), function(k) {
       set.seed(seed + k)
       j <- function(n) runif(n, -0.08, 0.08)
       list(b_beta0 = as.numeric(anchor + j(1)),
-        b_bias0 = as.numeric(mod_circular(mu_ind - anchor) + j(length(mu_ind))),
+        b_bias0 = as.numeric(wrap_pi(mu_ind - anchor) + j(length(mu_ind))),
         kmu_intercept = 30)
     }))
   }
   off <- data$Light == 0
   on <- data$Light == 1
-  g_off_ind <- as.numeric(tapply(data$HeadingRadians[off], data$Individual[off], circ_mean))
-  g_on_ind <- as.numeric(tapply(data$HeadingRadians[on], data$Individual[on], circ_mean))
-  on_anchor <- as.numeric(circ_mean(data$HeadingRadians[on]))
+  g_off_ind <- as.numeric(tapply(data$HeadingRadians[off], data$Individual[off], circular_mean))
+  g_on_ind <- as.numeric(tapply(data$HeadingRadians[on], data$Individual[on], circular_mean))
+  on_anchor <- as.numeric(circular_mean(data$HeadingRadians[on]))
   stopifnot(length(g_off_ind) == length(levels(data$Individual)),
     length(g_on_ind) == length(levels(data$Individual)),
     abs(on_anchor) < pi - 0.2)
@@ -289,7 +289,7 @@ beetle_inits <- function(data, chains, seed, light = TRUE) {
     j <- function(n) runif(n, -0.08, 0.08)
     list(b_thetaoff = as.numeric(g_off_ind + j(length(g_off_ind))),
       b_betaon = as.numeric(on_anchor + j(1)),
-      b_bon = as.numeric(mod_circular(g_on_ind - on_anchor) + j(length(g_on_ind))),
+      b_bon = as.numeric(wrap_pi(g_on_ind - on_anchor) + j(length(g_on_ind))),
       kmu_on = 30)
   })
 }
@@ -324,7 +324,7 @@ beetle_offset_diagnostics <- function(summary_frame) {
 # an average over the observed individuals.
 beetle_population_draws <- function(fit) {
   fixed <- as.data.frame(posterior::as_draws_df(fit))
-  list(mu = cbind(NA_real_, mod_circular(fixed$b_betaon_Intercept)),
+  list(mu = cbind(NA_real_, wrap_pi(fixed$b_betaon_Intercept)),
        kappa = cbind(softplus(fixed$b_kappa_Intercept),
                      softplus(fixed$b_kappa_Intercept + fixed$b_kappa_Light)))
 }
@@ -344,7 +344,7 @@ typical_mass <- function(mu, kappa, sector) {
 typical_density <- function(mu, kappa, at) {
   out <- matrix(1 / (2 * pi), nrow(kappa), ncol(kappa))
   for (c in which(!is.na(mu[1, ])))
-    out[, c] <- exp(vm_logpdf(at, mu[, c], kappa[, c]))
+    out[, c] <- exp(vonmises_logpdf(at, mu[, c], kappa[, c]))
   out
 }
 
@@ -355,7 +355,7 @@ typical_density <- function(mu, kappa, at) {
 # agreement of the ten fitted beetles (posterior_directions()'s
 # group_alignment) with these as open points.
 beetle_new_agreement <- function(fit) {
-  a_on <- A1_safe(beetle_draw(fit, "kmu_on"))
+  a_on <- resultant_length_from_concentration(beetle_draw(fit, "kmu_on"))
   cbind(0 * a_on, a_on)
 }
 
@@ -379,8 +379,8 @@ beetle_floodlight_density <- function(population, posterior, sector) {
   at <- sector$center
   with(posterior, list(
     population = typical_density(population$mu, population$kappa, at),
-    individual = list(off = exp(vm_logpdf(at, mu[, pre], kappa[, pre])),
-                      on = exp(vm_logpdf(at, mu[, post], kappa[, post])))))
+    individual = list(off = exp(vonmises_logpdf(at, mu[, pre], kappa[, pre])),
+                      on = exp(vonmises_logpdf(at, mu[, post], kappa[, post])))))
 }
 
 # The observed headings of each beetle and condition, in the row order of

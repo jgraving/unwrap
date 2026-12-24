@@ -39,7 +39,7 @@ locust_rediscretize <- function(raw) {
     g <- g[complete.cases(g[c("X", "Y")]), ]
     if (nrow(g) < 2L) return(NULL)
     stopifnot(length(unique(g$order)) == 1L, length(unique(g$density)) == 1L)
-    path <- rediscretize_trajectory(g$X, g$Y)
+    path <- rediscretize_trajectory(g$X, g$Y, step_length = 6 * 0.04, tolerance = 0.0001)
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -57,7 +57,7 @@ locust_rediscretize <- function(raw) {
 # on the log2 scale).
 locust_fit_table <- function(merged_df) {
   data <- merged_df
-  data$y <- mod_circular(data$direction)
+  data$y <- wrap_pi(data$direction)
   data$t_order <- 2 * data$order - 1
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data

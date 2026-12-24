@@ -37,7 +37,7 @@ cases <- list(none = list(), conc = list(concentration_sigma = sc$sd_a),
                                   n_nodes = 8),
               slope_only = list(direction_kappa = sc$kb, concentration_slopes = slopes[2]))
 for (nm in names(cases)) {
-  ll <- do.call(group_marginal_log_lik,
+  ll <- do.call(group_marginal_log_likelihood,
                 modifyList(list(y = y, group = group, mu = mu, eta = eta, n_nodes = 30),
                            cases[[nm]]))
   write.table(ll, file.path(dir, paste0("ll_", nm, ".csv")), sep = ",",

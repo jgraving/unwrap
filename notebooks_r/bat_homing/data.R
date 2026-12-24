@@ -375,7 +375,7 @@ bat_goal_bearings <- function(track_w_treat, data_dir, field = "harmonic") {
   target_direction <- ifelse(track_w_treat$dest == "Home", atan2(dx_roost, dy_roost),
     ifelse(track_w_treat$dest == "Agamon", lake_direction, NA_real_))
   track_w_treat$step_bearing <- step_direction
-  track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) * 180 / pi
+  track_w_treat$flightAngDiffDest_deg <- wrap_pi(step_direction - target_direction) * 180 / pi
   # Match Python's per-tag backward step differences, including its gap rows.
   # The map layers distinguish gap connectors from ordinary trajectory steps.
   list(tracks = track_w_treat, lake = lake, lake_m = lake_m, roost = roost,
@@ -391,7 +391,7 @@ bat_model_table <- function(track_w_treat) {
   # although the target bearing there is defined, and no model uses it.
   need <- c("tag", "flightAngDiffDest_deg", "treatment")
   df_track <- track_w_treat[complete.cases(track_w_treat[need]), ]
-  df_track$HeadingRadians <- wrap(df_track$flightAngDiffDest_deg * pi / 180)
+  df_track$HeadingRadians <- wrap_pi(df_track$flightAngDiffDest_deg * pi / 180)
   df_track$tag <- factor(df_track$tag, levels = sort(unique(df_track$tag)))
   df_track$treatment <- factor(df_track$treatment, levels = sort(unique(df_track$treatment)))
   df_track$log_dist <- log1p(df_track$dist_to_dest_grad_m)

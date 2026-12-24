@@ -61,7 +61,7 @@ KAPPA_UNIFORM <- 1e-6
 # exact uniform-circle density, as in Python c53 and the responsibility helper.
 
 kde_vm <- function(y, theta = theta_grid, kappa = 30) {
-  # Matrix form of the grid-point averages: exp(vm_logpdf(t, y, kappa))
+  # Matrix form of the grid-point averages: exp(vonmises_logpdf(t, y, kappa))
   # = exp(kappa*cos(t - y)) / (2*pi*I0(kappa)); rowMeans takes the mean
   # over the observations at each grid point, as the vapply did.
   rowMeans(exp(kappa * cos(outer(theta, y, `-`))) /
@@ -106,7 +106,7 @@ response_parameters <- function(fit, newdata, mixture = FALSE,
   p <- if (mixture) get_lp(dpar = "pgoal", transform = TRUE) else matrix(1, nrow(mu), ncol(mu))
   stopifnot(nrow(mu) == nrow(newdata), identical(dim(mu), dim(kappa)),
             identical(dim(mu), dim(p)), all(kappa > 0), all(p >= 0 & p <= 1))
-  list(mu = wrap(mu), kappa = kappa, p = p)
+  list(mu = wrap_pi(mu), kappa = kappa, p = p)
 }
 
 explicit_loo <- function(fit, mixture = FALSE) {
@@ -117,7 +117,7 @@ explicit_loo <- function(fit, mixture = FALSE) {
     block <- df_track[ii, , drop = FALSE]
     par <- response_parameters(fit, block, mixture = mixture)
     y <- matrix(rep(block$HeadingRadians, ncol(par$mu)), nrow = length(ii))
-    log_goal <- vm_logpdf(y, par$mu, par$kappa)
+    log_goal <- vonmises_logpdf(y, par$mu, par$kappa)
     if (mixture) {
       a <- log(par$p) + log_goal
       b <- log1p(-par$p) - log(2 * pi)
@@ -150,15 +150,15 @@ parameter_values <- function(par, j) {
   mu <- par$mu[j, ]
   k <- par$kappa[j, ]
   p <- par$p[j, ]
-  f_dir <- exp(vm_logpdf(0, mu, k))
-  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
-  list(mu = mu, p = p, kappa = k, mrl = A1_safe(k),
+  f_dir <- exp(vonmises_logpdf(0, mu, k))
+  f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
+  list(mu = mu, p = p, kappa = k, mrl = resultant_length_from_concentration(k),
     dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
     # Goalward probability: the directed component's mass within
     # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
     goal30 = mass_vm(mu, k, half_width = pi / 6),
     goal90 = mass_vm(mu, k, half_width = pi / 2),
-    align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+    align0 = p * resultant_length_from_concentration(k) * cos(mu) + (1 - p) * resultant_length_from_concentration(KAPPA_UNIFORM))
 }
 
 parameter_summary <- function(par, grid) {
@@ -221,15 +221,15 @@ new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
   mu_new <- t(vapply(hyper$kmu_tag, function(k) rvm0(n_new, k), numeric(n_new)))
   zk <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__kappa_Intercept
   zp <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__pgoal_Intercept
-  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
+  f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
   do.call(rbind, lapply(seq_len(nrow(grid)), function(j) {
     mu <- mu_pop[j, ] + mu_new
     k <- softplus(eta_k[j, ] + zk)
     p <- plogis(eta_p[j, ] + zp)
-    f_dir <- exp(vm_logpdf(0, mu, k))
-    values <- list(p = p, kappa = k, mrl = A1_safe(k),
+    f_dir <- exp(vonmises_logpdf(0, mu, k))
+    values <- list(p = p, kappa = k, mrl = resultant_length_from_concentration(k),
       dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-      align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+      align0 = p * resultant_length_from_concentration(k) * cos(mu) + (1 - p) * resultant_length_from_concentration(KAPPA_UNIFORM))
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(treatment = grid$treatment[j], quantity = q,
         as.list(interval_row(rowMeans(values[[q]]), prob = prob)))
@@ -240,13 +240,13 @@ new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
 # Posterior directedness with the EXACT uniform-circle background: its
 # -log(2*pi) cancels the von Mises density constant, so
 # logB = kappa*(cos(y - mu) - 1) - log(besselI(kappa, 0,
-# expon.scaled = TRUE)), the same stable log-I0 form as vm_logpdf
+# expon.scaled = TRUE)), the same stable log-I0 form as vonmises_logpdf
 # (finite at any kappa).
 log_evid_ratio <- function(y, mu, kappa) {
   kappa * (cos(y - mu) - 1) - log(besselI(kappa, 0, expon.scaled = TRUE))
 }
 
-hist_pdf <- function(y) hist(wrap(y), breaks = bins, plot = FALSE)$density
+hist_pdf <- function(y) hist(wrap_pi(y), breaks = bins, plot = FALSE)$density
 
 sim_one_tag <- function(j, d) {
   n <- length(tag_rows[[j]])
@@ -260,7 +260,7 @@ sim_one_tag <- function(j, d) {
     ppc_par$kappa[j, d], control.circular = vm_ctrl))
   fd <- as.numeric(circular::rvonmises(n, vmu(0), KAPPA_UNIFORM,
     control.circular = vm_ctrl))
-  wrap(ifelse(goal, gd, fd))
+  wrap_pi(ifelse(goal, gd, fd))
 }
 
 hier_y <- function(ys) {
@@ -275,7 +275,7 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   # draws are [grid x draws]; summarize each grid row independently.
   # Pointwise 90% HDI bands, matching the paper. equal_tail is kept for the
   # notebook's existing calls and no longer switches to quantile bands.
-  bounds <- t(apply(draws, 1, hdi, prob = 0.90))
+  bounds <- t(apply(draws, 1, linear_hdi, prob = 0.90))
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
@@ -343,7 +343,7 @@ summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_pro
   valid <- rowSums(is.finite(curve)) == ncol(curve)
   if (!any(valid)) return(NULL)
   z <- curve[valid, , drop = FALSE]
-  bounds <- t(apply(z, 1, hdi, hdi_prob))
+  bounds <- t(apply(z, 1, linear_hdi, hdi_prob))
   data.frame(x = grid[valid], mean = rowMeans(z), low = bounds[, 1], high = bounds[, 2],
     treatment = treatment, tag = tag)
 }
@@ -460,10 +460,10 @@ bat_polar_pdf <- function(pop_mix, population_grid) {
   theta <- seq(0, 2 * pi, length.out = 361)
   do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
     do.call(rbind, lapply(theta, function(t) {
-      pdf <- pop_mix$p[j, ] * exp(vm_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
-        (1 - pop_mix$p[j, ]) * exp(vm_logpdf(t, 0, KAPPA_UNIFORM))
+      pdf <- pop_mix$p[j, ] * exp(vonmises_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
+        (1 - pop_mix$p[j, ]) * exp(vonmises_logpdf(t, 0, KAPPA_UNIFORM))
       data.frame(treatment = population_grid$treatment[j], theta = t,
-        median = median(pdf), as.list(hdi(pdf)))
+        median = median(pdf), as.list(linear_hdi(pdf)))
     }))
   }))
 }

@@ -19,7 +19,7 @@ beetle_model_table <- function(data_dir) {
   heading <- suppressWarnings(as.numeric(raw$Heading))
   data <- data.frame(Light = as.integer(grepl("ON", raw$Experiment, fixed = TRUE)),
     Individual = raw$Beetle, Trial = raw$Trial,
-    HeadingRadians = mod_circular(heading * pi / 180))
+    HeadingRadians = wrap_pi(heading * pi / 180))
   data <- data[complete.cases(data), ]
   data$Individual <- factor(data$Individual)
   data$condition <- factor(data$Light, levels = 0:1, labels = condition_labels)
