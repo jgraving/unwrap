@@ -33,7 +33,8 @@ CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
               "unwrap/_decomposition_jax.py", "unwrap/_loio_jax.py",
               "unwrap/bootstrap.py", "unwrap/circular.py", "unwrap/diagnostics.py",
               "unwrap/intervals.py", "unwrap/loo.py", "unwrap/mediation.py",
-              "unwrap/posterior.py", "unwrap/vonmises.py",
+              "unwrap/posterior.py", "unwrap/predictive.py",
+              "unwrap/vonmises.py",
               "unwrap/link/__init__.py", "unwrap/link/numpy.py")
 
 #: Libraries whose version is part of every key (None when not installed:

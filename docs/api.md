@@ -13,7 +13,7 @@ languages.
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
 | Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to -pi to pi | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.diagnostics`, `unwrap.loo` and ArviZ |
+| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.diagnostics`, `unwrap.predictive`, `unwrap.loo` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.intervals.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
@@ -468,6 +468,38 @@ To predict at new predictor values from a stored posterior, use
 `model.predict(idata, data=new_data, kind="response_params")`, or the raw
 predictors with the stored coefficients. Do not subtract the predictor
 means: the stored intercepts already account for them.
+
+## Posterior predictive checks: `unwrap.predictive`
+
+`predictive_check(y, y_rep, by=None, *, group=None,
+statistic="resultant_length", ...)` compares the observed headings `y` with
+headings `y_rep` simulated from the fitted model, one row of the table per
+cell of `by` (such as a condition). Simulate with `model.predict(idata, kind="response")` in Bambi,
+or with `simulate_headings(mu, kappa, w=1.0, *, seed=0)` from posterior draws
+of the parameters, with the observations in the last dimension.
+
+```python
+from unwrap.posterior import graph_response_params
+from unwrap.predictive import predictive_check, simulate_headings
+
+params = graph_response_params(idata, model, ["mu", "kappa"])
+y_rep = simulate_headings(params["mu"], params["kappa"])
+check = predictive_check(data["heading"], y_rep, by=data[["treatment"]],
+                         group=data["animal"])
+```
+
+| Column | Meaning |
+| --- | --- |
+| `observed` | The statistic of the observed headings |
+| `boot_mean`, `boot_low`, `boot_high` | Its uncertainty, from resampling groups (the sampling unit, such as an individual) and then their headings, or without `group`, the headings of each cell |
+| `ppc_mean`, `ppc_low`, `ppc_high` | The same statistic across the simulated data sets |
+| `inside` | Whether the observed value lies in the simulated interval |
+
+`statistic` is `"resultant_length"`, `"mean_direction"` (summarized on the
+circle), `"alignment"` (the mean cosine) or your own function of
+`(headings, axis)`. For a continuous predictor, use `by=quantile_bins(x, n_bins)`.
+With 90% intervals, about one cell in ten falls outside even when the model
+is right.
 
 ## New individuals: `unwrap.population`
 
