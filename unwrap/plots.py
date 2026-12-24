@@ -420,6 +420,7 @@ def ring_axes(ax=None, *, zero="N", clockwise=True, base=RING_BASE, rim=RING_RIM
     ax.set_yticks([])
     ax.spines["polar"].set_visible(False)
     ax.set_ylim(0, rim * 1.16)
+    ax._ring_base, ax._ring_rim = base, rim         # for the functions below
     quarters = np.arange(4) * np.pi / 2
     if cross_color is not None:
         for angle in quarters:
@@ -435,24 +436,30 @@ def ring_axes(ax=None, *, zero="N", clockwise=True, base=RING_BASE, rim=RING_RIM
 
 
 def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0,
-                 base=RING_BASE, fill=True, alpha=0.22, lw=1.8, zorder=3, **line_kw):
+                 base=None, fill=True, alpha=0.22, lw=1.8, zorder=3, **line_kw):
     """Draw a density outward from the ring at ``base``: ``r = base + scale * density``.
 
     ``theta`` is the grid of angles in radians, in order. With ``lo`` and
     ``hi`` the shaded area is that band, such as the 90% HDI over posterior
     draws; without them it is the area under the curve, unless ``fill`` is
     False. Use one ``scale`` for all densities that are compared. A maximum of
-    ``1 / scale`` reaches the outer rim.
+    ``1 / scale`` reaches the outer rim, and the axis grows for a taller one,
+    so choose a smaller ``scale`` for a sharp density. ``base`` is the one given
+    to :func:`ring_axes` by default.
 
     Returns the line, for a legend.
     """
     theta = np.asarray(theta, float)
+    base = getattr(ax, "_ring_base", RING_BASE) if base is None else base
     curves = [None if c is None else base + scale * np.asarray(c, float)
               for c in (density, lo, hi)]
     if not np.isclose(theta[-1] - theta[0], 2 * np.pi):       # close the circle
         theta = np.append(theta, theta[0] + 2 * np.pi)
         curves = [None if c is None else np.append(c, c[0]) for c in curves]
     line, inner, outer = curves
+    top = max(np.nanmax(c) for c in curves if c is not None)
+    if top > ax.get_ylim()[1]:
+        ax.set_ylim(0, 1.05 * top)
     if lo is not None and hi is not None:
         ax.fill_between(theta, inner, outer, color=color, alpha=alpha, lw=0, zorder=zorder - 1)
     elif fill:
@@ -460,8 +467,10 @@ def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale
     return ax.plot(theta, line, color=color, lw=lw, zorder=zorder, **line_kw)[0]
 
 
-def ring_points(ax, angles, *, radius=RING_RIM, color="#3a3a3a", s=30, **scatter_kw):
-    """Draw headings (radians) as dots on the outer circle of a ring plot."""
+def ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, **scatter_kw):
+    """Draw headings (radians) as dots on the outer circle of a ring plot, or
+    at another ``radius``."""
+    radius = getattr(ax, "_ring_rim", RING_RIM) if radius is None else radius
     angles = np.asarray(angles, float).ravel()
     style = {"edgecolor": "white", "linewidths": 0.6, "zorder": 6, "clip_on": False,
              **scatter_kw}

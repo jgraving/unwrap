@@ -65,7 +65,8 @@ S x n. For \code{loo_group_marginal()} give either \code{eta} or \code{kappa}.}
 \item{direction_kappa}{Concentration of a von Mises direction offset,
 integrated in closed form (length S or scalar).}
 
-\item{direction_sigma}{SD of a Normal direction offset.}
+\item{direction_sigma}{SD of a Normal direction offset, integrated over
+the circle.}
 
 \item{concentration_sigma}{SD of a Normal offset on \code{eta}
 (brms's \verb{sd_<group>__kappa_Intercept}).}
@@ -100,8 +101,8 @@ of effects.}
 
 \item{n_qmc}{Points of the \code{"qmc"} rule (rounded up to a power of 2).}
 
-\item{kappa}{Concentration, converted to \code{eta} with the inverse
-softplus.}
+\item{kappa}{Concentration, converted to \code{eta} with the inverse of
+\code{kappa_link} (\code{softplus} or \code{exp}).}
 
 \item{chain_id}{Chain of each draw, for \code{\link[loo:relative_eff]{loo::relative_eff()}}.}
 

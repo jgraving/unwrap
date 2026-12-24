@@ -6,7 +6,7 @@ import xarray as xr
 from numpy.testing import assert_allclose
 
 from unwrap.cells import label_cells
-from unwrap.loo import compare_elpd, loo_pointwise
+from unwrap.loo import GroupLOO, compare_elpd, loo_pointwise
 
 N = 60
 rng = np.random.default_rng(0)
@@ -67,12 +67,15 @@ def test_ladder_of_models():
 def test_labelled_scores_are_matched_by_label():
     a = pd.DataFrame({"elpd_i": [1.0, 2.0, 3.0], "pareto_k": [0.1, 0.9, 0.2]}, index=list("xyz"))
     b = a.iloc[::-1].assign(elpd_i=[3.5, 2.5, 1.5])
-    table = compare_elpd({"a": a, "b": b}, by=["u", "u", "v"], reference="a")
+    table = compare_elpd({"a": a, "b": b}, by=pd.Series(["u", "u", "v"], index=list("xyz")),
+                         reference="a")
     assert_allclose(table[table["model"] == "b"]["delta_elpd"], [1.0, 0.5])
     for model in "ab":
         assert row(table, model, cell="u")["pareto_k_max"] == 0.9
         assert row(table, model, cell="u")["n_k_over_threshold"] == 1
         assert row(table, model, cell="v")["n_k_over_threshold"] == 0
+    with pytest.raises(ValueError, match="different orders"):
+        compare_elpd({"a": a, "b": b}, by=["u", "u", "v"])
     with pytest.raises(ValueError, match="different groups"):
         compare_elpd({"a": a, "b": b.rename(index={"x": "w"})})
 
@@ -109,3 +112,28 @@ def test_label_cells():
     assert groups[1][1].tolist() == [0, 2]
     with pytest.raises(ValueError, match="one label"):
         label_cells(["a"], 3)
+
+
+def test_unusable_labels_and_scores_are_refused():
+    scores = {"A": A, "B": B}
+    with pytest.raises(ValueError, match="1 missing"):
+        compare_elpd({"A": A, "B": np.r_[np.nan, B[1:]]})
+    with pytest.raises(ValueError, match="group has shape"):
+        compare_elpd(scores, group=ANIMAL[1:])
+    with pytest.raises(ValueError, match="1 of 60 scores have no group"):
+        compare_elpd(scores, group=np.r_[[None], ANIMAL[1:]])
+    with pytest.raises(ValueError, match="1 of 60 observations have no label"):
+        compare_elpd(scores, by=np.r_[[None], TREATMENT[1:]])
+    with pytest.raises(ValueError, match="rename"):
+        compare_elpd(scores, {"model": TREATMENT})
+
+
+def test_threshold_of_a_group_score():
+    def score(threshold):
+        return GroupLOO(np.zeros(3), np.array([0.1, 0.6, 0.8]), list("xyz"), None, None, threshold)
+
+    scores = {"loose": score(0.7), "strict": score(0.5)}
+    table = compare_elpd(scores)
+    assert row(table, "loose")["n_k_over_threshold"] == 1
+    assert row(table, "strict")["n_k_over_threshold"] == 2
+    assert (compare_elpd(scores, threshold=0.05)["n_k_over_threshold"] == 3).all()

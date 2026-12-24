@@ -68,7 +68,7 @@ def sample_in_time(x, y, s, speed, dt, noise, seed=0):
 def resample(x, y, step):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        return rediscretize_trajectory(x, y, step, tolerance=step / 2000)
+        return rediscretize_trajectory(x, y, step, tolerance=step / 2000, method="nearest")
 
 
 def bearings(x, y):
@@ -436,7 +436,7 @@ def step_length_figure():
             # then read the true and the noisy track at the same samples.
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", RuntimeWarning)
-                _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50,
+                _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50, method="nearest",
                                                     return_index=True)
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
