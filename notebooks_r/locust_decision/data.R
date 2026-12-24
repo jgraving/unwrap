@@ -2,7 +2,7 @@
 #
 # Sourced by notebooks_r/locust_decision/locust_decision.ipynb. R twin of
 # the data loading in notebooks/locust_decision/ (load_locust_decision and
-# unwrap.preprocess.rediscretize_parallel).
+# unwrap.trajectory.rediscretize_parallel).
 
 # The raw VR recordings in `data_dir` (X, Y, file name and source table),
 # with an animal id per recording in file order. Stops on a missing or

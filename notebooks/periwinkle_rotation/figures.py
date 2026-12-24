@@ -41,7 +41,7 @@ SOURCES = ("notebooks/periwinkle_rotation/figures.py", "notebooks/periwinkle_rot
            "notebooks/periwinkle_rotation/models.py", "notebooks/periwinkle_rotation/fit.py",
            "notebooks/periwinkle_rotation/posthoc.py", "notebooks/periwinkle_rotation/plots.py",
            "unwrap/circular.py", "unwrap/intervals.py", "unwrap/diagnostics.py",
-           "unwrap/plots.py", "unwrap/inference.py",
+           "unwrap/plots.py", "unwrap/loo.py", "unwrap/posterior.py",
            "unwrap/link/numpy.py", "unwrap/prior.py", "unwrap/fit_cache.py", "unwrap/pinned.py")
 
 

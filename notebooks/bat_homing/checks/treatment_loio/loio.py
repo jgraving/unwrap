@@ -23,7 +23,7 @@ import arviz as az
 
 import common
 import vmu_marginal as vm
-from unwrap.inference import loo_pointwise
+from unwrap.loo import loo_pointwise
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", type=Path, required=True)

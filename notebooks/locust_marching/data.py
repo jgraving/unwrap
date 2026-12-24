@@ -1,6 +1,6 @@
 """Preprocessing for notebooks/locust_marching/locust_marching.ipynb.
 
-The raw per-animal tracking parts (``unwrap.data/density_order``) are
+The raw per-animal tracking parts (``unwrap-data/density_order``) are
 resampled into steps of equal straight-line length before any modelling:
 every trajectory is densely interpolated, then walked so that each kept
 point is one **step length** of 6 body lengths from the previous one,
@@ -10,7 +10,7 @@ consecutive pair of resampled positions defines a step heading
 ``atan2(dY, dX)``.
 
 The rediscretization primitives (``rediscretize_trajectory`` and friends) live
-in :mod:`unwrap.preprocess` (shared with the locust directional data
+in :mod:`unwrap.trajectory` (shared with the locust directional data
 set); this module keeps the locust-marching-specific per-animal pipeline:
 the ``order``/``density`` stimulus columns are carried through from the
 raw table, and ``animal_id`` numbers the surviving animals densely (one
@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-from unwrap.preprocess import STEP_LENGTH, step_table
+from unwrap.trajectory import STEP_LENGTH, step_table
 
 
 def rediscretize_locust_marching(

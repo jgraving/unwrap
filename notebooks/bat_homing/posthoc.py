@@ -42,12 +42,10 @@ from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import A_of_kappa, von_mises_kde, vonmises_pdf as vonmises_pdf_scalar
-from unwrap.inference import (
-    graph_free_rvs,
-    loo_pointwise as _loo_pointwise_elpd,
-    pareto_k_report as _pareto_report,
-    se_of_sum as _se_sum,
+from unwrap.loo import (
+    loo_pointwise as _loo_pointwise_elpd, pareto_k_report as _pareto_report, se_of_sum as _se_sum,
 )
+from unwrap.posterior import graph_free_rvs
 
 from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,

@@ -121,7 +121,7 @@ Scores each group (animal, track, recording) as a new group: its
 direction and concentration offsets are integrated over their
 population distributions, and Pareto smoothed importance sampling
 reweights the full-data posterior towards the fit without it. The R
-twin of \code{unwrap.inference.loo_group_marginal} and friends.
+twin of \code{unwrap.loo.loo_group_marginal} and friends.
 }
 \details{
 \code{group_marginal_log_lik()} returns the draws-by-groups log-likelihood.

@@ -1238,7 +1238,7 @@ or differs.
   ``models.treatment_model`` (built, never fitted) and the posterior is the
   notebook's ``beetles_light_fit`` fit cache. The log-likelihood that ``plot_ppc``
   cross-checks against is attached with
-  ``unwrap.inference.graph_log_likelihood`` (Bambi's own
+  ``unwrap.posterior.graph_log_likelihood`` (Bambi's own
   ``compute_log_likelihood``), not by evaluating the PyMC graph directly.
 
 ``plot_ppc`` writes through ``plots._save``; this command replaces that hook
@@ -1279,7 +1279,7 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/inference.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 
@@ -1289,7 +1289,7 @@ def render_ppc(data_root, out_dir):
     import arviz as az
 
     from beetle_light_pollution import models, plots
-    from unwrap.inference import graph_log_likelihood
+    from unwrap.posterior import graph_log_likelihood
 
     df = load_beetle_model_table(data_root=data_root)
     model_treat = models.treatment_model(df)

@@ -252,7 +252,7 @@ approximation is unreliable for an animal that strongly influences the
 fit, and the Pareto $\hat k$ diagnostic flags those animals
 ($\hat k>0.7$): treat their scores with caution, and refit without such an
 animal if its score matters. In Python this is
-`unwrap.inference.loo_group_marginal`, and in R it is `loo_group_marginal`
+`unwrap.loo.loo_group_marginal`, and in R it is `loo_group_marginal`
 from the `unwrap` R package.
 
 **Next:** [Extend the observation model with mixtures](mixtures.md).

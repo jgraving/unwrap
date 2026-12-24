@@ -13,7 +13,7 @@ languages.
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
 | Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to -pi to pi | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.diagnostics`, `unwrap.inference` and ArviZ |
+| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.diagnostics`, `unwrap.loo` and ArviZ |
 | Figures | Draw directions without jumps at ±180° | `unwrap.intervals.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
@@ -376,18 +376,6 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 | `stack_draws(da, idx=None)` | Posterior variable with the draws of all chains along the first axis. `idx` selects draws |
 | `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws. Raises `KeyError` if it is missing |
 
-## Bootstrap: `unwrap.bootstrap`
-
-| Function | Result |
-| --- | --- |
-| `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
-| `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
-| `bootstrap_statistic(values, statistic, B, seed=0)` | `B` bootstrap replicates of any `statistic` of one sample |
-| `resample_groups(groups, rng)` | One replicate of the two-level bootstrap: individuals, then the values within each one. Returns one array per drawn individual |
-| `hierarchical_bootstrap_group(df, B=1500, seed=123, *, group="Track", condition="PostStimulus", heading="HeadingRadians", names=("pre", "post"))` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R` in two conditions. `group`, `condition` (0/1) and `heading` name the columns. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks`, where `names` sets the suffixes |
-
-## Predictions and model comparison: `unwrap.inference`
-
 ### Response parameters and log-likelihood of a Bambi fit
 
 Use Bambi 0.22 or newer. Earlier versions apply the mean-direction link to
@@ -419,8 +407,9 @@ wrapped angle
   stored in `idata.log_likelihood[response]`, and returns it.
 
 ```python
-from unwrap.inference import (crosscheck_vonmises_loglike, graph_log_likelihood,
-                              graph_response_params)
+from unwrap.posterior import (
+    crosscheck_vonmises_loglike, graph_log_likelihood, graph_response_params,
+)
 
 idata = graph_log_likelihood(idata, model)                       # model: the bmb.Model
 params = graph_response_params(idata, model, ["mu", "kappa"])
@@ -432,6 +421,18 @@ To predict at new predictor values from a stored posterior, use
 `model.predict(idata, data=new_data, kind="response_params")`, or the raw
 predictors with the stored coefficients. Do not subtract the predictor
 means: the stored intercepts already account for them.
+
+## Bootstrap: `unwrap.bootstrap`
+
+| Function | Result |
+| --- | --- |
+| `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
+| `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
+| `bootstrap_statistic(values, statistic, B, seed=0)` | `B` bootstrap replicates of any `statistic` of one sample |
+| `resample_groups(groups, rng)` | One replicate of the two-level bootstrap: individuals, then the values within each one. Returns one array per drawn individual |
+| `hierarchical_bootstrap_group(df, B=1500, seed=123, *, group="Track", condition="PostStimulus", heading="HeadingRadians", names=("pre", "post"))` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R` in two conditions. `group`, `condition` (0/1) and `heading` name the columns. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks`, where `names` sets the suffixes |
+
+## Model comparison: `unwrap.loo`
 
 ### PSIS-LOO bookkeeping
 
@@ -486,7 +487,7 @@ is kept for the rest of the session. Each batch size compiles once (10 to
 `kappa_link`, the computation warns and runs in NumPy.
 
 ```python
-from unwrap.inference import loo_group_marginal
+from unwrap.loo import loo_group_marginal
 
 pred = model.predict(idata, kind="response_params", include_group_specific=False,
                      inplace=False)                  # mu, kappa without (1|animal_id)
@@ -505,13 +506,13 @@ offset, need more (60 to 100).
 
 The arguments above cover one von Mises likelihood with a direction offset
 and concentration intercept and slopes. For anything else, pass `effects`,
-a list of `GroupEffect`s (from `unwrap.inference`), and for mixtures the
+a list of `GroupEffect`s (from `unwrap.loo`), and for mixtures the
 component weights' logits as `weight_eta`. `group_marginal_log_likelihood`
 then integrates every listed effect jointly, with the module
 `unwrap.group_integral`, and `loo_group_marginal` takes the same arguments.
 
 ```python
-from unwrap.inference import GroupEffect, loo_group_marginal
+from unwrap.loo import GroupEffect, loo_group_marginal
 
 # von Mises-uniform mixture with direction, concentration and weight offsets
 res = loo_group_marginal(
@@ -549,7 +550,7 @@ unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
 score it on the held-out data. The [locust marching notebook](../notebooks/locust_marching.ipynb) uses this to compare five models.
 
-## Synthetic data: `unwrap.data`
+## Synthetic data: `unwrap.simulate`
 
 `generate_circular_regression_data(num_samples, x_range, mean_intercept,
 mean_slope, conc_intercept, conc_slope, mean_link, conc_link, seed=42)`
@@ -560,7 +561,7 @@ Mises response. `mean_link` and `conc_link` are registry names such as
 values, for comparison with a fit.
 
 ```python
-from unwrap.data import generate_circular_regression_data
+from unwrap.simulate import generate_circular_regression_data
 
 data = generate_circular_regression_data(
     200, (-1, 1), mean_intercept=0.5, mean_slope=1.0,
@@ -672,7 +673,7 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-fits.
   a table with values swapped between rows can match it, so it is no longer
   used to accept a pinned fit.
 
-## Trajectory rediscretization: `unwrap.preprocess`
+## Trajectory rediscretization: `unwrap.trajectory`
 
 Headings from tracked trajectories depend on how often the track was
 sampled. Rediscretizing resamples a track at a fixed step length, measured
@@ -695,7 +696,7 @@ below `step_length`. The default `TOLERANCE` is `1e-4` in the units of
 
 ```python
 import warnings
-from unwrap.preprocess import rediscretize_trajectory
+from unwrap.trajectory import rediscretize_trajectory
 
 with warnings.catch_warnings():
     warnings.simplefilter("error", RuntimeWarning)   # fail on a truncated track

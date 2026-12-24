@@ -38,5 +38,5 @@ point, the next point is the dense point further along the track whose
 straight-line distance is closest to \code{step_length} (the first such point
 on ties), and the walk stops when that distance is below
 \code{step_length - tolerance}. This is \code{method = "nearest"} of the Python
-\code{unwrap.preprocess.rediscretize_trajectory}.
+\code{unwrap.trajectory.rediscretize_trajectory}.
 }

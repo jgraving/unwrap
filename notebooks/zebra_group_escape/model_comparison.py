@@ -22,7 +22,7 @@ def loo_comparison(fits, df):
     zebras, which allows for dependence between steps of the same animal
     (the more conservative of the two).
     """
-    from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise
+    from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise
 
     rows, pointwise = [], {}
     for name, (_, idata) in fits.items():
@@ -130,7 +130,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     every ``slope_thin``-th draw; 5, 7 and 9 nodes agree to about 0.01
     ELPD), and PSIS reweights the
     full-data posterior towards the fit without that zebra
-    (:func:`unwrap.inference.loo_group_marginal`), so this asks how well a
+    (:func:`unwrap.loo.loo_group_marginal`), so this asks how well a
     model predicts a new zebra. ``se_delta`` is the SE of the
     paired differences across zebras. ``pareto_k`` above 0.7 flags zebras
     whose PSIS estimate is unreliable (they would need an exact refit
@@ -138,7 +138,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     None uses ``"jax"`` when JAX is installed (the same numbers, much
     faster on a GPU) and ``"numpy"`` otherwise.
     """
-    from unwrap.inference import compare_group_loo, loo_group_marginal
+    from unwrap.loo import compare_group_loo, loo_group_marginal
 
     if backend is None:
         import importlib.util
@@ -152,7 +152,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
             idata = idata.isel(draw=slice(None, None, slope_thin))
         mu, eta = _fixed_parts(idata.posterior, df)
         # Per-zebra concentration slopes are integrated out jointly with the
-        # intercept (adaptive quadrature, unwrap.inference).
+        # intercept (adaptive quadrature, unwrap.loo).
         slopes = [(f"kappa_{col}|Track_sigma", df[col].to_numpy(float))
                   for col in ("Approach",) + KAPPA_TERMS
                   if f"kappa_{col}|Track_sigma" in idata.posterior]

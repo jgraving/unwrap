@@ -12,7 +12,7 @@ from scipy.special import i0e, logsumexp
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
 from beetle_light_pollution import posthoc  # noqa: E402
 
-from unwrap.inference import group_marginal_log_likelihood  # noqa: E402
+from unwrap.loo import group_marginal_log_likelihood  # noqa: E402
 
 PARAMS = {  # two draws (one chain)
     "Intercept": [0.3, -0.2], "Light": [1.1, 0.8],

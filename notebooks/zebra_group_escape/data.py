@@ -41,7 +41,7 @@ from unwrap.datasets import (
     load_zebra_group_escape_raw,
     load_zebra_group_escape_postures,
 )
-from unwrap.preprocess import rediscretize_trajectory
+from unwrap.trajectory import rediscretize_trajectory
 
 #: The flight with the published map panels.
 OBSERVATION = "observation088"

@@ -362,7 +362,7 @@ def sampling_summary(idata, max_size=1000):
 
 
 def _elpd_i(idata):
-    from unwrap.inference import loo_pointwise
+    from unwrap.loo import loo_pointwise
 
     return loo_pointwise(idata)[0]
 

@@ -34,13 +34,13 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`A_of_kappa`, `vonmises_kappa_from_R`, and the scalar `bessel_ratio`). |
 | `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |
 | `unwrap/diagnostics.py` | `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
-| `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). |
+| `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, and `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). |
 | `unwrap/bootstrap.py` | Bootstraps of one sample and of individuals and their steps. |
-| `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`, and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`, `compare_group_loo`. The R versions are in `R/unwrap_helpers.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/group_integral/`, which has no R version. |
+| `unwrap/loo.py` | Model comparison: `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`, and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`, `compare_group_loo`. The R versions are in `R/unwrap_helpers.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/group_integral/`, which has no R version. |
 | `unwrap/group_integral/` | The general group-effect integral behind `group_marginal_log_likelihood(effects=...)`: `effects.py` (`GroupEffect`), `likelihood.py` (the group's log integrand), `rules.py` (mode search, nested sinh/Gauss–Hermite rule, quasi-Monte Carlo importance sampling), `engine.py` (rule choice and batching), `backend.py` (one implementation for JAX and NumPy). |
-| `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
+| `unwrap/simulate.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_light_pollution`, `load_zebra_group_escape`, `load_bat_homing_tracks`, `load_locust_decision`, `load_locust_marching`, ...). |
-| `unwrap/preprocess.py` | Trajectory re-discretization used by the locust, bat and zebra studies (`method="first_crossing"` and `return_index=True` keep steps tied to their frames). |
+| `unwrap/trajectory.py` | Trajectory re-discretization used by the locust, bat and zebra studies (`method="first_crossing"` and `return_index=True` keep steps tied to their frames). |
 | `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes) and the Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. A study may instead have its own folder holding the notebook and a package of its scripts (`notebooks/beetle_light_pollution/`, `notebooks/locust_decision/`, `notebooks/locust_marching/`, `notebooks/zebra_group_escape/`, `notebooks/bat_homing/`, `notebooks/periwinkle_rotation/`: `data.py`, `models.py`, `fit.py`, `posthoc.py`, `plots.py`, `figures.py`); docs page URLs stay flat. Extra fits and sensitivity checks go in the study's `checks/` folder, one script per question (`link.py`, `direction_prior.py`), with small result tables in `checks/results/` and the fits in unwrap-fits. They are Python only. List each one in `website/hooks/checks.yml`. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
 | `notebooks_r/` | An R version of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R` (or `posthoc.R` / `plots.R` in a study folder such as `notebooks_r/beetle_light_pollution/`). The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`, so never edit them by hand. |
@@ -119,12 +119,12 @@ by hand.
   in #1085). The package requires `bambi>=0.22`. Read `mu`/`kappa` and
   log-likelihoods with Bambi's `predict(kind="response_params")` and
   `compute_log_likelihood`, or their wrappers
-  `unwrap.inference.graph_response_params` and `graph_log_likelihood`.
+  `unwrap.posterior.graph_response_params` and `graph_log_likelihood`.
 - **Do not evaluate the PyMC graph on a stored Bambi posterior directly**
   (`pm.compute_deterministics`, `pm.compute_log_likelihood`). Bambi stores
   intercepts uncentred while the graph uses centred predictors (the
   default `center_predictors=True`), and it drops non-centred `*_offset`
-  factors. `unwrap.inference.graph_free_rvs` fixes both, and its result is
+  factors. `unwrap.posterior.graph_free_rvs` fixes both, and its result is
   for graph evaluation only. For the same reason, predict from a stored
   posterior with the raw (uncentred) predictors.
 - ArviZ 1.x dropped `circ_var_names` from `az.summary`. Use

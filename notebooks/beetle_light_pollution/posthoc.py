@@ -16,16 +16,10 @@ from unwrap.bootstrap import bootstrap_track_condition, hierarchical_bootstrap_g
 from unwrap.circular import circ_mod, resultant_length_angles
 from unwrap.diagnostics import circular_summary
 from unwrap.vonmises import A_of_kappa
-from unwrap.inference import (
-    GroupLOO,
-    compare_group_loo,
-    crosscheck_vonmises_loglike,
-    graph_free_rvs,
-    graph_response_params,
-    group_marginal_log_likelihood,
-    loo_group_marginal,
-    loo_pointwise,
+from unwrap.loo import (
+    GroupLOO, compare_group_loo, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
 )
+from unwrap.posterior import crosscheck_vonmises_loglike, graph_free_rvs, graph_response_params
 from scipy.special import logsumexp
 
 from unwrap.vonmises import log_i0
@@ -306,7 +300,7 @@ def loio_baseline(idata, df):
 
     The held-out beetle's direction offset (von Mises) is integrated in
     closed form and its concentration offset (Normal) by adaptive
-    quadrature (:func:`unwrap.inference.loo_group_marginal`).
+    quadrature (:func:`unwrap.loo.loo_group_marginal`).
     """
     S = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     return loo_group_marginal(
@@ -324,7 +318,7 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
 
     The beetle's light-on direction offset ``b1 ~ VonMises(0, k1)`` acts on
     the light-on exits only, which
-    :func:`unwrap.inference.group_marginal_log_likelihood` does not cover.
+    :func:`unwrap.loo.group_marginal_log_likelihood` does not cover.
     It is integrated by the trapezoid rule on ``n_grid`` equally spaced
     angles (exponentially accurate for a smooth periodic integrand). At each
     angle the library integrates the rest: the direction intercept offset in

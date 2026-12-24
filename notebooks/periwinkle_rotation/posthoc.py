@@ -21,7 +21,7 @@ import numpy as np
 
 from unwrap.circular import circular_mean
 from unwrap.diagnostics import circular_ess, circular_rhat
-from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
+from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
 from periwinkle_rotation import data, models
@@ -151,7 +151,7 @@ def pointwise_elpd(idata):
 def elpd_diff_vs_best(by_model, frame=None, gate=None):
     """``({model: (diff, se)}, best)`` within one frame: each model's summed
     pointwise ELPD minus the best model's, with the standard error of the
-    paired difference (:func:`unwrap.inference.elpd_diff_from_pointwise`);
+    paired difference (:func:`unwrap.loo.elpd_diff_from_pointwise`);
     0 and 0 for the best model. With ``frame`` and ``gate``, the reference
     is the best model among the fits that converged, so a fit that is not a
     usable posterior never becomes the baseline."""

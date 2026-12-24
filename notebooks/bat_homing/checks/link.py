@@ -35,7 +35,7 @@ sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
-from unwrap.inference import GroupEffect, loo_group_marginal  # noqa: E402
+from unwrap.loo import GroupEffect, loo_group_marginal  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 
 from bat_homing import fit, models  # noqa: E402

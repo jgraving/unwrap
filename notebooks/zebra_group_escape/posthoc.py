@@ -18,7 +18,7 @@ import pandas as pd
 import pymc as pm
 from scipy.stats import circmean
 
-from unwrap.inference import graph_free_rvs, graph_response_params
+from unwrap.posterior import graph_free_rvs, graph_response_params
 from unwrap.link import softplus as _softplus
 from unwrap.bootstrap import sorted_groups as _sorted_tracks
 from unwrap.circular import (

@@ -4,7 +4,7 @@ import sys
 import numpy as np
 import pytest
 
-from unwrap.inference import group_marginal_log_likelihood
+from unwrap.loo import group_marginal_log_likelihood
 
 
 def _data(seed=1, n=240, S=24):

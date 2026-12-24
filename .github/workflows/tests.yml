@@ -100,4 +100,4 @@ jobs:
       - name: Install wheel
         run: |
           uv pip install --reinstall --no-deps dist/*.whl
-          uv run --no-project python -I -c "import unwrap; from unwrap.data import generate_circular_regression_data"
+          uv run --no-project python -I -c "import unwrap; from unwrap.simulate import generate_circular_regression_data"

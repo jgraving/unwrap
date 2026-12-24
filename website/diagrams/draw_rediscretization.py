@@ -6,7 +6,7 @@ Run from the repository root with Arial installed (see AGENTS.md):
 
 Every track here is simulated, in body lengths, so the figures show the
 idea without depending on a study dataset. The resampling itself is the
-package's own ``unwrap.preprocess.rediscretize_trajectory``, which measures
+package's own ``unwrap.trajectory.rediscretize_trajectory``, which measures
 the step as straight-line distance between kept points.
 
 Headings are drawn as compass bearings (zero up the page, clockwise), so a
@@ -26,7 +26,7 @@ from docs_figure_style import (
     AMBER, BLUE, DARK, DATA, GREY, INK, MUTED, PAPER, RULE, THETA, figure_style, ring_axes,
     ring_curve, save,
 )
-from unwrap.preprocess import rediscretize_trajectory
+from unwrap.trajectory import rediscretize_trajectory
 
 STEP = 6.0  # step length in body lengths, as in the locust studies
 

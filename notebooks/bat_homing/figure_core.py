@@ -588,7 +588,7 @@ def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
     model (:func:`bat_homing.models.vm_model`) on the modelling table and
     evaluate its graph's per-observation log-likelihood against the stored
     draws."""
-    from unwrap.inference import graph_log_likelihood
+    from unwrap.posterior import graph_log_likelihood
 
     from . import models
 

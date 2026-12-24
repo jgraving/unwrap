@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from scipy.special import i0e, logsumexp, log_softmax
 
-from unwrap.inference import GroupEffect, group_marginal_log_likelihood
+from unwrap.loo import GroupEffect, group_marginal_log_likelihood
 
 LOG_2PI = np.log(2 * np.pi)
 

@@ -1,4 +1,4 @@
-# Trajectory re-discretization (the R twin of unwrap/preprocess.py,
+# Trajectory re-discretization (the R twin of unwrap/trajectory.py,
 # method = "nearest").
 #
 # The locust notebooks (locust_marching, locust_decision) and the
@@ -23,7 +23,7 @@
 #' straight-line distance is closest to `step_length` (the first such point
 #' on ties), and the walk stops when that distance is below
 #' `step_length - tolerance`. This is `method = "nearest"` of the Python
-#' `unwrap.preprocess.rediscretize_trajectory`.
+#' `unwrap.trajectory.rediscretize_trajectory`.
 #'
 #' @param x,y Coordinates of the trajectory.
 #' @param step_length Step length, in the units of `x` and `y`.

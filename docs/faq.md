@@ -166,7 +166,7 @@ then adds one heading, so:
 Instead, **rediscretize**: resample each track to steps of a fixed length
 and take the direction of each step. Then a stretch of path contributes
 the same number of headings however fast it was covered, and a pause
-contributes none. `unwrap.preprocess` does this in Python. Choose the step
+contributes none. `unwrap.trajectory` does this in Python. Choose the step
 length from the scale of the behaviour, and check that the conclusions do
 not hinge on it. [Rediscretizing trajectories](rediscretization.md)
 explains how, and what rediscretizing does not fix: successive steps can

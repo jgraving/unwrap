@@ -1,4 +1,4 @@
-"""Tests for ``unwrap.inference`` (graph evaluation + pointwise LOO helpers)."""
+"""Tests for ``unwrap.posterior`` (Bambi response parameters) and the pointwise helpers of ``unwrap.loo``."""
 import numpy as np
 import pymc as pm
 import xarray as xr
@@ -6,16 +6,11 @@ from arviz import InferenceData
 from pytest import approx, raises
 from scipy.stats import vonmises
 
-from unwrap.inference import (
-    aggregate_by_group,
-    crosscheck_vonmises_loglike,
-    elpd_diff_from_pointwise,
-    graph_free_rvs,
-    graph_log_likelihood,
-    graph_response_params,
-    loo_pointwise,
-    pareto_k_report,
-    se_of_sum,
+from unwrap.loo import (
+    aggregate_by_group, elpd_diff_from_pointwise, loo_pointwise, pareto_k_report, se_of_sum,
+)
+from unwrap.posterior import (
+    crosscheck_vonmises_loglike, graph_free_rvs, graph_log_likelihood, graph_response_params,
 )
 
 

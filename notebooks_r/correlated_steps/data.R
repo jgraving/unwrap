@@ -71,7 +71,7 @@ hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
 # Build the compiled engine now, in this session, so forked workers share it.
 invisible(rediscretize_cpp_engine())
 
-# Locust body length in the trajectories' units (unwrap.preprocess.BODY_LENGTH).
+# Locust body length in the trajectories' units (unwrap.trajectory.BODY_LENGTH).
 HAC_BODY_LENGTH <- 0.04
 
 # Locust density-order steps: locust_marching.ipynb cells 7, 8 and 20.
