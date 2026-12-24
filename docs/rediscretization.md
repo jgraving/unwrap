@@ -210,7 +210,8 @@ lowers it but does not remove it. The
 [Correlated steps](../notebooks/correlated_steps.ipynb) example makes the
 same comparison on real tracks: locusts at the highest density across the
 order treatments, and the step-length sweep for the locust, zebra and bat
-studies.
+studies. The functions for your own tracks are in
+[`unwrap.autocorrelation`](api.md#correlated-steps-unwrapautocorrelation).
 
 ## What it does not do
 

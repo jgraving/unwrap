@@ -203,7 +203,7 @@ def _null_band(ax, x, mean, lo, hi, name, *, label=True):
 
 
 def _null_bands(ax, t, *, label=True):
-    """The two permutation nulls of :func:`posthoc.turning_nulls` along a
+    """The two permutation nulls of :func:`unwrap.autocorrelation.turning_angle_nulls` along a
     step-length sweep: turns shuffled (darker grey, dashed) and headings
     shuffled (lighter grey, dotted)."""
     for name in ("turns", "headings"):
@@ -216,7 +216,7 @@ def _null_bands(ax, t, *, label=True):
 def plot_step_length_choice(sweeps):
     """Turning-angle correlation against step length (``supp_step_length_choice``).
     ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table.
-    Where the table has the permutation nulls (:func:`posthoc.turning_nulls`),
+    Where the table has the permutation nulls (:func:`unwrap.autocorrelation.turning_angle_nulls`),
     their 90% ranges are drawn as grey bands: turns shuffled within each
     animal (darker, dashed), the reference for the step length, and headings
     shuffled within each animal (lighter, dotted), what independent steps

@@ -32,6 +32,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from unwrap.autocorrelation import Steps
+
 
 @dataclass(frozen=True)
 class Study:
@@ -213,12 +215,6 @@ def thin(df, every, offset=0):
     return out
 
 
-def lag_pairs(df, k):
-    """Row indices ``(i, j)`` of every pair of steps ``k`` apart along a run."""
-    run = df["run"].to_numpy()
-    pos = df["pos"].to_numpy()
-    key = pd.MultiIndex.from_arrays([run, pos])
-    target = pd.MultiIndex.from_arrays([run, pos + k])
-    j = key.get_indexer(target)
-    i = np.flatnonzero(j >= 0)
-    return i, j[i]
+def steps(df):
+    """The order of the steps of a study's table (:class:`unwrap.autocorrelation.Steps`)."""
+    return Steps(df["animal"], df["run"], df["pos"])
