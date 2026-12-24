@@ -13,6 +13,7 @@ from unwrap.bootstrap import resample_groups
 from unwrap.circular import circular_mean, wrap_pi
 from unwrap.groups import label_groups
 from unwrap.intervals import linear_hdi
+from unwrap.posterior import broadcast_draws
 
 __all__ = ["STATISTICS", "alignment", "predictive_check", "quantile_bins", "resultant_length",
            "simulate_headings"]
@@ -42,7 +43,7 @@ def simulate_headings(mu, kappa, w=1.0, *, seed=0):
     model simulates its own: ``model.predict(idata, kind="response")``.
     """
     rng = np.random.default_rng(seed)
-    mu, kappa, w = np.broadcast_arrays(*(np.asarray(x, float) for x in (mu, kappa, w)))
+    mu, kappa, w = broadcast_draws(mu, kappa, w)
     headings = wrap_pi(rng.vonmises(mu, kappa))
     undirected = rng.random(mu.shape) >= w
     headings[undirected] = rng.uniform(-np.pi, np.pi, undirected.sum())

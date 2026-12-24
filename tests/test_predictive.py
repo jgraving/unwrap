@@ -86,14 +86,17 @@ def test_wrong_input_is_refused():
         predictive_check(y, y_rep, table["treatment"][:5])
 
 
-def test_with_a_bambi_model():
+@pytest.mark.parametrize("kappa_formula", [True, False])
+def test_with_a_bambi_model(kappa_formula):
     """The documented steps, with simulations from Bambi and from the parameters."""
     y, _, table = data()
     table["heading"] = np.angle(np.exp(1j * y))
-    model = bmb.Model(bmb.Formula("heading ~ treatment", "kappa ~ 1"), table, family="vonmises",
+    formulas = ["heading ~ treatment", "kappa ~ 1"] if kappa_formula else ["heading ~ treatment"]
+    model = bmb.Model(bmb.Formula(*formulas), table, family="vonmises",
                       link={"mu": "identity", "kappa": LINKS["softplus"]})
     model.build()
-    values = {"Intercept": 0.0, "treatment": [3.1], "kappa_Intercept": np.log(np.expm1(3.0))}
+    values = {"Intercept": 0.0, "treatment": [3.1],
+              **({"kappa_Intercept": np.log(np.expm1(3.0))} if kappa_formula else {"kappa": 3.0})}
     idata = xr.DataTree.from_dict({"posterior": xr.Dataset({
         name: (("chain", "draw", *["treatment_dim"] * np.ndim(v)), np.zeros((2, 150, *np.shape(v))) + v)
         for name, v in values.items()}, coords={"chain": [0, 1], "draw": range(150), "treatment_dim": ["b"]})})
