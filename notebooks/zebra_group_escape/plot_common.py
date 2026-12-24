@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import seaborn as sns
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 #: Publication figures for this study live in
 #: <repo>/figures/zebra/, anchored on this file's location so the output does
@@ -42,7 +42,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 _CB = sns.color_palette("colorblind")
@@ -63,11 +63,11 @@ LEGEND_MS = 5 * MARKER_SHRINK
 
 
 def _restore_ticks(ax):
-    _plots.tick_style(ax, width=TICK_W, length=TICK_LEN)
+    plots.tick_style(ax, width=TICK_W, length=TICK_LEN)
 
 
 def _despine(ax):
-    _plots.despine(ax)
+    plots.despine(ax)
     for s in ("left", "bottom"):
         ax.spines[s].set_linewidth(AX_LW)
     _restore_ticks(ax)

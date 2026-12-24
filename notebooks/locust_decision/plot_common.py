@@ -10,7 +10,7 @@ import matplotlib.legend_handler as ml_handler
 import matplotlib.patches as mpatches
 import numpy as np
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 #: Publication figures for this study live in
 #: <repo>/figures/locust/, anchored on this file's location so the output
@@ -40,7 +40,7 @@ _EXTRA_RC = {
 DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0"]
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def _density_disc(ax, edge_radius, density_max):
@@ -57,7 +57,7 @@ def _density_disc(ax, edge_radius, density_max):
 
 
 def _despine(ax):
-    _plots.despine(ax)
+    plots.despine(ax)
     for sp in ax.spines.values():
         sp.set_linewidth(AX_LW)
     ax.tick_params(axis="both", which="both",

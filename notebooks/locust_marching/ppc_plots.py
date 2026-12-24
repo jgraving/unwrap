@@ -7,7 +7,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.legend_handler import HandlerBase
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from . import posthoc
 from .plot_common import _save
@@ -63,7 +63,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
         "axes.linewidth": AX_LW,
         "xtick.major.width": TICK_LW, "ytick.major.width": TICK_LW,
         "xtick.major.size": TICK_LEN, "ytick.major.size": TICK_LEN,
-        "savefig.dpi": 300, "figure.dpi": _plots.DEFAULT_DISPLAY_DPI,
+        "savefig.dpi": 300, "figure.dpi": plots.DEFAULT_DISPLAY_DPI,
         "pdf.fonttype": 42, "ps.fonttype": 42,
     })
 
@@ -88,7 +88,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
 
     n_rows = max(len(dens_levels), len(order_levels))
     fig_h = max(2.2, 1.25 * n_rows)
-    fig = plt.figure(figsize=(7.4, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig = plt.figure(figsize=(7.4, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI)
     gs = fig.add_gridspec(n_rows, 2, wspace=0.28, hspace=0.35, width_ratios=[1.0, 1.0])
 
     dens_cols = [plt.cm.Reds(v)    for v in np.linspace(0.95, 0.58, len(dens_levels))]
@@ -128,7 +128,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
 
         ax.set_title(f"Density = {d:g}", loc="center", pad=2)
         ax.set_xlim(-0.05, 1.05); ax.set_ylim(*Y_LIM); ax.set_yticks(Y_TICKS)
-        _plots.despine(ax)
+        plots.despine(ax)
         ax.axhline(0, linestyle="--", color="k", lw=0.8, zorder=1)
         if r < n_rows - 1:
             ax.set_xticklabels([])
@@ -167,7 +167,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
         ax.set_yticks(Y_TICKS)
         ax.set_xticks([1, 2, 4, 8, 16, 32, 64])
         ax.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
-        _plots.despine(ax)
+        plots.despine(ax)
         ax.axhline(0, linestyle="--", color="k", lw=0.8, zorder=1)
         ax.set_ylabel("")
         if r < n_rows - 1:
@@ -185,7 +185,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
                       frameon=True, loc="upper right", borderaxespad=0.1,
                       handlelength=1.2)
 
-    _plots.tight_layout(fig)
+    plots.tight_layout(fig)
     _save(fig, save, save_path)
     plt.show()
 
@@ -211,7 +211,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
 
     n_rows = max(len(dens_levels), len(order_levels))
     fig_h = max(2.2, 1.25 * n_rows)
-    fig = plt.figure(figsize=(7.4, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig = plt.figure(figsize=(7.4, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI)
     gs = fig.add_gridspec(n_rows, 2, wspace=0.28, hspace=0.35, width_ratios=[1.0, 1.0])
 
     dens_cols = [plt.cm.Reds(v) for v in np.linspace(0.90, 0.45, len(dens_levels))]
@@ -264,7 +264,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
 
         ax.set_title(f"Density = {d:g}", loc="center", pad=2)
         ax.set_xlim(-0.05, 1.05); ax.set_ylim(*Y_LIM); ax.set_yticks(Y_TICKS)
-        _plots.despine(ax)
+        plots.despine(ax)
         if r < n_rows - 1:
             ax.set_xticklabels([])
         else:
@@ -327,7 +327,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
         ax.set_yticks(Y_TICKS)
         ax.set_xticks([1, 2, 4, 8, 16, 32, 64])
         ax.set_xticklabels([1, 2, 4, 8, 16, 32, 64])
-        _plots.despine(ax)
+        plots.despine(ax)
         if r < n_rows - 1:
             ax.set_xticklabels([])
         else:
@@ -335,7 +335,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
         ax.set_ylabel("")
         ax.axhline(0, linestyle="--", color="k", zorder=0)
 
-    _plots.tight_layout(fig)
+    plots.tight_layout(fig)
     _save(fig, save, save_path)
     plt.show()
 
@@ -361,7 +361,7 @@ def plot_individual_ppc(idata, df, *, save=True,
     fig_w = max(6.8, 2.2 * ncols)
     fig_h = max(3.2, 1.8 * nrows)
     fig, axs = plt.subplots(nrows, ncols, figsize=(fig_w, fig_h),
-                            dpi=_plots.DEFAULT_DISPLAY_DPI, sharey=True)
+                            dpi=plots.DEFAULT_DISPLAY_DPI, sharey=True)
     axs = np.atleast_2d(axs).reshape(nrows, ncols)
 
     Y_LIM = (-1.05, 1.05)
@@ -386,7 +386,7 @@ def plot_individual_ppc(idata, df, *, save=True,
                        linewidths=0.8, zorder=2)
 
             ax.set_ylim(*Y_LIM); ax.set_yticks(Y_TICKS)
-            _plots.despine(ax)
+            plots.despine(ax)
             ax.set_xticks(x)
             ax.set_xticklabels(sub["animal_id"].tolist(), rotation=90, fontsize=6)
             if ri == 0:

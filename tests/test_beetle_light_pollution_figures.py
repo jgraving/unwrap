@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from unwrap import pinned
+from unwrap.link.numpy import circular_modulo, softplus
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
@@ -51,7 +52,7 @@ def test_matches_existing_notebook_estimands(posterior):
          patch.object(beetles_plots, "_ensure_style"):
         old = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=posterior), None,
-            figure.circular_modulo, figure.softplus, save=False,
+            save=False,
         )
     plt.close(old)
     arrays = figure.posterior_arrays(posterior)
@@ -99,8 +100,8 @@ def test_sector_center_and_independent_quadrature(posterior):
     assert figure.STUDY["sector_halfwidth_degrees"] == 45
     arrays = figure.posterior_arrays(posterior)
     kappa = np.stack([
-        figure.softplus(posterior["kappa_Intercept"].values.ravel()),
-        figure.softplus((posterior["kappa_Intercept"] + posterior["kappa_Light"]).values.ravel()),
+        softplus(posterior["kappa_Intercept"].values.ravel()),
+        softplus((posterior["kappa_Intercept"] + posterior["kappa_Light"]).values.ravel()),
     ])
     for points, atol in ((20001, 1e-8), (181, 3e-5)):
         theta = np.linspace(np.deg2rad(157.5), np.deg2rad(247.5), points)
@@ -122,7 +123,7 @@ def test_negative_difference_interval_is_visible(posterior):
     with patch.object(beetles_plots, "_ensure_style"):
         fig = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=shifted), None,
-            figure.circular_modulo, figure.softplus, save=False,
+            save=False,
         )
     assert fig.axes[-1].get_xlim()[0] <= min(figure.linear_hdi_mean(arrays["difference"], .89))
     plt.close(fig)
@@ -227,7 +228,7 @@ def test_individual_and_density_estimands(posterior):
                                arrays["mass_individual"][1] - arrays["mass_individual"][0])
     halfwidth = 1e-4
     narrow = beetles_plots.floodlight_estimands(
-        posterior, figure.circular_modulo, figure.softplus, figure.FLOOD_DIR, halfwidth)
+        posterior, figure.FLOOD_DIR, halfwidth)
     np.testing.assert_allclose(narrow["mass"], 2 * halfwidth * np.stack(arrays["density_population"]),
                                rtol=1e-4)
 
@@ -333,7 +334,7 @@ def test_treatment_estimands(treatment_posterior):
                                A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
     np.testing.assert_allclose(arrays["between_sample"][0],
                                resultant_length_angles(np.array([0.2, 2.5, -1.4])))
-    on = figure.circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
+    on = circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
     np.testing.assert_allclose(arrays["between_sample"][1], resultant_length_angles(on, axis=1))
     # A new beetle: uniform with the light off, and a density that
     # integrates to one with it on.
@@ -364,7 +365,7 @@ def test_treatment_matches_notebook_estimands(treatment_posterior):
          patch.object(beetles_plots, "_ensure_style"):
         old = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=treatment_posterior), None,
-            figure.circular_modulo, figure.softplus, save=False)
+            save=False)
     plt.close(old)
     arrays = figure.posterior_arrays(treatment_posterior)
     expected = [*arrays["within"], *arrays["between"], *arrays["mass"], arrays["difference"]]

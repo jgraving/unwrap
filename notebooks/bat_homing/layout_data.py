@@ -8,7 +8,7 @@ from . import figure_core as core
 from .numerics import mixture_draws
 from unwrap import datasets
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import sector_probability
+from unwrap.vonmises import sector_probability, vonmises_pdf
 from unwrap.link.numpy import softplus
 
 
@@ -55,9 +55,9 @@ def _goal_window_probability(mu, kappa, half_width_degrees):
     return sector_probability(mu, kappa, np.deg2rad(half_width_degrees))
 
 
-def _directed_density_draws(bearings, mu, kappa, posthoc):
+def _directed_density_draws(bearings, mu, kappa):
     """Evaluate the directed von Mises PDF for each joint posterior draw."""
-    return posthoc.vonmises_pdf_scalar(bearings, mu[:, None], kappa[:, None])
+    return vonmises_pdf(bearings, mu[:, None], kappa[:, None])
 
 
 def _density_profile(density):
@@ -92,7 +92,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
                        key=lambda i: (rows[i]["mean"], rows[i]["tag"]))
         profiles[int(level)] = {}
         for i in dict.fromkeys((group[0], group[(len(group) - 1) // 2], group[-1])):
-            density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
+            density = _directed_density_draws(bearings, mu[:, i], kappa[:, i])
             profiles[int(level)][rows[i]["tag"]] = _density_profile(density)
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
 
@@ -109,7 +109,7 @@ def _mixture_predictions(posterior, levels, counts, posthoc):
     density_at_goal = np.empty(kappa.shape)
     density_profiles = {}
     for i, level in enumerate(levels):
-        density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
+        density = _directed_density_draws(bearings, mu[:, i], kappa[:, i])
         density_at_goal[:, i] = density[:, goal_index]
         density_profiles[level] = _density_profile(density)
 

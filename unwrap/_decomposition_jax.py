@@ -13,7 +13,7 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
-from unwrap._loio_jax import _enable_x64
+from unwrap._loio_jax import enable_x64
 
 _TWO_PI = 2.0 * np.pi
 
@@ -54,14 +54,14 @@ def level(base, slope, x, mu, stat):
     ``mu`` ``(D, Z)`` the mean direction relative to the group. With
     ``stat="density"`` it is the density at heading 0, the group direction.
     """
-    with _enable_x64(True):
+    with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (base, slope, x, mu)]
         return np.array(_level(*args, stat))
 
 
 def density(base, slope, x, mu, theta):
     """Predictive density over the headings ``theta`` for one step state."""
-    with _enable_x64(True):
+    with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (base, slope, x, mu, theta)]
         return np.array(_density(*args))
 
@@ -84,6 +84,6 @@ def window_density_grid(eta_x, d_y, mu):
     additive, so the two sweeps combine); ``mu`` ``(D,)`` is the mean
     direction relative to the group.
     """
-    with _enable_x64(True):
+    with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (eta_x, d_y, mu)]
         return np.array(_window_grid(*args))

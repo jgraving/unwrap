@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 import numpy as np
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from . import posthoc
 from .plot_common import FONT_SZ, BIMODAL, UNIMODAL, OBSERVED, _density_disc, _despine, _save
@@ -21,7 +21,7 @@ def _asym_xerr(center, hdi):
 def _indiv_figure(n_rows, row_gap=ROW_GAP):
     fig_h = max(2.8, 0.22 * n_rows)
     fig, (axA, axB) = plt.subplots(
-        1, 2, figsize=(8.2, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI,
+        1, 2, figsize=(8.2, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI,
         sharey=True, gridspec_kw={"width_ratios": [1.35, 1.0]},
     )
     y_base = np.arange(n_rows) * row_gap
@@ -38,7 +38,7 @@ def _panel_a_frame(axA, y_base, ytick_labels, xlabel, y_of, y_ve):
     axA.invert_yaxis()
     axA.set_ylabel("Individual")
     axA.set_xlabel(xlabel)
-    _plots.despine(axA)
+    plots.despine(axA)
     ymin = y_of.min() - 0.35
     ymax = y_ve.max() + 0.35
     axA.set_ylim(ymax, ymin)
@@ -53,7 +53,7 @@ def _panel_b_p_gt(axB, p_gt_all, y_base, xlabel):
     axB.set_xlim(0, 1.02)
     axB.set_xlabel(xlabel)
     axB.tick_params(axis="y", left=False, labelleft=False)
-    _plots.despine(axB)
+    plots.despine(axB)
     axB.text(-0.12, 1.02, "b.", transform=axB.transAxes, fontweight="bold",
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
@@ -73,7 +73,7 @@ def _horizontal_dots(vals, xerr, xlabel, uniform=None, invert=False,
     xerr = np.asarray(xerr, dtype=float)
     symmetric = xerr.ndim == 1  # (2,) mean+-, or (2,2) [left, right]
 
-    fig, ax = plt.subplots(figsize=(3.0, 1.25), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(3.0, 1.25), dpi=plots.DEFAULT_DISPLAY_DPI)
     for yi, m, xe, col, mk in zip(y, vals, xerr, colors, markers):
         xerr_arg = xe if symmetric else np.array([[xe[0]], [xe[1]]])
         ax.errorbar(
@@ -152,7 +152,7 @@ def plot_loo_elpd(models, *, save=True,
     xerr = np.array([r[2] for r in rows], dtype=float)
     y = np.arange(len(rows))
 
-    fig, ax = plt.subplots(figsize=(3.0, 1.25), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(3.0, 1.25), dpi=plots.DEFAULT_DISPLAY_DPI)
     for yi, xi, sei, col, mk in zip(y, x, xerr, colors, markers):
         ax.errorbar(
             xi, yi, xerr=sei,
@@ -191,7 +191,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     y = np.arange(n_ind)
     fig_h = max(2.8, 0.18 * n_ind)
     fig, (axA, axB) = plt.subplots(
-        1, 2, figsize=(8.2, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI,
+        1, 2, figsize=(8.2, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI,
         sharey=True, gridspec_kw={"width_ratios": [1.35, 1.0]},
     )
     for ax in (axA, axB):
@@ -207,7 +207,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     axA.invert_yaxis()
     axA.set_xlabel("ELPD contribution (summed within individual)")
     axA.set_ylabel("Individual")
-    _plots.despine(axA)
+    plots.despine(axA)
     leg = axA.legend(frameon=True, loc="lower right")
     leg.get_frame().set_facecolor("white")
     leg.get_frame().set_alpha(1.0)
@@ -218,7 +218,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     axB.axvline(0.0, ls="--", c="k", lw=1, zorder=1)
     axB.set_xlabel(r"ELPD difference (Bimodal $-$ Unimodal)")
     axB.tick_params(axis="y", left=False, labelleft=False)
-    _plots.despine(axB)
+    plots.despine(axB)
     axB.text(-0.12, 1.02, "b.", transform=axB.transAxes, fontweight="bold",
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
@@ -262,7 +262,7 @@ def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
 
     edge_radius = 0.5
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"},
-                           figsize=(3, 3), dpi=_plots.DEFAULT_DISPLAY_DPI)
+                           figsize=(3, 3), dpi=plots.DEFAULT_DISPLAY_DPI)
 
     ax.fill_between(angles, edge_radius + stats["density_lower"],
                     edge_radius + stats["density_upper"],
@@ -474,7 +474,7 @@ def plot_hypothesis_density_swarm(trace_bimodal, *, save=True,
          float(np.exp(stats["elpd_p_all"][n_ind]))),
     ]
 
-    fig, ax = plt.subplots(figsize=(3.0, 1.6), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(3.0, 1.6), dpi=plots.DEFAULT_DISPLAY_DPI)
 
     if xlim is None:
         lo = min(float(np.min(r[3])) for r in rows)

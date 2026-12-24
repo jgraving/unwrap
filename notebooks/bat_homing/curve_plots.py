@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 import seaborn as sns
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from .posthoc import (
     _format_treatment_name,
@@ -99,7 +99,7 @@ def plot_population_curve_smooth_compact(
     ax.tick_params(axis="both", which="major", labelsize=tick_label_fs, length=2.5, pad=1)
     ax.tick_params(axis="both", which="minor", labelsize=tick_label_fs, length=2.0, pad=1)
 
-    _plots.despine(ax)
+    plots.despine(ax)
     ax.grid(False)
 
     if standalone:
@@ -183,7 +183,7 @@ def plot_tag_curves_faceted_4panel(
             if x_tick_abs:
                 ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
 
-            _plots.despine(ax)
+            plots.despine(ax)
             ax.grid(False)
 
             # --- font sizes ---
@@ -290,14 +290,14 @@ def plot_alignment(align_df, *, save=True, save_path=None):
     dfp, treatments, treat_to_color, treat_label = _treatment_plot_df(align_df, value_col)
     lo_q, hi_q = 25, 75   # change to (5, 95) if you prefer
 
-    fig, ax = plt.subplots(figsize=(2.6, 2.2), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(2.6, 2.2), dpi=plots.DEFAULT_DISPLAY_DPI)
     _dots_median_interval(ax, dfp, value_col, treatments, treat_to_color,
                           treat_label, lo_q, hi_q)
     ax.set_ylabel("Alignment\n$\\mathbb{E}[\\cos(y)]$")
 
     # alignment is in [-1, 1]
     ax.set_ylim(0, 1.02)
-    _plots.despine(ax)
+    plots.despine(ax)
     plt.tight_layout()
     _save(fig, save, save_path)
     return fig

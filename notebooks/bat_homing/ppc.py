@@ -15,7 +15,7 @@ from typing import Dict, List, Tuple
 
 from unwrap.link import inverse_logit, softplus
 from unwrap.bootstrap import resample_groups
-from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
+from unwrap.circular import wrap_0_2pi, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import von_mises_kde
 
@@ -149,7 +149,7 @@ def build_groups(
     for t in treat_levels:
         sub = df[df[treat_col] == t]
         tags = sub[tag_col].to_numpy()
-        y = wrap_angle(sub[y_col].to_numpy())
+        y = wrap_pi(sub[y_col].to_numpy())
 
         uniq_tags = np.unique(tags)
         y_by_tag = []
@@ -167,7 +167,7 @@ def hier_boot_resample_y(y_by_tag: List[np.ndarray], rng: np.random.Generator) -
       - within each selected tag, resample observations with replacement (same count as original tag)
     Returns a pooled y* array.
     """
-    return wrap_angle(np.concatenate(resample_groups(y_by_tag, rng)))
+    return wrap_pi(np.concatenate(resample_groups(y_by_tag, rng)))
 
 
 # ============================================================
@@ -298,7 +298,7 @@ def simulate_one_draw(
     if (~is_goal).any():
         y_rep[~is_goal] = rng.vonmises(0.0, kappa_uniform, size=(~is_goal).sum())
 
-    return wrap_angle(y_rep)
+    return wrap_pi(y_rep)
 
 
 # ============================================================

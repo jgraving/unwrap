@@ -6,6 +6,6 @@ as before.
 """
 import sys
 
-from unwrap import fit_cache as _fit_cache
+from unwrap import fit_cache
 
-sys.modules[__name__] = _fit_cache
+sys.modules[__name__] = fit_cache

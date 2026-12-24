@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from .posthoc import (
     alignment_response,
@@ -56,7 +56,7 @@ def plot_loo_comparison(table, *, save=True,
     g_rel["y"], g_abs["y"] = g_rel.index.to_numpy(), g_abs.index.to_numpy()
 
     fig = plt.figure(figsize=(1.8, 0.33 * len(res) + 0.4),
-                     dpi=_plots.DEFAULT_DISPLAY_DPI)
+                     dpi=plots.DEFAULT_DISPLAY_DPI)
     ax = fig.gca()
     if len(g_abs):
         groups = ((g_rel, "o", POST_COLOR, "With group"),
@@ -109,7 +109,7 @@ def plot_alignment_response(idata, df, *, save=True,
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
     _despine(ax)
-    _plots.tight_layout(fig)
+    plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig
 
@@ -614,6 +614,6 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
                         fontsize=10, fontweight="bold", ha="left", va="bottom")
         axes[1, j].text(-0.12 if j else -0.3, 1.04, "def"[j] + ".", transform=axes[1, j].transAxes,
                         fontsize=10, fontweight="bold", ha="left", va="bottom")
-    _plots.tight_layout(fig)
+    plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig

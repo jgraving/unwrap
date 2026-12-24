@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 
 from unwrap.bootstrap import bootstrap_statistic
-from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import vonmises_mixture_logpdf
-from unwrap.vonmises import von_mises_kde as _von_mises_kde
+from unwrap.vonmises import von_mises_kde
 
 from .population_density import N_BINS, KAPPA_KDE_POP
 from .mixture_density import N_POINTS, HDI_PROB
@@ -27,13 +27,13 @@ N_JOBS = max(1, (os.cpu_count() or 2) - 1)
 def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
     """Non-hierarchical bootstrap within one individual: median and
     pointwise 90% HDI bands for the von Mises KDE at `points`."""
-    data = wrap_pm_pi(np.asarray(data, float))
+    data = wrap_pi(np.asarray(data, float))
     if data.size == 0:
         A = points.size
         return (np.full(A, np.nan), np.full(A, np.nan), np.full(A, np.nan))
 
     boot = bootstrap_statistic(
-        data, lambda y: _von_mises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
+        data, lambda y: von_mises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
 
     med = np.quantile(boot, 0.5, axis=0)
     lo, hi = linear_hdi(boot, HDI_PROB, axis=0)
@@ -73,12 +73,12 @@ def individual_ppc_stats(trace_bimodal, df):
     weights_flat = weights_all.reshape(n_samples, n_individuals, 2)
 
     # Posterior means (for the mean density and the component arrows).
-    mu_mean = wrap_pm_pi(mu_flat.mean(axis=0))               # (I, 2)
+    mu_mean = wrap_pi(mu_flat.mean(axis=0))               # (I, 2)
     kappa_mean = np.asarray(kappa_flat.mean(axis=0), float)  # (I, 2)
     weights_mean = np.asarray(weights_flat.mean(axis=0), float)
     weights_mean = weights_mean / weights_mean.sum(axis=1, keepdims=True)
 
-    directions = wrap_pm_pi(df["direction"].to_numpy(float))
+    directions = wrap_pi(df["direction"].to_numpy(float))
     individuals = np.asarray(df["animal_id"].to_numpy(), int)
 
     per_ind_data = [directions[individuals == idx]
@@ -185,12 +185,12 @@ def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
                     rng.vonmises(mu[draw, i, 1], kappa[draw, i, 1],
                                  size=n_i - first),
                 ])
-            y = wrap_pm_pi(np.asarray(y, float))
+            y = wrap_pi(np.asarray(y, float))
             counts, _ = np.histogram(y, bins=bins)
             hist_all[i, d] = counts / (n_i * n)
-            pop_kde_all[i, d] = _von_mises_kde(
+            pop_kde_all[i, d] = von_mises_kde(
                 y, angles_pop.astype(float), KAPPA_KDE_POP)
-            ind_kde_all[i, d] = _von_mises_kde(
+            ind_kde_all[i, d] = von_mises_kde(
                 y, angles_ind.astype(float), KAPPA_KDE)
     return hist_all, pop_kde_all, ind_kde_all
 
@@ -213,19 +213,19 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
     grid) and ``individual`` (band across replicates of the
     animal-specific KDE on the individual grid)."""
     posterior_b = trace_bimodal["posterior"]
-    mu_b = wrap_pm_pi(posterior_b["mu_sorted"].values)        # (chain, draw, I, 2)
+    mu_b = wrap_pi(posterior_b["mu_sorted"].values)        # (chain, draw, I, 2)
     kappa_b = np.asarray(posterior_b["kappa_sorted"].values, float)
     weights_b = np.asarray(posterior_b["weights_sorted"].values, float)
 
     posterior_u = trace_unimodal["posterior"]
-    mu_u = wrap_pm_pi(posterior_u["mu"].values)        # (chain, draw, I)
+    mu_u = wrap_pi(posterior_u["mu"].values)        # (chain, draw, I)
     kappa_u = np.asarray(posterior_u["kappa"].values, float)
 
     n_ind = mu_b.shape[2]
     if mu_b.shape[:2] != mu_u.shape[:2] or mu_u.shape[2] != n_ind:
         raise ValueError("The two fits must share shape (chain, draw, I[, c]).")
 
-    directions = wrap_pm_pi(df["direction"].to_numpy(float))
+    directions = wrap_pi(df["direction"].to_numpy(float))
     individuals = np.asarray(df["animal_id"].to_numpy(), int)
     n_steps_per_ind = np.array(
         [np.sum((individuals == i) & np.isfinite(directions))

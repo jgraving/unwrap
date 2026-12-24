@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import arviz as az
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.circular import wrap_pi
 from unwrap.intervals import circular_band, linear_hdi
 
@@ -41,7 +41,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def plot_trace(idata, var_names, *, save=True,
@@ -61,7 +61,7 @@ def plot_trace(idata, var_names, *, save=True,
         p = FIG_DIR / Path(save_path).name
         p.parent.mkdir(parents=True, exist_ok=True)
         pc.savefig(p)
-        print(f"Saved figure to: {_plots.repo_rel(p)}")
+        print(f"Saved figure to: {plots.repo_rel(p)}")
     pc.show()
     return pc
 
@@ -87,7 +87,7 @@ def _direction_summary(draws):
 def _cue_axes(axes):
     for ax in axes:
         ax.set(xlabel="Cue strength (x)", xticks=[-1, -0.5, 0, 0.5, 1])
-        _plots.despine(ax)
+        plots.despine(ax)
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270],
                 ylabel="Bearing (degrees)")
 
@@ -106,14 +106,14 @@ def plot_predictions(data, grid, mu_draws, kappa_draws, true_mu, true_kappa, *,
     axes[0].set_title("Where do animals point?", loc="left")
     axes[1].set_title("How tightly do they align?", loc="left")
     axes[1].set_ylabel("Concentration (κ)")
-    points = axes[0].scatter(data.x, _plots.wrap_into(np.degrees(data.y), lower=-90),
+    points = axes[0].scatter(data.x, plots.wrap_into(np.degrees(data.y), lower=-90),
                              s=8, linewidths=0, alpha=0.25, color="0.38",
                              label="Individual headings")
 
     center, lo, hi = circular_band(mu_draws, prob=0.9)
-    estimate, band = _plots.plot_wrapped_band(axes[0], grid, center, lo, hi, lower=-90,
+    estimate, band = plots.plot_wrapped_band(axes[0], grid, center, lo, hi, lower=-90,
                                               color=_FIT, alpha=0.24, lw=2)
-    reference, _ = _plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu), lower=-90,
+    reference, _ = plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu), lower=-90,
                                             color=_TRUTH, lw=1.5, ls="--")
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270])
 
@@ -188,16 +188,16 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
     handles = []
     for group in ("control", "treated"):
         rows = data.group == group
-        axes[0].scatter(data.x[rows], _plots.wrap_into(np.degrees(data.y[rows]), lower=-90),
+        axes[0].scatter(data.x[rows], plots.wrap_into(np.degrees(data.y[rows]), lower=-90),
                         s=6, linewidths=0, alpha=0.2, color=colours[group])
         center, lo, hi = circular_band(mu_draws[group], prob=0.9)
-        _plots.plot_wrapped_band(axes[0], grid, center, lo, hi, lower=-90,
+        plots.plot_wrapped_band(axes[0], grid, center, lo, hi, lower=-90,
                                  color=colours[group], alpha=0.3, lw=0)
-        line, _ = _plots.plot_wrapped_band(axes[0], grid, center, lower=-90,
+        line, _ = plots.plot_wrapped_band(axes[0], grid, center, lower=-90,
                                            color=lines[group], lw=2)
         line.set_label(f"{group.capitalize()} (fitted, 90% HDI)")
         handles.append(line)
-        _plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu[group]), lower=-90,
+        plots.plot_wrapped_band(axes[0], grid, np.unwrap(true_mu[group]), lower=-90,
                                  color=_GENERATING, lw=1.1, ls="--")
         k_lo, k_hi = linear_hdi(kappa_draws[group], 0.9, axis=0)
         axes[2].fill_between(grid, k_lo, k_hi, color=colours[group], alpha=0.3, linewidth=0)
@@ -207,10 +207,10 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270])
 
     center, lo, hi = circular_band(turn_draws, prob=0.9)
-    _plots.plot_wrapped_band(axes[1], grid, center, lo, hi, lower=-180,
+    plots.plot_wrapped_band(axes[1], grid, center, lo, hi, lower=-180,
                              color=_TREATED, alpha=0.3, lw=0)
-    _plots.plot_wrapped_band(axes[1], grid, center, lower=-180, color=_TREATED_LINE, lw=2)
-    generating, _ = _plots.plot_wrapped_band(axes[1], grid, np.unwrap(true_turn), lower=-180,
+    plots.plot_wrapped_band(axes[1], grid, center, lower=-180, color=_TREATED_LINE, lw=2)
+    generating, _ = plots.plot_wrapped_band(axes[1], grid, np.unwrap(true_turn), lower=-180,
                                              color=_GENERATING, lw=1.1, ls="--")
     axes[1].axhline(0, color="0.6", linewidth=0.6)
     axes[1].set(ylim=(-180, 180), yticks=[-180, -90, 0, 90, 180],

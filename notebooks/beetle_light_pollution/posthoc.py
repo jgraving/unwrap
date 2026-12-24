@@ -106,7 +106,7 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     own direction and concentration, at bearings ``theta``, for ``n_draws``
     evenly spaced posterior draws: shape (2, n_draws, len(theta)), light off
     and on. A summary of these beetles (as :func:`between_agreement`)."""
-    from scipy.stats import vonmises as _vm
+    from scipy.stats import vonmises
 
     S = post.sizes["chain"] * post.sizes["draw"]
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
@@ -119,7 +119,7 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     out = np.empty((2, idx.size, theta.size))
     for c in range(2):
         for s in range(idx.size):
-            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+            out[c, s] = vonmises.pdf(theta[:, None], kappa[c][s][None, :],
                                 loc=mu[c][s][None, :]).mean(axis=1)
     return out
 
@@ -132,7 +132,7 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
     population of directions. With no light-off population direction (the
     treatment model) a new beetle's light-off direction is circular uniform,
     so its density is exactly ``1 / (2 pi)``. Shape (2, n_draws, len(theta))."""
-    from scipy.stats import vonmises as _vm
+    from scipy.stats import vonmises
 
     rng = np.random.default_rng(seed)
     S = post.sizes["chain"] * post.sizes["draw"]
@@ -155,10 +155,10 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
         if not (free_light_off(post) or pooled_light_off(post)):
             raise ValueError("new_beetle_density needs the treatment or pooled model")
         k_mu = _fixed(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
-        mu = centre[:, None] + _vm.rvs(k_mu[:, None], size=(idx.size, n_beetles),
+        mu = centre[:, None] + vonmises.rvs(k_mu[:, None], size=(idx.size, n_beetles),
                                        random_state=rng)
         for s in range(idx.size):
-            out[c, s] = _vm.pdf(theta[:, None], kappa[c][s][None, :],
+            out[c, s] = vonmises.pdf(theta[:, None], kappa[c][s][None, :],
                                 loc=mu[s][None, :]).mean(axis=1)
     return out
 

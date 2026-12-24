@@ -12,9 +12,9 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.special import i0e
 
-from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.intervals import linear_hdi
 from unwrap.mediation import split_effect
-from unwrap.vonmises import A_of_kappa as _A_of_kappa
+from unwrap.vonmises import A_of_kappa
 
 from .models import KAPPA_LINK, KAPPA_TERMS, _kappa_of
 from .step_terms import SUMMARY_HDI_PROB, _window_density
@@ -135,7 +135,7 @@ def _response(zebras, state, stat, backend):
     kappa, mu = _kappa_and_mu(zebras, state)
     if stat == "density":
         return _window_density(mu, kappa).mean(axis=(1, 2))
-    return (_A_of_kappa(kappa) * np.cos(mu)).mean(axis=(1, 2))
+    return (A_of_kappa(kappa) * np.cos(mu)).mean(axis=(1, 2))
 
 
 def _heading_density(zebras, state, theta, backend):
@@ -231,7 +231,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     theta = np.linspace(-np.pi, np.pi, n_theta)
     states = {"pre": frozenset(), "direct": frozenset({"Direct"}), "post": frozenset(names)}
     return {"R": {k: (float(split.responses[c].mean()),
-                      *_linear_hdi(split.responses[c], hdi_prob)) for k, c in states.items()},
+                      *linear_hdi(split.responses[c], hdi_prob)) for k, c in states.items()},
             "contrib": split.table(hdi_prob), "theta": theta,
             "density": {k: _heading_density(zebras, _step_state(zebras, split.pairs.table(c)),
                                             theta, backend)

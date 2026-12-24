@@ -47,13 +47,12 @@ from matplotlib.ticker import FuncFormatter
 import seaborn as sns
 import arviz as az
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.datasets import bat_homing_lake_outline_path
+from unwrap.link import circular_modulo, softplus
 
 from .posthoc import (
     KAPPA_UNIFORM,
-    circular_modulo,
-    softplus,
     stack_draws,
     _format_treatment_name,
     _title_first_alpha,

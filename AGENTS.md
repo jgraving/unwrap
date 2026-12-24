@@ -111,6 +111,9 @@ by hand.
   `condition` or `by` is what is compared, and `trajectory` is a path. Do not
   use a word of one study ("track", "beetle", "light") in the name, argument
   or default of a package function. Pass a study's own column names in.
+- Import package functions under their own names
+  (`from unwrap.link.numpy import softplus`), not as `_softplus`. Use an
+  alias only where two names clash, or for a standard short name (`np`, `az`).
 - Notebooks are the source of truth, and their committed outputs are what
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs

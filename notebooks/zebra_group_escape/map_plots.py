@@ -7,7 +7,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, FancyArrowPatch
 from matplotlib.transforms import offset_copy
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from .plot_common import FIG_DIR, POST_COLOR, PRE_COLOR
 
@@ -29,7 +29,7 @@ def _save_map(fig, save, save_path, verbose=True):
     """Write ``fig`` under ``figures/zebra/`` (house two-res saver)."""
     if not save:
         return
-    _plots.save_by_path(fig, FIG_DIR, save_path, verbose=verbose)
+    plots.save_by_path(fig, FIG_DIR, save_path, verbose=verbose)
 
 
 def frames_every_distance_greedy(x, y, spacing_m, *, start_offset_m=0.0):
