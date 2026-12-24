@@ -59,7 +59,6 @@ STUDIES = {
 }
 
 #: Bat preprocessing (the notebook's cells 7, 9 and 12; ``bat_homing.ipynb``).
-BAT_STEP_M = 20.0
 BAT_METRIC_EPSG = 32636
 BAT_ROOST = (33.112373, 35.584135)
 
@@ -111,8 +110,8 @@ def locust_decision_steps(data_root=None, step_length=None):
 def bat_steps(data_root=None, step_length=None):
     """The bat modelling table (``bat_homing.posthoc.build_modeling_table``)
     with each row's tracking segment and its position in the resampled
-    track, at ``step_length`` m (default :data:`BAT_STEP_M`). The table drops rows without a usable bearing (the first point
-    of each segment), so positions come from the resampled rows, not the
+    track, at ``step_length`` m (20 m by default). The table drops rows
+    without a usable bearing (the first point of each segment), so positions come from the resampled rows, not the
     kept ones."""
     import contextlib
     import io
@@ -127,11 +126,8 @@ def bat_steps(data_root=None, step_length=None):
     with contextlib.redirect_stdout(quiet):
         meta = load_bat_homing_info(data_root=data_root)
         raw = load_bat_homing_tracks(data_root=data_root)
-        steps = bat_data.rediscretize_latlon_parallel(
-            raw, spacing_m=BAT_STEP_M if step_length is None else float(step_length),
-            n_workers=16, include_last=False,
-            gap_factor=10.0, gap_time_s=120.0, time_unit="days",
-            progress=False)
+        steps = bat_data.bat_steps(raw, **({} if step_length is None
+                                           else {"step_length": float(step_length)}))
         steps["resampled_row"] = np.arange(len(steps))
         merged = bat_data.merge_tag_metadata(steps, meta)
         merged = bat_data.add_dist_and_angle_to_destination(

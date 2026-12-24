@@ -894,7 +894,21 @@ steps = rediscretize_trajectories(positions, step_length=0.24, trajectory="recor
 ```
 
 `trajectory_steps(x, y, step_length)` gives the same table for one
-trajectory. `find_next_point(x, y, start_x, start_y, step_length)`
+trajectory.
+
+`rediscretize_latlon(df, step_length, *, trajectory, time=None, lat="lat", lon="lon", keep=(), max_distance=None, max_time=None, tolerance=None, n_jobs=-1)`
+does the same for GPS positions in degrees, with the step length in metres
+on the WGS84 ellipsoid. It splits a recording where two positions are further
+apart than `max_distance` (m) or `max_time` (in the unit of `time`), so no step
+spans a gap. The result has one row per point, with the interpolated time, the
+`keep` columns from the nearest recorded position, `segment_id`, `gap_before`,
+and the length (m) and compass bearing (radians, clockwise from north) of the
+step that ends there. The first point of each stretch has no step.
+
+The module needs joblib and numba, and the GPS function also needs pyproj:
+`pip install "unwrap-circular[trajectory]"`.
+
+`find_next_point(x, y, start_x, start_y, step_length)`
 is the single walk step.
 
 ## Correlated steps: `unwrap.autocorrelation`

@@ -10,7 +10,8 @@ pytest.importorskip("numba")
 
 import unwrap.trajectory as pre  # noqa: E402
 from unwrap.trajectory import (  # noqa: E402
-    densely_interpolate, rediscretize_trajectories, rediscretize_trajectory)
+    densely_interpolate, rediscretize_latlon, rediscretize_trajectories,
+    rediscretize_trajectory)
 
 TOLERANCE = 1e-4
 
@@ -172,3 +173,51 @@ def test_table_errors():
     df.loc[0, "dose"] = 9
     with pytest.raises(ValueError, match="constant within"):
         rediscretize_trajectories(df, 0.25, keep=["dose"], **kw)
+
+
+def _fixes():
+    """A path due north in 100 m legs, with a jump of 5 km in the middle."""
+    pytest.importorskip("pyproj")
+    pd = pytest.importorskip("pandas")
+    from pyproj import Geod
+    along = np.r_[np.arange(11) * 100.0, 6000 + np.arange(11) * 100.0]
+    lon, lat, _ = Geod(ellps="WGS84").fwd(np.full(22, 8.5), np.full(22, 47.4),
+                                          np.zeros(22), along)
+    return pd.DataFrame({"bird": "a", "t": np.arange(22.0), "lat": lat, "lon": lon,
+                         "state": np.arange(22)})
+
+
+def test_latlon_steps():
+    fixes = _fixes()
+    kw = dict(trajectory="bird", time="t", keep=["state"], n_jobs=1)
+    points = rediscretize_latlon(fixes.sample(frac=1, random_state=0), 30.0,
+                                 max_distance=1000.0, **kw)
+    assert points["segment_id"].unique().tolist() == [0, 1]
+    first = ~points["segment_id"].duplicated()
+    assert points.loc[points["gap_before"]].index.tolist() == [first[first].index[1]]
+    assert points.loc[first, ["step_length", "bearing"]].isna().all(axis=None)
+    steps = points[~first]
+    np.testing.assert_allclose(steps["step_length"], 30.0, atol=0.031)
+    np.testing.assert_allclose(steps["bearing"], 0.0, atol=1e-6)
+    # time and the nearest fix follow the position between fixes
+    start = points[points["segment_id"] == 0]
+    metres = np.r_[0.0, np.cumsum(start["step_length"].to_numpy()[1:])]
+    np.testing.assert_allclose(start["t"], metres / 100, atol=1e-3)
+    np.testing.assert_array_equal(start["state"], np.floor(metres / 100 + 0.5))
+
+    # a time gap splits too, and without a limit the walk goes across
+    fixes.loc[11:, "t"] += 50
+    assert rediscretize_latlon(fixes, 30.0, max_time=10.0, **kw)["segment_id"].max() == 1
+    assert rediscretize_latlon(fixes, 30.0, **kw)["segment_id"].max() == 0
+
+
+def test_latlon_short_tracks_and_errors():
+    fixes = _fixes()
+    one = rediscretize_latlon(fixes.head(1), 30.0, trajectory="bird", n_jobs=1)
+    assert len(one) == 1 and np.isnan(one["bearing"][0])
+    still = fixes.head(3).assign(lat=47.4, lon=8.5)
+    assert len(rediscretize_latlon(still, 30.0, trajectory="bird", n_jobs=1)) == 1
+    with pytest.raises(ValueError, match="time column"):
+        rediscretize_latlon(fixes, 30.0, trajectory="bird", max_time=1.0)
+    with pytest.raises(ValueError, match="no column"):
+        rediscretize_latlon(fixes, 30.0, trajectory="bat")

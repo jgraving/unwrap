@@ -90,9 +90,8 @@ kept points, not a distance measured along the recorded track. The
 [locust marching](../notebooks/locust_marching.ipynb) and
 [locust decision-making](../notebooks/locust_decision.ipynb) studies use
 `rediscretize_trajectory` this way. The [bat homing study](../notebooks/bat_homing.ipynb)
-does the same on the sphere, with 20 m of geodesic distance between
-points (`rediscretize_latlon_parallel` in
-[`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py)). Every step has the same length,
+does the same in latitude and longitude, with 20 m of geodesic distance between
+points (`rediscretize_latlon`). Every step has the same length,
 so every heading has the same precision. On a bend more of the track lies
 between two kept points than on a straight stretch, and turns much
 sharper than one step are cut across, so the resampled path is smoother
@@ -140,7 +139,7 @@ assumed noise and turning. For real data, a practical recipe is:
 2. Start from the animal's scale. The two locust studies use six body lengths
    (0.24 m) and the
    [bat homing study](../notebooks/bat_homing.ipynb) uses 20 m of flight
-   (`spacing_m=20`).
+   (`STEP_LENGTH_M` in the study's `data.py`).
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
    the straight lines drawn between distant fixes and produce runs of
    identical headings, which Bovet & Benhamou (1988) call artefactual
@@ -228,12 +227,11 @@ studies. The functions for your own tracks are in
   distribution describes the path, not how the animal spent its time. A
   mixture weight is a fraction of steps of travel, not a fraction of time.
 - **It needs care at gaps.** Interpolating across a long tracking gap
-  invents a straight path the animal may never have taken. In the [bat homing study](../notebooks/bat_homing.ipynb),
-  `rediscretize_one_tag_latlon` in
-  [`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py)
-  splits a track wherever fixes are too far apart in
-  distance or time and restarts the walk after each gap, marking the first
-  point after a gap.
+  invents a straight path the animal may never have taken.
+  `rediscretize_latlon` splits a track wherever fixes are further apart than
+  `max_distance` or `max_time`, restarts the walk after each gap, and marks
+  the first point after it. The [bat homing study](../notebooks/bat_homing.ipynb)
+  splits at 200 m and 2 minutes.
 - **Covariates must be carried along.** A value that belongs to the whole
   track, such as an animal's treatment group, is joined to every step of
   that track and needs nothing more. In the [bat homing study](../notebooks/bat_homing.ipynb) the
@@ -243,8 +241,7 @@ studies. The functions for your own tracks are in
   joins them to the steps by tag. A value recorded
   at each fix is different, because kept points fall between raw fixes.
   A continuous value can be interpolated between the two fixes on either
-  side, as `rediscretize_one_tag_latlon` in the same file does for the
-  time of each kept point. A
+  side, as `rediscretize_latlon` does for the time of each kept point. A
   category recorded per fix cannot be interpolated and is taken from the
   nearest fix.
 
@@ -265,12 +262,20 @@ Keep `tolerance` well below the step length. The default is a thousandth
 of it. For a whole table of tracks, `rediscretize_trajectories` applies this to
 every trajectory in parallel and returns one row per step with its heading. See
 [Trajectory rediscretization](api.md#trajectory-rediscretization-unwraptrajectory)
-in the Python API guide for its arguments and outputs. GPS tracks in
-latitude and longitude need distances on the sphere: `rediscretize_latlon_parallel` in
-[`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py),
-used by the [bat homing study](../notebooks/bat_homing.ipynb),
-resamples along the geodesic, splits at
-gaps, and carries the per-fix metadata. The R notebooks repeat the same
+in the Python API guide for its arguments and outputs. GPS tracks
+in latitude and longitude need distances on the ellipsoid:
+
+```python
+from unwrap.trajectory import rediscretize_latlon
+
+points = rediscretize_latlon(fixes, step_length=20, trajectory="tag", time="time",
+                             lat="lat", lon="lon", max_distance=200)
+points["bearing"]   # radians, clockwise from north
+```
+
+It fills in each leg along the geodesic, splits the track at gaps, and carries
+over the values recorded at each fix. The [bat homing study](../notebooks/bat_homing.ipynb)
+uses it. The R notebooks repeat the same
 resampling inline, so the Python and R examples analyse the same headings.
 
 The figures on this page are drawn by `website/diagrams/draw_rediscretization.py`,

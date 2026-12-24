@@ -76,6 +76,8 @@ figure = [
 # (unwrap.loo.loo_group_marginal(..., backend="jax")); for a
 # GPU install JAX's CUDA build instead, e.g. "jax[cuda12]"
 jax = ["jax>=0.4.30"]
+# resampling trajectories into equal steps (unwrap.trajectory)
+trajectory = ["joblib>=1.3", "numba>=0.60", "pyproj>=3.6"]
 notebook = [
     "jupyterlab>=4,<5",
     "nbclient>=0.10,<1",
