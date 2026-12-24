@@ -7,6 +7,8 @@
   "code_revision": "190b55d10dd5864987ae9bfc53004d037c8a60ea",
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+  "fits_repository": "jgraving/unwrap-fits",
+  "fits_revision": "be2165860614681a11fa5fe6045bb39e31670d31",
   "font_family": "Arial",
   "fonts": {
     "normal": "Arial.ttf",
@@ -34,24 +36,24 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "../figdata/unwrap-data/fit_cache/locust_direction_bimodal.nc",
+      "snapshot": "fit_cache/locust_direction_bimodal.nc",
       "sha256": "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac",
-      "draws": 4000,
-      "mean_link": "identity",
       "model": "locust_direction_bimodal",
+      "mean_link": "identity",
       "seed": 42,
-      "target_accept": 0.9,
-      "tune": 4000
+      "tune": 4000,
+      "draws": 4000,
+      "target_accept": 0.9
     },
     "locust_direction_unimodal": {
-      "snapshot": "../figdata/unwrap-data/fit_cache/locust_direction_unimodal.nc",
+      "snapshot": "fit_cache/locust_direction_unimodal.nc",
       "sha256": "b2401b0c978964e5573c5dd3bfbe68aa4fd4c2c3f029cedad77e9541dbe092bf",
-      "draws": 4000,
-      "mean_link": "identity",
       "model": "locust_direction_unimodal",
+      "mean_link": "identity",
       "seed": 42,
-      "target_accept": 0.9,
-      "tune": 4000
+      "tune": 4000,
+      "draws": 4000,
+      "target_accept": 0.9
     }
   },
   "plotted_values": {
@@ -162,7 +164,7 @@
   "known_differences": [
     "The page is 900 x 844 pt against the reference's 900 x 600: panels c and f are new in a third row starting 197.3 pt under the reference page's second row, and the letters follow this figure's flow of information (setup, model selection, predictive check, then hypothesis testing at three levels), so the reference page's c and d are d and e here.  Their internal geometry (radii, ticks, weights, dash rhythms) is kept exactly as measured, as is b's; what differs is where content sits inside a column - panel a's artwork shifts right and scales to 0.85, panel d's polar shifts right to centre on the panels below it, and the d, e and f titles centre over the same x - and in the two axes widths above (b 226 against 284.8, the right column 260 against 296).",
     "Text is set in Arial; the reference page uses Helvetica Neue, whose glyph widths differ by 1-4% at the same size and position.",
-    "Panel b's cached fits give ELPD unimodal -3886.76 +/- 31.02 (reference page -3502.0 +/- 38.8); bimodal -3720.14 +/- 33.93 (reference page -3403.8 +/- 39.2). The reference page predates the trajectory rediscretization fix (unwrap PR #171), which raised the directional data from 2,435 to 2,669 headings, so its ELPDs are not on the same data and differ accordingly."
+    "Panel b's cached fits give ELPD unimodal -3886.76 +/- 31.02 (reference page -3502.0 +/- 38.8); bimodal -3720.14 +/- 33.93 (reference page -3403.8 +/- 39.2). The reference page was drawn from 2,435 headings on an earlier step table; this figure has 2,383 headings, so the two sets of ELPDs are not on the same data and cannot be compared."
   ],
   "verification": {
     "panel_d_against_the_previous_build": {

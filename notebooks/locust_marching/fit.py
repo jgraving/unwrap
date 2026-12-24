@@ -51,16 +51,16 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "a27998d4d94accd95c259b0d965d5a3a1e49a9db"
+PIN_REVISION = "f2eb9e436af260ac30d8a0c9f3075f59888b226d"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
         "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
     "fit_cache/locust_density_individual_direction.nc":
         "9c326225b43fa3c89803a4d1e6411a8b14533567b1696a3cfe13aee7ce4deb3d",
     "fit_cache/locust_density_individual_direction_by_order.meta.json":
-        "f3522d8bf4dbf26453f4169f6ce20ca30ff3c95c4a2d316d62976f418c365b35",
+        "747eb629bfb8562a253be875fda851b7635c6323118082f545b6108c19aae9b8",
     "fit_cache/locust_density_individual_direction_by_order.nc":
-        "c7853b5d45051a4e90a0e853a854d253b229a00807e0142636bb58765d0554b0",
+        "93394b3ed2eea7731b747e22b4ea96702099b05dab545d3d8ee7e17e6f377c73",
     "fit_cache/locust_density_own_direction_intercept_integrated.meta.json":
         "1de80a56b743cf1ea939159078012cae77b9cbe48a79aeae038a451d7d1bc152",
     "fit_cache/locust_density_own_direction_intercept_integrated.nc":
@@ -121,7 +121,7 @@ PIN_SHA256 = {
 STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
 #: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "a27998d4d94accd95c259b0d965d5a3a1e49a9db"
+ROWS_REVISION = "f2eb9e436af260ac30d8a0c9f3075f59888b226d"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
         "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",
@@ -145,15 +145,12 @@ INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
 INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
 
-#: Divergent transitions that are allowed, per fit: two of the five sampled
-#: own-direction fits and one individual-direction fit. The gate itself is
-#: unchanged and still reports such a fit as not passed. Each of these fits has
-#: one in 12,000 draws, away from the edges of the posterior, and passes every
-#: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
-#: none and the density model five, with nearly the same estimates.
-#: The study's author accepted these three (jgraving/unwrap#578).
-ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1, f"{OWN_DIRECTION}_intercept": 1,
-                        INDIVIDUAL_DIRECTION: 1}
+#: Divergences accepted in one of the check fits that sample the directions. The
+#: gate itself is unchanged and still reports the fit as not passed. It has one
+#: divergence in 12,000 draws and passes every R-hat and ESS check, and the
+#: integrated fit it checks, which is the one reported, has none.
+#: The study's author accepted it (jgraving/unwrap#661).
+ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1}
 
 
 def check_gate(name, gate):

@@ -44,8 +44,8 @@ Panels:
 
 Data and fits: trajectories from ``unwrap-data`` through
 ``unwrap.datasets.load_locust_decision`` + ``data.decision_steps``; the
-bimodal and unimodal fits load from the pinned fit cache in the same
-repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
+bimodal and unimodal fits are the pinned ones of ``unwrap-fits``
+(``fit.load_pinned``, checked against their SHA-256). The
 models are rebuilt only to attach the per-observation log-likelihood the
 LOO/ELPD post-hoc reads (PyMC 6 replacement for ``idata_kwargs=
 {"log_likelihood": True}``), mirroring notebook cells 10 and 14.
@@ -105,7 +105,7 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache, pinned  # noqa: E402
+from unwrap import pinned  # noqa: E402
 from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
@@ -380,21 +380,13 @@ def build_models(df):
     return models.build_models(df)
 
 
-def load_fits(model_bimodal, model_unimodal):
-    """Load the pinned bimodal/unimodal fit snapshots from unwrap-data
+def load_fits(model_bimodal, model_unimodal, df):
+    """Load the pinned bimodal/unimodal fits (:func:`fit.load_pinned`)
     and attach the per-observation log-likelihood. Of the unimodal fit,
     only the best chain is kept (``posthoc.best_chain``)."""
-    data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
-                                            str(pathlib.Path.home() / ".cache" / "unwrap-data")))
-    os.environ["UNWRAP_PY_FIT_CACHE"] = "1"
-    os.environ["UNWRAP_PY_FIT_CACHE_DIR"] = str(data_root / "unwrap-data" / "fit_cache")
-
     out = []
-    for name, model in (("locust_direction_bimodal", model_bimodal),
-                        ("locust_direction_unimodal", model_unimodal)):
-        snap = fit_cache.load_snapshot(name)
-        idata = az.from_netcdf(snap) if not isinstance(snap, az.InferenceData) else snap
-        idata = models.name_sorted(idata)
+    for kind, model in (("bimodal", model_bimodal), ("unimodal", model_unimodal)):
+        idata = fit.load_pinned(kind, df=df)
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
@@ -1152,7 +1144,7 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
         df = load_data()
         model_bimodal, model_unimodal = build_models(df)
-        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
+        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal, df)
 
     fig, stage = new_page()
 
@@ -1342,21 +1334,17 @@ def paper_figure(df, trace_bimodal, trace_unimodal):
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots
 # ---------------------------------------------------------------------------
-def _fit_spec(name):
-    """The sampling settings recorded alongside the cached snapshot."""
-    meta = fit_cache.cache_dir() / f"{name}.meta.json"
-    if not meta.exists():
-        return {"snapshot": None}
-    info = json.loads(meta.read_text())
-    return {"snapshot": str(fit_cache.cache_dir() / f"{name}.nc"),
-            "sha256": info.get("sha256"), **info.get("extra", {})}
+def _fit_spec(kind):
+    """The pinned fit's file, checksum and sampling settings."""
+    path = f"fit_cache/{fit.FITS[kind]}.nc"
+    return {"snapshot": path, "sha256": fit.PIN_SHA256[path], **fit.meta(kind)}
 
 
 #: panel b's ELPDs as printed on the reference page (pre-rediscretization data)
 REFERENCE_PAGE_ELPD = {"Unimodal": (-3502.0, 38.8), "Bimodal": (-3403.8, 39.2)}
 
 
-def _panel_b_elpd_note(loo_elpd):
+def _panel_b_elpd_note(loo_elpd, n_headings):
     """Provenance line comparing panel b's plotted ELPDs with the reference
     page's, read from the plotted values so a refit cannot leave it stale."""
     got = {row["model"]: (row["elpd"], row["se"]) for row in loo_elpd}
@@ -1364,10 +1352,9 @@ def _panel_b_elpd_note(loo_elpd):
              f"(reference page {ref[0]:.1f} +/- {ref[1]:.1f})"
              for name, ref in REFERENCE_PAGE_ELPD.items()]
     return ("Panel b's cached fits give ELPD " + "; ".join(parts) + ". The "
-            "reference page predates the trajectory rediscretization fix "
-            "(unwrap PR #171), which raised the directional data from 2,435 to "
-            "2,669 headings, so its ELPDs are not on the same data and differ "
-            "accordingly.")
+            "reference page was drawn from 2,435 headings on an earlier step "
+            f"table; this figure has {n_headings:,} headings, so the two sets of "
+            "ELPDs are not on the same data and cannot be compared.")
 
 
 def provenance(plotted):
@@ -1384,6 +1371,8 @@ def provenance(plotted):
         "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": pinned.code_revision(data_root / "unwrap-data"),
+        "fits_repository": pinned.FITS_REPO,
+        "fits_revision": fit.PIN_REVISION,
         "font_family": FONT_FAMILY,
         "fonts": {face: font["file"] for face, font in resolve_fonts(family=FONT_FAMILY).items()},
         "python": platform.python_version(),
@@ -1396,8 +1385,7 @@ def provenance(plotted):
                     "reference PDF and replayed; the sprite is the virtual-swarm "
                     "photograph inside it",
         },
-        "fits": {name: _fit_spec(name) for name in
-                 ("locust_direction_bimodal", "locust_direction_unimodal")},
+        "fits": {fit.FITS[kind]: _fit_spec(kind) for kind in ("bimodal", "unimodal")},
         "plotted_values": plotted,
         "corrections": [
             "panel a records 34 path primitives: the first extraction pass kept "
@@ -1475,7 +1463,7 @@ def provenance(plotted):
             "right column 260 against 296).",
             "Text is set in Arial; the reference page uses Helvetica Neue, whose "
             "glyph widths differ by 1-4% at the same size and position.",
-            _panel_b_elpd_note(plotted["loo_elpd"]),
+            _panel_b_elpd_note(plotted["loo_elpd"], plotted["observations"]),
         ],
         "verification": {
             "panel_d_against_the_previous_build": {
@@ -1829,7 +1817,7 @@ def main_supplements(argv=None):
 
     apply_style(plots)
 
-    df = fit.load_steps(data_root=checkout)
+    df = fit.load_steps(data_root=checkout.parent)
     need = sorted({fit for n in names for fit in FIGURES[n][2]})
     fits = supp_load_fits(checkout, df, need)
 

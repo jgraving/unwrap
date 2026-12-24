@@ -36,15 +36,15 @@ BEST = "Density × Order"
 #: The held-out scores in unwrap-fits, by fit name.
 SCORES_SHA256 = {
     "locust_density_own_direction_t_densityxt_order_integrated":
-        "4780b8a725122916475e27f4f6c7b600095265c6b2dd82dde915699b575724e8",
+        "fcb351e10a65cf748c98b25e7d49f2b02e06762d609af46f2720209ea5d96750",
     "locust_density_own_direction_t_densitypt_order_integrated":
-        "5ca81c5ec1f1271215ad3dba5d213fc300cfc93240a1324b2c73180c2f12ba02",
+        "c75599b3f7bf9917b7da9e005506502852089a486ca83f3ce3ce65b2b7a74c7e",
     "locust_density_own_direction_t_order_integrated":
-        "fc9bf1944baba56ff9dfbdae5af05472c688e45c80004d57d8863c5e3ab4c37b",
+        "661347bca2643029ad6f7777eb04843816d170fb84bf1c48ff50bcc0b1104314",
     "locust_density_own_direction_t_density_integrated":
-        "175d1bb9f8b5bfb0368974456bc5c62c9ad9d249548575d0ca1cfc95b7bbe48a",
+        "74b3d3d6649395efabb356eb46b13f4e875109b2fcf365f26fc1e046d0b05bd8",
     "locust_density_own_direction_intercept_integrated":
-        "552c9cbeb8c070aab33856382605503f4abe2eb6cc6d794190a70245cfa6f339",
+        "a4a558133c671dd7c0bc6d9a96b5395f8f028c5dc56f26fcba52378f6d354140",
     "locust_density_individual_direction":
         "75ba64623509ae77b37b6a800c39851a778e65c64d4976d4af48a5d5521ab076",
     "locust_density_individual_direction_by_order":

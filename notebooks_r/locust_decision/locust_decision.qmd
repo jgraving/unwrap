@@ -355,7 +355,7 @@ save_figure(state_trace_plot(state_unimodal,
 
 ## Predictive comparison
 
-PSIS-LOO scores each heading from a model fitted without it, with the locust's other headings still in the data. The mixture predicts clearly better. Some headings have a high Pareto $k$, so the size of the difference is approximate. The predictive checks below agree with it.
+PSIS-LOO scores each heading from a model fitted without it, with the locust's other headings still in the data. The mixture predicts clearly better. In the one-direction model some headings have a high Pareto $k$, so the size of the difference is approximate. The predictive checks below agree with it.
 
 ```{r}
 #| cell-id: "locust-r-028"
@@ -580,7 +580,7 @@ p_{\to}=f_0(0),\qquad
 p_{\updownarrow}=\frac{f_0(-\pi/2)+f_0(+\pi/2)}{2}.
 $$
 
-For uniform headings, both are $1/(2\pi)\approx0.159$. The fitted density is about **0.28 per radian laterally** and **0.08 per radian forward**, so headings are denser than uniform sideways and sparser than uniform forward. This supports **vectorial encoding** over **optic flow**.
+For uniform headings, both are $1/(2\pi)\approx0.159$. The fitted density is about **0.26 per radian laterally** and **0.09 per radian forward**, so headings are denser than uniform sideways and sparser than uniform forward. This supports **vectorial encoding** over **optic flow**.
 
 The figures for each locust show the same comparison, with the posterior probability $P(p_{\updownarrow,i}>p_{\to,i}\mid Y)$ and 90% intervals.
 
