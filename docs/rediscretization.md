@@ -105,8 +105,8 @@ concentrated than they would on the path itself.
 The step length is the one real decision. It trades three things against
 each other.
 
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.28 at a quarter body length into a grey band for the same turns shuffled within each track, first at 4 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.28 at a quarter body length into a grey band for the same turns shuffled within each track, first at 4 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
 
 - **Tracking error (a).** A heading's error from positional noise shrinks
   roughly in proportion to $1/L$. Choose $L$ several times larger than the
@@ -118,7 +118,9 @@ each other.
   a typical turn, that correlation drops to what the same turns give in a
   random order (the grey band). Benhamou (2004) uses this to choose the
   step: the shortest step whose turning-angle correlation is inside that
-  band. Here that is 3 body lengths. The correlation between headings
+  band. Here that is 4 body lengths. Where the first step starts is
+  arbitrary, so the correlation is averaged over ten starting points along
+  the path. The correlation between headings
   cannot do this job: a directed animal's successive headings point the
   same way even when every step is independent, so heading correlation is
   high on any directed path, whatever the step length. A turn is the
@@ -154,12 +156,50 @@ assumed noise and turning. For real data, a practical recipe is:
    against a null in which each animal's turns are shuffled among its own
    steps, not against zero alone (see
    [Measuring the correlation between steps](#measuring-the-correlation-between-steps)).
+   `step_length_correlation` does this for your tracks
+   ([below](#checking-a-step-length)).
    Shorter steps keep more headings, so the shortest adequate step is the
    most informative.
 6. Look at how many headings each animal keeps. Tracks too short for one
    step are dropped, and a long step can remove many animals.
 7. Refit at about half and double the chosen $L$. If the conclusions
    change, report that sensitivity.
+
+### Checking a step length
+
+`step_length_correlation` takes the recorded tracks and a list of step
+lengths, in [Python](api.md#correlated-steps-unwrapautocorrelation) and
+[R](api-r.md#trajectories):
+
+```python
+from unwrap.autocorrelation import step_length_correlation
+
+tracks = [track[["x", "y"]].to_numpy() for _, track in data.groupby("animal")]
+step_length_correlation(tracks, step_lengths=[0.12, 0.24, 0.36, 0.48])
+```
+
+Each row gives the correlation `r` at one step length, its 90% interval, and the
+90% range for shuffled turns. The step length passes when `r` is not above that
+range.
+
+- **Starting points.** One start gives one of many equally good sets of steps,
+  and the correlation can differ a lot between them. Every track is therefore
+  cut into steps from ten points, spaced evenly along the path up to the first
+  crossing.
+- **Averages.** The correlation is taken within each animal and start,
+  averaged over the animal's starts, and then over animals. Every animal
+  counts the same, however long its track is. A start needs at least ten pairs
+  of successive turns, so long steps leave out animals with short tracks. Check
+  the number of `individuals` in each row.
+- **Shuffled turns and interval.** The ten starts cut the same path, so they
+  are not ten independent samples. They share each shuffle, and each set of
+  resampled blocks of path in the interval.
+- **Gaps.** Give an animal's track as a list of unbroken pieces. No step or
+  pair of turns then spans a gap.
+
+Treat a narrow failure as weak evidence. On simulated tracks whose correlation
+was equal to the shuffled mean, about 10% failed instead of the nominal 5%,
+because the shuffles keep the same animals and leave out how animals differ.
 
 ## Measuring the correlation between steps
 

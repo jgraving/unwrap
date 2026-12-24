@@ -26,12 +26,14 @@ PSIS-LOO comparisons with the animal as the unit (:func:`se_by_animal`).
 """
 from __future__ import annotations
 
+import time
+
 import numpy as np
 import pandas as pd
 
 from unwrap.autocorrelation import (
     design_effect, expected_vector, heading_autocorrelation, pearson, residual_autocorrelation,  # noqa: F401
-    shuffle_headings, shuffle_turns, turn_products, turning_angle_correlation, turning_angle_nulls,
+    shuffle_headings, shuffle_turns, step_length_correlation, turn_products, turning_angle_correlation,
 )
 from unwrap.link.numpy import inverse_softplus
 
@@ -354,8 +356,8 @@ def se_table(rows):
 STEP_LENGTHS = {
     "locust_marching": tuple(range(1, 16)),
     "locust_decision": tuple(range(1, 16)),
-    "zebra_group_escape": (1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0),
-    "bat_homing": (10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
+    "zebra_group_escape": (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.5, 10.0, 15.0),
+    "bat_homing": (10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
 }
 #: Least post-approach steps a zebra keeps for its individual effects.
 MIN_POST_STEPS = 10
@@ -498,31 +500,26 @@ def zebra_step_stats(df):
 
 def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
     """The turning-angle correlation of ``study`` at each step length
-    (:data:`STEP_LENGTHS`), each table rediscretized by the study's own code
-    (:func:`data.load_steps`), with its two permutation nulls
-    (:func:`unwrap.autocorrelation.turning_angle_nulls`: ``turns_null*`` and ``headings_null*``), and for
-    the zebras :func:`zebra_step_stats`.
-    Returns a DataFrame with one row per step length."""
-    import time
-
+    (:data:`STEP_LENGTHS`), averaged over ten starting points of every track
+    (:func:`unwrap.autocorrelation.step_length_correlation`), with the null in
+    which each animal's turns are shuffled (``turns_null*``) and, for the zebras,
+    :func:`zebra_step_stats`. Returns a DataFrame with one row per step length."""
     rows = []
     for length in (STEP_LENGTHS[study] if lengths is None else lengths):
         t0 = time.time()
-        df = data.load_steps(study, data_root=data_root, step_length=length)
-        headings, steps = step_headings(study, df), data.steps(df)
-        r, lo, hi, n = turning_angle_correlation(headings, steps, n_boot=N_BOOT, prob=PROB, seed=SEED)
-        row = {"study": study, "step_length": float(length), "turning": r,
-               "turning_lo": lo, "turning_hi": hi, "turn_pairs": n,
-               "animals": int(df["animal"].nunique())}
-        nulls = turning_angle_nulls(headings, steps, n_permutations=N_PERMUTATIONS, prob=PROB, seed=SEED)
-        for name, (mean, nlo, nhi) in nulls.items():
-            row.update({f"{name}_null": mean, f"{name}_null_lo": nlo,
-                        f"{name}_null_hi": nhi})
+        tracks, step_length = data.tracks(study, length, data_root=data_root)
+        r = step_length_correlation(tracks, step_length, n_draws=N_BOOT, prob=PROB,
+                                    seed=SEED).iloc[0]
+        row = {"study": study, "step_length": float(length), "turning": r["r"],
+               "turning_lo": r["lo"], "turning_hi": r["hi"], "turn_pairs": round(r["pairs"]),
+               "animals": int(r["individuals"]), "turns_null": r["null_mean"],
+               "turns_null_lo": r["null_lo"], "turns_null_hi": r["null_hi"]}
         if study == "zebra_group_escape":
-            row.update(zebra_step_stats(df))
+            row.update(zebra_step_stats(data.load_steps(study, data_root=data_root,
+                                                        step_length=length)))
         rows.append(row)
-        log(f"{study} at {length}: r = {r:.3f} [{lo:.3f}, {hi:.3f}], {n} pairs "
-            f"({time.time() - t0:.0f} s)")
+        log(f"{study} at {length}: r = {r['r']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}], "
+            f"{r['individuals']} animals ({time.time() - t0:.0f} s)")
     return pd.DataFrame(rows)
 
 
@@ -589,7 +586,7 @@ def metric_comparison_table(comparison):
 def sweep_table(sweeps):
     """The step-length sweeps of every study, one block per study."""
     return pd.concat({data.STUDIES[k].title: t.set_index("step_length")[
-        ["turning", "turning_lo", "turning_hi", "turns_null", "headings_null", "animals"]]
+        ["turning", "turning_lo", "turning_hi", "turns_null", "turns_null_hi", "animals"]]
         for k, t in sweeps.items()})
 
 

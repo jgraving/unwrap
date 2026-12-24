@@ -5,8 +5,10 @@ import pytest
 from numpy.testing import assert_allclose
 
 from unwrap.autocorrelation import (
-    Steps, design_effect, expected_vector, heading_autocorrelation, residual_autocorrelation,
-    shuffle_headings, shuffle_turns, turning_angle_correlation, turning_angle_nulls,
+    Steps, design_effect, expected_vector, first_crossings, heading_autocorrelation,
+    nearest_turns, pearson, residual_autocorrelation, shuffle_headings, shuffle_turns,
+    step_length_correlation, turning_angle_correlation, turning_angle_nulls,
+    turns_from_starts,
 )
 from unwrap.predictive import simulate_headings
 
@@ -157,3 +159,94 @@ def test_turning_nulls_for_independent_directed_headings():
 def test_a_missing_position_is_refused():
     with pytest.raises(ValueError, match="no position"):
         Steps(["a", "a"], position=[0, np.nan])
+
+
+def wavy_track(phase=0.0, n=4000):
+    """A path without random numbers, the same in the R test."""
+    s = np.arange(n) * 0.05
+    h = 1.1 * np.sin(0.9 * s + phase) + 0.8 * np.sin(0.37 * s ** 1.1)
+    return np.column_stack([np.cumsum(np.cos(h)), np.cumsum(np.sin(h))]) * 0.05
+
+
+def random_track(kappa_turn, seed, n=300, points=8):
+    """Straight steps of length one with random turns, ``points`` positions each."""
+    rng = np.random.default_rng(seed)
+    h = np.repeat(np.cumsum(rng.vonmises(0, kappa_turn, n)), points)
+    return np.column_stack([np.cumsum(np.cos(h)), np.cumsum(np.sin(h))]) / points
+
+
+def test_first_crossings_lie_one_step_length_apart_on_the_path():
+    xy = wavy_track()
+    along = np.r_[0.0, np.hypot(*np.diff(xy, axis=0).T).cumsum()]
+    points, at = first_crossings(xy, along, 0.31, 0.7)
+    assert_allclose(np.hypot(*np.diff(points, axis=0).T), 0.7)
+    assert at[0] == 0.31
+    assert_allclose(points, np.column_stack([np.interp(at, along, v) for v in xy.T]), atol=1e-12)
+    # first crossing: nothing between two points is farther away than a step
+    for a, b, p in zip(at, at[1:], points):
+        between = xy[(along > a) & (along < b)]
+        assert (np.hypot(*(between - p).T) < 0.7 + 1e-12).all()
+
+
+def test_starts_are_spread_up_to_the_first_crossing_and_pieces_stay_apart():
+    line = np.column_stack([np.linspace(0, 10, 201), np.zeros(201)])
+    turns, length = turns_from_starts([line, line + 5], 1.0, 4)
+    assert length == pytest.approx(20)
+    assert_allclose([t[1][0] for t in turns], [1.0, 1.25, 1.5, 1.75])
+    # 9 or 8 turns in each piece, and the last turn of a piece has none after it
+    assert [len(t[0]) for t in turns] == [18, 16, 16, 16]
+    assert [int(t[2].sum()) for t in turns] == [16, 14, 14, 14]
+
+
+def test_nearest_turns():
+    near, first = nearest_turns(np.array([0.1, 0.9, 1.2, 5.0]), np.array([0.0, 1.0, 2.0]))
+    assert near.tolist() == [0, 1, 1, 2]
+    assert first.tolist() == [True, True, False, True]
+    assert nearest_turns(np.array([3.0]), np.array([1.0]))[0].tolist() == [0]
+
+
+def test_step_length_correlation_is_the_mean_over_starts_and_individuals():
+    tracks = [wavy_track(0.0), wavy_track(1.0, 3000), wavy_track(2.0, 100)]
+    out = step_length_correlation(tracks, [0.5, 2.0], n_draws=50)
+    for length, r in zip(out["step_length"], out["r"]):
+        per_track = []
+        for track in tracks[:2]:
+            per_start = []
+            for sine, _, followed in turns_from_starts([track], length, 10)[0]:
+                i = np.flatnonzero(followed)
+                per_start.append(np.corrcoef(sine[i], sine[i + 1])[0, 1])
+            per_track.append(np.mean(per_start))
+        assert r == pytest.approx(np.mean(per_track))
+    assert out["individuals"].tolist() == [2, 2]  # the third track is too short
+    # the same numbers as in tests/testthat/test-autocorrelation.R
+    assert_allclose(out["r"], [0.908371987153, -0.628287973726], atol=1e-8)
+
+
+def test_step_length_correlation_finds_steps_shorter_than_the_turns():
+    tracks = [random_track(2.0, seed) for seed in range(12)]
+    out = step_length_correlation(tracks, [0.3, 1.7], n_draws=200).set_index("step_length")
+    smooth = [random_track(2.0, seed, points=40) for seed in range(12)]
+    smooth = [np.column_stack([np.convolve(v, np.ones(80) / 80, "valid") for v in t.T])
+              for t in smooth]
+    short, long = step_length_correlation(smooth, [0.3, 3.0], n_draws=200).to_dict("records")
+    assert not short["passes"] and short["lo"] > short["null_hi"]
+    assert long["r"] < short["r"] - 0.3
+    assert (out["lo"] < out["r"]).all() and (out["r"] < out["hi"]).all()
+    assert (out["null_mean"].abs() < 0.05).all()
+
+
+def test_step_length_correlation_shares_draws_between_starts():
+    """The null is about as wide as with one start, not narrower by the number of starts."""
+    tracks = [random_track(2.0, seed) for seed in range(8)]
+    width = {}
+    for n_starts in (1, 10):
+        row = step_length_correlation(tracks, 1.5, n_starts=n_starts, n_draws=400).iloc[0]
+        width[n_starts] = row["null_hi"] - row["null_lo"]
+    assert 0.6 < width[10] / width[1] < 1.1
+
+
+def test_step_length_correlation_without_long_enough_tracks():
+    out = step_length_correlation([wavy_track(n=50)], 1.0, n_draws=10)
+    assert out["individuals"].tolist() == [0] and out["r"].isna().all()
+    with pytest.raises(ValueError, match="positive"):
+        step_length_correlation([wavy_track()], 0.0)
