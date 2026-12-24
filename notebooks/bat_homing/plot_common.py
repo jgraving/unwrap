@@ -8,7 +8,6 @@ import os
 import warnings
 from contextlib import contextmanager
 
-import matplotlib.pyplot as plt
 from shapely.geometry import Polygon, MultiPolygon
 from matplotlib.lines import Line2D
 from matplotlib.transforms import offset_copy
@@ -115,105 +114,6 @@ N_COLS = 8  # grid columns of the individual PPC polar grid
 EDGE_RADIUS = 1.0
 AMP = 1.0
 OUTER_LW = 0.8
-
-def add_scale_bar_dual(
-    ax,
-    total_length_m=20.0,
-    n_segments=2,
-    segment_colors=("#f2f2f2", "#222222"),
-    segment_height_pt=8,
-    edgecolor="#f2f2f2",
-    edgewidth=0.9,
-    label=True,
-    label_above=False,
-    label_kwargs=None,
-    ax_xy=(0.95, 0.08),
-    offset_pt=(0, -41),
-    align="right",
-    direction="left",
-    pad_text_pt=4,
-    return_info=False
-):
-    """
-    Two-tone horizontal scale bar (meters, data units).
-    Placement uses axes coords + point offset. Drawn as rectangles in data coords.
-    """
-    if label_kwargs is None:
-        label_kwargs = dict(
-            color="#f2f2f2",
-            fontsize=9.5,
-            ha="center",
-            va="top",
-            fontname="Arial",
-            fontstretch="normal",
-        )
-
-    fig = ax.figure
-    if fig.canvas is not None:
-        fig.canvas.draw()
-
-    base = offset_copy(ax.transAxes, fig=fig, x=offset_pt[0], y=offset_pt[1], units="points")
-    x_disp, y_disp = base.transform(ax_xy)
-    x_anchor, y_anchor = ax.transData.inverted().transform((x_disp, y_disp))
-
-    seg_len = total_length_m / float(max(n_segments, 1))
-    if direction == "left":
-        x0 = (x_anchor if align == "left" else x_anchor - total_length_m)
-        xdir = +1
-    elif direction == "right":
-        x0 = (x_anchor if align == "left" else x_anchor + total_length_m)
-        if align == "right":
-            x0 = x_anchor - total_length_m
-        xdir = +1
-    else:
-        raise ValueError("direction must be 'left' or 'right'")
-
-    # Convert bar height (points) to data units using axes pixel height
-    bbox = ax.get_window_extent()
-    axpix_h = bbox.height
-    y_min, y_max = ax.get_ylim()
-    pt_to_data_y = (y_max - y_min) / axpix_h
-    half_h = 0.5 * segment_height_pt * pt_to_data_y
-    yb, yt = y_anchor - half_h, y_anchor + half_h
-
-    colors = (segment_colors * ((n_segments + len(segment_colors) - 1) // len(segment_colors)))[:n_segments]
-
-    patches = []
-    for i in range(n_segments):
-        xa = x0 + xdir * (i * seg_len)
-        xb = x0 + xdir * ((i + 1) * seg_len)
-        p = plt.Rectangle(
-            (min(xa, xb), yb),
-            abs(xb - xa),
-            yt - yb,
-            facecolor=colors[i],
-            edgecolor=edgecolor,
-            linewidth=edgewidth,
-            zorder=5
-        )
-        ax.add_patch(p)
-        patches.append(p)
-
-    x_center = x0 + xdir * (total_length_m / 2.0)
-    txt = None
-    if label:
-        txt = ax.text(x_center, y_anchor, f"{int(total_length_m)} m", **label_kwargs)
-        dy = pad_text_pt if label_above else -pad_text_pt
-        txt.set_transform(offset_copy(ax.transData, fig=fig, x=0, y=dy, units="points"))
-        txt.set_zorder(6)
-
-    if return_info:
-        return {
-            "center_data": (x_center, y_anchor),
-            "y_anchor_data": y_anchor,
-            "segment_height_pt": segment_height_pt,
-            "offset_pt": offset_pt,
-            "ax_xy": ax_xy,
-            "total_length_m": total_length_m,
-            "patches": patches,
-            "text": txt,
-        }
-    return None
 
 def add_compass(
     ax,

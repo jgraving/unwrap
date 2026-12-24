@@ -866,24 +866,12 @@ def bilinear(F, ix0, ix1, iy0, iy1, wx, wy):
     )
 
 
-# -------------------------
-# Harmonic target vector at points (bearing + unit tx/ty)
-# -------------------------
-def harmonic_target_vector_to_polygon(
-    x: np.ndarray,
-    y: np.ndarray,
-    lake_poly_m,
-    *,
-    grid_res_m: float = 20.0,
-    domain_margin_m: float | None = None,
-    jacobi_tol: float = 1e-5,
-):
+def _downhill_target_vector(x, y, lake_poly_m, field, *, grid_res_m, domain_margin_m,
+                            round_m=None):
     """
-    Compute harmonic-field target direction at each (x,y):
-
-      - Solve Laplace outside lake: lake=0, outer boundary=1
-      - Target vector t(x) = -grad(u)/||grad(u)||
-      - Bearing = atan2(t_x, t_y) in degrees from North clockwise
+    Target direction at each (x,y): the unit vector down the gradient of a
+    field around the lake. ``field(mask_lake, res)`` returns the field on a grid
+    of ``grid_res_m`` that covers the points and the polygon with a margin.
 
     Returns:
       bearing_deg : (N,)
@@ -915,10 +903,18 @@ def harmonic_target_vector_to_polygon(
     if domain_margin_m is None:
         domain_margin_m = max(1000.0, 0.10 * span)
 
-    xmin_d = xmin - domain_margin_m
-    xmax_d = xmax + domain_margin_m
-    ymin_d = ymin - domain_margin_m
-    ymax_d = ymax + domain_margin_m
+    # Rounded outward to whole multiples of ``round_m``, the grid (and the lake
+    # mask on it) does not move with sub-metre differences in the extreme
+    # track points; the R twin builds the same grid from its own resampled
+    # points.
+    def outward(value, sign):
+        value = value + sign * domain_margin_m
+        if round_m is None:
+            return value
+        return (np.floor if sign < 0 else np.ceil)(value / round_m) * round_m
+
+    xmin_d, xmax_d = outward(xmin, -1), outward(xmax, +1)
+    ymin_d, ymax_d = outward(ymin, -1), outward(ymax, +1)
 
     res = float(grid_res_m)
     if res <= 0:
@@ -932,7 +928,7 @@ def harmonic_target_vector_to_polygon(
     ray_max_m = float(np.hypot(xmax_d - xmin_d, ymax_d - ymin_d))
 
     mask_lake = polygon_mask_on_grid(lake_poly_m, x_centers, y_centers)
-    u = solve_laplace_dirichlet(mask_lake, tol=jacobi_tol)
+    u = field(mask_lake, res)
 
     du_dy, du_dx = np.gradient(u, res, res)
     tx = -du_dx
@@ -977,6 +973,35 @@ def harmonic_target_vector_to_polygon(
 
     return bearing, tx_out, ty_out, ray_max_m
 
+
+# -------------------------
+# Harmonic target vector at points (bearing + unit tx/ty)
+# -------------------------
+def harmonic_target_vector_to_polygon(
+    x: np.ndarray,
+    y: np.ndarray,
+    lake_poly_m,
+    *,
+    grid_res_m: float = 20.0,
+    domain_margin_m: float | None = None,
+    jacobi_tol: float = 1e-5,
+):
+    """
+    Compute harmonic-field target direction at each (x,y):
+
+      - Solve Laplace outside lake: lake=0, outer boundary=1
+      - Target vector t(x) = -grad(u)/||grad(u)||
+      - Bearing = atan2(t_x, t_y) in degrees from North clockwise
+
+    Returns:
+      bearing_deg : (N,)
+      tx, ty      : (N,) unit vector components (E,N) of t(x)
+      ray_max_m   : scalar length long enough for ray casting across domain
+    """
+    return _downhill_target_vector(
+        x, y, lake_poly_m, lambda lake, res: solve_laplace_dirichlet(lake, tol=jacobi_tol),
+        grid_res_m=grid_res_m, domain_margin_m=domain_margin_m)
+
 # -------------------------
 # NEW: Smoothed-distance target vector at points (bearing + unit tx/ty)
 # -------------------------
@@ -1002,107 +1027,17 @@ def smoothed_distance_target_vector_to_polygon(
       tx, ty      : (N,) unit vector components (E,N) of t(x)
       ray_max_m   : scalar length long enough for ray casting across domain
     """
-    x = np.asarray(x, float)
-    y = np.asarray(y, float)
-    n = x.size
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
 
-    bearing = np.full(n, np.nan, dtype=float)
-    tx_out = np.full(n, np.nan, dtype=float)
-    ty_out = np.full(n, np.nan, dtype=float)
+    def field(mask_lake, res):
+        # EDT gives distance to nearest zero; we want zeros INSIDE lake => pass ~mask_lake
+        dist = distance_transform_edt(~mask_lake, sampling=(res, res)).astype(float)
+        dist[mask_lake] = 0.0
+        return gaussian_filter(dist, sigma=float(smooth_sigma_pix), mode="nearest")
 
-    if n == 0:
-        return bearing, tx_out, ty_out, np.nan
-
-    # Domain bounds: cover BOTH points and polygon bounds
-    pxmin, pymin, pxmax, pymax = lake_poly_m.bounds
-    xmin = np.nanmin([np.nanmin(x), pxmin])
-    xmax = np.nanmax([np.nanmax(x), pxmax])
-    ymin = np.nanmin([np.nanmin(y), pymin])
-    ymax = np.nanmax([np.nanmax(y), pymax])
-
-    span = max(xmax - xmin, ymax - ymin)
-    if not np.isfinite(span) or span <= 0:
-        return bearing, tx_out, ty_out, np.nan
-
-    if domain_margin_m is None:
-        domain_margin_m = max(1000.0, 0.10 * span)
-
-    # Round the domain outward to whole kilometres, so the grid (and the
-    # lake mask on it) does not move with sub-metre differences in the
-    # extreme track points; the R twin builds the same grid from its own
-    # resampled points.
-    xmin_d = np.floor((xmin - domain_margin_m) / 1000.0) * 1000.0
-    xmax_d = np.ceil((xmax + domain_margin_m) / 1000.0) * 1000.0
-    ymin_d = np.floor((ymin - domain_margin_m) / 1000.0) * 1000.0
-    ymax_d = np.ceil((ymax + domain_margin_m) / 1000.0) * 1000.0
-
-    res = float(grid_res_m)
-    if res <= 0:
-        raise ValueError("grid_res_m must be > 0")
-
-    nx = int(np.ceil((xmax_d - xmin_d) / res)) + 1
-    ny = int(np.ceil((ymax_d - ymin_d) / res)) + 1
-    x_centers = xmin_d + np.arange(nx) * res
-    y_centers = ymin_d + np.arange(ny) * res
-
-    ray_max_m = float(np.hypot(xmax_d - xmin_d, ymax_d - ymin_d))
-
-    mask_lake = polygon_mask_on_grid(lake_poly_m, x_centers, y_centers)
-
-    try:
-        from scipy.ndimage import distance_transform_edt, gaussian_filter
-    except Exception as e:
-        raise ImportError("smoothed-distance field requires scipy.ndimage") from e
-
-    # EDT gives distance to nearest zero; we want zeros INSIDE lake => pass ~mask_lake
-    # Use sampling for correctness even if res differs (here it doesn't).
-    dist = distance_transform_edt(~mask_lake, sampling=(res, res)).astype(float)
-    dist[mask_lake] = 0.0
-
-    dist_s = gaussian_filter(dist, sigma=float(smooth_sigma_pix), mode="nearest")
-
-    dd_dy, dd_dx = np.gradient(dist_s, res, res)
-    tx = -dd_dx
-    ty = -dd_dy
-    norm = np.hypot(tx, ty)
-    # np.where pre-evaluates both branches, so the guarded division briefly
-    # hits 0/0 at the norm == 0 cells; the fallback value is already correct.
-    with np.errstate(divide="ignore", invalid="ignore"):
-        tx = np.where(norm > 0, tx / norm, np.nan)
-        ty = np.where(norm > 0, ty / norm, np.nan)
-
-    # Bilinear sample at points
-    fx = (x - x_centers[0]) / res
-    fy = (y - y_centers[0]) / res
-    valid = (fx >= 0) & (fx <= (nx - 1)) & (fy >= 0) & (fy <= (ny - 1))
-    if not np.any(valid):
-        return bearing, tx_out, ty_out, ray_max_m
-
-    fxv = fx[valid]
-    fyv = fy[valid]
-    ix0 = np.floor(fxv).astype(int)
-    iy0 = np.floor(fyv).astype(int)
-    ix1 = np.clip(ix0 + 1, 0, nx - 1)
-    iy1 = np.clip(iy0 + 1, 0, ny - 1)
-    wx = fxv - ix0
-    wy = fyv - iy0
-
-    tx_s = bilinear(tx, ix0, ix1, iy0, iy1, wx, wy)
-    ty_s = bilinear(ty, ix0, ix1, iy0, iy1, wx, wy)
-
-    nn = np.hypot(tx_s, ty_s)
-    ok = np.isfinite(nn) & (nn > 0)
-    tx_s = np.where(ok, tx_s / nn, np.nan)
-    ty_s = np.where(ok, ty_s / nn, np.nan)
-
-    tx_out[valid] = tx_s
-    ty_out[valid] = ty_s
-
-    b = np.full(tx_s.size, np.nan, dtype=float)
-    b[ok] = bearing_deg_from_xy(tx_s[ok], ty_s[ok])
-    bearing[valid] = b
-
-    return bearing, tx_out, ty_out, ray_max_m
+    return _downhill_target_vector(
+        x, y, lake_poly_m, field, grid_res_m=grid_res_m, domain_margin_m=domain_margin_m,
+        round_m=1000.0)
 
 # -------------------------
 # Average direction to the whole lake at points (bearing + unit tx/ty)

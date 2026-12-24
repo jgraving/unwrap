@@ -83,7 +83,6 @@ from .plot_common import (  # noqa: E402
     EDGE_RADIUS,
     AMP,
     OUTER_LW,
-    add_scale_bar_dual,
     add_compass,
     _compact_destination_legend,
     lake_outer_polygon_largest,
@@ -93,7 +92,6 @@ from .treatment_plots import (  # noqa: E402
     plot_treatment_pred_density_at0_mu_kappa,
     plot_delta_total_and_by_treatment,
     plot_delta_subplots_by_treatment,
-    plot_mean_hdi_horizontal,
     plot_mean_hdi_horizontal_on_ax,
 )
 from .ppc_plots import (  # noqa: E402
@@ -102,7 +100,6 @@ from .ppc_plots import (  # noqa: E402
     plot_mixture_polar_pdfs,
 )
 from .curve_plots import (  # noqa: E402
-    plot_population_curve_smooth,
     plot_population_curve_smooth_compact,
     plot_tag_curves_faceted_4panel,
     _treatment_plot_df,

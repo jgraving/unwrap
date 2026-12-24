@@ -104,6 +104,4 @@ from .result_plots import (  # noqa: E402
     plot_approach_decomposition,
     plot_kappa_effects,
     plot_density_curves_supplement,
-    JOINT_PREDICTORS,
-    plot_joint_density_curves,
 )

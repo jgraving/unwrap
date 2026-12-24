@@ -2,61 +2,10 @@
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import linear_hdi as _linear_hdi
-
 from .models import KAPPA_LINK, _kappa_of
 from .step_terms import (
-    SUMMARY_HDI_PROB, SWEPT_PREDICTORS, _draws, _n_draws, _step_kappa_eta,
-    _window_density,
+    SWEPT_PREDICTORS, _draws, _n_draws, _step_kappa_eta, _window_density,
 )
-
-
-def joint_density_curves(idata, df, x, by, *, n_levels=3, n_draws=400, n_steps=300,
-                         grid_size=30, range_q=(0.02, 0.98), level_q=(0.1, 0.9),
-                         min_speed=0.03, hdi_prob=SUMMARY_HDI_PROB, seed=2):
-    """Predictive density at the group direction against ``x`` at fixed ``by``.
-
-    Two predictors of :data:`SWEPT_PREDICTORS` together, in the layout of
-    the locust density x order summary: for a reference zebra (zebra terms
-    at zero) before and after the approach, the density against ``x`` over the
-    period's range (``range_q``), one curve per level of ``by`` (``n_levels``
-    values between the period's ``level_q`` quantiles; log-spaced for speed
-    and distance), every other predictor at the observed values of up to
-    ``n_steps`` steps of the period. Speed moves the zebra's own and its
-    neighbors' speed together and starts at ``min_speed``.
-
-    Returns ``{"pre"/"post": [(level, grid, mean, low, high)]}``.
-    """
-    col_x, ov_x = SWEPT_PREDICTORS[x]
-    col_b, ov_b = SWEPT_PREDICTORS[by]
-    rng = np.random.default_rng(seed)
-    S = _n_draws(idata)
-    draws = rng.choice(S, size=min(n_draws, S), replace=False)
-    b0 = _draws(idata, "Intercept"); b1 = _draws(idata, "Approach")
-
-    def space(lo, hi, n, name):
-        if name == "alignment":
-            return np.linspace(lo, hi, n)
-        return np.geomspace(max(lo, min_speed if name == "speed" else 1e-3), hi, n)
-
-    out = {}
-    for k, p in (("pre", 0), ("post", 1)):
-        d = df[df["Approach"].to_numpy() == p]
-        sub = d if len(d) <= n_steps else d.iloc[np.sort(rng.choice(len(d), n_steps,
-                                                                     replace=False))]
-        grid = space(*np.quantile(d[col_x], range_q), grid_size, x)
-        levels = space(*np.quantile(d[col_b], level_q), n_levels, by)
-        mu = (b0[draws] + p * b1[draws])[:, None]
-        rows = []
-        for lev in levels:
-            R = np.array([_window_density(mu, _kappa_of(_step_kappa_eta(
-                idata, sub, draws, track=False,
-                override={**ov_b(df, lev), **ov_x(df, v)}))).mean(axis=1)
-                for v in grid])
-            low, high = _linear_hdi(R, hdi_prob, axis=1)
-            rows.append((float(lev), grid, R.mean(axis=1), low, high))
-        out[k] = rows
-    return out
 
 
 #: Transform of each swept predictor for kernel densities over its steps:

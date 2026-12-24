@@ -99,7 +99,6 @@ from .response_curves import (  # noqa: E402
     individual_density_curves,
 )
 from .joint_density import (  # noqa: E402
-    joint_density_curves,
     _kde_space,
     joint_density_grid,
     joint_density_peaks,
