@@ -395,15 +395,7 @@ def model_table(data_root, lake_field="harmonic"):
     pre, posthoc, _ = _import_notebook_modules(root)
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
-    rediscretized = pre.rediscretize_latlon_parallel(
-        raw_track_df,
-        spacing_m=STEP_LENGTH_M,
-        n_workers=16,
-        include_last=False,
-        gap_factor=10.0,
-        gap_time_s=120.0,
-        time_unit="days",
-    )
+    rediscretized = pre.bat_steps(raw_track_df)
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
     field_options = ({"lake_jacobi_tol": 1e-5} if lake_field == "harmonic"
                      else {"lake_smooth_sigma_pix": 3.0})

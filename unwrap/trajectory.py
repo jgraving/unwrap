@@ -7,6 +7,8 @@ step length makes headings comparable.
 :func:`rediscretize_trajectory` resamples one trajectory, and
 :func:`rediscretize_trajectories` a table of them, giving one row per step
 with its heading. The step length has the unit of the coordinates.
+:func:`rediscretize_latlon` does the same for a table of positions in latitude
+and longitude, with steps in metres, and splits recordings at gaps.
 """
 
 from __future__ import annotations
@@ -263,3 +265,169 @@ def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
         raise ValueError(f"no trajectory is as long as one step ({step_length:g})")
     columns = [trajectory, *keep, x, y, f"d{x}", f"d{y}", "direction"]
     return pd.concat(steps, ignore_index=True)[columns]
+
+
+def _geodesic():
+    """The WGS84 ellipsoid of pyproj, which measures distances and bearings."""
+    try:
+        from pyproj import Geod
+    except ImportError as error:
+        raise ImportError("steps in latitude and longitude need pyproj: "
+                          "pip install pyproj") from error
+    return Geod(ellps="WGS84")
+
+
+def _fill_in_latlon(lat, lon, spacing, geod):
+    """Points every ``spacing`` metres along a path, and where each one lies
+    along the input in units of recorded positions (``2.25`` is a quarter of
+    the way from position 2 to position 3)."""
+    bearing, _, length = geod.inv(lon[:-1], lat[:-1], lon[1:], lat[1:])
+    along = np.concatenate([[0.0], np.cumsum(length)])
+    target = np.arange(0.0, along[-1] + 1e-9, spacing)
+    leg = np.clip(np.searchsorted(along, target, side="right") - 1, 0, len(length) - 1)
+    fraction = np.zeros_like(target)
+    moved = length[leg] > 0
+    fraction[moved] = (target[moved] - along[leg][moved]) / length[leg][moved]
+    fraction = np.clip(fraction, 0.0, 1.0)
+    dense_lon, dense_lat, _ = geod.fwd(lon[leg], lat[leg], bearing[leg],
+                                       fraction * length[leg])
+    return dense_lat, dense_lon, leg + fraction
+
+
+def _walk_latlon(lat, lon, step_length, geod, window=4000):
+    """Indices of the points kept by a walk that goes on to the first point at
+    least ``step_length`` metres from the last kept one."""
+    kept, start = [0], 1
+    while start < len(lat):
+        stop = min(len(lat), start + window)
+        here = np.full(stop - start, kept[-1])
+        _, _, distance = geod.inv(lon[here], lat[here], lon[start:stop], lat[start:stop])
+        beyond = np.flatnonzero(distance >= step_length)
+        if beyond.size:
+            kept.append(start + int(beyond[0]))
+            start = kept[-1] + 1
+        else:
+            start = stop
+    return np.asarray(kept)
+
+
+def _latlon_points(lat, lon, time, step_length, tolerance, max_distance, max_time):
+    """:func:`rediscretize_latlon` for one trajectory, plus the position of
+    the nearest recorded sample (``nearest``)."""
+    geod = _geodesic()
+    _, _, distance = geod.inv(lon[:-1], lat[:-1], lon[1:], lat[1:])
+    gap = np.zeros(len(distance), bool)
+    if max_distance is not None:
+        gap |= distance > max_distance
+    if max_time is not None:
+        gap |= np.diff(time) > max_time
+    segments = []
+    for number, rows in enumerate(np.split(np.arange(len(lat)), np.flatnonzero(gap) + 1)):
+        s_lat, s_lon, where = lat[rows], lon[rows], np.zeros(1)
+        if len(rows) > 1:
+            s_lat, s_lon, where = _fill_in_latlon(s_lat, s_lon, tolerance, geod)
+            kept = _walk_latlon(s_lat, s_lon, step_length, geod)
+            s_lat, s_lon, where = s_lat[kept], s_lon[kept], where[kept]
+        before = np.minimum(where.astype(int), max(len(rows) - 2, 0))
+        after = np.minimum(before + 1, len(rows) - 1)
+        part = where - before
+        bearing, _, length = geod.inv(s_lon[:-1], s_lat[:-1], s_lon[1:], s_lat[1:])
+        table = {"lat": s_lat, "lon": s_lon}
+        if time is not None:
+            table["time"] = (1.0 - part) * time[rows[before]] + part * time[rows[after]]
+        table.update(segment_id=number,
+                     gap_before=(np.arange(len(s_lat)) == 0) & (number > 0),
+                     step_length=np.concatenate([[np.nan], length]),
+                     bearing=np.concatenate([[np.nan], np.deg2rad(bearing)]),
+                     nearest=np.where(part >= 0.5, rows[after], rows[before]))
+        segments.append(pd.DataFrame(table))
+    return pd.concat(segments, ignore_index=True)
+
+
+def rediscretize_latlon(df, step_length, *, trajectory, time=None, lat="lat", lon="lon",
+                        keep=(), max_distance=None, max_time=None, tolerance=None,
+                        n_jobs=-1):
+    """Resample every trajectory of a table of GPS positions into steps of
+    equal length.
+
+    Each leg between two recorded positions is a geodesic of the WGS84
+    ellipsoid, filled with points every ``tolerance`` metres. The walk starts
+    at the first position and goes on to the first point at least
+    ``step_length`` from the last kept one, as ``method="first_crossing"`` of
+    :func:`rediscretize_trajectory`.
+
+    Parameters
+    ----------
+    df : DataFrame
+        One row per recorded position. Rows with a missing coordinate or time
+        are dropped.
+    step_length : float
+        Length of a step in metres.
+    trajectory : str
+        Column that names the trajectory of each row.
+    time : str, optional
+        Column with the time as a number, in any unit. The rows of a
+        trajectory are sorted by it, and the time of each new point is
+        interpolated. Without it, the rows must be in order.
+    lat, lon : str
+        Columns with latitude and longitude in degrees.
+    keep : sequence of str
+        Columns to carry over, each with the value of the nearest recorded
+        position.
+    max_distance, max_time : float, optional
+        A recording is split where two successive positions are further apart
+        than this, in metres and in the unit of ``time``. The walk starts
+        again after the gap, so no step spans it.
+    tolerance : float, optional
+        Spacing of the filled-in points in metres, a thousandth of
+        ``step_length`` by default.
+    n_jobs : int
+        Parallel workers (``-1`` uses all cores).
+
+    Returns
+    -------
+    DataFrame
+        One row per point: ``trajectory``, ``time``, ``lat``, ``lon``, the
+        ``keep`` columns, and
+
+        * ``segment_id``: number of the unbroken stretch within the trajectory;
+        * ``gap_before``: whether a gap comes before this point;
+        * ``step_length``, ``bearing``: length (m) and compass bearing
+          (radians, clockwise from north) of the step that ends at this point.
+          They are missing at the first point of a stretch.
+    """
+    keep = list(keep)
+    coordinates = [c for c in (time, lat, lon) if c is not None]
+    missing = {trajectory, *coordinates, *keep}.difference(df.columns)
+    if missing:
+        raise ValueError(f"df has no column {sorted(missing)}; got {list(df.columns)}")
+    if not step_length > 0:
+        raise ValueError("step_length must be positive")
+    if max_time is not None and time is None:
+        raise ValueError("max_time needs the time column")
+    if tolerance is None:
+        tolerance = step_length / 1000
+
+    groups = []
+    recorded = np.isfinite(df[coordinates].to_numpy(dtype=np.float64)).all(axis=1)
+    for name, rows in df[recorded].groupby(trajectory, sort=False):
+        groups.append((name, rows if time is None else rows.sort_values(time, kind="stable")))
+    if not groups:
+        raise ValueError("df has no complete position")
+    tables = Parallel(n_jobs=n_jobs)(
+        delayed(_latlon_points)(
+            rows[lat].to_numpy(dtype=np.float64), rows[lon].to_numpy(dtype=np.float64),
+            None if time is None else rows[time].to_numpy(dtype=np.float64),
+            step_length, tolerance, max_distance, max_time)
+        for _, rows in groups)
+    points = []
+    for (name, rows), table in zip(groups, tables):
+        nearest = table.pop("nearest").to_numpy()
+        table = table.rename(columns={"lat": lat, "lon": lon, "time": time})
+        table.insert(0, trajectory, name)
+        for column in keep:
+            table[column] = rows[column].to_numpy()[nearest]
+        points.append(table)
+    columns = [trajectory, *coordinates, *keep,
+               "segment_id", "gap_before", "step_length", "bearing"]
+    return pd.concat(points, ignore_index=True)[columns]

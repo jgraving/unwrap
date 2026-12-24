@@ -35,9 +35,7 @@ def build_step_table():
     meta_df["treatmentName"] = meta_df["treatment"].map(
         {1: "Control", 2: "Eye cover", 3: "+ Magnet", 4: "+ Anosmia"})
     raw = load_bat_homing_tracks()
-    rd = data.rediscretize_latlon_parallel(
-        raw, spacing_m=20.0, n_workers=16, include_last=False, gap_factor=10.0,
-        gap_time_s=120.0, time_unit="days", progress=False)
+    rd = data.bat_steps(raw)
     rd = data.merge_tag_metadata(rd, meta_df)
     df = data.add_dist_and_angle_to_destination(
         rd, LAKE_GEOJSON=bat_homing_lake_outline_path(), METRIC_EPSG=32636,
