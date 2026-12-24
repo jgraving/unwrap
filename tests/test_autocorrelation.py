@@ -152,3 +152,8 @@ def test_turning_nulls_for_independent_directed_headings():
     assert -0.6 < nulls["headings"][0] < -0.4
     r = turning_angle_correlation(h, steps_of(df), n_boot=20)[0]
     assert nulls["headings"][1] - 0.05 < r < nulls["headings"][2] + 0.05
+
+
+def test_a_missing_position_is_refused():
+    with pytest.raises(ValueError, match="no position"):
+        Steps(["a", "a"], position=[0, np.nan])

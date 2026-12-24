@@ -3243,9 +3243,9 @@ def main(argv=None):
 def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
     """Panel d on its own, at its size in the main figure.
 
-    The causal diagram behind the concentration models: the approach acts on
-    heading concentration directly and through speed, neighbor distance and
-    neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
+    The causal diagram assumed by the concentration models
+    (``models.MODELS``): the approach acts on heading concentration directly
+    and through speed, neighbor distance and neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
     at :data:`G_DAG_RECT` (points) with a margin for the nodes at the edge, an
     icon on each node, the two speeds stacked in one shaded box and the
     response in blue. Saved to ``save_path`` (None: not saved). Returns the

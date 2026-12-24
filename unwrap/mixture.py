@@ -170,14 +170,14 @@ def sort_two_vonmises(fit, by="Intercept", *, start=-np.pi):
     swap = (second - start) % (2 * np.pi) < (first - start) % (2 * np.pi)
 
     def sort(name, values):
-        if name == "w" or name.startswith("w_"):
-            if name.endswith("_sigma"):        # the spread of the groups' weights
-                return values
-            other = 1 - values if name == "w" else -values
-        else:
+        if name in swapped:
             # the same term of the other component, whose dimensions have its name
             other = values.copy(data=posterior[swapped[name]].transpose(
                 "chain", "draw", ...).to_numpy())
+        elif "|" in name and name.endswith("_sigma"):      # the spread of the groups' weights
+            return values
+        else:
+            other = 1 - values if name == "w" else -values
         return xr.where(swap, other, values, keep_attrs=True).transpose(*values.dims)
 
     out = fit.copy()

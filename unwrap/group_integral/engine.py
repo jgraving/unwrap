@@ -27,6 +27,7 @@ import numpy as np
 from . import rules
 from .backend import get_backend
 from .likelihood import check_structure, log_integrand, structure_from_effects
+from .normal_direction import WIDEST
 
 #: Rule above which the nested rule is replaced by importance sampling.
 MAX_NESTED_DIMS = 3
@@ -48,7 +49,8 @@ def choose_rule(st, rule=None):
     return "qmc"
 
 
-def _x64(backend):
+def double_precision(backend):
+    """Context in which JAX computes in float64 (nothing to do for NumPy)."""
     if backend != "jax":
         return nullcontext()
     import jax
@@ -86,8 +88,14 @@ class GroupProblem:
     def __init__(self, y, group, mu, eta, logit, effects, scales, cholesky, *, uniform,
                  kappa_link):
         self.n_draws, _, n_components = mu.shape
-        self.structure = structure_from_effects(effects, n_components, uniform,
-                                                logit is not None, kappa_link)
+        # A Normal direction intercept wider than WIDEST is uniform on the circle.
+        on_direction = [i for i, e in enumerate(effects)
+                        if e.target == "mu" and e.x is None and not e.circular]
+        scales = {**scales, **{i: np.minimum(scales[i], WIDEST) for i in on_direction}}
+        self.structure = structure_from_effects(
+            effects, n_components, uniform, logit is not None, kappa_link,
+            independent=cholesky is None,
+            widest=max((float(np.max(scales[i])) for i in on_direction), default=0.0))
         problem = check_structure(self.structure)
         if problem:
             raise ValueError(problem)
@@ -98,22 +106,22 @@ class GroupProblem:
         self.predictors, self.by_group = {}, {}
         for name, a in (("mu", mu), ("eta", eta), ("logit", logit)):
             if a is not None:
-                per_group = self._per_group(a)
+                per_group = self.one_per_group(a)
                 self.by_group[name] = per_group is not None
                 self.predictors[name] = a if per_group is None else per_group
         circular = self.structure.circular_index
         self.kappa_b = (np.stack([scales[i] for i in circular], axis=1) if circular
                         else np.zeros((self.n_draws, 0)))
-        self.cholesky = self._cholesky(scales, cholesky)
+        self.cholesky = self.cholesky_factor(scales, cholesky)
 
-    def _per_group(self, a):
+    def one_per_group(self, a):
         """(S, G, K) when ``a`` (S, n, K) is constant within every group, else None."""
         g = a[:, self.idx[:, 0], :]
         full = g[:, np.repeat(np.arange(self.labels.size), self.mask.sum(1)), :]
         observed = a[:, self.idx[self.mask], :]
         return g if np.allclose(observed, full, rtol=1e-12, atol=1e-12) else None
 
-    def _cholesky(self, scales, cholesky):
+    def cholesky_factor(self, scales, cholesky):
         """(S, En, En) Cholesky factor of the Normal effects: the one given, or
         a diagonal of their SDs."""
         normal = self.structure.normal_index
@@ -147,7 +155,7 @@ class GroupProblem:
         return lambda theta: log_integrand(B, self.structure, data, theta)
 
 
-def _mode_stage(problem, B, B_scan, scan_arrays, *, n_newton, n_polish, seed):
+def mode_stage(problem, B, B_scan, scan_arrays, *, n_newton, n_polish, seed):
     """Compiled function ``(arrays, s, g) -> (theta, max |gradient|, lam, V)``:
     the mode of each pair and the curvature there, in the precision of ``B``.
 
@@ -157,7 +165,8 @@ def _mode_stage(problem, B, B_scan, scan_arrays, *, n_newton, n_polish, seed):
     """
     E = problem.structure.n_effects
     if E:
-        grid = rules._blocks(rules.scan_grid(problem.structure.circular, seed=seed), 256, 0.0)
+        grid = rules.split_into_blocks(
+            rules.scan_grid(problem.structure.circular, seed=seed), 256, 0.0)
 
     def find(B, arrays, s, g, n_iter, theta0=None):
         xp, P = B.xp, s.shape[0]
@@ -176,7 +185,7 @@ def _mode_stage(problem, B, B_scan, scan_arrays, *, n_newton, n_polish, seed):
     return lambda arrays, s, g: polish(arrays, s, g, scan(scan_arrays, s, g))
 
 
-def _node_stage(problem, B, which, *, n_t, reach, n_b, n_qmc, node_block, seed):
+def node_stage(problem, B, which, *, n_t, reach, n_b, n_circle, n_qmc, node_block, seed):
     """Compiled function ``(arrays, s, g, theta, lam, V) -> (value, difference)``:
     the log integral of each pair around its mode by the rule ``which``, and
     the difference between the two quasi-Monte Carlo point sets (0 for the
@@ -195,7 +204,8 @@ def _node_stage(problem, B, which, *, n_t, reach, n_b, n_qmc, node_block, seed):
             return B.xp.logaddexp(a, b) - math.log(2.0), B.xp.abs(a - b)
         if which == "nested":
             v = rules.nested(B, h, theta, lam, V, st.outer, st.inner, n_t=n_t, reach=reach,
-                             n_b=n_b, node_block=node_block)
+                             n_b=n_b, n_circle=n_circle, circular=st.circular,
+                             node_block=node_block)
         else:
             v = h(theta)
         return v, B.xp.zeros_like(v)
@@ -203,7 +213,7 @@ def _node_stage(problem, B, which, *, n_t, reach, n_b, n_qmc, node_block, seed):
     return B.jit(integrate)
 
 
-def _pair_batches(n_draws, n_groups, size):
+def pair_batches(n_draws, n_groups, size):
     """``(slice, draws, groups)`` of every batch of (draw, group) pairs. The
     last batch repeats its last pair up to ``size``, so all compile once."""
     n_pairs = n_draws * n_groups
@@ -215,8 +225,9 @@ def _pair_batches(n_draws, n_groups, size):
 
 def marginal_log_likelihood(y, group, mu, eta, logit, effects, scales, cholesky, *,
                             uniform, kappa_link="softplus", backend="jax", float32=False,
-                            rule=None, n_t=61, reach=7.0, n_b=9, n_qmc=2048, qmc_tol=1e-2,
-                            pair_batch=128, node_block=256, n_newton=30, n_polish=1, seed=0):
+                            rule=None, n_t=61, reach=7.0, n_b=9, n_circle=25, n_qmc=2048,
+                            qmc_tol=1e-2, pair_batch=128, node_block=256, n_newton=30,
+                            n_polish=1, seed=0):
     """(S, G) log-likelihood of each group with its effects integrated out.
 
     ``mu``, ``eta``, ``logit``: (S, n, K) arrays (``logit`` may be None).
@@ -237,19 +248,19 @@ def marginal_log_likelihood(y, group, mu, eta, logit, effects, scales, cholesky,
     S, G = problem.n_draws, problem.labels.size
     ll, max_grad, qmc_diff = np.empty(S * G), np.empty(S * G), np.zeros(S * G)
     retries, seconds_mode, seconds_nodes = 0, 0.0, 0.0
-    node_options = dict(n_t=n_t, reach=reach, n_b=n_b, n_qmc=n_qmc, node_block=node_block,
-                        seed=seed)
-    with _x64(backend):
+    node_options = dict(n_t=n_t, reach=reach, n_b=n_b, n_circle=n_circle, n_qmc=n_qmc,
+                        node_block=node_block, seed=seed)
+    with double_precision(backend):
         B64 = get_backend(backend, "float64")
         B_nodes = get_backend(backend, "float32") if float32 else B64
         arrays64 = problem.arrays(B64)
         arrays = problem.arrays(B_nodes) if float32 else arrays64
-        find_modes = _mode_stage(problem, B64, B_nodes, arrays, n_newton=n_newton,
-                                 n_polish=n_polish, seed=seed)
-        integrate = _node_stage(problem, B_nodes, which, **node_options)
-        integrate64 = _node_stage(problem, B64, which, **node_options) if float32 else integrate
+        find_modes = mode_stage(problem, B64, B_nodes, arrays, n_newton=n_newton,
+                                n_polish=n_polish, seed=seed)
+        integrate = node_stage(problem, B_nodes, which, **node_options)
+        integrate64 = node_stage(problem, B64, which, **node_options) if float32 else integrate
 
-        for batch, draws, groups in _pair_batches(S, G, pair_batch):
+        for batch, draws, groups in pair_batches(S, G, pair_batch):
             size = batch.stop - batch.start
             s, g = B64.xp.asarray(draws), B64.xp.asarray(groups)
             t0 = time.perf_counter()

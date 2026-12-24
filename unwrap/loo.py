@@ -125,6 +125,11 @@ def elpd_by_group(elpd_i, group):
     return pd.Series(np.asarray(elpd_i, float).reshape(-1)).groupby(np.asarray(group)).sum()
 
 
+#: The columns that :func:`compare_elpd` adds to the labels of the cells.
+RESULT_COLUMNS = {"model", "n", "elpd", "se", "delta_elpd", "se_delta", "n_groups",
+                  "se_delta_group", "n_better", "pareto_k_max", "n_k_over_threshold"}
+
+
 def pointwise_scores(result):
     """``(elpd_i, pareto_k)`` of any result :func:`compare_elpd` takes, as a
     Series, labelled when the result says what was left out, and an array or
@@ -136,12 +141,31 @@ def pointwise_scores(result):
         return result.astype(float), None
     elpd_i = getattr(result, "elpd_i", result)
     pareto_k = getattr(result, "pareto_k", None)
-    index = getattr(result, "groups", getattr(result, "index", None))
+    index = getattr(result, "groups", result.index if isinstance(result, pd.DataFrame) else None)
     elpd_i = pd.Series(np.asarray(elpd_i, float).reshape(-1), index=index)
     return elpd_i, None if pareto_k is None else np.asarray(pareto_k, float).reshape(-1)
 
 
-def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7):
+def _in_score_order(labels, index):
+    """``labels`` (a Series, or a DataFrame or dict of them) in the order of
+    labelled scores, where they are indexed by the same labels."""
+    if isinstance(labels, dict):
+        return {name: _in_score_order(values, index) for name, values in labels.items()}
+    if (isinstance(labels, (pd.Series, pd.DataFrame)) and labels.index.is_unique
+            and len(labels) == len(index) and labels.index.isin(index).all()):
+        return labels.reindex(index)
+    return labels
+
+
+def _is_indexed(labels):
+    """Whether every column of ``labels`` has an index of its own."""
+    if isinstance(labels, dict):
+        return all(_is_indexed(values) for values in labels.values())
+    return labels is None or (isinstance(labels, (pd.Series, pd.DataFrame))
+                              and not isinstance(labels.index, pd.RangeIndex))
+
+
+def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=None):
     """Models compared by ELPD, with paired differences.
 
     Parameters
@@ -154,18 +178,21 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
         left-out groups. Labelled results are matched by label.
     by : array, Series, DataFrame or dict, optional
         Labels of each observation, such as its treatment or its individual.
-        The models are then compared within each cell.
+        The models are then compared within each cell. When the scores are
+        labelled, a Series or DataFrame indexed by the same labels is matched
+        to them, and anything else is taken in the order of the first model.
     group : array, optional
-        The group of each observation: the sampling unit, such as an
-        individual. Observations of one group are not independent, so the
+        The group of each observation, given like ``by``: the sampling unit,
+        such as an individual. Observations of one group are not independent, so the
         standard error over groups
         (``se_delta_group``) is often the larger and the safer one.
     reference : str
         The model that the others are compared with: ``"best"`` (the highest
         ELPD over all observations), a name, or ``"previous"`` for a ladder of
         models, each against the one before it.
-    threshold : float
-        Pareto k above which a PSIS score is unreliable.
+    threshold : float, optional
+        Pareto k above which a PSIS score is unreliable. By default the
+        threshold of a :class:`GroupLOO`, and 0.7 for other results.
 
     Returns
     -------
@@ -183,9 +210,13 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
         raise ValueError("no results to compare")
     if reference not in ("best", "previous", *names):
         raise ValueError(f"unknown reference {reference!r}: use 'best', 'previous' or one of {names}")
-    elpd, pareto_k = {}, {}
+    elpd, pareto_k, limit, reordered = {}, {}, {}, False
     for name in names:
         elpd[name], pareto_k[name] = pointwise_scores(scores[name])
+        own = scores[name].threshold if isinstance(scores[name], GroupLOO) else 0.7
+        limit[name] = own if threshold is None else threshold
+        if elpd[name].isna().any():
+            raise ValueError(f"{name!r} has {int(elpd[name].isna().sum())} missing scores")
         first = elpd[names[0]]
         if elpd[name].size != first.size:
             raise ValueError(f"{name!r} has {elpd[name].size} scores and {names[0]!r} {first.size}")
@@ -193,6 +224,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
             order = elpd[name].index.get_indexer(first.index)
             if (order < 0).any():
                 raise ValueError(f"{name!r} scores different groups from {names[0]!r}")
+            reordered = True
             elpd[name] = elpd[name].iloc[order]
             if pareto_k[name] is not None:
                 pareto_k[name] = pareto_k[name][order]
@@ -204,10 +236,23 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
                              if reference == "best" else reference)
         names = sorted(names, key=lambda name: -elpd[name].sum())
 
+    if not isinstance(first.index, pd.RangeIndex):
+        by, group = _in_score_order(by, first.index), _in_score_order(group, first.index)
+        if reordered and not (_is_indexed(by) and _is_indexed(group)):
+            raise ValueError("the models list their scores in different orders: index `by` and "
+                             "`group` by the labels of the scores")
     if group is not None:
         group = np.asarray(group)
+        if group.shape != (first.size,):
+            raise ValueError(f"group has shape {group.shape} for {first.size} scores")
+        if pd.isna(group).any():
+            raise ValueError(f"{int(pd.isna(group).sum())} of {first.size} scores have no group")
+    cells = label_cells(by, first.size)
+    taken = set(cells[0][0]) & RESULT_COLUMNS
+    if taken:
+        raise ValueError(f"rename the labels {sorted(taken)}: the table has columns of that name")
     rows = []
-    for cell, index in label_cells(by, first.size):
+    for cell, index in cells:
         for name in names:
             e = elpd[name][index]
             row = {**cell, "model": name, "n": e.size, "elpd": float(e.sum()), "se": se_of_sum(e)}
@@ -226,7 +271,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
             if pareto_k[name] is not None:
                 k = pareto_k[name][index]
                 row |= {"pareto_k_max": float(np.max(k)),
-                        "n_k_over_threshold": int(np.sum(k > threshold))}
+                        "n_k_over_threshold": int(np.sum(k > limit[name]))}
             rows.append(row)
     return pd.DataFrame(rows)
 
@@ -281,7 +326,8 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     direction_sigma : (S,) or None
         Standard deviation of a Normal direction offset,
         ``b ~ Normal(0, direction_sigma)`` (Bambi's ``1|g_sigma`` on the
-        mean direction). Integrated by Gauss-Hermite quadrature. Give at
+        mean direction). Integrated over the circle on equally spaced
+        angles, as many as the group's headings need (in NumPy). Give at
         most one of ``direction_kappa`` and ``direction_sigma``.
     concentration_sigma : (S,) or None
         Standard deviation of a Normal offset on the concentration linear
@@ -317,8 +363,9 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         ``weight_eta``, otherwise False.
     backend : ``"numpy"``, ``"jax"`` or None
         ``"jax"`` runs on a GPU when JAX has one (install with
-        ``pip install "unwrap[jax]"``, or JAX's CUDA build for a GPU). It
-        agrees with NumPy to rounding in float64. None is NumPy for one von
+        ``pip install "unwrap-circular[jax]"``, or JAX's CUDA build for a
+        GPU). It agrees with NumPy to rounding in float64. With one von Mises
+        component, ``direction_sigma`` always runs in NumPy. None is NumPy for one von
         Mises component, and JAX when installed for general group effects,
         where NumPy is much slower. Without JAX, ``"jax"`` with one von Mises
         component warns and falls back on NumPy. The first call compiles
@@ -365,8 +412,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     ``method="gauss_hermite"`` is the earlier rule, ``n_nodes`` nodes per
     dimension spread over the prior. It needs many nodes for groups with many
     observations, whose likelihood is much narrower than the prior (on the
-    locust fit, 60 nodes left errors up to 1.9 per draw). A Normal direction
-    offset (``direction_sigma``) always uses it. ``chunk`` draws are processed
+    locust fit, 60 nodes left errors up to 1.9 per draw). ``chunk`` draws are processed
     at a time: memory is about ``chunk * n * 8`` bytes per array, times
     ``d * d`` for the adaptive method with ``d`` concentration effects. JAX
     batches the draws by the device's free memory instead, and halves a batch
@@ -473,6 +519,21 @@ def _posterior_value(idata, value):
     return a
 
 
+def _per_observation(idata, value):
+    """Draws of a parameter of the observations, (S, n) or (S, n, K). A
+    parameter without predictors has one value per draw, ``(chain, draw)``,
+    which holds for every observation: (S, 1)."""
+    if value is None:
+        return None
+    if isinstance(value, str) and value in idata.posterior:
+        constant = idata.posterior[value].ndim == 2
+    else:
+        sizes = idata.posterior.sizes
+        constant = np.shape(value) == (sizes["chain"], sizes["draw"])
+    draws = _posterior_value(idata, value)
+    return draws.reshape(-1, 1) if constant else draws
+
+
 def _concentration_predictor(kappa, kappa_link):
     """The linear predictor of ``kappa``: the inverse of ``kappa_link``."""
     if kappa_link == "softplus":
@@ -515,7 +576,9 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         ``observed_data[var_name]``) when ``y`` is not given, and posterior
         variables named by string arguments.
     group : (n,) group label of each observation.
-    mu : (chain, draw, n) mean direction without the group's offsets.
+    mu : (chain, draw, n) mean direction without the group's offsets. This and
+        the parameters below may also be ``(chain, draw)``, the same for every
+        observation, as Bambi gives a parameter without predictors.
     eta, kappa : (chain, draw, n) concentration without the group's
         offsets, as the linear predictor ``eta`` or as ``kappa`` (converted
         with the inverse of ``kappa_link``). Give one.
@@ -551,16 +614,16 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     def per_draw(value):
         return _posterior_value(idata, value)
 
-    if eta is None:
-        eta = _concentration_predictor(per_draw(kappa), kappa_link)
+    eta = (_per_observation(idata, eta) if kappa is None
+           else _concentration_predictor(_per_observation(idata, kappa), kappa_link))
     if effects is not None:
         effects = [replace(e, sigma=per_draw(e.sigma), kappa=per_draw(e.kappa)) for e in effects]
     ll, labels, info = group_marginal_log_likelihood(
-        y, group, per_draw(mu), per_draw(eta), kappa_link=kappa_link,
+        y, group, _per_observation(idata, mu), eta, kappa_link=kappa_link,
         direction_kappa=per_draw(direction_kappa), direction_sigma=per_draw(direction_sigma),
         concentration_sigma=per_draw(concentration_sigma),
         concentration_slopes=[(per_draw(sd), x) for sd, x in concentration_slopes or ()],
-        weight_eta=per_draw(weight_eta), effects=effects,
+        weight_eta=_per_observation(idata, weight_eta), effects=effects,
         effect_cholesky=per_draw(effect_cholesky), return_info=True, **options)
 
     sizes = idata.posterior.sizes

@@ -10,7 +10,8 @@ effects:
 * ``single_vonmises``: the headings by group, the chunks of draws, and the
   integral on a fixed grid over the prior;
 * ``adaptive``: the log integrand, its modes and the rules around them
-  (``unwrap._group_loo_jax`` is the JAX version).
+  (``adaptive_jax`` is the JAX version);
+* ``normal_direction``: a Normal direction offset, integrated over the circle.
 
 For general group effects:
 

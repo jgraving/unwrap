@@ -403,7 +403,7 @@ def load_zebra_group_escape_mosaic(
     ylim: tuple[float, float] | None = None,
     max_side_px: int | None = 4000,
 ) -> tuple:
-    """Load the aerial orthomosaic behind the escape-map figure.
+    """Load the aerial orthomosaic on which the zebra escape map is drawn.
 
     The published map panels crop the original 38645x44856 px orthomosaic
     (RGBA uint8, 0.02707 m/px, UTM zone 37N) to a single native-resolution

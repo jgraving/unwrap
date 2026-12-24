@@ -12,7 +12,7 @@ from .effects import GroupEffect, per_draw
 from .engine import marginal_log_likelihood
 
 
-def _with_components(a, name, n_draws, n):
+def with_components(a, name, n_draws, n):
     """(S, n, K) float array from (S, n, K), (S, n), (S, 1) or (n,)."""
     a = np.asarray(a, float)
     if a.ndim == 1:
@@ -24,8 +24,8 @@ def _with_components(a, name, n_draws, n):
     return np.broadcast_to(a, (n_draws, n, a.shape[2]))
 
 
-def _list_effects(direction_kappa, direction_sigma, concentration_sigma, concentration_slopes,
-                  effects):
+def list_effects(direction_kappa, direction_sigma, concentration_sigma, concentration_slopes,
+                 effects):
     """All effects as one list, the simple arguments first."""
     simple = []
     if direction_kappa is not None:
@@ -38,13 +38,13 @@ def _list_effects(direction_kappa, direction_sigma, concentration_sigma, concent
     return simple + list(effects or ())
 
 
-def _default_backend():
+def default_backend():
     """JAX when it is installed, otherwise NumPy with a warning."""
     try:
         import jax  # noqa: F401
     except ImportError:
         warnings.warn("general group effects run much faster with JAX "
-                      "(pip install 'unwrap[jax]'); using NumPy", stacklevel=4)
+                      "(pip install 'unwrap-circular[jax]'); using NumPy", stacklevel=4)
         return "numpy"
     return "jax"
 
@@ -66,15 +66,15 @@ def general_log_likelihood(y, group, mu, eta, *, weight_eta, uniform, effects, e
     if weight_eta is not None:
         predictors["weight_eta"] = weight_eta
     n_draws = max(np.shape(a)[0] if np.ndim(a) > 1 else 1 for a in predictors.values())
-    predictors = {name: _with_components(a, name, n_draws, n) for name, a in predictors.items()}
+    predictors = {name: with_components(a, name, n_draws, n) for name, a in predictors.items()}
     n_components = max(predictors["mu"].shape[2], predictors["eta"].shape[2])
     predictors = {name: np.broadcast_to(a, (n_draws, n, n_components)).copy()
                   for name, a in predictors.items()}
     if uniform is None:
         uniform = n_components == 1 and weight_eta is not None
 
-    effects = _list_effects(direction_kappa, direction_sigma, concentration_sigma,
-                            concentration_slopes, effects)
+    effects = list_effects(direction_kappa, direction_sigma, concentration_sigma,
+                           concentration_slopes, effects)
     scales = {}
     for i, effect in enumerate(effects):
         if effect.x is not None and np.asarray(effect.x).reshape(-1).size != n:
@@ -84,4 +84,4 @@ def general_log_likelihood(y, group, mu, eta, *, weight_eta, uniform, effects, e
     return marginal_log_likelihood(
         y, group, predictors["mu"], predictors["eta"], predictors.get("weight_eta"), effects,
         scales, effect_cholesky, uniform=uniform, kappa_link=kappa_link,
-        backend=backend or _default_backend(), **options)
+        backend=backend or default_backend(), **options)

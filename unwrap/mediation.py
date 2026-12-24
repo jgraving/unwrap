@@ -69,6 +69,8 @@ class CounterfactualPairs:
         the treated row in the moved ones."""
         from scipy.spatial import cKDTree
 
+        if not 1 <= n_match <= control.size:
+            raise ValueError(f"n_match={n_match} needs between 1 and {control.size} control rows")
         first = {name: self.data[columns[0]].to_numpy(float)
                  for name, columns in self.mediators.items()}
         z = {name: (v - v[control].mean()) / v[control].std() for name, v in first.items()}
@@ -189,7 +191,8 @@ def split_effect(response, data, treatment, mediators, *, levels=(0, 1), n_pairs
     response : callable
         Takes a table with the columns of ``data`` and returns the posterior
         draws of the response, ``(draws,)`` averaged over the table's rows or
-        ``(draws, rows)``. Every call must use the same draws in the same
+        ``(draws, rows)``, also with chains and draws in separate dimensions,
+        ``(chains, draws, rows)``. Every call must use the same draws in the same
         order. To predict for groups that were not in the data, use a method of
         :class:`unwrap.population.SimulatedGroups`, for example
         ``groups.alignment``.
@@ -238,6 +241,12 @@ def split_effect(response, data, treatment, mediators, *, levels=(0, 1), n_pairs
                                 within=within, n_match=n_match, seed=seed)
     responses = {}
     for moved in subsets([DIRECT, *pairs.mediators]):
-        draws = np.asarray(response(pairs.table(moved)), float)
-        responses[moved] = draws.mean(axis=1) if draws.ndim == 2 else draws
+        table = pairs.table(moved)
+        draws = np.asarray(response(table), float)
+        if draws.ndim > 1:
+            if draws.ndim > 3 or draws.shape[-1] != len(table):
+                raise ValueError(f"response returned shape {draws.shape} for {len(table)} rows; "
+                                 "it needs (draws,), (draws, rows) or (chains, draws, rows)")
+            draws = draws.mean(axis=-1).ravel()
+        responses[moved] = draws
     return EffectSplit(responses, pairs)

@@ -199,6 +199,39 @@ def test_float32_is_close_to_float64():
     assert info["float64_retries"] == 0
 
 
+@pytest.mark.parametrize("population", [dict(direction_kappa=0.5), dict(direction_kappa=3.0),
+                                        dict(direction_sigma=0.1), dict(direction_sigma=1.2),
+                                        dict(direction_sigma=4.0)])
+@pytest.mark.parametrize("n, kappa", [(2, 0.5), (100, 8.0)])
+def test_a_direction_intercept_counts_the_circle_once(population, n, kappa):
+    """Diffuse groups, whose direction can be anywhere, and narrow ones."""
+    rng = np.random.default_rng(10)
+    group = np.repeat(np.arange(5), n)
+    y = rng.vonmises(rng.uniform(-np.pi, np.pi, 5)[group], kappa)
+    args = y, group, np.zeros((1, 1)), np.full((1, 1), np.log(np.expm1(kappa)))
+    exact, _ = group_marginal_log_likelihood(*args, **population)
+    ((name, value),) = population.items()
+    effect = GroupEffect("mu", **{name.removeprefix("direction_"): value})
+    general, _ = group_marginal_log_likelihood(*args, effects=[effect], pair_batch=8)
+    np.testing.assert_allclose(general, exact, atol=1e-6)
+
+
+def test_diffuse_mixture_with_a_direction_intercept():
+    """Few headings in both directions leave a group's direction open."""
+    rng = np.random.default_rng(11)
+    y, group = rng.uniform(-np.pi, np.pi, 8), np.repeat([0, 1], 4)
+    mu, eta, logit = np.zeros((8, 1)), np.full((8, 1), 1.0), np.full((8, 1), 1.0)
+    eff = [("mu", 0, None, True), ("weight", 0, None, False)]
+    _compare(y, group, mu, eta, logit, True, eff, eff, [np.array([0.5, 3.0]), np.array([1.0, 0.6])])
+
+
+def test_direction_intercept_and_slope():
+    y, group, mu, eta, x = _group_data(12, n_per=12)
+    eff = [("mu", 0, None, True), ("mu", 0, x, False)]
+    _compare(y, group, mu, eta, None, False, eff, eff, [np.array([4.0, 9.0]), np.array([0.2, 0.3])],
+             tol=2e-3)
+
+
 @pytest.mark.parametrize("kw, match", [
     (dict(effects=[GroupEffect("weight", sigma=1.0)]), "weight logits"),
     (dict(effects=[GroupEffect("kappa", component=1, sigma=1.0)]), "component 1"),

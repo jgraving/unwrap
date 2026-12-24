@@ -18,6 +18,7 @@ from unwrap.vonmises import log_i0
 from .adaptive import adaptive_group_ll, gauss_hermite
 from .backend import LOG_2PI
 from .effects import per_draw
+from .normal_direction import normal_direction_integral
 
 
 def inverse_link(kappa_link):
@@ -49,20 +50,20 @@ class GroupedHeadings:
         self.order = np.argsort(codes, kind="stable")
         self.starts = np.r_[0, np.flatnonzero(np.diff(codes[self.order])) + 1]
         self.y = y[self.order]
-        self.mu = self._sorted_predictor(mu, "mu")
-        self.eta = self._sorted_predictor(eta, "eta")
+        self.mu = self.sorted_predictor(mu, "mu")
+        self.eta = self.sorted_predictor(eta, "eta")
         self.n_draws = max(self.mu.shape[0], self.eta.shape[0])
         for a, name in ((self.mu, "mu"), (self.eta, "eta")):
             if a.shape[0] not in (1, self.n_draws):
                 raise ValueError(f"{name} has {a.shape[0]} draws, expected {self.n_draws}")
-        self.slopes = [self._sorted_covariate(x) for x in slope_covariates]
+        self.slopes = [self.sorted_covariate(x) for x in slope_covariates]
         self.n_u = np.ones(self.n)
-        self.by_group = not self.slopes and all(self._constant_within_groups(a)
+        self.by_group = not self.slopes and all(self.constant_within_groups(a)
                                                 for a in (self.mu, self.eta))
         if self.by_group:
-            self._reduce_to_groups()
+            self.reduce_to_groups()
 
-    def _sorted_predictor(self, a, name):
+    def sorted_predictor(self, a, name):
         a = np.asarray(a, float)
         if a.ndim == 1:
             a = a[None, :]
@@ -70,17 +71,17 @@ class GroupedHeadings:
             raise ValueError(f"{name} must have shape (S, n), (S, 1) or (n,)")
         return a if a.shape[1] == 1 else a[:, self.order]
 
-    def _sorted_covariate(self, x):
+    def sorted_covariate(self, x):
         x = np.asarray(x, float).reshape(-1)
         if x.size != self.n:
             raise ValueError("each slope covariate needs one value per observation")
         return x[self.order]
 
-    def _constant_within_groups(self, a):
+    def constant_within_groups(self, a):
         first = np.repeat(self.starts, np.diff(np.r_[self.starts, self.n]))
         return a.shape[1] == 1 or np.allclose(a, a[:, first], rtol=1e-12, atol=1e-12)
 
-    def _reduce_to_groups(self):
+    def reduce_to_groups(self):
         self.n_u = np.diff(np.r_[self.starts, self.n]).astype(float)
         self.sum_cos = np.add.reduceat(np.cos(self.y), self.starts)
         self.sum_sin = np.add.reduceat(np.sin(self.y), self.starts)
@@ -108,12 +109,12 @@ class GroupedHeadings:
 
 
 def prior_grid_group_ll(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, sigma_b, link, n_nodes):
-    """log-likelihood (s, G) by Gauss-Hermite nodes spread over the prior.
+    """log-likelihood (s, G) by Gauss-Hermite nodes spread over the prior of
+    the concentration effects.
 
     The arguments are those of
-    :class:`~unwrap.group_integral.adaptive.GroupIntegrand`, plus the SD
-    ``sigma_b`` of a Normal direction offset (at most one of it and
-    ``kappa_b``). Without concentration effects the grid is a single node.
+    :class:`~unwrap.group_integral.adaptive.GroupIntegrand`. Without
+    concentration effects there is a single node.
     """
     z, log_w = gauss_hermite(n_nodes)
     d = X.shape[1]
@@ -130,9 +131,7 @@ def prior_grid_group_ll(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, sigma_b,
             k0 = kappa_b[:, None]
             ll = ll + log_i0(np.hypot(C + k0, S)) - log_i0(k0)
         elif sigma_b is not None:
-            b = sigma_b[:, None, None] * z
-            ll = ll + logsumexp(C[..., None] * np.cos(b) + S[..., None] * np.sin(b) + log_w,
-                                axis=-1)
+            ll = ll + normal_direction_integral(C, S, sigma_b[:, None])
         else:
             ll = ll + C
         terms.append(ll + np.sum(log_w[list(q)]))
@@ -148,14 +147,14 @@ def choose_adaptive(backend, kappa_link, float32):
         warnings.warn("backend='jax' needs kappa_link by name; using NumPy", stacklevel=4)
         return adaptive_group_ll
     try:
-        from unwrap import _group_loo_jax
+        from .adaptive_jax import adaptive_group_ll as adaptive_group_ll_jax
     except ImportError:
-        warnings.warn("backend='jax' needs JAX (pip install 'unwrap[jax]'); using NumPy",
+        warnings.warn("backend='jax' needs JAX (pip install 'unwrap-circular[jax]'); using NumPy",
                       stacklevel=4)
         return adaptive_group_ll
 
     def adaptive_jax(*args, **kwargs):
-        return _group_loo_jax.adaptive_group_ll(
+        return adaptive_group_ll_jax(
             *args, dtype="float32" if float32 else "float64", **kwargs)
 
     return adaptive_jax
@@ -183,10 +182,11 @@ def single_vonmises_log_likelihood(y, group, mu, eta, *, direction_kappa, direct
     sd = np.stack(sds, axis=1) if sds else np.zeros((S, 0))
     X = data.design(intercept=concentration_sigma is not None)
 
-    # A Normal direction offset has no closed form, so it uses the fixed grid.
-    adaptive = method == "adaptive" and bool(sds) and sigma_b is None
+    adaptive = method == "adaptive" and bool(sds)
     if adaptive:
-        adaptive_ll = choose_adaptive(backend, kappa_link, float32)
+        # Only the NumPy rule integrates a Normal direction offset.
+        adaptive_ll = (choose_adaptive(backend, kappa_link, float32) if sigma_b is None
+                       else adaptive_group_ll)
         rule = rule or ("sinh" if len(sds) == 1 else "gauss_hermite")
 
     def of_chunk(value, draws):
@@ -199,8 +199,9 @@ def single_vonmises_log_likelihood(y, group, mu, eta, *, direction_kappa, direct
         units = (cos_u, sin_u, data.n_u, eta_u, X, data.starts, sd[draws],
                  of_chunk(kappa_b, draws))
         if adaptive:
+            normal_direction = {} if sigma_b is None else {"sigma_b": sigma_b[draws]}
             ll[draws] = adaptive_ll(*units, kappa_link, rule=rule, n_nodes=n_nodes, step=step,
-                                    reach=reach, n_qmc=n_qmc)
+                                    reach=reach, n_qmc=n_qmc, **normal_direction)
         else:
             ll[draws] = prior_grid_group_ll(*units, of_chunk(sigma_b, draws), link, n_nodes)
     return ll, data.labels, {"rule": "adaptive" if adaptive else method}

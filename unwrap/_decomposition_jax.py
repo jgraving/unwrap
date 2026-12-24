@@ -13,7 +13,7 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
-from unwrap._group_loo_jax import enable_x64
+from unwrap.group_integral.adaptive_jax import enable_x64
 
 _TWO_PI = 2.0 * np.pi
 

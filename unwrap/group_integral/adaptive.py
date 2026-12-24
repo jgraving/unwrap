@@ -1,10 +1,12 @@
 """Adaptive integral of a von Mises group over its concentration effects.
 
 For one von Mises likelihood, a group's effects are a direction offset, which
-has a closed form, and ``d`` Normal effects ``theta`` on the concentration
-(an intercept and slopes). :func:`adaptive_group_ll` integrates ``theta``
-numerically around the mode of each draw and group (adaptive quadrature; Liu
-and Pierce 1994, Biometrika 81:624), in these steps:
+has a closed form (von Mises) or is summed over the circle (Normal,
+:mod:`unwrap.group_integral.normal_direction`), and ``d`` Normal effects
+``theta`` on the concentration (an intercept and slopes).
+:func:`adaptive_group_ll` integrates ``theta`` numerically around the mode of
+each draw and group (adaptive quadrature; Liu and Pierce 1994, Biometrika
+81:624), in these steps:
 
 1. :class:`GroupIntegrand` holds the log integrand (likelihood times prior
    density) and its derivatives.
@@ -14,7 +16,8 @@ and Pierce 1994, Biometrika 81:624), in these steps:
    the integrand over them, for each mode. With ``rule="qmc"``,
    :func:`defensive_qmc` replaces this step.
 
-``unwrap._group_loo_jax`` is the same algorithm in JAX. General group effects
+:mod:`unwrap.group_integral.adaptive_jax` is the same algorithm in JAX, without
+the Normal direction offset. General group effects
 (mixtures, slopes on the direction) use :mod:`unwrap.group_integral.engine`.
 
 Shapes: ``s`` draws, ``G`` groups, ``U`` units and ``d`` effects. A unit is
@@ -30,6 +33,7 @@ from scipy.special import expit, gammaln, i0e, i1e, logsumexp
 from unwrap.vonmises import log_i0
 
 from .backend import LOG_2PI
+from .normal_direction import normal_direction_integral
 
 #: Largest concentration at which a node is evaluated (see
 #: :meth:`GroupIntegrand.value`).
@@ -83,9 +87,9 @@ def bessel_ratio(k):
     return A, dA
 
 
-def _outer(a):
-    """Outer product of the last axis of ``a`` with itself."""
-    return a[..., :, None] * a[..., None, :]
+def outer(a, b):
+    """Outer product of the last axes of ``a`` and ``b``."""
+    return a[..., :, None] * b[..., None, :]
 
 
 class GroupIntegrand:
@@ -107,16 +111,18 @@ class GroupIntegrand:
     kappa_b : (s,) concentration of a von Mises direction offset, integrated
         in closed form, or None.
     link : see :func:`link_derivatives`.
+    sigma_b : (s,) SD of a Normal direction offset, integrated over the
+        circle, or None. Give at most one of it and ``kappa_b``.
     """
 
-    def __init__(self, cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, link):
+    def __init__(self, cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, link, sigma_b=None):
         self.cos_u, self.sin_u, self.n_u, self.eta = cos_u, sin_u, n_u, eta
         self.X, self.starts, self.sd = X, starts, sd
-        self.kappa_b, self.link = kappa_b, link
+        self.kappa_b, self.sigma_b, self.link = kappa_b, sigma_b, link
         self.shape = (eta.shape[0], starts.size, X.shape[1])     # (s, G, d)
         self.group_of_unit = np.repeat(np.arange(starts.size),
                                        np.diff(np.r_[starts, eta.shape[1]]))
-        self.XX = _outer(X)                                      # (U, d, d)
+        self.XX = outer(X, X)                                    # (U, d, d)
         self.prior_precision = 1.0 / sd ** 2                     # (s, d)
         self.log_prior_norm = -0.5 * np.sum(np.log(2 * np.pi * sd ** 2), axis=1)
 
@@ -124,23 +130,25 @@ class GroupIntegrand:
         """Sum ``a`` (s, U, ...) over the units of each group."""
         return np.add.reduceat(a, self.starts, axis=1)
 
-    def _predictor(self, theta):
+    def linear_predictor(self, theta):
         return self.eta + np.einsum("sud,ud->su", theta[:, self.group_of_unit, :], self.X)
 
-    def _resultant(self, k):
-        """Sums of ``k cos`` and ``k sin``, with the direction offset's prior."""
-        return (self.sum_units(k * self.cos_u) + self.kappa_b[:, None],
-                self.sum_units(k * self.sin_u))
+    def resultant(self, k):
+        """Sums of ``k cos`` and ``k sin`` in each group."""
+        return self.sum_units(k * self.cos_u), self.sum_units(k * self.sin_u)
 
     def value(self, theta):
         """Log integrand (s, G) at ``theta`` (s, G, d)."""
-        k = self.link(self._predictor(theta))[0]
+        k = self.link(self.linear_predictor(theta))[0]
         norm = -self.sum_units(self.n_u * (LOG_2PI + log_i0(k)))
-        if self.kappa_b is None:
+        if self.sigma_b is not None:
+            ll = norm + normal_direction_integral(*self.resultant(k), self.sigma_b[:, None])
+        elif self.kappa_b is None:
             ll = norm + self.sum_units(k * self.cos_u)
         else:
-            C, S = self._resultant(k)
-            ll = norm + log_i0(np.hypot(C, S)) - log_i0(self.kappa_b)[:, None]
+            C, S = self.resultant(k)
+            ll = (norm + log_i0(np.hypot(C + self.kappa_b[:, None], S))
+                  - log_i0(self.kappa_b)[:, None])
         ll = (ll - 0.5 * np.sum(theta ** 2 * self.prior_precision[:, None, :], axis=2)
               + self.log_prior_norm[:, None])
         # With kappa beyond KAPPA_MAX the terms k cos(.) and log I0(k)
@@ -153,7 +161,7 @@ class GroupIntegrand:
 
     def derivatives(self, theta):
         """Gradient (s, G, d) and Hessian (s, G, d, d) of :meth:`value`."""
-        g, H = self._likelihood_derivatives(*self.link(self._predictor(theta)))
+        g, H = self.likelihood_derivatives(*self.link(self.linear_predictor(theta)))
         prior_g = -theta * self.prior_precision[:, None, :]
         prior_H = -self.prior_precision[:, None, :, None] * np.eye(self.shape[2])
         g, H = g + prior_g, H + prior_H
@@ -165,29 +173,39 @@ class GroupIntegrand:
             H = np.where(bad[..., None, None], prior_H, H)
         return g, H
 
-    def _likelihood_derivatives(self, k, k1, k2):
+    def likelihood_derivatives(self, k, k1, k2):
         """Gradient and Hessian of the log-likelihood, from kappa and its
         derivatives with respect to the linear predictor."""
         X, XX, n_u, total = self.X, self.XX, self.n_u, self.sum_units
         A, dA = bessel_ratio(k)
-        if self.kappa_b is None:
+        if self.kappa_b is None and self.sigma_b is None:
             slope = self.cos_u - n_u * A
             g = total((slope * k1)[..., None] * X)
             H = total((slope * k2 - n_u * dA * k1 ** 2)[..., None, None] * XX)
             return g, H
-        # log I0(R) of the resultant (C, S) replaces the sum of k cos.
+        # With a direction offset, a function of the resultant (C, S) replaces
+        # the sum of k cos: its integral over the offset.
         g = -total((n_u * A * k1)[..., None] * X)
         H = -total((n_u * (A * k2 + dA * k1 ** 2))[..., None, None] * XX)
-        C, S = self._resultant(k)
-        R = np.maximum(np.hypot(C, S), 1e-300)
+        C, S = self.resultant(k)
         dC, dS = (total((k1 * a)[..., None] * X) for a in (self.cos_u, self.sin_u))
         d2C, d2S = (total((k2 * a)[..., None, None] * XX) for a in (self.cos_u, self.sin_u))
+        if self.sigma_b is not None:
+            _, by_C, by_S, by_CC, by_CS, by_SS = normal_direction_integral(
+                C, S, self.sigma_b[:, None], moments=True)
+            g = g + by_C[..., None] * dC + by_S[..., None] * dS
+            H = (H + by_C[..., None, None] * d2C + by_S[..., None, None] * d2S
+                 + by_CC[..., None, None] * outer(dC, dC) + by_SS[..., None, None] * outer(dS, dS)
+                 + by_CS[..., None, None] * (outer(dC, dS) + outer(dS, dC)))
+            return g, H
+        C = C + self.kappa_b[:, None]
+        R = np.maximum(np.hypot(C, S), 1e-300)      # the integral is log I0(R)
         dR = (C[..., None] * dC + S[..., None] * dS) / R[..., None]
-        d2R = (_outer(dC) + C[..., None, None] * d2C + _outer(dS) + S[..., None, None] * d2S
-               - _outer(dR)) / R[..., None, None]
+        d2R = (outer(dC, dC) + C[..., None, None] * d2C + outer(dS, dS)
+               + S[..., None, None] * d2S - outer(dR, dR)) / R[..., None, None]
         AR, dAR = bessel_ratio(R)
         g = g + AR[..., None] * dR
-        H = H + dAR[..., None, None] * _outer(dR) + AR[..., None, None] * d2R
+        H = H + dAR[..., None, None] * outer(dR, dR) + AR[..., None, None] * d2R
         return g, H
 
 
@@ -238,7 +256,7 @@ def newton(integrand, theta, max_iter=60):
     return Mode(theta, *precision_eigen(integrand.derivatives(theta)[1], floor))
 
 
-def _two_highest_peaks(scan):
+def two_highest_peaks(scan):
     """Indices (s, G) of the highest and second-highest local maximum of
     ``scan`` (Z, s, G) along its first axis, and whether there is a second
     (its index repeats the first where there is not)."""
@@ -272,7 +290,7 @@ def find_modes(integrand):
         return theta
 
     scan = np.stack([integrand.value(on_axis(sd * z)) for z in SCAN_SDS])
-    first, second, has_second = _two_highest_peaks(scan)
+    first, second, has_second = two_highest_peaks(scan)
     modes = [newton(integrand, on_axis(sd * SCAN_SDS[i])) for i in (first, second)]
 
     i = np.arange(SCAN_SDS.size)[:, None, None]
@@ -418,7 +436,7 @@ def defensive_qmc(integrand, modes, n_points, df=3.0, seed=0):
 
 
 def adaptive_group_ll(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, kappa_link, *, rule,
-                      n_nodes, step, reach, n_qmc=1024):
+                      n_nodes, step, reach, n_qmc=1024, sigma_b=None):
     """log of the integral of exp(l_g(theta)) N(theta | 0, diag(sd^2)) for
     every draw and group, (s, G).
 
@@ -431,7 +449,7 @@ def adaptive_group_ll(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, kappa_link
     dimension.
     """
     integrand = GroupIntegrand(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b,
-                               link_derivatives(kappa_link))
+                               link_derivatives(kappa_link), sigma_b)
     modes, split = find_modes(integrand)
     if rule == "qmc":
         return defensive_qmc(integrand, modes, n_qmc)
