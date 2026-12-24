@@ -9,7 +9,7 @@ models from here, so they cannot drift apart:
   a concentration for each animal, as a Bambi formula. The agreement between
   the animals' mean directions is one value for all stimuli or one for each
   order level;
-* :func:`own_direction_model`: the full model in PyMC, in which the
+* :func:`direction_agreement_model`: the full model in PyMC, in which the
   agreement depends on density and order like the concentration does, for
   each of the five right-hand sides in :data:`MODELS`.
 """
@@ -37,7 +37,7 @@ MODELS = [
 
 #: Slope priors (direction, concentration) of each population-level term of
 #: :func:`mean_direction_model`, with the softplus link on the concentration.
-#: :func:`own_direction_model` has the same priors on ``kappa_mu``.
+#: :func:`direction_agreement_model` has the same priors on ``kappa_mu``.
 SLOPE_PRIORS = {
     "t_density": (0.5 * np.pi, 2.0),
     "t_order": (0.5 * np.pi, 2.0),
@@ -60,7 +60,7 @@ MEAN_DIRECTION_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), int
                          f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g})")
 
 
-#: The priors of the agreement between animals in :func:`own_direction_model`,
+#: The priors of the agreement between animals in :func:`direction_agreement_model`,
 #: recorded in the metadata of its fits.
 AGREEMENT_PRIORS = ("intercept Normal(inverse_softplus(2), 1), slopes and interaction "
                     f"Normal(0, {SLOPE_PRIORS['t_order'][1]:g})")
@@ -176,7 +176,7 @@ def individual_direction_model(df, by_order=False, centred=False):
     return model
 
 
-#: The predictors of :func:`own_direction_model`, in the order of its slopes.
+#: The predictors of :func:`direction_agreement_model`, in the order of its slopes.
 TERMS = ["t_density", "t_order", "t_density:t_order"]
 
 
@@ -189,7 +189,7 @@ def animal_predictors(df, terms=TERMS):
     return x[list(terms)] - np.average(x[list(terms)], axis=0, weights=n)
 
 
-def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=False):
+def direction_agreement_model(df, rhs="t_density * t_order", integrate=True, centred=False):
     """The step-level model with a direction of its own for each animal::
 
         direction_i ~ vonMises(mu, kappa_mu(x_i))
@@ -212,7 +212,7 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=F
         / ((2 pi I0(kappa))^n I0(kappa_mu)),
 
     so there is one term per animal instead of one per heading. The other
-    parameters keep their names, and ``posthoc.own_directions`` draws the
+    parameters keep their names, and ``posthoc.individual_directions`` draws the
     directions afterwards.
 
     ``centred=True`` samples each animal's ``log_kappa`` around its linear

@@ -1,4 +1,4 @@
-"""The one-direction-per-locust and own-direction models of the locust marching study."""
+"""The one-direction-per-locust and direction-agreement models of the locust marching study."""
 from __future__ import annotations
 
 import sys
@@ -57,7 +57,7 @@ def test_held_out_likelihood_matches_direct_integration(steps, draws):
     """Integrate the direction and the concentration offset numerically."""
     from scipy.special import i0e
 
-    ll = posthoc.own_direction_log_lik(draws, steps)
+    ll = posthoc.direction_agreement_log_lik(draws, steps)
     X = models.animal_predictors(steps).to_numpy()
     post = draws.posterior
     phi = np.linspace(-np.pi, np.pi, 400, endpoint=False)
@@ -80,11 +80,11 @@ def test_a_small_between_animal_sd_needs_a_finer_grid(steps, draws):
     small = draws.copy()
     small.posterior["sigma"] = small.posterior["sigma"] * 0.01
     with pytest.raises(ValueError, match="smaller step"):
-        posthoc.own_direction_log_lik(small, steps)
+        posthoc.direction_agreement_log_lik(small, steps)
 
 
 def test_models_have_the_parameters_the_summaries_read(steps):
-    own = models.own_direction_model(steps, integrate=False)
+    own = models.direction_agreement_model(steps, integrate=False)
     assert {v.name for v in own.free_RVs} == {
         "kappa_intercept", "kappa_slope", "sigma", "z", "kmu_intercept", "kmu_slope",
         "mu", "direction"}
@@ -101,8 +101,8 @@ def test_order_effects_rows(steps, draws):
 
 
 @pytest.mark.parametrize("rhs", [rhs for _, rhs in models.MODELS])
-def test_own_direction_candidates_build_and_score(steps, rhs):
-    model = models.own_direction_model(steps, rhs, integrate=False)
+def test_direction_agreement_candidates_build_and_score(steps, rhs):
+    model = models.direction_agreement_model(steps, rhs, integrate=False)
     names = {v.name for v in model.free_RVs}
     assert ("kmu_slope" in names) == ("kappa_slope" in names) == bool(rhs)
     assert np.isfinite(model.compile_logp()(model.initial_point()))
@@ -112,7 +112,7 @@ def test_own_direction_candidates_build_and_score(steps, rhs):
     slopes = {f"{k}_slope": np.zeros((1, 2, len(terms))) for k in ("kappa", "kmu") if terms}
     idata = az.from_dict({"posterior": post | slopes}, coords={"term": terms},
                          dims={k: ["term"] for k in slopes})
-    assert posthoc.own_direction_log_lik(idata, steps).shape == (2, 4)
+    assert posthoc.direction_agreement_log_lik(idata, steps).shape == (2, 4)
 
 
 def test_simple_gate_measures_angles_on_the_circle():
@@ -157,8 +157,8 @@ def _pdf_grid(steps, a, kappa, kmu, mu, size=2000):
 def test_integrated_version_is_the_sampled_model(steps, rhs):
     """Same parameters, and a likelihood equal to the sampled model's with
     each direction integrated numerically."""
-    sampled = models.own_direction_model(steps, rhs, integrate=False)
-    model = models.own_direction_model(steps, rhs, integrate=True)
+    sampled = models.direction_agreement_model(steps, rhs, integrate=False)
+    model = models.direction_agreement_model(steps, rhs, integrate=True)
     assert ({v.name for v in sampled.free_RVs} - {v.name for v in model.free_RVs}
             == {"direction"})
     rng = np.random.default_rng(5)
@@ -186,7 +186,7 @@ def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
             "z": np.broadcast_to(z, (1, S, 4)).copy()}
     idata = az.from_dict({"posterior": post}, coords={"term": models.TERMS},
                          dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
-    draws = posthoc.own_directions(idata, steps)
+    draws = posthoc.individual_directions(idata, steps)
     for a in range(4):
         eta = 0.4 * X[a].sum()
         phi, logp = _pdf_grid(steps, a, np.exp(1.5 + eta + 0.7 * z[a]),
@@ -196,9 +196,9 @@ def test_directions_drawn_afterwards_match_the_conditional_posterior(steps):
         assert abs(np.exp(1j * draws[:, a]).mean() - want) < 0.03
 
 
-def test_only_the_sampled_own_direction_fits_take_more_draws():
+def test_only_the_sampled_direction_agreement_fits_take_more_draws():
     draws = {name: fit.step_meta(name)["draws"] for name in
-             (fit.MEAN_DIRECTION, fit.INDIVIDUAL_DIRECTION, *(fit.own_direction_name(rhs, integrate)
+             (fit.MEAN_DIRECTION, fit.INDIVIDUAL_DIRECTION, *(fit.direction_agreement_name(rhs, integrate)
                                     for _, rhs in models.MODELS for integrate in (False, True)))}
     for name, n in draws.items():
         sampled = name != fit.MEAN_DIRECTION and not name.endswith("_integrated")
@@ -209,24 +209,24 @@ def test_only_the_sampled_own_direction_fits_take_more_draws():
 def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, divergences,
                                                             accepted):
     monkeypatch.setattr(fit, "ACCEPTED_DIVERGENCES",
-                        {fit.own_direction_name("t_order", False): 1})
-    monkeypatch.setattr(fit, "load_or_fit_own_direction", lambda model, df, rhs, seed, integrate: rhs)
-    monkeypatch.setattr(fit.models, "own_direction_model", lambda df, rhs, integrate: None)
+                        {fit.direction_agreement_name("t_order", False): 1})
+    monkeypatch.setattr(fit, "load_or_fit_direction_agreement", lambda model, df, rhs, seed, integrate: rhs)
+    monkeypatch.setattr(fit.models, "direction_agreement_model", lambda df, rhs, integrate: None)
 
     def gate(name):
         return lambda rhs: {"failed": {}, "divergences": divergences * (rhs == name)}
 
     monkeypatch.setattr(fit.posthoc, "sampling_gates", gate("t_order"))
     if accepted:
-        assert fit.fit_own_direction(steps, integrate=False)[1]["divergences"].sum() == 1
+        assert fit.fit_direction_agreement(steps, integrate=False)[1]["divergences"].sum() == 1
         with pytest.raises(RuntimeError, match="t_order_integrated failed"):
-            fit.fit_own_direction(steps)
+            fit.fit_direction_agreement(steps)
     else:
         with pytest.raises(RuntimeError, match="t_order failed"):
-            fit.fit_own_direction(steps, integrate=False)
+            fit.fit_direction_agreement(steps, integrate=False)
     monkeypatch.setattr(fit.posthoc, "sampling_gates", gate("t_density"))
     with pytest.raises(RuntimeError, match="t_density failed"):
-        fit.fit_own_direction(steps, integrate=False)
+        fit.fit_direction_agreement(steps, integrate=False)
 
 
 @pytest.fixture(scope="module", params=[False, True], ids=["one agreement", "by order"])
@@ -276,7 +276,7 @@ def test_individual_direction_scores_match_the_full_model_without_slopes(steps, 
     """The same numbers in the full model's parameters give the same scores."""
     by_order, _, idata = individual_fit
     fitted = posthoc.standard_names(idata, steps)
-    ll = posthoc.own_direction_log_lik(fitted, steps)
+    ll = posthoc.direction_agreement_log_lik(fitted, steps)
     post = fitted.posterior
     X = models.animal_predictors(steps)
     raw = steps.groupby("animal_id", observed=True)[["t_density", "t_order"]].first()
@@ -293,7 +293,7 @@ def test_individual_direction_scores_match_the_full_model_without_slopes(steps, 
             "kmu_intercept": np.log(np.expm1(k)), "kmu_slope": np.zeros((2, 8, 3))}},
             coords={"term": models.TERMS},
             dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
-        np.testing.assert_allclose(ll[:, a], posthoc.own_direction_log_lik(same, steps)[:, a])
+        np.testing.assert_allclose(ll[:, a], posthoc.direction_agreement_log_lik(same, steps)[:, a])
 
 
 def test_individual_direction_effects_by_order(steps, individual_fit):
@@ -351,10 +351,10 @@ def test_population_level_uses_the_scaled_predictors(full_fit):
     first = df.groupby("animal_id", observed=True).first()
     X = posthoc.design_matrix(first["order"].to_numpy(), first["density"].to_numpy())
     np.testing.assert_allclose(posthoc._population(idata, df, X)[1],
-                               posthoc.own_direction_eta(idata, df, "kappa"))
+                               posthoc.direction_agreement_eta(idata, df, "kappa"))
 
 
-def test_checks_simulate_each_animals_own_direction(full_fit):
+def test_checks_simulate_each_animals_direction_agreement(full_fit):
     df, idata = full_fit
     table = posthoc.individual_ppc(df, idata, b_boot=20, s_ppc=40).set_index("animal_id")
     assert table.loc["a2", "model_mean"] < 0 < table.loc["a3", "model_mean"]

@@ -412,7 +412,7 @@ def load_scare_frames(data_root=None):
     return {str(o): int(f) for o, f in zip(df["observation"], df["scare_frame"])}
 
 
-def grevys_tracks(observation, data_root=None):
+def grevys_individuals(observation, data_root=None):
     """Grevy's zebra (``gz``) track names of ``observation`` from ``spp_ids.csv``."""
     from unwrap.datasets import _resolve_dir
     sp = pd.read_csv(_resolve_dir("zebra_bearings", data_root) / "spp_ids.csv",
@@ -427,7 +427,7 @@ def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_F
     (radians), the pieces between tracking glitches (``segments``) and
     whether the frame is after the approach. ``frame_max`` caps the frames of
     observation088 (default :data:`FRAME_MAX`)."""
-    tracks = grevys_tracks(obs, data_root)
+    tracks = grevys_individuals(obs, data_root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
     pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]

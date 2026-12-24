@@ -51,7 +51,7 @@ def locust_refit(rhs, suffix):
 REFITS = {
     # Locust density--order, the full model on each half of the steps. These
     # refits integrate the locusts' mean directions out
-    # (``own_direction_model(..., integrate=True)``): the same model, and
+    # (``direction_agreement_model(..., integrate=True)``): the same model, and
     # several times faster to sample.
     locust_refit("t_density * t_order", "every2"):
         Refit("locust_marching", "t_density * t_order", 2, 0),
@@ -102,7 +102,7 @@ def build(refit: Refit, df):
     if refit.study == "locust_marching":
         from locust_marching import models as la_models
 
-        return la_models.own_direction_model(df, refit.model, integrate=True)
+        return la_models.direction_agreement_model(df, refit.model, integrate=True)
     if refit.study == "locust_decision":
         from locust_decision import models as ld_models
 

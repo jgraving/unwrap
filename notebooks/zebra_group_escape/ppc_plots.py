@@ -10,12 +10,12 @@ from .plot_common import (
 )
 
 
-def _track_flight(track):
+def _group_flight(track):
     """Flight number of a track label: ``"observation088-1"`` -> ``"088"``."""
     return str(track).removeprefix("observation").rsplit("-", 1)[0]
 
 
-def _track_sort_key(track):
+def _group_sort_key(track):
     f, _, i = str(track).removeprefix("observation").rpartition("-")
     return (f, int(i) if i.isdigit() else i)
 
@@ -63,8 +63,8 @@ def _zebra_positions(tracks):
     """The x position of every zebra, sorted by flight and track id, with a
     gap between flights."""
     positions, x, previous = {}, 0, None
-    for track in sorted(tracks, key=_track_sort_key):
-        flight = _track_flight(track)
+    for track in sorted(tracks, key=_group_sort_key):
+        flight = _group_flight(track)
         x += previous is not None and flight != previous
         positions[track], previous, x = x, flight, x + 1
     return positions

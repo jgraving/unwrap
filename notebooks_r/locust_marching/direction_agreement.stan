@@ -6,7 +6,7 @@
 // Both concentrations depend on density and order (X), each through a softplus
 // or a log link. The links and the priors are data. brms has no formula for
 // predictors on the concentration of a group-level effect, so this model is
-// written in Stan. It is the R version of own_direction_model(integrate=True)
+// written in Stan. It is the R version of direction_agreement_model(integrate=True)
 // in notebooks/locust_marching/models.py.
 //
 // The directions integrate out exactly, which leaves one likelihood term per
