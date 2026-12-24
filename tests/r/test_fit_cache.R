@@ -106,6 +106,16 @@ for (changed in list(saved[1:4, ], saved[c(2, 1, 3:5), ])) {
   r <- quiet_msgs(unwrap_load_fit_cache("rounding", 1, 10, 5, data = changed))
   check(is.null(r$value), "a dropped row or a new row order is a miss")
 }
+# A column the model doesn't use is in the hashed data but not in the fit.
+extra <- cbind(saved, group = factor(c("p", "q", "p", "q", "q")), weight = c(0.1, 0.2, 0.3, 0.4, 0.5))
+unwrap_save_fit_cache("unused", structure(list(data = saved), class = "brmsfit"), 1, 10, 5, data = extra)
+load_extra <- function(d) quiet_msgs(unwrap_load_fit_cache("unused", 1, 10, 5, data = d))$value
+noisy <- transform(extra, heading = heading + 1.2e-11)
+check(!is.null(load_extra(noisy)), "rounding noise is a hit when a column is unused")
+check(is.null(load_extra(transform(extra, heading = heading + 1e-7))), "but a real change is a miss")
+check(is.null(load_extra(transform(noisy, group = rev(group)))), "and so is a changed unused column")
+check(is.null(load_extra(noisy[names(noisy) != "group"])), "and a dropped unused column")
+check(is.null(load_extra(cbind(noisy, new = 1:5))), "and a column added for a new model")
 unwrap_save_fit_cache("plain", list(data = saved), 1, 10, 5, data = saved)
 r <- quiet_msgs(unwrap_load_fit_cache("plain", 1, 10, 5, data = transform(saved, heading = heading + 1.2e-11)))
 check(is.null(r$value), "a fit that is not from brms needs the same hash")

@@ -695,8 +695,9 @@ lognormal_target_prior <- function(param, mu, sigma) {
 #' If the hash differs, `data` is compared with the data stored in the brms
 #' fit, and the snapshot is still reused when the two differ only by
 #' rounding: non-integer numbers may differ by up to 1e-9 of their column's
-#' range, and everything else must be identical. Fits without stored data
-#' need the same hash.
+#' range, and everything else must be identical. That includes the columns
+#' of `data` that the model does not use. Fits without stored data need the
+#' same hash.
 #'
 #' `unwrap_brms_fit()` is the usual entry point: it loads a valid snapshot
 #' or calls `fit_call()` and saves the result.
@@ -809,19 +810,29 @@ unwrap_data_hash <- function(data) {
 # the same preprocessing can between R versions or platforms. Compares the
 # values themselves, because rounding them before hashing would still split
 # two values on either side of a rounding boundary. saved is the data a fit
-# holds and may have extra columns (brms adds its own). Doubles may differ by
+# holds and may have extra columns (brms adds its own). It lacks columns of
+# current that the model's formula doesn't use, and those must not have
+# changed at all: current with the saved values put back in the columns the
+# fit does hold must give stored_hash, the hash recorded with the fit. So a
+# column added for a new model is still a change. Doubles may differ by
 # up to tol times the range of the saved column; types, factor levels, row
 # order, missing values and everything else must be identical. An angle that
 # rounding moves across the -pi/pi wrap counts as a change. Returns the
 # largest difference in any column, or NULL if the data differ by more.
 #' @noRd
-unwrap_data_rounding <- function(saved, current, tol = 1e-9) {
+unwrap_data_rounding <- function(saved, current, stored_hash, tol = 1e-9) {
   if (!is.data.frame(saved) || !is.data.frame(current) ||
-        nrow(saved) != nrow(current) || !all(names(current) %in% names(saved))) {
+        nrow(saved) != nrow(current)) {
     return(NULL)
   }
+  shared <- intersect(names(current), names(saved))
+  if (length(shared) < length(names(current))) {
+    original <- current
+    for (nm in shared) original[[nm]] <- saved[[nm]]
+    if (!identical(unwrap_data_hash(original), stored_hash)) return(NULL)
+  }
   largest <- 0
-  for (nm in names(current)) {
+  for (nm in shared) {
     a <- saved[[nm]]
     b <- current[[nm]]
     if (is.double(a) && is.double(b) && identical(class(a), class(b)) &&
@@ -895,7 +906,7 @@ unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
               substr(current, 1, 12),
               " (UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1).")
     } else if (!identical(stored, current)) {
-      rounding <- if (inherits(entry, "brmsfit")) unwrap_data_rounding(entry$data, data)
+      rounding <- if (inherits(entry, "brmsfit")) unwrap_data_rounding(entry$data, data, stored)
       if (is.null(rounding)) {
         message("Unwrap fit cache: '", name, "' input data changed since it ",
                 "was fit (stored data hash ", substr(stored, 1, 12),

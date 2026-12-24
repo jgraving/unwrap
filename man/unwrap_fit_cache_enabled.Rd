@@ -50,8 +50,9 @@ changes. With the variable unset these functions do nothing.
 If the hash differs, \code{data} is compared with the data stored in the brms
 fit, and the snapshot is still reused when the two differ only by
 rounding: non-integer numbers may differ by up to 1e-9 of their column's
-range, and everything else must be identical. Fits without stored data
-need the same hash.
+range, and everything else must be identical. That includes the columns
+of \code{data} that the model does not use. Fits without stored data need the
+same hash.
 
 \code{unwrap_brms_fit()} is the usual entry point: it loads a valid snapshot
 or calls \code{fit_call()} and saves the result.
