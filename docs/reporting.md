@@ -103,10 +103,10 @@ posterior::ess_tail(x)
 
 # An angle: deviations from the circular mean of all chains pooled
 a <- posterior::extract_variable_matrix(draws, "b_treatment")
-posterior::ess_tail(wrap(a - circ_mean(a)))
+posterior::ess_tail(wrap_pi(a - circular_mean(a)))
 ```
 
-`A1_safe(kappa)` converts concentration draws to mean resultant length. The
+`resultant_length_from_concentration(kappa)` converts concentration draws to mean resultant length. The
 [Python API guide](api.md#convergence-checks-and-summaries-unwrapdiagnostics) and
 the [R API guide](api-r.md#convergence-checks) describe these functions.
 

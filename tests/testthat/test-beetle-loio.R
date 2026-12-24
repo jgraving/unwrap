@@ -38,7 +38,7 @@ test_that("the treatment-model beetle integral matches a brute-force grid", {
   a_grid <- seq(-6, 6, length.out = 121)
   h <- diff(a_grid[1:2])
   grid_mean <- function(y, centre, k, prior = 0) {
-    lp <- colSums(vm_logpdf(matrix(y, length(y), length(centre)),
+    lp <- colSums(vonmises_logpdf(matrix(y, length(y), length(centre)),
       matrix(centre, length(y), length(centre), byrow = TRUE), k)) + prior
     mean(exp(lp))
   }
@@ -50,7 +50,7 @@ test_that("the treatment-model beetle integral matches a brute-force grid", {
         p$sd_Individual__kappa_Intercept[s] * z0 + p$sd_Individual__kappa_Light[s] * z1)
       off <- grid_mean(yo, theta, k_off)
       on <- 2 * pi * grid_mean(yn, p$b_betaon_Intercept[s] + theta, k_on,
-                               vm_logpdf(theta, 0, p$kmu_on[s]))
+                               vonmises_logpdf(theta, 0, p$kmu_on[s]))
       total <- total + off * on * dnorm(z0) * dnorm(z1) * h * h
     }
     log(total)
@@ -72,5 +72,5 @@ test_that("a typical beetle with no light-off direction has the uniform mass", {
   expect_equal(mass[, 2], ph$sector_mass(mu[, 2], kappa[, 2], 3.5, pi / 4))
   dens <- ph$typical_density(mu, kappa, 3.5)
   expect_equal(dens[, 1], rep(1 / (2 * pi), 2))
-  expect_equal(dens[, 2], exp(vm_logpdf(3.5, mu[, 2], kappa[, 2])))
+  expect_equal(dens[, 2], exp(vonmises_logpdf(3.5, mu[, 2], kappa[, 2])))
 })

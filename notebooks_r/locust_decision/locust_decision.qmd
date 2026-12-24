@@ -441,7 +441,7 @@ rm(pop_pdf)
 rows_by_animal <- split(seq_len(nrow(df)), df$animal)
 bins <- seq(-pi, pi, length.out = 17L)
 bin_width <- diff(bins)[1]
-bin_id <- findInterval(wrap(df$direction), bins, rightmost.closed = TRUE)
+bin_id <- findInterval(wrap_pi(df$direction), bins, rightmost.closed = TRUE)
 stopifnot(all(bin_id >= 1L & bin_id <= 16L))
 hist_kernel <- matrix(0, nrow = 16L, ncol = nrow(df))
 hist_kernel[cbind(bin_id, seq_len(nrow(df)))] <- 1 / bin_width
@@ -499,14 +499,14 @@ individual_curves <- vector("list", num_individuals)
 individual_ticks <- vector("list", num_individuals)
 individual_arrows <- vector("list", num_individuals)
 for (i in seq_len(num_individuals)) {
-  y <- wrap(df$direction[rows_by_animal[[i]]])
+  y <- wrap_pi(df$direction[rows_by_animal[[i]]])
   mu <- rbind(state_bimodal$muone[i, ], state_bimodal$mutwo[i, ])
   kappa <- rbind(state_bimodal$kone[i, ], state_bimodal$ktwo[i, ])
   weight <- state_bimodal$weight[i, ]
   pdf <- mixture_grid(individual_theta, mu, kappa, clip_mixture_weight(weight))
   bounds <- t(apply(pdf, 1, quantile, probs = c(0.025, 0.975)))
   # Source semantics: PDF of posterior mean parameters, not mean PDF.
-  mu_mean <- wrap(rowMeans(mu))
+  mu_mean <- wrap_pi(rowMeans(mu))
   kappa_mean <- rowMeans(kappa)
   w_mean <- clip_mixture_weight(mean(weight))
   plugin <- as.numeric(mixture_grid(individual_theta,
@@ -533,7 +533,7 @@ for (i in seq_len(num_individuals)) {
   individual_ticks[[i]] <- data.frame(individual = i, theta = y,
     residual = -1 / (at_data * (integral + 1e-12)))
   individual_arrows[[i]] <- data.frame(individual = i, theta = mu_mean,
-    length = c(w_mean, 1 - w_mean) * A1_safe(kappa_mean))
+    length = c(w_mean, 1 - w_mean) * resultant_length_from_concentration(kappa_mean))
 }
 ppc_curves <- do.call(rbind, individual_curves)
 ppc_ticks <- do.call(rbind, individual_ticks)

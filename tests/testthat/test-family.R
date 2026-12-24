@@ -56,15 +56,15 @@ test_that("posterior_predict draws von Mises headings wrapped to [-pi, pi)", {
     y <- posterior_predict_unwrap_von_mises(i, prep)
     expect_length(y, S)
     expect_true(all(y >= -pi & y < pi))
-    expect_equal(circ_mean(y), wrap(mu[1, i]), tolerance = 0.03)
-    expect_equal(resultant(y), A1_safe(kappa[1, i]), tolerance = 0.02)
+    expect_equal(circular_mean(y), wrap_pi(mu[1, i]), tolerance = 0.03)
+    expect_equal(resultant_length(y), resultant_length_from_concentration(kappa[1, i]), tolerance = 0.02)
   }
   # very large and very small concentrations
   prep <- fake_prep(matrix(1, S, 1), matrix(1e6, S, 1))
   expect_equal(range(posterior_predict_unwrap_von_mises(1, prep)), c(1, 1),
                tolerance = 0.01)
   prep <- fake_prep(matrix(1, S, 1), matrix(1e-12, S, 1))
-  expect_lt(resultant(posterior_predict_unwrap_von_mises(1, prep)), 0.03)
+  expect_lt(resultant_length(posterior_predict_unwrap_von_mises(1, prep)), 0.03)
 })
 
 test_that("posterior_predict respects truncation bounds", {
@@ -86,7 +86,7 @@ test_that("posterior_predict respects truncation bounds", {
 test_that("posterior_epred wraps the mean direction", {
   mu <- matrix(c(-4, 0, 4, 2 * pi + 0.5), nrow = 2)
   prep <- fake_prep(mu, matrix(1, 2, 2))
-  expect_equal(posterior_epred_unwrap_von_mises(prep), wrap(mu))
+  expect_equal(posterior_epred_unwrap_von_mises(prep), wrap_pi(mu))
 })
 
 test_that("brms finds the prediction methods for the family", {
@@ -103,7 +103,7 @@ test_that("a fit samples and gives a log-likelihood (needs CmdStan)", {
   set.seed(1)
   x <- rep(c(-1, 0, 1), each = 40)
   y <- as.numeric(circular::rvonmises(120, circular::circular(0), 4))
-  data <- data.frame(x = x, y = mod_circular(y + 0.5 * x))
+  data <- data.frame(x = x, y = wrap_pi(y + 0.5 * x))
   fit <- brms::brm(
     brms::bf(y ~ x, kappa ~ 1, family = unwrap_von_mises), data = data,
     prior = brms::prior("unwrap_von_mises(0, 1e-16)", class = "Intercept",
@@ -121,7 +121,7 @@ test_that("a fit samples and gives a log-likelihood (needs CmdStan)", {
   expect_true(all(yrep >= -pi & yrep < pi))
   epred <- brms::posterior_epred(fit)
   expect_equal(dim(epred), c(600L, 120L))
-  expect_equal(epred, wrap(brms::posterior_linpred(fit, dpar = "mu")))
+  expect_equal(epred, wrap_pi(brms::posterior_linpred(fit, dpar = "mu")))
   new <- data.frame(x = c(-1, 1))
   expect_equal(dim(brms::posterior_predict(fit, newdata = new)), c(600L, 2L))
 })

@@ -189,7 +189,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
       FrameStart = f0 - 1L, FrameEnd = f1 - 1L,  # 0-based video frames
       X = r$x[-1], Y = r$y[-1],
       Approach = as.integer(post1),
-      Heading = wrap(atan2(diff(r$x), diff(r$y))),
+      Heading = wrap_pi(atan2(diff(r$x), diff(r$y))),
       GroupHeading = atan2(mx, my),
       GroupAlignment = sqrt(mx^2 + my^2),
       NNeighbors = n_nb,
@@ -202,7 +202,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
   df$straddles <- NULL
   df$Condition <- factor(ifelse(df$Approach == 1L, "post-approach", "pre-approach"),
                          levels = c("pre-approach", "post-approach"))
-  df$RelHeading <- wrap(df$Heading - df$GroupHeading)
+  df$RelHeading <- wrap_pi(df$Heading - df$GroupHeading)
   df$StepSeconds <- (df$FrameEnd - df$FrameStart) / ZEBRA_FPS
   df$AlignmentZ <- zscore(zebra_alignment_predictor(df$GroupAlignment))
   rownames(df) <- NULL
@@ -439,7 +439,7 @@ build_zebra_step_table <- function(data_dir,
     if (!is.null(neighbor_k)) {
       knn <- zebra_knn_features(tracks, pos_x, pos_y, bearings, part, neighbor_k)
       part[names(knn)] <- knn
-      part$RelHeading <- wrap(part$Heading - part$GroupHeading)
+      part$RelHeading <- wrap_pi(part$Heading - part$GroupHeading)
     }
     parts[[obs]] <- part
   }
@@ -548,7 +548,7 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   steps <- cbind(steps, zebra_knn_features(fa$tracks, fa$pos_x, fa$pos_y, fa$bearings,
                                            steps, k))
   steps$Speed <- ZEBRA_STEP_LENGTH_M / pmax(steps$StepSeconds, 1 / ZEBRA_FPS)
-  steps$Following <- cos(wrap(steps$Heading - steps$GroupHeading))
+  steps$Following <- cos(wrap_pi(steps$Heading - steps$GroupHeading))
   steps$time_s <- (steps$FrameCentre - scare[[observation]]) / ZEBRA_FPS
   steps$bin <- floor(steps$time_s / bin_s)
   steps$LogSpeed <- log(steps$Speed)

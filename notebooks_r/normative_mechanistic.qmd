@@ -120,7 +120,7 @@ WARMUP <- if (quick_run) 1500L else 2000L
 # Mises angles through them.
 vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
 draw_vm <- function(mu, kappa) {
-  wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
+  wrap_pi(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
                                      control.circular = vm_ctrl)))
 }
 
@@ -164,7 +164,6 @@ All paths start at $(0,0)$ with the target at $(0,10)$: ten paths per $\kappa$, 
 ```{r}
 #| cell-id: "von-mises-policy-011"
 goal_heading <- function(x, y) atan2(y[2] - x[2], y[1] - x[1])
-vonmises_pdf <- function(theta, mu, kappa) exp(vm_logpdf(theta, mu, kappa))
 x_start <- c(0.0, 0.0)
 target <- c(0.0, 10.0)
 kappas <- c(0, 0.5, 2, 5)
@@ -357,7 +356,7 @@ circular_kalman <- function(omega_obs, z, light, mu0 = pi / 2, kappa0 = 5) {
 belief <- circular_kalman(omega_obs, z, light)
 mu_filter <- belief$mu
 kappa_filter <- belief$kappa
-err <- abs(wrap(mu_filter - phi)) * 180 / pi
+err <- abs(wrap_pi(mu_filter - phi)) * 180 / pi
 cat(sprintf("mean absolute heading error, light: %.1f deg, dark: %.1f deg\n",
   mean(err[light]), mean(err[!light])))
 cat(sprintf("belief kappa at end of first light period: %.1f, after 20 time units of darkness: %.1f\n",
@@ -373,7 +372,7 @@ simulate_errors <- function(seed) {
   w_obs <- w + rnorm(n_steps) / sqrt(kappa_phi * dt)
   zz <- ph + as.numeric(circular::rvonmises(n_steps, mu = vmu(0), kappa = kappa_z * dt,
     control.circular = vm_ctrl))
-  e <- abs(wrap(circular_kalman(w_obs, zz, light)$mu - ph)) * 180 / pi
+  e <- abs(wrap_pi(circular_kalman(w_obs, zz, light)$mu - ph)) * 180 / pi
   c(mean(e[light]), mean(e[!light]))
 }
 errors <- t(vapply(0:199, simulate_errors, numeric(2)))
@@ -440,7 +439,7 @@ ring <- ring_attractor(omega_obs, z, light)
 rates <- ring$rates
 x_net <- ring$x_net
 mu_net <- atan2(x_net[, 2], x_net[, 1])
-gap <- abs(wrap(mu_net - mu_filter)) * 180 / pi
+gap <- abs(wrap_pi(mu_net - mu_filter)) * 180 / pi
 cat(sprintf("ring readout vs filter mean: median gap %.1f deg; lowest firing rate %.1f (all rates stay positive)\n",
   median(gap), min(rates)))
 
@@ -504,7 +503,7 @@ spin_agent <- function(targets, nu, T = 0.25, n_per = 30L, v0 = 0.01,
     d <- sweep(targets, 2, x, function(a, b) a - b)
     if (min(sqrt(rowSums(d^2))) < stop_dist) break
     bearing <- atan2(d[, 2], d[, 1])
-    J <- kernel(wrap(outer(bearing, bearing, "-")), nu)[pool, pool]
+    J <- kernel(wrap_pi(outer(bearing, bearing, "-")), nu)[pool, pool]
     diag(J) <- 0
     for (i in sample.int(n, n, replace = TRUE)) {     # one Metropolis sweep
       dE <- -(1 - 2 * s[i]) * (2 * k / n) * sum(J[i, ] * s)

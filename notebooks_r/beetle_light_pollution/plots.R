@@ -54,7 +54,7 @@ polar_mu_kde_plot <- function(population_mu, data, condition_colors, flood_dir,
   theta <- seq(-pi, pi, length.out = 721)
   drawn <- which(!is.na(population_mu[1, ]))
   density <- sapply(1:2, function(k) if (k %in% drawn) vapply(theta, function(t)
-    mean(exp(vm_logpdf(t, population_mu[, k], kde_kappa))), numeric(1)) else
+    mean(exp(vonmises_logpdf(t, population_mu[, k], kde_kappa))), numeric(1)) else
     rep(NA_real_, length(theta)))
   base <- 0.40; amplitude <- 0.48
   density <- density / max(density, na.rm = TRUE)
@@ -63,7 +63,7 @@ polar_mu_kde_plot <- function(population_mu, data, condition_colors, flood_dir,
     condition = levels(data$condition)[k])))
   curves <- curves[order(curves$condition, curves$theta), ]
   means <- do.call(rbind, lapply(split(data, list(data$Individual, data$condition),
-    drop = TRUE), function(g) data.frame(theta = circ_mean(g$HeadingRadians) %% (2 * pi),
+    drop = TRUE), function(g) data.frame(theta = circular_mean(g$HeadingRadians) %% (2 * pi),
     condition = g$condition[1])))
   ggplot(curves, aes(theta, r, colour = condition, fill = condition)) +
     paper_ring(rmax = 1.36) +
@@ -114,8 +114,8 @@ difference_scale <- function(values, top = 1, step = 0.25) {
 treatment_hdi_row <- function(population_kappa, group_alignment, flood_mass,
   condition_colors, mass_individual = NULL, new_alignment = NULL) {
   on_colour <- unname(condition_colors[2])
-  within <- paper_row_panel(summary_rows(A1_safe(population_kappa[, 1]),
-    A1_safe(population_kappa[, 2]), condition_colors), xlab = "Mean resultant length",
+  within <- paper_row_panel(summary_rows(resultant_length_from_concentration(population_kappa[, 1]),
+    resultant_length_from_concentration(population_kappa[, 2]), condition_colors), xlab = "Mean resultant length",
     title = "Within-individual")
   between <- paper_row_panel(summary_rows(group_alignment[, 1], group_alignment[, 2],
     condition_colors), xlab = "Mean resultant length", title = "Between-individual")
@@ -211,7 +211,7 @@ to360 <- function(rad) (rad * 180 / pi + 360) %% 360
     boot_On = "white", post_On = ppc_cond_colors[["On"]])
   mu_row <- function(iv, cond, y, kind) {
     m <- iv["mean"]; lo <- iv["low"]; hi <- iv["high"]
-    w <- c(abs(mod_circular(m - lo)), abs(mod_circular(hi - m))) * 180 / pi
+    w <- c(abs(wrap_pi(m - lo)), abs(wrap_pi(hi - m))) * 180 / pi
     x <- to360(m)
     data.frame(cond = cond, y = y, x = x, xlo = x - w[1], xhi = x + w[2],
       kind = kind)

@@ -130,13 +130,13 @@ stimulus_grid_plot <- function() {
         x0 <- rep(0, n_traj)
         y0 <- if (n_traj == 1L) 0.5 else seq(0.05, 0.95, length.out = n_traj)
       }
-      k <- inverse_A1(o)
+      k <- concentration_from_resultant_length(o)
       pts <- matrix(0, nrow = 0, ncol = 2)
       for (i in seq_len(n_traj)) {
         if (o == 1) {
           angles <- rep(0, n_steps_s)
         } else {
-          angles <- mod_circular(as.numeric(circular::rvonmises(n_steps_s,
+          angles <- wrap_pi(as.numeric(circular::rvonmises(n_steps_s,
             mu = vmu(0.0), kappa = k, control.circular = vm_ctrl)))
         }
         pts <- rbind(pts, cbind(

@@ -11,7 +11,7 @@ condition_colors <- c("light OFF" = "#9e9e9e", "light ON" = "#f4a300")
 
 # The modelling table from the security-light trials in `data_dir`: one row
 # per exit with the light (0 off, 1 on), the beetle, the trial, the heading
-# in radians wrapped to [-pi, pi) and the condition label. Rows with a
+# in radians wrapped to (-pi, pi] and the condition label. Rows with a
 # missing heading are dropped.
 beetle_model_table <- function(data_dir) {
   raw <- read.delim(file.path(data_dir, "SecurityLightBergsig.txt"),
@@ -19,7 +19,8 @@ beetle_model_table <- function(data_dir) {
   heading <- suppressWarnings(as.numeric(raw$Heading))
   data <- data.frame(Light = as.integer(grepl("ON", raw$Experiment, fixed = TRUE)),
     Individual = raw$Beetle, Trial = raw$Trial,
-    HeadingRadians = mod_circular(heading * pi / 180))
+    # The saved fits store a heading of 180 degrees as +pi, and wrap_pi() gives -pi.
+    HeadingRadians = atan2(sin(heading * pi / 180), cos(heading * pi / 180)))
   data <- data[complete.cases(data), ]
   data$Individual <- factor(data$Individual)
   data$condition <- factor(data$Light, levels = 0:1, labels = condition_labels)

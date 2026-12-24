@@ -1,15 +1,12 @@
 # Trajectory re-discretization (the R twin of unwrap/trajectory.py,
 # method = "nearest").
 #
-# The locust notebooks (locust_marching, locust_decision) and the
-# correlated-steps loaders resample each trajectory to fixed-length steps:
-# the track is densified to one point per `tolerance` along every segment,
+# Each trajectory is resampled to fixed-length steps: it is densified to one point per `tolerance` along every segment,
 # and from the current point the next point is the dense point, anywhere
-# further along the track, whose distance is closest to `step_length`.
+# further along the path, whose distance is closest to `step_length`.
 #
 # The reference R loop recomputes every remaining dense point's distance at
-# every step, so it is quadratic in the track length (about 20 minutes for
-# the density-order locusts at 6 body lengths). The compiled engine does the
+# every step, so it is quadratic in the length of the path. The compiled engine does the
 # same arithmetic on the same dense points, in the same order, with the same
 # tie-breaking (the first minimum, as which.min), but never stores the dense
 # track and skips blocks of dense points whose bounding box cannot hold a
@@ -27,7 +24,8 @@
 #'
 #' @param x,y Coordinates of the trajectory.
 #' @param step_length Step length, in the units of `x` and `y`.
-#' @param tolerance Spacing of the dense points.
+#' @param tolerance Spacing of the dense points, by default a thousandth of
+#'   `step_length`.
 #' @param engine `"auto"` (the compiled engine when Rcpp and a compiler are
 #'   available, otherwise the R loop), `"cpp"` or `"r"`. Both engines return
 #'   identical results.
@@ -36,7 +34,7 @@
 #' @return A data frame with the step points `X`, `Y` (the first is the
 #'   first point of the trajectory).
 #' @export
-rediscretize_trajectory <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001,
+rediscretize_trajectory <- function(x, y, step_length, tolerance = step_length / 1000,
                                     engine = c("auto", "cpp", "r"), warn = TRUE) {
   engine <- match.arg(engine)
   x <- as.double(x)

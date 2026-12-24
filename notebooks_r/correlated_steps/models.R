@@ -160,13 +160,13 @@ hac_vmu_priors <- (
 # The notebook's inits (cell 44): every chain starts in one 2*pi class, at
 # the circular means of the data, with jitter too small to cross the seam.
 hac_vmu_init <- function(df, chains, seed) {
-  tm <- tapply(df$HeadingRadians, df$treatment, circ_mean)
+  tm <- tapply(df$HeadingRadians, df$treatment, circular_mean)
   mu0 <- as.numeric(tm[levels(df$treatment)[1]])
-  mutreat <- as.numeric(mod_circular(tm[levels(df$treatment)[-1]] - mu0))
-  tag_mean <- tapply(df$HeadingRadians, df$tag, circ_mean)
+  mutreat <- as.numeric(wrap_pi(tm[levels(df$treatment)[-1]] - mu0))
+  tag_mean <- tapply(df$HeadingRadians, df$tag, circular_mean)
   tag_treatment <- vapply(levels(df$tag), function(t)
     unique(as.character(df$treatment[df$tag == t])), character(1))
-  mutag <- as.numeric(mod_circular(tag_mean[levels(df$tag)] - mu0 -
+  mutag <- as.numeric(wrap_pi(tag_mean[levels(df$tag)] - mu0 -
     c(0, mutreat)[match(tag_treatment, levels(df$treatment))]))
   lapply(seq_len(chains), function(k) {
     set.seed(seed + k)

@@ -62,7 +62,7 @@ zebra_before_after_checks <- function(fit) {
   d <- fit$draws
   for (v in grep("^(mu|direction)\\[", posterior::variables(d), value = TRUE)) {
     x <- d[, , v]
-    d[, , v] <- mod_circular(x - circ_mean(as.numeric(x)))
+    d[, , v] <- wrap_pi(x - circular_mean(as.numeric(x)))
   }
   s <- posterior::summarise_draws(d, "rhat", "ess_bulk", "ess_tail")
   ess <- pmin(s$ess_bulk, s$ess_tail)
@@ -101,7 +101,7 @@ zebra_before_after_table <- function(fit) {
   do.call(rbind, lapply(seq_along(ZEBRA_BA_FLIGHTS), function(i) {
     pre <- 2 * i - 1; post <- 2 * i
     data.frame(flight = ZEBRA_BA_FLIGHTS[i],
-      "shift (deg)" = cell_text(wrap(q$mu[, post] - q$mu[, pre]), 0, TRUE, 180 / pi),
+      "shift (deg)" = cell_text(wrap_pi(q$mu[, post] - q$mu[, pre]), 0, TRUE, 180 / pi),
       "between, pre-approach" = cell_text(q$between[, pre], 2),
       "between, post-approach" = cell_text(q$between[, post], 2),
       "within, pre-approach" = cell_text(q$within[, pre], 2),
@@ -126,7 +126,7 @@ zebra_before_after_plot <- function(fit) {
       # exp(kappa (cos t - 1)) times the density at the mean, averaged over draws
       p <- vapply(t, function(a) mean(exp(q$kappa_mu[, k] * (cos(a) - 1)) * q$between[, k]),
                   numeric(1))
-      cbind(at(t + circ_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), period = period(j))
+      cbind(at(t + circular_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), period = period(j))
     }))
     # The band between the curve and the ring: the curve, then the ring back.
     bands <- do.call(rbind, lapply(split(curves, curves$period), function(d) {
@@ -135,7 +135,7 @@ zebra_before_after_plot <- function(fit) {
     }))
     dots <- do.call(rbind, lapply(1:2, function(j) {
       rows <- which(fit$data$cell == 2 * (i - 1) + j)
-      theta <- vapply(rows, function(r) circ_mean(q$direction[, r]), numeric(1))
+      theta <- vapply(rows, function(r) circular_mean(q$direction[, r]), numeric(1))
       cbind(at(theta, 0.87 - 0.13 * (j - 1)), period = period(j))
     }))
     ticks <- data.frame(at((0:3) * pi / 2, 0.93), end = at((0:3) * pi / 2, 1))

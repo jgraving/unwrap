@@ -2,7 +2,7 @@
 
 #' Highest density intervals
 #'
-#' `hdi()` is the shortest interval holding `prob` of the draws.
+#' `linear_hdi()` is the shortest interval holding `prob` of the draws.
 #' `interval_row()` returns the mean and HDI, on the circle when
 #' `angular = TRUE` (the draws are unwrapped around their circular mean
 #' first, so endpoints can lie just beyond `+-pi`).
@@ -12,10 +12,10 @@
 #' @param angular Treat `x` as angles in radians.
 #' @return A named numeric vector.
 #' @examples
-#' hdi(rnorm(1000), 0.9)
+#' linear_hdi(rnorm(1000), 0.9)
 #' interval_row(c(3.1, -3.1, 3.0), angular = TRUE)
 #' @export
-hdi <- function(x, prob = 0.95) {
+linear_hdi <- function(x, prob = 0.95) {
   x <- sort(as.numeric(x))
   stopifnot(length(x) > 1L, all(is.finite(x)))
   gap <- min(length(x) - 1L, floor(prob * length(x)))
@@ -24,14 +24,14 @@ hdi <- function(x, prob = 0.95) {
   c(low = x[j], high = x[j + gap])
 }
 
-#' @rdname hdi
+#' @rdname linear_hdi
 #' @export
 interval_row <- function(x, angular = FALSE, prob = 0.95) {
-  m <- if (angular) circ_mean(x) else mean(x)
+  m <- if (angular) circular_mean(x) else mean(x)
   # Unwrap angular intervals around their circular mean before drawing;
   # display endpoints can lie just beyond +/-pi to avoid a false long arc.
-  z <- if (angular) m + mod_circular(x - m) else x
-  c(mean = m, hdi(z, prob))
+  z <- if (angular) m + wrap_pi(x - m) else x
+  c(mean = m, linear_hdi(z, prob))
 }
 
 #' Draw directions along a grid without jumps at the seam
@@ -68,7 +68,7 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
 #' @export
 circular_band <- function(draws, prob = 0.90) {
   center <- unwrap_angles(Arg(colMeans(exp(1i * draws))))
-  deviations <- mod_circular(sweep(draws, 2, center, "-"))
-  offsets <- apply(deviations, 2, function(z) as.numeric(hdi(z, prob = prob)))
+  deviations <- wrap_pi(sweep(draws, 2, center, "-"))
+  offsets <- apply(deviations, 2, function(z) as.numeric(linear_hdi(z, prob = prob)))
   list(center = center, low = center + offsets[1, ], high = center + offsets[2, ])
 }

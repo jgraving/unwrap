@@ -12,7 +12,7 @@
 #' `stanvars` only if your Stan code calls `modulo_circular`.
 #'
 #' @format A `stanvars` object for the `functions` block.
-#' @seealso [stan_unwrap_fun], [unwrap_von_mises], [mod_circular()] for
+#' @seealso [stan_unwrap_fun], [unwrap_von_mises], [wrap_pi()] for
 #'   the R equivalent.
 #' @export
 modulo_circular_fun = brms::stanvar(scode = "
@@ -49,7 +49,7 @@ stan_unwrap_fun = brms::stanvar(scode = "
 #' direction, `identity` link, unbounded) and `kappa` (concentration,
 #' `softplus` link, positive). Use it with `stanvars = stan_unwrap_fun`.
 #' Concentration coefficients are on the pre-softplus scale. Wrap reported
-#' mean directions to `[-pi, pi)` with [mod_circular()] or [wrap()].
+#' mean directions to `[-pi, pi)` with [wrap_pi()].
 #' [log_lik_unwrap_von_mises()] gives brms the pointwise log-likelihood, so
 #' `loo()` works on a fit, and [posterior_predict_unwrap_von_mises()] and
 #' [posterior_epred_unwrap_von_mises()] give it predictions, so
@@ -188,8 +188,8 @@ log_lik_unwrap_von_mises <- function(i, prep) {
 #' `NA`, with a warning.
 #'
 #' `posterior_epred_unwrap_von_mises()` returns the mean direction `mu`
-#' wrapped to `[-pi, pi)` with [wrap()]. Summarise these draws on the
-#' circle ([circ_mean()], `interval_row(x, angular = TRUE)`), not with a
+#' wrapped to `[-pi, pi)` with [wrap_pi()]. Summarise these draws on the
+#' circle ([circular_mean()], `interval_row(x, angular = TRUE)`), not with a
 #' linear mean: `fitted(fit)` and `predict(fit)` average them linearly, so
 #' their `Estimate` columns are not circular means.
 #'
@@ -208,13 +208,13 @@ posterior_predict_unwrap_von_mises <- function(i, prep, ntrys = 5, ...) {
   lb <- prep$data[["lb"]][i]
   ub <- prep$data[["ub"]][i]
   if (is.null(lb) && is.null(ub)) {
-    return(wrap(brms::rvon_mises(n, mu = mu, kappa = kappa)))
+    return(wrap_pi(brms::rvon_mises(n, mu = mu, kappa = kappa)))
   }
   if (is.null(lb)) lb <- -Inf
   if (is.null(ub)) ub <- Inf
   # brms has no von Mises quantile function, so sample by rejection, as
   # brms does for distributions without one. Column t holds try t.
-  draws <- matrix(wrap(brms::rvon_mises(n * ntrys, mu = rep(mu, ntrys),
+  draws <- matrix(wrap_pi(brms::rvon_mises(n * ntrys, mu = rep(mu, ntrys),
                                         kappa = rep(kappa, ntrys))),
                   nrow = n)
   inside <- draws >= lb & draws <= ub
@@ -233,5 +233,5 @@ posterior_predict_unwrap_von_mises <- function(i, prep, ntrys = 5, ...) {
 #' @rdname posterior_predict_unwrap_von_mises
 #' @export
 posterior_epred_unwrap_von_mises <- function(prep) {
-  wrap(prep$dpars$mu)
+  wrap_pi(prep$dpars$mu)
 }

@@ -1,12 +1,9 @@
-test_that("wrap and mod_circular map to one turn", {
+test_that("wrap_pi maps to one turn", {
   x <- c(-10, -pi, -1, 0, 1, pi, 10)
-  w <- wrap(x)
+  w <- wrap_pi(x)
   expect_true(all(w >= -pi & w < pi))
   expect_equal(cos(w), cos(x))
   expect_equal(sin(w), sin(x))
-  m <- mod_circular(x)
-  expect_true(all(m > -pi - 1e-12 & m <= pi + 1e-12))
-  expect_equal(cos(m), cos(x))
 })
 
 test_that("unwrapping keeps a cluster at the seam continuous", {
@@ -21,21 +18,21 @@ test_that("unwrapping keeps a cluster at the seam continuous", {
 
 test_that("circular summaries handle the seam", {
   a <- c(pi - 0.1, -pi + 0.1)
-  expect_equal(abs(circ_mean(a)), pi, tolerance = 1e-12)
-  expect_equal(resultant(a), cos(0.1), tolerance = 1e-12)
-  expect_equal(circ_sd(a), sqrt(-2 * log(cos(0.1))), tolerance = 1e-12)
-  expect_equal(resultant(c(0, pi)), 0, tolerance = 1e-12)
+  expect_equal(abs(circular_mean(a)), pi, tolerance = 1e-12)
+  expect_equal(resultant_length(a), cos(0.1), tolerance = 1e-12)
+  expect_equal(circular_sd(a), sqrt(-2 * log(cos(0.1))), tolerance = 1e-12)
+  expect_equal(resultant_length(c(0, pi)), 0, tolerance = 1e-12)
 })
 
-test_that("A1_safe and inverse_A1 invert each other", {
+test_that("resultant_length_from_concentration and concentration_from_resultant_length invert each other", {
   for (k in c(0.1, 1, 5, 50, 1e4)) {
-    expect_equal(inverse_A1(A1_safe(k)), k, tolerance = 1e-5)
+    expect_equal(concentration_from_resultant_length(resultant_length_from_concentration(k)), k, tolerance = 1e-5)
   }
-  expect_equal(A1_safe(2), circular::A1(2))
+  expect_equal(resultant_length_from_concentration(2), circular::A1(2))
   m <- matrix(1:4, 2)
-  expect_equal(dim(A1_safe(m)), c(2L, 2L))
-  expect_equal(inverse_A1(0), 0)
-  expect_equal(inverse_A1(1), Inf)
+  expect_equal(dim(resultant_length_from_concentration(m)), c(2L, 2L))
+  expect_equal(concentration_from_resultant_length(0), 0)
+  expect_equal(concentration_from_resultant_length(1), Inf)
 })
 
 test_that("softplus and inv_softplus are inverses", {
@@ -46,16 +43,16 @@ test_that("softplus and inv_softplus are inverses", {
   expect_equal(softplus(-1000), 0)
 })
 
-test_that("vm_logpdf is the von Mises density", {
+test_that("vonmises_logpdf is the von Mises density", {
   y <- seq(-pi, pi, length.out = 7)
   expect_equal(
-    vm_logpdf(y, 0.3, 2.5),
+    vonmises_logpdf(y, 0.3, 2.5),
     log(as.numeric(circular::dvonmises(circular::circular(y),
                                        circular::circular(0.3), 2.5))),
     tolerance = 1e-10)
-  total <- stats::integrate(function(t) exp(vm_logpdf(t, 1, 3)), -pi, pi)
+  total <- stats::integrate(function(t) exp(vonmises_logpdf(t, 1, 3)), -pi, pi)
   expect_equal(total$value, 1, tolerance = 1e-8)
-  expect_true(is.finite(vm_logpdf(0, 0, 1e5)))
+  expect_true(is.finite(vonmises_logpdf(0, 0, 1e5)))
 })
 
 test_that("simulate_angles keeps the shape and wraps", {
@@ -70,7 +67,7 @@ test_that("simulate_angles keeps the shape and wraps", {
 test_that("hdi and interval_row", {
   set.seed(1)
   x <- rnorm(1e4)
-  h <- hdi(x, 0.9)
+  h <- linear_hdi(x, 0.9)
   expect_equal(unname(h), c(-1.645, 1.645), tolerance = 0.05)
   r <- interval_row(c(pi - 0.05, -pi + 0.05, pi - 0.1, -pi + 0.1),
                     angular = TRUE)
@@ -84,7 +81,7 @@ test_that("MardiaSD matches the circular SD formula", {
 
 test_that("sector_probability matches quadrature, the seam and uniform limits", {
   quad <- function(mu, kappa, half, center = 0) {
-    integrate(function(t) exp(vm_logpdf(center + t, mu, kappa)), -half, half,
+    integrate(function(t) exp(vonmises_logpdf(center + t, mu, kappa)), -half, half,
               rel.tol = 1e-12)$value
   }
   cases <- list(c(0, 10, 5 * pi / 180, 0), c(pi / 6, 3, pi / 4, 0),
@@ -109,12 +106,11 @@ test_that("sector_probability keeps draws x individuals dimensions", {
   expect_equal(out, 0.8 * sector_probability(mu, kappa, pi / 6) + 0.2 / 6)
 })
 
-test_that("target_density matches the von Mises density and uniform limits", {
-  expect_equal(target_density(0, 10), 1.245019, tolerance = 1e-6)
-  expect_equal(target_density(210 * pi / 180, 3, pi), 0.4381875, tolerance = 1e-6)
-  expect_equal(target_density(0.3, 0), 1 / (2 * pi))
-  expect_equal(target_density(0.3, 8, uniform_weight = 1), 1 / (2 * pi))
-  expect_true(is.finite(target_density(0, 5000)))
+test_that("vonmises_pdf matches the von Mises density and uniform limits", {
+  expect_equal(vonmises_pdf(0, 0, 10), 1.245019, tolerance = 1e-6)
+  expect_equal(vonmises_pdf(pi, 210 * pi / 180, 3), 0.4381875, tolerance = 1e-6)
+  expect_equal(vonmises_pdf(0, 0.3, 0), 1 / (2 * pi))
+  expect_true(is.finite(vonmises_pdf(0, 0, 5000)))
 })
 
 test_that("log_i0 agrees with besselI and stays finite where besselI gives 0", {
@@ -128,7 +124,7 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
   set.seed(1)
   draws <- array(rnorm(4000, 0, 0.1), c(1000, 4, 2),
                  dimnames = list(NULL, NULL, c("b_angle", "b_slope")))
-  draws[, , "b_angle"] <- mod_circular(draws[, , "b_angle"] + pi)
+  draws[, , "b_angle"] <- wrap_pi(draws[, , "b_angle"] + pi)
   draws <- posterior::as_draws_array(draws)
   capture.output(d <- diagnose_fit(draws, "b_angle", gate = TRUE))
   expect_equal(d$parameter, c("b_angle", "b_slope"))
@@ -146,11 +142,11 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
 test_that("circular_band and wrapped_band stay continuous across the seam", {
   set.seed(1)
   x <- seq(-1, 1, length.out = 21)
-  draws <- mod_circular(outer(rnorm(500, pi, 0.1), 2 * x, `+`))
+  draws <- wrap_pi(outer(rnorm(500, pi, 0.1), 2 * x, `+`))
   band <- circular_band(draws)
   expect_lt(max(abs(diff(band$center))), 0.25)
   expect_true(all(band$low < band$center & band$center < band$high))
-  expect_equal(unwrap_angles(mod_circular(seq(0, 20, by = 0.5))), seq(0, 20, by = 0.5))
+  expect_equal(unwrap_angles(wrap_pi(seq(0, 20, by = 0.5))), seq(0, 20, by = 0.5))
   copies <- wrapped_band(x, band$center, band$low, band$high)
   expect_equal(unique(diff(split(copies$value, copies$piece) |> vapply(`[`, 0, 1))), 2 * pi)
   # the copies cover the axis at every grid point, once

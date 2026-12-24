@@ -626,7 +626,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 #' reweights the full-data posterior towards the fit without it. The R
 #' twin of `unwrap.loo.loo_group_marginal` and friends.
 #'
-#' `group_marginal_log_lik()` returns the draws-by-groups log-likelihood.
+#' `group_marginal_log_likelihood()` returns the draws-by-groups log-likelihood.
 #' `loo_group_marginal()` runs PSIS on it and lists the groups whose
 #' Pareto k is above `threshold` in `needs_refit`. `compare_group_loo()`
 #' ranks named `loo_group_marginal()` results, best first, with paired
@@ -671,12 +671,12 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 #' @param threshold Pareto k above which a group is flagged.
 #' @param results Named list of `loo_group_marginal()` results over the
 #'   same groups.
-#' @return `group_marginal_log_lik()`: an S x G matrix.
+#' @return `group_marginal_log_likelihood()`: an S x G matrix.
 #'   `loo_group_marginal()`: a list with `elpd`, `se`, `elpd_i`,
 #'   `pareto_k`, `groups`, `needs_refit`, `threshold`, `log_lik` and
 #'   `loo`. `compare_group_loo()`: a data frame.
 #' @export
-group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
+group_marginal_log_likelihood <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
                                    concentration_sigma = NULL,
                                    concentration_slopes = NULL,
@@ -834,13 +834,13 @@ group_marginal_log_lik <- function(y, group, mu, eta, direction_kappa = NULL,
   out
 }
 
-# PSIS leave-one-group-out. Arguments as group_marginal_log_lik, with either
+# PSIS leave-one-group-out. Arguments as group_marginal_log_likelihood, with either
 # eta or kappa (converted with the inverse softplus), and chain_id (length S) for
 # loo's relative efficiency. Returns a list with elpd, se, elpd_i, pareto_k,
 # groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
 # are unreliable: treat them with caution and refit without such a group if
 # its score matters), threshold, log_lik (S x G) and loo (the loo object).
-#' @rdname group_marginal_log_lik
+#' @rdname group_marginal_log_likelihood
 #' @export
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
@@ -855,7 +855,7 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
   method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
   if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
-  ll <- group_marginal_log_lik(y, group, mu, eta,
+  ll <- group_marginal_log_likelihood(y, group, mu, eta,
                                direction_kappa = direction_kappa,
                                direction_sigma = direction_sigma,
                                concentration_sigma = concentration_sigma,
@@ -901,7 +901,7 @@ group_loo_totals <- function(res) {
 
 # Rank named loo_group_marginal results (same groups), best first, with
 # paired differences across groups.
-#' @rdname group_marginal_log_lik
+#' @rdname group_marginal_log_likelihood
 #' @export
 compare_group_loo <- function(results) {
   best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]

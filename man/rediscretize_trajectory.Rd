@@ -7,8 +7,8 @@
 rediscretize_trajectory(
   x,
   y,
-  step_length = 6 * 0.04,
-  tolerance = 1e-04,
+  step_length,
+  tolerance = step_length/1000,
   engine = c("auto", "cpp", "r"),
   warn = TRUE
 )
@@ -18,7 +18,8 @@ rediscretize_trajectory(
 
 \item{step_length}{Step length, in the units of \code{x} and \code{y}.}
 
-\item{tolerance}{Spacing of the dense points.}
+\item{tolerance}{Spacing of the dense points, by default a thousandth of
+\code{step_length}.}
 
 \item{engine}{\code{"auto"} (the compiled engine when Rcpp and a compiler are
 available, otherwise the R loop), \code{"cpp"} or \code{"r"}. Both engines return
