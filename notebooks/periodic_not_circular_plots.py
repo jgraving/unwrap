@@ -26,19 +26,7 @@ from unwrap.circular import linear_hdi
 FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "periodic_not_circular"
 
 
-def set_style():
-    """Consistent figure style across the notebook (the shared house
-    convention from ``unwrap.plots``; figures under ``FIG_DIR``)."""
-    _plots.set_style(FIG_DIR)
-
-
-def _save(fig, save, save_path):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/periodic_not_circular/x.pdf``) through the house two-res
-    saver. The file format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+set_style, _save = _plots.study_style(FIG_DIR)
 
 #: Season colours for the black bear figure (house roles: amber, blue).
 SEASON_COLORS = {"Spring": "#f4a300", "Fall": "#2f64ad"}
@@ -95,8 +83,7 @@ def plot_black_bear_activity(curves, *, save=True,
     ax.tick_params(labelsize=7, width=0.6, length=3, direction="out")
     for side in ("left", "bottom"):
         ax.spines[side].set_linewidth(0.6)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.set_xlim(0, 24)
     ax.set_xticks([0, 6, 12, 18, 24])
     ax.set_ylim(bottom=0)

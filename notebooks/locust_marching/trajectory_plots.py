@@ -72,8 +72,7 @@ def plot_trajectory_grid(merged_df, *, save=True,
             ax.set_xticks([-8, 0, 8])
             ax.set_yticks([-8, 0, 8])
             ax.set_aspect("equal")
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
+            _plots.despine(ax)
             ax.set_title(f"Density = {d}\nOrder = {o}", fontsize=8, pad=2)
 
             if df_sub.empty:

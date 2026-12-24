@@ -43,7 +43,7 @@ import numpy as np  # noqa: E402
 from scipy.special import i0 as bessel_i0  # noqa: E402
 
 from unwrap import pinned  # noqa: E402
-from unwrap.plots import resolve_fonts  # noqa: E402
+from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -56,15 +56,6 @@ NOT_COVERED = {
 
 PDF_METADATA = {"CreationDate": None, "ModDate": None, "Creator": None,
                 "Producer": None}
-#: Applied after each cell's own rcParams update: the families the cells
-#: leave at matplotlib's defaults (DejaVu / cursive) are set to Arial too.
-ARIAL_MATHTEXT_EXTRA = {
-    "font.sans-serif": ["Arial"],
-    "mathtext.sf": "Arial",
-    "mathtext.tt": "Arial",
-    "mathtext.cal": "Arial",
-    "mathtext.fallback": None,
-}
 
 
 # ---------------------------------------------------------------------------
@@ -75,16 +66,8 @@ def draw_vonmises_gaussian():
     figure."""
     mpl.rcdefaults()
     # ---- global style (Arial + transparent backgrounds) ----
-    plt.rcParams.update({
-        "font.family": "Arial",
-        # Make mathtext look Arial-ish too
-        "mathtext.fontset": "custom",
-        "mathtext.rm": "Arial",
-        "mathtext.it": "Arial:italic",
-        "mathtext.bf": "Arial:bold",
-    })
-
-    mpl.rcParams.update(ARIAL_MATHTEXT_EXTRA)
+    mpl.rcParams.update({"font.family": "Arial", "font.sans-serif": ["Arial"],
+                         **ARIAL_MATHTEXT})
 
     # ---- parameters ----
     kappas = np.array([1.0, 2.0, 4.0, 8.0, 16.0, 32.0])[::-1]
@@ -200,15 +183,8 @@ def draw_link_functions_and_gradients():
     returns the figure."""
     mpl.rcdefaults()
     # ---- global style (Arial + consistent mathtext) ----
-    plt.rcParams.update({
-        "font.family": "Arial",
-        "mathtext.fontset": "custom",
-        "mathtext.rm": "Arial",
-        "mathtext.it": "Arial:italic",
-        "mathtext.bf": "Arial:bold",
-    })
-
-    mpl.rcParams.update(ARIAL_MATHTEXT_EXTRA)
+    mpl.rcParams.update({"font.family": "Arial", "font.sans-serif": ["Arial"],
+                         **ARIAL_MATHTEXT})
 
     PI = np.pi
     EPS = np.finfo(float).eps

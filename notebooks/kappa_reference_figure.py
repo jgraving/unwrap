@@ -37,7 +37,7 @@ from scipy.optimize import brentq  # noqa: E402
 from scipy.special import ive  # noqa: E402
 from scipy.stats import vonmises  # noqa: E402
 
-from unwrap.plots import resolve_fonts  # noqa: E402
+from unwrap.plots import despine, resolve_fonts  # noqa: E402
 
 KAPPAS = (0, 0.1, 0.3, 0.5, 1, 3, 5, 10, 30, 50, 100)
 SEED = 2026
@@ -141,7 +141,7 @@ def chart(fig, box, xlim, ylim, xticks, yticks, xlabel, minor=(), log=True, unit
     ax.set_xlabel(xlabel, size=9.5, color=INK, labelpad=3)
     ax.tick_params(length=3, width=0.6, color=AXIS, labelcolor=INK, labelsize=8.6, pad=2)
     ax.tick_params(which="minor", length=1.8, width=0.5, color=MUTED)
-    ax.spines[["top", "right"]].set_visible(False)
+    despine(ax)
     ax.spines[["left", "bottom"]].set(linewidth=0.7, color=AXIS)
     ax.grid(axis="y", color=GRID, lw=0.55)
     ax.set_axisbelow(True)

@@ -17,6 +17,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from bat_homing import figures as review
+from unwrap.plots import despine
 
 #: Typography and ink of the published composite (see its main()).
 REVIEW_RC = {"font.family": "Arial", "font.size": 9, "pdf.fonttype": 42,
@@ -130,7 +131,7 @@ def predictive_density_figure(density_data, levels, colors):
                  xticklabels=review.LABELS)
     contrast.tick_params(length=3, width=.65, pad=3)
     contrast.tick_params(axis="x", length=0, pad=5)
-    contrast.spines[["top", "right"]].set_visible(False)
+    despine(contrast)
     for tick, level in zip(contrast.get_xticklabels(), levels, strict=True):
         tick.set_color(colors[level])
     contrast.set_ylabel("Density difference\nvs. control (rad$^{-1}$)", fontsize=8)

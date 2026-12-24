@@ -101,7 +101,6 @@ def plot_polar_pdfs(idata, df, *, save=True,
     """Per-cell posterior predictive density of a heading of a new locust
     under the full model on a 900-point circle (median + 90 % HDI band),
     per order (row 1) and per density (row 2)."""
-    from matplotlib.patches import Circle
     from matplotlib.lines import Line2D
 
     mpl.rcParams.update({
@@ -142,17 +141,9 @@ def plot_polar_pdfs(idata, df, *, save=True,
     def format_polar(ax):
         ax.set_theta_zero_location("E")
         ax.set_theta_direction(1)
-        ax.spines["polar"].set_visible(False)
-        ax.set_xticks([])
-        ax.set_xticklabels([])
-        ax.grid(False)
-        ax.set_yticks([])
-        ax.set_yticklabels([])
-        ax.plot([0, 0], [EDGE_RADIUS, RMAX], color="0.80", lw=0.9, ls="-", zorder=0)
-        ax.add_artist(Circle((0, 0), EDGE_RADIUS, transform=ax.transData._b,
-                             color="0.75", fill=False, linewidth=OUTER_LW))
-        ax.add_artist(Circle((0, 0), EDGE_RADIUS + AMP, transform=ax.transData._b,
-                             color="0.85", fill=False, linewidth=OUTER_LW))
+        _plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
+                          rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
+                                 (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
 
     n1 = len(order_levels)
     n2 = len(dens_levels)

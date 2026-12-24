@@ -80,19 +80,7 @@ _EXTRA_RC = {
 }
 
 
-def set_style():
-    """Consistent figure style across the notebook (house style + the study's
-    SVG/hairline additions; figures under ``FIG_DIR``)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
-
-
-def _save(fig, save, save_path):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/beetles/x.svg``) through the house two-res saver. The file
-    format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 # ---------------------------------------------------------------------------
@@ -733,7 +721,7 @@ def plot_loio_comparison(table, results, *, save=True,
     b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
-    b.spines[["top", "right"]].set_visible(False)
+    _plots.despine(b)
     for spine in ("left", "bottom"):
         b.spines[spine].set_linewidth(0.7)
         b.spines[spine].set_color(INK)

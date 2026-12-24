@@ -14,8 +14,22 @@ from .posthoc import (
 from .plot_common import (
     ESTIMATE_COLOR, FONT_SZ, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
     POST_MARK, PRE_COLOR, PRE_MARK, S_EMP_POLAR, S_GROUP_POLAR, _CB, _despine,
-    _restore_ticks, _save, _shades, _tight_layout,
+    _restore_ticks, _save, _shades,
 )
+
+
+def _style_polar(ax, rmax, label_size):
+    """Compass axis for a density whose zero sits on the circle at radius 1."""
+    ax.set_theta_zero_location("N")
+    ax.set_theta_direction(-1)
+    ax.set_rlim(0, rmax)
+    ax.set_rticks([1.0, 2.0])
+    ax.set_yticklabels(["0", "1.0"], color="black")
+    ax.set_rlabel_position(22.5)
+    ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
+    ax.spines["polar"].set_visible(False)
+    ax.tick_params(axis="x", which="major", labelsize=label_size, pad=-1, colors="black")
+    ax.tick_params(axis="y", which="major", labelsize=label_size - 1, pad=0, colors="black")
 
 
 def plot_loo_comparison(table, *, save=True,
@@ -95,7 +109,7 @@ def plot_alignment_response(idata, df, *, save=True,
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
     _despine(ax)
-    _tight_layout(fig)
+    _plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig
 
@@ -142,21 +156,9 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
     ax_mu_ind = fig.add_subplot(gs[rows[1], 0], projection="polar")
     ax_R_ind = fig.add_subplot(gs[rows[1], 1])
 
-    def style_polar(ax):
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-        ax.set_rlim(0, rmax)
-        ax.set_rticks([1.0, 2.0])
-        ax.set_yticklabels(["0", "1.0"], color="black")
-        ax.set_rlabel_position(22.5)
-        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
-        ax.spines["polar"].set_visible(False)
-        ax.tick_params(axis="x", which="major", labelsize=6.5, pad=-1, colors="black")
-        ax.tick_params(axis="y", which="major", labelsize=5.5, pad=0, colors="black")
-
     marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
     for ax in (ax_mu_group, ax_mu_ind):
-        style_polar(ax)
+        _style_polar(ax, rmax, 6.5)
     for k, color, mark in marks:
         ax_mu_group.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.4)
         ax_mu_group.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
@@ -259,18 +261,6 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
     r_dot, rmax = 2.25, 2.5
     marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
 
-    def style_polar(ax):
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-        ax.set_rlim(0, rmax)
-        ax.set_rticks([1.0, 2.0])
-        ax.set_yticklabels(["0", "1.0"], color="black")
-        ax.set_rlabel_position(22.5)
-        ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
-        ax.spines["polar"].set_visible(False)
-        ax.tick_params(axis="x", which="major", labelsize=6, pad=-1, colors="black")
-        ax.tick_params(axis="y", which="major", labelsize=5, pad=0, colors="black")
-
     for i, obs in enumerate(flights):
         sub = df[df["Observation"].astype(str) == obs]
         prep = group_summary_stats(idata, sub, flight=obs)
@@ -279,8 +269,8 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
         ax_i = fig.add_subplot(gs[i, 1], projection="polar")
         ax_rg = fig.add_subplot(gs[i, 2])
         ax_ri = fig.add_subplot(gs[i, 3])
-        style_polar(ax_g)
-        style_polar(ax_i)
+        _style_polar(ax_g, rmax, 6)
+        _style_polar(ax_i, rmax, 6)
         for k, color, mark in marks:
             if f"r_group_{k}" not in prep or not np.isfinite(prep[f"r_group_{k}"]).all():
                 continue
@@ -624,7 +614,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
                         fontsize=10, fontweight="bold", ha="left", va="bottom")
         axes[1, j].text(-0.12 if j else -0.3, 1.04, "def"[j] + ".", transform=axes[1, j].transAxes,
                         fontsize=10, fontweight="bold", ha="left", va="bottom")
-    _tight_layout(fig)
+    _plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig
 

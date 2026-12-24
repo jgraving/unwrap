@@ -8,6 +8,7 @@ from pathlib import Path
 import matplotlib.lines as mlines
 import matplotlib.legend_handler as ml_handler
 import matplotlib.patches as mpatches
+import numpy as np
 
 from unwrap import plots as _plots
 
@@ -39,25 +40,24 @@ _EXTRA_RC = {
 DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0"]
 
 
-def set_style():
-    """One figure style for every figure in this notebook (the shared house
-    convention from ``unwrap.plots`` plus the study's type size; figures are
-    saved 300 dpi under ``FIG_DIR`` while rendering 100 dpi inline)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
-def _save(fig, save, save_path):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/locust/x.pdf``) through the house two-res saver. The file
-    format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+def _density_disc(ax, edge_radius, density_max):
+    """Polar axis for a density drawn outward from the circle at
+    ``edge_radius``, with the four directions in degrees."""
+    ax.spines["polar"].set_visible(False)
+    ax.set_ylim(0, edge_radius + density_max * 1.2)
+    ax.set_xlim(-np.pi, np.pi)
+    ax.set_yticks([edge_radius, edge_radius + 0.5])
+    ax.set_yticklabels(["", ""])
+    ax.set_xticks([-np.pi / 2, 0, np.pi / 2, np.pi])
+    ax.set_xticklabels(["−90°", "0°", " 90°", "±180°     "])
+    ax.tick_params(axis="x", pad=-4)
 
 
 def _despine(ax):
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     for sp in ax.spines.values():
         sp.set_linewidth(AX_LW)
     ax.tick_params(axis="both", which="both",

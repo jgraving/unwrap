@@ -4,7 +4,6 @@ Density series are red and order series are purple, as in the drawings of the
 stimulus and the 2D order/density key.
 """
 from pathlib import Path
-import warnings
 
 import numpy as np
 
@@ -30,34 +29,7 @@ _EXTRA_RC = {
 }
 
 
-def set_style():
-    """One figure style for every figure in this notebook (the shared house
-    convention from ``unwrap.plots`` plus the study's type size; figures are
-    saved 300 dpi under ``FIG_DIR`` while rendering 100 dpi inline)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
-
-
-def _save(fig, save, save_path, transparent=False):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/locust/x.pdf``) through the house two-res saver. The file
-    format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path, transparent=transparent)
-
-
-def _tight_layout(fig):
-    """``fig.tight_layout()`` without the benign 'Axes are not compatible'
-    UserWarning: these grids carry colorbar/inset axes that tight_layout
-    skips around, so the layout is correct and the warning is noise the
-    published notebook should not surface."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message="This figure includes Axes that are not compatible with "
-                    "tight_layout",
-            category=UserWarning)
-        fig.tight_layout()
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def _lerp(a, b, t):
@@ -111,8 +83,7 @@ def _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
 def _style_axis(ax, ax_lw=0.6):
     """The paper's axis style: open top and right, thin spines, outward
     ticks."""
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     for s in ax.spines.values():
         s.set_linewidth(ax_lw)
     ax.tick_params(direction="out", width=ax_lw)

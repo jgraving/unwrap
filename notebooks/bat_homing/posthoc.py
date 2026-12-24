@@ -89,7 +89,6 @@ from .ppc import (  # noqa: E402
     directed_component_contrasts,
     GroupData,
     summarize_band,
-    Circle,
     format_polar,
     hist_density,
     tqdm_joblib,

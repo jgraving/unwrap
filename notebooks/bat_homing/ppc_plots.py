@@ -8,13 +8,11 @@ import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import (
-    Circle,
-)
 import seaborn as sns
 
 from unwrap.circular import vonmises_pdf
 from unwrap.link import inverse_logit
+from unwrap import plots as _plots
 
 from .posthoc import (
     circular_modulo,
@@ -185,10 +183,9 @@ def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
     }
 
     def _polar_format_grid(ax, rmax):
-        ax.spines["polar"].set_visible(False)
-        ax.grid(False)
-        ax.set_yticks([])
-        ax.set_yticklabels([])
+        _plots.bare_polar(ax, ray=(EDGE_RADIUS, rmax, "0.85", 0.8),
+                          rings=[(EDGE_RADIUS, "0.80", 0.6),
+                                 (EDGE_RADIUS + 0.5 * AMP, "0.86", 0.6)])
 
         # Only show 0° label, with NO tick mark/line
         ax.set_xticks([0.0])
@@ -198,15 +195,6 @@ def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
         ax.set_ylim(0, rmax)
         ax.set_theta_zero_location("N")
         ax.set_theta_direction(-1)
-
-        # Rings (outermost removed)
-        ax.add_artist(Circle((0, 0), EDGE_RADIUS, transform=ax.transData._b,
-                             color="0.80", fill=False, linewidth=0.6))
-        ax.add_artist(Circle((0, 0), EDGE_RADIUS + 0.5 * AMP, transform=ax.transData._b,
-                             color="0.86", fill=False, linewidth=0.6))
-
-        # Gray radial reference line at 0°
-        ax.plot([0, 0], [EDGE_RADIUS, rmax], color="0.85", lw=0.8, zorder=0)
 
     # ============================================================
     # Plot grid
@@ -283,28 +271,11 @@ def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
     _save(fig, save, save_path)
     return fig
 
-def _polar_format_mix(ax, *, rmax):
-    ax.spines["polar"].set_visible(False)
-    ax.set_xticks([])
-    ax.set_xticklabels([])
-    ax.grid(False)
-    ax.set_yticks([])
-    ax.set_yticklabels([])
-
-    ax.plot([0, 0], [EDGE_RADIUS, rmax], color="0.80", lw=0.9, ls="-", zorder=0)
-
-    ax.add_artist(Circle((0, 0), EDGE_RADIUS,       transform=ax.transData._b,
-                         color="0.75", fill=False, linewidth=OUTER_LW))
-    ax.add_artist(Circle((0, 0), EDGE_RADIUS + AMP, transform=ax.transData._b,
-                         color="0.85", fill=False, linewidth=OUTER_LW))
-
 def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=None):
     """2x2 polar panels of the full vMU mixture's predictive density on the
     goal-relative circle, population level, one panel per treatment band."""
     HDI_PROB = 0.95
     MAX_DRAWS = 4000
-    EDGE_RADIUS = 1.0
-    AMP = 1.0
     BAND_ALPHA = 0.35
     KAPPA_UNIFORM = 1e-6
     THETA_N = 900
@@ -460,7 +431,9 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
         ax.set_visible(False)
 
     for ax, t, col, lab in zip(axes[:k], panel_levels, panel_colors, panel_labels):
-        _polar_format_mix(ax, rmax=RMAX)
+        _plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
+                          rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
+                                 (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
         ax.set_ylim(0, RMAX)
 
         ax.set_theta_zero_location("N")

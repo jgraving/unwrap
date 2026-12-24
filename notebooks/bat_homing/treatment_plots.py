@@ -271,8 +271,7 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
     ax.set_xlim(xmin - pad, xmax + pad)
 
     # style clean-up to match other plot
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
 
     if own_fig:
@@ -377,8 +376,7 @@ def plot_delta_total_and_by_treatment(
     if title:
         ax.set_title(title)
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
 
     if standalone:
@@ -474,8 +472,7 @@ def plot_delta_subplots_by_treatment(res_ind, treatment_order, *, save=True, sav
         ax.set_xlim(*xlim)
         ax.tick_params(axis="x", labelsize=xtick_fs)
         ax.grid(False)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+        _plots.despine(ax)
 
         if i != 0:
             ax.tick_params(axis="y", length=0)
@@ -553,8 +550,7 @@ def plot_mean_hdi_horizontal(
     if xlim is not None:
         ax.set_xlim(*xlim)
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
 
     plt.tight_layout()
@@ -607,6 +603,5 @@ def plot_mean_hdi_horizontal_on_ax(
     if xlim is not None:
         ax.set_xlim(*xlim)
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
