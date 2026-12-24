@@ -4,7 +4,7 @@ The flight maps (panels a and d) sit on a vector basemap drawn from the
 pinned OpenStreetMap extract in the figure materials (water, roads,
 buildings as true vectors — sharp at any zoom; attribution and
 provenance in the asset README and the render JSON; see
-:func:`draw_track_map` for the live CartoDB raster and plain-face
+:func:`draw_trajectory_map` for the live CartoDB raster and plain-face
 fallbacks); every other input — tracks, fits, the lake outline, the
 artwork — is the pinned material :mod:`layout_data` validates.
 
@@ -612,7 +612,7 @@ def draw_vector_basemap(ax, xlim, ylim):
     return True
 
 
-def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_scale=False,
+def draw_trajectory_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_scale=False,
                    basemap=True, zoom="auto"):
     """Show routes in individual treatment shades or on the directedness scale.
 
@@ -709,7 +709,7 @@ def draw_track_map(ax, data, tracks, color, xlim, ylim, *, scores=None, show_sca
 
 def route_maps(data, tracks, xlim, ylim, levels, plots, *, map_height=150.0, gap=16.0):
     """Panel a's homing routes on their own: one map per treatment in a row,
-    as in the composite (there 109 pt tall), drawn by :func:`draw_track_map`
+    as in the composite (there 109 pt tall), drawn by :func:`draw_trajectory_map`
     at ``map_height`` points, with the map key below. ``data`` holds the
     lake, release sites and roost, ``tracks`` the projected fixes with
     their treatment, and ``levels`` the treatment codes in panel order."""
@@ -725,7 +725,7 @@ def route_maps(data, tracks, xlim, ylim, levels, plots, *, map_height=150.0, gap
                            map_height / height))
         fig.text((left + map_width / 2) / width, 1 - 8 / height, label, ha="center",
                  va="center", color=colors[level], fontsize=9.1, weight="bold")
-        draw_track_map(ax, data, tracks.loc[tracks["treatment"].eq(level)], colors[level],
+        draw_trajectory_map(ax, data, tracks.loc[tracks["treatment"].eq(level)], colors[level],
                        xlim, ylim, show_scale=level == levels[-1], zoom=TILE_ZOOM)
     map_key = plots.compact_destination_legend(
         show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
@@ -865,7 +865,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, group_loo=No
         color = colors[level]
         page_text(center, route_top - 9, label, ha="center", color=color, fontsize=8.7)
         map_ax = axes_at(center - route_w / 2, route_top, route_w, route_h)
-        draw_track_map(map_ax, data, treatments[level], color, xlim, ylim, show_scale=level == levels[-1],
+        draw_trajectory_map(map_ax, data, treatments[level], color, xlim, ylim, show_scale=level == levels[-1],
                        zoom=TILE_ZOOM)
     map_key = plots.compact_destination_legend(
         show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
@@ -955,7 +955,7 @@ def draw_composite(data, delta, flights, plots, *, photo_path=None, group_loo=No
         n_bats = data["counts"][level]
         page_text(left + map_w / 2, map_top - 8, label, ha="center", color=color, fontsize=9.1)
         map_ax = axes_at(left, map_top, map_w, map_h)
-        draw_track_map(map_ax, data, treatments[level], color, xlim, ylim,
+        draw_trajectory_map(map_ax, data, treatments[level], color, xlim, ylim,
                        scores=route_scores, show_scale=level == levels[-1],
                        zoom=TILE_ZOOM)
 

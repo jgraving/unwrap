@@ -124,6 +124,8 @@ by hand.
 - Import package functions under their own names
   (`from unwrap.link.numpy import softplus`), not as `_softplus`. Use an
   alias only where two names clash, or for a standard short name (`np`, `az`).
+  `tests/test_plain_names.py` checks this, and that no function of the package
+  or the examples has "track" in its name.
 - Notebooks are the source of truth, and their committed outputs are what
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs

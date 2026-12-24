@@ -1,6 +1,6 @@
 # R twin of unwrap.loo.group_marginal_log_likelihood /
 # loo_group_marginal / compare_group_loo. A group (individual,
-# track, recording) is scored as a new group: its own direction offset b and
+# recording) is scored as a new group: its own direction offset b and
 # concentration offset a are integrated over their population distributions,
 # and PSIS reweights the full-data posterior towards the fit without it.
 
@@ -700,7 +700,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # groups.
 #' Leave-one-group-out cross-validation with group effects integrated out
 #'
-#' Scores each group (animal, track, recording) as a new group: its
+#' Scores each group (animal, recording) as a new group: its
 #' direction and concentration offsets are integrated over their
 #' population distributions, and Pareto smoothed importance sampling
 #' reweights the full-data posterior towards the fit without it. The R

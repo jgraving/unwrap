@@ -65,7 +65,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
     the mean-direction model (``agreement`` between animals) or an
-    own-direction model, the PyMC one or the :func:`standard_names` of a Bambi
+    direction-agreement model, the PyMC one or the :func:`standard_names` of a Bambi
     one (``agreement``, and the ``concentration`` of a typical animal's
     headings). The agreement of a Bambi one does not depend on density. One row per quantity and order level: ``mean``, ``low``,
     ``high``."""

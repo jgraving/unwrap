@@ -24,13 +24,13 @@ from .intervals import linear_hdi
 __all__ = ["find_bouts", "first_bout", "smooth_scores", "summarize_first_bout"]
 
 
-def _min_length(min_length):
+def check_min_length(min_length):
     if isinstance(min_length, (bool, np.bool_)) or int(min_length) != min_length or min_length < 1:
         raise ValueError(f"min_length must be a whole number of at least 1, got {min_length!r}")
     return int(min_length)
 
 
-def _flags(values, n, name):
+def step_flags(values, n, name):
     """``values`` as one True or False per step, by default False."""
     if values is None:
         return np.zeros(n, bool)
@@ -82,8 +82,8 @@ def smooth_scores(scores, valid=None, gap_before=None, window=10):
                          f"got {scores.shape}")
     table = scores.reshape(len(scores), -1)
     finite = np.isfinite(table).all(axis=1)
-    valid = finite if valid is None else _flags(valid, len(table), "valid")
-    gap_before = _flags(gap_before, len(table), "gap_before")
+    valid = finite if valid is None else step_flags(valid, len(table), "valid")
+    gap_before = step_flags(gap_before, len(table), "gap_before")
     if np.any(valid & ~finite):
         raise ValueError("valid steps must have finite scores")
 
@@ -135,12 +135,12 @@ def find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_lengt
         first step, so its true start may lie before the recording),
         ``mean_support`` and the columns of ``average``.
     """
-    min_length = _min_length(min_length)
+    min_length = check_min_length(min_length)
     support = np.asarray(support, dtype=float)
     if support.ndim != 1:
         raise ValueError(f"support must have one value per step, got the shape {support.shape}")
     n = len(support)
-    gaps = _flags(gap_before, n, "gap_before")
+    gaps = step_flags(gap_before, n, "gap_before")
     groups = np.zeros(n, int) if group is None else np.asarray(group)
     average = {name: np.asarray(values, dtype=float) for name, values in (average or {}).items()}
     for name, values in {"group": groups, **average}.items():
@@ -195,7 +195,7 @@ def first_bout(supported, min_length=5):
         Position of the first step of the first bout, from 0, and -1 in draws
         without a bout.
     """
-    min_length = _min_length(min_length)
+    min_length = check_min_length(min_length)
     supported = np.asarray(supported)
     if supported.ndim != 2 or supported.dtype != bool:
         raise ValueError("supported must be True or False with the shape (steps, draws), "

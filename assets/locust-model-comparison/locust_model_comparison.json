@@ -3,7 +3,7 @@
   "inputs_sha256": {
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
     "model_comparison.json": "181b416d62774ba0bc8307a1b36b709a9605875e2099278041453bebcb303246",
-    "own_direction.json": "dce724fbc0ab4ddfd6a8330eb1d0e74ba71d279835bc7ca4a836ab1a59e394b9"
+    "own_direction.json": "487cb613fed1fa62fd6c64a3da920f975df63f0ce145c8f29b13d520e19c4c1c"
   },
   "fits_repository": "jgraving/unwrap-fits",
   "fits_revision": "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d",
