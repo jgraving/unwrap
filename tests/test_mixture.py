@@ -28,7 +28,8 @@ def vmu_pdf(y, mu, kappa, w):
 def test_uniform_mixture_density(mu, kappa, w):
     expected = np.log(vmu_pdf(GRID, mu, kappa, w))
     assert_allclose(vonmises_uniform_logpdf(GRID, mu, kappa, w), expected, atol=1e-10)
-    dist = VonMisesUniformMixture.dist(mu=mu, kappa=kappa, w=w)
+    # PyMC before 6.5 stores a plain 300.0 in single precision, which overflows.
+    dist = VonMisesUniformMixture.dist(mu=mu, kappa=np.float64(kappa), w=w)
     assert_allclose(pm.logp(dist, GRID).eval(), expected, atol=1e-10)
 
 
