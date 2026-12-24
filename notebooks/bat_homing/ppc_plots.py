@@ -12,7 +12,7 @@ import seaborn as sns
 
 from unwrap.vonmises import vonmises_pdf
 from unwrap.link import inverse_logit
-from unwrap import plots as _plots
+from unwrap import plots
 
 from .posthoc import (
     mixture_draws,
@@ -182,7 +182,7 @@ def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
     }
 
     def _polar_format_grid(ax, rmax):
-        _plots.bare_polar(ax, ray=(EDGE_RADIUS, rmax, "0.85", 0.8),
+        plots.bare_polar(ax, ray=(EDGE_RADIUS, rmax, "0.85", 0.8),
                           rings=[(EDGE_RADIUS, "0.80", 0.6),
                                  (EDGE_RADIUS + 0.5 * AMP, "0.86", 0.6)])
 
@@ -371,7 +371,7 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
         ax.set_visible(False)
 
     for ax, t, col, lab in zip(axes[:k], panel_levels, panel_colors, panel_labels):
-        _plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
+        plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
                           rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
                                  (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
         ax.set_ylim(0, RMAX)

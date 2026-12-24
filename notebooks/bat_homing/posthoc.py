@@ -37,12 +37,6 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 from scipy.stats import norm
 
-from unwrap.vonmises import sector_probability
-from unwrap.link import circular_modulo, inverse_logit, softplus
-from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
-from unwrap.intervals import linear_hdi
-from unwrap.vonmises import A_of_kappa, von_mises_kde, vonmises_pdf as vonmises_pdf_scalar
-from unwrap.posterior import graph_free_rvs
 
 from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,

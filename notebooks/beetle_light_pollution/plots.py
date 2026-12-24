@@ -27,16 +27,14 @@ import pandas as pd
 from scipy.stats import circstd, vonmises
 from matplotlib.lines import Line2D
 
-from unwrap import plots as _plots
-from unwrap.circular import (
-    circ_mod as _circ_mod, circular_mean as _circ_mean, resultant_length_angles,
-)
+from unwrap import plots
+from unwrap.circular import circular_mean, resultant_length_angles
 from unwrap.intervals import (
-    circ_xerr_from_interval as _circ_xerr, circ_hdi_centered, linear_hdi, linear_hdi_mean,
+    circ_xerr_from_interval, circ_hdi_centered, linear_hdi, linear_hdi_mean,
 )
 from unwrap.vonmises import vonmises_interval_mass, A_of_kappa
 
-from unwrap.link.numpy import circular_modulo as _circular_modulo, softplus as _softplus
+from unwrap.link.numpy import softplus
 
 from .posthoc import (
     beetle_directions,
@@ -76,7 +74,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +119,7 @@ def plot_data_polar(df, *, save=True,
                 continue
             ax.scatter(angles, np.full_like(angles, radii[light]), s=11, color=color,
                        edgecolor="white", linewidth=0.35, zorder=4, clip_on=False)
-            mean = _circ_mean(angles)
+            mean = circular_mean(angles)
             length = resultant_length_angles(angles)
             ax.annotate("", xy=(mean, length), xytext=(mean, 0),
                         arrowprops=dict(arrowstyle="-|>", color=color, lw=1.4,
@@ -198,7 +196,7 @@ def typical_density(x, mu, kappa):
     return vonmises.pdf(x, kappa, loc=mu)
 
 
-def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
+def floodlight_estimands(post, flood_dir=FLOOD_DIR,
                          halfwidth=FLOOD_HALFWIDTH):
     """Population- and individual-level floodlight summaries, per posterior draw.
 
@@ -260,7 +258,7 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
       light-off directions), so a typical beetle's light-off exits are
       uniform: sector probability 0.25, density 1/(2 pi), agreement 0.
     """
-    est = floodlight_estimands(post, _circular_modulo, _softplus, flood_dir, halfwidth)
+    est = floodlight_estimands(post, flood_dir, halfwidth)
     out = {}
 
     def add(key, individual, population):
@@ -347,7 +345,7 @@ def _level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=Tru
         _errorbar_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
 
 
-def plot_concentration(idata_treat, df, circular_modulo, softplus,
+def plot_concentration(idata_treat, df,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
@@ -401,7 +399,7 @@ def plot_concentration(idata_treat, df, circular_modulo, softplus,
     return fig
 
 
-def plot_floodlight_density(idata_treat, circular_modulo, softplus,
+def plot_floodlight_density(idata_treat,
                             flood_dir=FLOOD_DIR, hdi_prob=0.90, *, save=True,
                             save_path="figures/beetles/floodlight_point_density.pdf"):
     """Supplement to the floodlight-attraction panels: predictive density at
@@ -461,7 +459,7 @@ def _to_360(rad):
 
 
 def _restore_ticks(ax):
-    _plots.tick_style(ax, width=0.6, length=3)
+    plots.tick_style(ax, width=0.6, length=3)
 
 
 def plot_ppc(idata_treat, model_treat, df, *, save=True,
@@ -581,7 +579,7 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
 
     def _plot_dir_point(ax, m, lo, hi, y, color, marker, filled):
         m_deg = _to_360(m)
-        wlo, whi = _circ_xerr(m, lo, hi)
+        wlo, whi = circ_xerr_from_interval(m, lo, hi)
         ax.errorbar(m_deg, y, xerr=np.array([[wlo], [whi]]), fmt=marker, color=color,
                     ecolor=color, capsize=2, ms=3.2, mfc=(color if filled else "white"),
                     mec=color, mew=0.9, lw=(1.2 if filled else 1.0), zorder=3)
@@ -620,7 +618,7 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
                 r = sub[(sub["Individual"] == t) & (sub["Source"] == src)]
                 if not r.empty:
                     m = r["mean"].iloc[0]
-                    wlo, whi = _circ_xerr(m, r["low"].iloc[0], r["high"].iloc[0])
+                    wlo, whi = circ_xerr_from_interval(m, r["low"].iloc[0], r["high"].iloc[0])
                     ax.errorbar(_to_360(m), j + dy, xerr=np.array([[wlo], [whi]]), fmt=mark,
                                 color=col, ecolor=col, capsize=2, ms=2.7, mfc=fill, mec=col,
                                 mew=0.8, lw=0.9, zorder=3)
@@ -707,7 +705,7 @@ def plot_loio_comparison(table, results, *, save=True,
     b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
-    _plots.despine(b)
+    plots.despine(b)
     for spine in ("left", "bottom"):
         b.spines[spine].set_linewidth(0.7)
         b.spines[spine].set_color(INK)

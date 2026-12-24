@@ -4,7 +4,7 @@ from matplotlib.patches import Circle
 import numpy as np
 
 from unwrap.mixture import vonmises_mixture_logpdf
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.vonmises import bessel_ratio
 
 from . import posthoc
@@ -39,14 +39,14 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(1.1 * 2, 1.1 * 2),
                                    sharex=True,
-                                   dpi=_plots.DEFAULT_DISPLAY_DPI)
+                                   dpi=plots.DEFAULT_DISPLAY_DPI)
 
     for ax in (ax1, ax2):
         line_plot, = ax.plot(angles, density_median, MODEL_RED,
                              label="Posterior Density")
         ax.fill_between(angles, density_lower, density_upper, color=MODEL_RED,
                         alpha=0.25)
-        _plots.despine(ax)
+        plots.despine(ax)
 
     line_plot_kde, = ax2.plot(kde_angles, kde_median, "black", linestyle="--",
                               label="Median KDE")
@@ -94,7 +94,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
     edge_radius = 0.5
 
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"},
-                           figsize=(3, 3), dpi=_plots.DEFAULT_DISPLAY_DPI)
+                           figsize=(3, 3), dpi=plots.DEFAULT_DISPLAY_DPI)
 
     line_plot, = ax.plot(angles, edge_radius + density_median, color=MODEL_RED,
                          linewidth=1.5, label="Model")
@@ -176,7 +176,7 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
     fig, axs = plt.subplots(
         nrows=nrows, ncols=ncols,
         subplot_kw={"projection": "polar"},
-        figsize=(2.0 * ncols, 2.0 * nrows), dpi=_plots.DEFAULT_DISPLAY_DPI,
+        figsize=(2.0 * ncols, 2.0 * nrows), dpi=plots.DEFAULT_DISPLAY_DPI,
     )
     axs = np.array(axs).reshape(-1)
 
@@ -289,7 +289,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
     kde_stats = posthoc.bootstrap_von_mises_kde_stats(df)
 
     fig, axes = plt.subplots(2, 2, figsize=(2.2 * 2, 1.7 * 2),
-                             dpi=_plots.DEFAULT_DISPLAY_DPI)
+                             dpi=plots.DEFAULT_DISPLAY_DPI)
     for row, (x, mkey) in enumerate(((bin_centers, "hist"), (angles, "kde"))):
         for col, (model, color) in enumerate(
                 (("Bimodal", BIMODAL), ("Unimodal", UNIMODAL))):
@@ -314,7 +314,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
                                 kde_stats["kde_lower_bounds"],
                                 kde_stats["kde_upper_bounds"],
                                 color="black", alpha=0.12, zorder=1)
-            _plots.despine(ax)
+            plots.despine(ax)
             ax.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], DEGREE_TICKS)
             if row == 1:
                 ax.set_xlabel("Heading")
@@ -365,7 +365,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
                np.nanmax(obs["kde_upper_bounds"]))
 
     fig, axes = plt.subplots(1, 2, subplot_kw={"projection": "polar"},
-                             figsize=(3, 3), dpi=_plots.DEFAULT_DISPLAY_DPI)
+                             figsize=(3, 3), dpi=plots.DEFAULT_DISPLAY_DPI)
 
     for ax, (model, color) in zip(axes, (("Bimodal", BIMODAL),
                                          ("Unimodal", UNIMODAL))):
@@ -432,7 +432,7 @@ def plot_predictive_both_models_individual(trace_bimodal, trace_unimodal, df,
     fig, axs = plt.subplots(
         nrows=nrows, ncols=ncols,
         subplot_kw={"projection": "polar"},
-        figsize=(2.0 * ncols, 2.0 * nrows), dpi=_plots.DEFAULT_DISPLAY_DPI,
+        figsize=(2.0 * ncols, 2.0 * nrows), dpi=plots.DEFAULT_DISPLAY_DPI,
     )
     axs = np.array(axs).reshape(-1)
 

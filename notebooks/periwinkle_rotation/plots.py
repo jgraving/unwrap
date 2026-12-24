@@ -17,6 +17,7 @@ from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
+from unwrap import plots
 from unwrap.intervals import circular_band
 from unwrap.plots import plot_wrapped_band, save_by_path
 
@@ -39,8 +40,7 @@ FRAME_TITLES = {"original": "Original", "rotated": "Rotated"}
 
 def set_style():
     """Arial, thin axes, outward ticks, no top or right spines."""
-    from unwrap.plots import set_style as _set_style
-    _set_style(FIG_DIR, extra_rc=RC)
+    plots.set_style(FIG_DIR, extra_rc=RC)
 
 
 def save(fig, save_path, **kw):

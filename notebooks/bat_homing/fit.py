@@ -33,6 +33,7 @@ from pathlib import Path
 import pymc as pm
 
 from unwrap import fit_cache, pinned
+from unwrap.posterior import graph_free_rvs
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -89,9 +90,9 @@ def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
 
 def vm_log_likelihood(idata, model):
     """Attach the vM fit's per-observation log-likelihood, from the model
-    graph evaluated at the stored draws (``posthoc.graph_free_rvs`` supplies
-    the non-centred ``*_offset`` variables Bambi does not store)."""
-    return pm.compute_log_likelihood(posthoc.graph_free_rvs(idata, model),
+    graph evaluated at the stored draws (:func:`graph_free_rvs` supplies the
+    non-centred ``*_offset`` variables Bambi does not store)."""
+    return pm.compute_log_likelihood(graph_free_rvs(idata, model),
                                      model=model.backend.model, progressbar=False)
 
 

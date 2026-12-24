@@ -17,7 +17,7 @@ from matplotlib.patches import (
     Patch,
 )
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.datasets import bat_homing_lake_outline_path
 
 
@@ -29,10 +29,10 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
-_EXTRA_RC = _plots.ARIAL_MATHTEXT
+_EXTRA_RC = plots.ARIAL_MATHTEXT
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 @contextmanager
@@ -104,7 +104,7 @@ TRANS_POINTS = [(33.135136, 35.592712), (33.081932, 35.604462)]
 # radial scaling of the polar figure families (the annotated notebook
 # used slightly different constants per cell; the values below are the
 # cell-local ones of the figure they belong to, set in that function)
-DPI = _plots.DEFAULT_DISPLAY_DPI
+DPI = plots.DEFAULT_DISPLAY_DPI
 LINE_LW = 0.8
 
 

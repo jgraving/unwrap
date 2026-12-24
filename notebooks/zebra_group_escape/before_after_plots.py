@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from unwrap.circular import circ_mean, wrap_pi
+from unwrap.circular import circ_mean
 from unwrap.intervals import linear_hdi
 
 from . import before_after as ba

@@ -23,7 +23,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from correlated_steps import data, posthoc
 
@@ -52,7 +52,7 @@ X_LABELS = {"body lengths": "Separation (body lengths)", "m": "Separation (m)",
             "trials": "Trials apart"}
 
 
-set_style, _ = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _ = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):

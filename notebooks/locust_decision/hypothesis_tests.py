@@ -1,7 +1,7 @@
 """Density, ELPD and alignment at the directions that the two hypotheses predict."""
 import numpy as np
 
-from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import vonmises_mixture_logpdf
 
@@ -224,7 +224,7 @@ def individual_alignment_stats(trace_bimodal):
     assert n_comp == 2, f"Expected 2 components, got {n_comp}"
 
     S = n_chain * n_draw
-    mu = wrap_pm_pi(mu_all.reshape(S, n_ind, 2))
+    mu = wrap_pi(mu_all.reshape(S, n_ind, 2))
     w = w_all.reshape(S, n_ind, 2)
 
     phi_forward = 0.0

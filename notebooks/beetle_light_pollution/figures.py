@@ -50,10 +50,8 @@ from beetle_light_pollution.posthoc import (  # noqa: E402
     new_beetle_density, pooled_light_off,
     population_directions,
 )
-from unwrap.circular import circular_mean, resultant_length_angles
+from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi_mean
-from unwrap.vonmises import A_of_kappa, von_mises_kde
-from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
 from unwrap.figure_export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256

@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import seaborn as sns
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from unwrap.circular import circ_dist
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
@@ -122,7 +122,7 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     # ---- plot ----
     own_fig = ax is None
     if own_fig:
-        fig = plt.figure(figsize=(1.8, 0.40 * len(terms_order)), dpi=_plots.DEFAULT_DISPLAY_DPI)
+        fig = plt.figure(figsize=(1.8, 0.40 * len(terms_order)), dpi=plots.DEFAULT_DISPLAY_DPI)
         ax = plt.gca()
     else:
         fig = ax.figure
@@ -271,7 +271,7 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
     ax.set_xlim(xmin - pad, xmax + pad)
 
     # style clean-up to match other plot
-    _plots.despine(ax)
+    plots.despine(ax)
     ax.grid(False)
 
     if own_fig:
@@ -287,7 +287,7 @@ def plot_delta_total_and_by_treatment(
     save_path=None,
     title=None,
     xlabel="ELPD difference (vMU - vM)",
-    dpi=_plots.DEFAULT_DISPLAY_DPI,
+    dpi=plots.DEFAULT_DISPLAY_DPI,
     vline_at_zero=True,
     y_step=1.35,
     y_margins=0.10,
@@ -376,7 +376,7 @@ def plot_delta_total_and_by_treatment(
     if title:
         ax.set_title(title)
 
-    _plots.despine(ax)
+    plots.despine(ax)
     ax.grid(False)
 
     if standalone:
@@ -419,7 +419,7 @@ def plot_delta_subplots_by_treatment(res_ind, treatment_order, *, save=True, sav
     fig_w = max(5.5, 1.6 * k)
     fig_h = max(2.0, 0.18 * max_n + 0.8)
 
-    fig, axes = plt.subplots(1, k, figsize=(fig_w, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI, sharex=True)
+    fig, axes = plt.subplots(1, k, figsize=(fig_w, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI, sharex=True)
     if k == 1:
         axes = [axes]
 
@@ -472,7 +472,7 @@ def plot_delta_subplots_by_treatment(res_ind, treatment_order, *, save=True, sav
         ax.set_xlim(*xlim)
         ax.tick_params(axis="x", labelsize=xtick_fs)
         ax.grid(False)
-        _plots.despine(ax)
+        plots.despine(ax)
 
         if i != 0:
             ax.tick_params(axis="y", length=0)
@@ -530,5 +530,5 @@ def plot_mean_hdi_horizontal_on_ax(
     if xlim is not None:
         ax.set_xlim(*xlim)
 
-    _plots.despine(ax)
+    plots.despine(ax)
     ax.grid(False)

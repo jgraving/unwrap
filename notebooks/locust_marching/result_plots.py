@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from . import posthoc
 from .plot_common import _save, _style_axis
@@ -36,7 +36,7 @@ def plot_alignment(idata, df, *, save=True,
     })
     fig_w = 1.8 * 2 + 0.6
     fig_h = 1.55
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(fig_w, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(fig_w, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI)
 
     cmap_density = plt.cm.Reds
     cmap_order = plt.cm.Purples
@@ -141,7 +141,7 @@ def plot_polar_pdfs(idata, df, *, save=True,
     def format_polar(ax):
         ax.set_theta_zero_location("E")
         ax.set_theta_direction(1)
-        _plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
+        plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
                           rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
                                  (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
 
@@ -151,7 +151,7 @@ def plot_polar_pdfs(idata, df, *, save=True,
     panel_w = 0.8
     fig_h = 2.0
     fig, axes = plt.subplots(
-        2, ncol, figsize=(panel_w * ncol, fig_h), dpi=_plots.DEFAULT_DISPLAY_DPI,
+        2, ncol, figsize=(panel_w * ncol, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI,
         subplot_kw={"projection": "polar"}, squeeze=True,
     )
     axes = np.atleast_2d(axes)
@@ -224,7 +224,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                        save_path="figures/locust/order_effects.pdf"):
     """Mean resultant lengths by order (``posthoc.order_effects``) with 90 %
     HDIs, and optionally the observed agreement (open circles)."""
-    fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=_plots.DEFAULT_DISPLAY_DPI)
+    fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
     for quantity, t in effects.groupby("quantity", sort=False):
         color, marker, label = ORDER_EFFECT_STYLE[quantity]
         ax.errorbar(t["order"], t["mean"], yerr=[t["mean"] - t["low"], t["high"] - t["mean"]],

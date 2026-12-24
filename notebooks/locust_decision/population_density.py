@@ -6,9 +6,9 @@ from joblib import Parallel, delayed
 from numba import jit
 
 from unwrap.bootstrap import resample_groups
-from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import von_mises_kde as _von_mises_kde
+from unwrap.vonmises import von_mises_kde
 
 from .mixture_density import N_POINTS, HDI_PROB
 
@@ -123,7 +123,7 @@ def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
     distribution of mean histograms, as ``hist_bin_centers``,
     ``hist_median``, ``hist_lower_bounds``, ``hist_upper_bounds``,
     ``hist_errors``."""
-    data = wrap_pm_pi(df["direction"].to_numpy(float))
+    data = wrap_pi(df["direction"].to_numpy(float))
     labels = df["animal_id"].to_numpy()
 
     bins = np.linspace(-np.pi, np.pi, n_bins + 1)
@@ -154,13 +154,13 @@ def bootstrap_von_mises_kde_stats(df, kappa=KAPPA_KDE_POP,
     grid ``kde_angles`` and the median / pointwise 90% HDI of the
     bootstrap KDE distribution as ``kde_median``, ``kde_lower_bounds``,
     ``kde_upper_bounds``."""
-    data = wrap_pm_pi(df["direction"].to_numpy(float))
+    data = wrap_pi(df["direction"].to_numpy(float))
     labels = df["animal_id"].to_numpy()
 
     angles = np.linspace(-np.pi, np.pi, n_points)
 
     def compute_kde(bootstrapped_sample):
-        return _von_mises_kde(bootstrapped_sample, angles, kappa)
+        return von_mises_kde(bootstrapped_sample, angles, kappa)
 
     bootstrap_kdes = _hierarchical_bootstrap(
         data, labels, compute_kde, n_bootstraps, random_state=BOOTSTRAP_SEED)

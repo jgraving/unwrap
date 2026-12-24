@@ -29,9 +29,9 @@ _KAPPA_MAX = 1e8   # unwrap.loo._KAPPA_MAX
 # Double precision for the duration of a call, without changing the
 # caller's JAX default (jax.enable_x64 is newer; older JAX has it under
 # jax.experimental).
-_enable_x64 = getattr(jax, "enable_x64", None)
-if _enable_x64 is None:
-    from jax.experimental import enable_x64 as _enable_x64  # noqa: N813
+enable_x64 = getattr(jax, "enable_x64", None)
+if enable_x64 is None:
+    from jax.experimental import enable_x64
 
 
 def _log_i0(k):
@@ -368,7 +368,7 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
     if not isinstance(link, str):
         raise ValueError("the JAX backend needs kappa_link by name")
     x64 = dtype == "float64"
-    with _enable_x64(x64):
+    with enable_x64(x64):
         dt = jnp.float64 if x64 else jnp.float32
         s = e_u.shape[0]
         U_n, d = X.shape

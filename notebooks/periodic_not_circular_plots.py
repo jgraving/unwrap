@@ -16,7 +16,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.intervals import linear_hdi
 
 #: Publication figures for this study live in
@@ -26,7 +26,7 @@ from unwrap.intervals import linear_hdi
 FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "periodic_not_circular"
 
 
-set_style, _save = _plots.study_style(FIG_DIR)
+set_style, _save = plots.study_style(FIG_DIR)
 
 #: Season colours for the black bear figure (house roles: amber, blue).
 SEASON_COLORS = {"Spring": "#f4a300", "Fall": "#2f64ad"}
@@ -83,7 +83,7 @@ def plot_black_bear_activity(curves, *, save=True,
     ax.tick_params(labelsize=7, width=0.6, length=3, direction="out")
     for side in ("left", "bottom"):
         ax.spines[side].set_linewidth(0.6)
-    _plots.despine(ax)
+    plots.despine(ax)
     ax.set_xlim(0, 24)
     ax.set_xticks([0, 6, 12, 18, 24])
     ax.set_ylim(bottom=0)

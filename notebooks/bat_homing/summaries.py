@@ -9,7 +9,7 @@ import pandas as pd
 
 from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import A_of_kappa, vonmises_interval_mass, vonmises_pdf as vonmises_pdf_scalar
+from unwrap.vonmises import A_of_kappa, vonmises_interval_mass, vonmises_pdf
 
 from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
@@ -23,8 +23,8 @@ from .numerics import (
 
 def _goal_density_and_alignment(p, mu, kappa, kappa_uniform):
     """The mixture's density at the goal and its mean cosine to the goal."""
-    uniform = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
-    density = p * vonmises_pdf_scalar(0.0, mu, kappa) + (1.0 - p) * uniform
+    uniform = float(vonmises_pdf(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
+    density = p * vonmises_pdf(0.0, mu, kappa) + (1.0 - p) * uniform
     alignment = (p * (A_of_kappa(kappa) * np.cos(mu))
                  + (1.0 - p) * float(A_of_kappa(kappa_uniform)))
     return density, alignment
@@ -72,7 +72,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
 
         # Directed component only (conditional on the directed state), and the
         # full mixture
-        f0_dir = vonmises_pdf_scalar(0.0, mu, kappa)
+        f0_dir = vonmises_pdf(0.0, mu, kappa)
         f0_mix, align0 = _goal_density_and_alignment(p, mu, kappa, kappa_uniform)
 
         # Goalward probability within ±d of the goal (directed component)
@@ -133,7 +133,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         })
 
     out = pd.DataFrame(rows)
-    out.attrs["uniform_density_at_0"] = float(vonmises_pdf_scalar(0.0, 0.0, kappa_uniform))
+    out.attrs["uniform_density_at_0"] = float(vonmises_pdf(0.0, 0.0, kappa_uniform))
     out.attrs["goalward_half_widths_deg"] = tuple(float(d) for d in goalward_half_widths_deg)
     # Under uniform headings the goalward probability within ±d is d / 180.
     out.attrs["uniform_goalward"] = {
@@ -186,7 +186,7 @@ def build_res_treat_from_vonmises_idata(
 
         mu    = circular_modulo(eta_mu)
         kappa = softplus(eta_k)
-        dens0 = vonmises_pdf_scalar(theta0, mu, kappa)  # (S,)
+        dens0 = vonmises_pdf(theta0, mu, kappa)  # (S,)
         dens_draws_by_row.append(dens0)
 
     # ---------- summaries ----------

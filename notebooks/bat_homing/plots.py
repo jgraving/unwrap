@@ -47,7 +47,7 @@ from matplotlib.ticker import FuncFormatter
 import seaborn as sns
 import arviz as az
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.datasets import bat_homing_lake_outline_path
 
 from .posthoc import (

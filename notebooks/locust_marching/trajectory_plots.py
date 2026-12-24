@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from unwrap import plots as _plots
+from unwrap import plots
 from unwrap.trajectory import STEP_LENGTH
 
 from .plot_common import _save, cell_color, _color_key_axes
@@ -58,7 +58,7 @@ def plot_trajectory_grid(merged_df, *, save=True,
     fig, axes = plt.subplots(
         n_rows, n_cols,
         figsize=(n_cols * 1.4 + 1.0, n_rows * 1.4),
-        dpi=_plots.DEFAULT_DISPLAY_DPI, squeeze=False,
+        dpi=plots.DEFAULT_DISPLAY_DPI, squeeze=False,
     )
 
     for r, o in enumerate(orders):
@@ -72,7 +72,7 @@ def plot_trajectory_grid(merged_df, *, save=True,
             ax.set_xticks([-8, 0, 8])
             ax.set_yticks([-8, 0, 8])
             ax.set_aspect("equal")
-            _plots.despine(ax)
+            plots.despine(ax)
             ax.set_title(f"Density = {d}\nOrder = {o}", fontsize=8, pad=2)
 
             if df_sub.empty:
@@ -126,7 +126,7 @@ def plot_mean_vector_grid(merged_df, *, save=True,
     fig, axes = plt.subplots(
         n_rows, n_cols,
         figsize=(n_cols * 1.25 + 1.0, n_rows * 1.25),
-        dpi=_plots.DEFAULT_DISPLAY_DPI, squeeze=False,
+        dpi=plots.DEFAULT_DISPLAY_DPI, squeeze=False,
     )
 
     theta = np.linspace(0, 2 * np.pi, 256)
@@ -210,7 +210,7 @@ def plot_order_density_trajectories(*, save=True,
     fig, axes = plt.subplots(
         n_rows, n_cols,
         figsize=(1.0, 3.0),
-        dpi=_plots.DEFAULT_DISPLAY_DPI, squeeze=False,
+        dpi=plots.DEFAULT_DISPLAY_DPI, squeeze=False,
     )
 
     XLIM = (0.0, 1.0)
@@ -304,7 +304,7 @@ def plot_order_density_pairwise_trajectories(*, save=True,
     fig, axes = plt.subplots(
         n_rows, n_cols,
         figsize=(6.0 + 1.0, 6.0),
-        dpi=_plots.DEFAULT_DISPLAY_DPI, squeeze=False,
+        dpi=plots.DEFAULT_DISPLAY_DPI, squeeze=False,
     )
     XLIM = (0.0, 1.0)
     YLIM = (0.0, 1.0)

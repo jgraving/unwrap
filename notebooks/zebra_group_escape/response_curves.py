@@ -6,14 +6,14 @@ import numpy as np
 import pandas as pd
 
 from unwrap.bootstrap import resample_groups
-from unwrap.circular import circ_mod as _circ_mod, circular_mean
-from unwrap.intervals import linear_hdi as _linear_hdi
-from unwrap.vonmises import A_of_kappa as _A_of_kappa, vonmises_pdf
+from unwrap.circular import circ_mod, circular_mean
+from unwrap.intervals import circ_hdi_centered, linear_hdi
+from unwrap.vonmises import A_of_kappa, vonmises_pdf
 
 from .models import KAPPA_TERMS, _kappa_of, speed_sq_of
 from .step_terms import (
     DENSITY_HALF_WIDTH, SUMMARY_HDI_PROB, SWEPT_PREDICTORS, _alignment_to_z,
-    _circ_hdi_centered, _draws, _flight_kappa_terms, _level_draws,
+    _draws, _flight_kappa_terms, _level_draws,
     _n_draws, _observation_terms, _speed_override, _speed_terms, _step_kappa_eta,
     _track_draws, _track_kappa_slopes, _window_density, distance_to_z, speed_to_z,
 )
@@ -46,10 +46,10 @@ def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
     out = {"grid": grid}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :]
-        R = np.mean([_A_of_kappa(_kappa_of(eta + (t + v)[None, :]))
+        R = np.mean([A_of_kappa(_kappa_of(eta + (t + v)[None, :]))
                      for t in _flight_kappa_terms(idata, df, flight)
                      for v in _speed_terms(idata, df, p)], axis=0)
-        low, high = _linear_hdi(R, hdi_prob, axis=1)
+        low, high = linear_hdi(R, hdi_prob, axis=1)
         out[label] = {"mean": R.mean(axis=1), "low": low, "high": high}
     return out
 
@@ -110,7 +110,7 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
         grid = np.geomspace(max(lo, min_value), hi, grid_size)
         sub = sample(d, n_steps)
         R = np.array([dens(sub, p, v, draws, False) for v in grid])
-        out["pop"][k] = (grid, R.mean(axis=1), *_linear_hdi(R, hdi_prob, axis=1))
+        out["pop"][k] = (grid, R.mean(axis=1), *linear_hdi(R, hdi_prob, axis=1))
     dr = draws[:n_draws_ind]
     for t, g in df.groupby("Track", sort=True, observed=True):
         for k, p in (("pre", 0), ("post", 1)):
@@ -169,9 +169,9 @@ def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),
         q_sp = speed_sq_of(df, z_sp) if "SpeedSq" in df else np.zeros_like(z_sp)
         eta = (b0 + p * bp)[None, :] + z_al[:, None] * (ba + p * bpa)[None, :] \
             + z_sp[:, None] * (bsp + p * bpsp)[None, :] + q_sp[:, None] * (bsq + p * bpsq)[None, :]
-        R = np.mean([_A_of_kappa(_kappa_of(eta + t[None, :]))
+        R = np.mean([A_of_kappa(_kappa_of(eta + t[None, :]))
                      for t in terms_p], axis=0)                              # (G, S)
-        return R.mean(axis=1), *_linear_hdi(R, hdi_prob, axis=1)
+        return R.mean(axis=1), *linear_hdi(R, hdi_prob, axis=1)
 
     out = {}
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
@@ -216,10 +216,10 @@ def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9,
     for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
         for a in alignments:
             z = float(_alignment_to_z(df, a))
-            R = np.mean([_A_of_kappa(_kappa_of(b0 + p * bp + z * (ba + p * bpa) + v + t))
+            R = np.mean([A_of_kappa(_kappa_of(b0 + p * bp + z * (ba + p * bpa) + v + t))
                          for t in _flight_kappa_terms(idata, df, flight)
                          for v in _speed_terms(idata, df, p)], axis=0)
-            lo, hi = _linear_hdi(R, hdi_prob)
+            lo, hi = linear_hdi(R, hdi_prob)
             rows.append({"approach": label, "group alignment": a,
                          "mean resultant length": R.mean(),
                          f"{int(hdi_prob * 100)}% HDI low": lo,
@@ -280,7 +280,7 @@ def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_
     rows = []
     for m, (c, k) in enumerate(cells):
         sel = (x == c) & (b == k)
-        lo, hi = _linear_hdi(boot[np.isfinite(boot[:, m]), m], hdi_prob)
+        lo, hi = linear_hdi(boot[np.isfinite(boot[:, m]), m], hdi_prob)
         rows.append({"Condition": "post-approach" if c else "pre-approach",
                      "alignment": float(al[sel].mean()), "n": int(sel.sum()),
                      "observed": R(rel[sel]), "low": lo, "high": hi})
@@ -313,7 +313,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     terms = _flight_kappa_terms(idata, df)
 
     def band(R):
-        return R.mean(axis=0), *_linear_hdi(R, hdi_prob, axis=0)
+        return R.mean(axis=0), *linear_hdi(R, hdi_prob, axis=0)
 
     curves = {}
     for k, p in (("pre", 0), ("post", 1)):
@@ -321,7 +321,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
         grid = np.linspace(lo, hi, grid_size)
         z = _alignment_to_z(df, grid)
         eta = (b0 + p * bp)[:, None] + z[None, :] * (ba + p * bpa)[:, None]
-        R = np.mean([_A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
+        R = np.mean([A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
                      for t in terms for v in _speed_terms(idata, df, p)], axis=0)
         curves[k] = (grid, *band(R))
     grid = np.linspace(*np.quantile(df.loc[df["Approach"] == 1, "GroupAlignment"], range_q),
@@ -350,7 +350,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
     for label, var in names:
         if var in post:
             d = _draws(idata, var)
-            lo, hi = _linear_hdi(d, hdi_prob)
+            lo, hi = linear_hdi(d, hdi_prob)
             effects.append((label, float(d.mean()), lo, hi))
     effects.sort(key=lambda e: -e[1])
     out = {"curves": curves, "ratio": ratio, "effects": effects}
@@ -467,12 +467,12 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
                 gbar[j] = circular_mean(d["GroupHeading"].to_numpy())
                 emp[j] = circular_mean(d["Heading"].to_numpy())
         ok = np.isfinite(gbar)
-        mu_i = _circ_mod(gbar[None, ok] + (b0 + x * b1)[:, None] + b_i[:, ok])   # (S, n)
+        mu_i = circ_mod(gbar[None, ok] + (b0 + x * b1)[:, None] + b_i[:, ok])   # (S, n)
         mu_g = circular_mean(mu_i, axis=1)                                      # (S,)
         kde[f"group_{k}"] = np.mean(vonmises_pdf(theta[None, :], mu_g[:, None], 500), axis=0)
         kde[f"ind_{k}"] = np.array([np.mean(vonmises_pdf(theta[None, :], mu_i[:, j][:, None], 300), axis=0)
                                     for j in range(mu_i.shape[1])])
-        out[f"mu_group_{k}"] = _circ_hdi_centered(mu_g, prob=hdi_prob)
+        out[f"mu_group_{k}"] = circ_hdi_centered(mu_g, prob=hdi_prob)
         out[f"emp_ind_{k}"] = emp[ok]
         out[f"emp_group_{k}"] = float(circular_mean(emp[ok]))
 
@@ -482,9 +482,9 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         grid = np.linspace(lo, hi, grid_size)
         z = _alignment_to_z(df, grid)
         eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]    # (S, G)
-        R = np.mean([_A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
+        R = np.mean([A_of_kappa(_kappa_of(eta + (np.atleast_1d(t) + v)[:, None]))
                      for t in flight_terms for v in _speed_terms(idata, df, x)], axis=0)
-        low, high = _linear_hdi(R, hdi_prob, axis=0)
+        low, high = linear_hdi(R, hdi_prob, axis=0)
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
                                "low": low, "high": high}
         curves, curve_tracks, curve_bands = [], [], []
@@ -498,11 +498,11 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
             eta_j = ((a0 + x * a1 + a_i[:, j] + x * aP_i[:, j])[:, None]
                      + zj[None, :] * (ba + x * bpa + aZ_i[:, j])[:, None])
             # Averaged over the zebra's own observed speeds in this period.
-            Rj = np.mean([_A_of_kappa(_kappa_of(eta_j + v[:, None]))
+            Rj = np.mean([A_of_kappa(_kappa_of(eta_j + v[:, None]))
                           for v in _speed_terms(idata, df[sel], None, n=10, track=t)], axis=0)
             curves.append((gj, Rj.mean(axis=0)))
             curve_tracks.append(t)
-            curve_bands.append(_linear_hdi(Rj, hdi_prob, axis=0))
+            curve_bands.append(linear_hdi(Rj, hdi_prob, axis=0))
         out[f"R_ind_{k}"] = curves
         out[f"R_ind_tracks_{k}"] = curve_tracks
         out[f"R_ind_hdi_{k}"] = curve_bands
@@ -579,7 +579,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
         rows = np.flatnonzero(x == p)
         pick = rows if rows.size <= max_steps else rng.choice(rows, max_steps, replace=False)
         out[f"pop_{key}"] = dens(mu[:, pick], _kappa_of(eta[:, pick]))
-        out[f"mu_pop_{key}"] = _circ_hdi_centered(circular_mean(mu[:, rows], axis=1),
+        out[f"mu_pop_{key}"] = circ_hdi_centered(circular_mean(mu[:, rows], axis=1),
                                                   prob=hdi_prob)
         out[f"emp_pop_{key}"] = float(circular_mean(rel[rows]))
         if not individuals:

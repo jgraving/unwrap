@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.intervals import linear_hdi, linear_hdi_mean
-from unwrap.vonmises import A_of_kappa as _A_of_kappa
+from unwrap.vonmises import A_of_kappa
 
 from .step_table import _make_X, _levels
 
@@ -42,8 +42,8 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     the concentration offset, times that of the mean direction with the
     march."""
     x, w = _offset_nodes()
-    within = sum(wi * _A_of_kappa(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
-    return within * _A_of_kappa(kmu) * np.cos(mu)
+    within = sum(wi * A_of_kappa(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
+    return within * A_of_kappa(kmu) * np.cos(mu)
 
 
 def new_animal_pdf(theta, mu, eta, kmu, sigma):

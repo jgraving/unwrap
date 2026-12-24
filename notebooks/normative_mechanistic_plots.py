@@ -21,7 +21,7 @@ from matplotlib.patches import Circle
 from matplotlib import colormaps
 from scipy.stats import vonmises
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 #: Colours by role (house style): reference grey, treatment amber, estimate
 #: blue, observations dark grey.
@@ -47,7 +47,7 @@ TICK_LEN = 2.5
 #: and white figures).
 _EXTRA_RC = {
     # Mathtext in Arial (the figure-font rule): no STIX or DejaVu faces.
-    **_plots.ARIAL_MATHTEXT,
+    **plots.ARIAL_MATHTEXT,
     "mathtext.default": "it",
     "font.size": FONT_SIZE,
     "axes.labelsize": FONT_SIZE,
@@ -65,7 +65,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def _clean_axis(ax):
@@ -199,12 +199,12 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
                              gridspec_kw=dict(height_ratios=[1.2, 1.0, 0.8]))
     ax = axes[0]
     _shade_dark(ax, t, lit)
-    _plots.plot_wrapped_band(ax, t, centre, centre - half, centre + half,
+    plots.plot_wrapped_band(ax, t, centre, centre - half, centre + half,
                              color=BLUE, lw=1.0, alpha=0.22,
                              label="Filter belief", band_label=f"{int(prob * 100)}% interval")
-    _plots.plot_wrapped_band(ax, t, np.unwrap(mu_net), color=AMBER, lw=0.9,
+    plots.plot_wrapped_band(ax, t, np.unwrap(mu_net), color=AMBER, lw=0.9,
                              ls=(0, (3, 1.5)), label="Ring readout")
-    ax.plot(t, _plots.wrap_into(np.degrees(phi)), ".", ms=1.0, color=DARK,
+    ax.plot(t, plots.wrap_into(np.degrees(phi)), ".", ms=1.0, color=DARK,
             label="True heading", zorder=4)
     ax.set_yticks([-180, -90, 0, 90, 180])
     ax.set_ylabel("Heading (°)")
@@ -220,7 +220,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     deg = np.degrees(pref)
     ax.pcolormesh(t, deg, rates.T, cmap="Greys", shading="nearest",
                   rasterized=True)
-    ax.plot(t, _plots.wrap_into(np.degrees(mu_net), lower=0.0), ".", ms=0.6,
+    ax.plot(t, plots.wrap_into(np.degrees(mu_net), lower=0.0), ".", ms=0.6,
             color=AMBER)
     ax.set_ylim(0, 360)
     ax.set_yticks([0, 90, 180, 270, 360])

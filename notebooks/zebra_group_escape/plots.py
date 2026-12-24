@@ -32,7 +32,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, FancyArrowPatch
 from matplotlib.transforms import offset_copy
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 from .posthoc import (
     alignment_response,

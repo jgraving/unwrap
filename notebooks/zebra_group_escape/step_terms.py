@@ -7,7 +7,6 @@ and the interval levels every summary uses.
 import numpy as np
 import pandas as pd
 
-from unwrap.intervals import circ_hdi_centered as _circ_hdi_centered  # noqa: F401  (used by the other modules)
 from unwrap.posterior import stack_draws
 
 from .models import KAPPA_TERMS, speed_sq_of

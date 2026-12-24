@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from unwrap import plots as _plots
+from unwrap import plots
 
 #: Publication figures for this study live in
 #: <repo>/figures/locust/, anchored on this file's location so the output
@@ -29,7 +29,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def _lerp(a, b, t):
@@ -83,7 +83,7 @@ def _color_key_axes(fig, n_rows, n_cols, x=0.88, size=0.12, key="cell_color"):
 def _style_axis(ax, ax_lw=0.6):
     """The paper's axis style: open top and right, thin spines, outward
     ticks."""
-    _plots.despine(ax)
+    plots.despine(ax)
     for s in ax.spines.values():
         s.set_linewidth(ax_lw)
     ax.tick_params(direction="out", width=ax_lw)
