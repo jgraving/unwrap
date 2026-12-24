@@ -58,5 +58,6 @@ from .ppc import (
     PRED_SEED,
     individual_ppc_stats,
     both_models_ppc_stats,
+    best_chain,
     unimodal_chain_gate,
 )

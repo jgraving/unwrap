@@ -382,7 +382,8 @@ def build_models(df):
 
 def load_fits(model_bimodal, model_unimodal):
     """Load the pinned bimodal/unimodal fit snapshots from unwrap-data
-    and attach the per-observation log-likelihood."""
+    and attach the per-observation log-likelihood. Of the unimodal fit,
+    only the best chain is kept (``posthoc.best_chain``)."""
     data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
                                             str(pathlib.Path.home() / ".cache" / "unwrap-data")))
     os.environ["UNWRAP_PY_FIT_CACHE"] = "1"
@@ -397,7 +398,7 @@ def load_fits(model_bimodal, model_unimodal):
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
-    return out
+    return out[0], posthoc.best_chain(out[1])
 
 
 # ---------------------------------------------------------------------------

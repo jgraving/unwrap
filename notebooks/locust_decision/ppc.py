@@ -183,8 +183,8 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
     kappa_u = np.asarray(posterior_u["kappa"].values, float)
 
     n_ind = mu_b.shape[2]
-    if mu_b.shape[:2] != mu_u.shape[:2] or mu_u.shape[2] != n_ind:
-        raise ValueError("The two fits must share shape (chain, draw, I[, c]).")
+    if mu_u.shape[2] != n_ind:
+        raise ValueError("The two fits must have the same animals.")
 
     directions = wrap_pi(df["direction"].to_numpy(float))
     individuals = np.asarray(df["animal_id"].to_numpy(), int)
@@ -267,3 +267,18 @@ def unimodal_chain_gate(trace_bimodal, trace_unimodal, *, n_se=4.0):
     assert (table["bimodal_minus_chain"] > n_se * table["diff_se"]).all(), \
         f"the mixture does not beat every unimodal chain by > {n_se:g} SE"
     return table
+
+
+def best_chain(trace_unimodal):
+    """The one-component fit reduced to its chain with the highest PSIS-LOO ELPD.
+
+    The chains of this fit can settle in different modes, and pooling them would
+    mix a mode that hardly has any posterior mass into the predictions. The best
+    chain is the most favourable one for this model, so the comparison with the
+    mixture is conservative.
+    """
+    from unwrap.loo import loo_pointwise
+
+    chains = trace_unimodal.posterior.chain.values
+    elpd = [loo_pointwise(trace_unimodal.sel(chain=[c]))[0].sum() for c in chains]
+    return trace_unimodal.sel(chain=[chains[int(np.argmax(elpd))]])

@@ -330,7 +330,7 @@ print(uni_form)
 
 ### Sampling diagnostics
 
-No parameter fails the R-hat or ESS checks. The fit objects do not report divergences, so these summaries do not show that there were none.
+The one-direction model does not pass the R-hat and ESS checks, so they are only printed here. When a locust heads both left and right, its single direction can fit either side, so the posterior has several modes and the chains can disagree. We therefore score each chain of this model separately and require the mixture to beat every one of them by more than four standard errors. The rest of the notebook uses the chain that predicts best.
 
 
 ```{r}
@@ -343,7 +343,7 @@ fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP,
       cores = CHAINS, seed = SEED,
       control = list(adapt_delta = 0.9, max_treedepth = 12)))
 state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
-summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
+summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal, gate = FALSE)
 ```
 
 ```{r}
@@ -360,7 +360,10 @@ PSIS-LOO scores each heading from a model fitted without it, with the locust's o
 ```{r}
 #| cell-id: "locust-r-028"
 loo_bimodal <- explicit_loo(state_bimodal)
-loo_unimodal <- explicit_loo(state_unimodal, bimodal = FALSE)
+chains <- compare_chains(loo_bimodal, state_unimodal)
+print(chains$table)
+state_unimodal <- chains$state
+loo_unimodal <- chains$loo
 models <- list(Bimodal = loo_bimodal, Unimodal = loo_unimodal)
 elpd_table <- do.call(rbind, lapply(names(models), function(name) {
   x <- models[[name]]
