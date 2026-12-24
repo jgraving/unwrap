@@ -158,7 +158,7 @@ head(data)
 # trajectories. (The figure is drawn by the Python twin's figures.py; see
 # assets/beetles-publication/.)
 show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
-  "beetles_publication.svg"), region = c(0, 0, 0.53, 0.595))
+  "beetles_publication.svg"), region = c(0, 0, 0.53, 0.56))
 
 # The floodlight sector, shared with the Python notebook and the paper
 # figure (study.json).
