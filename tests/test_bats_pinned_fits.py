@@ -40,3 +40,5 @@ def test_both_fits_are_pinned_with_their_input_rows(fit):
     for name in ("bats_vm_h2", "bats_vmu_h2"):
         for suffix in ("nc", "meta.json", "rows.json.gz"):
             assert f"fit_cache/{name}.{suffix}" in INPUT_HASHES
+    for suffix in ("nc", "meta.json", "rows.json.gz"):
+        assert len(fit.BAMBI_FIT_HASHES[f"fit_cache/bats_vmu_bambi.{suffix}"]) == 64

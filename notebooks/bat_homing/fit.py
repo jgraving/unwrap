@@ -53,9 +53,9 @@ VMU_SAMPLER = {"tune": 2000, "draws": 4000, "target_accept": 0.9}
 VMU_STRIPPED_POSTERIOR = ("mu", "kappa", "p_goal")
 #: SHA-256 of the mixture's Bambi fit, which only the notebook loads
 BAMBI_FIT_HASHES = {
-    "fit_cache/bats_vmu_bambi.meta.json": "@META@",
-    "fit_cache/bats_vmu_bambi.nc": "@NC@",
-    "fit_cache/bats_vmu_bambi.rows.json.gz": "@ROWS@",
+    "fit_cache/bats_vmu_bambi.meta.json": "30f1464196c9390018b310cef6892f72baed45d1a235ea7feb4750ee8e64f180",
+    "fit_cache/bats_vmu_bambi.nc": "8ee1cba7c9a3f3ea21ed809e94bd5c0a716ee5d14ba6d6d2d4bdd3cdf1ce7bf5",
+    "fit_cache/bats_vmu_bambi.rows.json.gz": "8a877bb2ccc36b3a6f92f7be6df6a62845caf6f8af1f26b070e50742c50efdcc",
 }
 #: where the pinned snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / "bats"
@@ -84,9 +84,13 @@ def load_pinned(name, *, meta, data, label=None):
 
     files = {path: sha for path, sha in {**INPUT_HASHES, **BAMBI_FIT_HASHES}.items()
              if Path(path).name.startswith(name + ".")}
-    root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / pinned.FITS_REVISION)
-    return pinned.load_fit(name, root=root, meta=meta, hashes=files,
-                           revision=DATA_REVISION, data=data, saved_rows=True, label=label)
+    # the paper's fits were first pinned in unwrap-data, the Bambi fit in unwrap-fits
+    in_fits = not files.keys() <= INPUT_HASHES.keys()
+    repo, revision = ((pinned.FITS_REPO, pinned.FITS_REVISION) if in_fits
+                      else (pinned.DATA_REPO, DATA_REVISION))
+    root = pinned.find_root(files, revision, PIN_CACHE / pinned.FITS_REVISION, repo=repo)
+    return pinned.load_fit(name, root=root, meta=meta, hashes=files, repo=repo,
+                           revision=revision, data=data, saved_rows=True, label=label)
 
 
 def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
