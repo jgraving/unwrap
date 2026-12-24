@@ -128,7 +128,7 @@ def radian():
         "turn is pi over 2 and a half turn is pi.")
 
 
-def heading_bearing_track():
+def heading_and_bearing():
     fig, ax = blank()
     ax.set(aspect="equal", xlim=(-0.2, 3.3), ylim=(-0.75, 1.85))
     ax.axis("off")
@@ -260,7 +260,7 @@ def modality():
         "opposite directions.")
 
 
-def _track(seed=2, n=400):
+def _path(seed=2, n=400):
     rng = np.random.default_rng(seed)
     turn = np.cumsum(rng.normal(0, 0.06, n))
     speed = 0.01 * (1 + 0.5 * rng.random(n))
@@ -278,7 +278,7 @@ def _rediscretize(z, step):
 
 def rediscretization():
     fig, ax = blank()
-    z = _track()
+    z = _path()
     z = (z - z.min().real - 1j * z.imag.mean())
     eq = _rediscretize(z, 0.55)
     ax.set(aspect="equal")
@@ -905,7 +905,7 @@ def group_loo():
 
 
 FIGURES = (
-    circular_data, radian, heading_bearing_track, unit_vector, mean_direction,
+    circular_data, radian, heading_and_bearing, unit_vector, mean_direction,
     mean_resultant_length, circular_variance, wrapping, modality, rediscretization,
     autocorrelation, alignment, goalward, von_mises, concentration, bessel, uniform, mixture,
     label_switching, glm, linear_predictor, intercept_slope, link_function, softplus,

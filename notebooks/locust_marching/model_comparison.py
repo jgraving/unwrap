@@ -9,7 +9,7 @@ from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import linear_hdi_mean
 from unwrap.loo import compare_elpd, loo_pointwise
 
-from .own_direction import agreement_by_animal, own_direction_eta, own_directions
+from .direction_agreement import agreement_by_animal, direction_agreement_eta, individual_directions
 
 #: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
@@ -26,7 +26,7 @@ def sampling_gates(idata):
     return {**check.as_dict(), "failed": check.failed.to_dict("index")}
 
 
-def own_direction_log_lik(idata, df, step=0.04, chunk=100):
+def direction_agreement_log_lik(idata, df, step=0.04, chunk=100):
     """Log likelihood of each animal's headings as a new animal, (draw,
     animal). The direction integrates out in closed form,
 
@@ -42,10 +42,10 @@ def own_direction_log_lik(idata, df, step=0.04, chunk=100):
     g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
     C, S = (g[c].sum().to_numpy()[:, None] for c in ("C", "S"))
     n = g.size().to_numpy(float)
-    eta = own_direction_eta(idata, df, "kappa")
+    eta = direction_agreement_eta(idata, df, "kappa")
     post = idata.posterior
     kmu = (agreement_by_animal(post, df) if "agreement" in post
-           else np.logaddexp(0.0, own_direction_eta(idata, df, "kmu")))
+           else np.logaddexp(0.0, direction_agreement_eta(idata, df, "kmu")))
     sigma = post["sigma"].values.ravel()
     mu = post["mu"].values.ravel() if "mu" in post else np.zeros(len(sigma))
     if sigma.min() < step:
@@ -67,7 +67,7 @@ def own_direction_log_lik(idata, df, step=0.04, chunk=100):
 
 
 def compare_versions(sampled, integrated, df, hdi_prob=0.9):
-    """The sampled and the integrated fit of one own-direction model side by
+    """The sampled and the integrated fit of one direction-agreement model side by
     side: mean and HDI of every population parameter. ``difference`` is in
     posterior SDs of the sampled fit. ``attrs["directions"]`` is the largest
     difference between the two in the posterior mean vector of an animal's
@@ -83,15 +83,15 @@ def compare_versions(sampled, integrated, df, hdi_prob=0.9):
                          / out[("sampled", "sd")])
     a = sampled.posterior["direction"].values
     a = np.exp(1j * a.reshape(-1, a.shape[-1])).mean(0)
-    b = np.exp(1j * own_directions(integrated, df)).mean(0)
+    b = np.exp(1j * individual_directions(integrated, df)).mean(0)
     out.attrs["directions"] = float(np.abs(a - b).max())
     return out
 
 
-def own_direction_group_loo(idata, df):
-    """PSIS leave-one-individual-out of an own-direction model, one row per
+def direction_agreement_group_loo(idata, df):
+    """PSIS leave-one-individual-out of an direction-agreement model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
-    ll = own_direction_log_lik(idata, df)
+    ll = direction_agreement_log_lik(idata, df)
     ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
     tree = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
                          "log_likelihood": {"animal": ll}})
@@ -100,13 +100,13 @@ def own_direction_group_loo(idata, df):
     return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
 
 
-def own_direction_comparison(fits, df, hdi_prob=0.9):
-    """PSIS leave-one-individual-out of the own-direction candidates
-    (``fit.fit_own_direction``), ranked by ELPD with paired differences
+def direction_agreement_comparison(fits, df, hdi_prob=0.9):
+    """PSIS leave-one-individual-out of the direction-agreement candidates
+    (``fit.fit_direction_agreement``), ranked by ELPD with paired differences
     across animals, and the between-animal SD ``sigma`` of the concentration
     with its HDI. Returns ``(table, results)`` with one table of
-    :func:`own_direction_group_loo` per candidate in ``results``."""
-    results = {name: own_direction_group_loo(idata, df) for name, idata in fits.items()}
+    :func:`direction_agreement_group_loo` per candidate in ``results``."""
+    results = {name: direction_agreement_group_loo(idata, df) for name, idata in fits.items()}
     table = compare_elpd(results).rename(columns={"delta_elpd": "delta", "n_k_over_threshold": "n_k_over_0_7"})
     table[["sigma", "sigma_low", "sigma_high"]] = [
         linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob) for name in table["model"]]

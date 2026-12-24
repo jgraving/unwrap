@@ -9,14 +9,14 @@
 # every step, so it is quadratic in the length of the path. The compiled engine does the
 # same arithmetic on the same dense points, in the same order, with the same
 # tie-breaking (the first minimum, as which.min), but never stores the dense
-# track and skips blocks of dense points whose bounding box cannot hold a
+# path and skips blocks of dense points whose bounding box cannot hold a
 # closer distance. Its result is identical to the reference engine's.
 
 #' Re-discretize a trajectory to fixed-length steps
 #'
 #' Densifies the polyline `(x, y)` to one point per `tolerance` along each
 #' segment (as `seq(..., length.out = )`), then walks it: from the current
-#' point, the next point is the dense point further along the track whose
+#' point, the next point is the dense point further along the path whose
 #' straight-line distance is closest to `step_length` (the first such point
 #' on ties), and the walk stops when that distance is below
 #' `step_length - tolerance`. This is `method = "nearest"` of the Python
@@ -155,7 +155,7 @@ namespace {
 const R_xlen_t BLOCK = 64;          // dense points per block
 const R_xlen_t SUPER = 64;          // blocks per superblock
 
-// The dense track: point 0 is (x[0], y[0]), then segment i contributes its
+// The dense path: point 0 is (x[0], y[0]), then segment i contributes its
 // points k = 1, ..., counts[i] - 1 of seq(x[i], x[i + 1], length.out =
 // counts[i]), computed as R's seq.default computes them.
 struct Dense {
