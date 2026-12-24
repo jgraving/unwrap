@@ -20,8 +20,8 @@ import arviz as az
 import numpy as np
 import pandas as pd
 
-from unwrap.groups import label_groups
 from unwrap.vonmises import log_i0
+from unwrap.cells import label_cells
 from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
 
 __all__ = [
@@ -151,8 +151,9 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
         Labels of each observation, such as its treatment or its individual.
         The models are then compared within each cell.
     group : array, optional
-        The individual of each observation. Observations of one individual
-        are not independent, so the standard error over individuals
+        The group of each observation: the sampling unit, such as an
+        individual. Observations of one group are not independent, so the
+        standard error over groups
         (``se_delta_group``) is often the larger and the safer one.
     reference : str
         The model that the others are compared with: ``"best"`` (the highest
@@ -167,7 +168,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
         One row per model (and cell): ``n`` scores, ``elpd`` and ``se``,
         ``delta_elpd`` against the reference (positive: the model is better)
         with ``se_delta``, and ``n_better``, how many scores (or
-        individuals, with ``group``) it predicts better. With ``group`` also
+        groups, with ``group``) it predicts better. With ``group`` also
         ``n_groups`` and ``se_delta_group``, and with Pareto k values also
         ``pareto_k_max`` and ``n_k_over_threshold``. Ranked by ELPD, or in the
         given order for ``reference="previous"``.
@@ -201,7 +202,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7
     if group is not None:
         group = np.asarray(group)
     rows = []
-    for cell, index in label_groups(by, first.size):
+    for cell, index in label_cells(by, first.size):
         for name in names:
             e = elpd[name][index]
             row = {**cell, "model": name, "n": e.size, "elpd": float(e.sum()), "se": se_of_sum(e)}
