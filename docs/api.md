@@ -896,7 +896,7 @@ marks a gap. All functions take it.
 
 | Function | Result |
 | --- | --- |
-| `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each individual's steps are shuffled |
+| `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each individual's steps are shuffled |
 | `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each individual's mean, with a bootstrap over individuals. Needs no model |
 | `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: correlation between successive turns, for choosing a step length |
 | `turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0)` | The same correlation for shuffled turns and for shuffled headings, as `(mean, lo, hi)` |
@@ -910,8 +910,7 @@ from unwrap.posterior import graph_response_params
 
 steps = Steps(data["animal"], run=data["recording"], position=data["step"])
 params = graph_response_params(idata, model, ["mu", "kappa"])
-mu, kappa = (params[name].stack(draws=("chain", "draw")).T.values[::20] for name in ("mu", "kappa"))
-residual_autocorrelation(data["heading"], expected_vector(mu, kappa), steps)
+residual_autocorrelation(data["heading"], expected_vector(params["mu"], params["kappa"]), steps)
 ```
 
 ## Figures: `unwrap.plots`

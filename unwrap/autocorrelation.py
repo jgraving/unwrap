@@ -19,6 +19,7 @@ Intervals are central intervals of level ``prob``.
 import numpy as np
 import pandas as pd
 
+from unwrap.posterior import broadcast_draws
 from unwrap.vonmises import A_of_kappa
 
 __all__ = ["Steps", "design_effect", "expected_vector", "heading_autocorrelation",
@@ -102,11 +103,12 @@ def expected_vector(mu, kappa, w=1.0):
     mixture. For a mixture of several von Mises components, sum the result
     over them.
     """
-    return w * A_of_kappa(kappa) * np.exp(1j * np.asarray(mu))
+    mu, kappa, w = broadcast_draws(mu, kappa, w)
+    return w * A_of_kappa(kappa) * np.exp(1j * mu)
 
 
-def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_permutations=200,
-                             prob=0.90, seed=0):
+def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300,
+                             n_permutations=200, prob=0.90, seed=0):
     """Autocorrelation that a fitted model leaves in the headings.
 
     The residual of a step is its unit vector minus the mean vector that the
@@ -119,10 +121,12 @@ def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_permuta
     y : array
         Observed headings in radians.
     expected : complex array
-        :func:`expected_vector` of each step, ``(draws, len(y))``, for some
-        hundred posterior draws.
+        :func:`expected_vector` of each step in each posterior draw,
+        ``(draws, len(y))`` or ``(chains, draws, len(y))``.
     steps : Steps
     lags : iterable of int
+    n_draws : int
+        Posterior draws to use, spread evenly.
     n_permutations : int
         Permutations in the null, each with the residuals of one draw.
 
@@ -132,7 +136,10 @@ def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_permuta
         One row per ``lag``: posterior ``mean``, ``lo`` and ``hi``, and
         ``null_mean``, ``null_lo`` and ``null_hi``.
     """
-    residual = np.exp(1j * np.asarray(y, float)) - np.atleast_2d(expected)
+    expected = np.asarray(expected)
+    expected = expected.reshape(-1, expected.shape[-1])
+    keep = np.unique(np.linspace(0, len(expected) - 1, min(n_draws, len(expected))).round().astype(int))
+    residual = np.exp(1j * np.asarray(y, float)) - expected[keep]
     lags = list(lags)
     pairs = [steps.pairs(lag) for lag in lags]
 
