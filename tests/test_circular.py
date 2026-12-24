@@ -1,4 +1,6 @@
 """Vectorised circular-statistics primitives shared by the research notebooks."""
+import math
+
 import numpy as np
 import pytest
 from scipy.integrate import simpson
@@ -148,16 +150,31 @@ def test_linear_hdi_empty():
     assert np.isnan(lo) and np.isnan(hi)
 
 
+def shortest_interval(x, prob):
+    """The HDI by trying every interval, to check ArviZ's result against."""
+    x = sorted(x)
+    gap = min(math.floor(prob * len(x)), len(x) - 1)
+    return min(((x[i], x[i + gap]) for i in range(len(x) - gap)), key=lambda ab: ab[1] - ab[0])
+
+
+def test_hdi_known_answers():
+    assert linear_hdi([10, 0, 1, 2, 3], 0.6) == (0, 3)
+    assert linear_hdi([0, 5, 6, 7, 20], 0.5) == (5, 7)
+    # Around 180 degrees, with an outlier: the interval crosses the seam.
+    lo, hi = circ_hdi(np.radians([170, 175, 180, 185, 190, 0]), 0.7)
+    np.testing.assert_allclose(np.degrees([lo, hi]) % 360, [170, 190])
+
+
 @pytest.mark.parametrize("n", [1, 2, 9, 10, 1001, 4000])
 @pytest.mark.parametrize("prob", [0.5, 0.89, 0.9, 0.95])
-def test_hdi_matches_arviz(n, prob):
-    import arviz as az
-
+def test_hdi_is_the_shortest_interval(n, prob):
     x = np.random.default_rng(n).normal(3.0, 0.4, n)
-    assert linear_hdi(x, prob) == tuple(az.hdi(x, prob=prob))
-    assert linear_hdi_mean(x, prob) == (x.mean(), *az.hdi(x, prob=prob))
-    np.testing.assert_allclose(circ_hdi(x, prob), az.hdi(x, prob=prob, circular=True),
-                               atol=1e-12)
+    expected = shortest_interval(x, prob)
+    assert linear_hdi(x, prob) == expected
+    assert linear_hdi_mean(x, prob) == (x.mean(), *expected)
+    m = circular_mean(x)
+    np.testing.assert_allclose(circ_mod(np.array(circ_hdi(x, prob)) - m),
+                               shortest_interval(circ_mod(x - m), prob), atol=1e-12)
 
 
 def test_linear_hdi_along_an_axis():
