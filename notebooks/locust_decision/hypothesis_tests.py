@@ -1,9 +1,8 @@
 """Density, ELPD and alignment at the directions that the two hypotheses predict."""
-import arviz as az
 import numpy as np
 import pymc as pm
 
-from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.circular import linear_hdi, wrap_pi as wrap_pm_pi
 
 from .mixture_density import Z, HDI_PROB, P_UNIFORM, _norm_w, _combine_perp, _mixture_logpdf
 
@@ -40,7 +39,7 @@ def hypothesis_density_stats(trace_bimodal):
     centers_log = np.array(
         [np.median(v) if USE_MEDIAN else v.mean() for v in vals_log],
         dtype=float)
-    hdis_log = np.vstack([az.hdi(v, prob=HDI_PROB) for v in vals_log]).astype(float)
+    hdis_log = np.vstack([linear_hdi(v, HDI_PROB) for v in vals_log]).astype(float)
 
     centers = np.exp(centers_log)
     hdis = np.exp(hdis_log)
@@ -94,7 +93,7 @@ def _individual_hypothesis_arrays(trace_bimodal):
 
 def _center_and_hdi_log(x_log, use_median=True, hdi_prob=HDI_PROB):
     center = np.median(x_log) if use_median else float(np.mean(x_log))
-    low, high = az.hdi(x_log, prob=hdi_prob)
+    low, high = linear_hdi(x_log, hdi_prob)
     return float(center), float(low), float(high)
 
 
@@ -212,7 +211,7 @@ def population_alignment_stats(trace_bimodal):
 
     vals = [np.asarray(align_forward), np.asarray(align_perp_axial)]
     means = np.array([v.mean() for v in vals], dtype=float)
-    hdis = np.vstack([az.hdi(v, prob=HDI_PROB) for v in vals]).astype(float)
+    hdis = np.vstack([linear_hdi(v, HDI_PROB) for v in vals]).astype(float)
     xerr = np.vstack([means - hdis[:, 0], hdis[:, 1] - means])
 
     return {"means": means, "xerr": xerr}
@@ -246,10 +245,8 @@ def individual_alignment_stats(trace_bimodal):
     mean_f = align_forward.mean(axis=0)
     mean_p = align_perp_axial.mean(axis=0)
 
-    hdi_f = np.vstack([az.hdi(align_forward[:, i], prob=HDI_PROB)
-                       for i in range(n_ind)])
-    hdi_p = np.vstack([az.hdi(align_perp_axial[:, i], prob=HDI_PROB)
-                       for i in range(n_ind)])
+    hdi_f = np.column_stack(linear_hdi(align_forward, HDI_PROB, axis=0))
+    hdi_p = np.column_stack(linear_hdi(align_perp_axial, HDI_PROB, axis=0))
 
     return {
         "mean_f": mean_f, "mean_p": mean_p,

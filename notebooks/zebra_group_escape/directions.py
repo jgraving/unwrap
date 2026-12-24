@@ -248,8 +248,8 @@ def summary_stats(idata, df_blocks):
     R_ind_pre_mean  = R_ind_pre_samples.mean(axis=0)
     R_ind_post_mean = R_ind_post_samples.mean(axis=0)
 
-    R_ind_pre_hdi  = np.array([_linear_hdi(R_ind_pre_samples[:, j],  prob=SUMMARY_HDI_PROB) for j in range(nT)])
-    R_ind_post_hdi = np.array([_linear_hdi(R_ind_post_samples[:, j], prob=SUMMARY_HDI_PROB) for j in range(nT)])
+    R_ind_pre_hdi  = np.column_stack(_linear_hdi(R_ind_pre_samples, SUMMARY_HDI_PROB, axis=0))
+    R_ind_post_hdi = np.column_stack(_linear_hdi(R_ind_post_samples, SUMMARY_HDI_PROB, axis=0))
 
     # Empirical individual means (dots on the individual polar panel)
     emp_mu_pre = []

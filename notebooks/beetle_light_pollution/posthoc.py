@@ -22,8 +22,6 @@ from unwrap.circular import (
     circular_summary,
     bootstrap_track_condition as bootstrap_individual_condition,
     circ_mod,
-    circular_mean as circ_mean,
-    linear_hdi,
     resultant_length_angles,
     stack_posterior_1d as _stack_1d,
     vonmises_logpdf,
@@ -48,17 +46,6 @@ from unwrap.link.numpy import circular_modulo, softplus
 # ---------------------------------------------------------------------------
 def natural_sort_key(s):
     return [int(text) if text.isdigit() else text.lower() for text in re.split('([0-9]+)', str(s))]
-
-
-def circ_hdi_centered(samples, prob=0.95):
-    a = np.asarray(samples, float)
-    if a.size == 0: return np.nan, np.nan, np.nan
-    m = circ_mean(a)
-    d = circ_mod(a - m)
-    lo_d, hi_d = linear_hdi(d, prob)
-    lo = float(circ_mod(m + lo_d))
-    hi = float(circ_mod(m + hi_d))
-    return m, lo, hi
 
 
 # ---------------------------------------------------------------------------

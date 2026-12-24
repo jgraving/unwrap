@@ -258,7 +258,8 @@ import sys
 sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
-from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays, _mean_hdi
+from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays
+from unwrap.circular import linear_hdi_mean
 from beetle_light_pollution.fit import FITS_PIN_REVISION
 
 path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
@@ -267,7 +268,7 @@ with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
 for degrees in (191.25, 202.5, 213.75, 225):
     arrays = posterior_arrays(post, sector_center=np.deg2rad(degrees))
     print(degrees, arrays["mass"].mean(axis=1),
-          _mean_hdi(arrays["difference"], hdi_prob=0.90))
+          linear_hdi_mean(arrays["difference"], hdi_prob=0.90))
 ```
 
 ## Notebook rebake handoff

@@ -15,9 +15,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import arviz as az
 
 from unwrap import plots as _plots
+from unwrap.circular import linear_hdi
 
 #: Publication figures for this study live in
 #: <repo>/figures/periodic_not_circular/, anchored on this file's location
@@ -71,9 +71,8 @@ def black_bear_activity(model, trace, hours=None, prob=0.90):
                          include_group_specific=False, inplace=False)
     p = np.asarray(pred.posterior["p"])            # (chain, draw, row)
     p = p.reshape(-1, p.shape[-1])                 # (S, row)
-    bounds = np.asarray(az.hdi(p.T, prob=prob))    # (row, 2)
     grid["median"] = np.median(p, axis=0)
-    grid["low"], grid["high"] = bounds[:, 0], bounds[:, 1]
+    grid["low"], grid["high"] = linear_hdi(p, prob, axis=0)
     return grid[["Season", "Time", "median", "low", "high"]]
 
 

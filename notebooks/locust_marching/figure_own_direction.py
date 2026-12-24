@@ -28,6 +28,7 @@ if __name__ == "__main__":
 
 from locust_marching import fit, models, posthoc  # noqa: E402
 from unwrap import pinned  # noqa: E402
+from unwrap.circular import linear_hdi_mean  # noqa: E402
 
 OUT = (Path(__file__).resolve().parents[2]
        / "notebooks/assets/locust_density_order/own_direction.json")
@@ -69,7 +70,7 @@ def build(root, df):
         key = fit.own_direction_name(rhs)
         idata = fit.load_pinned(key, meta=fit.step_meta(key), data=df[fit.FIT_COLUMNS], root=root)
         gate = posthoc.own_direction_gate(idata)
-        sigma = posthoc._linear_hdi_mean(idata.posterior["sigma"].values.ravel(), .9)
+        sigma = linear_hdi_mean(idata.posterior["sigma"].values.ravel(), .9)
         results[name] = scores(root, key), gate, [float(v) for v in sigma]
     names = sorted(results, key=lambda name: -results[name][0]["elpd_i"].sum())
     if names[0] != BEST:

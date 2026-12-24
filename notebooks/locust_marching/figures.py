@@ -59,7 +59,7 @@ import xarray as xr
 
 from unwrap import pinned
 from unwrap.pinned import sha256
-from unwrap.circular import vonmises_logpdf
+from unwrap.circular import linear_hdi, vonmises_logpdf
 from unwrap.link.numpy import softplus
 from unwrap.plots import resolve_fonts
 
@@ -74,15 +74,6 @@ from unwrap.plots import resolve_fonts
 ORDER_LEVELS = np.array([0, .2, .4, .6, .8, 1.])
 DENSITY_LEVELS = np.array([1, 4, 8, 16, 32, 64.])
 TERMS = ("Intercept", "t_density", "t_order", "t_density:t_order")
-
-
-def hdi(samples, probability):
-    """Shortest contiguous interval, matching the notebook's ArviZ convention."""
-    values = np.sort(np.asarray(samples), axis=0)
-    count = int(np.floor(probability * len(values)))
-    widths = values[count:] - values[:len(values) - count]
-    indices = np.argmin(widths, axis=0)
-    return np.take_along_axis(values, indices[None], axis=0)[0], np.take_along_axis(values, (indices + count)[None], axis=0)[0]
 
 
 #: Panel h rings: von Mises posterior predictive PDFs at three conditions
@@ -473,7 +464,7 @@ def level_density(post, prefix, centres, order, density, theta=0.0):
     an individual whose mean direction is the population's (``kappa``)."""
     mu = post["mu"].transpose("chain", "draw").values.ravel()[:, None]
     pdf = np.exp(vonmises_logpdf(theta, mu, level_concentration(post, prefix, centres, order, density)))
-    low, high = hdi(pdf, .90)
+    low, high = linear_hdi(pdf, .90, axis=0)
     return {"mean": pdf.mean(axis=0), "low": low, "high": high}
 
 

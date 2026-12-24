@@ -2,9 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import (
-    linear_hdi as _linear_hdi,
-)
+from unwrap.circular import linear_hdi as _linear_hdi
 
 from .models import KAPPA_LINK, _kappa_of
 from .step_terms import (
@@ -55,8 +53,8 @@ def joint_density_curves(idata, df, x, by, *, n_levels=3, n_draws=400, n_steps=3
                 idata, sub, draws, track=False,
                 override={**ov_b(df, lev), **ov_x(df, v)}))).mean(axis=1)
                 for v in grid])
-            h = np.array([_linear_hdi(r, hdi_prob) for r in R])
-            rows.append((float(lev), grid, R.mean(axis=1), h[:, 0], h[:, 1]))
+            low, high = _linear_hdi(R, hdi_prob, axis=1)
+            rows.append((float(lev), grid, R.mean(axis=1), low, high))
         out[k] = rows
     return out
 

@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import arviz as az
 
-from unwrap.circular import A_of_kappa as _A_of_kappa
+from unwrap.circular import A_of_kappa as _A_of_kappa, linear_hdi, linear_hdi_mean
 
 from .step_table import _make_X, _levels
 
@@ -103,7 +102,7 @@ def order_effects(idata, df, hdi_prob=0.9):
     for quantity, k in kappas.items():
         R = i1e(k) / i0e(k)
         for j, o in enumerate(orders):
-            low, high = _linear_hdi_mean(R[:, j], hdi_prob)[1:]
+            low, high = linear_hdi_mean(R[:, j], hdi_prob)[1:]
             rows.append({"quantity": quantity, "order": round((o + 1) / 2, 6),
                          "mean": float(R[:, j].mean()), "low": float(low), "high": float(high)})
     return pd.DataFrame(rows)
@@ -130,10 +129,8 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
 
     def _at(X):
         align = new_animal_alignment(*(v[rows] for v in _population(idata, df, X)))
-        # az.hdi treats the LAST axis of a raw 2D array as the samples
-        # axis, so hand it (n_points, S).
-        hdi = az.hdi(align.T, prob=hdi_prob, skipna=True)
-        return {"mean": align.mean(axis=0), "low": hdi[:, 0], "high": hdi[:, 1]}
+        low, high = linear_hdi(align, hdi_prob, axis=0)
+        return {"mean": align.mean(axis=0), "low": low, "high": high}
 
     pred_i = {}
     for d in dens_levels:
@@ -173,11 +170,9 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
             X = _make_X(np.array([o], dtype=float), np.array([d], dtype=float))
             pdfs = new_animal_pdf(theta[None, :],
                                   *(v[rows] for v in _population(idata, df, X)))
-            # az.hdi treats the LAST axis of a raw 2D array as the samples axis.
-            hdi = az.hdi(pdfs.T, prob=hdi_prob, skipna=True)
-            summ[(float(o), float(d))] = dict(
-                med=np.median(pdfs, axis=0), lo=hdi[:, 0], hi=hdi[:, 1])
-            peak_max = max(peak_max, hdi[:, 1].max())
+            lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)
+            summ[(float(o), float(d))] = dict(med=np.median(pdfs, axis=0), lo=lo, hi=hi)
+            peak_max = max(peak_max, hi.max())
 
     return {
         "summ": summ,
@@ -186,9 +181,3 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
         "dens_levels": dens_levels,
         "peak_max": peak_max,
     }
-
-
-def _linear_hdi_mean(x, hdi_prob=0.95):
-    x = np.asarray(x, float)
-    h = az.hdi(x, prob=hdi_prob, skipna=True)
-    return float(x.mean()), float(h[0]), float(h[1])

@@ -39,7 +39,6 @@ from .order_density_effects import (
     observed_agreement,
     alignment_stats,
     polar_pdf_stats,
-    _linear_hdi_mean,
 )
 from .model_comparison import (
     GATES,

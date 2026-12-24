@@ -167,19 +167,16 @@ def gates(idata, circular=()):
 
 def summarise(draws, true, angular=False, prob=0.9):
     """Posterior mean, 90% HDI, coverage and error of one scalar parameter."""
-    from unwrap.circular import circ_hdi, circ_mean, wrap_pi
+    from unwrap.circular import circ_hdi_centered, linear_hdi_mean, wrap_pi
 
     d = np.asarray(draws, float).ravel()
     if angular:
-        m = float(wrap_pi(circ_mean(d)))
-        lo, hi = circ_hdi(d, prob=prob)
+        m, lo, hi = circ_hdi_centered(d, prob)
         err = float(wrap_pi(m - true))      # signed circular error
         # covered if the true value lies on the arc from lo to hi
         covered = bool(((true - lo) % (2 * np.pi)) <= ((hi - lo) % (2 * np.pi)))
     else:
-        import arviz as az
-        m = float(d.mean())
-        lo, hi = (float(v) for v in np.ravel(az.hdi(d, prob=prob)))
+        m, lo, hi = linear_hdi_mean(d, prob)
         err = m - true
         covered = bool(lo <= true <= hi)
     return {"mean": m, "lo": lo, "hi": hi, "true": float(true), "error": err,

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import arviz as az
+
+from unwrap.circular import linear_hdi
 
 from .own_direction import fitted_animals
 
@@ -30,13 +31,6 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 
     u_by_animal = dict(zip(animal_tbl["animal_id"], animal_tbl["u"]))
 
-    def _hdi_1d(x, prob):
-        h = az.hdi(x, prob=prob, skipna=True)
-        h = np.asarray(h)
-        if h.ndim == 2:
-            return float(h[0, 0]), float(h[0, 1])
-        return float(h[0]), float(h[1])
-
     def _bootstrap_one_cell(cell_key, animals, cell_seed):
         rng = np.random.default_rng(cell_seed)
         animals = np.asarray(animals)
@@ -54,7 +48,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 
             boots[b] = np.real(z_sum / nA)
 
-        low, high = _hdi_1d(boots, ci)
+        low, high = linear_hdi(boots, ci)
 
         return {
             "density": cell_key[0],
@@ -96,13 +90,6 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
         key = (float(dens_arr[i]), float(order_arr[i]))
         cell_to_rows.setdefault(key, []).append(i)
 
-    def _hdi_1d(x, prob):
-        h = az.hdi(x, prob=prob, skipna=True)
-        h = np.asarray(h)
-        if h.ndim == 2:
-            return float(h[0, 0]), float(h[0, 1])
-        return float(h[0]), float(h[1])
-
     def _one_cell(cell_key, row_idx_list, cell_seed):
         rng = np.random.default_rng(cell_seed)
         rows = np.asarray(row_idx_list, dtype=int)
@@ -129,7 +116,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
 
             boots[b] = float(np.real(z_sum / nA))
 
-        low, high = _hdi_1d(boots, ci)
+        low, high = linear_hdi(boots, ci)
         return {
             "density": cell_key[0],
             "order": cell_key[1],
@@ -189,8 +176,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         # ---- DATA bootstrap ----
         boots = bootstrap_alignment(y_obs, B=b_boot, seed=boot_seed + j)
         data_mean = float(boots.mean())
-        data_low, data_high = az.hdi(boots, prob=hdp, skipna=True)
-        data_low, data_high = float(data_low), float(data_high)
+        data_low, data_high = linear_hdi(boots, hdp)
 
         # ---- MODEL PPC ----
         draw_idx = rng_master.choice(S_total, size=min(s_ppc, S_total), replace=False)
@@ -204,7 +190,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
             reps[i] = alignment_stat(y_rep)
 
         model_mean = float(reps.mean())
-        model_low, model_high = az.hdi(reps, prob=hdp, skipna=True)
+        model_low, model_high = linear_hdi(reps, hdp)
 
         out_rows.append({
             "animal_id": aid,
@@ -214,8 +200,8 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
             "data_low": data_low,
             "data_high": data_high,
             "model_mean": model_mean,
-            "model_low": float(model_low),
-            "model_high": float(model_high),
+            "model_low": model_low,
+            "model_high": model_high,
         })
 
     return pd.DataFrame(out_rows)
