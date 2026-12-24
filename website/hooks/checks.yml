@@ -191,11 +191,14 @@ locust_decision:
   - script: locust_decision/checks/link.py
     question: Do the results depend on the link for the concentration?
     answer: >-
-      Unknown, because the log-link fits do not pass the sampling checks, even with
-      twice as many draws. The study keeps softplus, whose fit passes.
+      No. With a log link the directions, their concentrations and their weights are
+      nearly the same as with softplus, and the two links predict the headings
+      equally well.
     results:
       - locust_decision/checks/results/link_fits.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link/failed
+      - locust_decision/checks/results/link_estimates.csv
+      - locust_decision/checks/results/link_elpd.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
     question: Can the prior on the agreement between locusts' directions be wider?
     answer: >-
