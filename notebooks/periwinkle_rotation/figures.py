@@ -17,7 +17,6 @@ import argparse
 import importlib.metadata
 import json
 import platform
-import subprocess
 import sys
 from pathlib import Path
 
@@ -88,18 +87,13 @@ def main(argv=None) -> int:
                 metadata={"Software": None})
     plt.close(fig)
 
-    try:
-        code_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO,
-                                                text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        code_revision = None
     record = {
         "figure": f"{STEM}.pdf",
         "numbers": posthoc.summary(fits, df, gate),
         "data_repository": pinned.DATA_REPO,
         "data_revision": data.DATA_REVISION, "fit_revision": fit.PIN_REVISION,
         "inputs_sha256": {data.DATA_FILE: data.DATA_SHA256, **fit.PIN_SHA256},
-        "code_revision": code_revision,
+        "code_revision": pinned.code_revision(REPO),
         "source_sha256": {rel: sha256(REPO / rel) for rel in SOURCES},
         "python": platform.python_version(),
         "packages": {n: importlib.metadata.version(n) for n in

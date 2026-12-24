@@ -351,7 +351,9 @@ neighbouring points. Draw the result with
 | `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws. Raises `KeyError` if it is missing |
 | `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
 | `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
-| `hierarchical_bootstrap_group(df, B=1500, seed=123)` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R`, before and after a stimulus. Expects columns `Track`, `PostStimulus` (0/1) and `HeadingRadians`. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks` |
+| `bootstrap_statistic(values, statistic, B, seed=0)` | `B` bootstrap replicates of any `statistic` of one sample |
+| `resample_groups(groups, rng)` | One replicate of the two-level bootstrap: individuals, then the values within each one. Returns one array per drawn individual |
+| `hierarchical_bootstrap_group(df, B=1500, seed=123, *, group="Track", condition="PostStimulus", heading="HeadingRadians", names=("pre", "post"))` | Two-level bootstrap (individuals, then steps within individuals) of group mean direction and between-individual `R` in two conditions. `group`, `condition` (0/1) and `heading` name the columns. Returns a dict with `mu_pre`, `mu_post`, `R_pre`, `R_post` and `tracks`, where `names` sets the suffixes |
 
 ## Predictions and model comparison: `unwrap.inference`
 
@@ -608,6 +610,15 @@ earlier fit, and last at the pinned repository and revision.
 - `check_files(root, hashes, label)` checks files that ship with the
   repository (fonts, artwork) and never downloads. A missing or changed
   file raises `SystemExit` listing every bad file.
+- `load_fit(name, *, root, meta, hashes, revision, repo=DATA_REPO, data=None,
+  data_sha256=None, ...)` fetches and loads one pinned fit. The settings it
+  was sampled with must equal `meta`, and its input data must match when
+  `data_sha256` is given. It never refits.
+- `check_same_model(model, reference, name)` raises unless a Bambi or PyMC
+  model written out in a notebook is the model the pinned fit came from.
+- `code_revision(repo)` and `code_changed(repo, *paths, untracked=True)` give
+  the commit of a checkout and whether files differ from it, for the record
+  written with a figure.
 
 ### Saved fits: `unwrap.fit_cache`
 
@@ -732,8 +743,15 @@ covers the full figure style.
 | `save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False, transparent=False, dpi=300, pad_inches=0.01)` | Save `<name>.pdf` / `.png` / `.svg` into `figure_dir` and return the paths written |
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |
-| `resolve_fonts(directory=None, family="Arial")` | Register the fonts in `directory` and require `family` without fallback. Returns the font files and their SHA-256 for a figure's provenance |
+| `resolve_fonts(directory=None, family="Arial", *, italic=False)` | Register the fonts in `directory` and require `family` without fallback, in regular and bold (and italic). Returns the font files and their SHA-256 for a figure's provenance |
 | `register_pinned_fonts(font_dir, font_hashes, family="Arial")` | Like `resolve_fonts`, but every font file must match its pinned SHA-256, and the faces matplotlib resolves must be those files |
+
+The scripts that write the paper figures also use `unwrap.figure_export`:
+`save_pdf(fig, path, metadata=None)` writes a PDF without a creation date,
+`redirect_save(module, path)` sends one notebook figure to another file,
+`check_pdf_fonts(path)` raises if a PDF holds a face other than Arial
+(`pdf_fonts(path)` lists them), and `round_ticks(lo, hi)` picks round axis
+ticks.
 
 ## Google Colab: `unwrap.colab`
 

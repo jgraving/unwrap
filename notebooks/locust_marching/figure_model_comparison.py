@@ -246,7 +246,7 @@ def main(argv=None):
         TABLE.write_text(json.dumps(table, indent=1, ensure_ascii=False) + "\n",
                          encoding="utf-8")
     table = json.loads(TABLE.read_text(encoding="utf-8"))
-    fonts = F.supp_resolve_fonts(args.font_dir)
+    fonts = F.resolve_fonts(args.font_dir)
     root = F.prepare_inputs(args.data_root, download=args.download)
     with xr.open_dataset(root / F.OWN_DIRECTION_FIT, group="posterior", engine="h5netcdf") as post:
         curves = agreement_curves(post, F.load_comparison()["centres"])

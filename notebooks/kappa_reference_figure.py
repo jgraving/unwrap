@@ -32,11 +32,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
 from matplotlib.patches import Circle, Polygon  # noqa: E402
 from scipy.optimize import brentq  # noqa: E402
 from scipy.special import ive  # noqa: E402
 from scipy.stats import vonmises  # noqa: E402
+
+from unwrap.plots import resolve_fonts  # noqa: E402
 
 KAPPAS = (0, 0.1, 0.3, 0.5, 1, 3, 5, 10, 30, 50, 100)
 SEED = 2026
@@ -278,11 +279,7 @@ def main(argv=None):
     ap.add_argument("--font-dir", type=Path, default=None,
                     help="directory with Arial .ttf files")
     args = ap.parse_args(argv)
-    if args.font_dir:
-        for path in sorted(args.font_dir.glob("*.[tT][tT][fF]")):
-            font_manager.fontManager.addfont(str(path))
-    font_manager.findfont(font_manager.FontProperties(family="Arial"),
-                          fallback_to_default=False)
+    resolve_fonts(args.font_dir, italic=True)
 
     numbers = compute()
     fig = draw(numbers)

@@ -26,10 +26,8 @@ A ``paper_example_figures.json`` provenance file is written next to the figures.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
-import subprocess
 from importlib.metadata import version
 from pathlib import Path
 
@@ -42,8 +40,10 @@ if "ipykernel" not in sys.modules:  # keep a notebook's inline backend
 import matplotlib as mpl  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
 from scipy.special import i0 as bessel_i0  # noqa: E402
+
+from unwrap import pinned  # noqa: E402
+from unwrap.plots import resolve_fonts  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -65,36 +65,6 @@ ARIAL_MATHTEXT_EXTRA = {
     "mathtext.cal": "Arial",
     "mathtext.fallback": None,
 }
-
-
-class InputError(RuntimeError):
-    """A required input is missing."""
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def register_arial(font_dir: Path | None) -> list[str]:
-    if font_dir is not None:
-        files = sorted(p for p in Path(font_dir).iterdir() if p.suffix.lower() == ".ttf")
-        if not files:
-            raise InputError(f"no .ttf files in --font-dir {font_dir}")
-        for f in files:
-            font_manager.fontManager.addfont(str(f))
-    used = []
-    for style, weight in (("normal", "normal"), ("normal", "bold"), ("italic", "normal")):
-        used.append(font_manager.findfont(
-            font_manager.FontProperties(family="Arial", style=style, weight=weight),
-            fallback_to_default=False))
-    for path in used:
-        if "arial" not in Path(path).name.lower():
-            raise InputError(f"Arial did not resolve to an Arial file: {path}")
-    return used
 
 
 # ---------------------------------------------------------------------------
@@ -388,17 +358,6 @@ def show(draw):
     return SVG(buffer.getvalue())
 
 
-def git_revision() -> dict:
-    try:
-        rev = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"],
-                                      text=True).strip()
-        dirty = subprocess.check_output(["git", "-C", str(REPO), "status", "--porcelain",
-                                         "--untracked-files=no"], text=True).strip()
-        return {"revision": rev, "dirty": bool(dirty)}
-    except (OSError, subprocess.CalledProcessError):
-        return {"revision": None, "dirty": None}
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--output-dir", type=Path, required=True)
@@ -414,7 +373,7 @@ def main(argv=None):
     if missing:
         ap.error("; ".join(f"{n}: {NOT_COVERED[n]}" for n in missing))
 
-    fonts = register_arial(a.font_dir)
+    fonts = resolve_fonts(a.font_dir, italic=True)
     out = a.output_dir
     out.mkdir(parents=True, exist_ok=True)
 
@@ -429,15 +388,16 @@ def main(argv=None):
             "source": "notebooks/paper_example_figures.py",
             "inputs": {},
             "output": pdf.name,
-            "sha256": sha256(pdf),
+            "sha256": pinned.sha256(pdf),
         }
         print(f"wrote {pdf}")
 
     provenance = {
         "script": "notebooks/paper_example_figures.py",
-        "code": git_revision(),
+        "code": {"revision": pinned.code_revision(REPO),
+                 "dirty": pinned.code_changed(REPO, untracked=False)},
         "font_family": "Arial",
-        "font_files": {Path(f).name: sha256(Path(f)) for f in fonts},
+        "font_files": {f["file"]: f["sha256"] for f in fonts.values()},
         "versions": {p: version(p) for p in ("numpy", "scipy", "matplotlib")},
         "python": platform.python_version(),
         "figures": figures,

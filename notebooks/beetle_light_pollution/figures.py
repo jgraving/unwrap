@@ -19,7 +19,6 @@ import io
 import json
 from pathlib import Path
 import platform
-import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -55,6 +54,7 @@ from unwrap.circular import (
     A_of_kappa, circular_mean, linear_hdi_mean, resultant_length_angles, von_mises_kde)
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
+from unwrap.figure_export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts
 
@@ -1197,15 +1197,11 @@ def main_composite(argv=None):
     fitted_ids = set(post["Individual__factor_dim"].values.astype(str))
     if observed_ids != fitted_ids or df.groupby("Light").size().to_dict() != {0: 100, 1: 96}:
         raise ValueError("The pinned dataset does not match the ten-beetle figure design.")
-    try:
-        code_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        code_revision = None
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
         "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
         "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
-        "loio": loio, "code_revision": code_revision,
+        "loio": loio, "code_revision": pinned.code_revision(REPO),
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
                            HERE / "data.py",
@@ -1283,54 +1279,7 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
                 "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
-                "unwrap/pinned.py")
-
-
-def register_fonts(font_dir):
-    """Register the pinned Arial files (:data:`FONT_INPUTS`) and require that
-    Arial resolves to them (:func:`unwrap.plots.register_pinned_fonts`)."""
-    return register_pinned_fonts(font_dir, FONT_INPUTS)
-
-
-def save_pdf(fig, path):
-    """``unwrap.plots.save_figure``'s PDF call without the creation date
-    (matplotlib's default Creator and Producer are kept), so the bytes
-    depend only on the content and the matplotlib version."""
-    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.01, transparent=False,
-                metadata={"CreationDate": None})
-
-
-class redirect_save:
-    """Temporarily route a plots module's ``_save`` to ``path``."""
-
-    def __init__(self, module, path):
-        self.module, self.path, self.calls = module, Path(path), 0
-
-    def __enter__(self):
-        self.original = self.module._save
-
-        def _save(fig, save, save_path):
-            if save:
-                save_pdf(fig, self.path)
-                self.calls += 1
-        self.module._save = _save
-        return self
-
-    def __exit__(self, *exc):
-        self.module._save = self.original
-        if exc[0] is None and self.calls != 1:
-            raise RuntimeError(f"expected one save, got {self.calls}")
-
-
-def pdffonts(path):
-    """Font names ``pdffonts`` lists; raise if any is not an Arial face."""
-    out = subprocess.run(["pdffonts", str(path)], check=True, capture_output=True,
-                         text=True).stdout.splitlines()[2:]
-    names = sorted({line.split()[0].split("+", 1)[-1] for line in out if line.strip()})
-    other = [n for n in names if not n.startswith("Arial")]
-    if other:
-        raise SystemExit(f"{path.name}: non-Arial fonts {other}")
-    return names
+                "unwrap/pinned.py", "unwrap/figure_export.py")
 
 
 def render_ppc(data_root, out_dir):
@@ -1361,19 +1310,6 @@ def render_ppc(data_root, out_dir):
                                    .read_text())["extra"]}
 
 
-def supp_code_revision():
-    """HEAD and whether the supplement's own sources differ from it (other
-    files are ignored, so unrelated work in the checkout does not change the
-    record)."""
-    try:
-        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SUPP_SOURCES],
-                                        cwd=REPO, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "sources_differ_from_commit": None}
-    return {"commit": rev, "sources_differ_from_commit": bool(dirty)}
-
-
 def main_supplements(argv=None):
     parser = argparse.ArgumentParser(description=SUPPLEMENTS_DOC.split("\n\n")[0])
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -1385,14 +1321,16 @@ def main_supplements(argv=None):
     args = parser.parse_args(argv)
 
     # Every pinned input is checked before any work.
-    fonts = register_fonts(args.font_dir)
+    fonts = register_pinned_fonts(args.font_dir, FONT_INPUTS)
     inputs = {"fonts": fonts["files_sha256"],
               "data_root": check_files(args.data_root, SUPP_INPUTS, "beetle inputs")}
     out_dir = args.output_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     record = {"script": "notebooks/beetle_light_pollution/figures.py supplements",
               "data_repository": "jgraving/unwrap-data",
-              "data_revision": SUPP_DATA_REVISION, "code_revision": supp_code_revision(),
+              "data_revision": SUPP_DATA_REVISION, "code_revision": {
+                  "commit": pinned.code_revision(REPO),
+                  "sources_differ_from_commit": pinned.code_changed(REPO, *SUPP_SOURCES)},
               "figures": list(SUPP_FIGURES), "inputs_sha256": inputs, "fonts": fonts}
     t = time.perf_counter()
     info = render_ppc(args.data_root, out_dir)
@@ -1401,7 +1339,7 @@ def main_supplements(argv=None):
                        "individual_bootstraps": "1000 + j (off), 2000 + j (on)"}
     record["details"] = {"beetle_ppc_OFF_ON.pdf": {
         "divergences": info["divergences"], "posterior": info["posterior"],
-        "fit_meta": info["fit_meta"], "pdf_fonts": pdffonts(info["path"])}}
+        "fit_meta": info["fit_meta"], "pdf_fonts": check_pdf_fonts(info["path"])}}
     record["outputs_sha256"] = {f: sha256(out_dir / f) for f in SUPP_FIGURES}
     record["source_sha256"] = {rel: sha256(REPO / rel) for rel in SUPP_SOURCES}
     record["python"] = platform.python_version()

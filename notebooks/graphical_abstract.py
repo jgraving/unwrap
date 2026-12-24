@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import base64
 from datetime import datetime, timezone
-import hashlib
 import importlib.metadata
 import json
 from pathlib import Path
@@ -21,8 +20,7 @@ import numpy as np
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.font_manager import (FontProperties, findfont, findSystemFonts,
-                                     fontManager)  # noqa: E402
+from matplotlib.font_manager import FontProperties, findfont  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, PathPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.path import Path as MplPath  # noqa: E402
 from matplotlib.transforms import Affine2D  # noqa: E402
@@ -32,6 +30,8 @@ from scipy.stats import gaussian_kde  # noqa: E402
 import graphical_abstract_model as model  # noqa: E402
 from unwrap.circular import linear_hdi, sector_probability  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
+from unwrap.pinned import sha256  # noqa: E402
+from unwrap.plots import resolve_fonts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCUST_PATH = Path(__file__).resolve().parent / "assets/graphical_abstract/locust.json"
@@ -512,10 +512,6 @@ def draw_figure(family="Arial"):
 
 
 # -------------------------------------------------------------------- exports
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def font_report(family):
     return {name: Path(findfont(FontProperties(**spec), fallback_to_default=False)).name
             for name, spec in {
@@ -596,9 +592,7 @@ def main(argv=None):
                         help="text font (CI uses 'Liberation Sans')")
     parser.add_argument("--font-dir", type=Path, help="register the fonts in this folder")
     args = parser.parse_args(argv)
-    if args.font_dir is not None:
-        for path in findSystemFonts(fontpaths=[str(args.font_dir)]):
-            fontManager.addfont(path)
+    resolve_fonts(args.font_dir, args.font_family, italic=True)
     for name, digest in render(args.output_dir, family=args.font_family)["exports"].items():
         print(f"{name}  {digest[:16]}…")
     return 0

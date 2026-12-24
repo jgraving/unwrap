@@ -19,7 +19,6 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
-from matplotlib import font_manager
 
 from unwrap.circular import linear_hdi
 from unwrap.link.numpy import circular_modulo, softplus
@@ -111,10 +110,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--font-dir", type=Path)
     args = parser.parse_args()
-    if args.font_dir:
-        for font in sorted(args.font_dir.glob("*.[Tt][Tt][Ff]")):
-            font_manager.fontManager.addfont(str(font))
-    font_manager.findfont("Arial", fallback_to_default=False)
+    core.resolve_fonts(args.font_dir)
     mpl.rcParams.update({"font.family": "Arial", "font.size": 7, "axes.linewidth": .6,
                          "xtick.major.width": .6, "ytick.major.width": .6,
                          "xtick.major.size": 2.5, "ytick.major.size": 2.5,
