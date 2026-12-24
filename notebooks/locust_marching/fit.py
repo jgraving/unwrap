@@ -51,7 +51,7 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "f2eb9e436af260ac30d8a0c9f3075f59888b226d"
+PIN_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
         "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
@@ -102,9 +102,9 @@ PIN_SHA256 = {
     "fit_cache/locust_density_own_direction_t_densityxt_order.nc":
         "9543e7afc3212a6317695d178f5d8949ae3a4c8f649ebf3b979e57c2a15764a8",
     "fit_cache/locust_density_own_direction_t_order.meta.json":
-        "75bdf57cdbac99b6894a3e3030c3e97e2797e72c3a5098619c980b1cb846650e",
+        "ff77e6c55b37709f4276ce5c58aa81e0f7d7c20313bb7b1ba9335983d8bcaa36",
     "fit_cache/locust_density_own_direction_t_order.nc":
-        "65758a4df7e8d85a0d26793a89be9028077dd373903b21ae6557a994a60e7095",
+        "4c4dae88ac02b4c83b33756831d0e965a7421b9f870afca8f4d9f506e34b318c",
 }
 #: The tables the pinned fits were sampled on are built from the
 #: ``density_order/`` parts of ``jgraving/unwrap-data`` with this study's
@@ -121,7 +121,7 @@ PIN_SHA256 = {
 STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
 #: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "f2eb9e436af260ac30d8a0c9f3075f59888b226d"
+ROWS_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
         "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",

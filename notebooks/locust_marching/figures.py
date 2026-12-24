@@ -95,7 +95,7 @@ if str(NB) not in sys.path:
 ASSETS = NB / "assets/locust_density_order"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
-FIT_REVISION = "f2eb9e436af260ac30d8a0c9f3075f59888b226d"
+FIT_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
 OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
 INPUT_HASHES = {
     OWN_DIRECTION_FIT: "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",

@@ -46,9 +46,9 @@ SCORES_SHA256 = {
     "locust_density_own_direction_intercept_integrated":
         "a4a558133c671dd7c0bc6d9a96b5395f8f028c5dc56f26fcba52378f6d354140",
     "locust_density_individual_direction":
-        "75ba64623509ae77b37b6a800c39851a778e65c64d4976d4af48a5d5521ab076",
+        "6bbcd2692f36a8564f62a1aa7d1d8fdcb257d2200742d89e32d0cb1b01d69341",
     "locust_density_individual_direction_by_order":
-        "e6cd45c616332432a9dbf104ad09ba1e37071f5a51e8961f61f5232124406c4f",
+        "980ffb5daeaa83a1da1943b5543b7a2f88e93e165c706e8bd02b4d76a3e8c5c5",
 }
 
 

@@ -1,12 +1,12 @@
 {
   "script": "notebooks/locust_marching/figure_model_comparison.py",
   "inputs_sha256": {
-    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
-    "model_comparison.json": "181b416d62774ba0bc8307a1b36b709a9605875e2099278041453bebcb303246",
-    "own_direction.json": "dce724fbc0ab4ddfd6a8330eb1d0e74ba71d279835bc7ca4a836ab1a59e394b9"
+    "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc": "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",
+    "model_comparison.json": "080c7d9e590bcd8251a1c4d37d80c976d9603c1a885875806e537959b8aa6f3b",
+    "own_direction.json": "1ea883c280143cf6ec37b86f500eb12eccd83ee2aed2e51e3cb5265bc8360b7a"
   },
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d",
+  "fits_revision": "5e3ea19309cd1986fc3c3be9081d6b81e261757c",
   "font_family": "Arial",
   "fonts": {
     "normal": {
@@ -20,17 +20,17 @@
   },
   "elpd_difference_from_full": {
     "one_level": {
-      "delta": -79.64784499999992,
-      "se": 12.332515938783265
+      "delta": -72.54042299999998,
+      "se": 12.213299858222507
     },
     "by_order": {
-      "delta": -7.847097999999878,
-      "se": 5.947011756188941
+      "delta": -6.756674999999991,
+      "se": 5.633176705768747
     },
     "full": {
       "delta": 0.0,
       "se": 0.0
     }
   },
-  "caption": "Three models of how closely the locusts' mean directions agree. In every model each of the 444 individuals has its own mean direction, and density, order and their interaction act on the concentration of its headings. The models differ in the concentration κμ of the individuals' mean directions around the population mean direction: one value for all stimuli (gray), one value for each order level (purple), or a smooth function of density, order and their interaction (the full model, blue, used in the main figure). (a) PSIS leave-one-individual-out ELPD, as the difference from the full model, with bars of ±1 standard error of the paired difference. (b) κμ against order. Gray line and band: one value for all stimuli. Purple points: one value for each order level. Red curves: the full model at each density. Lines and points are posterior means, with 90% highest-density intervals. (c) Difference in held-out ELPD for each individual, ranked: one value per order level minus one value for all stimuli (left), and the full model minus one value per order level (right). The numbers count the individuals whose held-out ELPD is higher under the model of that color."
+  "caption": "Three models of how closely the locusts' mean directions agree. In every model each of the 454 individuals has its own mean direction, and density, order and their interaction act on the concentration of its headings. The models differ in the concentration κμ of the individuals' mean directions around the population mean direction: one value for all stimuli (gray), one value for each order level (purple), or a smooth function of density, order and their interaction (the full model, blue, used in the main figure). (a) PSIS leave-one-individual-out ELPD, as the difference from the full model, with bars of ±1 standard error of the paired difference. (b) κμ against order. Gray line and band: one value for all stimuli. Purple points: one value for each order level. Red curves: the full model at each density. Lines and points are posterior means, with 90% highest-density intervals. (c) Difference in held-out ELPD for each individual, ranked: one value per order level minus one value for all stimuli (left), and the full model minus one value per order level (right). The numbers count the individuals whose held-out ELPD is higher under the model of that color."
 }
