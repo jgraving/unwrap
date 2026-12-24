@@ -180,10 +180,8 @@ check_sorted_names <- function(state) {
   invisible(TRUE)
 }
 
-# With gate = FALSE the checks are printed only. That is for the one-direction
-# model, whose chains can settle in different modes: compare_chains() scores
-# each of them instead.
-diagnose_state <- function(fit, state, gate = TRUE) {
+# Prints the convergence checks and stops if one fails.
+diagnose_state <- function(fit, state) {
   check_sorted_names(state)
   # NUTS divergences from the sampler parameters (count_divergences).
   divergences <- count_divergences(fit)
@@ -213,7 +211,7 @@ diagnose_state <- function(fit, state, gate = TRUE) {
     table$ess_bulk[worst_ess], table$parameter[worst_ess],
     table$ess_tail[worst_tail], table$parameter[worst_tail], nrow(failed)))
   if (nrow(failed) > 0L) print(failed, row.names = FALSE)
-  stopifnot(!gate || nrow(failed) == 0L, is.na(divergences) || divergences == 0)
+  stopifnot(nrow(failed) == 0L, is.na(divergences) || divergences == 0)
   table
 }
 
@@ -244,36 +242,6 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
   print(result)
   print(loo::pareto_k_table(result))
   result
-}
-
-# The draws of one chain of a one-direction state.
-subset_chain <- function(state, chain) {
-  keep <- state$draws[[".chain"]] == chain
-  columns <- c("muone", "kone", "pop_muone", "pop_kone")
-  state[columns] <- lapply(state[columns], function(x) x[, keep, drop = FALSE])
-  state$quantities <- lapply(state$quantities, function(x) x[keep])
-  state$draws <- state$draws[keep, , drop = FALSE]
-  state$draws[[".chain"]] <- 1L  # loo needs chains numbered from 1
-  state
-}
-
-# The mixture against each chain of the one-direction model: difference in
-# PSIS-LOO ELPD and its paired standard error. Stops if one is below n_se
-# standard errors. Returns the table, and the state and LOO of the chain that
-# predicts best, the most favourable one for the one-direction model.
-compare_chains <- function(loo_bimodal, state, n_se = 4) {
-  chains <- sort(unique(state$draws[[".chain"]]))
-  states <- lapply(chains, function(chain) subset_chain(state, chain))
-  loos <- lapply(states, explicit_loo, bimodal = FALSE)
-  difference <- lapply(loos, function(x)
-    loo_bimodal$pointwise[, "elpd_loo"] - x$pointwise[, "elpd_loo"])
-  table <- data.frame(chain = chains,
-    elpd = vapply(loos, function(x) x$estimates["elpd_loo", "Estimate"], numeric(1)),
-    bimodal_minus_chain = vapply(difference, sum, numeric(1)),
-    diff_se = vapply(difference, function(d) sqrt(length(d) * var(d)), numeric(1)))
-  stopifnot(all(table$bimodal_minus_chain > n_se * table$diff_se))
-  best <- which.max(table$elpd)
-  list(table = table, state = states[[best]], loo = loos[[best]])
 }
 
 # The animal sections of the predictive check are independent, so

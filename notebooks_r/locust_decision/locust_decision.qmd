@@ -250,7 +250,8 @@ mix_form <- bf(direction ~ mu,
 # The direction coefficients are unconstrained reals, as in the Python twin,
 # and each carries its von Mises log density as a target term: circular
 # uniform population means (concentration 1e-6) and animal offsets whose
-# concentrations kmu_one and kmu_two are near 30. No uniform +-pi box: its
+# concentrations kmu_one and kmu_two are about 30 (90% of the prior from
+# 18 to 49). No uniform +-pi box: its
 # walls pin NUTS chains against the boundaries. Concentrations near 2
 # (softplus scale) with half-normal SDs across animals, and a logit weight
 # near 0.5 with a wide SD across animals.
@@ -330,7 +331,7 @@ print(uni_form)
 
 ### Sampling diagnostics
 
-The one-direction model does not pass the R-hat and ESS checks, so they are only printed here. When a locust heads both left and right, its single direction can fit either side, so the posterior has several modes and the chains can disagree. We therefore score each chain of this model separately and require the mixture to beat every one of them by more than four standard errors. The rest of the notebook uses the chain that predicts best.
+Both models have no divergences and pass every R-hat and ESS check. That depends on the prior for how closely the locusts' directions agree. With a narrower prior (SD 0.1 instead of 0.3 on the log scale) the one-direction model does not converge, because the direction of a locust that heads both left and right can fit either side. The advantage of two directions is about the same with a wider prior (SD 0.5).
 
 
 ```{r}
@@ -343,7 +344,7 @@ fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP,
       cores = CHAINS, seed = SEED,
       control = list(adapt_delta = 0.9, max_treedepth = 12)))
 state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
-summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal, gate = FALSE)
+summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
 ```
 
 ```{r}
@@ -355,15 +356,12 @@ save_figure(state_trace_plot(state_unimodal,
 
 ## Predictive comparison
 
-PSIS-LOO scores each heading from a model fitted without it, with the locust's other headings still in the data. The mixture predicts clearly better. In the one-direction model some headings have a high Pareto $k$, so the size of the difference is approximate. The predictive checks below agree with it.
+PSIS-LOO scores each heading from a model fitted without it, with the locust's other headings still in the data. The mixture predicts clearly better, also when the standard error is taken over locusts instead of headings. The predictive checks below agree with it.
 
 ```{r}
 #| cell-id: "locust-r-028"
 loo_bimodal <- explicit_loo(state_bimodal)
-chains <- compare_chains(loo_bimodal, state_unimodal)
-print(chains$table)
-state_unimodal <- chains$state
-loo_unimodal <- chains$loo
+loo_unimodal <- explicit_loo(state_unimodal, bimodal = FALSE)
 models <- list(Bimodal = loo_bimodal, Unimodal = loo_unimodal)
 elpd_table <- do.call(rbind, lapply(names(models), function(name) {
   x <- models[[name]]
@@ -374,7 +372,9 @@ elpd_table <- do.call(rbind, lapply(names(models), function(name) {
 delta_pointwise <- loo_bimodal$pointwise[, "elpd_loo"] - loo_unimodal$pointwise[, "elpd_loo"]
 print(elpd_table)
 print(data.frame(comparison = "Bimodal - Unimodal", delta_elpd = sum(delta_pointwise),
-                 se = sqrt(length(delta_pointwise) * var(delta_pointwise))))
+                 se = sqrt(length(delta_pointwise) * var(delta_pointwise)),
+                 se_locusts = sqrt(num_individuals *
+                                     var(as.numeric(tapply(delta_pointwise, df$animal, sum))))))
 p_elpd <- elpd_plot(elpd_table)
 save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 4, 2)
 

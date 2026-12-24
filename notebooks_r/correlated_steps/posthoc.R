@@ -261,15 +261,9 @@ hac_mixture_se_rows <- function(df, bimodal, unimodal, repo_root) {
   env$animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
   env$num_individuals <- nlevels(df$animal)
   bi <- env$explicit_loo(env$extract_state(bimodal), bimodal = TRUE)
-  # The unimodal model has several modes, so each of its chains is scored.
-  state <- env$extract_state(unimodal, bimodal = FALSE)
-  chains <- sort(unique(state$draws[[".chain"]]))
-  do.call(rbind, lapply(chains, function(chain) {
-    uni <- env$explicit_loo(env$subset_chain(state, chain), bimodal = FALSE)
-    cbind(data = "Locust mixture", subset = paste("unimodal chain", chain),
-          hac_se_by_animal(bi$pointwise[, "elpd_loo"], uni$pointwise[, "elpd_loo"],
-                           hac_unit(df)))
-  }))
+  uni <- env$explicit_loo(env$extract_state(unimodal, bimodal = FALSE), bimodal = FALSE)
+  cbind(data = "Locust mixture", subset = "Total",
+        hac_se_by_animal(bi$pointwise[, "elpd_loo"], uni$pointwise[, "elpd_loo"], hac_unit(df)))
 }
 
 HAC_BAT_TREATMENTS <- c("Control", "Eye cover", "+ Magnet", "+ Anosmia")

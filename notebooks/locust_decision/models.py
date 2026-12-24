@@ -23,7 +23,8 @@ import pytensor.tensor as pt
 from unwrap.link.pymc import circular_modulo
 
 __all__ = ["build_bimodal", "build_unimodal", "build_models",
-           "convergence", "gated_parameters", "mixture_gate", "name_sorted"]
+           "convergence", "gated_parameters", "mixture_gate", "name_sorted",
+           "one_direction_gate"]
 
 #: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
@@ -134,7 +135,8 @@ def convergence(idata, kind="bimodal", *, max_r_hat=1.01, min_ess=400):
     if kind == "bimodal":
         angles, names = ["mu_pop_sorted", "mu_sorted"], gated_parameters(idata.posterior)
     else:
-        angles, names = ["mu_pop", "mu_raw", "mu"], None
+        angles = [v for v in ("mu_pop", "mu_raw", "mu") if v in idata.posterior]
+        names = None
     return check_convergence(idata, angles, var_names=names, max_rhat=max_r_hat,
                              min_ess=min_ess)
 
@@ -151,6 +153,14 @@ def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess=400):
     Prints the check and returns the quantities that fail.
     """
     check = convergence(trace_bimodal, max_r_hat=max_r_hat, min_ess=min_ess)
+    print(check)
+    return check.failed
+
+
+def one_direction_gate(trace_unimodal, *, max_r_hat=1.01, min_ess=400):
+    """The convergence gate of the one-direction fit, on every parameter.
+    Prints the check and returns the quantities that fail."""
+    check = convergence(trace_unimodal, "unimodal", max_r_hat=max_r_hat, min_ess=min_ess)
     print(check)
     return check.failed
 

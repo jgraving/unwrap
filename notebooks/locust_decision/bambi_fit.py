@@ -155,7 +155,8 @@ def component_parameters(idata):
     ``_pop``) for the population, and the spread between locusts. Names end in
     ``_sorted`` because the components of ``idata`` are sorted.
 
-    A fit of the one-direction model gets ``mu`` and ``kappa`` of each locust.
+    A fit of the one-direction model gets ``mu`` and ``kappa`` of each locust,
+    and the population's parameters.
     The result keeps the sampler statistics and the log-likelihood.
     """
     post = idata["posterior"]
@@ -184,7 +185,14 @@ def component_parameters(idata):
             "logit_sigma": draws("w_1|animal_id_sigma"),
         }
     else:
-        values = {"mu": wrap_pi(per_locust("")), "kappa": softplus(per_locust("kappa_"))}
+        values = {
+            "mu_pop": wrap_pi(draws("Intercept")),
+            "mu_kappa": draws("1|animal_id_kappa"),
+            "mu": wrap_pi(per_locust("")),
+            "kappa_log_pop": draws("kappa_Intercept"),
+            "kappa_sigma": draws("kappa_1|animal_id_sigma"),
+            "kappa": softplus(per_locust("kappa_")),
+        }
     coords = {"chain": post["chain"].values, "draw": post["draw"].values}
     parameters = xr.Dataset(
         {name: (("chain", "draw", *[f"{name}_dim_{i}" for i in range(v.ndim - 2)]), v)

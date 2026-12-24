@@ -1,4 +1,4 @@
-"""Posterior predictive checks, and the check on the unimodal model's chains."""
+"""Posterior predictive checks."""
 import numpy as np
 import pandas as pd
 
@@ -235,50 +235,3 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         "Bimodal": _bundle(hist_b, pop_b, ind_b),
         "Unimodal": _bundle(hist_u, pop_u, ind_u),
     }
-
-
-def unimodal_chain_gate(trace_bimodal, trace_unimodal, *, n_se=4.0):
-    """The mixture against each chain of the one-component fit, by PSIS-LOO.
-
-    The one-component posterior has several modes, so its R-hat and ESS are
-    not gated. Instead each of its chains is scored on its own, and the
-    mixture must beat every one by more than ``n_se`` standard errors of the
-    paired difference (the best chain is the most favourable mode for the
-    baseline); otherwise this raises ``AssertionError``. Prints the
-    mixture's ELPD and returns one row per chain.
-    """
-    from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise
-
-    elpd_i_bimodal, _, _ = loo_pointwise(trace_bimodal)
-    rows = []
-    for chain in trace_unimodal.posterior.chain.values:
-        elpd_i_chain, _, loo_chain = loo_pointwise(trace_unimodal.sel(chain=[chain]))
-        diff, diff_se = elpd_diff_from_pointwise(elpd_i_bimodal, elpd_i_chain)
-        rows.append({
-            "chain": int(chain),
-            "lp_mean": float(trace_unimodal.sample_stats.logp.sel(chain=chain).mean()),
-            "elpd_loo": float(loo_chain.elpd),
-            "se": float(loo_chain.se),
-            "bimodal_minus_chain": diff,
-            "diff_se": diff_se,
-        })
-    table = pd.DataFrame(rows)
-    print("Bimodal elpd_loo (all chains): %.1f" % elpd_i_bimodal.sum())
-    assert (table["bimodal_minus_chain"] > n_se * table["diff_se"]).all(), \
-        f"the mixture does not beat every unimodal chain by > {n_se:g} SE"
-    return table
-
-
-def best_chain(trace_unimodal):
-    """The one-component fit reduced to its chain with the highest PSIS-LOO ELPD.
-
-    The chains of this fit can settle in different modes, and pooling them would
-    mix a mode that hardly has any posterior mass into the predictions. The best
-    chain is the most favourable one for this model, so the comparison with the
-    mixture is conservative.
-    """
-    from unwrap.loo import loo_pointwise
-
-    chains = trace_unimodal.posterior.chain.values
-    elpd = [loo_pointwise(trace_unimodal.sel(chain=[c]))[0].sum() for c in chains]
-    return trace_unimodal.sel(chain=[chains[int(np.argmax(elpd))]])

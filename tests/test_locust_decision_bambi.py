@@ -91,7 +91,7 @@ def test_saved_draws_are_a_fit_of_the_bambi_model(kind, notebook_models, df, mon
     parameters = bambi_fit.component_parameters(loaded)
     for name, values in parameters.posterior.data_vars.items():
         expected = saved.posterior[name].values
-        if name in ("mu", "mu_sorted", "mu_pop_sorted"):
+        if name in ("mu", "mu_pop", "mu_sorted", "mu_pop_sorted"):
             values, expected = np.exp(1j * values), np.exp(1j * expected)
         np.testing.assert_allclose(values, expected, atol=1e-9, err_msg=name)
     if kind == "bimodal":
@@ -99,15 +99,3 @@ def test_saved_draws_are_a_fit_of_the_bambi_model(kind, notebook_models, df, mon
     expected = pm.compute_log_likelihood(saved.copy(), model=reference, progressbar=False)
     np.testing.assert_allclose(parameters.log_likelihood["direction"].values,
                                expected.log_likelihood["directions_obs"].values, atol=1e-9)
-
-
-def test_best_chain_predicts_best():
-    from locust_decision.ppc import best_chain
-
-    rng = np.random.default_rng(0)
-    log_lik = np.random.default_rng(1).normal(-1, .05, (3, 200, 20))
-    log_lik[0] -= 1  # a chain in a worse mode
-    log_lik[2] += .1
-    trace = az.from_dict({"posterior": {"mu": rng.normal(size=(3, 200))},
-                          "log_likelihood": {"y": log_lik}})
-    assert best_chain(trace).posterior.chain.values.tolist() == [2]

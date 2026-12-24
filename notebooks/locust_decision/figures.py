@@ -134,9 +134,7 @@ STEM = "locust_circ_stats_figure"
 CAPTION = (
     "Locust circular statistics. (a) Lateral virtual swarms presented to a marching "
     "locust. (b) Leave-one-out expected log predictive density of the bimodal "
-    "and unimodal course models (+/- one standard error). Influential steps in "
-    "the unimodal fit (48 with Pareto k above 0.7) limit the precision of this "
-    "comparison. (c) Predictive check, "
+    "and unimodal course models (+/- one standard error). (c) Predictive check, "
     "one polar plot per model: each model's replicated posterior-predictive "
     "direction density (von Mises KDE, median and pointwise 90% HDI band) against the "
     "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
@@ -382,15 +380,14 @@ def build_models(df):
 
 def load_fits(model_bimodal, model_unimodal, df):
     """Load the pinned bimodal/unimodal fits (:func:`fit.load_pinned`)
-    and attach the per-observation log-likelihood. Of the unimodal fit,
-    only the best chain is kept (``posthoc.best_chain``)."""
+    and attach the per-observation log-likelihood."""
     out = []
     for kind, model in (("bimodal", model_bimodal), ("unimodal", model_unimodal)):
         idata = fit.load_pinned(kind, df=df)
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
-    return out[0], posthoc.best_chain(out[1])
+    return tuple(out)
 
 
 # ---------------------------------------------------------------------------
@@ -1768,7 +1765,6 @@ def supp_load_fits(checkout, df, need):
         for name in need:
             with graphs[name]:
                 fits[name] = pm.compute_log_likelihood(fits[name], progressbar=False)
-        fits["unimodal"] = posthoc.best_chain(fits["unimodal"])
     return fits
 
 

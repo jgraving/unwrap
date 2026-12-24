@@ -307,8 +307,7 @@ def _elpd_i(idata):
 
 
 def mixture_se_rows(df, bimodal, unimodal):
-    """Locust direction choice: the bimodal minus the unimodal model, with
-    the unimodal fit scored chain by chain (as in ``locust_decision``).
+    """Locust direction choice: the bimodal minus the unimodal model.
     ``bimodal`` and ``unimodal`` are ``(model, idata)`` pairs."""
     import pymc as pm
 
@@ -317,13 +316,8 @@ def mixture_se_rows(df, bimodal, unimodal):
         if getattr(idata, "log_likelihood", None) is None:
             idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
         lls.append(idata)
-    elpd_bi = _elpd_i(lls[0])
-    rows = []
-    for c in range(lls[1].posterior.sizes["chain"]):
-        elpd_uni = _elpd_i(lls[1].isel(chain=[c]))
-        rows.append({"data": "Locust mixture", "subset": f"unimodal chain {c}",
-                     **se_by_animal(elpd_bi, elpd_uni, df["animal"])})
-    return rows
+    return [{"data": "Locust mixture", "subset": "Total",
+             **se_by_animal(_elpd_i(lls[0]), _elpd_i(lls[1]), df["animal"])}]
 
 
 BAT_TREATMENTS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")

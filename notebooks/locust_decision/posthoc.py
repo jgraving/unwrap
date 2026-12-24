@@ -9,14 +9,13 @@ name, so callers keep using ``posthoc.<name>``:
 * ``population_density``: three estimates of the population's heading density;
 * ``hypothesis_tests``:   density, ELPD and alignment at the directions that the
   two hypotheses predict;
-* ``ppc``:                the posterior predictive checks, and the check on the
-  unimodal model's chains.
+* ``ppc``:                the posterior predictive checks.
 
 Locusts are indexed from 0: the notebook's data cell renumbers
 ``df["animal_id"]`` so that this holds.
 """
 # ruff: noqa: F401  (this module re-exports every name it had before the split)
-from .models import mixture_gate  # the notebook's convergence gate
+from .models import mixture_gate, one_direction_gate  # the notebook's convergence gates
 
 from .settings import (
     N_POINTS,
@@ -25,6 +24,7 @@ from .settings import (
 )
 from .model_comparison import (
     loo_elpd_rows,
+    elpd_comparison,
     elpd_by_individual,
 )
 from .population_density import (
@@ -58,6 +58,4 @@ from .ppc import (
     PRED_SEED,
     individual_ppc_stats,
     both_models_ppc_stats,
-    best_chain,
-    unimodal_chain_gate,
 )
