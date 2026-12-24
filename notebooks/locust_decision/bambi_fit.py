@@ -140,9 +140,10 @@ def load_fit(kind, model, df, fit_fn=None):
     if fit_cache.enabled():
         name = f"{fit.FITS[kind]}_bambi"
         idata = fit_cache.load_or_fit(name, fit_fn, meta={**fit.meta(kind), "model": name},
-                                      label=f"direction {kind} fit in Bambi ({name})")
+                                      label=f"direction {kind} fit in Bambi ({name})",
+                                      data=df[fit.FIT_COLUMNS])
     else:
-        idata = to_bambi(kind, fit.load_pinned(kind), model)
+        idata = to_bambi(kind, fit.load_pinned(kind, df=df), model)
     if kind == "bimodal":
         idata = sort_two_vonmises(idata)
     return graph_log_likelihood(idata, model)

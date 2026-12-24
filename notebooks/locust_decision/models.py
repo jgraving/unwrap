@@ -23,7 +23,7 @@ import pytensor.tensor as pt
 from unwrap.link.pymc import circular_modulo
 
 __all__ = ["build_bimodal", "build_unimodal", "build_models",
-           "gated_parameters", "mixture_gate", "name_sorted"]
+           "convergence", "gated_parameters", "mixture_gate", "name_sorted"]
 
 #: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
@@ -115,7 +115,23 @@ def gated_parameters(posterior):
     return [n for n in names if not n.endswith("_unsorted")]
 
 
-def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
+def convergence(idata, kind="bimodal", *, max_r_hat=1.01, min_ess=400):
+    """:func:`unwrap.diagnostics.check_convergence` of a fit of ``kind``
+    (``"bimodal"`` or ``"unimodal"``): R-hat, bulk and tail ESS and
+    divergences, with the directions measured on the circle. The mixture is
+    checked on :func:`gated_parameters`, the one-direction model on every
+    parameter."""
+    from unwrap.diagnostics import check_convergence
+
+    if kind == "bimodal":
+        angles, names = ["mu_pop_sorted", "mu_sorted"], gated_parameters(idata.posterior)
+    else:
+        angles, names = ["mu_pop", "mu_raw", "mu"], None
+    return check_convergence(idata, angles, var_names=names, max_rhat=max_r_hat,
+                             min_ess=min_ess)
+
+
+def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess=400):
     """The convergence gate of the mixture fit, on its identified quantities.
 
     Circular R-hat and ESS for the directions. Only the ``*_sorted`` quantities and the label-free
@@ -126,11 +142,7 @@ def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
 
     Prints the check and returns the quantities that fail.
     """
-    from unwrap.diagnostics import check_convergence
-
-    check = check_convergence(trace_bimodal, ["mu_pop_sorted", "mu_sorted"],
-                              var_names=gated_parameters(trace_bimodal.posterior),
-                              max_rhat=max_r_hat, min_ess=min_ess_bulk, min_ess_tail=0)
+    check = convergence(trace_bimodal, max_r_hat=max_r_hat, min_ess=min_ess)
     print(check)
     return check.failed
 

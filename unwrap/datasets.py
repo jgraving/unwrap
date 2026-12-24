@@ -240,8 +240,8 @@ def load_locust_marching(
 ) -> pd.DataFrame:
     """Load all density/order tracking parts into one DataFrame.
 
-    Invalid / partial files (corrupted footer) are skipped with a printed
-    warning, matching the original notebook's behaviour.
+    A part that cannot be read raises ``RuntimeError``: leaving one out would
+    drop its recordings from the study.
 
     Parameters
     ----------
@@ -256,21 +256,19 @@ def load_locust_marching(
     files = sorted(base.glob("*.parquet"))
     import pyarrow.parquet as pq
 
-    good, bad = [], []
+    bad = []
     for f in files:
         try:
             pq.ParquetFile(f)
-            good.append(f)
         except Exception as e:  # noqa: BLE001
             bad.append((f.name, str(e)))
     if bad:
-        print("Skipping invalid/corrupted density_order files:")
-        for name, why in bad:
-            print(f"  - {name} -> {why}")
-    if not good:
-        raise RuntimeError(f"no valid parquet parts under {base}")
+        raise RuntimeError("unreadable density_order parts: "
+                           + "; ".join(f"{name}: {why}" for name, why in bad))
+    if not files:
+        raise RuntimeError(f"no parquet parts under {base}")
     df = pd.concat(
-        [pd.read_parquet(f, columns=columns_only) for f in good],
+        [pd.read_parquet(f, columns=columns_only) for f in files],
         ignore_index=True,
     )
     return df

@@ -190,21 +190,25 @@ diagnose_state <- function(fit, state) {
     cat("Divergences:", divergences, "\n")
   }
   table <- do.call(rbind, lapply(names(state$quantities), function(p) {
-    parameter_diagnostics(p, chain_matrix(state$quantities[[p]], state$draws),
-                          is_direction(p))
+    x <- chain_matrix(state$quantities[[p]], state$draws)
+    cbind(parameter_diagnostics(p, x, is_direction(p)),
+          ess_tail = posterior::ess_tail(if (is_direction(p)) wrap_pi(x - circular_mean(x)) else x))
   }))
   # Angular R-hat is the centred circular R-hat (circular_rhat). Every ESS
   # and R-hat calculation receives an [iteration x chain] matrix.
   failed <- table[!is.finite(table$rhat) | table$rhat >= 1.01 |
-    !is.finite(table$ess_bulk) | table$ess_bulk <= 400, , drop = FALSE]
+    !is.finite(table$ess_bulk) | table$ess_bulk <= 400 |
+    !is.finite(table$ess_tail) | table$ess_tail <= 400, , drop = FALSE]
   # Print the evidence, not only the failures: an empty failure table alone
   # can't be told apart from a table that checked nothing.
   worst_rhat <- which.max(table$rhat)
   worst_ess <- which.min(table$ess_bulk)
-  cat(sprintf("[gate] %d quantities (%d angular): rhat_max=%.4f @%s ess_bulk_min=%.0f @%s failed=%d\n",
+  worst_tail <- which.min(table$ess_tail)
+  cat(sprintf("[gate] %d quantities (%d angular): rhat_max=%.4f @%s ess_bulk_min=%.0f @%s ess_tail_min=%.0f @%s failed=%d\n",
     nrow(table), sum(is_direction(table$parameter)),
     table$rhat[worst_rhat], table$parameter[worst_rhat],
-    table$ess_bulk[worst_ess], table$parameter[worst_ess], nrow(failed)))
+    table$ess_bulk[worst_ess], table$parameter[worst_ess],
+    table$ess_tail[worst_tail], table$parameter[worst_tail], nrow(failed)))
   if (nrow(failed) > 0L) print(failed, row.names = FALSE)
   stopifnot(nrow(failed) == 0L, is.na(divergences) || divergences == 0)
   table

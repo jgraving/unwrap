@@ -130,13 +130,11 @@ quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
 # Both fits use the sampler's default initialization and
 # adapt_delta 0.9, matching the Python twin's default init with
-# target_accept 0.9 (see the fit cells). The one deliberate
-# deviation from the Python twin, which keeps 1,000 draws after
-# 2,000 warmup, is the budget: at that budget the unimodal baseline
-# fit's `mu_pop` reached R-hat 1.0141 with bulk ESS 194.7 (seed 42)
-# and one per-animal quantity had bulk ESS 386.8, over the
-# 1.01/400 hard gates; this 4,000 warmup + 4,000 draws budget
-# passes them.
+# target_accept 0.9 (see the fit cells), and both keep 4,000 draws
+# after 4,000 warmup. With 2,000 warmup and 1,000 draws the unimodal
+# baseline's `mu_pop` reached R-hat 1.0141 with bulk ESS 194.7 (seed
+# 42, steps of six body lengths) and one per-animal quantity had bulk
+# ESS 386.8, over the 1.01/400 hard gates.
 # Quick mode keeps this MCMC budget and shortens only the cheap
 # bootstrap, KDE, and predictive budgets.
 ITER <- 8000L
@@ -163,7 +161,7 @@ show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
 
 ## From trajectories to headings
 
-Each trajectory is divided into straight-line steps of six body lengths (0.24 m), and each step gives one heading, with 0 along the forward march direction. Two of the 54 recordings are too short for a step, which leaves **2,669 headings from 52 locusts**. The data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
+Each trajectory is divided into straight-line steps of nine body lengths (0.36 m), and each step gives one heading, with 0 along the forward march direction. Three of the 54 recordings are too short for a step, which leaves **2,383 headings from 51 locusts**. The data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
 
 Each locust contributes between **1 and 198 headings**. In a multilevel model, locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own.
 
@@ -179,18 +177,18 @@ head(raw)
 
 ```{r}
 #| cell-id: "locust-r-013"
-# Steps of 6 body lengths along every recording (locust_decision_steps, in
+# Steps of 9 body lengths along every recording (locust_decision_steps, in
 # data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
 df <- locust_decision_steps(raw)
 num_individuals <- length(unique(df$animal_id))
 summary_table <- locust_decision_step_counts(df)
 cat("Surviving animals:", num_individuals, "heading steps:", nrow(df), "\n")
 cat("Steps per animal:", range(summary_table$num_steps), "\n")
-# The same 52 animals and 2,669 steps as the Python twin.
+# The same 51 animals and 2,383 steps as the Python twin.
 stopifnot(identical(sort(unique(df$animal_id)), seq_len(num_individuals) - 1L),
-          num_individuals == 52L, nrow(df) == 2669L,
-          min(summary_table$num_steps) == 1L, max(summary_table$num_steps) == 198L,
-          all(sqrt(df$dX^2 + df$dY^2) >= 0.24 - 0.0001 - 1e-10))
+          num_individuals == 51L, nrow(df) == 2383L,
+          min(summary_table$num_steps) == 2L, max(summary_table$num_steps) == 144L,
+          all(sqrt(df$dX^2 + df$dY^2) >= LOCUST_STEP_LENGTH - 1e-10))
 head(df)
 head(summary_table)
 ```
@@ -239,7 +237,7 @@ The prior on the population directions is uniform on the circle, so the data det
 # concentration of each component and weight eta between them. The
 # locust_mix custom family (models.R) sorts the components by their wrapped
 # population means, as the Python twin does, so the labelling agrees across
-# chains. All animal coefficient vectors have the same level order, 0..51.
+# chains. All animal coefficient vectors have the same level order, 0..50.
 mix_form <- bf(direction ~ mu,
   nlf(mu ~ popone + devone),
   nlf(mutwo ~ poptwo + devtwo),
@@ -283,7 +281,8 @@ Four chains with 4,000 warmup and 4,000 retained draws each, from the sampler's 
 ```{r}
 #| cell-id: "locust-r-019"
 set.seed(SEED)
-fit_bimodal <- unwrap_brms_fit("locust_mix_bimodal", SEED, ITER, WARMUP, function()
+fit_bimodal <- unwrap_brms_fit("locust_mix_bimodal", SEED, ITER, WARMUP,
+  data = df[c("animal", "direction")], function()
   brm(mix_form, data = df, prior = mix_priors, stanvars = mix_stanvars,
       backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
       cores = CHAINS, seed = SEED,
@@ -337,7 +336,8 @@ No parameter fails the R-hat or ESS checks. The fit objects do not report diverg
 ```{r}
 #| cell-id: "locust-r-025"
 set.seed(SEED)
-fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP, function()
+fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP,
+  data = df[c("animal", "direction")], function()
   brm(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars,
       backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
       cores = CHAINS, seed = SEED,

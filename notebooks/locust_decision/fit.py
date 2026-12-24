@@ -42,8 +42,12 @@ from locust_decision import models
 from locust_decision.data import decision_steps
 
 SEED = 42
-#: ``pm.sample`` settings of both fits.
-SAMPLER = {"draws": 1000, "tune": 2000, "target_accept": 0.9}
+#: ``pm.sample`` settings of both fits, the same budget as the R twin. With
+#: 2,000 tuning steps and 1,000 draws the one-direction model did not converge
+#: (max R-hat 1.12, min bulk ESS 29, seed 42), while the R twin with this
+#: budget passed the gates (max R-hat 1.005, min bulk ESS 666, seed 42). Both
+#: were measured on steps of six body lengths.
+SAMPLER = {"draws": 4000, "tune": 4000, "target_accept": 0.9}
 
 #: fit-cache name of each model (the snapshot file stem).
 FITS = {
@@ -165,6 +169,7 @@ def main(argv=None) -> int:
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
     df = load_steps(args.data_root)
+    missed = []
     built = models.build_models(df)
     built = dict(zip(("bimodal", "unimodal"), built))
     for kind in args.only:
@@ -175,9 +180,16 @@ def main(argv=None) -> int:
         print(f"  meta:  {json.dumps(meta(kind), sort_keys=True)}")
         if args.dry_run:
             continue
-        fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
-                              meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
-    return 0
+        idata = fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
+                                      meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
+        check = models.convergence(idata, kind)
+        print(f"{FITS[kind]}: {check}", flush=True)
+        if not check.passed:
+            missed.append(FITS[kind])
+    if missed:
+        # The snapshot is kept, so the fit can be inspected without sampling again.
+        print(f"Fits outside the convergence limits: {', '.join(missed)}", file=sys.stderr)
+    return int(bool(missed))
 
 
 if __name__ == "__main__":

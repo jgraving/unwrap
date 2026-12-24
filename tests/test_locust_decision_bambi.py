@@ -85,7 +85,7 @@ def test_saved_draws_are_a_fit_of_the_bambi_model(kind, notebook_models, df, mon
     log-likelihood of every heading as the PyMC model gives."""
     reference, saved = _pymc_fit(kind, df)
     monkeypatch.delenv("UNWRAP_PY_FIT_CACHE", raising=False)
-    monkeypatch.setattr(bambi_fit.fit, "load_pinned", lambda kind: saved)
+    monkeypatch.setattr(bambi_fit.fit, "load_pinned", lambda kind, df=None: saved)
     loaded = bambi_fit.load_fit(kind, notebook_models[kind], df)
     parameters = bambi_fit.component_parameters(loaded)
     for name, values in parameters.posterior.data_vars.items():

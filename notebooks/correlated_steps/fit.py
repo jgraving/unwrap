@@ -5,8 +5,7 @@ settings and seed:
 
 * density--order full model, directions integrated out: nutpie, ``locust_marching.fit.SAMPLER``,
   seed 123;
-* direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
-  chain instead of 1,000 (see ``models.REFITS``), seed 42;
+* direction-choice mixture: ``locust_decision.fit.SAMPLER``, seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
   seed 123 (the notebook's cell 49);
 * zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42 (also for a
@@ -446,6 +445,14 @@ def main(argv=None) -> int:
         _, idata = load_or_fit(name, df)
         n_div = int(idata.sample_stats.diverging.sum())
         print(f"{name}: {n_div} divergences", flush=True)
+        if refit.study == "locust_decision":
+            from locust_decision import models as ld_models
+
+            print(f"{name}: {ld_models.convergence(idata)}", flush=True)
+        elif refit.study == "locust_marching":
+            from locust_marching import posthoc as la_posthoc
+
+            print(f"{name}: {la_posthoc.sampling_gates(idata)}", flush=True)
     return 0
 
 
