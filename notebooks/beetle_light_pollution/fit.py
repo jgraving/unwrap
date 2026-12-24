@@ -127,7 +127,7 @@ def baseline_meta(seed=SEED):
     return {"model": "beetles_baseline", "seed": int(seed), **BASELINE_SAMPLER}
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
@@ -141,7 +141,7 @@ def load_pinned(name, *, meta, data, label=None, root=None):
         return pinned.load_fit(
             name, root=root or Path.home() / ".cache" / "unwrap-fits" / FITS_PIN_REVISION,
             hashes=FITS_PIN_SHA256, revision=FITS_PIN_REVISION, repo=pinned.FITS_REPO, **check)
-    return pinned.load_fit(name, root=root or _pinned_root(), hashes=PIN_SHA256,
+    return pinned.load_fit(name, root=root or pinned_root(), hashes=PIN_SHA256,
                            revision=PIN_REVISION, **check)
 
 

@@ -52,7 +52,7 @@ def standard_names(idata, df):
     return tree
 
 
-def _agreement_by_animal(post, df):
+def agreement_by_animal(post, df):
     """``agreement`` of :func:`standard_names` for each animal, (draw, animal)."""
     k = post["agreement"].values.reshape(post["agreement"].shape[0]
                                          * post["agreement"].shape[1], -1)
@@ -61,7 +61,7 @@ def _agreement_by_animal(post, df):
     return k[:, level] if k.shape[1] > 1 else np.repeat(k, len(table), axis=1)
 
 
-def _own_direction_eta(idata, df, name):
+def own_direction_eta(idata, df, name):
     """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
     own-direction model without the animals' offsets, (draw, animal)."""
     from locust_marching.models import TERMS, animal_predictors
@@ -95,8 +95,8 @@ def own_directions(idata, df, seed=123):
     post = idata.posterior
     sigma = post["sigma"].values.reshape(-1, 1)
     offset = sigma * post["z"].values.reshape(len(sigma), -1)
-    kappa = np.exp(_own_direction_eta(idata, df, "kappa") + offset)
-    kmu = np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu"))
+    kappa = np.exp(own_direction_eta(idata, df, "kappa") + offset)
+    kmu = np.logaddexp(0.0, own_direction_eta(idata, df, "kmu"))
     v = kappa * resultant + kmu * np.exp(1j * post["mu"].values.reshape(-1, 1))
     return np.random.default_rng(seed).vonmises(np.angle(v), np.abs(v))
 
@@ -115,4 +115,4 @@ def fitted_animals(idata, df):
     direction = (post["direction"].values.reshape(-1, len(table)) if "direction" in post
                  else own_directions(idata, df))
     offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
-    return table, direction, np.exp(_own_direction_eta(idata, df, "kappa") + offset)
+    return table, direction, np.exp(own_direction_eta(idata, df, "kappa") + offset)

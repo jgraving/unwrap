@@ -132,7 +132,7 @@ def load_zebra_model_table():
 # ----------------------------------------------------------------------
 # Spatial steps with time-aligned group predictors
 # ----------------------------------------------------------------------
-def _frame_grid(df, value_cols, tracks, n_frames):
+def frame_grid(df, value_cols, tracks, n_frames):
     """Stack per-frame values into ``(n_tracks, n_frames, ...)`` with NaN gaps."""
     out = np.full((len(tracks), n_frames, len(value_cols)), np.nan)
     for t, track in enumerate(tracks):
@@ -151,7 +151,7 @@ def _window_sums(cum, f0, f1):
     return cum[:, f1 + 1] - cum[:, f0]
 
 
-def _cumulative(a):
+def cumulative_sum(a):
     """Cumulative sum along axis 1 with a leading zero (NaN counts as 0)."""
     a = np.nan_to_num(a, nan=0.0)
     pad = np.zeros((a.shape[0], 1) + a.shape[2:])
@@ -304,9 +304,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     n_tracks, n_frames = bearings.shape
 
     valid_b = np.isfinite(bearings)
-    cum_c = _cumulative(np.where(valid_b, np.cos(bearings), 0.0))
-    cum_s = _cumulative(np.where(valid_b, np.sin(bearings), 0.0))
-    cum_n = _cumulative(valid_b.astype(float))
+    cum_c = cumulative_sum(np.where(valid_b, np.cos(bearings), 0.0))
+    cum_s = cumulative_sum(np.where(valid_b, np.sin(bearings), 0.0))
+    cum_n = cumulative_sum(valid_b.astype(float))
 
     if segments is None:
         segments = np.zeros((n_tracks, n_frames), int)
@@ -501,8 +501,8 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         pos, glitches = mask_glitches(pos[pos["frame"] <= last])
         pos = smooth_positions(pos, smooth_frames)
         n_frames = last + 1
-        positions = _frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
-        segments = np.nan_to_num(_frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
+        positions = frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+        segments = np.nan_to_num(frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
                                  nan=-1).astype(int)
         raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
         # The bearings come from the same keypoints: mask the glitch frames.
@@ -510,7 +510,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         raw = raw[~pd.MultiIndex.from_arrays(
             [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
         raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-        bearings = _frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
+        bearings = frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
         approach = np.arange(n_frames) >= scare[obs]
         part = build_step_table_from_arrays(
             tracks, positions, bearings, approach,

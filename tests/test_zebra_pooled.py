@@ -20,6 +20,7 @@ pytest.importorskip("numba")
 from zebra_group_escape import data  # noqa: E402
 
 zp = pytest.importorskip("zebra_group_escape.posthoc")
+step_terms = pytest.importorskip("zebra_group_escape.step_terms")
 
 OBS = ["observation066", "observation074", "observation088"]
 
@@ -51,19 +52,19 @@ def _steps():
 def test_level_draws_zero_for_reference_level():
     post = _posterior()
     df = _steps()
-    a = zp._level_draws(post, "Observation", df["Observation"].astype(str))
+    a = step_terms.level_draws(post, "Observation", df["Observation"].astype(str))
     assert a.shape == (2, 3, 6)
     np.testing.assert_array_equal(a[..., 0], 0.0)
     np.testing.assert_array_equal(a[..., 1], post["Observation"].to_numpy()[..., 0])
     np.testing.assert_array_equal(a[..., 5], post["Observation"].to_numpy()[..., 1])
-    assert zp._level_draws(post, "1|Observation", OBS) is None
+    assert step_terms.level_draws(post, "1|Observation", OBS) is None
 
 
 def test_observation_terms_add_fixed_and_interaction():
     post = _posterior()
     df = _steps()
     x = df["Approach"].to_numpy(float)
-    mu, eta = zp._observation_terms(post, df, x)
+    mu, eta = step_terms.observation_terms(post, df, x)
     fe = post["Observation"].to_numpy()
     fx = post["Observation:Approach"].to_numpy()
     # Step 4 is observation074 after the approach: its direction plus the
@@ -74,7 +75,7 @@ def test_observation_terms_add_fixed_and_interaction():
     np.testing.assert_allclose(eta[..., 2], post["kappa_1|Observation"].to_numpy()[..., 2])
 
     stacked = post.stack(sample=("chain", "draw"))
-    mu_s, _ = zp._observation_terms(post, df, x, draws=[4, 1])
+    mu_s, _ = step_terms.observation_terms(post, df, x, draws=[4, 1])
     np.testing.assert_allclose(
         mu_s[0, 4], stacked["Observation"].to_numpy()[0, 4]
         + stacked["Observation:Approach"].to_numpy()[0, 4])
@@ -84,7 +85,7 @@ def test_observation_terms_add_fixed_and_interaction():
 def test_observation_terms_absent_for_single_flight_tables():
     post = _posterior()
     df = _steps().drop(columns="Observation")
-    assert zp._observation_terms(post, df, df["Approach"].to_numpy(float)) == (0.0, 0.0)
+    assert step_terms.observation_terms(post, df, df["Approach"].to_numpy(float)) == (0.0, 0.0)
 
 
 def test_alignment_to_z_survives_subsetting():
@@ -93,7 +94,7 @@ def test_alignment_to_z_survives_subsetting():
     a = rng.uniform(0.2, 1.0, 500)
     df = pd.DataFrame({"GroupAlignment": a,
                        "AlignmentZ": data.standardized_alignment(a)})
-    np.testing.assert_allclose(zp._alignment_to_z(df.iloc[:40], a[:5]),
+    np.testing.assert_allclose(step_terms.alignment_to_z(df.iloc[:40], a[:5]),
                                df["AlignmentZ"].to_numpy()[:5], atol=1e-10)
 
 

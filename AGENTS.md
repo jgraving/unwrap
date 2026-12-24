@@ -115,6 +115,8 @@ by hand.
   the examples' code too: leave-one-group-out is `group_loo` (never `loio`,
   except in the paths of files that are already pinned). Text about a study
   says what its groups are, as in "leave one individual out".
+- Start a name with an underscore only when nothing outside its file uses it.
+  A helper that several files of an example share has a plain name.
 - Import package functions under their own names
   (`from unwrap.link.numpy import softplus`), not as `_softplus`. Use an
   alias only where two names clash, or for a standard short name (`np`, `az`).

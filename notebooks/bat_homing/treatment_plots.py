@@ -18,7 +18,7 @@ from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.posterior import stack_posterior_1d
 from unwrap.link import circular_modulo
 
-from .numerics import _treat_levels_and_labels, treatment_draws
+from .numerics import treat_levels_and_labels, treatment_draws
 from .summaries import build_res_treat_from_vonmises_idata
 
 from .plot_common import DPI, _save
@@ -32,7 +32,7 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     creating its own figure; ``save`` is then the caller's business."""
     post = idata_treatment.posterior
 
-    treat_levels, names = _treat_levels_and_labels(df_track)
+    treat_levels, names = treat_levels_and_labels(df_track)
     ref, nonref = treat_levels[0], treat_levels[1:]
 
     # ---- detect which coefficient blocks exist ----
@@ -198,7 +198,7 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
     HDI_PROB = 0.95
     PALETTE_NAME = "colorblind"
 
-    treat_levels, _ = _treat_levels_and_labels(df_track)
+    treat_levels, _ = treat_levels_and_labels(df_track)
     summary = build_res_treat_from_vonmises_idata(
         idata_treatment, df_track, theta0_deg=theta0_deg, hdi_prob=HDI_PROB)
     labels = summary["label"].tolist()

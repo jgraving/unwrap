@@ -25,16 +25,11 @@ from .plot_common import (
     AX_LW,
     TICK_W,
     LINE_W,
-    _EXTRA_RC,
     set_style,
     _save,
-    _lerp,
     cell_color,
-    _color_key_axes,
-    _style_axis,
 )
 from .trajectory_plots import (
-    _sorted_unique,
     nice_ceil,
     plot_trajectory_grid,
     plot_mean_vector_grid,
@@ -49,8 +44,6 @@ from .result_plots import (
 )
 from .ppc_plots import (
     PPC_INTERVAL_PROB,
-    _rc_params_46_49,
-    _HandlerPatchOverLine,
     plot_alignment_ppc_bootstrap,
     plot_cell_ppc_dots,
     plot_individual_ppc,

@@ -24,32 +24,17 @@ from scipy.stats import circmean
 # for callers that read them as ``posthoc.MODELS`` etc.
 from .models import (  # noqa: F401
     ALL_MODELS, CACHE_CODES, KAPPA_LINK, KAPPA_TERMS, MODEL_SAMPLING, MODEL_TERMS,
-    MODEL_VARIANTS, MODELS, _kappa_of, build_model, model_priors, speed_sq_of,
+    MODEL_VARIANTS, MODELS, build_model, model_priors, speed_sq_of,
 )
 
 from .step_terms import (  # noqa: E402
     SUMMARY_HDI_PROB,
-    _as_samples,
-    _alignment_to_z,
-    _n_draws,
-    _term_track_slopes,
-    _adjust_eta,
     SPEED_NODES,
-    _speed_terms,
-    _step_kappa_eta,
-    _draws,
-    _flight_kappa_terms,
     neighbor_speed_to_z,
     distance_to_z,
     SWEPT_PREDICTORS,
-    _speed_override,
     speed_to_z,
     DENSITY_HALF_WIDTH,
-    _window_density,
-    _track_draws,
-    _track_kappa_slopes,
-    _level_draws,
-    _observation_terms,
 )
 from .directions import (  # noqa: E402
     posterior_directions,
@@ -57,10 +42,7 @@ from .directions import (  # noqa: E402
 )
 from .model_comparison import (  # noqa: E402
     loo_comparison,
-    _STEP_ANGLES,
     fit_gate,
-    _has_group_offset,
-    _fixed_parts,
     group_loo_comparison,
     group_loo_steps,
     gate_table,
@@ -77,17 +59,14 @@ from .response_curves import (  # noqa: E402
     approach_effects,
     group_summary_stats,
     relative_heading_densities,
-    _RANGE_PREDICTORS,
     relative_densities_over_range,
     individual_density_curves,
 )
 from .joint_density import (  # noqa: E402
-    _kde_space,
     joint_density_grid,
     joint_density_peaks,
 )
 from .ppc import (  # noqa: E402
-    _simulate_rel_heading,
     ppc_stats,
     ppc_individual_alignment,
     ppc_direction_stats,

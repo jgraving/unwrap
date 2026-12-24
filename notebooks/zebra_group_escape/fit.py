@@ -153,7 +153,7 @@ def fit_meta(name, df, seed=SEED, cache_prefix=CACHE_PREFIX):
             "seed": int(seed), "n_obs": int(len(df)), **models.MODEL_SAMPLING}
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE, repo=PIN_REPO)
@@ -164,7 +164,7 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     against ``meta`` and, when ``data`` is given, against
     :data:`ZEBRA_STEP_TABLE_SHA256`; never refits."""
     return pinned.load_fit(
-        name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
+        name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
         repo=PIN_REPO, data=data,
         data_sha256=None if data is None else ZEBRA_STEP_TABLE_SHA256,
         rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, label=label)

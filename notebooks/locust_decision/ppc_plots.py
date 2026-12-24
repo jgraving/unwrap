@@ -9,8 +9,8 @@ from unwrap.vonmises import resultant_length_from_concentration
 
 from . import posthoc
 from .plot_common import (
-    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, _density_disc,
-    _density_legend_handler, _save,
+    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, density_disc,
+    density_legend_handler, _save,
 )
 
 
@@ -66,8 +66,8 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
     plt.legend(
         [line_plot, errorbar_plot, line_plot_kde],
         ["Model", "Histogram", "Kernel"],
-        handler_map={line_plot_kde: _density_legend_handler("black", "--"),
-                     line_plot: _density_legend_handler(MODEL_RED)},
+        handler_map={line_plot_kde: density_legend_handler("black", "--"),
+                     line_plot: density_legend_handler(MODEL_RED)},
         bbox_to_anchor=(1, 1), frameon=False, loc="center left",
     )
 
@@ -119,14 +119,14 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
                           color="black", fill=False, linewidth=0.5)
     ax.add_artist(outer_circle)
 
-    _density_disc(ax, edge_radius, np.max(density_upper))
+    density_disc(ax, edge_radius, np.max(density_upper))
 
     ax.legend(
         [line_plot, errorbar_plot, line_plot_kde],
         ["Model", "Histogram", "Kernel"],
         handler_map={
-            line_plot: _density_legend_handler(MODEL_RED, "-", 0.25, 1.5),
-            line_plot_kde: _density_legend_handler("black", "--", 0.25, 1.5),
+            line_plot: density_legend_handler(MODEL_RED, "-", 0.25, 1.5),
+            line_plot_kde: density_legend_handler("black", "--", 0.25, 1.5),
         },
         bbox_to_anchor=(1, 1), loc="center left", frameon=False,
     )
@@ -385,7 +385,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 
         ax.add_artist(Circle((0, 0), edge_radius, transform=ax.transData._b,
                              color="black", fill=False, linewidth=0.5))
-        _density_disc(ax, edge_radius, ymax)
+        density_disc(ax, edge_radius, ymax)
 
         # the model name sits where the density is zero, i.e. the middle;
         # r = 0 is below the axis limit, hence clip_on=False

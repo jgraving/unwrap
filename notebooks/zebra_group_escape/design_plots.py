@@ -5,7 +5,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 from .plot_common import (
-    ESTIMATE_COLOR, OBS_COLOR, POST_COLOR, PRE_COLOR, _despine, _restore_ticks,
+    ESTIMATE_COLOR, OBS_COLOR, POST_COLOR, PRE_COLOR, despine, restore_ticks,
     _save,
 )
 
@@ -264,8 +264,8 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
         ax_s.text(0.0, 1.0, " approach", transform=ax_s.get_xaxis_transform(),
                   ha="left", va="top", fontsize=plt.rcParams["font.size"] * 0.9)
     for ax in axes:
-        _despine(ax)
-        _restore_ticks(ax)
+        despine(ax)
+        restore_ticks(ax)
     for ax in axes[:-1]:
         ax.tick_params(labelbottom=False)
 

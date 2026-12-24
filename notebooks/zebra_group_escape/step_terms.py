@@ -16,7 +16,7 @@ from .models import KAPPA_TERMS, speed_sq_of
 SUMMARY_HDI_PROB = 0.90
 
 
-def _as_samples(da):
+def as_samples(da):
     """Flatten xarray (chain, draw, *levels) into (S, *levels)."""
     vals = da.values
     if vals.ndim == 2:  # (chain, draw)
@@ -31,7 +31,7 @@ def _as_samples(da):
         raise ValueError(f"Unexpected shape {vals.shape}")
 
 
-def _alignment_to_z(df, alignment):
+def alignment_to_z(df, alignment):
     """The model's alignment predictor (``AlignmentZ``) at raw group alignments.
 
     ``AlignmentZ`` standardizes the angular spread of the neighbors' headings
@@ -49,7 +49,7 @@ def _alignment_to_z(df, alignment):
     return (alignment_predictor(alignment) - mean) / sd
 
 
-def _n_draws(idata):
+def number_of_draws(idata):
     return idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
 
 
@@ -57,8 +57,8 @@ def _term_track_slopes(idata, tracks, term):
     """``(S, len(tracks))`` draws of the per-zebra slope ``kappa_{term}|Track`` (zeros without it)."""
     var = f"kappa_{term}|Track"
     if var not in idata.posterior:
-        return np.zeros((_n_draws(idata), len(tracks)))
-    a, labels = _track_draws(idata, var)
+        return np.zeros((number_of_draws(idata), len(tracks)))
+    a, labels = track_draws(idata, var)
     return a[:, [labels.index(str(t)) for t in tracks]]
 
 
@@ -75,10 +75,10 @@ def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
     x = df["Approach"].to_numpy(float)
 
     def coef(var):
-        d = _draws(idata, var)
+        d = flat_draws(idata, var)
         return d.mean() if mean else d[:, None]
 
-    out = np.zeros(len(df)) if mean else np.zeros((_n_draws(idata), len(df)))
+    out = np.zeros(len(df)) if mean else np.zeros((number_of_draws(idata), len(df)))
     for t in KAPPA_TERMS:
         if t in exclude or f"kappa_{t}" not in post or t not in df:
             continue
@@ -94,11 +94,11 @@ def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
 
 #: Observed steps averaged over when a curve is standardized over the
 #: observed values of the other concentration predictors (see
-#: :func:`_speed_terms`).
+#: :func:`speed_terms`).
 SPEED_NODES = 25
 
 
-def _speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ",),
+def speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ",),
                  track=None):
     """``(S,)`` adjustment terms at ``n`` observed steps, for standardized curves.
 
@@ -113,7 +113,7 @@ def _speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("Alignment
     """
     sub = df if approach is None else df[df["Approach"].to_numpy() == approach]
     if not len(sub):
-        return [np.zeros(_n_draws(idata))]
+        return [np.zeros(number_of_draws(idata))]
     c = _adjust_eta(idata, sub, exclude=exclude, track=track, mean=True)
     order = np.argsort(c, kind="stable")
     rows = order[np.minimum((((np.arange(n) + 0.5) / n) * c.size).astype(int), c.size - 1)]
@@ -121,7 +121,7 @@ def _speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("Alignment
     return [full[:, k] for k in range(full.shape[1])]
 
 
-def _step_kappa_eta(idata, df, draws, *, track=True, override=None):
+def step_kappa_eta(idata, df, draws, *, track=True, override=None):
     """``(len(draws), n_steps)`` concentration predictor of every step.
 
     Intercept, approach, every :data:`KAPPA_TERMS` slope with its approach
@@ -141,7 +141,7 @@ def _step_kappa_eta(idata, df, draws, *, track=True, override=None):
             for t in KAPPA_TERMS if t in df}
 
     def v(name):
-        return _draws(idata, name)[draws][:, None]
+        return flat_draws(idata, name)[draws][:, None]
 
     eta = v("kappa_Intercept") + v("kappa_Approach") * x
     for t, col in cols.items():
@@ -149,24 +149,24 @@ def _step_kappa_eta(idata, df, draws, *, track=True, override=None):
             eta = eta + v(f"kappa_{t}") * col
         if f"kappa_Approach:{t}" in post:
             eta = eta + v(f"kappa_Approach:{t}") * (x * col)
-    _, eta_obs = _observation_terms(post, df, x, draws=draws)
+    _, eta_obs = observation_terms(post, df, x, draws=draws)
     eta = eta + eta_obs
     if track:
         tr = df["Track"].astype(str).to_numpy()
         for name, cov in [("kappa_1|Track", 1.0), ("kappa_Approach|Track", x)] + \
                 [(f"kappa_{t}|Track", col) for t, col in cols.items()]:
             if name in post:
-                a, labels = _track_draws(idata, name)
+                a, labels = track_draws(idata, name)
                 j = np.array([labels.index(t) for t in tr])
                 eta = eta + a[draws][:, j] * cov
     return eta
 
 
-def _draws(idata, var):
+def flat_draws(idata, var):
     return idata.posterior[var].stack(sample=("chain", "draw")).to_numpy().reshape(-1)
 
 
-def _flight_kappa_terms(idata, df, flight=None):
+def flight_kappa_terms(idata, df, flight=None):
     """Draws of each flight's concentration term, for flight-level curves.
 
     Returns a list of ``(S,)`` arrays (or ``[0.0]`` for a fit without
@@ -183,7 +183,7 @@ def _flight_kappa_terms(idata, df, flight=None):
     S = post.sizes["chain"] * post.sizes["draw"]
     out = []
     for f in flights:
-        t = sum(_level_draws(post, n, [f], draws=np.arange(S))[:, 0] for n in names)
+        t = sum(level_draws(post, n, [f], draws=np.arange(S))[:, 0] for n in names)
         out.append(t)
     return out
 
@@ -209,13 +209,13 @@ def distance_to_z(df, distance):
 #: Predictors swept by :func:`predictor_density_curves`: raw column and the
 #: override of the model's predictors at a raw value.
 SWEPT_PREDICTORS = {
-    "speed": ("Speed", lambda df, v: _speed_override(df, v)),
+    "speed": ("Speed", lambda df, v: speed_override(df, v)),
     "distance": ("GroupDistance", lambda df, v: {"DistanceZ": distance_to_z(df, v)}),
-    "alignment": ("GroupAlignment", lambda df, v: {"AlignmentZ": _alignment_to_z(df, v)}),
+    "alignment": ("GroupAlignment", lambda df, v: {"AlignmentZ": alignment_to_z(df, v)}),
 }
 
 
-def _speed_override(df, speed):
+def speed_override(df, speed):
     """Override of the speed factor at ``speed`` m/s: the zebra's own speed
     (and its square) and its neighbors' speed together, as the decomposition
     moves them (they are correlated 0.81 over all steps)."""
@@ -229,7 +229,7 @@ def speed_to_z(df, speed):
     """The model's speed predictor (``SpeedZ``) at speeds in m/s.
 
     ``SpeedZ`` standardizes ``log(Speed)``; the standardization is read
-    back from the two columns, as in :func:`_alignment_to_z`.
+    back from the two columns, as in :func:`alignment_to_z`.
     """
     ls = np.log(df["Speed"].to_numpy(float))
     z = df["SpeedZ"].to_numpy(float)
@@ -245,21 +245,21 @@ def speed_to_z(df, speed):
 DENSITY_HALF_WIDTH = np.deg2rad(15.0)
 
 
-def _window_density(mu, kappa):
+def window_density(mu, kappa):
     """Von Mises density (per radian) at heading 0, the group direction.
 
     ``mu`` and ``kappa`` broadcast."""
     return vonmises_pdf(0.0, mu, kappa)
 
 
-def _track_draws(idata, var):
+def track_draws(idata, var):
     """``(S, n_tracks)`` draws of a per-zebra term, plus the track labels."""
     da = idata.posterior[var]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
     return stack_draws(da), [str(t) for t in da[dim].to_numpy()]
 
 
-def _track_kappa_slopes(idata, tracks):
+def track_kappa_slopes(idata, tracks):
     """Per-zebra concentration slopes on alignment and the approach.
 
     ``(S, n_tracks)`` draws of ``kappa_AlignmentZ|Track`` and
@@ -269,7 +269,7 @@ def _track_kappa_slopes(idata, tracks):
     out = []
     for var in ("kappa_AlignmentZ|Track", "kappa_Approach|Track"):
         if var in idata.posterior:
-            a, labels = _track_draws(idata, var)
+            a, labels = track_draws(idata, var)
             out.append(a[:, [labels.index(t) for t in tracks]])
         else:
             n = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
@@ -277,7 +277,7 @@ def _track_kappa_slopes(idata, tracks):
     return out
 
 
-def _level_draws(post, name, labels, *, draws=None):
+def level_draws(post, name, labels, *, draws=None):
     """Draws of a per-level term (``Observation``, ``1|Observation``, ...) for each step.
 
     Returns ``(chain, draw, n_steps)`` (or ``(len(draws), n_steps)`` for
@@ -302,7 +302,7 @@ def _level_draws(post, name, labels, *, draws=None):
     return a[..., idx]
 
 
-def _observation_terms(post, df, x, *, draws=None):
+def observation_terms(post, df, x, *, draws=None):
     """Per-step flight terms of the pooled models: ``(mu_add, eta_add)``.
 
     ``mu_add`` is the flight's direction (``Observation`` and
@@ -317,11 +317,11 @@ def _observation_terms(post, df, x, *, draws=None):
     mu_add, eta_add = 0.0, 0.0
     for name, w in (("Observation", 1.0), ("Observation:Approach", x),
                     ("1|Observation", 1.0)):
-        a = _level_draws(post, name, labels, draws=draws)
+        a = level_draws(post, name, labels, draws=draws)
         if a is not None:
             mu_add = mu_add + a * w
     for name in ("kappa_Observation", "kappa_1|Observation"):
-        a = _level_draws(post, name, labels, draws=draws)
+        a = level_draws(post, name, labels, draws=draws)
         if a is not None:
             eta_add = eta_add + a
     return mu_add, eta_add

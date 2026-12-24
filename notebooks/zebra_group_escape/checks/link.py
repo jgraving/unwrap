@@ -72,7 +72,7 @@ def softplus_link():
     """Build and evaluate the study's models with a softplus concentration link."""
     from unwrap.link.bambi import LINKS
 
-    new = {"KAPPA_LINK": SOFTPLUS, "_kappa_of": softplus, "model_priors": softplus_priors}
+    new = {"KAPPA_LINK": SOFTPLUS, "kappa_from_eta": softplus, "model_priors": softplus_priors}
     modules = (models, posthoc, decomposition, joint_density, model_comparison, ppc,
                response_curves)
     saved = [(m, name, getattr(m, name)) for m in modules for name in new if hasattr(m, name)]

@@ -16,7 +16,7 @@ from .numerics import (
     KAPPA_UNIFORM,
     mixture_draws,
     stack_draws,
-    _treat_levels_and_labels,
+    treat_levels_and_labels,
     treatment_draws,
 )
 
@@ -61,7 +61,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
                         (no mixture weight, no uniform component)
       - align0_*      : full mixture E[cos(theta)]
     """
-    treat_levels, labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
+    treat_levels, labels = treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
     draws = mixture_draws(idata_mix_full.posterior, len(treat_levels), max_draws=max_draws)
 
     rows = []
@@ -156,7 +156,7 @@ def build_res_treat_from_vonmises_idata(
     mu_has_treat = "treatment" in post.data_vars
     k_has_treat  = "kappa_treatment" in post.data_vars
 
-    treat_levels, names = _treat_levels_and_labels(df_track)
+    treat_levels, names = treat_levels_and_labels(df_track)
     ref, nonref = treat_levels[0], treat_levels[1:]
 
     # ---------- rows to plot ----------
@@ -232,7 +232,7 @@ def summarize_taglevel_from_model_terms(
     post = idata_mix_full.posterior
 
     # treatment levels
-    treat_levels, treat_labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
+    treat_levels, treat_labels = treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
     n_treat = len(treat_levels)
 
     # map each tag -> its (single) treatment (mode if messy)
@@ -342,7 +342,7 @@ def treatment_new_bat_average(
     describes only those bats, so its interval is far narrower than any
     treatment difference the data support."""
     post = idata_mix_full.posterior
-    treat_levels, labels = _treat_levels_and_labels(
+    treat_levels, labels = treat_levels_and_labels(
         df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
     rng = np.random.default_rng(seed)
     draws = mixture_draws(post, len(treat_levels), max_draws=max_draws, seed=rng)
@@ -385,7 +385,7 @@ def pop_summary_by_treatment_from_model_terms(
     kappa_uniform=KAPPA_UNIFORM,
     seed=123,
 ):
-    treat_levels, labels = _treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
+    treat_levels, labels = treat_levels_and_labels(df_fit, treat_col=treat_col, treat_name_col=treat_name_col)
     draws = mixture_draws(idata_mix_full.posterior, len(treat_levels),
                           max_draws=max_draws, seed=seed)
 

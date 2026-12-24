@@ -16,8 +16,8 @@ from unwrap.intervals import linear_hdi
 from unwrap.mediation import split_effect
 from unwrap.vonmises import resultant_length_from_concentration
 
-from .models import KAPPA_LINK, KAPPA_TERMS, _kappa_of
-from .step_terms import SUMMARY_HDI_PROB, _window_density
+from .models import KAPPA_LINK, KAPPA_TERMS, kappa_from_eta
+from .step_terms import SUMMARY_HDI_PROB, window_density
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
@@ -111,7 +111,7 @@ def _kappa_and_mu(zebras, state):
         slope = (zebras.slope[t] + zebras.slope_approach[t] * a)[:, None, None]
         eta = eta + slope * xt + zebras.u_slope[t][..., None] * xt
     mu = (zebras.b_mu + zebras.b_mu_approach * a)[:, None, None] + zebras.direction[..., None]
-    return _kappa_of(eta), mu
+    return kappa_from_eta(eta), mu
 
 
 def _jax_arguments(zebras, state):
@@ -134,7 +134,7 @@ def _response(zebras, state, stat, backend):
         return _decomposition_jax.level(*_jax_arguments(zebras, state), stat)
     kappa, mu = _kappa_and_mu(zebras, state)
     if stat == "density":
-        return _window_density(mu, kappa).mean(axis=(1, 2))
+        return window_density(mu, kappa).mean(axis=(1, 2))
     return (resultant_length_from_concentration(kappa) * np.cos(mu)).mean(axis=(1, 2))
 
 

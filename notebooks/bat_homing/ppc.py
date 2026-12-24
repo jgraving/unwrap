@@ -25,7 +25,7 @@ from .numerics import (
     KAPPA_UNIFORM,
     mixture_draws,
     stack_draws,
-    _format_treatment_name,
+    format_treatment_name,
 )
 
 
@@ -452,7 +452,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     else:
         treat_name_map = {t: str(t) for t in treat_levels}
 
-    nice_treat_label = {t: _format_treatment_name(treat_name_map.get(t, t)) for t in treat_levels}
+    nice_treat_label = {t: format_treatment_name(treat_name_map.get(t, t)) for t in treat_levels}
 
     tag_col   = "tag"
     y_col     = "HeadingRadians"

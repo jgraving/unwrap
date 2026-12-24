@@ -23,7 +23,7 @@ def test_direction_check_averages_the_steps_of_each_replicate(monkeypatch, by):
     turn = np.linspace(2.0, 2.4, 41)
     replicates = np.angle(np.exp(1j * (turn[:, None] + df["Approach"].to_numpy())))
     monkeypatch.setattr(ppc, "_simulate_rel_heading", lambda *_: replicates)
-    monkeypatch.setattr(ppc, "_track_draws", lambda *_: (None, ["a", "b"]))
+    monkeypatch.setattr(ppc, "track_draws", lambda *_: (None, ["a", "b"]))
     pop, indiv = ppc.ppc_direction_stats(None, df, by=by, n_boot=20, n_bins=2)
     assert len(pop) == 4 and len(indiv) == 4
     for table in (pop, indiv):

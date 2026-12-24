@@ -46,9 +46,7 @@ from .plot_common import (  # noqa: E402
     TICK_W,
     AX_LW,
     FONT_SZ,
-    _EXTRA_RC,
     set_style,
-    _CB,
     PRE_COLOR,
     POST_COLOR,
     PRE_MARK,
@@ -59,33 +57,27 @@ from .plot_common import (  # noqa: E402
     S_EMP_POLAR,
     LEGEND_MS,
     _save,
-    _restore_ticks,
-    _despine,
     ESTIMATE_COLOR,
     OBS_COLOR,
     MODEL_LABELS,
-    _shades,
+    color_shades,
 )
 from .map_plots import (  # noqa: E402
-    _save_map,
     frames_every_distance_greedy,
     _decimate_points,
     add_scale_bar_dual,
     add_compass,
     draw_escape_map,
     plot_escape_map,
-    _finish_escape_map,
+    finish_escape_map,
     save_escape_map_family,
 )
 from .design_plots import (  # noqa: E402
-    _dag_icon,
     draw_dag,
     draw_time_series,
     plot_time_series,
 )
 from .ppc_plots import (  # noqa: E402
-    _track_flight,
-    _track_sort_key,
     zebra_label,
     plot_ppc,
 )

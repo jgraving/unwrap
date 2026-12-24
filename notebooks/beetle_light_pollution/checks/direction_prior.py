@@ -47,18 +47,18 @@ WEAK = (5, 1.0)
 def pooled(df):
     priors = models.pooled_offsets_priors()
     for term in ("off|Individual", "on|Individual"):
-        priors[term] = models._direction_offsets(*WEAK)
+        priors[term] = models.direction_offsets(*WEAK)
     return _model("HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
                   priors, df)
 
 
 def cell_means(df):
     priors = {
-        "off": models._uniform_direction(),
-        "on": models._uniform_direction(),
-        "off|Individual": models._direction_offsets(*WEAK),
-        "on|Individual": models._direction_offsets(*WEAK),
-        "kappa": models._concentration_priors(),
+        "off": models.uniform_direction(),
+        "on": models.uniform_direction(),
+        "off|Individual": models.direction_offsets(*WEAK),
+        "on|Individual": models.direction_offsets(*WEAK),
+        "kappa": models.default_concentration_priors(),
     }
     return _model("HeadingRadians ~ 0 + off + on + (0 + off|Individual) + (0 + on|Individual)",
                   priors, df)

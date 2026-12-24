@@ -110,7 +110,7 @@ def fit_columns(frame):
     return [data.FRAMES[frame], models.PREDICTOR]
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     the download cache."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE / PIN_REVISION,
@@ -120,7 +120,7 @@ def _pinned_root() -> Path:
 def load_pinned(name, *, meta, data, root=None):
     """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
     against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
-    return pinned.load_fit(name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256,
+    return pinned.load_fit(name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256,
                            revision=PIN_REVISION, data=data, data_sha256=PIN_DATA_SHA256[name])
 
 

@@ -9,7 +9,7 @@ import pandas as pd
 
 from unwrap.intervals import linear_hdi
 
-from .numerics import _format_treatment_name
+from .numerics import format_treatment_name
 
 
 # ---------------------------------------------------------------------------
@@ -173,9 +173,9 @@ def _directedness_curves_impl(
 
     if treat_name_col in d.columns:
         name_map = d.groupby(treat_col, observed=False)[treat_name_col].first().to_dict()
-        labels = {t: _format_treatment_name(name_map.get(t, t)) for t in treat_levels}
+        labels = {t: format_treatment_name(name_map.get(t, t)) for t in treat_levels}
     else:
-        labels = {t: _format_treatment_name(t) for t in treat_levels}
+        labels = {t: format_treatment_name(t) for t in treat_levels}
 
     # ---- define x (unchanged axis semantics; computed on ALL rows so the
     # time-domain smoother always sees each animal's full recorded sequence

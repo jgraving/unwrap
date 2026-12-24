@@ -266,7 +266,7 @@ def draw_escape_map(
     focal animal's trajectory, and its orientation arrows are drawn onto
     ``ax``. The standalone wrapper :func:`plot_escape_map` creates the
     axes, adds the legend, scale bar and compass
-    (:func:`_finish_escape_map`) and exports; callers that embed the map
+    (:func:`finish_escape_map`) and exports; callers that embed the map
     panel in a larger composite figure call this directly instead.
 
     Parameters
@@ -463,7 +463,7 @@ def plot_escape_map(
     """Standalone escape-response map panel.
 
     Creates the figure and axes, draws via :func:`draw_escape_map`, adds
-    the legend, scale bar and compass (:func:`_finish_escape_map`) and
+    the legend, scale bar and compass (:func:`finish_escape_map`) and
     exports through the house two-res saver under ``FIG_DIR``
     (``verbose=False`` saves without printing the path). See
     :func:`draw_escape_map` for the panel parameters.
@@ -491,13 +491,13 @@ def plot_escape_map(
         arrow_edge_width=arrow_edge_width, arrow_edge_alpha=arrow_edge_alpha,
         arrow_zorder=arrow_zorder, frame_max=frame_max,
     )
-    _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
+    finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        focal_lw, other_color, arrow_pre_color, arrow_post_color)
     _save_map(fig, save, save_path, verbose=verbose)
     return fig
 
 
-def _finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
+def finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        focal_lw, other_color, arrow_pre_color, arrow_post_color,
                        *, tight_layout=True,
                        legend_anchor=(0.02, 0.5), fancybox=False,

@@ -13,8 +13,8 @@ from .posthoc import (
 )
 from .plot_common import (
     ESTIMATE_COLOR, FONT_SZ, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
-    POST_MARK, PRE_COLOR, PRE_MARK, S_EMP_POLAR, S_GROUP_POLAR, _CB, _despine,
-    _restore_ticks, _save, _shades,
+    POST_MARK, PRE_COLOR, PRE_MARK, S_EMP_POLAR, S_GROUP_POLAR, COLORBLIND, despine,
+    restore_ticks, _save, color_shades,
 )
 
 
@@ -75,7 +75,7 @@ def plot_loo_comparison(table, *, save=True,
     if len(g_abs):
         ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
                   borderaxespad=0.0, handletextpad=0.4)
-    _despine(ax)
+    despine(ax)
     _save(fig, save, save_path)
     return fig
 
@@ -108,7 +108,7 @@ def plot_alignment_response(idata, df, *, save=True,
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
-    _despine(ax)
+    despine(ax)
     plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig
@@ -183,8 +183,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
         ax.set_xlabel("Neighbor alignment")
         ax.set_ylabel("Heading concentration\n(resultant length)")
-        _despine(ax)
-        _restore_ticks(ax)
+        despine(ax)
+        restore_ticks(ax)
 
     # Column titles once (top row), row headings centred above each row.
     ax_mu_group.set_title("Mean direction", pad=20)
@@ -212,8 +212,8 @@ def plot_group_summary(idata, df, loo_table=None, *, save=True,
         ax_loo.set_xlabel("ELPD difference")
         ax_loo.set_title("Model selection", fontsize=FONT_SZ + 1,
                          fontweight="bold", pad=6)
-        _despine(ax_loo)
-        _restore_ticks(ax_loo)
+        despine(ax_loo)
+        restore_ticks(ax_loo)
         # Narrow the forest so its model labels sit inside the figure.
         pos = ax_loo.get_position()
         ax_loo.set_position([0.42, pos.y0, 0.50, pos.height])
@@ -296,8 +296,8 @@ def plot_group_summary_by_flight(idata, df, *, save=True,
             ax.set_ylabel("Heading concentration\n(resultant length)")
             if i == n - 1:
                 ax.set_xlabel("Neighbor alignment")
-            _despine(ax)
-            _restore_ticks(ax)
+            despine(ax)
+            restore_ticks(ax)
         n_zebras = int(sub["Track"].nunique())
         p = ax_g.get_position()
         fig.text(0.012, (p.y0 + p.y1) / 2,
@@ -345,7 +345,7 @@ def plot_speed_alignment(resp, *, save=True,
                 ("by_alignment", lambda v: f"{v:g}", "Alignment"))):
             ax = axes[row, col]
             curves = r[key]
-            for (lev, grid, mean, low, high), c in zip(curves, _shades(color, len(curves))):
+            for (lev, grid, mean, low, high), c in zip(curves, color_shades(color, len(curves))):
                 ax.fill_between(grid, low, high, color=c, alpha=0.25, lw=0)
                 ax.plot(grid, mean, color=c, lw=1.6, label=fmt(lev))
             if col == 1:
@@ -363,8 +363,8 @@ def plot_speed_alignment(resp, *, save=True,
             ax.legend(h[::-1], l[::-1], title=title, loc="upper left",
                       bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.4,
                       borderaxespad=0.2, labelspacing=0.25)
-            _despine(ax)
-            _restore_ticks(ax)
+            despine(ax)
+            restore_ticks(ax)
         axes[row, 0].set_ylabel("Heading concentration\n(resultant length)")
         axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
                           fontweight="bold", ha="left", va="bottom", color=color)
@@ -381,7 +381,7 @@ DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
                       "Speed (focal & neighbors)", "Neighbor distance",
                       "Neighbor alignment", "Post-approach", "Total effect")
 #: Bars that lower the predictive density (a negative contribution).
-NEGATIVE_COLOR = _CB[3]
+NEGATIVE_COLOR = COLORBLIND[3]
 #: Opacity of the single-mediator bars, which sit under "Mediators".
 MEDIATOR_ALPHA = 0.6
 #: Row labels that differ from the factor names of the decomposition: speed
@@ -526,7 +526,7 @@ def plot_approach_decomposition(dec, *, save=True,
     ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), frameon=False,
                 fontsize=plt.rcParams["font.size"] * 0.85, handlelength=1.8)
     draw_decomposition(ax_w, dec)
-    _despine(ax_w)
+    despine(ax_w)
     ax_w.spines["left"].set_visible(False)
     ax_w.tick_params(axis="y", length=0)
     for ax, x0 in ((ax_p, 0.02), (ax_w, 0.33)):
@@ -554,7 +554,7 @@ def plot_kappa_effects(effects, *, save=True,
     ax.set_yticks(ys, [r[0] for r in rows])
     ax.set_ylim(-0.6, len(rows) - 0.4)
     ax.set_xlabel("Effect on log \u03ba (per SD)")
-    _despine(ax)
+    despine(ax)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
     _save(fig, save, save_path)
@@ -601,7 +601,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
                 ax.xaxis.set_major_locator(plt.FixedLocator([0.03, 0.1, 0.3, 1, 3, 10, 30, 100]))
                 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
                 ax.xaxis.set_minor_locator(plt.NullLocator())
-            _despine(ax)
+            despine(ax)
         ax_p.tick_params(labelbottom=False)
         ax_i.set_xlabel(xlabels[j])
     for ax, title in zip(axes[:, 0], ("Population", "Individuals")):

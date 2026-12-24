@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from .models import ALL_MODELS, KAPPA_LINK, KAPPA_TERMS, MODELS
-from .step_terms import _observation_terms
+from .step_terms import observation_terms
 
 
 def loo_comparison(fits, df):
@@ -77,7 +77,7 @@ def _fixed_parts(post, df):
     if _has_group_offset(post):
         mu = mu + df["GroupHeading"].to_numpy(float)
     S = mu.shape[0]
-    mu_obs, eta_obs = _observation_terms(post, df, x, draws=np.arange(S))
+    mu_obs, eta_obs = observation_terms(post, df, x, draws=np.arange(S))
     mu = mu + mu_obs
     eta = v("kappa_Intercept")[:, None] + v("kappa_Approach")[:, None] * x + eta_obs
     for term in KAPPA_TERMS:

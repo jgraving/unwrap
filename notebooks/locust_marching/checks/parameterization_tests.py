@@ -65,7 +65,7 @@ def normal_direction_model(df, rhs, centred):
     import pymc as pm
     import pytensor.tensor as pt
 
-    terms = models._terms(rhs)
+    terms = models.formula_terms(rhs)
     X = models.animal_predictors(df, terms)
     animal = X.index.get_indexer(df["animal_id"])
 
@@ -101,7 +101,7 @@ def run(test, directory):
         return
     df = fit.load_steps()
     kind, _, arg = test.partition(":")
-    settings = fit._sampler(fit.own_direction_name("", False))
+    settings = fit.sampler_settings(fit.own_direction_name("", False))
     start = time.time()
     if kind == "bambi-centred":
         model = models.individual_direction_model(df, arg == "by_order", centred=True)
@@ -197,7 +197,7 @@ def unconstrained_direction(idata):
 def report(directory):
     df = fit.load_steps()
     out = {"fits_revision": fit.PIN_REVISION, "seed": fit.SEED,
-           "settings": fit._sampler(fit.own_direction_name("", False)),
+           "settings": fit.sampler_settings(fit.own_direction_name("", False)),
            "note": "Tests of parameterization. Not used in the study and not pinned.",
            "tests": {}}
     for test in TESTS:

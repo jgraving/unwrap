@@ -43,7 +43,7 @@ def sort(x, sort_idx):
     return pt.take(x, sort_idx, axis=-1)
 
 
-def _observations(df):
+def observations(df):
     directions = df["direction"].values
     individuals = df["animal_id"].values.astype(np.int32)
     return directions, individuals, df["animal_id"].nunique()
@@ -51,7 +51,7 @@ def _observations(df):
 
 def build_bimodal(df):
     """Two von Mises components per animal (the notebook's cell 10 model)."""
-    directions, individuals, n_ind = _observations(df)
+    directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         # Population means; the sort index comes once from the wrapped means,
         # so the component order is canonical on the circle even when chains
@@ -160,7 +160,7 @@ def name_sorted(idata):
 
 def build_unimodal(df):
     """One von Mises per animal (the notebook's cell 14 model)."""
-    directions, individuals, n_ind = _observations(df)
+    directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
         mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)

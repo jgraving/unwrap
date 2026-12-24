@@ -8,7 +8,7 @@ import pandas as pd
 
 from unwrap.loo import compare_elpd, loo_pointwise, pareto_k_report
 
-from .numerics import _format_treatment_name
+from .numerics import format_treatment_name
 
 
 def pointwise_loo(models, df_fit, var_name=None):
@@ -73,7 +73,7 @@ def treatment_labels(df_fit, treat_col, treat_name_col):
     """The label of each treatment, ``{treatment: label}``."""
     column = treat_name_col if treat_name_col in df_fit.columns else treat_col
     first = df_fit.drop_duplicates(treat_col)
-    return {t: _format_treatment_name(str(name)) for t, name in zip(first[treat_col], first[column])}
+    return {t: format_treatment_name(str(name)) for t, name in zip(first[treat_col], first[column])}
 
 
 def elpd_diff_total_and_by_treatment(idata_vmu, idata_vm, df_fit, *, treat_col="treatment",

@@ -18,21 +18,18 @@ from .step_table import (
     DENS_MAX,
     normalize,
     log2_scale,
-    _make_X,
-    _levels,
+    design_matrix,
     fit_table,
     mean_direction_table,
 )
 from .own_direction import (
     standard_names,
-    _agreement_by_animal,
-    _own_direction_eta,
+    own_direction_eta,
     own_directions,
     fitted_animals,
 )
 from .order_density_effects import (
     _population,
-    _offset_nodes,
     new_animal_alignment,
     new_animal_pdf,
     order_effects,

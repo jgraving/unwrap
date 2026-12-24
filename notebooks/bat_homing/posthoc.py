@@ -44,9 +44,7 @@ from .numerics import (  # noqa: E402
     mixture_draws,
     stack_draws,
     treatment_draws,
-    _title_first_alpha,
-    _format_treatment_name,
-    _treat_levels_and_labels,
+    format_treatment_name,
     sigmoid_normal_percentiles,
 )
 from .modeling_table import (  # noqa: E402
@@ -94,7 +92,6 @@ from .ppc import (  # noqa: E402
     N_JOBS,
     PREFER,
     individual_ppc,
-    _QuietBar,
     quiet_progress,
     ppc_grid,
 )
@@ -106,9 +103,6 @@ from .evidence import (  # noqa: E402
 )
 from .directedness import (  # noqa: E402
     smooth_directedness,
-    _finite_mean_axis1,
-    _directedness_bin_edges,
-    _directedness_curves_impl,
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
 )

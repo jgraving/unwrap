@@ -106,7 +106,7 @@ def test_own_direction_candidates_build_and_score(steps, rhs):
     names = {v.name for v in model.free_RVs}
     assert ("kmu_slope" in names) == ("kappa_slope" in names) == bool(rhs)
     assert np.isfinite(model.compile_logp()(model.initial_point()))
-    terms = models._terms(rhs)
+    terms = models.formula_terms(rhs)
     post = {"mu": np.zeros((1, 2)), "sigma": np.ones((1, 2)),
             "kappa_intercept": np.full((1, 2), 2.0), "kmu_intercept": np.ones((1, 2))}
     slopes = {f"{k}_slope": np.zeros((1, 2, len(terms))) for k in ("kappa", "kmu") if terms}
@@ -164,7 +164,7 @@ def test_integrated_version_is_the_sampled_model(steps, rhs):
     rng = np.random.default_rng(5)
     point = {k: np.asarray(rng.normal(0.3, 0.3, np.shape(v)))
              for k, v in model.initial_point().items()}
-    X = models.animal_predictors(steps, models._terms(rhs)).to_numpy()
+    X = models.animal_predictors(steps, models.formula_terms(rhs)).to_numpy()
     eta = {k: point[f"{k}_intercept"] + X @ point.get(f"{k}_slope", np.zeros(X.shape[1]))
            for k in ("kappa", "kmu")}
     kappa = np.exp(eta["kappa"] + np.exp(point["sigma_log__"]) * point["z"])
@@ -349,9 +349,9 @@ def full_fit(steps):
 def test_population_level_uses_the_scaled_predictors(full_fit):
     df, idata = full_fit
     first = df.groupby("animal_id", observed=True).first()
-    X = posthoc._make_X(first["order"].to_numpy(), first["density"].to_numpy())
+    X = posthoc.design_matrix(first["order"].to_numpy(), first["density"].to_numpy())
     np.testing.assert_allclose(posthoc._population(idata, df, X)[1],
-                               posthoc._own_direction_eta(idata, df, "kappa"))
+                               posthoc.own_direction_eta(idata, df, "kappa"))
 
 
 def test_checks_simulate_each_animals_own_direction(full_fit):

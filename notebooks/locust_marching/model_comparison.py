@@ -9,7 +9,7 @@ from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import linear_hdi_mean
 from unwrap.loo import compare_elpd, loo_pointwise
 
-from .own_direction import _agreement_by_animal, _own_direction_eta, own_directions
+from .own_direction import agreement_by_animal, own_direction_eta, own_directions
 
 #: Hard gates on every free parameter of every fit.
 GATES = dict(max_rhat=1.01, min_ess=400, max_divergences=0)
@@ -42,10 +42,10 @@ def own_direction_log_lik(idata, df, step=0.04, chunk=100):
     g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
     C, S = (g[c].sum().to_numpy()[:, None] for c in ("C", "S"))
     n = g.size().to_numpy(float)
-    eta = _own_direction_eta(idata, df, "kappa")
+    eta = own_direction_eta(idata, df, "kappa")
     post = idata.posterior
-    kmu = (_agreement_by_animal(post, df) if "agreement" in post
-           else np.logaddexp(0.0, _own_direction_eta(idata, df, "kmu")))
+    kmu = (agreement_by_animal(post, df) if "agreement" in post
+           else np.logaddexp(0.0, own_direction_eta(idata, df, "kmu")))
     sigma = post["sigma"].values.ravel()
     mu = post["mu"].values.ravel() if "mu" in post else np.zeros(len(sigma))
     if sigma.min() < step:

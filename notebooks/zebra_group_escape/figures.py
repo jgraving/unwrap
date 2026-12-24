@@ -1014,13 +1014,13 @@ def load_step_panel(root):
     last = min(int(pos["frame"].max()), int(data.FRAME_MAX))
     pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
     pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
-    xy = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, last + 1)
+    xy = data.frame_grid(pos, ["kp0_x", "kp0_y"], tracks, last + 1)
     raw = load_zebra_group_escape_raw(root, sort=False, tracks=tracks)
     bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
     raw = raw[~pd.MultiIndex.from_arrays(
         [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-    bearings = data._frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
+    bearings = data.frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
 
     steps = data.build_zebra_step_table(observations=(OBS,), data_root=root)
     step = steps[(steps["Track"] == FOCAL_TRACK) & (steps["FrameStart"] <= G_STEP_FRAME)
@@ -1796,7 +1796,7 @@ def _draw_density_sweeps(fig, g, sizes):
 
     uniform = 1.0 / (2.0 * np.pi)
     colors = {k: c for k, c, *_ in marks}
-    light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    light = {k: plots.color_shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
     # In the order of panels e and g: speed, neighbor distance, alignment.
     panels = _gi_panels(g)
     theta = rel["theta"]
@@ -2406,7 +2406,7 @@ def draw_figure(ctx, *, family="Arial"):
             other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
             decimate_m=MAP_VERTEX_SPACING_M)
         map_ax.images[0].set_interpolation("none")
-        plots._finish_escape_map(
+        plots.finish_escape_map(
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
             "black", G_MAP["focal_lw"], "white", pre, post,
             tight_layout=False, legend_loc="center",
@@ -2577,7 +2577,7 @@ def restore_pdf_source_images(pdf_path, svg):
     pdf_path.write_bytes(_stabilize_pdf_id(data))
 
 
-def _html_page(svg, *, caption):
+def html_page(svg, *, caption):
     return f'''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Zebra escape response</title>
 <style>body{{margin:0;background:#f5f5f4;color:#262626;font:15px/1.65 Arial,sans-serif}}
@@ -2605,7 +2605,7 @@ def write_outputs(output_dir, ctx, svg, metadata, *, family):
     with fitz.open(stem.with_suffix(".pdf")) as document:
         document[0].get_pixmap(matrix=fitz.Matrix(PREVIEW_SCALE, PREVIEW_SCALE)).save(
             str(stem.with_suffix(".png")))
-    stem.with_suffix(".html").write_text(_html_page(svg, caption=metadata["caption"]))
+    stem.with_suffix(".html").write_text(html_page(svg, caption=metadata["caption"]))
     metadata["outputs_sha256"] = {s: sha256(stem.with_suffix(s))
                                   for s in (".svg", ".pdf", ".png",
                                             ".html")}
