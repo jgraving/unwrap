@@ -4,12 +4,9 @@ import pandas as pd
 from scipy.stats import circmean
 
 from unwrap.link import softplus
-from unwrap.circular import (
-    circ_mean, circ_mod, resultant_length_angles,
-    wrap_0_2pi,
-)
+from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import A_of_kappa, vonmises_pdf
+from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 from .step_terms import SUMMARY_HDI_PROB, _as_samples
 
@@ -168,7 +165,7 @@ def posterior_directions(idata, df_blocks):
             eta_kapp[:, nT + j] += kg_post[:, level_idx_kg_post[t]]
 
     # Apply links
-    mu    = circ_mod(eta_mu)     # (-pi, pi]
+    mu    = wrap_pi(eta_mu)     # (-pi, pi]
     kappa = softplus(eta_kapp)   # > 0
 
     return {
@@ -200,15 +197,10 @@ def summary_stats(idata, df_blocks):
     nT = post["nT"]
     idx_pre = post["idx_pre"]
     idx_post = post["idx_post"]
-    S = mu.shape[0]
 
     # GROUP-LEVEL mean direction per draw (the "population level")
-    # mu is (-pi, pi]; wrap before averaging
-    pre_mu_draw  = circ_mean(wrap_0_2pi(mu[:, idx_pre]),  axis=1)   # (S,)
-    post_mu_draw = circ_mean(wrap_0_2pi(mu[:, idx_post]), axis=1)   # (S,)
-
-    mu_group_pre  = circ_mod(pre_mu_draw)   # (-pi, pi]
-    mu_group_post = circ_mod(post_mu_draw)
+    mu_group_pre  = circular_mean(mu[:, idx_pre],  axis=1)   # (S,)
+    mu_group_post = circular_mean(mu[:, idx_post], axis=1)   # (S,)
 
     # Group-level KDEs (von Mises kernel density over posterior draws)
     theta = np.linspace(-np.pi, np.pi, 200)
@@ -224,11 +216,11 @@ def summary_stats(idata, df_blocks):
     )
 
     # Group alignment = R of individual mean directions (posterior, per draw)
-    mu_ind_pre  = circ_mod(mu[:, idx_pre])    # (S, nT)
-    mu_ind_post = circ_mod(mu[:, idx_post])   # (S, nT)
+    mu_ind_pre  = wrap_pi(mu[:, idx_pre])    # (S, nT)
+    mu_ind_post = wrap_pi(mu[:, idx_post])   # (S, nT)
 
-    R_group_pre_draw  = resultant_length_angles(mu_ind_pre,  axis=1)  # (S,)
-    R_group_post_draw = resultant_length_angles(mu_ind_post, axis=1)  # (S,)
+    R_group_pre_draw  = resultant_length(mu_ind_pre,  axis=1)  # (S,)
+    R_group_post_draw = resultant_length(mu_ind_post, axis=1)  # (S,)
 
     R_group_pre_mean,  R_group_pre_lo,  R_group_pre_hi  = (
         float(np.mean(R_group_pre_draw)), *linear_hdi(R_group_pre_draw, prob=SUMMARY_HDI_PROB))
@@ -239,8 +231,8 @@ def summary_stats(idata, df_blocks):
     kappa_pre  = kappa[:, idx_pre]   # (S, nT)
     kappa_post = kappa[:, idx_post]  # (S, nT)
 
-    R_ind_pre_samples  = A_of_kappa(kappa_pre)   # (S, nT)
-    R_ind_post_samples = A_of_kappa(kappa_post)  # (S, nT)
+    R_ind_pre_samples  = resultant_length_from_concentration(kappa_pre)   # (S, nT)
+    R_ind_post_samples = resultant_length_from_concentration(kappa_post)  # (S, nT)
 
     R_ind_pre_mean  = R_ind_pre_samples.mean(axis=0)
     R_ind_post_mean = R_ind_post_samples.mean(axis=0)
@@ -291,8 +283,8 @@ def summary_stats(idata, df_blocks):
     r_ind_post   = scale_kde_to_unit(kde_mu_ind_post)
 
     # Group-level mean directions (single scalar each) for the polar dots.
-    mu_group_pre_mean = circ_mod(circ_mean(wrap_0_2pi(mu_group_pre)))
-    mu_group_post_mean = circ_mod(circ_mean(wrap_0_2pi(mu_group_post)))
+    mu_group_pre_mean = circular_mean(mu_group_pre)
+    mu_group_post_mean = circular_mean(mu_group_post)
 
     return {
         "nT": nT,

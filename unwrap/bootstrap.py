@@ -7,7 +7,7 @@ the groups first.
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circ_mod
+from unwrap.circular import wrap_pi
 
 __all__ = [
     "bootstrap_statistic",
@@ -40,7 +40,7 @@ def bootstrap_mean_vector(y, n_boot=1000, seed=0):
     if y.size == 0:
         return np.array([]), np.array([])
     mean = bootstrap_statistic(np.exp(1j * y), np.mean, n_boot, seed)
-    return circ_mod(np.angle(mean)), np.abs(mean)
+    return wrap_pi(np.angle(mean)), np.abs(mean)
 
 
 def resample_groups(groups, rng):
@@ -101,7 +101,7 @@ def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
         for c, drawn in enumerate(directions):
             if drawn:
                 mean = np.mean(drawn)
-                out[c, :, b] = circ_mod(np.angle(mean)), np.abs(mean)
+                out[c, :, b] = wrap_pi(np.angle(mean)), np.abs(mean)
     if condition is None:
         return tuple(out[0])
     return {c: tuple(values) for c, values in zip(conditions.tolist(), out)}

@@ -33,10 +33,10 @@ STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
-from unwrap.vonmises import A_of_kappa  # noqa: E402
+from unwrap.vonmises import resultant_length_from_concentration  # noqa: E402
 from unwrap.link.numpy import circular_modulo, inverse_softplus, softplus  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
@@ -114,8 +114,9 @@ def effects(idata, link):
     kappa_off, kappa_on = inverse(off), inverse(off + light)
     agreement_off, agreement_on = posthoc.between_agreement(post)
     u_off, u_light = draws["kappa_1|Individual"], draws["kappa_Light|Individual"]
-    within_off = A_of_kappa(inverse(off[:, None] + u_off)).mean(1)
-    within_on = A_of_kappa(inverse((off + light)[:, None] + u_off + u_light)).mean(1)
+    within_off = resultant_length_from_concentration(inverse(off[:, None] + u_off)).mean(1)
+    individual_on = inverse((off + light)[:, None] + u_off + u_light)
+    within_on = resultant_length_from_concentration(individual_on).mean(1)
     return {
         "direction, light on (deg)": np.degrees(draws["on"]),
         "light effect on concentration (link scale)": light,
@@ -130,7 +131,7 @@ def effects(idata, link):
 def summarise(name, x):
     """Posterior mean and 90% HDI, on the circle for a direction."""
     if name.endswith("(deg)"):
-        centre = circular_modulo(circ_mean(np.radians(x)))
+        centre = circular_mean(np.radians(x))
         lo, hi = linear_hdi(np.degrees(circular_modulo(np.radians(x) - centre)), 0.9)
         mean = np.degrees(centre)
         return {"mean": mean, "hdi_low": mean + lo, "hdi_high": mean + hi}

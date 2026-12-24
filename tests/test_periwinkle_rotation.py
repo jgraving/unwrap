@@ -11,6 +11,8 @@ from scipy.stats import norm, vonmises
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
 from periwinkle_rotation import data, fit, models, posthoc  # noqa: E402
 
+from unwrap.circular import wrap_pi  # noqa: E402
+
 
 @pytest.fixture
 def table():
@@ -18,8 +20,8 @@ def table():
     df = pd.DataFrame({"distance": rng.integers(1, 120, 31).astype(float),
                        "direction": rng.uniform(0.5, 2.5, 31)})
     df["log_distance"] = np.log1p(df["distance"])
-    df["direction_unshifted"] = posthoc.wrap(df["direction"])
-    df["direction_shifted"] = posthoc.wrap(df["direction"] + data.ROTATION)
+    df["direction_unshifted"] = wrap_pi(df["direction"])
+    df["direction_shifted"] = wrap_pi(df["direction"] + data.ROTATION)
     return df
 
 

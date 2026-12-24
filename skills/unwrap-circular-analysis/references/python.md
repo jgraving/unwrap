@@ -154,7 +154,7 @@ Values above the null mean that the intervals are too narrow.
 
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.intervals.circ_hdi`.
-- Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
+- Mean resultant length from `kappa`: `unwrap.vonmises.resultant_length_from_concentration`.
 - Predictions for a new animal: `groups = unwrap.population.SimulatedGroups(model, idata)`,
   with `density`, `resultant_length` and `alignment` at the rows of a table
   of conditions.

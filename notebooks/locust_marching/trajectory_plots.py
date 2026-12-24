@@ -4,6 +4,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 from unwrap import plots
+from unwrap.vonmises import concentration_from_resultant_length
 
 from .data import STEP_LENGTH
 from .plot_common import _save, cell_color, _color_key_axes
@@ -27,13 +28,6 @@ def nice_ceil(v):
         if frac <= nice:
             return nice * (10 ** exp)
     return 10.0 * (10 ** exp)
-
-
-def kappa_from_order(order, eps=1e-6):
-    """Map 'order' (mean resultant length R) -> kappa."""
-    from unwrap.vonmises import inverse_bessel_ratio
-    R = float(np.clip(order, 0.0, 1.0 - eps))
-    return inverse_bessel_ratio(R)
 
 
 # ---------------------------------------------------------------------------
@@ -247,7 +241,7 @@ def plot_order_density_trajectories(*, save=True,
 
         # RIGHT: trajectories (Purples)
         ax_traj = axes[row, 1]
-        kappa = kappa_from_order(order)
+        kappa = concentration_from_resultant_length(order)
         traj_col = order_color_map[order]
         if order == 0.0:
             x0 = rng.uniform(0.1, 0.9, size=n_traj)
@@ -314,7 +308,7 @@ def plot_order_density_pairwise_trajectories(*, save=True,
             ax = axes[r, c]
             cell_rng = np.random.default_rng(seed + 1000 * r + 10 * c)
             n_traj = int(dens)
-            kappa = kappa_from_order(order)
+            kappa = concentration_from_resultant_length(order)
             col = cell_color(r, c, n_rows, n_cols)
 
             if order == 0.0:

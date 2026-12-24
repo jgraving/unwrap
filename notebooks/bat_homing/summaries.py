@@ -9,7 +9,7 @@ import pandas as pd
 
 from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import A_of_kappa, vonmises_interval_mass, vonmises_pdf
+from unwrap.vonmises import resultant_length_from_concentration, sector_probability, vonmises_pdf
 
 from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
@@ -25,8 +25,8 @@ def _goal_density_and_alignment(p, mu, kappa, kappa_uniform):
     """The mixture's density at the goal and its mean cosine to the goal."""
     uniform = float(vonmises_pdf(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
     density = p * vonmises_pdf(0.0, mu, kappa) + (1.0 - p) * uniform
-    alignment = (p * (A_of_kappa(kappa) * np.cos(mu))
-                 + (1.0 - p) * float(A_of_kappa(kappa_uniform)))
+    alignment = (p * (resultant_length_from_concentration(kappa) * np.cos(mu))
+                 + (1.0 - p) * float(resultant_length_from_concentration(kappa_uniform)))
     return density, alignment
 
 
@@ -79,7 +79,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         goalward = {}
         for d in goalward_half_widths_deg:
             half = np.deg2rad(float(d))
-            g = vonmises_interval_mass(-half, half, mu, kappa)
+            g = sector_probability(mu, kappa, half)
             goalward[f"goal{int(round(d))}"] = g
 
         # Summaries

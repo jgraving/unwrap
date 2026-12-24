@@ -101,10 +101,11 @@ The [Bessel helpers](../api.md#von-mises-densities-and-concentration-unwrapvonmi
 on the population relationship in either direction.
 
 ```python
-from unwrap.vonmises import bessel_ratio, inverse_bessel_ratio
+from unwrap.vonmises import (concentration_from_resultant_length,
+                             resultant_length_from_concentration)
 
-print(round(bessel_ratio(2), 3))             # 0.698
-print(round(inverse_bessel_ratio(0.86), 2))  # 3.91
+print(round(resultant_length_from_concentration(2), 3))     # 0.698
+print(round(concentration_from_resultant_length(0.86), 2))  # 3.91
 ```
 
 Higher $\kappa$ means individual headings are more consistent. Precision

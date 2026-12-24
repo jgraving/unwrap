@@ -14,7 +14,7 @@ from scipy.special import i0e
 
 from unwrap.intervals import linear_hdi
 from unwrap.mediation import split_effect
-from unwrap.vonmises import A_of_kappa
+from unwrap.vonmises import resultant_length_from_concentration
 
 from .models import KAPPA_LINK, KAPPA_TERMS, _kappa_of
 from .step_terms import SUMMARY_HDI_PROB, _window_density
@@ -135,7 +135,7 @@ def _response(zebras, state, stat, backend):
     kappa, mu = _kappa_and_mu(zebras, state)
     if stat == "density":
         return _window_density(mu, kappa).mean(axis=(1, 2))
-    return (A_of_kappa(kappa) * np.cos(mu)).mean(axis=(1, 2))
+    return (resultant_length_from_concentration(kappa) * np.cos(mu)).mean(axis=(1, 2))
 
 
 def _heading_density(zebras, state, theta, backend):

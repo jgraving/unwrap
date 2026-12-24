@@ -18,7 +18,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
-from unwrap.vonmises import bessel_ratio
+from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.link.numpy import circular_modulo, modulo, rectifier, softplus
 from unwrap.plots import plot_wrapped_band
 
@@ -102,11 +102,11 @@ def link_positive():
 
     ax = fig.add_subplot(gs[1])
     wide = np.linspace(-5, 9, 801)
-    r = np.array([bessel_ratio(k) for k in softplus(wide)])
+    r = np.array([resultant_length_from_concentration(k) for k in softplus(wide)])
     ax.plot(wide, r, color=BLUE, lw=1.9)
     for k in (1, 2, 4, 8):
         e = float(np.log(np.expm1(k)))
-        rk = bessel_ratio(k)
+        rk = resultant_length_from_concentration(k)
         ax.plot([e], [rk], "o", color=BLUE, ms=4, mec=PAPER, mew=0.6)
         ax.text(e + 0.18, rk - 0.035, f"κ = {k}", size=8.5, color=MUTED, va="top")
     ax.set(xlim=(-5, 9), ylim=(0, 1), xlabel=r"Linear predictor $\eta_\kappa$",

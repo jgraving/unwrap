@@ -340,7 +340,7 @@ The modified Bessel functions $I_0(\kappa)$ and $I_1(\kappa)$ appear in the
 von Mises density and its moments. $I_0$ makes the density integrate to
 one, and the **Bessel ratio** $I_1(\kappa)/I_0(\kappa)$ is the expected mean
 resultant length of a von Mises with concentration $\kappa$
-(`bessel_ratio`).
+(`resultant_length_from_concentration`).
 
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation)
 </div>

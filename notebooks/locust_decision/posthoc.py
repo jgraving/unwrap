@@ -37,7 +37,7 @@ from .population_density import (
     _bootstrap_summary_stats,
     _histogram,
     bootstrap_histogram_stats,
-    bootstrap_von_mises_kde_stats,
+    bootstrap_kde_stats,
     population_validation_stats,
 )
 from .hypothesis_tests import (

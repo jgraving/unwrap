@@ -92,7 +92,7 @@ arctangent where the modulo needs an addition, a remainder and a subtraction.
 You can also wrap $\mu$ inside the model.
 Because the likelihood is periodic, this gives exactly the same likelihood,
 gradient and posterior as the identity link, so there is no reason to. Use
-`circular_modulo` from `unwrap.link` (or `circ_mod` from `unwrap.circular`)
+`circular_modulo` from `unwrap.link` (or `wrap_pi` from `unwrap.circular`)
 on draws, predictions and contrasts instead.
 
 The bounded link $2\arctan(\eta)$, used in older circular regressions, does

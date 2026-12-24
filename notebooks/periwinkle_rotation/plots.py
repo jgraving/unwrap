@@ -18,6 +18,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
 from unwrap import plots
+from unwrap.circular import wrap_pi
 from unwrap.intervals import circular_band
 from unwrap.plots import plot_wrapped_band, save_by_path
 
@@ -66,7 +67,7 @@ def plot_mean_direction(ax, frame, name, idata, df, gate=None, n_grid=400):
     center, lo, hi = circular_band(posthoc.mean_direction_draws(frame, name, idata, x), HDI_PROB)
     plot_wrapped_band(ax, dist, center, lo, hi, lower=-np.pi, degrees=False,
                       color=COLORS[name], alpha=BAND_ALPHA, lw=1.5)
-    ax.scatter(df["distance"], posthoc.wrap(df["direction_unshifted"]), s=6, color="k",
+    ax.scatter(df["distance"], wrap_pi(df["direction_unshifted"]), s=6, color="k",
                lw=0, zorder=3)
     ax.set_xlim(dist.min(), dist.max())
     _radian_axis(ax)
