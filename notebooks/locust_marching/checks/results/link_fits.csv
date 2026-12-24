@@ -1,0 +1,6 @@
+fit,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed,loio_elpd,max_pareto_k,gain_over_softplus,gain_se,locusts_better
+softplus for both,0,1.005,1242.6739,1003.1233,True,-28964.4884,0.3053,0.0,0.0,0
+log for kappa,0,1.0074,1414.1378,1936.8046,True,-28883.8627,0.3117,80.6257,16.701,295
+log for kappa_mu,0,1.0062,963.166,1124.9655,True,-28971.8305,0.561,-7.3421,3.219,204
+log for both,0,1.0059,1249.4814,1829.4103,True,-28890.7959,0.5546,73.6925,17.0453,284
+"log for both, wide priors",0,1.0071,1184.0536,1933.0497,True,-28891.1662,0.5026,73.3222,17.0836,285

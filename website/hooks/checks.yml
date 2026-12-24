@@ -57,9 +57,11 @@ bat_homing:
   - script: bat_homing/checks/lake_reference.py
     question: Does the way the lake's direction is measured change the results?
     answer: >-
-      Mostly not, when the lake's direction comes from a smoothed distance to the
-      shore. The exception is the eye cover alone: its drops in steps within 30° of
-      the goal and in concentration are no longer clearly different from zero.
+      Not much. The study compares its direction with two others: the smoothed
+      distance to the shore, and the average direction to the whole lake. The
+      effects on goalward steps and concentration keep their sign. They are small
+      and uncertain, so some intervals that end close to zero include it with one
+      reference and not with another.
     results:
       - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
@@ -138,3 +140,68 @@ zebra_group_escape:
     results:
       - zebra_group_escape/checks/results/tracking_shift.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+
+locust_marching:
+  - script: locust_marching/fit.py
+    question: Which of density and order do the locusts' headings depend on?
+    answer: >-
+      Fits the full model with five sets of predictors, and the simpler models that
+      lead up to it. Density and order together, with their interaction, score best.
+  - script: locust_marching/figure_model_comparison.py
+    question: Does the agreement between locusts need to depend on density and order?
+    answer: >-
+      Draws the supplement figure that compares one agreement for all stimuli, one
+      per order level, and the full model. One value for all stimuli predicts a new
+      locust much worse, and one per order level nearly as well as the full model.
+    results:
+      - ../assets/locust-model-comparison/locust_model_comparison.json
+  - script: locust_marching/checks/link.py
+    question: Do the results depend on the links for the two concentrations?
+    answer: >-
+      The effects do not, but the predictions do. For the concentration of a
+      locust's headings, the log link predicts a new locust much better than
+      softplus (ELPD +80.6, SE 16.7). For the agreement between locusts, softplus is
+      slightly better. The study uses that combination.
+    results:
+      - locust_marching/checks/results/link_fits.csv
+      - locust_marching/checks/results/link_effects.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/bb98cb275d2f8002f3e9f09e07955371ee45fc90/fit_cache
+  - script: locust_marching/checks/integrated_directions.py
+    question: Do the results change when the locusts' mean directions are integrated out?
+    answer: >-
+      No. The estimates and scores are the same as when every mean direction is
+      sampled, and the integrated fits sample much more efficiently.
+    results:
+      - locust_marching/checks/results/integrated_directions.json
+  - script: locust_marching/checks/parameterization_tests.py
+    question: Why do the models with sampled mean directions mix slowly?
+    answer: >-
+      Mostly because of how each locust's concentration was written. Sampling its
+      log concentration directly gives the same estimates with a much larger
+      effective sample size.
+    results:
+      - locust_marching/checks/results/parameterization_tests.json
+
+locust_decision:
+  - script: locust_decision/fit.py
+    question: Do the locusts choose one of two directions, or the direction between them?
+    answer: >-
+      Fits a model with two directions for each locust and one with a single
+      direction, which the notebook compares.
+  - script: locust_decision/checks/link.py
+    question: Do the results depend on the link for the concentration?
+    answer: >-
+      Unknown, because the log-link fits do not pass the sampling checks, even with
+      twice as many draws. The study keeps softplus, whose fit passes.
+    results:
+      - locust_decision/checks/results/link_fits.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link/failed
+  - script: locust_decision/checks/direction_prior.py
+    question: Can the prior on the agreement between locusts' directions be wider?
+    answer: >-
+      Not with these models: with a wider prior, neither the two-direction nor the
+      one-direction model converges. The study keeps the tighter prior. The one-
+      direction model does not converge with that prior either, so it only serves as
+      a reference.
+    results:
+      - locust_decision/checks/results/direction_prior.csv
