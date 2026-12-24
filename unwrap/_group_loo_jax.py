@@ -1,6 +1,6 @@
 """JAX backend of the adaptive leave-one-group-out quadrature.
 
-A step-for-step port of :func:`unwrap.loo._adaptive_group_ll` (same
+A step-for-step port of :func:`unwrap.group_integral.adaptive.adaptive_group_ll` (same
 Newton's method, two-mode scan, valley split and node rules), so it runs on a
 GPU when JAX has one. It is used through
 ``group_marginal_log_likelihood(..., backend="jax")``; it is not public API.
@@ -23,8 +23,10 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
+from unwrap.group_integral.adaptive import gauss_hermite, qmc_points, sinh_rule
+
 _LOG_2PI = math.log(2.0 * math.pi)
-_KAPPA_MAX = 1e8   # unwrap.loo._KAPPA_MAX
+_KAPPA_MAX = 1e8   # unwrap.group_integral.adaptive.KAPPA_MAX
 
 # Double precision for the duration of a call, without changing the
 # caller's JAX default (jax.enable_x64 is newer; older JAX has it under
@@ -148,7 +150,7 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
             lam = jnp.maximum(-H[..., 0], floor[..., None])
             return lam, jnp.ones_like(H)
         lam, V = jnp.linalg.eigh(-H)
-        # The sign convention of unwrap.loo._canonical_signs.
+        # The sign convention of adaptive.canonical_signs.
         i = jnp.argmax(jnp.abs(V), axis=-2)[..., None, :]
         V = V * jnp.sign(jnp.take_along_axis(V, i, axis=-2))
         return jnp.maximum(lam, floor[..., None]), V
@@ -244,7 +246,7 @@ def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, 
 @partial(jax.jit, static_argnames=("G", "link", "has_kb", "df"))
 def _qmc(c_u, s_u, w_u, e_u, X, grp, sd, kb, m1, m2, T1, T2, ZP, log_t_const, *,
          G, link, has_kb, df):
-    """Defensive importance sampling, as unwrap.loo._defensive_qmc:
+    """Defensive importance sampling, as adaptive.defensive_qmc:
     each mode's Student-t points (T1, T2) and the prior points (ZP)."""
     value, _ = _model(c_u, s_u, w_u, e_u, X, grp, sd, kb if has_kb else None, G=G, link=link)
     d = X.shape[1]
@@ -356,15 +358,13 @@ def _in_batches(fn, per_draw, shared, s, b):
 
 def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
                       reach, n_qmc=1024, max_iter=60, dtype="float64"):
-    """JAX twin of :func:`unwrap.loo._adaptive_group_ll` (``link`` by name).
+    """JAX twin of :func:`unwrap.group_integral.adaptive.adaptive_group_ll` (``link`` by name).
 
     The draws run in batches. A batch that runs out of device memory is
     retried at half the size, and the size that fits is remembered for the
     rest of the session. The node rule is still chosen over all the draws
     passed in, as in the NumPy code.
     """
-    from unwrap.loo import _gauss_hermite, _sinh_rule
-
     if not isinstance(link, str):
         raise ValueError("the JAX backend needs kappa_link by name")
     x64 = dtype == "float64"
@@ -411,10 +411,8 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
                 if rule == "qmc":
                     from scipy.special import gammaln
 
-                    from unwrap.loo import _qmc_points
-
                     df = 3.0
-                    (T1, T2), ZP = _qmc_points(n_qmc, d, df, 0, 2)
+                    (T1, T2), ZP = qmc_points(n_qmc, d, df, 0, 2)
                     log_t_const = float(gammaln((df + d) / 2) - gammaln(df / 2)
                                         - 0.5 * d * np.log(df * np.pi))
                     pts = [jnp.asarray(a, dt) for a in (T1, T2, ZP)]
@@ -435,10 +433,9 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
                                            + jnp.max(jnp.abs(theta), axis=2))
                                           * jnp.sqrt(jnp.max(lam, axis=2))))
                         h = step * (0.4 if any_two else 1.0)
-                        u1, lw1 = _sinh_rule(h, min(max(r, 4.0), 1e5))
-                        u1 = u1[:, 0]
+                        u1, lw1 = sinh_rule(h, min(max(r, 4.0), 1e5))
                     elif rule == "gauss_hermite":
-                        z, lw = _gauss_hermite(n_nodes + (4 if any_two else 0))
+                        z, lw = gauss_hermite(n_nodes + (4 if any_two else 0))
                         u1, lw1 = z, lw + 0.5 * z ** 2 + 0.5 * _LOG_2PI
                     else:
                         raise ValueError(f"unknown rule {rule!r}")

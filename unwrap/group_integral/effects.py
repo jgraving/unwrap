@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+import numpy as np
+
 TARGETS = ("mu", "kappa", "weight")
 
 
@@ -71,3 +73,15 @@ class GroupEffect:
     def label(self):
         kind = "intercept" if self.x is None else "slope"
         return self.name or f"{self.target}[{self.component}] {kind}"
+
+
+def per_draw(value, n_draws, name):
+    """``value`` as (n_draws,) floats: one per draw, or a scalar repeated. None stays None."""
+    if value is None:
+        return None
+    v = np.asarray(value, float).reshape(-1)
+    if v.size == 1:
+        v = np.full(n_draws, float(v[0]))
+    if v.size != n_draws:
+        raise ValueError(f"{name} must have one value per draw ({n_draws}), got {v.size}")
+    return v

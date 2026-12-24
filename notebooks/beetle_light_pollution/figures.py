@@ -1277,7 +1277,9 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
+                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 

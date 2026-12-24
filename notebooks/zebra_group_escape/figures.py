@@ -3156,7 +3156,9 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/ppc.py",
                 "notebooks/zebra_group_escape/decomposition.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
+                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 
