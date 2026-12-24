@@ -41,8 +41,8 @@ def _population_parameters(posterior, levels, posthoc):
         raise ValueError(f"Unexpected treatment order for the bat fit: {levels}")
 
     def population_draws(intercept, effect):
-        base = posthoc._stack_samples_first(posterior[intercept])
-        offsets = posthoc._stack_samples_first(posterior[effect])
+        base = posthoc.stack_draws(posterior[intercept])
+        offsets = posthoc.stack_draws(posterior[effect])
         if base.ndim != 1 or offsets.shape != (base.size, len(levels) - 1):
             raise ValueError(f"Unexpected shape for {intercept} or {effect} in the pinned fit")
         return base[:, None] + np.column_stack([np.zeros(base.size), offsets])
@@ -79,8 +79,8 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
 
     # The fitted parameters are constant within a bat. Subset before stacking
     # so only one column per bat is read, including for lazily restored observations.
-    mu = posthoc._stack_samples_first(posterior["mu"].isel(mu_dim_0=first))
-    kappa = posthoc._stack_samples_first(posterior["kappa"].isel(kappa_dim_0=first))
+    mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
+    kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
     probabilities = _goal_window_probability(mu, kappa, PANEL_C_GOAL_HALF_WIDTH_DEG)
     if not np.isfinite(probabilities).all():
         raise ValueError("Non-finite posterior goal-sector probability for a fitted bat")

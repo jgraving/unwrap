@@ -54,7 +54,7 @@ from .posthoc import (
     KAPPA_UNIFORM,
     circular_modulo,
     softplus,
-    _stack_samples_first,
+    stack_draws,
     _format_treatment_name,
     _title_first_alpha,
     build_res_treat_from_vonmises_idata,

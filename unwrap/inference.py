@@ -36,6 +36,7 @@ import numpy as np
 import arviz as az
 import pymc as pm
 
+from unwrap.bessel import log_i0
 from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
 from scipy.stats import vonmises
 
@@ -408,12 +409,6 @@ def aggregate_by_group(values_i, se_i, group, n_groups):
 _LOG_2PI = float(np.log(2.0 * np.pi))
 
 
-def _log_i0(x):
-    from scipy.special import i0e
-
-    return np.log(i0e(x)) + np.abs(x)
-
-
 def _gauss_hermite(n_nodes):
     """Nodes and log weights for E[f(z)], z ~ Normal(0, 1)."""
     z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
@@ -598,13 +593,13 @@ def _adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, *, rule, n_
         """Log integrand (likelihood x prior density) at theta (s, G, d)."""
         x = e_u + np.einsum("sud,ud->su", theta[:, grp, :], X)
         k = link3(x)[0]
-        li0 = _log_i0(k)
+        li0 = log_i0(k)
         norm = -seg(w_u * (_LOG_2PI + li0))
         if kb is None:
             ll = norm + seg(k * c_u)
         else:
             C, Sn = seg(k * c_u) + kb[:, None], seg(k * s_u)
-            ll = norm + _log_i0(np.hypot(C, Sn)) - _log_i0(kb)[:, None]
+            ll = norm + log_i0(np.hypot(C, Sn)) - log_i0(kb)[:, None]
         ll = ll - 0.5 * np.sum(theta ** 2 * prec[:, None, :], axis=2) + log_prior_norm[:, None]
         # With kappa beyond _KAPPA_MAX the terms k cos(.) and log I0(k)
         # cancel to within rounding (about 2**-52 of k), so the sum is noise
@@ -1101,14 +1096,14 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
             k = link(ee)
             if constant:
                 C, Sn = k * cos_r, k * sin_r
-                norm = -n_g * (_LOG_2PI + _log_i0(k))
+                norm = -n_g * (_LOG_2PI + log_i0(k))
             else:
                 C = np.add.reduceat(k * cos_r, starts, axis=1)
                 Sn = np.add.reduceat(k * sin_r, starts, axis=1)
-                norm = -np.add.reduceat(_LOG_2PI + _log_i0(k), starts, axis=1)
+                norm = -np.add.reduceat(_LOG_2PI + log_i0(k), starts, axis=1)
             if kb is not None:
                 k0 = kb[sl, None]
-                ll = norm + _log_i0(np.hypot(C + k0, Sn)) - _log_i0(k0)
+                ll = norm + log_i0(np.hypot(C + k0, Sn)) - log_i0(k0)
             elif sd_b is not None:
                 b = sd_b[sl, None, None] * z[None, None, :]          # (s, 1, J)
                 ll = norm + logsumexp(C[..., None] * np.cos(b) + Sn[..., None] * np.sin(b)

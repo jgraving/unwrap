@@ -36,9 +36,9 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import numpy as np
 import pandas as pd
 
+from unwrap.link.numpy import softplus
 from zebra_group_escape import (
     data, decomposition, fit, joint_density, model_comparison, models, posthoc, ppc,
     response_curves,
@@ -49,10 +49,6 @@ LOG, SOFTPLUS = "log", "softplus"
 #: Scale of the softplus-link priors relative to the log-link ones.
 PRIOR_SCALE = 5.0
 CACHE_PREFIX = fit.CACHE_PREFIX + "_softplus"
-
-
-def _softplus(eta):
-    return np.logaddexp(0.0, eta)
 
 
 def softplus_priors(mu_rhs, kappa_rhs, _log_priors=models.model_priors):
@@ -76,7 +72,7 @@ def softplus_link():
     """Build and evaluate the study's models with a softplus concentration link."""
     from unwrap.link.bambi import LINKS
 
-    new = {"KAPPA_LINK": SOFTPLUS, "_kappa_of": _softplus, "model_priors": softplus_priors}
+    new = {"KAPPA_LINK": SOFTPLUS, "_kappa_of": softplus, "model_priors": softplus_priors}
     modules = (models, posthoc, decomposition, joint_density, model_comparison, ppc,
                response_curves)
     saved = [(m, name, getattr(m, name)) for m in modules for name in new if hasattr(m, name)]

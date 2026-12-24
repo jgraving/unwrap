@@ -38,8 +38,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.special import i0e, i1e
 
+from unwrap.circular import A_of_kappa
 from unwrap.link.numpy import inverse_softplus
 
 from correlated_steps import data
@@ -58,12 +58,6 @@ SEED = 2026
 LAGS = {"locust_marching": range(1, 11), "locust_decision": range(1, 11),
         "bat_homing": range(1, 31), "zebra_group_escape": range(1, 11),
         "beetle_light_pollution": range(1, 6)}
-
-
-def mean_resultant(kappa):
-    """``A1(kappa) = I1(kappa) / I0(kappa)``, stable for large ``kappa``."""
-    kappa = np.asarray(kappa, float)
-    return i1e(kappa) / i0e(kappa)
 
 
 def _draw_index(idata, n=N_DRAWS):
@@ -89,7 +83,7 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
         # each locust's own mean direction and concentration
         table, direction, kappa = la_posthoc.fitted_animals(idata, df)
         row = pd.Index(table["animal_id"]).get_indexer(df["animal_id"].astype(str))
-        return (mean_resultant(kappa[idx]) * np.exp(1j * direction[idx]))[:, row]
+        return (A_of_kappa(kappa[idx]) * np.exp(1j * direction[idx]))[:, row]
     if study in ("zebra_group_escape", "beetle_light_pollution"):
         import xarray as xr
 
@@ -105,18 +99,18 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
         mu = np.asarray(pred.posterior["mu"].transpose("chain", "draw", ...))
         kappa = np.asarray(pred.posterior["kappa"].transpose("chain", "draw", ...))
         mu, kappa = (a.reshape((-1,) + a.shape[2:]) for a in (mu, kappa))
-        return mean_resultant(kappa) * np.exp(1j * mu)
+        return A_of_kappa(kappa) * np.exp(1j * mu)
     if study == "locust_decision":
         ind = df["animal_id"].to_numpy().astype(int)
         mu = _stacked(idata.posterior["mu_sorted"], idx)[:, ind]          # (S, n, 2)
         kappa = _stacked(idata.posterior["kappa_sorted"], idx)[:, ind]
         w = _stacked(idata.posterior["weights_sorted"], idx)[:, ind]
-        return (w * mean_resultant(kappa) * np.exp(1j * mu)).sum(-1)
+        return (w * A_of_kappa(kappa) * np.exp(1j * mu)).sum(-1)
     if study == "bat_homing":
         mu = _stacked(idata.posterior["mu"], idx)
         kappa = _stacked(idata.posterior["kappa"], idx)
         p = _stacked(idata.posterior["p_goal"], idx)[..., 0]
-        return p * mean_resultant(kappa) * np.exp(1j * mu)
+        return p * A_of_kappa(kappa) * np.exp(1j * mu)
     raise KeyError(study)
 
 

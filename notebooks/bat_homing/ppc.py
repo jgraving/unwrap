@@ -26,7 +26,7 @@ from unwrap.plots import bare_polar
 
 from .numerics import (
     KAPPA_UNIFORM,
-    _stack_samples_first,
+    stack_draws,
     _format_treatment_name,
 )
 
@@ -49,7 +49,7 @@ def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dic
     from 2 in the fit's order (the reference is 1).
     """
     def stacked(name):
-        return _stack_samples_first(posterior[name])
+        return stack_draws(posterior[name])
 
     k0, kt = stacked("eta_kappa0").reshape(-1), stacked("kappa_treat")
     p0, pt = stacked("logit_p0").reshape(-1), stacked("beta_treat")
@@ -234,16 +234,6 @@ def bootstrap_observed(
 # Posterior extraction + simulation from fitted model (includes tag REs)
 # ============================================================
 
-def _stack_posterior(da) -> np.ndarray:
-    """
-    Stack chain/draw -> sample and return numpy array.
-    """
-    da2 = da.stack(sample=("chain", "draw"))
-    other = [d for d in da2.dims if d != "sample"]
-    da2 = da2.transpose("sample", *other)
-    return np.asarray(da2.values)
-
-
 def extract_simulation_arrays(idata, n_draws: int, seed: int = 123):
     """
     Extract mu, kappa, p from idata.posterior for simulation.
@@ -261,9 +251,9 @@ def extract_simulation_arrays(idata, n_draws: int, seed: int = 123):
             f"Available: {list(post.data_vars)[:80]} ..."
         )
 
-    mu = _stack_posterior(post["mu"])
-    kappa = _stack_posterior(post["kappa"])
-    p_goal = _stack_posterior(post["p_goal"])
+    mu = stack_draws(post["mu"])
+    kappa = stack_draws(post["kappa"])
+    p_goal = stack_draws(post["p_goal"])
 
     mu = mu.reshape(mu.shape[0], -1)
     kappa = kappa.reshape(kappa.shape[0], -1)
@@ -502,26 +492,26 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     has_kappa_treat = ("kappa_treat" in post.data_vars) and (n_treat > 1)
     has_beta_treat  = ("beta_treat" in post.data_vars) and (n_treat > 1)
 
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]).reshape(-1))
-    mu_tag = _stack_samples_first(post["mu_tag"])
-    eta_kappa0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)
-    eta_kappa_tag = _stack_samples_first(post["eta_kappa_tag"])
-    sigma_kappa_tag = _stack_samples_first(post["sigma_kappa_tag"]).reshape(-1)
+    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))
+    mu_tag = stack_draws(post["mu_tag"])
+    eta_kappa0 = stack_draws(post["eta_kappa0"]).reshape(-1)
+    eta_kappa_tag = stack_draws(post["eta_kappa_tag"])
+    sigma_kappa_tag = stack_draws(post["sigma_kappa_tag"]).reshape(-1)
 
-    logit_p0 = _stack_samples_first(post["logit_p0"]).reshape(-1)
-    logit_p_tag = _stack_samples_first(post["logit_p_tag"])
-    sigma_p_tag = _stack_samples_first(post["sigma_p_tag"]).reshape(-1)
+    logit_p0 = stack_draws(post["logit_p0"]).reshape(-1)
+    logit_p_tag = stack_draws(post["logit_p_tag"])
+    sigma_p_tag = stack_draws(post["sigma_p_tag"]).reshape(-1)
 
     if has_mu_treat:
-        mu_treat = _stack_samples_first(post["mu_treat"])
+        mu_treat = stack_draws(post["mu_treat"])
         if mu_treat.ndim == 1:
             mu_treat = mu_treat[:, None]
     if has_kappa_treat:
-        kappa_treat = _stack_samples_first(post["kappa_treat"])
+        kappa_treat = stack_draws(post["kappa_treat"])
         if kappa_treat.ndim == 1:
             kappa_treat = kappa_treat[:, None]
     if has_beta_treat:
-        beta_treat = _stack_samples_first(post["beta_treat"])
+        beta_treat = stack_draws(post["beta_treat"])
         if beta_treat.ndim == 1:
             beta_treat = beta_treat[:, None]
 

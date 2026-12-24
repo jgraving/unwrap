@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from scipy.integrate import simpson
 
+import unwrap.circular as uc
 from unwrap.circular import (
     A_of_kappa,
     bootstrap_statistic,
@@ -407,3 +408,44 @@ def test_target_density_values():
     assert target_density(0.3, 8.0, uniform_weight=1.0) == pytest.approx(1 / (2 * np.pi))
     # Finite where a plain I0 would overflow.
     assert np.isfinite(target_density(0.0, 5000.0))
+
+
+def test_density_is_finite_at_high_concentration():
+    kappa = np.array([0.0, 5.0, 5000.0])
+    np.testing.assert_allclose(vonmises_pdf(0.1, 0.1, kappa),
+                               np.exp(uc.vonmises_logpdf(0.1, 0.1, kappa)), rtol=1e-12)
+
+
+def test_circular_mean_along_an_axis():
+    a = np.random.default_rng(3).uniform(2.5, 4.0, (4, 9))
+    rows = uc.circular_mean(a, axis=1)
+    np.testing.assert_allclose(rows, [uc.circular_mean(row) for row in a], atol=1e-14)
+    np.testing.assert_allclose(uc.wrap_0_2pi(rows), uc.circ_mean(a, axis=1), atol=1e-14)
+    assert isinstance(uc.circular_mean(a), float)
+
+
+def test_interval_mass_runs_counterclockwise_across_the_seam():
+    mu, kappa = np.array([np.pi, 0.3]), np.array([4.0, 1.0])
+    inside = uc.vonmises_interval_mass(2.5, -2.5, mu, kappa)
+    np.testing.assert_allclose(
+        inside, uc.sector_probability(mu, kappa, np.pi - 2.5, center=np.pi), atol=1e-14)
+    np.testing.assert_allclose(inside + uc.vonmises_interval_mass(-2.5, 2.5, mu, kappa), 1.0)
+
+
+def test_stack_draws_puts_the_draws_first():
+    import xarray as xr
+
+    values = np.arange(24).reshape(3, 2, 4)
+    da = xr.DataArray(values, dims=("obs", "chain", "draw"))
+    draws = uc.stack_draws(da)
+    np.testing.assert_array_equal(draws, values.reshape(3, 8).T)
+    assert draws.dtype == float
+    np.testing.assert_array_equal(uc.stack_draws(da, [5, 0]), draws[[5, 0]])
+
+
+def test_mean_resultant_length_matches_the_bessel_ratio():
+    from scipy.special import i0, i1
+
+    kappa = np.array([0.0, 0.5, 2.0, 30.0])
+    np.testing.assert_allclose(uc.A_of_kappa(kappa), i1(kappa) / i0(kappa))
+    assert np.isfinite(uc.A_of_kappa(1e4))

@@ -24,11 +24,11 @@ from matplotlib.font_manager import FontProperties, findfont  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, PathPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.path import Path as MplPath  # noqa: E402
 from matplotlib.transforms import Affine2D  # noqa: E402
-from scipy.special import ive  # noqa: E402
 from scipy.stats import gaussian_kde  # noqa: E402
 
 import graphical_abstract_model as model  # noqa: E402
-from unwrap.circular import linear_hdi, sector_probability  # noqa: E402
+from unwrap.circular import (A_of_kappa, circular_mean, linear_hdi,  # noqa: E402
+                             sector_probability, vonmises_pdf)  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402
@@ -95,12 +95,7 @@ TOKEN_STYLE = {  # GitHub Light
 # ---------------------------------------------------------------- statistics
 def density(mu, kappa):
     """Von Mises density on THETA for each (mu, kappa)."""
-    mu, kappa = np.asarray(mu)[..., None], np.asarray(kappa)[..., None]
-    return np.exp(kappa * (np.cos(THETA - mu) - 1)) / (2 * np.pi * ive(0, kappa))
-
-
-def mean_direction(angles):
-    return float(np.angle(np.exp(1j * angles).mean()))
+    return vonmises_pdf(THETA, np.asarray(mu)[..., None], np.asarray(kappa)[..., None])
 
 
 def individual_density(rng, j, n=400):
@@ -269,7 +264,7 @@ def draw_data(page):
                 ax.scatter(*polar(np.full(count, b * 2 * np.pi / bins),
                                   1 + 0.12 * (np.arange(count) + 0.6)),
                            s=2.7, color=CONDITION_COLORS[c], lw=0, clip_on=False)
-            turn = Affine2D().scale(1.45).rotate(-mean_direction(y[j]))
+            turn = Affine2D().scale(1.45).rotate(-circular_mean(y[j]))
             ax.add_patch(PathPatch(locust.transformed(turn), fc=CONDITION_COLORS[c], lw=0))
         page.text(x0 + 31.5, 157, label, color=CONDITION_COLORS[c], ha="center")
 
@@ -314,7 +309,7 @@ def draw_code_window(page, x, y, w, h, size=6.7, bar=14):
 
 def draw_predictive_draws(ax, mu, kappa, color):
     """Each draw's mean vector (dot, inside) and von Mises density (curve, outside)."""
-    ax.scatter(*polar(mu, ive(1, kappa) / ive(0, kappa)), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
+    ax.scatter(*polar(mu, A_of_kappa(kappa)), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
     for d in density(mu, kappa):
         ax.plot(*polar(THETA, 1 + 0.75 * d), color=color, lw=0.45, alpha=0.45, zorder=3)
 
@@ -351,10 +346,10 @@ def draw_model(page):
         kappa = softplus(eta[:, c])
         joint.scatter(*polar(mu[pick, c], kappa[pick] / kappa_max), s=1.8, color=color,
                       lw=0, alpha=0.35)
-        joint.scatter(*polar(mean_direction(mu[:, c]), np.median(kappa) / kappa_max), s=26,
+        joint.scatter(*polar(circular_mean(mu[:, c]), np.median(kappa) / kappa_max), s=26,
                       color=color, ec=INK, lw=0.8, zorder=6)
         for j in MEMBERS[c]:
-            joint.scatter(*polar(mean_direction(phi[:, j]),
+            joint.scatter(*polar(circular_mean(phi[:, j]),
                                  np.median(softplus(eta_individual[:, j])) / kappa_max),
                           s=6, color=color, ec=INK, lw=0.5, zorder=7)
         draw_predictive_draws(curves, mu[pick[:30], c], kappa[pick[:30]], color)
@@ -385,7 +380,7 @@ def draw_convergence(page, top):
     for chain, color, radius in zip(chains, CHAIN_COLORS, (0.52, 0.76, 1.0)):
         circle(ax, radius, color=GUIDE, lw=0.8, zorder=1)
         ax.scatter(*polar(chain[::50], radius), s=7, color=color, alpha=0.45, lw=0, zorder=3)
-        ax.scatter(*polar(mean_direction(chain), radius), s=15, color=color, ec="white",
+        ax.scatter(*polar(circular_mean(chain), radius), s=15, color=color, ec="white",
                    lw=0.7, zorder=4)
     page.text(297, top + 143, "circular", color=MUTED)
     page.rhat(328, top + 143, diagnostics["direction_rhat_circular"])

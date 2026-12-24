@@ -34,7 +34,7 @@ STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import linear_hdi  # noqa: E402
+from unwrap.circular import linear_hdi, stack_draws  # noqa: E402
 from unwrap.inference import GroupEffect, loo_group_marginal  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 
@@ -91,10 +91,6 @@ def refit(name, df_track, folder):
     idata.to_netcdf(path)
 
 
-def _draws(idata, name):
-    return idata.posterior[name].stack(s=("chain", "draw")).transpose("s", ...).values
-
-
 def _with_control(contrasts):
     """Treatment contrasts with a first column of zeros for the control."""
     return np.column_stack([np.zeros(len(contrasts)), contrasts])
@@ -103,11 +99,12 @@ def _with_control(contrasts):
 def effects(idata, link):
     """Each treatment minus control, for a bat with its own offsets at zero."""
     inverse = {"softplus": softplus, "log": np.exp}[link]
-    mu = _draws(idata, "mu0")[:, None] + _with_control(_draws(idata, "mu_treat"))
-    kappa = inverse(_draws(idata, "eta_kappa0")[:, None]
-                    + _with_control(_draws(idata, "kappa_treat")))
-    weight = expit(_draws(idata, "logit_p0")[:, None]
-                   + _with_control(_draws(idata, "beta_treat")))
+    mu = (stack_draws(idata.posterior["mu0"])[:, None]
+          + _with_control(stack_draws(idata.posterior["mu_treat"])))
+    kappa = inverse(stack_draws(idata.posterior["eta_kappa0"])[:, None]
+                    + _with_control(stack_draws(idata.posterior["kappa_treat"])))
+    weight = expit(stack_draws(idata.posterior["logit_p0"])[:, None]
+                   + _with_control(stack_draws(idata.posterior["beta_treat"])))
 
     def within(degrees):
         """Probability that a directed step is within ``degrees`` of the goal."""
@@ -128,8 +125,8 @@ def loio(idata, df_track, link, thin=4):
     _, treatment, _ = models.indices(df_track)
 
     def predictor(intercept, contrasts):
-        return (_draws(idata, intercept)[:, None]
-                + _with_control(_draws(idata, contrasts))[:, treatment])
+        return (stack_draws(idata.posterior[intercept])[:, None]
+                + _with_control(stack_draws(idata.posterior[contrasts]))[:, treatment])
 
     return loo_group_marginal(
         idata, df_track["tag"].astype(str).to_numpy(),

@@ -57,7 +57,7 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import A_of_kappa, circ_mean, linear_hdi, wrap_pi
+from unwrap.circular import A_of_kappa, circ_mean, linear_hdi, stack_draws, vonmises_pdf, wrap_pi
 
 SEED = 42
 HDI_PROB = 0.9
@@ -188,15 +188,14 @@ def integrated_model(d, agreement="main", by_flight=False):
     import pymc as pm
     import pytensor.tensor as pt
 
+    from unwrap.distributions import log_i0
+
     g, zebras = direction_table(d)
     cell, period, zebra = (g[c].to_numpy() for c in ("cell", "period", "zebra"))
     n, C, S = (g[c].to_numpy(float) for c in ("n", "C", "S"))
     level = cell if by_flight else period
     dim = "cell" if by_flight else "period"
     family, kw = AGREEMENT_PRIORS[agreement]
-
-    def log_i0(x):
-        return pt.log(pt.ive(0, x)) + x
 
     with pm.Model(coords={"cell": CELLS, "period": list(PERIODS), "zebra": zebras}) as model:
         mu = pm.VonMises("mu", 0.0, 1e-6, dims="cell")
@@ -255,10 +254,6 @@ def sampling_checks(idata):
     return out
 
 
-def _draws(post, name):
-    return post[name].stack(sample=("chain", "draw")).transpose("sample", ...).to_numpy()
-
-
 def _levels(post, name):
     dim = [k for k in post[name].dims if k not in ("chain", "draw")][0]
     return [str(v) for v in post[name][dim].to_numpy()]
@@ -266,11 +261,11 @@ def _levels(post, name):
 
 def _integrated_quantities(post, d):
     """:func:`quantities` of a fit of :func:`integrated_model`."""
-    eta, km = _draws(post, "log_kappa"), _draws(post, "kappa_mu")
+    eta, km = stack_draws(post["log_kappa"]), stack_draws(post["kappa_mu"])
     if eta.shape[1] == len(PERIODS):
         eta, km = np.tile(eta, len(FLIGHTS)), np.tile(km, len(FLIGHTS))
-    out = {"mu": _draws(post, "mu"), "kappa_mu": km, "kappa": np.exp(eta), "kappa_zebra": {}}
-    u, v = _draws(post, "u"), _draws(post, "v")
+    out = {"mu": stack_draws(post["mu"]), "kappa_mu": km, "kappa": np.exp(eta), "kappa_zebra": {}}
+    u, v = stack_draws(post["u"]), stack_draws(post["v"])
     names = _levels(post, "u")
     for i, c in enumerate(CELLS):
         zebras = sorted(d.loc[d["Cell"] == c, "Track"].unique())
@@ -291,26 +286,26 @@ def quantities(idata, d):
     by_flight = "Cell" not in post
     out = {"direction": {}, "kappa_zebra": {}}
     if by_flight:
-        out["mu"] = np.column_stack([_draws(post, f"in_{c}|zebra_{c}_mu") for c in CELLS])
+        out["mu"] = np.column_stack([stack_draws(post[f"in_{c}|zebra_{c}_mu"]) for c in CELLS])
         out["kappa_mu"] = np.column_stack(
-            [_draws(post, f"in_{c}|zebra_{c}_kappa") for c in CELLS])
+            [stack_draws(post[f"in_{c}|zebra_{c}_kappa"]) for c in CELLS])
         order = [_levels(post, "kappa_Cell").index(c) for c in CELLS]
-        eta = _draws(post, "kappa_Cell")[:, order]
+        eta = stack_draws(post["kappa_Cell"])[:, order]
     else:
-        out["mu"] = _draws(post, "Cell")[:, [_levels(post, "Cell").index(c) for c in CELLS]]
-        agree = [_draws(post, f"{p}|Track_kappa") for p in ("Before", "After")]
+        out["mu"] = stack_draws(post["Cell"])[:, [_levels(post, "Cell").index(c) for c in CELLS]]
+        agree = [stack_draws(post[f"{p}|Track_kappa"]) for p in ("Before", "After")]
         out["kappa_mu"] = np.column_stack(agree * len(FLIGHTS))
-        a = _draws(post, "kappa_Intercept")
-        out_eta = [a, a + _draws(post, "kappa_Approach")]
+        a = stack_draws(post["kappa_Intercept"])
+        out_eta = [a, a + stack_draws(post["kappa_Approach"])]
         eta = np.column_stack(out_eta * len(FLIGHTS))
     out["kappa"] = np.exp(eta)
-    u, v = _draws(post, "kappa_1|Track"), _draws(post, "kappa_Approach|Track")
+    u, v = stack_draws(post["kappa_1|Track"]), stack_draws(post["kappa_Approach|Track"])
     u_levels, v_levels = _levels(post, "kappa_1|Track"), _levels(post, "kappa_Approach|Track")
     for i, c in enumerate(CELLS):
         zebras = sorted(d.loc[d["Cell"] == c, "Track"].unique())
         term = f"in_{c}|zebra_{c}" if by_flight else ("After" if i % 2 else "Before") + "|Track"
         levels = _levels(post, term)
-        x = _draws(post, term)[:, [levels.index(z) for z in zebras]]
+        x = stack_draws(post[term])[:, [levels.index(z) for z in zebras]]
         out["direction"][c] = (zebras, wrap_pi(x if by_flight else x + out["mu"][:, [i]]))
         k = eta[:, [i]] + u[:, [u_levels.index(z) for z in zebras]]
         if i % 2:
@@ -379,9 +374,7 @@ def summary_table(idata, d):
 
 def peak_density(kappa):
     """Von Mises density (rad^-1) at its mean direction for each ``kappa``."""
-    from scipy.special import i0e
-
-    return 1.0 / (2 * np.pi * i0e(kappa))
+    return vonmises_pdf(0.0, 0.0, kappa)
 
 
 def summarize(idata, d):

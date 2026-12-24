@@ -40,6 +40,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from unwrap.link.numpy import softplus
+
 SEED = 20261210
 
 # ----------------------------------------------------------------------
@@ -68,10 +70,6 @@ GLMM_MODELS = {
     "x on concentration": (False, True),
     "x on both": (True, True),
 }
-
-
-def softplus(x):
-    return np.logaddexp(0.0, x)
 
 
 def simulate_glmm(truth_model, rng):

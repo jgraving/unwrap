@@ -19,7 +19,7 @@ import warnings
 import arviz as az
 import numpy as np
 
-from unwrap.circular import circular_ess, circular_rhat
+from unwrap.circular import circular_ess, circular_mean, circular_rhat
 from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
@@ -135,7 +135,7 @@ def check_mean_direction(frame, name, idata, df, atol=1e-8):
 def residual_bias(frame, name, idata, df):
     """Per-draw circular mean of the residuals, in the original frame."""
     res = df["direction_unshifted"].to_numpy() - fitted_mu(frame, name, idata, df)
-    return np.angle(np.mean(np.exp(1j * res), axis=1))
+    return circular_mean(res, axis=1)
 
 
 def pointwise_elpd(idata):

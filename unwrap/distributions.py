@@ -1,8 +1,18 @@
 import pymc as pm
+import pytensor.tensor as pt
 import numpy as np
 
 # Define a very small concentration value (effectively uniform on the circle)
 EPS = np.finfo(float).eps
+
+
+def log_i0(kappa):
+    """``log(I0(kappa))`` of a tensor ``kappa >= 0``, stable at any concentration.
+
+    The PyTensor version of :func:`unwrap.bessel.log_i0`, for a von Mises
+    log-likelihood written as a ``pm.Potential``.
+    """
+    return pt.log(pt.ive(0, kappa)) + kappa
 
 
 def CircularUniform(name, *args, dims=None, **kwargs):

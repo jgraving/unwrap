@@ -205,8 +205,8 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
     return np.array(new_x), np.array(new_y)
 
 
-def _process_one(x, y, fname, step_length):
-    """Rediscretize one trajectory and compute its directional differences.
+def step_table(x, y, fname, step_length):
+    """Rediscretize one trajectory into steps with their headings.
 
     Returns a DataFrame with ``X, Y, dX, dY, fname, direction`` or ``None``
     when the trajectory is too short to rediscretize.
@@ -263,7 +263,7 @@ def rediscretize_parallel(
         for name, grp in df.groupby("fname", sort=False)
     ]
     results = Parallel(n_jobs=n_jobs)(
-        delayed(_process_one)(x, y, fname, step_length)
+        delayed(step_table)(x, y, fname, step_length)
         for x, y, fname in tasks
     )
     merged = pd.concat([r for r in results if r is not None], ignore_index=True)

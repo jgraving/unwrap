@@ -42,7 +42,7 @@ if str(NB) not in sys.path:
 
 from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
-    _vonmises_interval_mass, floodlight_estimands, level_summaries, typical_mass,
+    floodlight_estimands, level_summaries, typical_mass,
 )
 from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402

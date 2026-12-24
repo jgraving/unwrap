@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from unwrap.circular import vonmises_pdf
+
 SCRIPT = Path(__file__).resolve().parents[1] / "notebooks" / "kappa_reference_figure.py"
 
 
@@ -21,7 +23,7 @@ def figure():
 @pytest.mark.parametrize("kappa", [0.1, 0.64, 3, 100])
 def test_normal_sd_matches_numerical_integration(figure, kappa):
     theta = np.linspace(-np.pi, np.pi, 200_001)
-    p = figure.density(theta, kappa)
+    p = vonmises_pdf(theta, 0.0, kappa)
     assert np.trapezoid(p, theta) == pytest.approx(1, abs=1e-8)
     sd = np.rad2deg(np.sqrt(np.trapezoid(theta**2 * p, theta)))
     assert figure.normal_sd(np.float64(kappa)) == pytest.approx(sd, abs=1e-3)

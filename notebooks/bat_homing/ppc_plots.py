@@ -17,7 +17,7 @@ from unwrap import plots as _plots
 from .posthoc import (
     circular_modulo,
     softplus,
-    _stack_samples_first,
+    stack_draws,
     _format_treatment_name,
     summarize_band,
     format_polar,
@@ -334,22 +334,22 @@ def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=No
     rng = np.random.default_rng(123)
     theta = np.linspace(-np.pi, np.pi, THETA_N, endpoint=False)
 
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]))          # (S,)
-    ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)        # (S,)
-    lp0 = _stack_samples_first(post["logit_p0"]).reshape(-1)          # (S,)
+    mu0 = circular_modulo(stack_draws(post["mu0"]))          # (S,)
+    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)        # (S,)
+    lp0 = stack_draws(post["logit_p0"]).reshape(-1)          # (S,)
 
     if has_mu_treat:
-        mu_tr = _stack_samples_first(post["mu_treat"])                # (S, Kmu)
+        mu_tr = stack_draws(post["mu_treat"])                # (S, Kmu)
         if mu_tr.ndim == 1:
             mu_tr = mu_tr[:, None]
 
     if has_kappa_treat:
-        kt = _stack_samples_first(post["kappa_treat"])                # (S, Kk)
+        kt = stack_draws(post["kappa_treat"])                # (S, Kk)
         if kt.ndim == 1:
             kt = kt[:, None]
 
     if has_beta_treat:
-        bt = _stack_samples_first(post["beta_treat"])                 # (S, Kp)
+        bt = stack_draws(post["beta_treat"])                 # (S, Kp)
         if bt.ndim == 1:
             bt = bt[:, None]
 

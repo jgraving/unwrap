@@ -66,7 +66,6 @@ from .step_terms import (  # noqa: E402
     _track_kappa_slopes,
     _level_draws,
     _observation_terms,
-    _circmean_rows,
 )
 from .directions import (  # noqa: E402
     posterior_directions,

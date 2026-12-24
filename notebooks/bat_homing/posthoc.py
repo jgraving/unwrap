@@ -57,8 +57,7 @@ from unwrap.inference import (
 from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,
     GOALWARD_HALF_WIDTHS_DEG,
-    _stack_samples_first,
-    vonmises_interval_mass,
+    stack_draws,
     treatment_draws,
     _title_first_alpha,
     _format_treatment_name,
@@ -96,7 +95,6 @@ from .ppc import (  # noqa: E402
     hier_boot_resample_y,
     one_obs_boot_rep,
     bootstrap_observed,
-    _stack_posterior,
     extract_simulation_arrays,
     simulate_one_draw,
     one_ppc_rep_for_treatment,
