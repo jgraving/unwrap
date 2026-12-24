@@ -59,7 +59,7 @@ def _checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, see
     bins = quantile_bins(key, n_bins)
     settings = dict(statistic=statistic, n_boot=n_boot, prob=hdi_prob, seed=rng)
     pop = predictive_check(rel_obs, rel_pp, {"Condition": period, "bin": bins},
-                           individual=zebra, **settings)
+                           group=zebra, **settings)
     indiv = predictive_check(rel_obs, rel_pp, {"Track": zebra, "Condition": period}, **settings)
     rows = [np.flatnonzero((period == c) & (bins == k)) for c, k in zip(pop["Condition"], pop["bin"])]
     indiv["Track"] = [tracks[t] for t in indiv["Track"]]

@@ -5,7 +5,7 @@ import pytest
 import xarray as xr
 from numpy.testing import assert_allclose
 
-from unwrap.groups import label_groups
+from unwrap.cells import label_cells
 from unwrap.loo import compare_elpd, loo_pointwise
 
 N = 60
@@ -70,9 +70,9 @@ def test_labelled_scores_are_matched_by_label():
     table = compare_elpd({"a": a, "b": b}, by=["u", "u", "v"], reference="a")
     assert_allclose(table[table["model"] == "b"]["delta_elpd"], [1.0, 0.5])
     for model in "ab":
-        assert row(table, model, group="u")["pareto_k_max"] == 0.9
-        assert row(table, model, group="u")["n_k_over_threshold"] == 1
-        assert row(table, model, group="v")["n_k_over_threshold"] == 0
+        assert row(table, model, cell="u")["pareto_k_max"] == 0.9
+        assert row(table, model, cell="u")["n_k_over_threshold"] == 1
+        assert row(table, model, cell="v")["n_k_over_threshold"] == 0
     with pytest.raises(ValueError, match="different groups"):
         compare_elpd({"a": a, "b": b.rename(index={"x": "w"})})
 
@@ -102,10 +102,10 @@ def test_wrong_input_is_refused():
         compare_elpd({"A": A}, reference="Z")
 
 
-def test_label_groups():
-    assert label_groups(None, 3)[0][0] == {}
-    groups = label_groups(pd.Series([2, 1, 2], name="bin", index=[7, 8, 9]), 3)
+def test_label_cells():
+    assert label_cells(None, 3)[0][0] == {}
+    groups = label_cells(pd.Series([2, 1, 2], name="bin", index=[7, 8, 9]), 3)
     assert [labels for labels, _ in groups] == [{"bin": 1}, {"bin": 2}]
     assert groups[1][1].tolist() == [0, 2]
     with pytest.raises(ValueError, match="one label"):
-        label_groups(["a"], 3)
+        label_cells(["a"], 3)

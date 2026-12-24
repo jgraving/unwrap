@@ -142,7 +142,7 @@ uses centred predictors. For predictions at new predictor values, use
 
 Then check the summaries you report, per condition and per animal:
 `y_rep = unwrap.predictive.simulate_headings(mu_draws, kappa_draws, seed=SEED)`
-and `predictive_check(y, y_rep, by=df[["treatment"]], individual=df["animal"],
+and `predictive_check(y, y_rep, by=df[["treatment"]], group=df["animal"],
 statistic="resultant_length")` (also `"mean_direction"`).
 
 For steps along tracks, also check how much dependence between successive
