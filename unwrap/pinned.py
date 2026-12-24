@@ -246,14 +246,17 @@ def check_table(root, data, data_sha256: str, *, rows_hashes: Mapping[str, str],
 def load_fit(name: str, *, root, meta: Mapping, hashes: Mapping[str, str], revision: str,
              repo: str = DATA_REPO, data=None, data_sha256: str | None = None,
              rows_hashes: Mapping[str, str] | None = None, rows_revision: str = "",
-             rows_repo: str | None = None, download: bool = True, label: str | None = None):
+             rows_repo: str | None = None, saved_rows: bool = False,
+             download: bool = True, label: str | None = None):
     """Load the pinned fit snapshot ``name``; never refits.
 
     ``hashes`` lists the study's pinned files. Those of ``name`` are fetched
     from ``revision`` of ``repo`` into ``root`` and checked. The settings the
     snapshot was sampled with must equal ``meta``. With ``data_sha256``, the
     model's input ``data`` is checked first (:func:`check_table`, with the
-    stored rows from ``rows_revision`` of ``rows_repo``). Raises
+    stored rows from ``rows_revision`` of ``rows_repo``); with
+    ``saved_rows=True`` it is checked against the fingerprint and rows saved
+    beside the snapshot instead. Raises
     ``ValueError`` for other data, and
     :class:`unwrap.fit_cache.CacheMismatch` for other settings.
     """
@@ -276,7 +279,9 @@ def load_fit(name: str, *, root, meta: Mapping, hashes: Mapping[str, str], revis
                 f"sampled on ({exc}). Restore the pinned data, or refit with "
                 "UNWRAP_PY_FIT_CACHE=1.") from None
     fetch(root, files, revision, download=download, repo=repo)
-    idata = fit_cache.load_snapshot(name, expect=dict(meta), directory=Path(root) / "fit_cache")
+    own = {"data": data, "data_sha256": fit_cache.data_fingerprint(data)} if saved_rows else {}
+    idata = fit_cache.load_snapshot(name, expect=dict(meta), directory=Path(root) / "fit_cache",
+                                    **own)
     print(f"Pinned fit: {label or name} <- {repo.split('/')[-1]} {revision[:8]}")
     return idata
 
