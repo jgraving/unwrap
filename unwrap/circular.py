@@ -20,8 +20,7 @@ exponentially-scaled ``i0e`` / ``i1e`` so that
 
 from __future__ import annotations
 
-import math
-
+import arviz as az
 import numpy as np
 from scipy import stats as scs
 from scipy.special import i0e, i1e
@@ -228,35 +227,24 @@ def vonmises_kappa_from_R(R):
 # ---------------------------------------------------------------------------
 
 def linear_hdi(samples, prob=0.95, *, axis=None, skipna=False):
-    """Shortest interval holding ``prob`` of linear samples.
-
-    The one HDI of the package and the examples. It gives the same interval
-    as ``az.hdi`` and as ``hdi()`` in the R helpers: from one sorted draw to
-    the draw ``floor(prob * n)`` places above it.
+    """Shortest interval holding ``prob`` of linear samples (``az.hdi``).
 
     Returns floats ``(lo, hi)`` over all samples, or with ``axis`` two arrays
     with that axis removed, one interval at every other index (a pointwise
     band). NaN samples give a NaN interval, unless ``skipna=True`` drops
     them. Empty input gives ``(nan, nan)``.
     """
-    s = np.asarray(samples, float)
-    s = s.reshape(-1, 1) if axis is None else np.moveaxis(s, axis, 0)
-    shape = s.shape[1:]
-    s = np.sort(s.reshape(len(s), math.prod(shape)), axis=0)  # NaN sorts last
-    lo, hi = np.full((2, s.shape[1]), np.nan)
-    count = np.count_nonzero(~np.isnan(s), axis=0)
-    if not skipna:
-        count[count < len(s)] = 0
-    for n in np.unique(count[count > 0]):
-        cols = np.flatnonzero(count == n)
-        x = s[:n, cols]
-        gap = min(int(np.floor(prob * n)), n - 1)
-        start = np.argmin(x[gap:] - x[:n - gap], axis=0)
-        each = np.arange(cols.size)
-        lo[cols], hi[cols] = x[start, each], x[start + gap, each]
-    if axis is None:
-        return float(lo[0]), float(hi[0])
-    return lo.reshape(shape), hi.reshape(shape)
+    x = np.asarray(samples, float)
+    x = x.reshape(-1) if axis is None else np.moveaxis(x, axis, -1)
+    if x.size == 0:
+        bounds = np.full((*x.shape[:-1], 2), np.nan)
+    else:
+        # ArviZ 1.3 returns a wrong interval when skipna=False meets a NaN.
+        bounds = np.asarray(az.hdi(x, prob=prob, axis=-1, skipna=True))
+        if not skipna:
+            bounds = np.where(np.isnan(x).any(axis=-1)[..., None], np.nan, bounds)
+    lo, hi = bounds[..., 0], bounds[..., 1]
+    return (float(lo), float(hi)) if axis is None else (lo, hi)
 
 
 def linear_hdi_mean(x, hdi_prob=0.95):
@@ -268,8 +256,7 @@ def linear_hdi_mean(x, hdi_prob=0.95):
 def circ_hdi(samples, prob=0.95):
     """Circular HDI ``(lo, hi)`` in ``[-pi, pi)``, without the mean.
 
-    The interval of :func:`circ_hdi_centered`, the same as arviz's
-    ``az.hdi(..., circular=True)``.
+    The interval of :func:`circ_hdi_centered`.
     """
     return circ_hdi_centered(samples, prob)[1:]
 
@@ -277,20 +264,16 @@ def circ_hdi(samples, prob=0.95):
 def circ_hdi_centered(samples, prob=0.95):
     """``(mean, lo, hi)``: the circular mean and the circular HDI around it.
 
-    The interval is the :func:`linear_hdi` of the deviations from the
-    circular mean, wrapped to ``[-pi, pi)``, so it is contiguous on the
+    The interval is ``az.hdi(..., circular=True)``: the shortest one among
+    the deviations from the circular mean, so it is contiguous on the
     circle. All three angles are in ``[-pi, pi)``, and ``lo > hi`` when the
     interval crosses the seam. Empty input gives three NaNs.
     """
     a = np.asarray(samples, float)
     if a.size == 0:
         return np.nan, np.nan, np.nan
-    m = circular_mean(a)
-    d = circ_mod(a - m)
-    lo_d, hi_d = linear_hdi(d, prob)
-    lo = float(circ_mod(m + lo_d))
-    hi = float(circ_mod(m + hi_d))
-    return m, lo, hi
+    lo, hi = az.hdi(a, prob=prob, axis=None, circular=True)
+    return circular_mean(a), float(lo), float(hi)
 
 
 def circ_xerr_from_interval(m, lo, hi):
@@ -399,8 +382,6 @@ def circular_rhat(x):
     concentration coefficients are not angles either: use the ordinary
     R-hat for those.
     """
-    import arviz as az
-
     # float() raises rather than silently picking one chain if a
     # diagnostic ever stops returning a single scalar.
     return float(az.rhat(_centre(_chain_draw(x))))
@@ -418,8 +399,6 @@ def circular_ess(x, method="bulk"):
     quantiles) or ``"mean"``. See :func:`circular_rhat` for which
     parameters are angles.
     """
-    import arviz as az
-
     if method not in ("bulk", "tail", "mean"):
         raise ValueError("method must be 'bulk', 'tail' or 'mean'")
     dev = _centre(_chain_draw(x))
@@ -485,7 +464,6 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     mixture component means. Continuous slopes and concentration
     coefficients are not angles and keep the ordinary diagnostics.
     """
-    import arviz as az
     import pandas as pd
     from arviz_base.labels import BaseLabeller
 
