@@ -35,9 +35,9 @@ import pymc as pm
 
 from unwrap import fit_cache, pinned
 from unwrap.datasets import ensure_clone, load_locust_decision
-from unwrap.trajectory import rediscretize_parallel
 
 from locust_decision import models
+from locust_decision.data import decision_steps
 
 SEED = 42
 #: ``pm.sample`` settings of both fits.
@@ -95,9 +95,7 @@ def load_steps(data_root=None, step_length=None) -> pd.DataFrame:
         data_root = os.environ.get("UNWRAP_DATA_ROOT")
     checkout = ensure_clone(data_root=data_root).root
     kw = {} if step_length is None else {"step_length": float(step_length)}
-    df = rediscretize_parallel(load_locust_decision(data_root=checkout), **kw)
-    df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
-    return df
+    return decision_steps(load_locust_decision(data_root=checkout), **kw)
 
 
 def sample(model, seed: int = SEED):

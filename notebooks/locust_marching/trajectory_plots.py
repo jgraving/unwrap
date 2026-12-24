@@ -4,8 +4,8 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 from unwrap import plots
-from unwrap.trajectory import STEP_LENGTH
 
+from .data import STEP_LENGTH
 from .plot_common import _save, cell_color, _color_key_axes
 
 

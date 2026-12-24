@@ -9,7 +9,10 @@ pytest.importorskip("joblib")
 pytest.importorskip("numba")
 
 import unwrap.trajectory as pre  # noqa: E402
-from unwrap.trajectory import TOLERANCE, densely_interpolate, rediscretize_trajectory  # noqa: E402
+from unwrap.trajectory import (  # noqa: E402
+    densely_interpolate, rediscretize_trajectories, rediscretize_trajectory)
+
+TOLERANCE = 1e-4
 
 
 def _straight_track(spacing, length=1.0):
@@ -132,11 +135,40 @@ def test_unknown_method_rejected():
         rediscretize_trajectory(np.arange(3.0), np.zeros(3), 1.0, method="bogus")
 
 
-def test_rediscretize_directional_is_a_deprecated_alias():
+def test_default_tolerance_follows_the_step_length():
+    x, y = _straight_track(0.3, 100.0)
+    xr, _ = rediscretize_trajectory(x, y, 20.0)
+    assert len(xr) == 5
+    np.testing.assert_allclose(np.diff(xr), 20.0, atol=0.02)
+
+
+def _table():
     pd = pytest.importorskip("pandas")
-    t = np.linspace(0, 3, 400)
-    df = pd.DataFrame({"X": t, "Y": np.sin(t), "fname": "a"})
-    expected = pre.rediscretize_parallel(df, step_length=0.24, n_jobs=1)
-    with pytest.warns(DeprecationWarning, match="rediscretize_parallel"):
-        old = pre.rediscretize_directional(df, step_length=0.24, n_jobs=1)
-    pd.testing.assert_frame_equal(old, expected)
+    t = np.linspace(0, 1, 50)
+    paths = {"b": (t, 0 * t), "a": (0 * t, 2 * t), "short": (0.01 * t, 0 * t)}
+    return pd.concat([pd.DataFrame({"path": name, "lon": x, "lat": y, "dose": len(name)})
+                      for name, (x, y) in paths.items()], ignore_index=True)
+
+
+def test_table_of_trajectories():
+    df = _table()
+    df.loc[3, "lon"] = np.nan  # a missing position is skipped
+    steps = rediscretize_trajectories(df, 0.25, trajectory="path", x="lon", y="lat",
+                                      keep=["dose"], n_jobs=1)
+    assert list(steps) == ["path", "dose", "lon", "lat", "dlon", "dlat", "direction"]
+    assert steps["path"].unique().tolist() == ["b", "a"]  # input order, no short path
+    assert steps["dose"].eq(1).all()
+    np.testing.assert_allclose(np.hypot(steps["dlon"], steps["dlat"]), 0.25, atol=1e-3)
+    np.testing.assert_allclose(steps.loc[steps["path"] == "a", "direction"], np.pi / 2)
+
+
+def test_table_errors():
+    df = _table()
+    with pytest.raises(ValueError, match="no column"):
+        rediscretize_trajectories(df, 0.25, trajectory="path", n_jobs=1)
+    kw = dict(trajectory="path", x="lon", y="lat", n_jobs=1)
+    with pytest.raises(ValueError, match="as long as one step"):
+        rediscretize_trajectories(df, 10.0, **kw)
+    df.loc[0, "dose"] = 9
+    with pytest.raises(ValueError, match="constant within"):
+        rediscretize_trajectories(df, 0.25, keep=["dose"], **kw)
