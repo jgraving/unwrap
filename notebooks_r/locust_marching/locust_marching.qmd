@@ -461,6 +461,6 @@ The likelihood then has one term per locust instead of one per heading. The Stan
 
 ### Choice of link
 
-The concentration of the headings has a log link. With softplus, the full model predicts new locusts worse, by about 80 ± 17 ELPD, and the conclusions about density and order are the same. The agreement between locusts has a softplus link, which predicts slightly better than log when the headings have a log link.
+The concentration of the headings has a log link. With softplus, the full model predicts new locusts worse, by about 80 ± 17 ELPD, and the conclusions about density and order are the same. This comparison was made on an earlier version of the data, with steps of 6 body lengths. The agreement between locusts has a softplus link, which predicts slightly better than log when the headings have a log link.
 
 For more on the statistics and the environment, see the [circular regression guide](../regression-basics.md), the [multilevel model guide](../math/glmms.md) and the [R setup](../getting-started-r.md).
