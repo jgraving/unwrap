@@ -7,8 +7,8 @@ from scipy.integrate import simpson
 
 from unwrap.bootstrap import (
     bootstrap_statistic,
-    bootstrap_track_condition,
-    hierarchical_bootstrap_group,
+    bootstrap_mean_vector,
+    hierarchical_bootstrap,
     resample_groups,
     sorted_groups,
 )
@@ -231,53 +231,42 @@ def test_circ_xerr_from_interval():
 # Bootstrap / posterior helpers
 # ---------------------------------------------------------------------------
 
-def test_bootstrap_track_condition_shape_and_range():
-    rng = np.random.default_rng(3)
-    y = rng.normal(0.5, 0.2, 50)
-    mu, R = bootstrap_track_condition(y, B=200, seed=0)
-    assert mu.shape == (200,) and R.shape == (200,)
-    assert (R >= 0).all() and (R <= 1).all()
-    # near-deterministic input -> high mean alignment
-    assert R.mean() > 0.9
+def test_bootstrap_mean_vector():
+    y = np.random.default_rng(3).normal(0.5, 0.2, 50)
+    direction, length = bootstrap_mean_vector(y, n_boot=200)
+    assert direction.shape == length.shape == (200,)
+    assert length.mean() == pytest.approx(np.exp(-0.2 ** 2 / 2), abs=0.02) and (length <= 1).all()
+    assert direction.std() == pytest.approx(0.2 / np.sqrt(50), rel=0.3)
+    assert [a.size for a in bootstrap_mean_vector([], n_boot=10)] == [0, 0]
 
 
-def test_bootstrap_track_condition_empty():
-    mu, R = bootstrap_track_condition(np.array([]), B=10, seed=0)
-    assert mu.size == 0 and R.size == 0
-
-
-def test_hierarchical_bootstrap_group_keys():
-    import pandas as pd
-
+def test_hierarchical_bootstrap_of_several_conditions():
     rng = np.random.default_rng(4)
-    rows = []
-    for t in range(6):
-        for c in (0, 1):
-            for _ in range(40):
-                rows.append(("T0" + str(t), c, rng.normal(0.3 if c == 0 else -0.3, 0.2)))
-    df = pd.DataFrame(rows, columns=["Track", "PostStimulus", "HeadingRadians"])
-    out = hierarchical_bootstrap_group(df, B=50, seed=0)
-    assert set(out) >= {"mu_pre", "mu_post", "R_pre", "R_post", "tracks"}
-    assert len(out["tracks"]) == 6
-    assert (np.isnan(out["R_pre"]).sum() == 0)
-    assert (out["R_pre"] <= 1).all()
+    group = np.repeat([f"g{i}" for i in range(12)], 90)
+    condition = np.tile(["a", "b", "c"], 360)
+    own = rng.normal(0, 0.1, 12)[np.repeat(np.arange(12), 90)]
+    shift = {"a": 0.0, "b": 1.0, "c": 3.1}
+    y = np.array([shift[c] for c in condition]) + own + rng.normal(0, 0.2, 1080)
+    y[:5] = np.nan
+    out = hierarchical_bootstrap(y, group, condition, n_boot=100)
+    assert list(out) == ["a", "b", "c"]
+    for c, (direction, length) in out.items():
+        error = np.angle(np.exp(1j * (direction - shift[c])))
+        # the uncertainty of 12 groups that differ, not of 360 headings
+        assert abs(error.mean()) < 0.1 and 0.015 < error.std() < 0.05
+        assert (length > 0.98).all()
+    # the groups are drawn once for all conditions, so their differences are paired
+    shifts = np.angle(np.exp(1j * (out["b"][0] - out["a"][0])))
+    assert shifts.std() < 0.8 * np.hypot(out["a"][0].std(), out["b"][0].std())
 
 
-def test_hierarchical_bootstrap_group_takes_column_and_condition_names():
-    import pandas as pd
-
-    rng = np.random.default_rng(4)
-    df = pd.DataFrame({"Track": rng.integers(1, 12, 300), "PostStimulus": rng.integers(0, 2, 300),
-                       "HeadingRadians": rng.vonmises(0.3, 2.0, 300)})
-    expected = hierarchical_bootstrap_group(df, B=40, seed=0)
-    renamed = df.rename(columns={"Track": "Beetle", "PostStimulus": "Light",
-                                 "HeadingRadians": "Heading"})
-    out = hierarchical_bootstrap_group(renamed, B=40, seed=0, group="Beetle", condition="Light",
-                                       heading="Heading", names=("off", "on"))
-    assert out["tracks"] == [str(i) for i in range(1, 12)]
-    for new, old in (("off", "pre"), ("on", "post")):
-        np.testing.assert_array_equal(out[f"mu_{new}"], expected[f"mu_{old}"])
-        np.testing.assert_array_equal(out[f"R_{new}"], expected[f"R_{old}"])
+def test_hierarchical_bootstrap_without_conditions():
+    y = np.random.default_rng(0).vonmises(1.0, 5.0, 60)
+    group = np.repeat(np.arange(6), 10)
+    direction, length = hierarchical_bootstrap(y, group, n_boot=30)
+    one = hierarchical_bootstrap(y, group, np.full(60, "x"), n_boot=30)["x"]
+    np.testing.assert_array_equal(direction, one[0])
+    np.testing.assert_array_equal(length, one[1])
 
 
 def test_bootstrap_statistic_matches_a_loop():

@@ -154,7 +154,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         y_obs = y_by_animal[aid]
 
         # ---- DATA bootstrap ----
-        boots = bootstrap_statistic(y_obs, alignment_stat, B=b_boot, seed=boot_seed + j)
+        boots = bootstrap_statistic(y_obs, alignment_stat, n_boot=b_boot, seed=boot_seed + j)
         data_mean = float(boots.mean())
         data_low, data_high = linear_hdi(boots, hdp)
 
