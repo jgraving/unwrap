@@ -51,7 +51,7 @@ def _item(entry):
 
 
 def _section(entries, is_r):
-    language = " They are in Python only." if is_r else ""
+    language = " They are in Python, unless noted." if is_r else ""
     return (
         f'<section class="uw-checks"><h2 id="{_ID}">{_TITLE}'
         f'<a class="headerlink" href="#{_ID}" title="Permanent link">&para;</a></h2>'
