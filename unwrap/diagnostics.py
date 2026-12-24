@@ -44,6 +44,7 @@ class ConvergenceCheck:
 
     @property
     def failed(self):
+        """Rows of ``table`` that miss a limit of R-hat or effective sample size."""
         t, lim = self.table, self.limits
         # Written so that a NaN fails.
         good = ((t["r_hat"] <= lim["max_rhat"]) & (t["ess_bulk"] >= lim["min_ess"])
@@ -52,6 +53,7 @@ class ConvergenceCheck:
 
     @property
     def passed(self):
+        """True when no parameter failed and there are few enough divergences."""
         return bool(self.failed.empty and self.divergences <= self.limits["max_divergences"])
 
     def as_dict(self):

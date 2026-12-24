@@ -40,14 +40,17 @@ class Structure:
 
     @property
     def n_effects(self):
+        """Number of effects (coordinates of ``theta``)."""
         return len(self.targets)
 
     @property
     def normal_index(self):
+        """Indices of the Normal effects."""
         return tuple(i for i, c in enumerate(self.circular) if not c)
 
     @property
     def circular_index(self):
+        """Indices of the von Mises effects."""
         return tuple(i for i, c in enumerate(self.circular) if c)
 
     @property
@@ -142,6 +145,7 @@ def log_integrand(B, st: Structure, data, theta):
 
 
 def structure_from_effects(effects, n_components, uniform, has_logit, link) -> Structure:
+    """The :class:`Structure` of a list of :class:`GroupEffect`."""
     return Structure(n_components=int(n_components), uniform=bool(uniform),
                      has_logit=bool(has_logit), link=str(link),
                      targets=tuple((e.target, int(e.component)) for e in effects),

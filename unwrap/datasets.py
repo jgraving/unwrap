@@ -82,10 +82,12 @@ class UnwrapDataRepo:
 
     @property
     def directional_dir(self) -> Path:
+        """Folder of the directional data tables."""
         return self.root / "directional"
 
     @property
     def density_order_dir(self) -> Path:
+        """Folder of the density and order data."""
         return self.root / "density_order"
 
 

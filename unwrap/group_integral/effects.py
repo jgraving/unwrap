@@ -71,6 +71,7 @@ class GroupEffect:
 
     @property
     def label(self):
+        """Name for messages, such as ``"kappa[0] slope"``."""
         kind = "intercept" if self.x is None else "slope"
         return self.name or f"{self.target}[{self.component}] {kind}"
 

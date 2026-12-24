@@ -91,6 +91,7 @@ class Steps:
 
 
 def central_interval(values, prob, axis=0):
+    """The lower and upper bounds of the central ``prob`` interval of ``values``."""
     tail = (1 - prob) / 2
     return np.quantile(values, tail, axis), np.quantile(values, 1 - tail, axis)
 

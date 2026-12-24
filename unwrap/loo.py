@@ -438,14 +438,17 @@ class GroupLOO:
 
     @property
     def elpd(self):
+        """ELPD summed over the groups."""
         return float(self.elpd_i.sum())
 
     @property
     def se(self):
+        """Standard error of ``elpd``."""
         return se_of_sum(self.elpd_i)
 
     @property
     def needs_refit(self):
+        """Groups whose Pareto k is above the threshold."""
         return self.groups[self.pareto_k > self.threshold]
 
     def __repr__(self):
