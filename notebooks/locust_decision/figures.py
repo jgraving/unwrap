@@ -858,7 +858,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     tick-label positions are measured, and the house polar puts its labels on
     the grid circle."""
     stats = posthoc.both_models_ppc_stats(trace_bimodal, trace_unimodal, df)
-    obs = posthoc.bootstrap_von_mises_kde_stats(df)
+    obs = posthoc.bootstrap_kde_stats(df)
     angles = stats["population_angles"]
 
     ylim_max = EDGE_RADIUS + 1.2 * max(np.max(stats["Bimodal"]["kde_upper"]),

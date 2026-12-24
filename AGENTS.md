@@ -32,8 +32,8 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`. |
 | `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`. |
 | `unwrap/mixture.py` | Mixture densities, `sort_components` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
-| `unwrap/circular.py` | Angles: wrapping (`circ_mod`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
-| `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`A_of_kappa`, `vonmises_kappa_from_R`, and the scalar `bessel_ratio`). |
+| `unwrap/circular.py` | Angles: wrapping (`wrap_pi`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
+| `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`resultant_length_from_concentration`, `concentration_from_resultant_length`, and the scalar `resultant_length_from_concentration`). |
 | `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |
 | `unwrap/diagnostics.py` | `check_convergence`, the convergence check of every fit (R-hat, ESS and divergences, angles on the circle). `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
 | `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, and `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). |
@@ -104,7 +104,7 @@ by hand.
   Concentration uses the `softplus` inverse link by default, so its
   coefficients are on the pre-softplus scale. The zebra models use a log
   link instead. Mixture weights use the logit link.
-- Summarise angular parameters and draws on the circle (`circ_mean`,
+- Summarise angular parameters and draws on the circle (`circular_mean`, `circ_mean` in R,
   `circular_summary(..., circ_var_names=[...])`, `Rhat_unwrap` in R),
   never with a linear mean or a linear R-hat on raw angles.
 - In the package, `group` is the sampling unit (an individual, a recording),

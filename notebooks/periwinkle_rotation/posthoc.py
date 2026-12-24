@@ -21,7 +21,6 @@ import numpy as np
 from unwrap.circular import circular_mean
 from unwrap.diagnostics import check_convergence
 from unwrap.loo import compare_elpd, loo_pointwise, pareto_k_report
-from unwrap.link.numpy import circular_modulo
 
 from periwinkle_rotation import data, models
 
@@ -175,8 +174,3 @@ def summary(fits, df, gate=None):
             }
         out["frames"][frame] = {"best": best, "models": rows}
     return out
-
-
-def wrap(x):
-    """Wrap to [-pi, pi)."""
-    return circular_modulo(np.asarray(x, float))

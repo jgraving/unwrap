@@ -8,7 +8,7 @@ from numba import jit
 from unwrap.bootstrap import resample_groups
 from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import von_mises_kde
+from unwrap.vonmises import vonmises_kde
 
 from .settings import N_POINTS, HDI_PROB
 
@@ -146,7 +146,7 @@ def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
     }
 
 
-def bootstrap_von_mises_kde_stats(df, kappa=KAPPA_KDE_POP,
+def bootstrap_kde_stats(df, kappa=KAPPA_KDE_POP,
                                   n_bootstraps=N_BOOTSTRAPS,
                                   n_points=N_POINTS):
     """Bootstrapped von Mises KDE of the observed headings on the population
@@ -160,7 +160,7 @@ def bootstrap_von_mises_kde_stats(df, kappa=KAPPA_KDE_POP,
     angles = np.linspace(-np.pi, np.pi, n_points)
 
     def compute_kde(bootstrapped_sample):
-        return von_mises_kde(bootstrapped_sample, angles, kappa)
+        return vonmises_kde(bootstrapped_sample, angles, kappa)
 
     bootstrap_kdes = _hierarchical_bootstrap(
         data, labels, compute_kde, n_bootstraps, random_state=BOOTSTRAP_SEED)
@@ -182,5 +182,5 @@ def population_validation_stats(trace_bimodal, df):
     return {
         **population_density(trace_bimodal),
         **bootstrap_histogram_stats(df),
-        **bootstrap_von_mises_kde_stats(df),
+        **bootstrap_kde_stats(df),
     }

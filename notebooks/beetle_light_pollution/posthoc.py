@@ -13,9 +13,9 @@ import pandas as pd
 import pymc as pm
 
 from unwrap.bootstrap import bootstrap_mean_vector, hierarchical_bootstrap, sorted_groups
-from unwrap.circular import circ_mod, resultant_length_angles
+from unwrap.circular import wrap_pi, resultant_length
 from unwrap.diagnostics import check_convergence
-from unwrap.vonmises import A_of_kappa
+from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.loo import (
     GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
 )
@@ -97,8 +97,8 @@ def between_agreement(post):
     these ten beetles only (an observed-sample estimand)."""
     off, on = beetle_directions(post)
     n = off.shape[-1]
-    return np.stack([resultant_length_angles(off.reshape(-1, n), axis=1),
-                     resultant_length_angles(on.reshape(-1, n), axis=1)])
+    return np.stack([resultant_length(off.reshape(-1, n), axis=1),
+                     resultant_length(on.reshape(-1, n), axis=1)])
 
 
 def fitted_beetle_density(post, theta, *, n_draws=1000):
@@ -172,11 +172,11 @@ def population_agreement(post):
     under the additive model (its light-on directions are a
     sum of two offsets)."""
     if free_light_off(post):
-        a_on = A_of_kappa(_fixed(post, KAPPA_ON).reshape(-1))
+        a_on = resultant_length_from_concentration(_fixed(post, KAPPA_ON).reshape(-1))
         return [np.zeros_like(a_on), a_on]
     if pooled_light_off(post):
-        return [A_of_kappa(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
-    return [A_of_kappa(_fixed(post, "1|Individual_kappa").reshape(-1)), None]
+        return [resultant_length_from_concentration(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
+    return [resultant_length_from_concentration(_fixed(post, "1|Individual_kappa").reshape(-1)), None]
 
 
 # ---------------------------------------------------------------------------
@@ -254,9 +254,9 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     z_mu = np.exp(1j * mu_samps)
     sum_re = np.vstack([np.bincount(group, weights=np.real(z_mu[s]), minlength=G) for s in range(len(mu_samps))])
     sum_im = np.vstack([np.bincount(group, weights=np.imag(z_mu[s]), minlength=G) for s in range(len(mu_samps))])
-    mu_group_draw = circ_mod(np.arctan2(sum_im / cnt, sum_re / cnt))
+    mu_group_draw = wrap_pi(np.arctan2(sum_im / cnt, sum_re / cnt))
 
-    R_obsparam = A_of_kappa(kappa_samps)
+    R_obsparam = resultant_length_from_concentration(kappa_samps)
     sum_R = np.vstack([np.bincount(group, weights=R_obsparam[s], minlength=G) for s in range(len(kappa_samps))])
     R_group_draw = sum_R / cnt
 
@@ -264,10 +264,10 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     R_off_draw, R_on_draw   = R_group_draw[:, 0:nT], R_group_draw[:, nT:2*nT]
     # Group mean direction of the fitted beetles, comparable with the
     # bootstrap's group mean (the light-off population has no mean direction).
-    mu_pop_off_draw = circ_mod(np.angle(np.mean(np.exp(1j * mu_off_draw), axis=1)))
-    mu_pop_on_draw = circ_mod(np.angle(np.mean(np.exp(1j * mu_on_draw), axis=1)))
-    R_group_off_draw = resultant_length_angles(mu_off_draw, axis=1)
-    R_group_on_draw  = resultant_length_angles(mu_on_draw,  axis=1)
+    mu_pop_off_draw = wrap_pi(np.angle(np.mean(np.exp(1j * mu_off_draw), axis=1)))
+    mu_pop_on_draw = wrap_pi(np.angle(np.mean(np.exp(1j * mu_on_draw), axis=1)))
+    R_group_off_draw = resultant_length(mu_off_draw, axis=1)
+    R_group_on_draw  = resultant_length(mu_on_draw,  axis=1)
 
     return {
         "indivs": list(indivs),

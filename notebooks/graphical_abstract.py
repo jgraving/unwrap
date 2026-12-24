@@ -29,7 +29,8 @@ from scipy.stats import gaussian_kde  # noqa: E402
 import graphical_abstract_model as model  # noqa: E402
 from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
-from unwrap.vonmises import A_of_kappa, sector_probability, vonmises_pdf  # noqa: E402
+from unwrap.vonmises import (  # noqa: E402
+    resultant_length_from_concentration, sector_probability, vonmises_pdf)
 from unwrap.link.numpy import softplus  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402
@@ -310,7 +311,8 @@ def draw_code_window(page, x, y, w, h, size=6.7, bar=14):
 
 def draw_predictive_draws(ax, mu, kappa, color):
     """Each draw's mean vector (dot, inside) and von Mises density (curve, outside)."""
-    ax.scatter(*polar(mu, A_of_kappa(kappa)), s=2.6, color=color, lw=0, alpha=0.75, zorder=4)
+    ax.scatter(*polar(mu, resultant_length_from_concentration(kappa)), s=2.6, color=color,
+               lw=0, alpha=0.75, zorder=4)
     for d in density(mu, kappa):
         ax.plot(*polar(THETA, 1 + 0.75 * d), color=color, lw=0.45, alpha=0.45, zorder=3)
 

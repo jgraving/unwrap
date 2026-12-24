@@ -19,7 +19,7 @@ _TWO_PI = 2.0 * np.pi
 
 
 def _density_at_zero(mu, kap):
-    """Von Mises density at heading 0 (``unwrap.vonmises.target_density``)."""
+    """Von Mises density at heading 0 (``unwrap.vonmises.vonmises_pdf``)."""
     return jnp.exp(kap * (jnp.cos(mu) - 1.0)) / (_TWO_PI * i0e(kap))
 
 

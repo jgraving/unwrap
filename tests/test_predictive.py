@@ -9,7 +9,7 @@ from numpy.testing import assert_allclose
 from unwrap.link.bambi import LINKS
 from unwrap.posterior import graph_response_params
 from unwrap.predictive import predictive_check, quantile_bins, simulate_headings
-from unwrap.vonmises import A_of_kappa
+from unwrap.vonmises import resultant_length_from_concentration
 
 
 def test_simulated_headings_follow_the_parameters():
@@ -17,7 +17,7 @@ def test_simulated_headings_follow_the_parameters():
     y = simulate_headings(mu, 5.0, np.array([1.0, 0.4]), seed=1)
     assert y.shape == (40000, 2) and (y >= -np.pi).all() and (y < np.pi).all()
     z = np.exp(1j * y).mean(axis=0)
-    assert_allclose(np.abs(z), A_of_kappa(5.0) * np.array([1.0, 0.4]), atol=0.015)
+    assert_allclose(np.abs(z), resultant_length_from_concentration(5.0) * np.array([1.0, 0.4]), atol=0.015)
     assert_allclose(np.angle(z), 3.0, atol=0.03)
 
 
@@ -107,4 +107,4 @@ def test_with_a_bambi_model(kappa_formula):
         check = predictive_check(table["heading"], y_rep, by=table[["treatment"]],
                                  group=table["animal"], n_boot=50, prob=0.99)
         assert check["inside"].all()
-        assert_allclose(check["ppc_mean"], A_of_kappa(3.0), atol=0.02)
+        assert_allclose(check["ppc_mean"], resultant_length_from_concentration(3.0), atol=0.02)

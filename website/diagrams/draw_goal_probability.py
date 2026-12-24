@@ -44,7 +44,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
-from unwrap.vonmises import sector_probability as unwrap_sector_probability, target_density
+from unwrap.vonmises import sector_probability as unwrap_sector_probability, vonmises_pdf
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (
@@ -283,7 +283,7 @@ POINT_SECTORS = ((30, AMBER, "±30° sector"), (90, GREY, "±90° sector"))
 
 def point_density_ratios(mu_deg, kappa):
     """Point density and sector probabilities at ``kappa``, each over its uniform value."""
-    out = {"point": 2 * np.pi * target_density(np.deg2rad(mu_deg), kappa)}
+    out = {"point": 2 * np.pi * vonmises_pdf(0.0, np.deg2rad(mu_deg), kappa)}
     for half, _, _ in POINT_SECTORS:
         out[half] = sector_probability(mu_deg, kappa, half) / (half / 180)
     return out

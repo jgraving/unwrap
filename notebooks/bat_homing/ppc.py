@@ -17,7 +17,7 @@ from unwrap.link import inverse_logit, softplus
 from unwrap.bootstrap import resample_groups
 from unwrap.circular import wrap_0_2pi, wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import von_mises_kde
+from unwrap.vonmises import vonmises_kde
 
 from unwrap.plots import bare_polar
 
@@ -183,7 +183,7 @@ def one_obs_boot_rep(
 ) -> Tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
     y_star = hier_boot_resample_y(y_by_tag, rng)
-    kde = von_mises_kde(y_star, angles, kappa=kde_kappa)
+    kde = vonmises_kde(y_star, angles, kappa=kde_kappa)
     _, h = hist_density(y_star, bin_edges)
     return kde, h
 
@@ -333,7 +333,7 @@ def one_ppc_rep_for_treatment(
     hist_acc = []
     for _ in range(n_boot_within):
         y_star = hier_boot_resample_y(y_by_tag, rng)
-        kde_acc.append(von_mises_kde(y_star, angles, kappa=kde_kappa))
+        kde_acc.append(vonmises_kde(y_star, angles, kappa=kde_kappa))
         _, h = hist_density(y_star, bin_edges)
         hist_acc.append(h)
 
@@ -516,7 +516,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         obs_kdes = np.empty((N_BOOT, THETA_N), dtype=float)
         for b in range(N_BOOT):
             boot = y_obs[rng.integers(0, n_obs, size=n_obs)]
-            obs_kdes[b, :] = von_mises_kde(boot, angles, kappa=KAPPA_KDE)
+            obs_kdes[b, :] = vonmises_kde(boot, angles, kappa=KAPPA_KDE)
         obs_med, obs_lo, obs_hi = summarize_band(obs_kdes, prob=HDI_PROB)
 
         # Posterior predictive KDE
@@ -535,7 +535,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
                 sim[~is_goal] = rng.vonmises(0.0, KAPPA_UNIFORM, size=n_unif)
 
             sim = wrap_0_2pi(sim)
-            ppc_kdes[s, :] = von_mises_kde(sim, angles, kappa=KAPPA_KDE)
+            ppc_kdes[s, :] = vonmises_kde(sim, angles, kappa=KAPPA_KDE)
 
         ppc_med, ppc_lo, ppc_hi = summarize_band(ppc_kdes, prob=HDI_PROB)
         peak = float(np.nanmax([obs_hi.max(), ppc_hi.max()]))

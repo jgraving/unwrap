@@ -158,7 +158,7 @@ def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
     ax.set_ylabel("Mean direction (°)")
 ```
 
-Densities of posterior draws on the circle: `unwrap.vonmises.von_mises_kde(draws, theta, kappa_bw)`.
+Densities of posterior draws on the circle: `unwrap.vonmises.vonmises_kde(draws, theta, kappa_bw)`.
 
 ## R template (ggplot2)
 

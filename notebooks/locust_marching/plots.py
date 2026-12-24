@@ -36,7 +36,6 @@ from .plot_common import (
 from .trajectory_plots import (
     _sorted_unique,
     nice_ceil,
-    kappa_from_order,
     plot_trajectory_grid,
     plot_mean_vector_grid,
     plot_order_density_trajectories,

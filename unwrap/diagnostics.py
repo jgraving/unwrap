@@ -260,7 +260,7 @@ def circular_rhat(x):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The draws are centred on the circular mean of all chains pooled and
-    wrapped, ``wrap_pi(x - circ_mean(x))``, and the rank-normalised split
+    wrapped, ``wrap_pi(x - circular_mean(x))``, and the rank-normalised split
     R-hat (ArviZ) is computed on those deviations. This is the same as
     ``Rhat_unwrap(x)`` / ``circular_rhat(x)`` in the R helpers and
     ``arviz_stats.rhat(..., circular=True)``.
@@ -294,7 +294,7 @@ def circular_ess(x, method="bulk"):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The ESS is computed on the same centred deviations as
-    :func:`circular_rhat`, ``wrap_pi(x - circ_mean(x))``, which keeps the
+    :func:`circular_rhat`, ``wrap_pi(x - circular_mean(x))``, which keeps the
     draws away from the ``+-pi`` seam and removes ``2*pi`` offsets between
     chains, the same centring the R helpers' ``diagnose_fit`` uses.
     ``method`` is ``"bulk"``, ``"tail"`` (tail ESS at the 5% and 95%
@@ -314,7 +314,7 @@ def circular_mcse(x):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The circular SD of the deviations from the circular mean of all chains
-    pooled, ``wrap_pi(x - circ_mean(x))``, divided by the square root of
+    pooled, ``wrap_pi(x - circular_mean(x))``, divided by the square root of
     :func:`circular_ess` with ``method="mean"``, so ``2*pi`` offsets between
     chains and the ``+-pi`` seam do not affect it. This is the same as
     ``arviz_stats.mcse(..., circular=True)`` and ``circular_mcse(x)`` in the

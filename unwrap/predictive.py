@@ -11,17 +11,12 @@ import pandas as pd
 
 from unwrap.bootstrap import resample_groups
 from unwrap.cells import label_cells
-from unwrap.circular import circular_mean, wrap_pi
+from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import broadcast_draws
 
-__all__ = ["STATISTICS", "alignment", "predictive_check", "quantile_bins", "resultant_length",
+__all__ = ["STATISTICS", "alignment", "predictive_check", "quantile_bins",
            "simulate_headings"]
-
-
-def resultant_length(theta, axis=-1):
-    """Mean resultant length of the headings: 1 when all agree."""
-    return np.hypot(np.cos(theta).mean(axis=axis), np.sin(theta).mean(axis=axis))
 
 
 def alignment(theta, axis=-1):

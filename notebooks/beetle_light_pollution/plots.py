@@ -28,11 +28,11 @@ from scipy.stats import circstd, vonmises
 from matplotlib.lines import Line2D
 
 from unwrap import plots
-from unwrap.circular import circular_mean, resultant_length_angles
+from unwrap.circular import circular_mean, resultant_length
 from unwrap.intervals import (
     circ_xerr_from_interval, circ_hdi_centered, linear_hdi, linear_hdi_mean,
 )
-from unwrap.vonmises import vonmises_interval_mass, A_of_kappa
+from unwrap.vonmises import sector_probability, resultant_length_from_concentration
 
 from unwrap.link.numpy import softplus
 
@@ -120,7 +120,7 @@ def plot_data_polar(df, *, save=True,
             ax.scatter(angles, np.full_like(angles, radii[light]), s=11, color=color,
                        edgecolor="white", linewidth=0.35, zorder=4, clip_on=False)
             mean = circular_mean(angles)
-            length = resultant_length_angles(angles)
+            length = resultant_length(angles)
             ax.annotate("", xy=(mean, length), xytext=(mean, 0),
                         arrowprops=dict(arrowstyle="-|>", color=color, lw=1.4,
                                         mutation_scale=7, shrinkA=0, shrinkB=0),
@@ -179,13 +179,13 @@ def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms
     ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6, clip_on=False)
 
 
-def typical_mass(mu, kappa, a, b):
+def typical_mass(mu, kappa, center, half_width):
     """Sector mass for a typical beetle (offsets at zero). ``mu=None`` is a
     population with no mean direction (circular uniform): averaged over it,
     the mass is the sector's share of the circle whatever ``kappa`` is."""
     if mu is None:
-        return np.full(np.shape(kappa), ((b - a) % (2 * np.pi)) / (2 * np.pi))
-    return vonmises_interval_mass(a, b, mu, kappa)
+        return np.full(np.shape(kappa), half_width / np.pi)
+    return sector_probability(mu, kappa, half_width, center)
 
 
 def typical_density(x, mu, kappa):
@@ -228,12 +228,11 @@ def floodlight_estimands(post, flood_dir=FLOOD_DIR,
         softplus((fixed("kappa_Intercept") + fixed("kappa_Light"))[:, None]
                  + offsets("kappa_1|Individual") + offsets("kappa_Light|Individual")),
     ])
-    a, b = flood_dir - halfwidth, flood_dir + halfwidth
     return {
         "kappa": kappa,
         "kappa_individual": kappa_ind,
-        "mass": np.stack([typical_mass(m, k, a, b) for m, k in zip(mu, kappa)]),
-        "mass_individual": vonmises_interval_mass(a, b, mu_ind, kappa_ind),
+        "mass": np.stack([typical_mass(m, k, flood_dir, halfwidth) for m, k in zip(mu, kappa)]),
+        "mass_individual": sector_probability(mu_ind, kappa_ind, halfwidth, flood_dir),
         "density": np.stack([typical_density(flood_dir, m, k) for m, k in zip(mu, kappa)]),
         "density_individual": vonmises.pdf(flood_dir, kappa_ind, loc=mu_ind),
     }
@@ -272,7 +271,8 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
         out[f"{diff}_population"] = (None if any(p is None for p in pop)
                                     else pop[1] - pop[0])
 
-    add("within", A_of_kappa(est["kappa_individual"]), list(A_of_kappa(est["kappa"])))
+    add("within", resultant_length_from_concentration(est["kappa_individual"]),
+        list(resultant_length_from_concentration(est["kappa"])))
     out["between"] = between_agreement(post)
     out["between_population"] = population_agreement(post)
     add("mass", est["mass_individual"], list(est["mass"]))

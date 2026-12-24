@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from unwrap.circular import circ_mean
+from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi
 
 from . import before_after as ba
@@ -48,12 +48,12 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
     ax.text(0, 0.6, "N", ha="center", va="center", fontsize=fontsize, color="0.35", zorder=1)
     theta = np.linspace(-np.pi, np.pi, 1441)
     for j, p in enumerate(ba.PERIODS):
-        center = float(circ_mean(q["mu"][:, i + j]))
+        center = float(circular_mean(q["mu"][:, i + j]))
         y = _population_curve(q["kappa_mu"][:, i + j], theta)
         r = 1 + height * np.sqrt(y)
         ax.fill_between(theta + center, 1, r, color=COLORS[p], alpha=0.3, lw=0, zorder=2)
         ax.plot(theta + center, r, color=COLORS[p], lw=0.9, zorder=3)
-        x = [float(circ_mean(z)) for z in q["direction"][f"{flight}_{p}"][1].T]
+        x = [float(circular_mean(z)) for z in q["direction"][f"{flight}_{p}"][1].T]
         ax.plot(x, np.full(len(x), 0.87 - 0.13 * j), ls="", marker=MARKS[p], ms=ms,
                 mfc=COLORS[p], mec="white", mew=0.3, alpha=0.75, zorder=4)
 

@@ -19,7 +19,7 @@ languages.
 All angles are in **radians** unless a function name or argument says
 degrees. The top-level package only re-exports `unwrap.link`. Import
 everything else from its module, for example
-`from unwrap.circular import circ_mean`.
+`from unwrap.circular import circular_mean`.
 
 ## Model formulas with Bambi
 
@@ -290,7 +290,7 @@ compare_directions({
 
 | Function | Result |
 | --- | --- |
-| `wrap_pi(x)`, `circ_mod(x)` | Wrap to `[-pi, pi)` (the two names are aliases) |
+| `wrap_pi(x)` | Wrap to `[-pi, pi)` |
 | `wrap_0_2pi(x)` | Wrap to `[0, 2*pi)` |
 | `circ_dist(a, b, axis=None)` | Absolute angular distance between `a` and `b`, in `[0, pi]` |
 
@@ -298,41 +298,31 @@ compare_directions({
 
 | Function | Result |
 | --- | --- |
-| `circ_mean(a, axis=None)` | Circular mean in `[0, 2*pi)` |
 | `circular_mean(theta, axis=None)` | Circular mean in `[-pi, pi)` |
-| `resultant_length_angles(a, axis=-1)` | Mean resultant length `R` in `[0, 1]` |
+| `resultant_length(theta, axis=-1)` | Mean resultant length in `[0, 1]` |
 
-`circ_mean` and `circular_mean` differ only in their output range. Pick
-the one that matches the axis you plot on, or wrap the result.
+Use `wrap_0_2pi` on a mean that goes on an axis from 0 to `2*pi`.
 
 ## Von Mises densities and concentration: `unwrap.vonmises`
 
 | Function | Result |
 | --- | --- |
-| `A_of_kappa(kappa)` | `I1(kappa) / I0(kappa)`, the mean resultant length of a von Mises distribution. Vectorised and finite for large `kappa` |
-| `vonmises_kappa_from_R(R)` | Concentration that gives mean resultant length `R` (inverse of `A_of_kappa`) |
+| `resultant_length_from_concentration(kappa)` | Mean resultant length of a von Mises distribution, `I1(kappa) / I0(kappa)`, for a number or an array |
+| `concentration_from_resultant_length(R, tolerance=1e-10, max_iterations=1000)` | The concentration that gives mean resultant length `R`, solved numerically |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density, for any concentration |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
-| `von_mises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
-| `target_density(mu, kappa, target=0.0, *, uniform_weight=0.0)` | Predictive density (per radian) of a heading at `target`, with an optional uniform component. Broadcasts over posterior draws |
+| `vonmises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
 | `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
-| `vonmises_interval_mass(lo, hi, mu, kappa)` | The same probability for the arc from `lo` counterclockwise to `hi` |
 
-`bessel_ratio(kappa)` maps a nonnegative scalar concentration to the von
-Mises mean resultant length `I1(kappa) / I0(kappa)`, using exponentially
-scaled Bessel functions so large values stay finite. Positive infinity
-maps to one. Negative inputs and NaN raise `ValueError`.
-
-`inverse_bessel_ratio(R, tolerance=1e-10, max_iterations=1000)` inverts
-this for `0 <= R < 1` by bisection. Zero maps to zero. `tolerance` is
-relative to the concentration bracket, and failure to converge raises
-`RuntimeError`. Near `R = 1` the mapping is poorly conditioned and
+The two conversions are exact inverses, not approximations. The first uses
+exponentially scaled Bessel functions, so large values stay finite, and
+infinity gives one. Negative inputs and NaN raise `ValueError`. The second
+solves for `kappa` by bisection for `0 <= R < 1`, with `tolerance` relative to
+`kappa`, and raises `RuntimeError` if it does not converge. Near `R = 1`,
 floating-point precision limits how accurately `kappa` can be recovered.
 
 `log_i0(kappa)` is a stable, vectorised `log(I0(kappa))` for
 `kappa >= 0`.
-
-For arrays, use `A_of_kappa` and `vonmises_kappa_from_R`.
 
 ## Intervals and bands: `unwrap.intervals`
 
@@ -435,7 +425,7 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 
 | Function | Returns |
 | --- | --- |
-| `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circ_mean(x))`, for draws shaped `[chain, draw]` |
+| `circular_rhat(x)` | Rank-normalised R-hat of the deviations from the circular mean of all chains pooled, `wrap_pi(x - circular_mean(x))`, for draws shaped `[chain, draw]` |
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
 | `circular_mcse(x)` | Monte Carlo standard error of the circular mean: circular SD of the same deviations over the square root of `circular_ess(x, "mean")`, as `arviz_stats.mcse(..., circular=True)` |
 

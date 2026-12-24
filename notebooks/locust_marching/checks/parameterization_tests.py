@@ -39,7 +39,7 @@ if __package__ in (None, ""):
 import numpy as np
 import xarray as xr
 
-from unwrap.circular import circ_mean
+from unwrap.circular import circular_mean, wrap_pi
 from unwrap.diagnostics import circular_summary
 from unwrap.link.numpy import inverse_softplus
 
@@ -209,8 +209,8 @@ def report(directory):
         a, b = population(idata), population(ref)
         d = a["mean"] - b["mean"]
         if "mu" in d.index:
-            d["mu"] = circ_mean(idata.posterior["mu"].values.ravel()) - circ_mean(
-                ref.posterior["mu"].values.ravel())
+            d["mu"] = wrap_pi(circular_mean(idata.posterior["mu"].values)
+                              - circular_mean(ref.posterior["mu"].values))
         shift = d / b["sd"]
         out["tests"][test] = {
             "minutes": idata.attrs.get("minutes"), "step_size": step_size(idata),

@@ -57,10 +57,10 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circ_mean, wrap_pi
+from unwrap.circular import circular_mean, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
-from unwrap.vonmises import A_of_kappa, vonmises_pdf
+from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 SEED = 42
 HDI_PROB = 0.9
@@ -309,7 +309,7 @@ def quantities(idata, d):
 
 
 def _angle(x):
-    m = float(wrap_pi(circ_mean(x)))
+    m = float(circular_mean(x))
     lo, hi = linear_hdi(wrap_pi(x - m), HDI_PROB)
     return {"mean": np.degrees(m), "lo": np.degrees(m + lo), "hi": np.degrees(m + hi)}
 
@@ -383,7 +383,7 @@ def summarize(idata, d):
                "shift": _angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
         for name in ("kappa", "kappa_mu"):
             k = q[name]
-            r, y = A_of_kappa(k), peak_density(k)
+            r, y = resultant_length_from_concentration(k), peak_density(k)
             row[name] = {
                 **{p: _linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "ratio": _linear(k[:, b] / k[:, a]),

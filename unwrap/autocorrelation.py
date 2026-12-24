@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.posterior import broadcast_draws
-from unwrap.vonmises import A_of_kappa
+from unwrap.vonmises import resultant_length_from_concentration
 
 __all__ = ["Steps", "design_effect", "expected_vector", "heading_autocorrelation",
            "residual_autocorrelation", "shuffle_headings", "shuffle_turns",
@@ -104,7 +104,7 @@ def expected_vector(mu, kappa, w=1.0):
     over them.
     """
     mu, kappa, w = broadcast_draws(mu, kappa, w)
-    return w * A_of_kappa(kappa) * np.exp(1j * mu)
+    return w * resultant_length_from_concentration(kappa) * np.exp(1j * mu)
 
 
 def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300,

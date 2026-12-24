@@ -9,7 +9,7 @@ from unwrap.bootstrap import bootstrap_statistic
 from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import vonmises_mixture_logpdf
-from unwrap.vonmises import von_mises_kde
+from unwrap.vonmises import vonmises_kde
 
 from .population_density import N_BINS, KAPPA_KDE_POP
 from .settings import N_POINTS, HDI_PROB
@@ -33,7 +33,7 @@ def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
         return (np.full(A, np.nan), np.full(A, np.nan), np.full(A, np.nan))
 
     boot = bootstrap_statistic(
-        data, lambda y: von_mises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
+        data, lambda y: vonmises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
 
     med = np.quantile(boot, 0.5, axis=0)
     lo, hi = linear_hdi(boot, HDI_PROB, axis=0)
@@ -188,9 +188,9 @@ def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
             y = wrap_pi(np.asarray(y, float))
             counts, _ = np.histogram(y, bins=bins)
             hist_all[i, d] = counts / (n_i * n)
-            pop_kde_all[i, d] = von_mises_kde(
+            pop_kde_all[i, d] = vonmises_kde(
                 y, angles_pop.astype(float), KAPPA_KDE_POP)
-            ind_kde_all[i, d] = von_mises_kde(
+            ind_kde_all[i, d] = vonmises_kde(
                 y, angles_ind.astype(float), KAPPA_KDE)
     return hist_all, pop_kde_all, ind_kde_all
 

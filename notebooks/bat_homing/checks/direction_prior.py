@@ -27,7 +27,7 @@ import pandas as pd
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
-from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
 
@@ -49,7 +49,7 @@ def summarise(idata):
     shifts = idata.posterior["mu_treat"].values
     for t, label in enumerate(TREATMENTS):
         x = shifts[..., t].ravel()
-        centre = circular_modulo(circ_mean(x))
+        centre = circular_mean(x)
         lo, hi = linear_hdi(np.degrees(circular_modulo(x - centre)), 0.9)
         mean = np.degrees(centre)
         rows.append((f"direction shift, {label} (deg)", mean, mean + lo, mean + hi))

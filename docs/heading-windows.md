@@ -91,7 +91,7 @@ summarizing.
 
 Both functions accept `uniform_weight` for a mixture and keep the shape of
 the draws, so a draws × individuals matrix gives one probability per
-individual and draw. `target_density` gives the
+individual and draw. `vonmises_pdf` (`target_density` in R) gives the
 [density at the goal](#the-density-at-the-goal) instead. See the
 [Python API](api.md) and the [R API](api-r.md).
 
@@ -179,9 +179,9 @@ density is the weighted sum of its components' densities.
 
     ```python
     import numpy as np
-    from unwrap.vonmises import target_density
+    from unwrap.vonmises import vonmises_pdf
 
-    dens = target_density(mu, kappa, target=goal)   # per radian, per draw
+    dens = vonmises_pdf(goal, mu, kappa)   # per radian, per draw
     log_ratio = np.log(2 * np.pi * dens)             # log times uniform
     ```
 

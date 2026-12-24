@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.posterior import stack_draws
+from unwrap.vonmises import vonmises_pdf
 
 from .models import KAPPA_TERMS, speed_sq_of
 
@@ -247,11 +248,8 @@ DENSITY_HALF_WIDTH = np.deg2rad(15.0)
 def _window_density(mu, kappa):
     """Von Mises density (per radian) at heading 0, the group direction.
 
-    :func:`unwrap.vonmises.target_density`; ``mu`` and ``kappa`` broadcast.
-    """
-    from unwrap.vonmises import target_density
-
-    return target_density(mu, kappa)
+    ``mu`` and ``kappa`` broadcast."""
+    return vonmises_pdf(0.0, mu, kappa)
 
 
 def _track_draws(idata, var):

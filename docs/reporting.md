@@ -69,7 +69,7 @@ and intervals. Name every angular parameter in both:
 ```python
 from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import circ_hdi_centered
-from unwrap.vonmises import bessel_ratio
+from unwrap.vonmises import resultant_length_from_concentration
 
 print(check_convergence(idata, angles=["Intercept", "treatment"]))
 summary = circular_summary(
@@ -83,9 +83,8 @@ summary = circular_summary(
 mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)
 ```
 
-`bessel_ratio(kappa)` converts one concentration to a mean resultant
-length, and `unwrap.vonmises.A_of_kappa` does the same for an array of
-draws. Convert each draw first and summarise afterwards.
+`resultant_length_from_concentration(kappa)` converts one concentration or an
+array of draws to mean resultant lengths. Convert each draw first and summarise afterwards.
 
 In R, `diagnose_fit` reports the number of divergent transitions and, for
 each parameter, R-hat and bulk effective sample size, with circular versions

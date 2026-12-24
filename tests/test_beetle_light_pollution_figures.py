@@ -318,8 +318,8 @@ def treatment_posterior():
 
 
 def test_treatment_estimands(treatment_posterior):
-    from unwrap.circular import resultant_length_angles
-    from unwrap.vonmises import A_of_kappa
+    from unwrap.circular import resultant_length
+    from unwrap.vonmises import resultant_length_from_concentration
 
     post = treatment_posterior
     arrays = figure.posterior_arrays(post)
@@ -331,11 +331,11 @@ def test_treatment_estimands(treatment_posterior):
     np.testing.assert_allclose(arrays["difference"], arrays["mass"][1] - 0.25)
     np.testing.assert_allclose(arrays["between"][0], 0.0)
     np.testing.assert_allclose(arrays["between"][1],
-                               A_of_kappa(post["on|Individual_kappa"].values.reshape(-1)))
+                               resultant_length_from_concentration(post["on|Individual_kappa"].values.reshape(-1)))
     np.testing.assert_allclose(arrays["between_sample"][0],
-                               resultant_length_angles(np.array([0.2, 2.5, -1.4])))
+                               resultant_length(np.array([0.2, 2.5, -1.4])))
     on = circular_modulo(post["on"].values.reshape(-1)[:, None] + np.array([-0.1, 0.1, -0.2]))
-    np.testing.assert_allclose(arrays["between_sample"][1], resultant_length_angles(on, axis=1))
+    np.testing.assert_allclose(arrays["between_sample"][1], resultant_length(on, axis=1))
     # A new beetle: uniform with the light off, and a density that
     # integrates to one with it on.
     pred = arrays["predictive"]
@@ -345,7 +345,7 @@ def test_treatment_estimands(treatment_posterior):
 
 
 def test_pooled_model_estimands(treatment_posterior):
-    from unwrap.vonmises import A_of_kappa
+    from unwrap.vonmises import resultant_length_from_concentration
 
     post = treatment_posterior.drop_vars(["on", "off:Individual"]).assign(
         Intercept=treatment_posterior["on"] * 0 + 0.3,
@@ -355,7 +355,7 @@ def test_pooled_model_estimands(treatment_posterior):
     arrays = figure.posterior_arrays(post)
     assert all(m is not None for m in arrays["mu"])
     np.testing.assert_allclose(arrays["between_population"][0],
-                               A_of_kappa(post["off|Individual_kappa"].values.reshape(-1)))
+                               resultant_length_from_concentration(post["off|Individual_kappa"].values.reshape(-1)))
     assert arrays["difference_population"] is not None
 
 
