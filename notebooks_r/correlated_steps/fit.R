@@ -164,6 +164,7 @@ if (sys.nframe() == 0L) {
               "R/unwrap_preprocess.R",
               "notebooks_r/locust_marching/posthoc.R",
               "notebooks_r/locust_marching/own_direction.R",
+              "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/correlated_steps/data.R",
