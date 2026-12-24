@@ -16,7 +16,7 @@ each step's ``k`` nearest neighbors, refits the same model for every ``k``
 leave-one-zebra-out ELPD (:func:`posthoc.group_loo_comparison`).
 
 The neighbors are chosen, and the predictors measured, by
-:func:`nearest_neighbors.knn_features`. A step with fewer than ``k`` neighbors
+:func:`data.neighbor_features`. A step with fewer than ``k`` neighbors
 uses all of them, so every ``k`` is fitted to the same 5,862 steps as the
 paper's model and the ELPDs are directly comparable. With ``k = "all"`` the
 all-neighbor table (:func:`data.build_zebra_step_table` with
@@ -48,7 +48,6 @@ import numpy as np
 import pandas as pd
 
 from zebra_group_escape import data, models
-from zebra_group_escape.nearest_neighbors import FEATURES, flight_arrays, knn_features
 
 #: Neighbor counts tried, plus the paper's "all".
 K_GRID = (2, 3, 4, 6, 8, 12)
@@ -61,7 +60,7 @@ SEED = 42
 # ----------------------------------------------------------------------
 def derive_columns(df, step_length=data.STEP_LENGTH_M):
     """The standardized columns of :func:`data.build_zebra_step_table`,
-    recomputed from ``FEATURES`` (and the unchanged speed)."""
+    recomputed from ``data.NEIGHBOR_FEATURES`` (and the unchanged speed)."""
     df = df.copy()
     df["RelHeading"] = data.wrap_pi(df["Heading"] - df["GroupHeading"])
     df["AlignmentZ"] = data.standardized_alignment(df["GroupAlignment"])
@@ -96,12 +95,14 @@ def build_tables(out, data_root=None, ks=K_GRID):
     pieces = {k: [] for k in ks}
     avail = []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, segments, approach = flight_arrays(obs, data_root)
+        tracks, positions, bearings, segments, approach = data.flight_arrays(obs, data_root)
         steps = paper[paper["Observation"].astype(str) == obs]
-        feats, n_avail = knn_features(tracks, positions, bearings, steps, (*ks, 10**6))
+        feats = {k: data.neighbor_features(tracks, positions, steps, bearings=bearings, k=k)
+                 for k in (*ks, None)}
+        n_avail = feats[None]["NAvailable"]
         # Self-check: with every neighbor kept, heading and alignment are the
         # paper's wherever the pool is the paper's neighbor set.
-        full, same = feats[10**6], n_avail == steps["NNeighbors"]
+        full, same = feats[None], n_avail == steps["NNeighbors"]
         dh = np.abs(data.wrap_pi(full["GroupHeading"] - steps["GroupHeading"]))[same]
         da = np.abs(full["GroupAlignment"] - steps["GroupAlignment"])[same]
         print(f"{obs}: {len(steps)} steps, pool = paper neighbors on {int(same.sum())}; "
@@ -109,7 +110,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
         if dh.max() > 1e-9 or da.max() > 1e-9:
             raise SystemExit(f"{obs}: kNN code does not reproduce the paper's predictors")
         for k in ks:
-            pieces[k].append(feats[k])
+            pieces[k].append(feats[k][list(data.NEIGHBOR_FEATURES)])
         avail.append(n_avail)
     n_avail = pd.concat(avail).reindex(paper.index)
     # Self-check: the k = 3 features are the study's own 3-nearest-neighbor
@@ -120,7 +121,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
         dh = np.abs(data.wrap_pi(k3["GroupHeading"].to_numpy()
                                  - study["GroupHeading"].to_numpy())).max()
         dr = max(float(np.max(np.abs(k3[c].to_numpy() / study[c].to_numpy() - 1)))
-                 for c in FEATURES[1:])
+                 for c in data.NEIGHBOR_FEATURES[1:])
         print(f"k = 3 against the study table: max |d heading| {dh:.2e}, "
               f"max relative difference {dr:.2e}")
         if dh > 1e-9 or dr > 1e-9:
@@ -142,7 +143,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
         bad = f.isna().any(axis=1)
         if bad.any():
             raise SystemExit(f"k={k}: {int(bad.sum())} steps with a missing neighbor feature")
-        df = paper.drop(columns=list(FEATURES)).join(f)
+        df = paper.drop(columns=list(data.NEIGHBOR_FEATURES)).join(f)
         df = derive_columns(df)
         df = df.assign(NAvailable=n_avail.to_numpy())
         df.to_parquet(out / f"table_k{k}.parquet")
@@ -199,7 +200,7 @@ def duplicate_check(out, data_root=None, close_m=1.0):
     report = {"close_m": close_m, "pairs": [], "steps": {}}
     nn_dist, nn_lock = [], []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, _, _ = flight_arrays(obs, data_root)
+        tracks, positions, bearings, _, _ = data.flight_arrays(obs, data_root)
         T = len(tracks)
         for i in range(T):
             for j in range(i + 1, T):
