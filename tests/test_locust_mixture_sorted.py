@@ -54,7 +54,8 @@ def _posterior(names=None, swap_chain=True, seed=0):
         logit[3] *= -1
     out["weights_logit_pop_unsorted"] = logit
     out["logit_sigma"] = 1.0 + noise()
-    return az.from_dict({"posterior": out})
+    return az.from_dict({"posterior": out,
+                         "sample_stats": {"diverging": np.zeros((4, 500), bool)}})
 
 
 def test_every_model_variable_says_whether_it_is_sorted(model):
@@ -74,14 +75,14 @@ def test_gate_ignores_the_order_a_chain_picked(monkeypatch):
     seen = []
     from unwrap import diagnostics
 
-    summary = diagnostics.circular_summary
+    check_convergence = diagnostics.check_convergence
 
     def spy(*args, **kwargs):
-        table = summary(*args, **kwargs)
-        seen.extend(table.index.astype(str))
-        return table
+        check = check_convergence(*args, **kwargs)
+        seen.extend(check.table.index.astype(str))
+        return check
 
-    monkeypatch.setattr(diagnostics, "circular_summary", spy)
+    monkeypatch.setattr(diagnostics, "check_convergence", spy)
     assert models.mixture_gate(_posterior()).empty
     assert seen
     assert not [n for n in seen if "_unsorted" in n or n.startswith("weights_logit_pop")]

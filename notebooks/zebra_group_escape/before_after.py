@@ -239,22 +239,13 @@ def draw_directions(q, d, seed=SEED):
 def sampling_checks(idata):
     """Divergences and the worst R-hat and ESS, with circular diagnostics on
     the directions. The unused ``none`` levels of ``by_flight`` are left out."""
-    from unwrap.diagnostics import circular_summary
+    from unwrap.diagnostics import check_convergence
 
     names = list(idata.posterior.data_vars)
     angular = [v for v in names if not v.endswith("_kappa")
                and v.startswith(("in_", "Cell", "Before|", "After|")) or v == "mu"]
-    s = circular_summary(idata, circ_var_names=angular)
-    s = s[~s.index.str.contains("none")]
-    ess = s[["ess_bulk", "ess_tail"]].astype(float).min(axis=1)
-    rhat = s["r_hat"].astype(float)
-    out = {"parameters": len(s), "divergences": int(idata.sample_stats.diverging.sum()),
-           "max_rhat": float(rhat.max()), "max_rhat_parameter": str(rhat.idxmax()),
-           "min_ess": float(ess.min()), "min_ess_parameter": str(ess.idxmin())}
-    out["passed"] = bool(out["divergences"] <= GATES["max_divergences"]
-                         and out["max_rhat"] <= GATES["max_rhat"]
-                         and out["min_ess"] >= GATES["min_ess"])
-    return out
+    check = check_convergence(idata, angular, var_names=names, exclude="none", **GATES)
+    return check.as_dict()
 
 
 def _levels(post, name):

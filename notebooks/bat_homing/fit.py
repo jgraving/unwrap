@@ -161,23 +161,15 @@ VM_ANGULAR_VARS = ("Intercept", "treatment", "1|tag")
 
 
 def gates(idata, model="vmu"):
-    """Maximum R-hat, minimum bulk and tail ESS and divergences over the
-    parameters of the vMU (or ``model="vm"``) fit, angles summarised on the
-    circle."""
-    from unwrap.diagnostics import circular_summary
+    """The convergence check of the vMU (or ``model="vm"``) fit, as a dict."""
+    from unwrap.diagnostics import check_convergence
 
     from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
 
-    check, angular = {"vmu": (VMU_CHECK_VARS, VMU_ANGULAR_VARS),
-                      "vm": (VM_CHECK_VARS, VM_ANGULAR_VARS)}[model]
-    summ = circular_summary(idata, var_names=list(check), circ_var_names=list(angular))
-    out = {"max_rhat": float(summ["r_hat"].max()),
-           "min_ess_bulk": float(summ["ess_bulk"].min()),
-           "min_ess_tail": float(summ["ess_tail"].min()),
-           "divergences": int(idata.sample_stats.diverging.sum())}
-    out["passed"] = (out["max_rhat"] <= MAX_RHAT and out["divergences"] == 0
-                     and min(out["min_ess_bulk"], out["min_ess_tail"]) >= MIN_ESS)
-    return out
+    names, angles = {"vmu": (VMU_CHECK_VARS, VMU_ANGULAR_VARS),
+                     "vm": (VM_CHECK_VARS, VM_ANGULAR_VARS)}[model]
+    return check_convergence(idata, angles, var_names=names, max_rhat=MAX_RHAT,
+                             min_ess=MIN_ESS).as_dict()
 
 
 def main(argv=None):

@@ -157,7 +157,7 @@ ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1, f"{OWN_DIRECTION}_inter
 
 
 def check_gate(name, gate):
-    """Raise if ``gate`` (``posthoc.own_direction_gate``) misses the limits, except
+    """Raise if ``gate`` (``posthoc.sampling_gates``) misses the limits, except
     for the divergences that :data:`ACCEPTED_DIVERGENCES` allows ``name``."""
     allowed = max(posthoc.GATES["max_divergences"], ACCEPTED_DIVERGENCES.get(name, 0))
     if gate["failed"] or gate["divergences"] > allowed:
@@ -299,7 +299,7 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
 
 def fit_own_direction(df, seed=SEED, integrate=True):
     """Fit the five own-direction candidates and check each against ``GATES``
-    (``posthoc.own_direction_gate``). Raises if a fit misses the gate, except
+    (``posthoc.sampling_gates``). Raises if a fit misses the gate, except
     for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
     version (``integrate=False``).
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
@@ -307,7 +307,7 @@ def fit_own_direction(df, seed=SEED, integrate=True):
     for name, rhs in models.MODELS:
         model = models.own_direction_model(df, rhs, integrate)
         idata = load_or_fit_own_direction(model, df, rhs, seed, integrate)
-        g = posthoc.own_direction_gate(idata)
+        g = posthoc.sampling_gates(idata)
         check_gate(own_direction_name(rhs, integrate), g)
         rows.append({"model": name, **{k: v for k, v in g.items() if k != "failed"}})
         fits[name] = idata

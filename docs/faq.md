@@ -422,7 +422,7 @@ Check these before reading any result:
 - **Divergent transitions**: there should be none. A divergence means
   part of the posterior may not have been explored.
 
-In Python, name the angles in `circ_var_names` of `circular_summary`. In
+In Python, `check_convergence(idata, angles=[...])` checks all three. In
 R, name them in `circular_parameters` of `diagnose_fit`, or use
 `Rhat_unwrap`. R-hat cannot catch everything, especially label switching
 in mixtures, so also look at trace plots and compare simulated headings

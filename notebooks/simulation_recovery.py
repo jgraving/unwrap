@@ -137,30 +137,12 @@ def sample_nutpie(pm_model, seed):
 
 
 def gates(idata, circular=()):
-    """Worst R-hat and bulk/tail ESS over the free parameters (circular
-    R-hat/ESS for the angular ones), and the divergence count."""
-    import arviz as az
-    from unwrap.diagnostics import circular_ess, circular_rhat
+    """The convergence check over the free parameters (circular R-hat/ESS for
+    the angular ones): the worst values and the divergence count."""
+    from unwrap.diagnostics import check_convergence
 
-    rh, eb, et = [], [], []
-    for v in idata.posterior.data_vars:
-        da = idata.posterior[v]
-        if any(d.startswith("__obs__") for d in da.dims):
-            continue
-        x = da.values.reshape(da.sizes["chain"], da.sizes["draw"], -1)
-        for j in range(x.shape[2]):
-            xj = x[..., j]
-            if v in circular:
-                rh.append(float(circular_rhat(xj)))
-                eb.append(float(circular_ess(xj, method="bulk")))
-                et.append(float(circular_ess(xj, method="tail")))
-            else:
-                rh.append(float(az.rhat(xj)))
-                eb.append(float(az.ess(xj, method="bulk")))
-                et.append(min(float(az.ess(xj, method="quantile", prob=q))
-                              for q in (0.05, 0.95)))
-    return {"max_rhat": max(rh), "min_ess_bulk": min(eb), "min_ess_tail": min(et),
-            "divergences": int(idata.sample_stats.diverging.sum())}
+    check = check_convergence(idata, circular).as_dict()
+    return {k: check[k] for k in ("max_rhat", "min_ess_bulk", "min_ess_tail", "divergences")}
 
 
 def summarise(draws, true, angular=False, prob=0.9):

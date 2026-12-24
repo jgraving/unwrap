@@ -138,7 +138,7 @@ def test_gate_reports_each_quantity_that_misses_it(steps):
     post = {v: rng.normal(1, 0.1, shape) for v in ("mu", "sigma", "kappa_intercept")}
     idata = az.from_dict({"posterior": {**post, "direction": direction},
                           "sample_stats": {"diverging": np.zeros(shape, bool)}})
-    g = posthoc.own_direction_gate(idata)
+    g = posthoc.sampling_gates(idata)
     assert set(g["failed"]) == {"direction[2]"}
     assert not g["passed"] and g["n_params"] == 7
 
@@ -216,7 +216,7 @@ def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, 
     def gate(name):
         return lambda rhs: {"failed": {}, "divergences": divergences * (rhs == name)}
 
-    monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_order"))
+    monkeypatch.setattr(fit.posthoc, "sampling_gates", gate("t_order"))
     if accepted:
         assert fit.fit_own_direction(steps, integrate=False)[1]["divergences"].sum() == 1
         with pytest.raises(RuntimeError, match="t_order_integrated failed"):
@@ -224,7 +224,7 @@ def test_an_accepted_divergence_counts_for_its_own_fit_only(steps, monkeypatch, 
     else:
         with pytest.raises(RuntimeError, match="t_order failed"):
             fit.fit_own_direction(steps, integrate=False)
-    monkeypatch.setattr(fit.posthoc, "own_direction_gate", gate("t_density"))
+    monkeypatch.setattr(fit.posthoc, "sampling_gates", gate("t_density"))
     with pytest.raises(RuntimeError, match="t_density failed"):
         fit.fit_own_direction(steps, integrate=False)
 
@@ -268,7 +268,7 @@ def test_standard_names_keep_each_animals_values(steps, individual_fit):
         want = idata.posterior[name].sel({factor: f"a{j}"}).values.reshape(2, 8)
         np.testing.assert_array_equal(post["direction"].values[..., j], want)
     assert "mu" in post or by_order
-    g = posthoc.own_direction_gate(posthoc.standard_names(idata, steps))
+    g = posthoc.sampling_gates(posthoc.standard_names(idata, steps))
     assert g["n_params"] == 4 + 1 + 4 + 4 + (4 if by_order else 2)
 
 

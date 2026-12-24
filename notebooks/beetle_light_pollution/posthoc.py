@@ -14,7 +14,7 @@ import pymc as pm
 
 from unwrap.bootstrap import bootstrap_track_condition, hierarchical_bootstrap_group, sorted_groups
 from unwrap.circular import circ_mod, resultant_length_angles
-from unwrap.diagnostics import circular_summary
+from unwrap.diagnostics import check_convergence
 from unwrap.vonmises import A_of_kappa
 from unwrap.loo import (
     GroupLOO, compare_group_loo, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
@@ -552,18 +552,13 @@ def offset_diagnostics(idata):
 
     The four per-beetle terms (direction with the light off and on, or
     baseline and light response, and concentration baseline and light
-    response), summarised with :func:`unwrap.diagnostics.circular_summary`
+    response), from :func:`unwrap.diagnostics.check_convergence`
     (circular for the directions): the number of offsets, the highest R-hat
     and the lowest bulk and tail ESS of each term.
     """
     direction = ([OFF_DIRECTIONS, ON_OFFSETS] if free_light_off(idata.posterior)
                  else ["off|Individual", ON_OFFSETS] if pooled_light_off(idata.posterior)
                  else ["1|Individual", "Light|Individual"])
-    summary = circular_summary(
-        idata,
-        var_names=[*direction, "kappa_1|Individual", "kappa_Light|Individual"],
-        circ_var_names=direction)
-    return (summary
-            .groupby(summary.index.str.replace(r"\[.*\]$", "", regex=True), sort=False)
-            .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
-                 min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min")))
+    return check_convergence(
+        idata, direction,
+        var_names=[*direction, "kappa_1|Individual", "kappa_Light|Individual"]).by_variable()

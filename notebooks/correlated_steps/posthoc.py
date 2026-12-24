@@ -341,8 +341,9 @@ def sampling_summary(idata, max_size=1000):
     """Divergences, max R-hat and min bulk and tail ESS over the parameters
     of a fit, as the studies gate them: per-observation quantities and the
     locust mixture's label-dependent ``*_unsorted`` parameters left out
-    (:func:`locust_decision.models.gated_parameters`), angles on the circle (:func:`unwrap.diagnostics.circular_summary`)."""
-    from unwrap.diagnostics import circular_summary
+    (:func:`locust_decision.models.gated_parameters`), angles on the circle
+    (:func:`unwrap.diagnostics.check_convergence`)."""
+    from unwrap.diagnostics import check_convergence
 
     post = idata.posterior
     names = [v for v in post.data_vars
@@ -354,11 +355,10 @@ def sampling_summary(idata, max_size=1000):
         gated = gated_parameters(post)
         names = [v for v in names if v in gated]
     angles = [v for v in names if _is_angle(v)]
-    s = circular_summary(idata, var_names=names, circ_var_names=angles)
-    return {"divergences": int(idata.sample_stats.diverging.sum()),
-            "max_rhat": round(float(s["r_hat"].max()), 4),
-            "min_ess_bulk": round(float(s["ess_bulk"].min())),
-            "min_ess_tail": round(float(s["ess_tail"].min()))}
+    check = check_convergence(idata, angles, var_names=names)
+    return {"divergences": check.divergences, "max_rhat": round(check.max_rhat, 4),
+            "min_ess_bulk": round(check.min_ess_bulk),
+            "min_ess_tail": round(check.min_ess_tail)}
 
 
 def _elpd_i(idata):

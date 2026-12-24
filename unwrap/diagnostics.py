@@ -1,23 +1,161 @@
 """Convergence checks and posterior summaries with angles on the circle.
 
-:func:`circular_summary` is ``az.summary`` with the angles summarised on the
-circle, and :func:`circular_rhat`, :func:`circular_ess` and
+:func:`check_convergence` is the check to run on every fit: R-hat, effective
+sample size and divergences over all parameters. :func:`circular_summary` is ``az.summary`` with the angles summarised on the
+circle. :func:`circular_rhat`, :func:`circular_ess` and
 :func:`circular_mcse` measure one angle.
 """
 
+from dataclasses import dataclass
+
 import arviz as az
 import numpy as np
+import pandas as pd
+import xarray as xr
+from arviz_base.labels import BaseLabeller
 from scipy import stats as scs
 
 from unwrap.circular import wrap_pi
 from unwrap.intervals import circ_hdi
 
 __all__ = [
+    "check_convergence",
+    "ConvergenceCheck",
     "circular_summary",
     "circular_rhat",
     "circular_ess",
     "circular_mcse",
 ]
+
+
+@dataclass
+class ConvergenceCheck:
+    """The result of :func:`check_convergence`. Printing it gives a report.
+
+    ``table`` has the R-hat and the bulk and tail ESS of every parameter, and
+    ``failed`` the rows outside the limits. The worst values and the
+    parameters that hold them are in ``max_rhat``, ``max_rhat_param``,
+    ``min_ess_bulk``, ``min_ess_bulk_param``, ``min_ess_tail`` and
+    ``min_ess_tail_param``.
+    """
+    table: pd.DataFrame
+    divergences: int
+    limits: dict
+
+    @property
+    def failed(self):
+        t, lim = self.table, self.limits
+        # Written so that a NaN fails.
+        good = ((t["r_hat"] <= lim["max_rhat"]) & (t["ess_bulk"] >= lim["min_ess"])
+                & (t["ess_tail"] >= lim["min_ess_tail"]))
+        return t[~good]
+
+    @property
+    def passed(self):
+        return bool(self.failed.empty and self.divergences <= self.limits["max_divergences"])
+
+    def as_dict(self):
+        """The number of parameters, the worst values, the divergences and
+        ``passed``, as plain numbers for a log or a JSON file."""
+        out = {"n_params": len(self.table)}
+        for name, column, worst in (("max_rhat", "r_hat", "max"), ("min_ess_bulk", "ess_bulk", "min"),
+                                    ("min_ess_tail", "ess_tail", "min")):
+            values = self.table[column]
+            out[name] = float(getattr(values, worst)(skipna=False))
+            out[f"{name}_param"] = (values.isna().idxmax() if values.isna().any()
+                                    else getattr(values, f"idx{worst}")())
+        return {**out, "divergences": self.divergences, "passed": self.passed}
+
+    def by_variable(self):
+        """The worst values of each variable: one row for all its elements,
+        with their number ``n``."""
+        variable = self.table.index.str.replace(r"\[.*\]$", "", regex=True)
+        return self.table.groupby(variable, sort=False).agg(
+            n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
+            min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
+
+    def __getattr__(self, name):
+        if name.startswith(("max_", "min_")):
+            values = self.as_dict()
+            if name in values:
+                return values[name]
+        raise AttributeError(name)
+
+    def __str__(self):
+        w = self.as_dict()
+        lines = [f"{'passed' if self.passed else 'FAILED'}: {w['n_params']} parameters, "
+                 f"{self.divergences} divergences",
+                 f"  highest R-hat   {w['max_rhat']:.4f}  {w['max_rhat_param']}",
+                 f"  lowest bulk ESS {w['min_ess_bulk']:.0f}  {w['min_ess_bulk_param']}",
+                 f"  lowest tail ESS {w['min_ess_tail']:.0f}  {w['min_ess_tail_param']}"]
+        if len(self.failed):
+            lines += ["outside the limits:", self.failed.to_string()]
+        return "\n".join(lines)
+
+
+def check_convergence(idata, angles=(), *, var_names=None, exclude=None, max_rhat=1.01,
+                      min_ess=400, min_ess_tail=None, max_divergences=0):
+    """R-hat, effective sample size and divergences of a fit.
+
+    Parameters
+    ----------
+    idata
+        The fit, with ``posterior`` and ``sample_stats`` groups.
+    angles : sequence of str
+        Variables that are directions or turns: mean-direction intercepts,
+        categorical contrasts, direction offsets and component means. They are
+        measured on the circle (see :func:`circular_rhat`). Continuous slopes
+        and concentration coefficients are not angles.
+    var_names : sequence of str, optional
+        Variables to check. The default is every variable that has no value
+        per observation.
+    exclude : str, optional
+        Regular expression of parameter labels to leave out, for example a
+        level that no observation has.
+    max_rhat, min_ess, max_divergences
+        The limits. ``min_ess`` holds for bulk and tail ESS unless
+        ``min_ess_tail`` is given (0 leaves the tail out).
+
+    Returns
+    -------
+    ConvergenceCheck
+        Its ``passed`` says whether every limit holds, and ``failed`` lists
+        the parameters outside them.
+
+    Example
+    -------
+    >>> check = check_convergence(idata, angles=["Intercept"])   # doctest: +SKIP
+    >>> print(check)
+    >>> assert check.passed
+    """
+    posterior = idata.posterior
+    if var_names is None:
+        var_names = [v for v in posterior.data_vars
+                     if not any(str(d).startswith("__obs__") for d in posterior[v].dims)]
+    unknown = [v for v in [*var_names, *angles] if v not in posterior]
+    if unknown:
+        raise KeyError(f"not in the posterior: {unknown}")
+    if getattr(idata, "sample_stats", None) is None:
+        raise ValueError("the fit has no sample_stats, so its divergences cannot be checked")
+    draws = {v: posterior[v].transpose("chain", "draw", ...) for v in var_names}
+    for v in set(angles) & set(var_names):
+        flat = draws[v].to_numpy().reshape(*draws[v].shape[:2], -1)
+        centred = np.stack([_centre(flat[..., j]) for j in range(flat.shape[-1])], axis=-1)
+        draws[v] = draws[v].copy(data=centred.reshape(draws[v].shape))
+    draws = xr.Dataset(draws)
+    statistics = {"r_hat": az.rhat(draws), "ess_bulk": az.ess(draws, method="bulk"),
+                  "ess_tail": az.ess(draws, method="tail", prob=(0.05, 0.95))}
+    labeller = BaseLabeller()
+    table = pd.DataFrame({
+        column: {labeller.make_label_flat(name, sel, isel): float(value)
+                 for name, sel, isel, value in az.xarray_var_iter(values, skip_dims=set())}
+        for column, values in statistics.items()})
+    if exclude is not None:
+        table = table[~table.index.str.contains(exclude)]
+    return ConvergenceCheck(
+        table, int(idata.sample_stats["diverging"].sum()),
+        {"max_rhat": max_rhat, "min_ess": min_ess, "max_divergences": max_divergences,
+         "min_ess_tail": min_ess if min_ess_tail is None else min_ess_tail})
 
 
 def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
@@ -61,9 +199,6 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
     mixture component means. Continuous slopes and concentration
     coefficients are not angles and keep the ordinary diagnostics.
     """
-    import pandas as pd
-    from arviz_base.labels import BaseLabeller
-
     if circ_diag not in ("linear", "circular"):
         raise ValueError("circ_diag must be 'linear' or 'circular'")
     base = az.summary(idata, var_names=var_names, ci_prob=hdi_prob,

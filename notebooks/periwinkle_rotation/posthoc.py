@@ -16,11 +16,10 @@ from __future__ import annotations
 
 import warnings
 
-import arviz as az
 import numpy as np
 
 from unwrap.circular import circular_mean
-from unwrap.diagnostics import circular_ess, circular_rhat
+from unwrap.diagnostics import check_convergence
 from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
@@ -52,22 +51,14 @@ def convergence_gate(fits):
     gate = {}
     for frame, by_model in fits.items():
         for name, (_, idata) in by_model.items():
-            post = idata.posterior
-            free = [k for k, v in post.data_vars.items() if set(v.dims) <= {"chain", "draw"}]
-            rhat, ess = {}, {}
-            for k in free:
-                x = _draws(idata, k)
-                if name == "vm_identity" and k == "Intercept":
-                    rhat[k], ess[k] = circular_rhat(x), circular_ess(x)
-                else:
-                    rhat[k] = float(az.rhat(x))
-                    ess[k] = float(az.ess(x, method="bulk"))
-            param = max(rhat, key=rhat.get)
-            divs = int(idata.sample_stats["diverging"].sum())
-            ess_min = min(ess.values())
-            passed = rhat[param] <= RHAT_MAX and ess_min >= ESS_MIN and divs == 0
-            gate[(frame, name)] = dict(rhat=rhat[param], param=param, ess=ess_min, divs=divs,
-                                       passed=passed,
+            free = [k for k, v in idata.posterior.data_vars.items()
+                    if set(v.dims) <= {"chain", "draw"}]
+            check = check_convergence(
+                idata, ["Intercept"] if name == "vm_identity" else [], var_names=free,
+                max_rhat=RHAT_MAX, min_ess=ESS_MIN, min_ess_tail=0)
+            gate[(frame, name)] = dict(rhat=check.max_rhat, param=check.max_rhat_param,
+                                       ess=check.min_ess_bulk, divs=check.divergences,
+                                       passed=check.passed,
                                        should_converge=(frame, name) not in EXPECTED_NOT_CONVERGED)
     return gate
 

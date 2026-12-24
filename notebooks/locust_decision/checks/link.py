@@ -31,7 +31,7 @@ import pytensor.tensor as pt
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.diagnostics import circular_summary  # noqa: E402
+from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.link.pymc import circular_modulo  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
@@ -113,14 +113,9 @@ def checks(idata):
     names = [str(v) for v in idata.posterior.data_vars]
     if "mu_pop_sorted" in names:
         names = models.gated_parameters(idata.posterior)
-    table = circular_summary(idata, var_names=names, circ_diag="circular",
-                             circ_var_names=[v for v in ANGLES if v in names])
-    worst = table["r_hat"].max()
-    ess = table[["ess_bulk", "ess_tail"]].min()
-    divergences = int(idata.sample_stats["diverging"].sum())
-    return {"divergences": divergences, "max_rhat": worst, "min_ess_bulk": ess["ess_bulk"],
-            "min_ess_tail": ess["ess_tail"],
-            "passed": bool(divergences == 0 and worst <= 1.01 and ess.min() >= 400)}
+    check = check_convergence(idata, [v for v in ANGLES if v in names], var_names=names).as_dict()
+    return {k: check[k] for k in ("divergences", "max_rhat", "min_ess_bulk", "min_ess_tail",
+                                  "passed")}
 
 
 def main(argv=None):

@@ -34,7 +34,7 @@ import pandas as pd
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
-from unwrap.diagnostics import circular_summary  # noqa: E402
+from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.link.bambi import LINKS  # noqa: E402
 
 from beetle_light_pollution import data, fit, models  # noqa: E402
@@ -77,13 +77,10 @@ MODELS = {"pooled": pooled, "cell_means": cell_means}
 
 def sampling(idata):
     """Divergences, maximum R-hat and minimum ESS over every parameter."""
-    names = list(idata.posterior.data_vars)
-    angles = [v for v in names
-              if v in ("Intercept", "Light", "off", "on", "off|Individual", "on|Individual")]
-    s = circular_summary(idata, var_names=names, circ_var_names=angles)
-    return {"divergences": int(idata.sample_stats["diverging"].sum()),
-            "max_rhat": s["r_hat"].max(), "min_ess_bulk": s["ess_bulk"].min(),
-            "min_ess_tail": s["ess_tail"].min()}
+    angles = [v for v in ("Intercept", "Light", "off", "on", "off|Individual", "on|Individual")
+              if v in idata.posterior]
+    check = check_convergence(idata, angles).as_dict()
+    return {k: check[k] for k in ("divergences", "max_rhat", "min_ess_bulk", "min_ess_tail")}
 
 
 def main(argv=None):

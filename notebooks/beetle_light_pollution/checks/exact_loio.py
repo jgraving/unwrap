@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from scipy.special import logsumexp  # noqa: E402
 
-from unwrap.diagnostics import circular_summary  # noqa: E402
+from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.loo import compare_group_loo  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
@@ -49,16 +49,9 @@ THRESHOLD = 0.7
 
 
 def gate(idata, circ):
-    post = idata.posterior
-    names = list(post.data_vars)
-    s = circular_summary(idata, var_names=names, circ_var_names=[c for c in circ if c in names])
-    div = int(idata.sample_stats["diverging"].sum())
-    out = {"divergences": div, "max_rhat": float(s["r_hat"].max()),
-           "min_ess_bulk": float(s["ess_bulk"].min()), "min_ess_tail": float(s["ess_tail"].min()),
-           "n_parameters": int(len(s))}
-    out["ok"] = bool(div == 0 and out["max_rhat"] <= 1.01 and out["min_ess_bulk"] >= 400
-                     and out["min_ess_tail"] >= 400)
-    return out
+    check = check_convergence(idata, [c for c in circ if c in idata.posterior]).as_dict()
+    check["ok"], check["n_parameters"] = check.pop("passed"), check.pop("n_params")
+    return check
 
 
 def heldout_elpd(kind, idata, df_out):

@@ -34,7 +34,7 @@ sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.circular import circ_mean  # noqa: E402
-from unwrap.diagnostics import circular_summary  # noqa: E402
+from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.vonmises import A_of_kappa  # noqa: E402
 from unwrap.link.numpy import circular_modulo, inverse_softplus, softplus  # noqa: E402
@@ -98,12 +98,10 @@ def refit(name, df, folder):
 
 def sampling(idata):
     """Divergences, maximum R-hat and minimum ESS over every parameter."""
-    names = list(idata.posterior.data_vars)
-    s = circular_summary(idata, var_names=names,
-                         circ_var_names=["on", "off:Individual", "on|Individual"])
-    return {"divergences": int(idata.sample_stats["diverging"].sum()),
-            "max_rhat": s["r_hat"].max(), "min_ess_bulk": s["ess_bulk"].min(),
-            "min_ess_tail": s["ess_tail"].min()}
+    angles = [v for v in ("on", "off:Individual", "on|Individual")
+              if v in idata.posterior]
+    check = check_convergence(idata, angles).as_dict()
+    return {k: check[k] for k in ("divergences", "max_rhat", "min_ess_bulk", "min_ess_tail")}
 
 
 def effects(idata, link):
