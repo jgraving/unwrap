@@ -26,7 +26,7 @@ def test_job_refers_to_existing_files_and_cells(job):
     assert (ROOT / job.command[1]).is_file()
     if "run_notebook_cells.R" in job.command[1]:
         cells = {c["id"]: c["cell_type"] for c in json.loads(
-            (ROOT / job.command[2]).read_text())["cells"]}
+            (ROOT / job.command[2]).read_text(encoding="utf-8"))["cells"]}
         wanted = [c for c in job.command[3:] if not c.startswith("--eval=")]
         assert wanted and all(cells.get(c) == "code" for c in wanted)
     elif "correlated_steps" in job.command[1] and job.language == "python":
@@ -56,15 +56,15 @@ def test_python_fits_read_the_given_data():
     for job in ALL:
         command = refit.command(job, Path("/data"))
         if job.language == "python":
-            root = "/data" if "locust_decision" in job.command[1] else "/data/unwrap-data"
-            assert command[-2:] == ("--data-root", root)
+            root = Path("/data") if "locust_decision" in job.command[1] else Path("/data/unwrap-data")
+            assert command[-2:] == ("--data-root", str(root))
 
 
 def test_notebook_fits_build_their_step_table_first():
     for job in ALL:
         if "run_notebook_cells.R" in job.command[1]:
             cells = {c["id"]: "".join(c["source"]) for c in json.loads(
-                (ROOT / job.command[2]).read_text())["cells"]}
+                (ROOT / job.command[2]).read_text(encoding="utf-8"))["cells"]}
             code = "\n".join(cells.get(c, "") for c in job.command[3:])
             table = "df <- locust_decision_steps(raw)" if "decision" in job.command[2] else (
                 "data <- locust_fit_table(merged_df)")
