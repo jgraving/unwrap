@@ -30,6 +30,11 @@ def nice_ceil(v):
     return 10.0 * (10 ** exp)
 
 
+#: The drawings use this order for headings that are all the same, because the
+#: concentration of a von Mises distribution grows without limit as order nears 1.
+MAX_ORDER = 1.0 - 1e-6
+
+
 # ---------------------------------------------------------------------------
 # Trajectories per animal, one panel per (order, density) condition,
 # colored by the shared 2D purple map; 0-deg stimulus line in each panel.
@@ -241,7 +246,7 @@ def plot_order_density_trajectories(*, save=True,
 
         # RIGHT: trajectories (Purples)
         ax_traj = axes[row, 1]
-        kappa = concentration_from_resultant_length(order)
+        kappa = concentration_from_resultant_length(min(order, MAX_ORDER))
         traj_col = order_color_map[order]
         if order == 0.0:
             x0 = rng.uniform(0.1, 0.9, size=n_traj)
@@ -308,7 +313,7 @@ def plot_order_density_pairwise_trajectories(*, save=True,
             ax = axes[r, c]
             cell_rng = np.random.default_rng(seed + 1000 * r + 10 * c)
             n_traj = int(dens)
-            kappa = concentration_from_resultant_length(order)
+            kappa = concentration_from_resultant_length(min(order, MAX_ORDER))
             col = cell_color(r, c, n_rows, n_cols)
 
             if order == 0.0:
