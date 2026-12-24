@@ -365,22 +365,33 @@ selection_forest_plot <- function(sweep_df) {
       axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
+ORDER_EFFECT_LABELS <- c(concentration = "concentration of a typical locust's headings",
+                         agreement = "agreement between locusts' mean directions")
+order_effect_scales <- function() {
+  list(scale_colour_manual(values = c(concentration = "#2CA02C", agreement = "#8C564B"),
+         labels = ORDER_EFFECT_LABELS, name = NULL),
+       scale_shape_manual(values = c(concentration = 15, agreement = 16),
+         labels = ORDER_EFFECT_LABELS, name = NULL),
+       scale_x_continuous(breaks = seq(0, 1, 0.2)),
+       coord_cartesian(ylim = c(0, 1)),
+       labs(x = "Order", y = "Mean resultant length"))
+}
+
+# How consistent each locust's headings are and how closely the locusts' mean
+# directions agree, by order (observed_resultant_lengths).
+observed_resultant_lengths_plot <- function(observed) {
+  ggplot(observed, aes(order, value, colour = quantity, shape = quantity)) +
+    geom_line(linewidth = pt(1)) + geom_point(size = 1.6) + order_effect_scales()
+}
+
 # Mean resultant lengths by order with 90% HDIs: how closely the locusts' mean
 # directions agree, how concentrated a typical locust's headings are, and
 # optionally the observed agreement (open circles).
 order_effects_plot <- function(effects, observed = NULL) {
-  labels <- c(concentration = "concentration of a typical locust's headings",
-              agreement = "agreement between locusts' mean directions")
   p <- ggplot(effects, aes(order, mean, colour = quantity, shape = quantity)) +
     geom_errorbar(aes(ymin = low, ymax = high), width = 0.03, linewidth = pt(0.8)) +
     geom_line(linewidth = pt(1)) + geom_point(size = 1.6) +
-    scale_colour_manual(values = c(concentration = "#2CA02C", agreement = "#8C564B"),
-      labels = labels, name = NULL) +
-    scale_shape_manual(values = c(concentration = 15, agreement = 16), labels = labels,
-      name = NULL) +
-    scale_x_continuous(breaks = seq(0, 1, 0.2)) +
-    coord_cartesian(ylim = c(0, 1)) +
-    labs(x = "Order", y = "Mean resultant length")
+    order_effect_scales()
   if (!is.null(observed))
     p <- p + geom_point(data = observed, aes(order, observed), inherit.aes = FALSE,
       shape = 1, size = 2.4, colour = PAPER_INK)

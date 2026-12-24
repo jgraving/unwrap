@@ -23,21 +23,19 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # How density and order drive locust marching
 
-Does a locust move more consistently along the direction of a coherent group, and does that depend on how crowded the group is? The data come from the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832), in which a real, untethered desert locust walked among a controlled virtual group. **Stimulus order** is the coherence of the virtual locusts' headings (0 disordered, 1 fully aligned). **Virtual density** is in virtual locusts per square metre; the band always held 64 locusts, so density sets their spacing, not their number.
+Do locusts follow a group more closely when its members move in a more ordered way, and does it matter how crowded the group is? The data come from the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832), in which a real desert locust walked freely among a virtual group. The experiment varied two properties of the group:
 
-The response is the real locust's **heading** relative to the reference march direction (0 along it, a half turn against it). We summarize it by the alignment, the mean cosine of the headings. For a von Mises distribution with mean direction $\mu$ and concentration $\kappa$,
+- **Order** is how closely the headings of the virtual locusts agree, from 0 (random) to 1 (identical).
+- **Density** is the number of virtual locusts per square meter. The group always had 64 locusts, so density changes their spacing and not their number.
 
-$$
-\mathcal A=E[\cos Y]=\frac{I_1(\kappa)}{I_0(\kappa)}\cos\mu,
-$$
+The response is the **heading** of the real locust relative to the direction in which the virtual group marches ($0^\circ$).
 
-so strong alignment needs both a direction near the reference and concentrated headings. Modeling $\mu$ and $\kappa$ separately tells the two apart.
+Locusts can follow the group more closely for two reasons. Each locust can keep more closely to its own direction, or different locusts can choose more similar directions. The analysis builds up to a model that separates the two:
 
-Strong alignment can also come about in two ways: each locust's headings may concentrate more around its own mean direction, and different locusts' mean directions may agree more. The analysis has two steps:
+1. **Do locusts agree more on a direction when the group is more ordered?** One direction per locust, in brms.
+2. **Do order and density affect both?** All headings, with a direction and a concentration for each locust, in Stan.
 
-1. **One mean direction per locust** (brms). The concentration $\kappa$ is how closely the locusts agree.
-2. **The full model** (Stan) of every heading, in which each locust has a mean direction of its own. Density and order act on the concentration of each locust's headings and on the agreement between locusts' mean directions.
-
+The [Python notebook](../notebooks/locust_marching.ipynb) fits two more models between these steps.
 
 ## Setup
 
@@ -136,7 +134,7 @@ c(R = as.character(getRversion()),
 
 ## The experiment
 
-A locust walks freely on a motion-compensating spherical treadmill inside a panoramic virtual-reality arena (a: a marching locust; b: the virtual locust model from three viewpoints; c: the focal locust on the treadmill, with the projection screen raised for the photograph). The projection shows a virtual swarm that marches in one direction, $0^\circ$, and moves with the animal's own motion so that it stays immersive.
+A locust walks on a treadmill that compensates for its movement, inside a panoramic virtual-reality arena (a: a marching locust; b: the virtual locust from three viewpoints; c: the locust on the treadmill, with the projection screen raised for the photograph). The projected virtual group marches in one direction, $0^\circ$, and the view changes as the locust moves.
 
 ```{r}
 #| cell-id: "037e7aa9"
@@ -145,72 +143,16 @@ A locust walks freely on a motion-compensating spherical treadmill inside a pano
 show_paper_image(PAPER_FIGURE, c(0, 0, 478 / 750, 140 / 560), width = 900)
 ```
 
-## Reading directions in the figures
-
-Directions are in radians in the analysis and sometimes in degrees on figure labels. Zero is always the reference march direction.
-
+Order and density were varied independently, with six levels each. The first figure shows a real group next to the virtual one (d), and examples of the virtual group at each density and order (e). The second shows simulated tracks of the virtual locusts for all 36 combinations. Neither shows the real locusts' responses.
 
 ```{r}
-#| cell-id: "locust-density-order-05"
-vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-
-# Same published source files as the Python loaders; keep their local
-# checkout under the repository root, reachable from notebooks_r/ too.
-# An existing checkout can be supplied through UNWRAP_DATA_ROOT.
-data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
-                        unset = file.path(repo_root, "unwrap-data"))
-
+#| cell-id: "9f890a7f"
+# Panels d and e of the paper figure: a real swarm next to a rendering of
+# the virtual one (d), and example configurations and trajectories of the
+# virtual locusts at each density and order (e).
+show_paper_image(PAPER_FIGURE, c(478 / 750, 0, 1, 156 / 560), width = 520)
+show_paper_image(PAPER_FIGURE, c(0, 156 / 560, 348 / 750, 312 / 560), width = 520)
 ```
-
-## Data
-
-The raw data are planar trajectories, each labelled with its density and order. Trajectories are grouped by recording (`fname`, called `animal_id` in the model), and each recording has one density–order condition. Headings are $\theta=\operatorname{atan2}(dY,dX)$ in radians relative to the reference direction.
-
-The tracking files live in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data); the loader downloads about 870 MB on first use and caches it.
-
-## From trajectories to headings
-
-Of 470 recordings, **444 recordings with 23,740 headings** are retained, across a $6\times6$ grid of density ($1,4,8,16,32,64$ per m²) and order ($0,0.2,\dots,1$). Each trajectory is rediscretized into steps of equal straight-line length, six body lengths ($6\times0.04=0.24$ m), and each step gives one heading. This puts observations at comparable spatial separations, so densely sampled stretches of a track do not dominate.
-
-
-```{r}
-#| cell-id: "locust-density-order-07"
-data_dir <- ensure_data("density_order")
-# The raw per-animal tracking parts (locust_load_raw, in data.R).
-raw <- locust_load_raw(data_dir)
-cat("Raw animals:", length(unique(raw$fname)), "\n")
-sort(unique(raw$density))
-```
-
-```{r}
-#| cell-id: "locust-density-order-08"
-# Steps of 6 body lengths along every track (locust_rediscretize, in
-# data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
-merged_df <- locust_rediscretize(raw)
-rm(raw)
-invisible(gc())
-cat("Modeling animals:", nlevels(merged_df$animal_id),
-    " Steps:", nrow(merged_df), "\n")
-# The same 444 recordings and 23,740 steps as the Python twin.
-stopifnot(nlevels(merged_df$animal_id) == 444L, nrow(merged_df) == 23740L)
-```
-
-## Trajectories and mean vectors
-
-The trajectory grid shows every recorded path by condition. The mean-vector grid shows each recording's average displacement in units of the 0.24 m step: longer rays mean more consistent headings, and short rays have poorly determined directions.
-
-
-```{r}
-#| cell-id: "locust-density-order-09"
-# One panel per (order, density) condition: every trajectory, and every
-# animal's mean displacement in step-length units.
-locust_data_grid_figures(merged_df)
-```
-
-## An illustration of the stimulus grid
-
-This synthetic $6\times6$ grid illustrates the two stimulus factors: order changes how consistently the directions point together, and density changes the spacing. It is not data.
-
 
 ```{r}
 #| cell-id: "locust-density-order-11"
@@ -230,38 +172,60 @@ save_figure(stimulus_grid_plot(), "order_density_pairwise_trajectories_only", 7,
 
 ```
 
-## Separating density from order
-
-The virtual swarm imitates a real one (d). Density sets how many virtual locusts there are per square metre, shown as dots, and order sets how coherently they march, shown as walks (e). A crowded scene can be disordered, and an aligned scene can be sparse.
-
 ```{r}
-#| cell-id: "9f890a7f"
-# Panels d and e of the paper figure: a real swarm next to a rendering of
-# the virtual one (d), and example configurations and trajectories of the
-# virtual locusts at each density and order (e).
-show_paper_image(PAPER_FIGURE, c(478 / 750, 0, 1, 156 / 560), width = 520)
-show_paper_image(PAPER_FIGURE, c(0, 156 / 560, 348 / 750, 312 / 560), width = 520)
+#| cell-id: "locust-density-order-05"
+vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
+
+# Same published source files as the Python loaders; keep their local
+# checkout under the repository root, reachable from notebooks_r/ too.
+# An existing checkout can be supplied through UNWRAP_DATA_ROOT.
+data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
+                        unset = file.path(repo_root, "unwrap-data"))
+
 ```
 
-## Step 1: one mean direction per locust
+## Data
 
-The simplest model asks whether locusts' mean directions agree more under a more coherent stimulus. It takes one observation per locust, the direction $\bar\theta_i$ of its mean step, so it needs no random effects:
+The raw data are the tracks of the real locusts, each with its density and order. Each recording (`fname`, later `animal_id`) was made at one combination of density and order. We treat each recording as one locust. The heading of a movement $(dX, dY)$ is $\theta=\operatorname{atan2}(dY,dX)$, in radians.
 
-$$
-\bar\theta_i\sim\operatorname{vonMises}(\mu_i,\kappa_i),
-$$
+The tracking files are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data). The loader downloads about 870 MB on first use and keeps a copy.
 
-with density, order and their interaction in both $\mu_i$ (identity link) and $\kappa_i$ (softplus link). Here $\kappa$ describes how closely the locusts' mean directions agree with each other. How concentrated each locust's headings were is not in the model, and a locust with two steps counts as much as one with two hundred.
+```{r}
+#| cell-id: "locust-density-order-07"
+data_dir <- ensure_data("density_order")
+# The raw per-animal tracking parts (locust_load_raw, in data.R).
+raw <- locust_load_raw(data_dir)
+cat("Raw animals:", length(unique(raw$fname)), "\n")
+sort(unique(raw$density))
+```
 
-Density enters on a log scale. The scaled predictors
+## From tracks to headings
 
-$$
-x_d=\frac{\log_2 d}{3}-1,\qquad x_o=2o-1
-$$
+We divide each track into straight-line steps of equal length, six body lengths ($6\times0.04=0.24$ m), and take one heading per step. Every heading then covers the same distance, so parts of a track with many recorded positions do not count more. This gives **23,740 headings from 444 of the 470 recordings**, over six densities ($1,4,8,16,32,64$ per m²) and six orders ($0,0.2,\dots,1$).
 
-both run from $-1$ to $1$, so a doubling of density adds $1/3$ to $x_d$.
+```{r}
+#| cell-id: "locust-density-order-08"
+# Steps of 6 body lengths along every track (locust_rediscretize, in
+# data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
+merged_df <- locust_rediscretize(raw)
+rm(raw)
+invisible(gc())
+cat("Modeling animals:", nlevels(merged_df$animal_id),
+    " Steps:", nrow(merged_df), "\n")
+# The same 444 recordings and 23,740 steps as the Python twin.
+stopifnot(nlevels(merged_df$animal_id) == 444L, nrow(merged_df) == 23740L)
+```
 
-Priors: von Mises(0, 3) on the direction intercept, Normal(0, π/2) on the direction slopes (π/4 for the interaction), Normal(softplus⁻¹(2), 1) on the concentration intercept and Normal(0, 2) on the concentration slopes and their interaction.
+## Look at the data first
+
+The first figure shows every track by order and density. The second shows the mean step of each locust as an arrow. A long arrow means that the locust kept the same heading, and a short one that its headings varied.
+
+```{r}
+#| cell-id: "locust-density-order-09"
+# One panel per (order, density) condition: every trajectory, and every
+# animal's mean displacement in step-length units.
+locust_data_grid_figures(merged_df)
+```
 
 ```{r}
 #| cell-id: "mean-direction-table"
@@ -271,6 +235,40 @@ data <- locust_fit_table(merged_df)
 means <- mean_direction_table(data)
 head(means)
 ```
+
+We can summarize both reasons for following the group with a mean resultant length, which is 0 when directions are spread evenly around the circle and 1 when they are identical:
+
+- **Within locusts:** how closely a locust's headings follow its own mean direction, averaged over locusts.
+- **Between locusts:** how closely the mean directions of different locusts agree.
+
+```{r}
+#| cell-id: "observed-code"
+# Mean resultant lengths of the headings within locusts (with at least 10
+# steps) and of the mean directions between locusts, at each order.
+observed <- observed_resultant_lengths(data)
+save_figure(observed_resultant_lengths_plot(observed), "observed_resultant_lengths", 5.6, 2.0)
+observed
+```
+
+Both rise with order, but they start from different values. At order 0, each locust already keeps to a direction of its own, and the directions of different locusts do not agree at all. A model with a single concentration would mix the two.
+
+## Step 1: do locusts agree more when the group is more ordered?
+
+We start with one observation per locust, the direction $\bar\theta_i$ of its mean step:
+
+$$
+\bar\theta_i\sim\operatorname{vonMises}(\mu_i,\kappa_i).
+$$
+
+Density, order and their interaction affect both the mean direction $\mu_i$ (identity link) and the concentration $\kappa_i$ (softplus link). Because there is one direction per locust, $\kappa_i$ describes how closely different locusts agree.
+
+Density $d$ enters on a log scale, and density and order $o$ are scaled to run from $-1$ to $1$:
+
+$$
+x_d=\frac{\log_2 d}{3}-1,\qquad x_o=2o-1.
+$$
+
+Priors: von Mises(0, 3) for the intercept of the direction, Normal(0, π/2) for its slopes (π/4 for the interaction), Normal(softplus⁻¹(2), 1) for the intercept of the concentration, and Normal(0, 2) for its slopes and interaction.
 
 ```{r}
 #| cell-id: "mean-direction-fit"
@@ -300,17 +298,21 @@ gates_mean
 
 ```{r}
 #| cell-id: "mean-direction-effects"
-# Agreement between locusts by order (at the mean density, 90% HDI), with the
-# observed resultant length of their mean directions (open circles).
+# Agreement between locusts by order, at the mean density (90% HDI), with the
+# observed agreement (open circles).
 effects_mean <- mean_direction_order_effects(fit_mean, data)
 save_figure(order_effects_plot(effects_mean, observed_agreement(means)),
   "order_effects_mean_direction", 5.6, 2.0)
 effects_mean
 ```
 
-## Step 2: the full model
+The agreement between locusts rises from about 0.1 at order 0 to 0.9 at order 1.
 
-The full model uses all 23,740 headings. Each locust $i$ has a mean direction $\phi_i$ and a concentration $\kappa_i$ of its own, and its heading $j$ is
+This model does not use how consistently each locust walked. A locust with two steps also counts as much as one with two hundred, although its mean direction is much less certain.
+
+## Step 2: do order and density affect both?
+
+This model uses all 23,740 headings. Each locust $i$ has its own mean direction $\phi_i$ and concentration $\kappa_i$, and its heading $j$ is
 
 $$
 \phi_i\sim\operatorname{vonMises}(\mu,\kappa_{\mu,i}),\qquad
@@ -322,20 +324,16 @@ $$
 \kappa_{\mu,i}=\operatorname{softplus}(\gamma^\top x_i),
 $$
 
-with $x_i$ the intercept, density, order and their interaction, and $z_i\sim\mathcal N(0,1)$. Now $\kappa_i$ is how **concentrated** locust $i$'s headings are around its own mean direction, and $\kappa_{\mu,i}$ how closely the mean directions of different locusts **agree**. The population mean direction $\mu$ is one constant, because headings are measured from the march direction.
+where $x_i$ holds the intercept, density, order and their interaction, and $z_i\sim\mathcal N(0,1)$. There are now two concentrations:
 
-A brms formula can give each locust a mean direction, but it cannot put predictors on the concentration $\kappa_\mu$ of these directions, so the model is written in Stan (`own_direction.stan`). The mean directions integrate out exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of locust $i$'s $n_i$ headings,
+- $\kappa_i$ is how closely locust $i$ keeps to its own mean direction.
+- $\kappa_{\mu,i}$ is how closely the mean directions of different locusts agree.
 
-$$
-p(y_i\mid\mu,\kappa_i,\kappa_{\mu,i})=\frac{I_0(r_i)}{(2\pi I_0(\kappa_i))^{n_i}\,I_0(\kappa_{\mu,i})},\qquad
-r_i=\left|\kappa_i(C_i,S_i)+\kappa_{\mu,i}(\cos\mu,\sin\mu)\right|,
-$$
+A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the model in Stan (`own_direction.stan`). The Stan program integrates the mean directions $\phi_i$ out of the likelihood exactly, which makes sampling more efficient (see the technical notes).
 
-which leaves one term per locust instead of one per heading. The program then draws the mean directions from their exact conditional distribution. The [Python notebook](../notebooks/locust_marching.ipynb) does the same, builds up to this model through simpler ones, and checks it against a version that samples the directions.
+Priors: von Mises(0, 3) for $\mu$, Normal(log 2, 0.5) for the intercept of the headings' concentration, Normal(0, 1) for its slopes and interaction, HalfNormal(1) for $\sigma_\kappa$, Normal(softplus⁻¹(2), 1) for the intercept of $\kappa_\mu$, and Normal(0, 2) for its slopes.
 
-The concentration of the headings has a log link, which predicts held-out locusts better than softplus. The agreement between locusts keeps the softplus link of step 1.
-
-Priors: von Mises(0, 3) on $\mu$, Normal(log 2, 0.5) on the intercept of $\kappa$, Normal(0, 1) on its slopes and their interaction, HalfNormal(1) on $\sigma_\kappa$, Normal(softplus⁻¹(2), 1) on the intercept of $\kappa_\mu$ and Normal(0, 2) on its slopes. We fit the model with five predictor sets, each used for both $\kappa$ and $\kappa_\mu$: none, density, order, density + order, and density × order.
+We fit five versions of the model that differ in the predictors of both concentrations: none, density, order, density + order, and density × order.
 
 ```{r}
 #| cell-id: "full-model-program"
@@ -359,15 +357,26 @@ fit <- candidates$fits[["Density x Order"]]
 own_direction_summary(fit)
 ```
 
-## Comparing models by leaving out whole locusts
+```{r}
+#| cell-id: "full-model-effects"
+# How closely a typical locust keeps to its own direction and how closely the
+# locusts' directions agree, by order, at the mean density (90% HDIs).
+effects_own <- own_direction_order_effects(fit, data)
+save_figure(order_effects_plot(effects_own), "order_effects_own_direction", 5.6, 2.0)
+effects_own
+```
 
-We compare models by how well they predict all headings of a **new locust**. Each locust is held out whole. Its mean direction and concentration offset are unknown, so both are integrated out:
+Both quantities rise with order. The positive slopes of $\kappa_\mu$ for density and for the interaction (`kmu t_density` and `kmu t_density:t_order`) show that density also increases the agreement between locusts when the group is ordered.
+
+## Compare the models
+
+We compare the models by how well they predict all headings of a **new locust**. Each locust is left out in turn. The direction and the concentration of a new locust are unknown, so we average over both:
 
 $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
 $$
 
-The integral over $\phi$ has a closed form, and the one over $b$ is done on a grid. PSIS approximates the score from one full-data fit instead of 444 refits, and differences are paired across locusts. Scores with Pareto $\hat k>0.7$ would be unreliable and are counted in the table.
+PSIS approximates this score from the fit to all data, so the models do not have to be refitted 444 times. The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. Differences between models are paired by locust. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
 
 ```{r}
 #| cell-id: "model-comparison-table"
@@ -376,21 +385,14 @@ save_figure(selection_forest_plot(comparison$table), "order_density_model_select
 comparison$table
 ```
 
-```{r}
-#| cell-id: "full-model-effects"
-# The two effects of order, at the mean density: how concentrated a typical
-# locust's headings are, and how closely the locusts' mean directions agree.
-effects_own <- own_direction_order_effects(fit, data)
-save_figure(order_effects_plot(effects_own), "order_effects_own_direction", 5.6, 2.0)
-effects_own
-```
+Order matters most. The three models with order predict far better than the two without it. Adding density and its interaction with order gives a smaller improvement.
 
-## What the full model predicts for a new locust
+## Predictions for a new locust
 
-The curves below describe a **new locust**, whose own mean direction and concentration are unknown. They average over both, so they combine the agreement between locusts with the concentration of each locust's headings.
+These figures show what the full model predicts for a **new locust**. They average over its unknown direction and concentration, so they combine the variation within and between locusts.
 
-- **Alignment** is $E[\cos Y]$. For this model it is the mean resultant length of a locust's headings, times that of the locusts' mean directions, times $\cos\mu$.
-- **Polar panels** show the whole predicted heading distribution per condition.
+- **Alignment** is the mean cosine of the headings, $E[\cos Y]$. It is 1 when all headings point in the direction of the group and 0 when they are uniform. In this model it is the product of the mean resultant length within locusts, the mean resultant length between locusts, and $\cos\mu$.
+- **Polar plots** show the predicted distribution of the headings.
 
 ```{r}
 #| cell-id: "new-locust-alignment"
@@ -410,9 +412,11 @@ save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
   "order_density_polar_pdfs_grid", 11, 4.6)
 ```
 
-## Comparing observed and replicated alignment
+## Check the model against the data
 
-Observed alignment per locust is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and condition summaries weight locusts equally. A hierarchical bootstrap (locusts, then headings within locusts) gives the data intervals. The predictions simulate headings for the observed locusts, from their fitted mean directions and concentrations and with their numbers of steps, and recompute the same statistic per locust and per condition.
+We compare the alignment in the data with the alignment that the model predicts. The observed alignment of a locust is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and every locust has the same weight in the mean of a condition. The intervals of the data come from a bootstrap that resamples locusts, and then headings within each locust.
+
+For the predictions, we simulate headings for the observed locusts from their fitted directions and concentrations, with the same number of steps, and calculate the alignment in the same way.
 
 ```{r}
 #| cell-id: "ppc-individual"
@@ -438,8 +442,25 @@ save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
 
 ## Biological interpretation
 
-As the virtual group becomes more coherent, each locust's headings concentrate more around its own mean direction, and different locusts' mean directions agree more. At order 0, locusts already keep a mean direction of their own, but those directions have almost nothing in common. Leave-one-individual-out places every model with order far ahead of the density-only and intercept-only models. Adding density to order improves the predictions only a little. These are responses to imposed virtual stimuli, not evidence for a specific interaction rule in free swarms.
+When the virtual group is more ordered, each locust keeps more closely to its own direction, and different locusts choose more similar directions. At order 0, each locust already keeps a direction of its own, but these directions differ between locusts. Order has a much larger effect than density. These are responses to a virtual group, and they do not show which interaction rules locusts use in natural swarms.
 
-The original study retained 421 trials, one locust per trial; this preprocessing groups by recording filename and retains 444, and the two have not yet been reconciled.
+The original study kept 421 trials with one locust each. We group the data by recording and keep 444, and we have not yet resolved the difference.
 
-For the statistical framework and environment, see the [visual regression guide](../regression-basics.md), [multilevel GLM guide](../math/glmms.md), and [R setup](../getting-started-r.md).
+## Technical notes
+
+### Integrating out the mean directions
+
+The mean directions of the 444 locusts are integrated out of the full model exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of the $n_i$ headings of locust $i$,
+
+$$
+p(y_i\mid\mu,\kappa_i,\kappa_{\mu,i})=\frac{I_0(r_i)}{(2\pi I_0(\kappa_i))^{n_i}\,I_0(\kappa_{\mu,i})},\qquad
+r_i=\left|\kappa_i(C_i,S_i)+\kappa_{\mu,i}(\cos\mu,\sin\mu)\right|.
+$$
+
+The likelihood then has one term per locust instead of one per heading. The Stan program then draws the mean directions from their exact conditional distribution.
+
+### Choice of link
+
+The concentration of the headings has a log link. With softplus, the full model predicts new locusts worse, by about 80 ± 17 ELPD, and the conclusions about density and order are the same. The agreement between locusts has a softplus link, which predicts slightly better than log when the headings have a log link.
+
+For more on the statistics and the environment, see the [circular regression guide](../regression-basics.md), the [multilevel model guide](../math/glmms.md) and the [R setup](../getting-started-r.md).
