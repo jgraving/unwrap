@@ -81,6 +81,22 @@ def test_jax_matches_numpy_at_high_concentration():
         np.testing.assert_allclose(b["R"][k], a["R"][k], rtol=1e-7)
 
 
+def test_contributions_of_a_fixed_seed():
+    """The table for one seed, recorded before the function was split into steps."""
+    out = zp.approach_decomposition(_fit(), _steps(), backend="numpy", n_draws=12, n_pairs=30,
+                                    n_zebras=3, n_theta=21)["contrib"].set_index("factor")
+    expected = pd.DataFrame(
+        [("Direct", -0.04432314147565, -0.12098257134336, 0.10283270077621),
+         ("Speed", 0.04413213520990, 0.02300991656291, 0.05837759023916),
+         ("Neighbor distance", -0.03518034434589, -0.05400554800340, 0.00186504730330),
+         ("Neighbor alignment", -0.00880224196485, -0.02099924054559, 0.00024037602500),
+         ("Total", -0.04417359257648, -0.14191740403182, 0.10963991066972),
+         ("Indirect", 0.00014954889917, -0.02247030845949, 0.04581415956053)],
+        columns=["factor", "mean", "lo", "hi"]).set_index("factor")
+    assert list(out.index) == list(expected.index)
+    np.testing.assert_allclose(out[["mean", "lo", "hi"]], expected, rtol=0, atol=1e-9)
+
+
 def test_unknown_backend_is_refused():
     with pytest.raises(ValueError, match="backend"):
         zp.approach_decomposition(_fit(), _steps(), backend="torch")
