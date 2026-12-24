@@ -65,7 +65,9 @@ Check the fit before reading any result from it.
   [Circular diagnostics](math/diagnostics.md).
 - Compare headings simulated from the fitted model with the observed
   headings. [Bayesian basics](bayes-basics.md#check-what-the-model-can-reproduce)
-  shows such a predictive check.
+  shows such a predictive check, and
+  [`predictive_check`](api.md#posterior-predictive-checks-unwrappredictive)
+  runs one for your own data.
 - Compare candidate models by how well each predicts the headings of
   animals left out of the fit, as described under
   [leave-one-individual-out](math/glmms.md#leave-one-individual-out).

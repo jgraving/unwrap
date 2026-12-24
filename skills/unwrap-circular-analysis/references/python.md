@@ -140,9 +140,10 @@ uses centred predictors. For predictions at new predictor values, use
 `model.predict(idata, data=new_df, kind="response_params")`, or the raw
 (uncentred) predictors with the stored coefficients.
 
-Then simulate replicate headings with
-`np.random.default_rng(SEED).vonmises(mu_draws, kappa_draws)` for
-posterior predictive checks of circular mean and mean resultant length.
+Then check the summaries you report, per condition and per animal:
+`y_rep = unwrap.predictive.simulate_headings(mu_draws, kappa_draws, seed=SEED)`
+and `predictive_check(y, y_rep, by=df[["treatment"]], individual=df["animal"],
+statistic="resultant_length")` (also `"mean_direction"`).
 
 ## Contrasts and model comparison
 
