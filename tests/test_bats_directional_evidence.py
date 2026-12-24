@@ -1,4 +1,4 @@
-"""Directional evidence and candidate-onset helpers (bats twins).
+"""Directional evidence and goalward summaries of the bats.
 
 The evidence math is pure numpy, but the functions live in
 ``notebooks/bat_homing/evidence.py`` (re-exported by ``posthoc``), whose
@@ -67,63 +67,6 @@ def test_evidence_finite_at_extreme_kappa():
     kx = np.array([1e-8, 1e-3, 1.0, 50.0, 700.0, 701.0, 1e4])
     out = directed_log_ratio(np.array([0.0]), np.array([0.0]), kx)
     assert np.isfinite(out).all()
-
-
-def _onset_frame(support, gaps=None, theta=None):
-    n = len(support)
-    df = pd.DataFrame({
-        "tag": ["a"] * n,
-        "_step": np.arange(n),
-        "evi_logb_gt0": support,
-        "gap_before": gaps if gaps is not None else np.zeros(n),
-        "HeadingRadians": theta if theta is not None else np.zeros(n),
-    })
-    return df
-
-
-def _runs(res):
-    return [(int(r["onset_step"]), int(r["end_step"]), int(r["run_len"]),
-             bool(r["at_boundary"])) for _, r in res.iterrows()]
-
-
-def test_candidate_onset_gap_reset_and_boundary():
-    # steps: 0..2 supported, 3 not, 4..7 supported (gap before 4), 8-9
-    # not, 10..15 supported.
-    support = np.array([1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-                       dtype=float) * 0.9
-    gaps = np.zeros(16)
-    gaps[4] = 3.0
-    res = ph.candidate_onset_steps(_onset_frame(support, gaps),
-                                   min_run_steps=3)
-    assert _runs(res) == [(0, 2, 3, True), (4, 7, 4, False), (10, 15, 6, False)]
-
-
-def test_candidate_onset_missing_support_breaks_runs():
-    support = np.array([1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1],
-                       dtype=float) * 0.9
-    support[4:] = np.nan
-    res = ph.candidate_onset_steps(_onset_frame(support), min_run_steps=3)
-    assert [(a, b) for a, b, _, _ in _runs(res)] == [(0, 2)]
-
-
-def test_candidate_onset_gap_splits_run():
-    support = np.ones(16) * 0.9
-    df = _onset_frame(support)
-    df.loc[[3], "gap_before"] = 3.0
-    res = ph.candidate_onset_steps(df, min_run_steps=2)
-    assert [(a, b) for a, b, _, _ in _runs(res)] == [(0, 2), (3, 15)]
-
-
-def test_candidate_onset_toward_goal_fraction():
-    support = np.ones(16) * 0.9
-    theta = np.zeros(16)  # all headings exactly at the destination
-    res = ph.candidate_onset_steps(_onset_frame(support, None, theta),
-                                   min_run_steps=3)
-    assert len(res) == 1
-    row = res.iloc[0]
-    assert row["toward_goal_frac"] == 1.0
-    assert row["mean_support"] == pytest.approx(0.9)
-    assert bool(row["at_boundary"]) is True
 
 
 def test_goalward_summary_is_directed_component_sector_probability():

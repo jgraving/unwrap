@@ -35,9 +35,11 @@ Suggests:
     ggplot2,
     IRdisplay,
     MASS,
+    Matrix,
     png,
     ragg,
     Rcpp,
+    sf,
     systemfonts,
     testthat (>= 3.0.0)
 Additional_repositories: https://stan-dev.r-universe.dev
