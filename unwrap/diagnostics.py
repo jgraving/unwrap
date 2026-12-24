@@ -70,9 +70,11 @@ class ConvergenceCheck:
         """The worst values of each variable: one row for all its elements,
         with their number ``n``."""
         variable = self.table.index.str.replace(r"\[.*\]$", "", regex=True)
+        # A NaN is a failed check, so it is the worst value of its variable.
+        highest, lowest = (lambda v: v.max(skipna=False)), (lambda v: v.min(skipna=False))
         return self.table.groupby(variable, sort=False).agg(
-            n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
-            min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
+            n=("r_hat", "size"), max_r_hat=("r_hat", highest),
+            min_ess_bulk=("ess_bulk", lowest), min_ess_tail=("ess_tail", lowest))
 
     def __getattr__(self, name):
         if name.startswith(("max_", "min_")):

@@ -83,3 +83,11 @@ def test_unknown_names_are_refused():
 def test_a_fit_without_sampler_statistics_is_refused():
     with pytest.raises(ValueError, match="divergences"):
         check_convergence(az.from_dict({"posterior": {"x": np.zeros((4, 10))}}))
+
+
+def test_a_missing_value_is_the_worst_of_its_variable():
+    broken = fit()
+    broken.posterior["direction"][0, 0, 1] = np.nan
+    worst = check_convergence(broken, angles=["direction"]).by_variable()
+    assert np.isnan(worst.loc["direction", "max_r_hat"])
+    assert np.isfinite(worst.loc["slope", "max_r_hat"])
