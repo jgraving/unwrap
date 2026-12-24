@@ -3,22 +3,17 @@
 :func:`approach_decomposition` runs these steps:
 
 1. draw new zebras from the population (:func:`_draw_zebras`);
-2. draw pairs of pre- and post-approach steps (:func:`_draw_steps`);
-3. compute the response in every state, one per subset of factors that are
-   moved to their post-approach values;
-4. split the total change among the factors (:func:`_shapley_values`) and
-   summarize it (:func:`_contribution_table`).
+2. split the approach's effect on their following among the factors
+   (:func:`unwrap.mediation.split_effect`), with :func:`_response` as the
+   model's prediction for a table of steps.
 """
 from dataclasses import dataclass
-from itertools import combinations
-from math import factorial
 
 import numpy as np
-import pandas as pd
-from scipy.spatial import cKDTree
 from scipy.special import i0e
 
 from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.mediation import split_effect
 from unwrap.vonmises import A_of_kappa as _A_of_kappa
 
 from .models import KAPPA_LINK, KAPPA_TERMS, _kappa_of
@@ -54,27 +49,6 @@ class _Zebras:
     u_approach: np.ndarray
     u_slope: dict
     direction: np.ndarray
-
-
-@dataclass
-class _Steps:
-    """Pairs of a pre-approach and a post-approach step.
-
-    ``columns`` holds each term's values over all steps and ``column_of``
-    the columns of each mediator. ``post`` are the rows of the post-approach
-    steps. ``unmoved[S]`` are the rows that give the other mediators' values
-    when the mediators ``S`` are moved to their post-approach values."""
-    columns: dict
-    column_of: dict
-    post: np.ndarray
-    unmoved: dict
-
-    def values(self, moved):
-        """The approach indicator and each term's values with ``moved`` post."""
-        mediators = frozenset(moved) - {"Direct"}
-        return (1.0 if "Direct" in moved else 0.0,
-                {t: self.columns[t][self.post if n in mediators else self.unmoved[mediators]]
-                 for n, c in self.column_of.items() for t in c if t in self.columns})
 
 
 def _choose_backend(backend):
@@ -122,28 +96,9 @@ def _draw_zebras(post, terms, n_draws, n_zebras, rng):
         direction=rng.vonmises(0.0, draws("1|Track_kappa")[:, None], (d.size, n_zebras)))
 
 
-def _draw_steps(df, terms, column_of, n_pairs, n_match, within, rng):
-    """``n_pairs`` random pairs of a pre- and a post-approach step (:class:`_Steps`)."""
-    pre_rows = np.flatnonzero(df["Approach"].to_numpy() == 0)
-    post_rows = np.flatnonzero(df["Approach"].to_numpy() == 1)
-    i = rng.choice(pre_rows, n_pairs)
-    j = rng.choice(post_rows, n_pairs)
-    columns = {t: df[t].to_numpy(float) for t in terms}
-    mediators = list(column_of)
-    z = {n: (columns[c[0]] - columns[c[0]][pre_rows].mean()) / columns[c[0]][pre_rows].std()
-         for n, c in column_of.items()}
-    unmoved = {frozenset(): i, frozenset(mediators): j}
-    for r in range(1, len(mediators)):
-        for moved in combinations(mediators, r):
-            # The match is drawn under both rules, so that both use the same
-            # random numbers for the later subsets.
-            X = np.column_stack([z[n] for n in moved])
-            _, nearest = cKDTree(X[pre_rows]).query(X[j], k=n_match)
-            pick = pre_rows[nearest[np.arange(n_pairs), rng.integers(0, n_match, n_pairs)]]
-            # "interventional": the unmoved mediators keep the values of the
-            # pre-approach step i, whatever the moved ones are.
-            unmoved[frozenset(moved)] = i if within == "interventional" else pick
-    return _Steps(columns, column_of, j, unmoved)
+def _step_state(zebras, steps):
+    """The approach indicator of a table of steps, and each term's values."""
+    return float(steps["Approach"].iloc[0]), {t: steps[t].to_numpy(float) for t in zebras.slope}
 
 
 def _kappa_and_mu(zebras, state):
@@ -191,41 +146,6 @@ def _heading_density(zebras, state, theta, backend):
     kappa, mu = _kappa_and_mu(zebras, state)
     return np.array([np.mean(np.exp(kappa * (np.cos(t - mu) - 1.0))
                              / (2 * np.pi * i0e(kappa))) for t in theta])
-
-
-def _shapley_values(R, mediators):
-    """Each factor's share of the total effect, per posterior draw.
-
-    ``R[S]`` is the response with the factors ``S`` at their post-approach
-    values. ``Direct`` is the two-player Shapley value of the approach against
-    the block of mediators. Each mediator gets its Shapley value within the
-    block, averaged over the approach off and on."""
-    none, block, direct = frozenset(), frozenset(mediators), frozenset({"Direct"})
-    values = {"Direct": 0.5 * ((R[direct] - R[none]) + (R[block | direct] - R[block]))}
-    m = len(mediators)
-    for f in mediators:
-        others = [g for g in mediators if g != f]
-        value = np.zeros(R[none].size)
-        for base in (none, direct):
-            for r in range(m):
-                weight = factorial(r) * factorial(m - r - 1) / factorial(m)
-                for c in combinations(others, r):
-                    S = frozenset(c) | base
-                    value = value + 0.5 * weight * (R[S | {f}] - R[S])
-        values[f] = value
-    return values
-
-
-def _contribution_table(values, total, names, hdi_prob):
-    """Mean, HDI and share of the total: one row per factor, then the total and
-    the indirect effect (the three mediators together)."""
-    rows = []
-    for name, v in [*((n, values[n]) for n in names),
-                    ("Total", total), ("Indirect", total - values["Direct"])]:
-        lo, hi = _linear_hdi(v, hdi_prob)
-        rows.append({"factor": name, "mean": float(v.mean()), "lo": lo, "hi": hi,
-                     "share": float(v.mean() / total.mean())})
-    return pd.DataFrame(rows)
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
@@ -302,20 +222,19 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
 
     rng = np.random.default_rng(seed)
     zebras = _draw_zebras(post, terms, n_draws, n_zebras, rng)
-    steps = _draw_steps(df, terms, column_of, n_pairs, n_match, within, rng)
-
-    # The response with every subset of the factors moved to post-approach values.
-    R = {frozenset(c): _response(zebras, steps.values(c), stat, backend)
-         for r in range(len(names) + 1) for c in combinations(names, r)}
-    total = R[frozenset(column_of) | {"Direct"}] - R[frozenset()]
-    contrib = _contribution_table(_shapley_values(R, list(column_of)), total, names, hdi_prob)
+    split = split_effect(
+        lambda steps: _response(zebras, _step_state(zebras, steps), stat, backend),
+        df[["Approach", *terms]], "Approach",
+        {n: [t for t in c if t in used] for n, c in column_of.items()},
+        n_pairs=n_pairs, within=within, n_match=n_match, seed=rng)
 
     theta = np.linspace(-np.pi, np.pi, n_theta)
     states = {"pre": frozenset(), "direct": frozenset({"Direct"}), "post": frozenset(names)}
-    return {"R": {k: (float(R[c].mean()), *_linear_hdi(R[c], hdi_prob))
-                  for k, c in states.items()},
-            "contrib": contrib, "theta": theta,
-            "density": {k: _heading_density(zebras, steps.values(c), theta, backend)
+    return {"R": {k: (float(split.responses[c].mean()),
+                      *_linear_hdi(split.responses[c], hdi_prob)) for k, c in states.items()},
+            "contrib": split.table(hdi_prob), "theta": theta,
+            "density": {k: _heading_density(zebras, _step_state(zebras, split.pairs.table(c)),
+                                            theta, backend)
                         for k, c in states.items()},
             "stat": stat}
 
