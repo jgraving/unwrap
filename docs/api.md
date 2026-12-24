@@ -192,16 +192,10 @@ from unwrap.prior import CircularUniformPrior
 priors = {"Intercept": CircularUniformPrior(), "x": bmb.Prior("Normal", mu=0, sigma=1)}
 ```
 
-`SoftplusNormalPrior(mu, sigma, *, mu_is_on_positive_scale=True)` returns
-a Normal prior on the pre-softplus scale with PyMC's `LogExpM1`
-transform attached. With `mu_is_on_positive_scale=True`, `mu` is a target
-concentration and is converted with the inverse softplus. With `False` it
-is already on the pre-softplus scale. `sigma` is always on the
-pre-softplus scale. The transform changes PyMC's internal sampling
-coordinates. It does not by itself make Normal draws positive, so check
-the implied prior before using it. The worked examples use an ordinary
-Normal prior on the concentration's linear predictor and let the softplus
-link keep `kappa` positive.
+For the concentration, use an ordinary Normal prior on the linear predictor
+and let the softplus link keep `kappa` positive. `inverse_softplus` gives the
+location for a target concentration:
+`bmb.Prior("Normal", mu=inverse_softplus(3.0), sigma=1)`.
 
 See [Choosing priors](priors.md) for how to pick values.
 
@@ -222,6 +216,7 @@ unnamed distribution, for example to evaluate with `pm.logp` or draw
 from with `pm.draw`.
 
 ```python
+import numpy as np
 import pymc as pm
 from unwrap.distributions import CircularUniform, VonMisesMixture
 
@@ -229,7 +224,7 @@ with pm.Model():
     mu1 = CircularUniform("mu1")
     w = pm.Dirichlet("w", a=[1.0, 1.0])
     kappa = pm.Gamma("kappa", 2.0, 0.5, shape=2)
-    VonMisesMixture("y", w=w, mu=pm.math.stack([mu1, mu1 + pm.math.pi]),
+    VonMisesMixture("y", w=w, mu=pm.math.stack([mu1, mu1 + np.pi]),
                     kappa=kappa, observed=headings)
 ```
 

@@ -487,3 +487,17 @@ def test_bootstrap_groups_can_be_dates_or_missing():
         for group in (names, dates):
             result = draw(y, group, n_boot=50)
             assert np.array_equal(np.asarray(result), np.asarray(expected))
+
+
+@pytest.mark.parametrize("prob", [0.5, 0.95])
+def test_circular_band_is_the_shortest_interval(prob):
+    """Draws with a long tail to one side tell a shortest interval from an equal-tailed one."""
+    from unwrap.intervals import circular_band
+    draws = np.random.default_rng(0).exponential(0.2, (4000, 1))
+    _, lo, hi = circular_band(np.angle(np.exp(1j * (draws + 3.0))), prob=prob)
+    start, stop = shortest_interval(draws[:, 0], prob)
+    assert hi[0] - lo[0] == pytest.approx(stop - start, abs=0.01)
+
+
+def test_circ_hdi_centered_of_missing_draws_is_missing():
+    assert np.isnan(circ_hdi_centered([0.1, 0.2, np.nan], 0.9)).all()
