@@ -147,6 +147,9 @@ posterior predictive checks of circular mean and mean resultant length.
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.intervals.circ_hdi`.
 - Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
+- Predictions for a new animal: `unwrap.population.NewIndividuals(model, idata)`,
+  with `density`, `resultant_length` and `alignment` at the rows of a table
+  of conditions.
 - PSIS-LOO: `unwrap.loo.loo_pointwise`, `elpd_diff_from_pointwise`,
   `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
 

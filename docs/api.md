@@ -450,6 +450,38 @@ To predict at new predictor values from a stored posterior, use
 predictors with the stored coefficients. Do not subtract the predictor
 means: the stored intercepts already account for them.
 
+## New individuals: `unwrap.population`
+
+`NewIndividuals(model, idata, n=50, *, n_draws=1000, seed=0)` predicts
+individuals that were not in the data. For each posterior draw it draws `n`
+new individuals from the fitted distributions of the group-specific offsets,
+so the result includes how much individuals differ. It works with a fitted
+`bmb.Model` that has the parameters `mu` and `kappa`, or `mu`, `kappa` and `w`
+for the von Mises–uniform mixture.
+
+| Method | Result |
+| --- | --- |
+| `density(data, theta)` | Predictive density of a heading at `theta`, `(draws, rows, len(theta))` |
+| `resultant_length(data)` | Agreement of all headings, within and between individuals, `(draws, rows)` |
+| `alignment(data, direction=0.0)` | Expected cosine between the headings and `direction`, `(draws, rows)` |
+| `resultant(data)` | Mean resultant vector, as complex numbers `(draws, rows)` |
+| `parameters(data)` | Each individual's `mu`, `kappa` (and `w`), `(draws, individuals, rows)` |
+
+```python
+import numpy as np
+import pandas as pd
+from unwrap.intervals import linear_hdi
+from unwrap.population import NewIndividuals
+
+new = NewIndividuals(model, idata)
+conditions = pd.DataFrame({"treatment": ["control", "treated"]})
+agreement = new.resultant_length(conditions)
+low, high = linear_hdi(agreement[:, 1] - agreement[:, 0], 0.9)
+```
+
+`data` needs the model's predictors only. The same individuals appear in every
+row and every call, so differences between conditions compare like with like.
+
 ## Bootstrap: `unwrap.bootstrap`
 
 | Function | Result |
