@@ -119,3 +119,9 @@ def test_missing_values_are_refused():
         predictive_check(y, y_rep, ["a", None, "b", "b"])
     with pytest.raises(ValueError, match="1 of 3 values are missing"):
         quantile_bins([1.0, np.nan, 2.0], 2)
+
+
+def test_alignment_is_the_mean_cosine():
+    y = np.array([0.0, 0.5, -1.0])
+    table = predictive_check(y, np.tile(y, (20, 1)), statistic="alignment")
+    assert_allclose(table["observed"], np.cos(y).mean())

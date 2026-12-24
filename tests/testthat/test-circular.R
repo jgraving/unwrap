@@ -155,3 +155,17 @@ test_that("circular_band and wrapped_band stay continuous across the seam", {
   # a copy that does not reach the axis is left out
   expect_equal(unique(wrapped_band(x, 0 * x, lower = -180, period = 360)$piece), 0)
 })
+
+
+test_that("the von Mises functions hold at very high concentration", {
+  for (kappa in c(1e4, 1e6, 1e9)) {
+    # close to a Normal density with variance 1 / kappa
+    expect_equal(vonmises_logpdf(1 / sqrt(kappa), 0, kappa),
+                 dnorm(1, log = TRUE) + 0.5 * log(kappa), tolerance = 1e-5)
+    expect_equal(1 - resultant_length_from_concentration(kappa), 1 / (2 * kappa), tolerance = 1e-4)
+  }
+  k <- matrix(c(1, 10, 9999, 10001), 2)
+  expect_equal(dim(resultant_length_from_concentration(k)), c(2L, 2L))
+  expect_equal(concentration_from_resultant_length(resultant_length_from_concentration(2e5)), 2e5,
+               tolerance = 1e-4)
+})

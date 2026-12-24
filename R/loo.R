@@ -55,7 +55,7 @@ normal_direction_integral <- function(C, Sn, sd, moments = FALSE) {
     y <- Sn[narrow] / r
     value[narrow] <- log_i0(r) + log(2 * pi) +
       wrapped_normal_logpdf(atan2(y, x), sqrt(sd[narrow]^2 + 1 / r))
-    len <- 1 - 1 / (2 * r) - 1 / (8 * r^2)              # I1(r) / I0(r) for large r
+    len <- resultant_length_from_concentration(r)
     along <- 1 - len / r - len^2
     across <- len / r
     new <- list(len * x, len * y, along * x^2 + across * y^2,

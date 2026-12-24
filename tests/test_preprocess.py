@@ -242,3 +242,16 @@ def test_dates_are_refused_as_the_time_of_a_gps_track():
                        "time": pd.to_datetime(["2020-01-01", "2020-01-02"])})
     with pytest.raises(ValueError, match="total_seconds"):
         pre.rediscretize_latlon(df, 100.0, trajectory="t", time="time")
+
+
+def test_steps_keep_the_sign_of_both_directions():
+    x, y = np.array([0.0, 3.0]), np.array([0.0, -4.0])
+    steps = pre.trajectory_steps(x, y, 1.0)
+    assert np.allclose(steps["dx"], 0.6, atol=2e-3) and np.allclose(steps["dy"], -0.8, atol=2e-3)
+    assert np.allclose(steps["direction"], np.arctan2(-4, 3), atol=1e-6)
+
+
+def test_bearings_are_clockwise_from_north():
+    df = pd.DataFrame({"t": 0, "lat": [0.0, 0.0], "lon": [0.0, 0.01]})
+    east = pre.rediscretize_latlon(df, 200.0, trajectory="t")
+    assert np.allclose(east["bearing"].dropna(), np.pi / 2, atol=1e-6)
