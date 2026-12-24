@@ -41,7 +41,7 @@ DATA_REPO = "jgraving/unwrap-data"
 #: named unwrap-fits-slim until 2026-12-22).
 FITS_REPO = "jgraving/unwrap-fits"
 #: Commit of :data:`FITS_REPO` tried first for every file under :data:`FITS_PREFIX`.
-FITS_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
+FITS_REVISION = "3e3b46b772567cc9b5cc0bad6212bfe337bddec2"
 #: Read-only repository with every fit made up to 2026-12-22, including
 #: superseded and sensitivity fits. It was named unwrap-fits until then, so
 #: unwrap-fits commits recorded before that date are in its history.
