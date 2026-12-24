@@ -1,4 +1,4 @@
-"""The notebook's panel figures, drawn with the composite's own helpers.
+"""The bat homing notebook's versions of the panels of the published figure.
 
 Each function draws one notebook figure in the format of a panel of the
 published composite (:mod:`bat_homing.figures`), so the notebook view and

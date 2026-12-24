@@ -1,4 +1,6 @@
-"""The steps behind the directedness panel of the bat figure."""
+"""``bat_homing.figures.bout_onset`` (where a flight's first goalward bout starts)
+and ``population_directedness`` (the treatment curves), as drawn by
+``draw_directedness_panel``."""
 from pathlib import Path
 import sys
 

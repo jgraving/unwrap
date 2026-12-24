@@ -121,9 +121,12 @@ class Page:
 
 
 def map_frame(map_data, tracks, levels):
-    """What the route maps share: the lake, release sites and roost
-    (``map_data``), the tracks, one color per treatment, and the limits and
-    width over height of a map that fits them all."""
+    """The data and layout used by every route map (:func:`draw_trajectory_map`).
+
+    Returns a dict with the arguments (``map_data`` holds the lake, release
+    sites and roost), one color per treatment (``colors``), the limits that
+    contain all of them (``xlim``, ``ylim``) and the width of such a map
+    divided by its height (``map_ratio``)."""
     features = np.vstack([tracks[["x_m", "y_m"]].to_numpy(), map_data["sites"], map_data["roost"],
                           np.reshape(map_data["lake"].bounds, (2, 2))])
     xlim = features[:, 0].min() - 225, features[:, 0].max() + 225
@@ -157,7 +160,7 @@ POPULATION_BIN_M = 200.0
 # Population curves are drawn only where at least this many bats contribute,
 # so the ends of the distance axis are not set by two or three long flights.
 POPULATION_MIN_TAGS = 5
-# Seed for the Bayesian bootstrap over bats behind the population bands.
+# Seed of the Bayesian bootstrap over bats in :func:`population_directedness`.
 POPULATION_BOOTSTRAP_SEED = 20261219
 
 
@@ -212,7 +215,8 @@ def population_directedness(sums, counts, bin_width_m):
 
 
 def flight_directedness(ctx, posthoc, levels):
-    """Summarize the same recorded steps in routes, heatmaps, and treatment curves.
+    """Compute everything that :func:`draw_directedness_panel` draws from the
+    posterior directedness of each recorded step.
 
     Returns the mean directedness of every step, and per treatment a heatmap
     (one row per bat, the longest flight first, aligned at the end of the
@@ -270,7 +274,7 @@ def flight_directedness(ctx, posthoc, levels):
     return route_scores, heatmaps, onsets, population
 
 
-def _route_shades(color, n_routes):
+def route_shades(color, n_routes):
     """Alternate dark and light tones within one treatment's color."""
     rgb = np.asarray(mpl.colors.to_rgb(color))
     ramp = mpl.colors.LinearSegmentedColormap.from_list(
@@ -294,7 +298,8 @@ def draw_flight_heatmap(ax, scores):
 
 
 def draw_flight_colorbar(fig, cax):
-    """Label the direction of evidence on either side of the neutral midpoint."""
+    """Draw the color key of the directedness scale, labelled undirected (0),
+    equal evidence (0.5) and directed (1)."""
     cb = fig.colorbar(mpl.cm.ScalarMappable(norm=HEATMAP_NORM, cmap=DIRECTEDNESS_CMAP),
                       cax=cax, orientation='horizontal')
     cb.solids.set_rasterized(False)
@@ -305,8 +310,10 @@ def draw_flight_colorbar(fig, cax):
     cb.ax.set_title('Posterior directedness', fontsize=9, pad=3)
 
 
-def _draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
-    """Repeat the original control glyphs and fade the manipulated senses."""
+def draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
+    """Draw one row of sense icons per treatment, with the senses that the
+    treatment takes away faded. ``drawings`` are the vector paths of the original
+    artwork; its control row supplies the icons."""
     # Control-row paths for vision, magnetoreception, olfaction and echolocation.
     glyphs = [drawings[index] for index in (60, 65, 51, 56)]
     faded_columns = ((), (0,), (0, 1), (0, 1, 2))
@@ -358,12 +365,14 @@ def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg,
 PANEL_C_LEFT, PANEL_C_WIDTH = 148, 344
 
 
-def _panel_c_center(column, n_columns):
+def panel_c_center(column, n_columns):
+    """The x position on the page, in points, of the center of a treatment's
+    column in panel c."""
     return PANEL_C_LEFT + (column + .5) * PANEL_C_WIDTH / n_columns
 
 
-def _style_probability_axis(ax):
-    """Only a left axis, with small tick labels."""
+def style_probability_axis(ax):
+    """Show only the left axis, with plain numbers (``0.5``) as small tick labels."""
     ax.spines[["top", "right", "bottom"]].set_visible(False)
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
     ax.tick_params(axis="y", labelsize=7.8, length=2.1, pad=2.6)
@@ -371,19 +380,19 @@ def _style_probability_axis(ax):
 
 def draw_predictive_panel(data, colors, page):
     """Compare goal-sector probabilities between groups and within each bat’s assigned group."""
-    _draw_population_densities(data, colors, page)
-    contrast = _draw_goalward_contrasts(data, colors, page)
-    individual, dots = _draw_individual_probabilities(data, colors, page, contrast.get_xlim())
-    _draw_individual_densities(data, colors, page, individual, dots)
+    draw_population_densities(data, colors, page)
+    contrast = draw_goalward_contrasts(data, colors, page)
+    individual, dots = draw_individual_probabilities(data, colors, page, contrast.get_xlim())
+    draw_individual_densities(data, colors, page, individual, dots)
 
 
-def _draw_population_densities(data, colors, page):
+def draw_population_densities(data, colors, page):
     """One polar density per treatment, with the control's repeated as a dashed outline."""
     levels, profiles = data["levels"], data["density_profiles"]
     radius_max = 1 + 1.08 * max(p["hi"].max() for p in profiles.values())
     size = POPULATION_POLAR_SIZE
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
-        center = _panel_c_center(i, len(levels))
+        center = panel_c_center(i, len(levels))
         page.text(center, 273, label, ha="center", color=colors[level], fontsize=8.5)
         polar = page.axes(center - size / 2, 280, size, size, projection="polar", facecolor="none")
         draw_polar_density(polar, data["density_bearings"], profiles[level], colors[level], radius_max,
@@ -397,7 +406,7 @@ def _draw_population_densities(data, colors, page):
                 loc="center left", fontsize=8.2, handlelength=1.6, handletextpad=.5, borderaxespad=0)
 
 
-def _draw_goalward_contrasts(data, colors, page):
+def draw_goalward_contrasts(data, colors, page):
     """Each treatment's goalward probability minus the control's, within the
     narrow (open dots) and the wide (filled dots) goal sector."""
     levels = data["levels"]
@@ -426,18 +435,18 @@ def _draw_goalward_contrasts(data, colors, page):
     highest = max(0, *(upper for _, _, upper in intervals))
     ax.set(xlim=(-.5, len(levels) - .5), ylim=(lowest - .006, highest + .012), xticks=[])
     ax.yaxis.set_major_locator(MultipleLocator(.1))
-    _style_probability_axis(ax)
+    style_probability_axis(ax)
     return ax
 
 
-def _draw_individual_probabilities(data, colors, page, xlim):
+def draw_individual_probabilities(data, colors, page, xlim):
     """Each bat's goalward probability, ranked within its own treatment, so
     the horizontal position is a rank. Returns the axes and each bat's dot."""
     half_width = data["goal_window_half_width_degrees"]
     uniform = 2 * half_width / 360
     ax = page.axes(PANEL_C_LEFT, 402, PANEL_C_WIDTH, 33)
     ax.set(xlim=xlim, ylim=(0, 1), xticks=[], yticks=(0, .5, 1))
-    _style_probability_axis(ax)
+    style_probability_axis(ax)
     ax.axhline(uniform, color="#494949", lw=.65, ls=(0, (3, 2)), zorder=1)
     ax.annotate("Uniform", (1, uniform), xycoords=ax.get_yaxis_transform(),
                 xytext=(5, 0), textcoords="offset points", va="center", fontsize=7.1, color="#595959")
@@ -457,7 +466,7 @@ def _draw_individual_probabilities(data, colors, page, xlim):
     return ax, dots
 
 
-def _draw_individual_densities(data, colors, page, individual, dots):
+def draw_individual_densities(data, colors, page, individual, dots):
     """Small polar densities of example bats under the low, middle and high
     ranks of each treatment, joined to the bats' ``dots`` above.
 
@@ -476,7 +485,7 @@ def _draw_individual_densities(data, colors, page, individual, dots):
     for i, level in enumerate(levels):
         group = examples[level]
         for offset, (tag, profile) in zip(np.linspace(-.30, .30, len(group)), group.items(), strict=True):
-            center = _panel_c_center(i + offset, len(levels))
+            center = panel_c_center(i + offset, len(levels))
             polar = page.axes(center - size / 2, center_y - size / 2, size, size,
                               projection="polar", facecolor="none")
             draw_polar_density(polar, bearings, profile, colors[level], radius_max,
@@ -541,7 +550,9 @@ def draw_heading_evidence(ax, bearings, scores):
 
 
 def draw_elpd_difference(plots, delta, ax, colors):
-    """Use the notebook's paired ELPD differences inside the composite."""
+    """Draw the ELPD differences between the vMU mixture and the von Mises model
+    with :func:`bat_homing.treatment_plots.plot_delta_total_and_by_treatment`,
+    restyled for panel b."""
     labels = dict(zip(colors, LABELS, strict=True))
     delta_labels = delta["treatment"].map(labels).fillna("Total")
     plots.plot_delta_total_and_by_treatment(
@@ -628,29 +639,31 @@ def draw_population_directedness(plots, ax, population, colors, distance_limits)
 
 
 @lru_cache(maxsize=1)
-def _vector_basemap():
-    """The pinned OSM extract, projected (cached across maps)."""
+def vector_basemap():
+    """The features of the pinned OpenStreetMap extract (``OSM_BASEMAP_PATH``) as
+    a GeoDataFrame in the projection of the tracks. Read once and cached."""
     import geopandas as gpd
     features = json.load(gzip.open(OSM_BASEMAP_PATH, "rt"))["features"]
     return gpd.GeoDataFrame.from_features(
         features, crs="EPSG:4326").to_crs(f"EPSG:{source.METRIC_EPSG}")
 
 
-def _ring_path(ring):
+def ring_path(ring):
+    """A closed matplotlib path along a shapely ring."""
     xy = np.asarray(ring.xy).T
     codes = [MplPath.MOVETO] + [MplPath.LINETO] * (len(xy) - 2) + [MplPath.CLOSEPOLY]
     return MplPath(xy, codes)
 
 
-def _polygon_path(polygon):
-    """Compound path over a polygon's rings (holes oriented to punch out),
-    flattened over MultiPolygon parts."""
+def polygon_path(polygon):
+    """One matplotlib path over all rings of a shapely Polygon or MultiPolygon.
+    Holes run in the opposite direction, so they are left unfilled."""
     geoms = polygon.geoms if polygon.geom_type == "MultiPolygon" else [polygon]
     rings = []
     for geom in geoms:
         geom = orient(geom)
         rings.extend([geom.exterior, *geom.interiors])
-    return MplPath.make_compound_path(*(_ring_path(ring) for ring in rings))
+    return MplPath.make_compound_path(*(ring_path(ring) for ring in rings))
 
 
 def draw_vector_basemap(ax, xlim, ylim):
@@ -661,7 +674,7 @@ def draw_vector_basemap(ax, xlim, ylim):
         return False
     from shapely.geometry import box
 
-    osm = _vector_basemap()
+    osm = vector_basemap()
     extent = box(*xlim, *ylim)
     sel = osm[osm.intersects(extent)].clip(extent)
 
@@ -670,7 +683,7 @@ def draw_vector_basemap(ax, xlim, ylim):
         if geom is None or geom.is_empty:
             continue
         if row.kind == "water":
-            ax.add_patch(PathPatch(_polygon_path(geom), facecolor=OSM_WATER_FILL,
+            ax.add_patch(PathPatch(polygon_path(geom), facecolor=OSM_WATER_FILL,
                                    edgecolor=OSM_WATER_EDGE, lw=.35, zorder=1.0))
 
     road_segments = {}
@@ -699,7 +712,7 @@ def draw_vector_basemap(ax, xlim, ylim):
             geom = orient(geom)
             rings.extend([geom.exterior, *geom.interiors])
     if rings:
-        ax.add_patch(PathPatch(MplPath.make_compound_path(*(_ring_path(r) for r in rings)),
+        ax.add_patch(PathPatch(MplPath.make_compound_path(*(ring_path(r) for r in rings)),
                                facecolor=OSM_BUILDING_FILL, edgecolor="none", zorder=1.6))
     return True
 
@@ -736,18 +749,18 @@ def draw_trajectory_map(ax, data, tracks, color, xlim, ylim, *, scores=None, sho
             # Never echo the exception text: tile failures quote the request
             # URL, which carries the CARTO key when one is configured.
             print("basemap tiles unavailable; drawing without tiles")
-    _draw_lake(ax, data["lake"])
-    _draw_routes(ax, tracks, color, scores)
+    draw_lake(ax, data["lake"])
+    draw_routes(ax, tracks, color, scores)
     marker_style = ({"mec": "black", "mfc": "white"} if scores is None
                     else {"mec": "white", "mfc": INK})
     for site in data["sites"]:
         ax.plot(*site, marker="X", ms=3.8, mew=.65, zorder=5, **marker_style)
     ax.plot(*data["roost"], marker="*", ms=5.2, mew=.65, zorder=5, **marker_style)
     if show_scale:
-        _draw_scale_and_north(ax, xlim, ylim)
+        draw_scale_and_north(ax, xlim, ylim)
 
 
-def _draw_lake(ax, lake):
+def draw_lake(ax, lake):
     """The lake, with its islands cut out."""
     from bat_homing.plots import LAKE_EDGE, LAKE_FILL  # data-root-safe local import
     for polygon in [lake] if lake.geom_type == "Polygon" else lake.geoms:
@@ -759,12 +772,12 @@ def _draw_lake(ax, lake):
         ax.add_patch(PathPatch(path, facecolor=LAKE_FILL, edgecolor=LAKE_EDGE, lw=.45, zorder=2))
 
 
-def _draw_routes(ax, tracks, color, scores):
+def draw_routes(ax, tracks, color, scores):
     """The flights in shades of ``color`` or, with ``scores``, on the
     directedness scale. Gaps in the tracking are dashed."""
     missing, gaps, route, values, route_colors = [], [], [], [], []
     flights = tracks.groupby("tag", sort=False, observed=True)
-    shades = (_route_shades(color, flights.ngroups) if scores is None
+    shades = (route_shades(color, flights.ngroups) if scores is None
               else [None] * flights.ngroups)
     for (_, flight), shade in zip(flights, shades, strict=True):
         xy = flight[["x_m", "y_m"]].to_numpy()
@@ -795,7 +808,7 @@ def _draw_routes(ax, tracks, color, scores):
     ax.add_collection(colored)
 
 
-def _draw_scale_and_north(ax, xlim, ylim):
+def draw_scale_and_north(ax, xlim, ylim):
     """A 1 km scale bar and a north arrow."""
     x, y = xlim[1] - 460, ylim[0] + 590
     ax.plot([x - 1000, x], [y, y], color=INK, lw=1.1, zorder=6)
@@ -902,7 +915,7 @@ def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.
         draw_vector_basemap(ax, xlim, ylim)
         for polygon in ([data["lake"]] if data["lake"].geom_type == "Polygon"
                         else data["lake"].geoms):
-            ax.add_patch(PathPatch(_polygon_path(polygon), facecolor=LAKE_FILL,
+            ax.add_patch(PathPatch(polygon_path(polygon), facecolor=LAKE_FILL,
                                    edgecolor=LAKE_EDGE, lw=.45, zorder=2))
         ax.quiver(x, y, u, v, color="#4a4a4a", angles="xy", scale_units="xy",
                   scale=1 / (.5 * spacing_m), width=.0045, headwidth=4.2,
@@ -962,9 +975,9 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
         page.text(map_lefts[col] + map_width / 2, map_tops[row] - 8, label, ha="center",
                   color=color, fontsize=9.1, weight=label_weight)
         draw_trajectory_map(page.axes(map_lefts[col], map_tops[row], map_width, map_height),
-                       maps["map_data"], tracks.loc[tracks["treatment"].eq(level)], color,
-                       maps["xlim"], maps["ylim"], scores=route_scores,
-                       show_scale=level == levels[-1], zoom=TILE_ZOOM)
+                            maps["map_data"], tracks.loc[tracks["treatment"].eq(level)], color,
+                            maps["xlim"], maps["ylim"], scores=route_scores,
+                            show_scale=level == levels[-1], zoom=TILE_ZOOM)
 
         page.text(tile_lefts[col] + tile_width / 2, tile_tops[row] - 8, label, ha="center",
                   color=color, fontsize=9.3, weight=label_weight)
@@ -996,7 +1009,7 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
               "Path distance remaining (km)", ha="center", fontsize=8.7)
 
 
-def _draw_experiment_panel(page, plots, maps, photo_path):
+def draw_experiment_panel(page, plots, maps, photo_path):
     """Panel a: a tagged bat, the senses each treatment takes away, and the
     homing routes of each treatment."""
     levels, colors, tracks = maps["levels"], maps["colors"], maps["tracks"]
@@ -1018,7 +1031,7 @@ def _draw_experiment_panel(page, plots, maps, photo_path):
     icons.set(xlim=(x0, x1), ylim=(source.PAGE_H - y1, source.PAGE_H - y0))
     icons.axis("off")
     drawings = source.panel_b_drawings(source.load_artwork())
-    _draw_treatment_icons(icons, drawings, icon_rows, list(colors.values()), active_alpha=.76)
+    draw_treatment_icons(icons, drawings, icon_rows, list(colors.values()), active_alpha=.76)
     for level, label, y in zip(levels, LABELS, icon_rows, strict=True):
         label_y = icon_top + (y - y0) * icon_scale
         if label.startswith("+ "):
@@ -1029,8 +1042,8 @@ def _draw_experiment_panel(page, plots, maps, photo_path):
     for center, level, label in zip((296, 358, 420, 482), levels, LABELS, strict=True):
         page.text(center, map_top - 9, label, ha="center", color=colors[level], fontsize=8.7)
         draw_trajectory_map(page.axes(center - map_width / 2, map_top, map_width, map_height),
-                       maps["map_data"], tracks.loc[tracks["treatment"].eq(level)], colors[level],
-                       maps["xlim"], maps["ylim"], show_scale=level == levels[-1], zoom=TILE_ZOOM)
+                            maps["map_data"], tracks.loc[tracks["treatment"].eq(level)], colors[level],
+                            maps["xlim"], maps["ylim"], show_scale=level == levels[-1], zoom=TILE_ZOOM)
     map_key = plots.compact_destination_legend(
         show_dropout=tracks["gap_before"].eq(1).any(), gap_linestyle=MAP_DROPOUT_STYLE,
         gap_color=MAP_DROPOUT_COLOR)
@@ -1038,7 +1051,7 @@ def _draw_experiment_panel(page, plots, maps, photo_path):
                 handlelength=1.45, handletextpad=.45, columnspacing=1.25, markerscale=.85)
 
 
-def _draw_model_selection_panel(page, plots, delta, group_loo, colors):
+def draw_model_selection_panel(page, plots, delta, group_loo, colors):
     """Panel b: the two likelihoods, and beside them two comparisons of
     predictions: the likelihood (LOO, one heading held out) and the treatment
     predictor (LOIO, one individual held out). The caption explains why the
@@ -1066,12 +1079,14 @@ def _draw_model_selection_panel(page, plots, delta, group_loo, colors):
 
 
 def draw_composite(data, delta, flights, plots, *, group_loo, photo_path=None):
-    """Place the model panels above two matching grids of flight views."""
+    """Draw the four panels of the published figure on one page: the experiment
+    (a), model selection (b), goal-relative headings (c) and directedness along
+    the flights (d)."""
     page = Page(PAGE_W, PAGE_H, facecolor="white")
     maps = map_frame({name: data[name] for name in ("lake", "sites", "roost")},
                      data["tracks"], data["levels"])
-    _draw_experiment_panel(page, plots, maps, photo_path)
-    _draw_model_selection_panel(page, plots, delta, group_loo, maps["colors"])
+    draw_experiment_panel(page, plots, maps, photo_path)
+    draw_model_selection_panel(page, plots, delta, group_loo, maps["colors"])
     page.panel_title(268, "c", "Goal-relative headings")
     draw_predictive_panel(data, maps["colors"], page)
     page.panel_title(483, "d", "Directedness along homing routes")

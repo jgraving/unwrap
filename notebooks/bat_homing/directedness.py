@@ -92,7 +92,7 @@ def smooth_directedness(scores, valid, gap_before, window=10):
     return out
 
 
-def _finite_mean_axis1(arr):
+def finite_mean_axis1(arr):
     """Column-wise mean over finite entries; NaN for all-NaN columns.
 
     (Plain ``np.nanmean`` warns on fully unsupported grid cells, which are
@@ -106,7 +106,7 @@ def _finite_mean_axis1(arr):
     return out
 
 
-def _directedness_bin_edges(x_eligible, bin_width):
+def directedness_bin_edges(x_eligible, bin_width):
     """Equal-width bin edges (lower edges + outer right edge) covering
     ``x_eligible``. Bins are the plotting grid, labelled by their lower
     edge (bin-start labels stay inside the observed x range)."""
@@ -116,9 +116,12 @@ def _directedness_bin_edges(x_eligible, bin_width):
     return lo, n_bins
 
 
-def _curve_positions(d, x_kind, *, dist_col, last_n_steps, steps_x_units, step_length_m):
-    """The x of every step, which steps lie in the plotted range, and the
-    default bin width, for either axis of the curves."""
+def curve_positions(d, x_kind, *, dist_col, last_n_steps, steps_x_units, step_length_m):
+    """Place every step of ``d`` on the x axis chosen by ``x_kind``.
+
+    Returns the x of every step, a boolean array of the steps in the plotted
+    range, and the default bin width. The arguments are those of
+    :func:`directedness_by_bin`."""
     if x_kind == "distance":
         if dist_col not in d.columns:
             raise KeyError(f"Missing distance column '{dist_col}' in df.")
@@ -133,9 +136,9 @@ def _curve_positions(d, x_kind, *, dist_col, last_n_steps, steps_x_units, step_l
     return -steps_left * unit, steps_left <= int(last_n_steps), unit
 
 
-def _bin_means(scores, bins, n_bins):
-    """The mean of each joint draw's ``scores`` (steps, draws) in each bin;
-    NaN in a bin without steps."""
+def bin_means(scores, bins, n_bins):
+    """Average ``scores`` (steps, draws) over the steps in each bin, given the
+    bin number of every step. Returns (bins, draws), NaN in a bin without steps."""
     totals = np.zeros((n_bins, scores.shape[1]))
     counts = np.zeros(n_bins)
     np.add.at(totals, bins, scores)
@@ -145,10 +148,11 @@ def _bin_means(scores, bins, n_bins):
     return means
 
 
-def _mean_and_hdi(curve, hdi_prob):
-    """Mean and HDI across the joint draws of a curve (bins, draws)."""
+def mean_and_hdi(curve, hdi_prob):
+    """The posterior mean ``mean`` and HDI (``lo``, ``hi``) in each bin of a curve
+    given as (bins, draws)."""
     lo, hi = linear_hdi(curve, hdi_prob, axis=1, skipna=True)
-    return {"mean": _finite_mean_axis1(curve), "lo": lo, "hi": hi}
+    return {"mean": finite_mean_axis1(curve), "lo": lo, "hi": hi}
 
 
 def directedness_by_bin(
@@ -207,7 +211,7 @@ def directedness_by_bin(
         raise KeyError(f"Missing gap flag column '{gap_col}' in df (pass gap_col=None to skip gap resets).")
     gaps = (np.zeros(len(d), dtype=bool) if gap_col is None
             else pd.to_numeric(d[gap_col], errors="coerce").fillna(0).to_numpy() != 0)
-    x, plotted, default_width = _curve_positions(
+    x, plotted, default_width = curve_positions(
         d, x_kind, dist_col=dist_col, last_n_steps=last_n_steps,
         steps_x_units=steps_x_units, step_length_m=step_length_m)
     bin_width = default_width if bin_width_m is None else float(bin_width_m)
@@ -220,7 +224,7 @@ def directedness_by_bin(
         in_treatment = (d["treatment"] == level).to_numpy()
         if not (in_treatment & plotted).any():
             continue
-        first_edge, n_bins = _directedness_bin_edges(x[in_treatment & plotted], bin_width)
+        first_edge, n_bins = directedness_bin_edges(x[in_treatment & plotted], bin_width)
         total = np.zeros((n_bins, len(resp)))
         n_tags = np.zeros(n_bins)
         tags = {}
@@ -234,11 +238,11 @@ def directedness_by_bin(
                 continue
             used_x = x[rows][use]
             bins = np.floor((used_x - first_edge) / bin_width).astype(int)
-            curve = _bin_means(smoothed[use], bins, n_bins)
+            curve = bin_means(smoothed[use], bins, n_bins)
             covered = np.isfinite(curve).all(axis=1)
             total[covered] += curve[covered]
             n_tags += covered
-            tags[tag] = {**_mean_and_hdi(curve, hdi_prob), "n_obs": int(use.sum()),
+            tags[tag] = {**mean_and_hdi(curve, hdi_prob), "n_obs": int(use.sum()),
                          "x_min": float(used_x.min()), "x_max": float(used_x.max()),
                          "n_bins": int(covered.sum())}
         if tags:
@@ -266,7 +270,7 @@ def population_curve_kernel_per_tag(df, resp_draws, *, hdi_prob=0.95, min_tags_a
     for level, curve in curves.items():
         draws, tags = curve.pop("draws"), curve.pop("tags")
         draws[curve["n_tags_by_x"] < min_tags] = np.nan
-        out[level] = {**curve, **_mean_and_hdi(draws, hdi_prob),
+        out[level] = {**curve, **mean_and_hdi(draws, hdi_prob),
                       "n_tags": len(tags), "min_tags_at_x": min_tags}
     return levels, out
 
