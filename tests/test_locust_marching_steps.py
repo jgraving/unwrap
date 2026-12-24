@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from scipy.special import i0e, i1e
 
 pytest.importorskip("pymc")
 pytest.importorskip("bambi")
@@ -302,39 +301,6 @@ def test_individual_direction_effects_by_order(steps, individual_fit):
     table = posthoc.order_effects(posthoc.standard_names(idata, steps), steps)
     agreement = table[table["quantity"] == "agreement"]
     assert len(table) == 8 and agreement["mean"].nunique() == (4 if by_order else 1)
-
-
-def test_simulated_lengths_use_each_models_draws(steps, draws, individual_fit):
-    """The same rows as the observed ones, for the full and the Bambi models."""
-    _, _, idata = individual_fit
-    observed = posthoc.observed_resultant_lengths(steps, min_steps=1)
-    for fitted in (draws, posthoc.standard_names(idata, steps)):
-        table = posthoc.simulated_resultant_lengths(fitted, steps, draws=10, min_steps=1)
-        assert list(table["quantity"].unique()) == ["within", "between"]
-        np.testing.assert_allclose(table["order"][table["quantity"] == "within"], observed.index)
-        assert table["mean"].between(0, 1).all()
-        assert (table["low"] <= table["high"]).all()
-
-
-def test_simulated_lengths_recover_large_samples():
-    """With many locusts and steps, the simulated quantities are the model's
-    mean resultant lengths."""
-    n, m = 400, 60
-    order = np.repeat([-1.0, 1.0], n // 2)
-    steps = pd.DataFrame({"animal_id": np.repeat(np.arange(n), m), "t_order": np.repeat(order, m),
-                          "t_density": 0.0, "y": 0.0})
-    def flat(v):
-        return np.full((1, 4), v)
-    idata = az.from_dict({"posterior": {
-        "mu": flat(0.5), "sigma": flat(1e-6), "kappa_intercept": flat(1.0), "kmu_intercept": flat(3.0),
-        "kappa_slope": np.zeros((1, 4, 3)), "kmu_slope": np.tile([0.0, 2.0, 0.0], (1, 4, 1))}},
-        coords={"term": models.TERMS}, dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
-    table = posthoc.simulated_resultant_lengths(idata, steps, draws=4).set_index(["quantity", "order"])
-    def length(kappa):
-        return i1e(kappa) / i0e(kappa)
-    assert table["mean"]["within", 0.0] == pytest.approx(length(np.e), abs=0.02)
-    assert table["mean"]["between", 0.0] == pytest.approx(length(np.logaddexp(0, 1.0)), abs=0.08)
-    assert table["mean"]["between", 1.0] == pytest.approx(length(np.logaddexp(0, 5.0)), abs=0.04)
 
 
 def test_step_comparison_pairs_the_animals():

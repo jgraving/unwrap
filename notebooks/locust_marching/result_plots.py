@@ -257,37 +257,3 @@ def plot_order_effects(effects, observed=None, *, save=True,
               fontsize=7)
     fig.tight_layout()
     _save(fig, save, save_path)
-
-
-def plot_resultant_length_check(observed, predicted, *, save=True,
-                                save_path="figures/locust/resultant_length_check.pdf"):
-    """The mean resultant lengths of the data (open circles,
-    ``posthoc.observed_resultant_lengths``) against those of headings simulated
-    from a model (means and 90 % intervals,
-    ``posthoc.simulated_resultant_lengths``): within locusts on the left and
-    between locusts on the right. ``predicted`` is one table, or a dictionary
-    of titles and tables with one row of panels per model."""
-    models = predicted if isinstance(predicted, dict) else {None: predicted}
-    fig, axes = plt.subplots(len(models), 2, figsize=(4.8, 0.45 + 1.5 * len(models)), sharex=True,
-                             sharey=True, squeeze=False, dpi=plots.DEFAULT_DISPLAY_DPI)
-    columns = (("within", "concentration", "Within locusts"),
-               ("between", "agreement", "Between locusts"))
-    for row, (title, table) in zip(axes, models.items()):
-        for ax, (column, quantity, name) in zip(row, columns):
-            color, marker, _ = ORDER_EFFECT_STYLE[quantity]
-            t = table[table["quantity"] == column]
-            ax.errorbar(t["order"], t["mean"], yerr=[t["mean"] - t["low"], t["high"] - t["mean"]],
-                        color=color, marker=marker, markersize=3.5, lw=1.0, elinewidth=0.8,
-                        capsize=2, label="simulated from the model")
-            ax.plot(observed.index, observed[column], "o", mfc="none", mec="#3a3a3a", ms=6,
-                    mew=0.8, label="observed")
-            ax.set(ylim=(0, 1), xlim=(-0.05, 1.05), yticks=[0, 0.5, 1],
-                   xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
-            ax.set_title(name if title is None else f"{title}: {name[0].lower()}{name[1:]}", fontsize=7)
-            style_axis(ax)
-            ax.legend(frameon=False, loc="lower right", fontsize=6)
-        row[0].set_ylabel("Mean resultant length")
-    for ax in axes[-1]:
-        ax.set_xlabel("Order")
-    fig.tight_layout()
-    _save(fig, save, save_path)

@@ -132,65 +132,6 @@ def observed_resultant_lengths(df, min_steps=10):
                         index=between.index.rename("order"))
 
 
-def _group_draws(idata, df, groups):
-    """Draws of the population direction, the agreement and the linear
-    predictor of the concentration at each group's stimulus, and ``sigma``."""
-    from locust_marching.models import TERMS
-
-    post = idata.posterior
-    if "kmu_slope" in post:
-        return _population(idata, df, groups)
-    # standard_names of a Bambi fit: uncentred predictors, and one agreement
-    # for all stimuli or one per order level
-    X = np.column_stack([groups["t_density"], groups["t_order"],
-                         groups["t_density"] * groups["t_order"]])
-    slopes = np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS])
-    eta = post["kappa_intercept"].values.reshape(-1, 1) + slopes @ X.T
-    agreement = post["agreement"].values
-    agreement = agreement.reshape(agreement.shape[0] * agreement.shape[1], -1)
-    level = np.zeros(len(groups), int)
-    if agreement.shape[1] > 1:
-        level = np.unique(groups["t_order"], return_inverse=True)[1]
-    mu = post["mu"].values.reshape(-1, 1) if "mu" in post else np.zeros((len(eta), 1))
-    return mu, eta, agreement[:, level], post["sigma"].values.reshape(-1, 1)
-
-
-def simulated_resultant_lengths(idata, df, *, draws=1000, min_steps=10, hdi_prob=0.9, seed=123):
-    """What :func:`observed_resultant_lengths` would be for new locusts from an
-    own-direction model. For each of ``draws`` posterior draws, every locust is
-    replaced by a new one with the same stimulus and number of steps: a new
-    mean direction, a new concentration offset and new headings. The same two
-    quantities are then computed from the simulated headings, so they can be
-    compared with the observed ones directly. One row per quantity (``within``
-    and ``between``) and order: ``mean``, ``low``, ``high``."""
-    groups = df.groupby("animal_id", observed=True).agg(
-        t_density=("t_density", "first"), t_order=("t_order", "first"), n=("y", "size"))
-    n = groups["n"].to_numpy()
-    row = np.repeat(np.arange(len(n)), n)
-    first = np.r_[0, np.cumsum(n)[:-1]]
-    orders, level = np.unique(groups["t_order"].round(6), return_inverse=True)
-    enough = n >= min_steps
-
-    mu, eta, kmu, sigma = _group_draws(idata, df, groups)
-    rng = np.random.default_rng(seed)
-    out = np.empty((min(draws, len(eta)), 2, len(orders)))
-    for i, k in enumerate(rng.choice(len(eta), size=len(out), replace=False)):
-        direction = rng.vonmises(mu[k], kmu[k])
-        kappa = np.exp(eta[k] + sigma[k] * rng.standard_normal(len(n)))
-        z = np.add.reduceat(np.exp(1j * rng.vonmises(direction[row], kappa[row])), first)
-        length = np.abs(z) / n
-        for j in range(len(orders)):
-            out[i, 0, j] = length[enough & (level == j)].mean()
-            out[i, 1, j] = np.abs((z / np.abs(z))[level == j].mean())
-    rows = []
-    for q, quantity in enumerate(("within", "between")):
-        for j, o in enumerate(orders):
-            low, high = linear_hdi_mean(out[:, q, j], hdi_prob)[1:]
-            rows.append({"quantity": quantity, "order": round((o + 1) / 2, 6),
-                         "mean": float(out[:, q, j].mean()), "low": float(low), "high": float(high)})
-    return pd.DataFrame(rows)
-
-
 def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=123):
     """Posterior predictive alignment of a new animal
     (:func:`new_animal_alignment`) on the order/density grids: one curve per

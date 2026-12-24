@@ -34,7 +34,6 @@ from .order_density_effects import (
     new_animal_pdf,
     order_effects,
     observed_agreement,
-    simulated_resultant_lengths,
     observed_resultant_lengths,
     alignment_stats,
     polar_pdf_stats,
