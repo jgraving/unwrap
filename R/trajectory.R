@@ -105,11 +105,11 @@ rediscretize_nearest_r <- function(x, y, counts, step_length, tolerance) {
 # The compiled engine, built once per session (Rcpp caches the shared
 # library), or NULL when Rcpp or a compiler is missing and `required` is
 # FALSE. Forked workers inherit the built function.
-.unwrap_preprocess <- new.env(parent = emptyenv())
+.trajectory_engine <- new.env(parent = emptyenv())
 
 rediscretize_cpp_engine <- function(required = FALSE) {
-  if (exists("walk", envir = .unwrap_preprocess, inherits = FALSE))
-    return(.unwrap_preprocess$walk)
+  if (exists("walk", envir = .trajectory_engine, inherits = FALSE))
+    return(.trajectory_engine$walk)
   walk <- NULL
   if (requireNamespace("Rcpp", quietly = TRUE)) {
     env <- new.env()
@@ -128,7 +128,7 @@ rediscretize_cpp_engine <- function(required = FALSE) {
   if (is.null(walk) && !required)
     message("rediscretize_trajectory: using the (slow) R engine; ",
             "install Rcpp and a C++ compiler for the compiled one.")
-  assign("walk", walk, envir = .unwrap_preprocess)
+  assign("walk", walk, envir = .trajectory_engine)
   walk
 }
 

@@ -1,4 +1,4 @@
-"""R twin of the leave-one-group-out helpers (R/unwrap_helpers.R) against
+"""R twin of the leave-one-group-out helpers (R/loo.R) against
 Python's ``unwrap.loo``. Skipped without Rscript and the loo package."""
 import shutil
 import subprocess

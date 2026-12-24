@@ -1,4 +1,4 @@
-suppressPackageStartupMessages({library(cmdstanr); library(brms)}); for (f in c("R/unwrap_functions.R","R/unwrap_helpers.R","notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
+suppressPackageStartupMessages({library(cmdstanr); library(brms)}); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
 x <- c(1e-8, .5, 10, 49, 51, 200, 1000); print(max(abs(log_i0_wide(x) - log_i0(x)))); print(log_i0_wide(1e9))
 d <- own_direction_data(readRDS("../df.rds")); m <- cmdstan_model("notebooks_r/locust_marching/own_direction.stan", dir = "..")
 go <- function(p, pr) { write_stan_json(own_direction_stan_data(d, pr), "../data.json"); write_stan_json(lapply(p[!names(p) %in% c("lp","prior")], unlist), "../p.json")

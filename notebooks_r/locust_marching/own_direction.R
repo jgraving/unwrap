@@ -4,7 +4,7 @@
 # directions (kappa_mu). R version of own_direction_model(integrate=True),
 # own_direction_log_lik and own_direction_loio in notebooks/locust_marching.
 #
-# Needs R/unwrap_helpers.R and notebooks_r/locust_marching/posthoc.R (the
+# Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the
 # candidates candidate_rhs and rhs_terms, and the gates LOIO_GATES).
 
 OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L,

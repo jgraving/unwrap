@@ -6,7 +6,7 @@ if (!requireNamespace("brms", quietly = TRUE)) {
 } else {
   suppressPackageStartupMessages(library(brms))
 }
-source("R/unwrap_helpers.R")
+for (f in list.files("R", "[.]R$", full.names = TRUE)) source(f)
 dir <- commandArgs(trailingOnly = TRUE)[1]
 rd <- function(f) as.matrix(read.csv(file.path(dir, f), header = FALSE))
 y <- rd("y.csv")[, 1]

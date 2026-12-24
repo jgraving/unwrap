@@ -160,9 +160,8 @@ if (sys.nframe() == 0L) {
     grep("^--file=", commandArgs(FALSE), value = TRUE))))
   repo_root <- normalizePath(file.path(here, "..", ".."))
   suppressPackageStartupMessages(library(brms))
-  for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
-              "R/unwrap_preprocess.R",
-              "notebooks_r/locust_marching/posthoc.R",
+  for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
+  for (f in c("notebooks_r/locust_marching/posthoc.R",
               "notebooks_r/locust_marching/own_direction.R",
               "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",

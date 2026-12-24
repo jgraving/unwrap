@@ -1,4 +1,4 @@
-suppressPackageStartupMessages({library(brms)}); for (f in c("R/unwrap_functions.R","R/unwrap_helpers.R","notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
+suppressPackageStartupMessages({library(brms)}); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
 for (nm in commandArgs(TRUE)) {
   p <- file.path("../fit_cache", paste0("locust_d_own_direction_", nm, ".rds")); fit <- readRDS(p)
   if (is.null(fit$draws)) fit <- fit$fit

@@ -1,6 +1,6 @@
 # Post-hoc of the periwinkle rotation example (R twin of
 # notebooks/periwinkle_rotation/{models,posthoc}.py). Sourced by
-# periwinkle_rotation.ipynb after R/unwrap_family.R and R/unwrap_helpers.R.
+# periwinkle_rotation.ipynb after the package (R/).
 
 PERIWINKLE_MODELS <- c("vm_identity", "vm_tan2", "gaussian")
 PERIWINKLE_LABELS <- c(vm_identity = "von Mises\n(identity)",

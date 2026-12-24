@@ -3,7 +3,7 @@
 # Sourced by notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb (no standalone output). R twin of
 # the Python notebook's local posthoc code: the per-draw direction posteriors
 # and the data-bootstrap PPC tables. The circular and interval math and the
-# convergence diagnostics are in R/unwrap_helpers.R. The notebook keeps the
+# convergence diagnostics are in the package (R/). The notebook keeps the
 # fit, prints the
 # returned summary table and the seeds, and calls the figure builders from
 # plots.R.
@@ -107,7 +107,7 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
 # scored as a new beetle, with all of its own offsets integrated over their
 # population distributions, and PSIS reweights the full-data posterior
 # towards the fit without it (group_marginal_log_lik / loo_group_marginal in
-# R/unwrap_helpers.R).
+# R/loo.R).
 
 beetle_draw <- function(fit, name) {
   as.numeric(posterior::extract_variable(posterior::as_draws_array(fit), name))

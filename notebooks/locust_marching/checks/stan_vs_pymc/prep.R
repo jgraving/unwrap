@@ -1,5 +1,5 @@
 suppressPackageStartupMessages(library(cmdstanr))
-repo_root <- "."; data_root <- Sys.getenv("UNWRAP_DATA_ROOT"); for (f in c("R/unwrap_functions.R","R/unwrap_helpers.R","R/unwrap_preprocess.R","notebooks_r/locust_marching/data.R")) source(f)
+repo_root <- "."; data_root <- Sys.getenv("UNWRAP_DATA_ROOT"); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/data.R")) source(f)
 df <- locust_fit_table(locust_rediscretize(locust_load_raw(ensure_data("density_order"))))
 stopifnot(nlevels(df$animal_id) == 444L, nrow(df) == 23740L)
 saveRDS(df[, c("animal_id","y","t_density","t_order")], "../df.rds")

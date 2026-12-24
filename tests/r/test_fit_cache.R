@@ -1,4 +1,4 @@
-# Checks for the R fit cache's input-data hash (R/unwrap_helpers.R).
+# Checks for the R fit cache's input-data hash (R/fit_cache.R).
 # Run from the repository root: Rscript tests/r/test_fit_cache.R
 # Needs only base R and digest (no brms or CmdStan): the "fit" is a plain
 # list, so the fixed-effects size check is skipped.
@@ -9,7 +9,7 @@ if (!requireNamespace("brms", quietly = TRUE)) {
 } else {
   library(brms)
 }
-source("R/unwrap_helpers.R")
+for (f in list.files("R", "[.]R$", full.names = TRUE)) source(f)
 
 cache_dir <- tempfile("unwrap_fit_cache_test")
 Sys.setenv(UNWRAP_R_FIT_CACHE = "1", UNWRAP_R_FIT_CACHE_DIR = cache_dir)

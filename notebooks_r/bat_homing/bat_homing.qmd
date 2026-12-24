@@ -97,19 +97,17 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 
 ```{r}
 #| cell-id: "goldshtein-bats-005"
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) {
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) {
   file.path("..", "..")
-} else if (file.exists(file.path("..", "R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("..", "R", "families.R"))) {
   ".."
-} else if (file.exists(file.path("R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("R", "families.R"))) {
   "."
 } else {
   stop("Run from notebooks_r/bat_homing/, notebooks_r/ or the repository root.")
 }
 
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "bat_homing", "data.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "models.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "plots.R"))

@@ -90,13 +90,12 @@ suppressPackageStartupMessages({
 # models) and this notebook's own scripts: data.R (step tables, runs,
 # thinning), models.R (the refits), fit.R (the fit cache), posthoc.R and
 # plots.R.
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) file.path("..", "..") else
-    if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
+    if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/correlated_steps/, notebooks_r/ or from the repository root.")
-for (f in c("R/unwrap_family.R", "R/unwrap_functions.R", "R/unwrap_helpers.R",
-            "R/unwrap_preprocess.R",
-            "notebooks_r/locust_marching/posthoc.R",
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
+for (f in c("notebooks_r/locust_marching/posthoc.R",
             "notebooks_r/locust_marching/own_direction.R",
             "notebooks_r/bat_homing/data.R",
             "notebooks_r/zebra_group_escape/data.R",
