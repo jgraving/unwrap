@@ -134,36 +134,15 @@ def _pinned_root() -> Path:
 
 
 def load_pinned(name, *, meta, data, label=None, root=None):
-    """The pinned snapshot ``name``; never refits.
-
-    Its files are checked against :data:`PIN_SHA256`, its fit metadata
-    against ``meta`` and the model's input ``data`` against
-    :data:`PIN_DATA_SHA256`. A mismatch raises ``ValueError``."""
-    expected = PIN_DATA_SHA256[name]
-    found = fit_cache.data_fingerprint(data)
-    if found != expected:
-        raise ValueError(
-            f"{name}: the model's input data (sha256 {found[:12]}) differ from "
-            f"the data the pinned fit was sampled on ({expected[:12]}). Restore "
-            f"unwrap-data {PIN_REVISION[:8]}, or refit with UNWRAP_PY_FIT_CACHE=1.")
-    fits = {k: v for k, v in FITS_PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    if fits:
-        root = Path(root) if root is not None else (
-            Path.home() / ".cache" / "unwrap-fits" / FITS_PIN_REVISION)
-        pinned.fetch(root, fits, FITS_PIN_REVISION, download=True, repo=pinned.FITS_REPO)
-        obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
-        print(f"Pinned fit: {label or name} <- unwrap-fits {FITS_PIN_REVISION[:8]}")
-        return obj
-    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    if not files:
-        raise FileNotFoundError(
-            f"{name} has no pinned snapshot yet; fit it with UNWRAP_PY_FIT_CACHE=1 "
-            "(python notebooks/beetle_light_pollution/fit.py --only treatment).")
-    root = Path(root) if root is not None else _pinned_root()
-    pinned.fetch(root, files, PIN_REVISION, download=True)
-    obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
-    print(f"Pinned fit: {label or name} <- unwrap-data {PIN_REVISION[:8]}")
-    return obj
+    """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
+    against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
+    check = dict(meta=meta, data=data, data_sha256=PIN_DATA_SHA256[name], label=label)
+    if any(Path(k).name.startswith(name + ".") for k in FITS_PIN_SHA256):
+        return pinned.load_fit(
+            name, root=root or Path.home() / ".cache" / "unwrap-fits" / FITS_PIN_REVISION,
+            hashes=FITS_PIN_SHA256, revision=FITS_PIN_REVISION, repo=pinned.FITS_REPO, **check)
+    return pinned.load_fit(name, root=root or _pinned_root(), hashes=PIN_SHA256,
+                           revision=PIN_REVISION, **check)
 
 
 def load_or_fit(name, fit_fn, *, meta, data, label=None):
@@ -175,11 +154,11 @@ def load_or_fit(name, fit_fn, *, meta, data, label=None):
 
 
 def _load_or_fit_model(model, name, sampler, meta, label, seed, columns,
-                       reference=None, fit_fn=None):
-    if reference is not None and str(model) != str(reference()):
-        raise ValueError(
-            f"The model differs from the one the pinned fit {name} was sampled "
-            f"from:\n{model}\n-- expected --\n{reference()}")
+                       build=None, fit_fn=None):
+    import bambi as bmb
+
+    if build is not None and isinstance(model, bmb.Model):  # not a test stand-in
+        pinned.check_same_model(model, build(model.data), name)
     if fit_fn is None:
         def fit_fn():
             return model.fit(**sampler, random_seed=seed, progressbar=False)
@@ -187,16 +166,6 @@ def _load_or_fit_model(model, name, sampler, meta, label, seed, columns,
     if model.backend is None:
         model.build()  # loaded: make the built PyMC graph available without sampling
     return idata
-
-
-def _reference(model, build):
-    """A builder of the reference model for ``model``, or None when ``model``
-    is not a Bambi model (a test stand-in), which is then not checked."""
-    import bambi as bmb
-
-    if not isinstance(model, bmb.Model):
-        return None
-    return lambda: build(model.data)
 
 
 def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
@@ -210,7 +179,7 @@ def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
     only called with ``UNWRAP_PY_FIT_CACHE=1`` and no valid snapshot."""
     return _load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
                               f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS,
-                              reference=_reference(model, models.treatment_model),
+                              build=models.treatment_model,
                               fit_fn=fit_fn)
 
 
@@ -218,14 +187,14 @@ def load_or_fit_pooled(model, seed=SEED):
     """The pooled light-off fit of ``model`` (:func:`models.pooled_offsets_model`)."""
     return _load_or_fit_model(model, POOLED, TREATMENT_SAMPLER, pooled_meta(seed),
                               f"pooled light-off fit ({POOLED})", seed, TREATMENT_COLUMNS,
-                              reference=_reference(model, models.pooled_offsets_model))
+                              build=models.pooled_offsets_model)
 
 
 def load_or_fit_additive(model, seed=SEED):
     """The additive-offsets fit of ``model`` (:func:`models.additive_offsets_model`)."""
     return _load_or_fit_model(model, ADDITIVE, TREATMENT_SAMPLER, additive_meta(seed),
                               f"additive-offsets fit ({ADDITIVE})", seed, TREATMENT_COLUMNS,
-                              reference=_reference(model, models.additive_offsets_model))
+                              build=models.additive_offsets_model)
 
 
 def load_or_fit_baseline(model, seed=SEED):

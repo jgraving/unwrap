@@ -69,7 +69,7 @@ def main(argv=None) -> int:
     fonts = resolve_fonts(args.font_dir)
     root = prepare_inputs(args.data_root, download=args.download)
     df = data.load_periwinkle_table(data_root=root)
-    fits = fit.load_all(df, root=root, verbose=False)
+    fits = fit.load_all(df, root=root)
     gate = posthoc.convergence_gate(fits)
     posthoc.check_gate(gate)
     for frame, by_model in fits.items():

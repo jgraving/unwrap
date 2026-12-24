@@ -63,7 +63,7 @@ def fit_data(df_track):
         HeadingRadians=df_track["HeadingRadians"].round(10).to_numpy())
 
 
-def load_pinned(name, *, meta, data):
+def load_pinned(name, *, meta, data, label=None):
     """The pinned snapshot ``name``; never refits.
 
     A changed file raises ``ValueError``; other fit metadata or other input
@@ -75,10 +75,8 @@ def load_pinned(name, *, meta, data):
     files = {path: sha for path, sha in INPUT_HASHES.items()
              if Path(path).name.startswith(name + ".")}
     root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / pinned.FITS_REVISION)
-    pinned.fetch(root, files, DATA_REVISION, download=True)
-    return fit_cache.load_snapshot(
-        name, expect=meta, directory=root / "fit_cache",
-        data_sha256=fit_cache.data_fingerprint(data), data=data)
+    return pinned.load_fit(name, root=root, meta=meta, hashes=files,
+                           revision=DATA_REVISION, data=data, saved_rows=True, label=label)
 
 
 def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
@@ -86,9 +84,7 @@ def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
     if fit_cache.enabled():
         return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data,
                                      pick=pick, label=label)
-    idata = load_pinned(name, meta=meta, data=data)
-    print(f"Loaded the pinned {label}")
-    return idata
+    return load_pinned(name, meta=meta, data=data, label=label)
 
 
 def vm_log_likelihood(idata, model):
@@ -105,10 +101,7 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
     ``fit_fn()`` samples ``model`` and returns its InferenceData; it runs
     only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
     """
-    reference = models.vm_model(df_track)
-    if str(model) != str(reference):
-        raise ValueError("the notebook's von Mises model is not models.vm_model:\n"
-                         f"{model}\n---\n{reference}")
+    pinned.check_same_model(model, models.vm_model(df_track), "bats_vm_h2")
     idata = _load_or_fit(
         name,
         lambda: vm_log_likelihood(fit_fn(), model),
@@ -134,7 +127,7 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
     its InferenceData; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a
     cache miss.
     """
-    models.check_same_model(model, models.vmu_model(df_track))
+    pinned.check_same_model(model, models.vmu_model(df_track), name)
     idata = _load_or_fit(
         name,
         fit_fn,

@@ -244,32 +244,13 @@ def _pinned_root() -> Path:
 
 
 def load_pinned(name, *, meta, data=None, label=None, root=None):
-    """The pinned snapshot ``name``; never refits.
-
-    Its files are checked against :data:`PIN_SHA256`, its fit metadata
-    against ``meta`` and its input data against :data:`PIN_DATA_SHA256`:
-    exactly, or row by row against the stored rows of the pinned table
-    when only floating-point drift between machines changed the hash
-    (:func:`unwrap.pinned.check_table`). A mismatch raises ``ValueError``."""
-    expected = PIN_DATA_SHA256.get(name)
-    if expected is not None and data is None:
-        raise ValueError(f"{name}: pass the model's input data to check it "
-                         "against the pinned fit")
-    root = Path(root) if root is not None else _pinned_root()
-    if expected is not None:
-        try:
-            pinned.check_table(root, data, expected, rows_hashes=PIN_ROWS_SHA256,
-                               revision=ROWS_REVISION, download=True, label=name)
-        except fit_cache.CacheMismatch as exc:
-            raise ValueError(
-                f"{name}: the model's input data differ from the data the pinned fit "
-                f"was sampled on ({exc}). Restore the unwrap-data "
-                f"tracks, or refit with UNWRAP_PY_FIT_CACHE=1.") from None
-    files = {k: v for k, v in PIN_SHA256.items() if Path(k).name.startswith(name + ".")}
-    pinned.fetch(root, files, PIN_REVISION, repo=pinned.FITS_REPO, download=True)
-    obj = fit_cache.load_snapshot(name, expect=meta, directory=root / "fit_cache")
-    print(f"Pinned fit: {label or name} <- unwrap-fits {PIN_REVISION[:8]}")
-    return obj
+    """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
+    against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
+    return pinned.load_fit(
+        name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
+        repo=pinned.FITS_REPO, data=data, data_sha256=PIN_DATA_SHA256.get(name),
+        rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.DATA_REPO,
+        label=label)
 
 
 def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
@@ -296,9 +277,7 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
     reference = models.individual_direction_model(df, by_order)
     if model.backend is None:
         model.build()
-    if str(model) != str(reference):  # the notebook writes this model out
-        raise ValueError(f"The model differs from the one that {name} was sampled from:\n"
-                         f"{model}\n-- expected --\n{reference}")
+    pinned.check_same_model(model, reference, name)  # the notebook writes this model out
     return load_or_fit(
         name, lambda: uncentre_intercepts(
             model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),
