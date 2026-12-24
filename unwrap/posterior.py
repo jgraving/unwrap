@@ -15,6 +15,7 @@ import gc
 
 import numpy as np
 import pymc as pm
+import xarray as xr
 from scipy.stats import vonmises
 
 __all__ = [
@@ -225,6 +226,24 @@ def _is_bambi_model(model):
     except ImportError:  # pragma: no cover - bambi is a dependency
         return False
     return isinstance(model, bmb.Model)
+
+
+def broadcast_draws(*values):
+    """Parameters as arrays of one shape, with the observations last.
+
+    xarray values, such as those of :func:`graph_response_params`, are matched
+    by dimension name, so a concentration without predictors, ``(chain,
+    draw)``, fits a mean direction with an observation dimension. Plain arrays
+    and numbers follow NumPy's rules.
+    """
+    if any(isinstance(value, xr.DataArray) for value in values):
+        if any(np.ndim(value) and not isinstance(value, xr.DataArray) for value in values):
+            raise TypeError("mix of xarray values and plain arrays: use one or the other")
+        values = xr.broadcast(*(value if isinstance(value, xr.DataArray) else xr.DataArray(value)
+                                for value in values))
+        first = [dim for dim in ("chain", "draw") if dim in values[0].dims]
+        values = [value.transpose(*first, ...) for value in values]
+    return np.broadcast_arrays(*(np.asarray(value, float) for value in values))
 
 
 def graph_response_params(idata, model, var_names, *, progressbar=False):
