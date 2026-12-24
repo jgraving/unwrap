@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.link import circular_modulo, inverse_logit, softplus
-from unwrap.intervals import linear_hdi
+from unwrap.intervals import circ_hdi_centered, linear_hdi, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration, sector_probability, vonmises_pdf
 
 from .numerics import (
@@ -139,6 +139,41 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     out.attrs["uniform_goalward"] = {
         f"goal{int(round(d))}": float(d) / 180.0 for d in goalward_half_widths_deg}
     return out
+
+
+def treatment_coefficients(idata_treatment, df_track, *, hdi_prob=0.95):
+    """Population coefficients of the Bambi von Mises model, one row for the
+    intercept (the control) and one per treatment effect.
+
+    Columns ``label`` and the mean and HDI of each coefficient: ``mu_mean``,
+    ``mu_lo``, ``mu_hi`` for the mean direction (on the circle, radians) and
+    ``kappa_mean``, ``kappa_lo``, ``kappa_hi`` for the concentration (before
+    the inverse link). A coefficient that the model leaves out is NaN.
+    """
+    post = idata_treatment.posterior
+    terms = {"mu": ("Intercept", "treatment"), "kappa": ("kappa_Intercept", "kappa_treatment")}
+    if not any(name in post.data_vars for names in terms.values() for name in names):
+        raise ValueError(f"The posterior has none of the coefficients {list(terms.values())}")
+
+    def mean_and_hdi(name, draws):
+        if name == "mu":
+            return circ_hdi_centered(circular_modulo(draws), hdi_prob)
+        return linear_hdi_mean(draws, hdi_prob=hdi_prob)
+
+    levels, names = treat_levels_and_labels(df_track)
+    treatments = levels[1:]
+    if not any(effect in post.data_vars for _, effect in terms.values()):
+        treatments = []
+    table = pd.DataFrame({"label": ["Control (Intercept)", *names[1:len(treatments) + 1]]})
+    for name, (intercept, effect) in terms.items():
+        rows = np.full((len(table), 3), np.nan)
+        if intercept in post.data_vars:
+            rows[0] = mean_and_hdi(name, stack_draws(post[intercept]))
+        if effect in post.data_vars:
+            for i, level in enumerate(treatments, start=1):
+                rows[i] = mean_and_hdi(name, treatment_draws(post, effect, level, treatments))
+        table[[f"{name}_mean", f"{name}_lo", f"{name}_hi"]] = rows
+    return table
 
 
 def build_res_treat_from_vonmises_idata(

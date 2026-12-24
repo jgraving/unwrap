@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import matplotlib as mpl
 from scipy.special import expit
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -25,7 +24,7 @@ from .numerics import (
     KAPPA_UNIFORM,
     mixture_draws,
     stack_draws,
-    format_treatment_name,
+    treat_levels_and_labels,
 )
 
 
@@ -425,6 +424,41 @@ N_JOBS = -1
 PREFER = "threads"
 
 
+def _tag_bands(headings, draws, angles, rng):
+    """Median and 90% band of one tag's bootstrap KDE (``obs_*``) and
+    posterior-predictive KDE (``ppc_*``), and the larger band's peak.
+
+    ``draws`` holds the tag's ``(mu, eta_kappa, logit_p)``. A tag with fewer
+    than 5 headings gets NaN bands.
+    """
+    n = headings.size
+    if n < 5:
+        observed = simulated = np.full((1, angles.size), np.nan)
+    else:
+        observed = np.array([
+            vonmises_kde(headings[rng.integers(0, n, size=n)], angles, kappa=KAPPA_KDE)
+            for _ in range(N_BOOT)])
+        mu, eta_kappa, logit_p = draws
+        simulated = np.array([
+            vonmises_kde(wrap_0_2pi(_simulate_tag(n, *draw, rng)), angles, kappa=KAPPA_KDE)
+            for draw in zip(mu, softplus(eta_kappa), inverse_logit(logit_p))])
+    bands = {}
+    for name, curves in (("obs", observed), ("ppc", simulated)):
+        median, low, high = summarize_band(curves, prob=HDI_PROB)
+        bands |= {f"{name}_med": median, f"{name}_lo": low, f"{name}_hi": high}
+    bands["peak"] = float(max(bands["obs_hi"].max(), bands["ppc_hi"].max()))
+    return bands
+
+
+def _simulate_tag(n, mu, kappa, p_directed, rng):
+    """``n`` headings of one posterior draw of the vMU mixture."""
+    directed = rng.uniform(size=n) < p_directed
+    headings = np.empty(n)
+    headings[directed] = rng.vonmises(mu, kappa, size=directed.sum())
+    headings[~directed] = rng.vonmises(0.0, KAPPA_UNIFORM, size=n - directed.sum())
+    return headings
+
+
 def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     """Per-tag PPC: observed hierarchical-style bootstrap KDE vs the
     posterior-predictive KDE of each tag's goal-relative headings, with
@@ -435,124 +469,32 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     Returns a dict consumed by
     ``plots.plot_individual_ppc_grid``: ``results``
     (one row per tag with the band arrays), ``angles``, ``to_r``
-    (density -> polar radius), ``RMAX``, the treatment labels/colors and
+    (density -> polar radius), ``RMAX``, the treatment labels and
     the tag ordering.
     """
     from joblib import Parallel, delayed
 
-    df = df_track.copy()
+    treat_levels, labels = treat_levels_and_labels(df_track)
+    by_tag = df_track.groupby("tag", observed=False)
+    tag_to_rows = by_tag.groups
+    tag_to_treat = by_tag["treatment"].first()
 
-    treat_cat = pd.Categorical(df["treatment"])
-    df["treatment"] = treat_cat
-    treat_levels = list(treat_cat.categories)
-    n_treat = len(treat_levels)
-
-    if "treatmentName" in df.columns:
-        treat_name_map = df.groupby("treatment", observed=False)["treatmentName"].first().to_dict()
-    else:
-        treat_name_map = {t: str(t) for t in treat_levels}
-
-    nice_treat_label = {t: format_treatment_name(treat_name_map.get(t, t)) for t in treat_levels}
-
-    tag_col   = "tag"
-    y_col     = "HeadingRadians"
-    treat_col = "treatment"
-
-    tag_to_rows  = df.groupby(tag_col, observed=False).groups
-    tag_to_treat = df.groupby(tag_col, observed=False)[treat_col].first().to_dict()
-
-    tags = list(tag_to_rows.keys())
-
-    # Colors by treatment (used later)
-    cmap = mpl.colormaps.get_cmap("tab10")
-    treat_to_color = {t: cmap(i % 10) for i, t in enumerate(treat_levels)}
-
-    # Evaluation grid: full circle [0, 2π)
     angles = np.linspace(0.0, 2.0 * np.pi, THETA_N, endpoint=False)
-
-    params = mixture_draws(idata_mix_full.posterior, n_treat, max_draws=MAX_DRAWS,
+    params = mixture_draws(idata_mix_full.posterior, len(treat_levels), max_draws=MAX_DRAWS,
                            seed=RNG_SEED, bats=True)
-    S = len(params.mu)
+    # The model numbers the tags in sorted order.
+    tag_to_model_idx = {tag: i for i, tag in enumerate(np.unique(df_track["tag"].to_numpy()))}
 
-    tag_codes_model = np.unique(df[tag_col].to_numpy())
-    tag_to_model_idx = {tag: i for i, tag in enumerate(tag_codes_model)}
+    def one_tag(tag, seed):
+        treat = tag_to_treat[tag]
+        draws = params.of_bat(treat_levels.index(treat), tag_to_model_idx[tag])
+        headings = wrap_0_2pi(df_track.loc[tag_to_rows[tag], "HeadingRadians"].to_numpy(dtype=float))
+        return {"tag": tag, "treat": treat,
+                **_tag_bands(headings, draws, angles, np.random.default_rng(seed))}
 
-    # ============================================================
-    # Compute one individual's PPC (returns KDE summaries)
-    # ============================================================
-    def compute_one_tag(tag_value, seed=0):
-        rng = np.random.default_rng(seed)
-
-        rows = tag_to_rows[tag_value]
-        y_obs = df.loc[rows, y_col].to_numpy(dtype=float)
-        y_obs = wrap_0_2pi(y_obs)
-
-        n_obs = y_obs.size
-        treat = tag_to_treat[tag_value]
-
-        if n_obs < 5:
-            obs_mat = np.full((1, THETA_N), np.nan)
-            ppc_mat = np.full((1, THETA_N), np.nan)
-            obs_med, obs_lo, obs_hi = summarize_band(obs_mat, prob=HDI_PROB)
-            ppc_med, ppc_lo, ppc_hi = summarize_band(ppc_mat, prob=HDI_PROB)
-            return dict(
-                tag=tag_value, treat=treat,
-                obs_med=obs_med, obs_lo=obs_lo, obs_hi=obs_hi,
-                ppc_med=ppc_med, ppc_lo=ppc_lo, ppc_hi=ppc_hi,
-                peak=float(np.nanmax([np.nanmax(obs_hi), np.nanmax(ppc_hi)]))
-            )
-
-        treat_code = treat_levels.index(treat)
-
-        if tag_value not in tag_to_model_idx:
-            raise KeyError(f"Tag {tag_value} not found in model tag mapping.")
-        j_tag = tag_to_model_idx[tag_value]
-
-        mu_s, eta_k_s, logit_p_s = params.of_bat(treat_code, j_tag)
-        kappa_s = softplus(eta_k_s)
-        p_goal_s = inverse_logit(logit_p_s)
-
-        # Observed bootstrap KDE
-        obs_kdes = np.empty((N_BOOT, THETA_N), dtype=float)
-        for b in range(N_BOOT):
-            boot = y_obs[rng.integers(0, n_obs, size=n_obs)]
-            obs_kdes[b, :] = vonmises_kde(boot, angles, kappa=KAPPA_KDE)
-        obs_med, obs_lo, obs_hi = summarize_band(obs_kdes, prob=HDI_PROB)
-
-        # Posterior predictive KDE
-        ppc_kdes = np.empty((S, THETA_N), dtype=float)
-        for s in range(S):
-            u = rng.uniform(size=n_obs)
-            is_goal = (u < p_goal_s[s])
-
-            n_goal = int(is_goal.sum())
-            n_unif = n_obs - n_goal
-
-            sim = np.empty(n_obs, dtype=float)
-            if n_goal > 0:
-                sim[is_goal] = rng.vonmises(mu_s[s], kappa_s[s], size=n_goal)
-            if n_unif > 0:
-                sim[~is_goal] = rng.vonmises(0.0, KAPPA_UNIFORM, size=n_unif)
-
-            sim = wrap_0_2pi(sim)
-            ppc_kdes[s, :] = vonmises_kde(sim, angles, kappa=KAPPA_KDE)
-
-        ppc_med, ppc_lo, ppc_hi = summarize_band(ppc_kdes, prob=HDI_PROB)
-        peak = float(np.nanmax([obs_hi.max(), ppc_hi.max()]))
-
-        return dict(
-            tag=tag_value, treat=treat,
-            obs_med=obs_med, obs_lo=obs_lo, obs_hi=obs_hi,
-            ppc_med=ppc_med, ppc_lo=ppc_lo, ppc_hi=ppc_hi,
-            peak=peak
-        )
-
-    # ============================================================
-    # Run compute (results used by plotting cell)
-    # ============================================================
     results = Parallel(n_jobs=N_JOBS, prefer=PREFER)(
-        delayed(compute_one_tag)(tag, seed=10_000 + i)
-        for i, tag in enumerate(tqdm(tags, desc="Individual PPC (bootstrap KDE + PPC KDE)"))
+        delayed(one_tag)(tag, seed=10_000 + i)
+        for i, tag in enumerate(tqdm(tag_to_rows, desc="Individual PPC (bootstrap KDE + PPC KDE)"))
     )
 
     treat_order = {t: i for i, t in enumerate(treat_levels)}
@@ -573,8 +515,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         "EDGE_RADIUS": EDGE_RADIUS,
         "AMP": AMP,
         "treat_levels": treat_levels,
-        "treat_to_color": treat_to_color,
-        "nice_treat_label": nice_treat_label,
+        "nice_treat_label": dict(zip(treat_levels, labels)),
         "treat_order": treat_order,
     }
 

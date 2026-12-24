@@ -1,410 +1,127 @@
-"""Posterior predictive check figures of the bat homing mixture (by
-treatment and per tag) and the mixture's polar densities. Re-exported by
-:mod:`bat_homing.plots`.
+"""Posterior predictive check figures of the bat homing mixture, by treatment
+and per tag. Re-exported by :mod:`bat_homing.plots`.
 """
 
-
 import numpy as np
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import seaborn as sns
 
-from unwrap.vonmises import vonmises_pdf
-from unwrap.link import inverse_logit, softplus
 from unwrap import plots
 
 from .posthoc import (
-    mixture_draws,
     format_treatment_name,
     summarize_band,
     format_polar,
 )
 
-from .plot_common import AMP, DPI, EDGE_RADIUS, LINE_LW, N_COLS, OUTER_LW, _save
+from .plot_common import DPI, LINE_LW, N_COLS, _save
+
+
+def _data_and_model_bands(ax, angles, data, model, color, *, data_style, model_style):
+    """Two densities around the circle as (median, low, high) radii: the
+    headings (dashed black) and the model's (solid, in the treatment's color)."""
+    bands = ((data, "black", "--", data_style), (model, color, "-", model_style))
+    for layer, ((median, low, high), color, line, style) in enumerate(bands):
+        style = {"face": color, "ink": color, **style}
+        ax.fill_between(angles, low, high, facecolor=style["face"], edgecolor="none",
+                        alpha=style["alpha"], zorder=1 + layer)
+        ax.plot(angles, median, color=style["ink"], ls=line, lw=style["lw"], zorder=3 + layer)
+
+
+def _around_circle(angles):
+    """How to draw a curve over ``angles`` as one closed line: the angles from
+    0 to 2 pi, and the positions that put its values in that order."""
+    angles = np.mod(angles, 2 * np.pi)
+    order = np.argsort(angles)
+    return np.append(angles[order], 2 * np.pi), np.append(order, order[0])
+
 
 def plot_ppc_by_treatment(
     treat_levels, angles, bin_centers, obs_boot, ppc, treatment_label_map=None,
     *, save=True, save_path=None,
 ):
     """Polar population-level PPC per treatment: bootstrap KDE bands of the
-    observed goal-relative headings vs the posterior-predictive KDE bands."""
-    EDGE_RADIUS = 0.55
-    BAND_ALPHA = 0.25
-    HDI_PROB = 0.90  # 90% bands, matching the paper
+    observed goal-relative headings vs the posterior-predictive KDE bands
+    (medians and 90% bands). The histograms of ``obs_boot`` and ``ppc``, at
+    ``bin_centers``, are not drawn."""
+    ring = 0.55
     k = len(treat_levels)
-    fig, axes = plt.subplots(
-        1, k,
-        figsize=(0.95 * k, 1.25),
-        dpi=DPI,
-        subplot_kw={"projection": "polar"},
-        squeeze=True
-    )
-    if k == 1:
-        axes = [axes]
+    fig, axes = plt.subplots(1, k, figsize=(0.95 * k, 1.25), dpi=DPI,
+                             subplot_kw={"projection": "polar"}, squeeze=False)
+    circle, order = _around_circle(angles)
+    style = {"alpha": 0.25, "lw": LINE_LW}
 
-    # --- swapped tab10 -> seaborn "colorblind" (keep cycling behavior) ---
-    base_palette = sns.color_palette("colorblind", 10)
-    colors = [base_palette[i % 10] for i in range(k)]
+    def radii(curves):
+        return [ring + density[order] for density in summarize_band(curves["kde"], 0.90)]
 
-    # ---- convert theta to [0, 2pi) and sort for plotting ----
-    theta_plot = (angles + 2 * np.pi) % (2 * np.pi)
-    order = np.argsort(theta_plot)
-    theta_plot = theta_plot[order]
-
-    bins_plot = (bin_centers + 2 * np.pi) % (2 * np.pi)
-    b_order = np.argsort(bins_plot)
-    bins_plot = bins_plot[b_order]
-
-    # ---- close the seam at 0° to avoid a thin renderer gap ----
-    def _close_circle(theta, y):
-        theta_c = np.concatenate([theta, [2.0 * np.pi]])
-        y_c     = np.concatenate([y,     [y[0]]])
-        return theta_c, y_c
-
-    # Determine global density max (for consistent r scaling)
-    global_hi = 0.0
-    for t in treat_levels:
-        _, o_lo, o_hi = summarize_band(obs_boot[t]["kde"], HDI_PROB)
-        _, p_lo, p_hi = summarize_band(ppc[t]["kde"], HDI_PROB)
-        global_hi = max(global_hi, float(np.nanmax(o_hi)), float(np.nanmax(p_hi)))
-
-        _, _, o_hhi = summarize_band(obs_boot[t]["hist"], HDI_PROB)
-        _, _, p_hhi = summarize_band(ppc[t]["hist"], HDI_PROB)
-        global_hi = max(global_hi, float(np.nanmax(o_hhi)), float(np.nanmax(p_hhi)))
-
-    # outer ring corresponds roughly to the upper density envelope (leave headroom)
-    outer_ring = EDGE_RADIUS + 0.5
-    rmax = EDGE_RADIUS + 0.5 * 1.15
-
-    for ax, t, col in zip(axes, treat_levels, colors):
-        format_polar(ax, edge_radius=EDGE_RADIUS, outer_radius=outer_ring)
-        ax.set_ylim(0, rmax)
-
-        # ---- Observed bootstrap KDE (black dashed + band) ----
-        o_med, o_lo, o_hi = summarize_band(obs_boot[t]["kde"], HDI_PROB)
-        o_med, o_lo, o_hi = o_med[order], o_lo[order], o_hi[order]
-
-        theta_c, o_med_c = _close_circle(theta_plot, o_med)
-        _,       o_lo_c  = _close_circle(theta_plot, o_lo)
-        _,       o_hi_c  = _close_circle(theta_plot, o_hi)
-
-        ax.fill_between(
-            theta_c, EDGE_RADIUS + o_lo_c, EDGE_RADIUS + o_hi_c,
-            color="black", alpha=BAND_ALPHA, edgecolor="none", zorder=1
-        )
-        ax.plot(
-            theta_c, EDGE_RADIUS + o_med_c,
-            color="black", ls="--", lw=LINE_LW, zorder=3
-        )
-
-        # ---- PPC KDE (color solid + band) ----
-        p_med, p_lo, p_hi = summarize_band(ppc[t]["kde"], HDI_PROB)
-        p_med, p_lo, p_hi = p_med[order], p_lo[order], p_hi[order]
-
-        theta_c, p_med_c = _close_circle(theta_plot, p_med)
-        _,       p_lo_c  = _close_circle(theta_plot, p_lo)
-        _,       p_hi_c  = _close_circle(theta_plot, p_hi)
-
-        ax.fill_between(
-            theta_c, EDGE_RADIUS + p_lo_c, EDGE_RADIUS + p_hi_c,
-            color=col, alpha=BAND_ALPHA, edgecolor="none", zorder=2
-        )
-        ax.plot(
-            theta_c, EDGE_RADIUS + p_med_c,
-            color=col, lw=LINE_LW, zorder=4
-        )
-
-        # # ---- Observed bootstrap histogram (points + error bars) ----
-        # h_med, h_lo, h_hi = summarize_band(obs_boot[t]["hist"], HDI_PROB)
-        # h_med, h_lo, h_hi = h_med[b_order], h_lo[b_order], h_hi[b_order]
-        # yerr = np.vstack([h_med - h_lo, h_hi - h_med])
-        #
-        # # Optional seam-close for histogram too:
-        # bins_c, h_med_c = _close_circle(bins_plot, h_med)
-        # _,      h_lo_c  = _close_circle(bins_plot, h_lo)
-        # _,      h_hi_c  = _close_circle(bins_plot, h_hi)
-        # yerr_c = np.vstack([h_med_c - h_lo_c, h_hi_c - h_med_c])
-        #
-        # ax.errorbar(
-        #     bins_c,
-        #     EDGE_RADIUS + h_med_c,
-        #     yerr=yerr_c,
-        #     fmt="o",
-        #     ecolor="black",
-        #     markeredgecolor="black",
-        #     markerfacecolor="black",
-        #     lw=0.8,
-        #     capsize=2,
-        #     markersize=2,
-        #     zorder=5
-        # )
-
+    for ax, t, color in zip(axes[0], treat_levels, sns.color_palette("colorblind", k)):
+        format_polar(ax, edge_radius=ring, outer_radius=ring + 0.5)
+        ax.set_ylim(0, ring + 0.5 * 1.15)
+        _data_and_model_bands(ax, circle, radii(obs_boot[t]), radii(ppc[t]), color,
+                              data_style=style, model_style=style)
         title = str(t)
         if treatment_label_map is not None:
             title = format_treatment_name(treatment_label_map.get(t, t))
-
         ax.set_title(title, pad=6)
 
-    # Shared legend
-    handles = [
-        mpl.lines.Line2D([0], [0], color="black", ls="--", lw=1.2, label="Data"),
-        mpl.lines.Line2D([0], [0], color="black", lw=1.2, label="Model"),
-    ]
-
-    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.5, 0.02),
+    fig.legend(handles=[Line2D([0], [0], color="black", ls="--", lw=1.2, label="Data"),
+                        Line2D([0], [0], color="black", lw=1.2, label="Model")],
+               loc="center", bbox_to_anchor=(0.5, 0.02),
                ncol=3, frameon=True, handlelength=1.6, columnspacing=1.2)
-
     fig.subplots_adjust(left=0.03, right=0.99, top=0.93, bottom=0.18, wspace=0.22)
 
     _save(fig, save, save_path)
     return fig
 
+
+def _format_tag_panel(ax, ppc):
+    """The rings, goal ray and 0 deg label of one tag's panel."""
+    ring, radius_max = ppc["EDGE_RADIUS"], ppc["RMAX"]
+    plots.bare_polar(ax, ray=(ring, radius_max, "0.85", 0.8),
+                     rings=[(ring, "0.80", 0.6), (ring + 0.5 * ppc["AMP"], "0.86", 0.6)])
+    ax.set_xticks([0.0])
+    ax.set_xticklabels(["0°"])
+    ax.tick_params(axis="x", pad=-3, length=0, width=0)
+    ax.set_ylim(0, radius_max)
+    ax.set_theta_zero_location("N")
+    ax.set_theta_direction(-1)
+
+
 def plot_individual_ppc_grid(ppc, *, save=True, save_path=None):
     """Polar grid (one panel per tag) of each animal's bootstrap KDE bands vs
     its posterior-predictive KDE bands; ``ppc`` is the dict from
     ``posthoc.individual_ppc``."""
-    results = ppc["results"]
-    angles = ppc["angles"]
-    to_r = ppc["to_r"]
-    RMAX = ppc["RMAX"]
-    EDGE_RADIUS = ppc["EDGE_RADIUS"]
-    AMP = ppc["AMP"]
-    treat_levels = ppc["treat_levels"]
-    treat_to_color = ppc["treat_to_color"]
-    nice_treat_label = ppc["nice_treat_label"]
-    treat_to_color = {
-        t: c for t, c in zip(
-            treat_levels,
-            sns.color_palette("colorblind", n_colors=len(treat_levels))
-        )
-    }
+    tags, levels = ppc["results"], ppc["treat_levels"]
+    colors = dict(zip(levels, sns.color_palette("colorblind", n_colors=len(levels))))
 
-    def _polar_format_grid(ax, rmax):
-        plots.bare_polar(ax, ray=(EDGE_RADIUS, rmax, "0.85", 0.8),
-                          rings=[(EDGE_RADIUS, "0.80", 0.6),
-                                 (EDGE_RADIUS + 0.5 * AMP, "0.86", 0.6)])
-
-        # Only show 0° label, with NO tick mark/line
-        ax.set_xticks([0.0])
-        ax.set_xticklabels(["0°"])
-        ax.tick_params(axis="x", pad=-3, length=0, width=0)
-
-        ax.set_ylim(0, rmax)
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-
-    # ============================================================
-    # Plot grid
-    # ============================================================
-    n = len(results)
-    ncols = N_COLS
-    nrows = int(np.ceil(n / ncols))
-
-    fig, axes = plt.subplots(
-        nrows, ncols,
-        figsize=(0.86 * ncols, 0.86 * nrows),
-        dpi=DPI,
-        subplot_kw={"projection": "polar"},
-        squeeze=False
-    )
-
-    # Delete unused axes
-    for k in range(n, nrows * ncols):
-        fig.delaxes(axes[k // ncols, k % ncols])
-
-    for i, r in enumerate(results):
-        ax = axes[i // ncols, i % ncols]
-        _polar_format_grid(ax, rmax=RMAX)
-
-        treat = r["treat"]
-        col = treat_to_color.get(treat, "tab:blue")
-
-        # Observed bootstrap KDE
-        ax.fill_between(
-            angles, to_r(r["obs_lo"]), to_r(r["obs_hi"]),
-            facecolor="0.2", edgecolor="none", alpha=0.18, zorder=1
-        )
-        ax.plot(angles, to_r(r["obs_med"]), color="0.05", lw=0.9, ls="--", zorder=3)
-
-        # PPC KDE
-        ax.fill_between(
-            angles, to_r(r["ppc_lo"]), to_r(r["ppc_hi"]),
-            facecolor=col, edgecolor="none", alpha=0.28, zorder=2
-        )
-        ax.plot(angles, to_r(r["ppc_med"]), color=col, lw=1.0, ls="-", zorder=4)
-
-        # Title (tight)
-        ax.text(
-            0.5, 1.2, f"{r['tag']}",
-            transform=ax.transAxes, ha="center", va="bottom",
-            fontsize=6, fontweight="bold",
-        )
-
-    # Legend
-    handles_treat = [Line2D([0], [0], color=treat_to_color[t], lw=2.0) for t in treat_levels]
-    labels_treat  = [nice_treat_label[t] for t in treat_levels]
-
-    handles = [
-        Line2D([0], [0], color="black", lw=1.6, ls="--"),
-        Line2D([0], [0], color="black", lw=1.6, ls="-"),
-    ] + handles_treat
-    labels = ["Data", "Model"] + labels_treat
-
-    fig.legend(
-        handles, labels,
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.012),
-        ncol=min(6, len(labels)),
-        frameon=True,
-        handlelength=1.6,
-        columnspacing=0.9
-    )
-
-    fig.subplots_adjust(
-        left=0.015, right=0.985, top=0.985, bottom=0.085,
-        wspace=0.25, hspace=0.45
-    )
-
-    _save(fig, save, save_path)
-    return fig
-
-def plot_mixture_polar_pdfs(idata_mix_full, df_track, *, save=True, save_path=None):
-    """2x2 polar panels of the full vMU mixture's predictive density on the
-    goal-relative circle, population level, one panel per treatment band."""
-    HDI_PROB = 0.95
-    MAX_DRAWS = 4000
-    BAND_ALPHA = 0.35
-    KAPPA_UNIFORM = 1e-6
-    THETA_N = 900
-    SHOW_LEGEND = False
-    post = idata_mix_full.posterior
-
-    # treatment effects in the fit
-    has_any_effect = any(v in post.data_vars for v in ("mu_treat", "kappa_treat", "beta_treat"))
-
-    # treatment levels/order (reference = first level)
-    treat_levels = (
-        df_track["treatment"].cat.categories.tolist()
-        if hasattr(df_track["treatment"], "cat")
-        else sorted(df_track["treatment"].unique())
-    )
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    # labels
-    nice = {t: format_treatment_name(t) for t in treat_levels}
-    if "treatmentName" in df_track.columns:
-        name_map = df_track.groupby("treatment", observed=False)["treatmentName"].first().to_dict()
-        for t in treat_levels:
-            nice[t] = format_treatment_name(name_map.get(t, t))
-
-    # panels: include all treatments if any treatment effect exists; else just control
-    has_any_treat = has_any_effect and (len(nonref) > 0)
-    if has_any_treat:
-        panel_levels = [ref] + nonref
-        panel_labels = ["Control"] + [nice[t] for t in nonref]
-    else:
-        panel_levels = [ref]
-        panel_labels = ["Control"]
-
-    # fixed 2x2 layout supports up to 4 panels
-    if len(panel_levels) > 4:
-        raise ValueError(
-            f"2x2 layout supports up to 4 panels, but got {len(panel_levels)}. "
-            "Filter panel_levels or switch to a larger grid."
-        )
-
-    # colors: seaborn colorblind (stable ordering by treat_levels)
-    palette = sns.color_palette("colorblind", n_colors=max(3, len(treat_levels)))
-    treat_to_color = {t: palette[i % len(palette)] for i, t in enumerate(treat_levels)}
-    panel_colors = [treat_to_color[t] for t in panel_levels]
-
-    # posterior draws (population-level only)
-    theta = np.linspace(-np.pi, np.pi, THETA_N, endpoint=False)
-
-    draws = mixture_draws(post, len(treat_levels), max_draws=MAX_DRAWS)
-
-    # uniform component
-    pdf_unif = vonmises_pdf(theta[None, :], 0.0, KAPPA_UNIFORM)  # (1, T)
-
-    summ = {}
-    peak_max = 0.0
-
-    for i, (t, lab) in enumerate(zip(panel_levels, panel_labels)):
-        mu_t = draws.mu[:, i]
-        k_t = softplus(draws.eta_kappa[:, i])
-        p_goal = inverse_logit(draws.logit_p[:, i])
-
-        # mixture pdf
-        pdf_goal = vonmises_pdf(theta[None, :], mu_t[:, None], k_t[:, None])  # (S, T)
-        pdf_mix  = p_goal[:, None] * pdf_goal + (1.0 - p_goal[:, None]) * pdf_unif  # (S, T)
-
-        med, lo, hi = summarize_band(pdf_mix, HDI_PROB)
-
-        summ[t] = dict(med=med, lo=lo, hi=hi, label=lab)
-        peak_max = max(peak_max, float(np.nanmax(hi)))
-
-    def to_r(y):
-        return EDGE_RADIUS + AMP * (y / (peak_max + 1e-12))
-
-    RMAX = EDGE_RADIUS + AMP * 1.03
-
-    # ----------------------------
-    # plot (fixed 2x2, compact)
-    # ----------------------------
-    k = len(panel_levels)
-    nrows, ncols = 2, 2
-
-    fig, axes = plt.subplots(
-        nrows, ncols,
-        figsize=(2.55, 2.35),  # compact overall figure
-        dpi=DPI,
-        subplot_kw={"projection": "polar"},
-        squeeze=False
-    )
+    n_rows = int(np.ceil(len(tags) / N_COLS))
+    fig, axes = plt.subplots(n_rows, N_COLS, figsize=(0.86 * N_COLS, 0.86 * n_rows), dpi=DPI,
+                             subplot_kw={"projection": "polar"}, squeeze=False)
     axes = axes.ravel()
+    for ax in axes[len(tags):]:
+        fig.delaxes(ax)
 
-    # hide unused panels (if k < 4)
-    for ax in axes[k:]:
-        ax.set_visible(False)
+    for ax, tag in zip(axes, tags):
+        _format_tag_panel(ax, ppc)
+        _data_and_model_bands(
+            ax, ppc["angles"],
+            [ppc["to_r"](tag[f"obs_{part}"]) for part in ("med", "lo", "hi")],
+            [ppc["to_r"](tag[f"ppc_{part}"]) for part in ("med", "lo", "hi")],
+            colors[tag["treat"]],
+            data_style={"face": "0.2", "ink": "0.05", "alpha": 0.18, "lw": 0.9},
+            model_style={"alpha": 0.28, "lw": 1.0})
+        ax.text(0.5, 1.2, f"{tag['tag']}", transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=6, fontweight="bold")
 
-    for ax, t, col, lab in zip(axes[:k], panel_levels, panel_colors, panel_labels):
-        plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
-                          rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
-                                 (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
-        ax.set_ylim(0, RMAX)
-
-        ax.set_theta_zero_location("N")
-        ax.set_theta_direction(-1)
-
-        res = summ[t]
-        ax.fill_between(
-            theta, to_r(res["lo"]), to_r(res["hi"]),
-            facecolor=col, edgecolor="none", alpha=BAND_ALPHA, zorder=1
-        )
-        ax.plot(theta, to_r(res["med"]), color=col, lw=LINE_LW, zorder=3)
-
-        # Panel title helps in a 2x2 layout
-        # ax.set_title(lab, pad=2, fontsize=FONT_SIZE)
-
-    # legend (optional)
-    if SHOW_LEGEND:
-        handles = [Line2D([0], [0], color=treat_to_color[t], lw=1.6) for t in panel_levels]
-        labels = panel_labels
-        fig.legend(
-            handles, labels,
-            loc="lower center", bbox_to_anchor=(0.5, 0.01),
-            ncol=min(2, k), frameon=True, handlelength=1.2, columnspacing=0.8
-        )
-        bottom = 0.14
-    else:
-        bottom = 0.05
-
-    fig.subplots_adjust(
-        left=0.04, right=0.99, top=0.95, bottom=bottom,
-        wspace=0.06, hspace=0.10
-    )
+    handles = [Line2D([0], [0], color="black", lw=1.6, ls="--", label="Data"),
+               Line2D([0], [0], color="black", lw=1.6, ls="-", label="Model")]
+    handles += [Line2D([0], [0], color=colors[t], lw=2.0, label=ppc["nice_treat_label"][t])
+                for t in levels]
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.012),
+               ncol=min(6, len(handles)), frameon=True, handlelength=1.6, columnspacing=0.9)
+    fig.subplots_adjust(left=0.015, right=0.985, top=0.985, bottom=0.085,
+                        wspace=0.25, hspace=0.45)
 
     _save(fig, save, save_path)
     return fig

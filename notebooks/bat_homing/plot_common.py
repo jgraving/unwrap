@@ -110,11 +110,6 @@ LINE_LW = 0.8
 
 N_COLS = 8  # grid columns of the individual PPC polar grid
 
-#: radial constants of the 2x2 mixture-polar family (plot_mixture_polar_pdfs and its _polar_format_mix helper)
-EDGE_RADIUS = 1.0
-AMP = 1.0
-OUTER_LW = 0.8
-
 def add_compass(
     ax,
     ax_xy=(0.92, 0.18),

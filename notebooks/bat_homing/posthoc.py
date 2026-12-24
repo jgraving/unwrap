@@ -58,6 +58,7 @@ from .loo import (  # noqa: E402
 from .summaries import (  # noqa: E402
     summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment,
     build_res_treat_from_vonmises_idata,
+    treatment_coefficients,
     summarize_taglevel_from_model_terms,
     treatment_new_bat_average,
     pop_summary_by_treatment_from_model_terms,
