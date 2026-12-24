@@ -173,7 +173,7 @@ def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step"))
 # ----------------------------------------------------------------------
 LIGHT_BLUE = "#8fb0de"
 #: The step lengths used in the paper, in each study's unit.
-CHOSEN = {"locust": 6.0, "zebra_group_escape": 5.0, "bat_homing": 20.0}
+CHOSEN = {"locust": 9.0, "zebra_group_escape": 5.0, "bat_homing": 20.0}
 
 
 def _chosen_line(ax, x, label, *, text=True):
@@ -202,46 +202,37 @@ def _null_band(ax, x, mean, lo, hi, name, *, label=True):
     ax.plot(x, mean, color=GREY, ls=ls, lw=0.9, zorder=0)
 
 
-def _null_bands(ax, t, *, label=True):
-    """The two permutation nulls of :func:`unwrap.autocorrelation.turning_angle_nulls` along a
-    step-length sweep: turns shuffled (darker grey, dashed) and headings
-    shuffled (lighter grey, dotted)."""
-    for name in ("turns", "headings"):
-        if f"{name}_null" not in t:
-            continue
-        _null_band(ax, t["step_length"], t[f"{name}_null"], t[f"{name}_null_lo"],
-                   t[f"{name}_null_hi"], name, label=label)
+def _turns_null(ax, t, *, label=True):
+    """The null of a step-length sweep: the turns of each animal shuffled."""
+    _null_band(ax, t["step_length"], t["turns_null"], t["turns_null_lo"], t["turns_null_hi"],
+               "turns", label=label)
 
 
 def plot_step_length_choice(sweeps):
     """Turning-angle correlation against step length (``supp_step_length_choice``).
     ``sweeps`` maps a study key to its :func:`posthoc.step_length_sweep` table.
-    Where the table has the permutation nulls (:func:`unwrap.autocorrelation.turning_angle_nulls`),
-    their 90% ranges are drawn as grey bands: turns shuffled within each
-    animal (darker, dashed), the reference for the step length, and headings
-    shuffled within each animal (lighter, dotted), what independent steps
-    would give."""
+    The grey band is the 90% range with the turns shuffled within each animal, the
+    reference for the step length."""
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.15), constrained_layout=True)
     ax = axes[0]
-    _null_bands(ax, sweeps["locust_marching"], label=False)
-    _null_bands(ax, sweeps["locust_decision"], label=False)
+    _turns_null(ax, sweeps["locust_marching"], label=False)
+    _turns_null(ax, sweeps["locust_decision"], label=False)
     _series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
     _series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
-    _chosen_line(ax, CHOSEN["locust"], "6 BL")
+    _chosen_line(ax, CHOSEN["locust"], f"{CHOSEN['locust']:g} BL")
     ax.set_xlabel("Step length (body lengths)")
-    ax.set_xticks(range(2, 13, 2))
+    ax.set_xticks(range(3, 16, 3))
     ax.set_title("Locusts")
     ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1, 0.8), fontsize=6)
     for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
                                   (axes[2], "bat_homing", "20 m", "Bats")):
-        _null_bands(ax, sweeps[key], label=key == "bat_homing")
+        _turns_null(ax, sweeps[key], label=key == "bat_homing")
         _series(ax, sweeps[key], BLUE)
         _chosen_line(ax, CHOSEN[key], label)
         ax.set_xlabel("Step length (m)")
         ax.set_title(title)
         ax.set_xlim(0, None)
-    cols = [c for c in ("turning_lo", "turns_null_lo", "headings_null_lo")]
-    lo = min(float(t[c].min()) for t in sweeps.values() for c in cols if c in t)
+    lo = min(float(t[c].min()) for t in sweeps.values() for c in ("turning_lo", "turns_null_lo"))
     hi = max(float(t["turning_hi"].max()) for t in sweeps.values())
     pad = 0.05 * (hi - lo)
     for letter, ax in zip("abc", axes):
@@ -250,8 +241,7 @@ def plot_step_length_choice(sweeps):
         ax.text(-0.18, 1.04, f"{letter}.", transform=ax.transAxes, fontweight="bold",
                 fontsize=10, va="bottom")
     axes[0].set_ylabel("Turning-angle correlation")
-    if "turns_null" in sweeps["bat_homing"]:
-        axes[2].legend(frameon=False, loc="lower left", fontsize=6)
+    axes[2].legend(frameon=False, loc="upper right", bbox_to_anchor=(1, 0.8), fontsize=6)
     return fig
 
 
