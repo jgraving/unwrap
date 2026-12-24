@@ -96,9 +96,9 @@ ASSETS = NB / "assets/locust_density_order"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
 FIT_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
-OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
+DIRECTION_AGREEMENT_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
 INPUT_HASHES = {
-    OWN_DIRECTION_FIT: "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+    DIRECTION_AGREEMENT_FIT: "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
 }
 #: where the fit is downloaded
 FITS_ROOT = ROOT / ".cache/locust-figure" / FIT_REVISION
@@ -421,7 +421,7 @@ def draw_selection_panel(fig, selection):
     ax.set_xlabel("ELPD difference", labelpad=3)
 
 
-#: Panels h and i: the two concentrations of the own-direction model, as
+#: Panels h and i: the two concentrations of the direction-agreement model, as
 #: (letter, title, parameter prefix, left edge of the axes).
 LEVELS = (("h", "Between individuals", "kmu", 62.0), ("i", "Within individuals", "kappa", 386.0))
 LEVEL_WIDTH, LEVEL_HEIGHT, LEVEL_STEP = 130.0, 100.0, 148.0
@@ -429,7 +429,7 @@ LEVEL_TOP, RING_SIZE = 420.0, 44.0
 
 
 def level_concentration(post, prefix, centres, order, density):
-    """Draws (rows) of one concentration of the own-direction model at each
+    """Draws (rows) of one concentration of the direction-agreement model at each
     stimulus: ``kmu``, how closely the individuals' mean directions agree, or
     ``kappa``, how closely one individual keeps to its mean direction (with
     its concentration offset at zero). The model's predictors are centred on
@@ -598,7 +598,7 @@ def draw_ranked_scores(fig, scores):
 
 
 def load_comparison(path=None):
-    """The table behind panels f and g (``figure_own_direction.py``):
+    """The table behind panels f and g (``figure_direction_agreement.py``):
     ``models``, best first, with the ELPD difference from the best model and
     its standard error, and the between-individual SD of the concentration;
     ``scores``, each individual's held-out ELPD by model; and ``centres``, the
@@ -753,8 +753,8 @@ SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_
 
 
 def comparison_from_fits(table, results, df):
-    """:func:`load_comparison`'s table from the notebook's own-direction
-    comparison (``posthoc.own_direction_comparison``) and step table."""
+    """:func:`load_comparison`'s table from the notebook's direction-agreement
+    comparison (``posthoc.direction_agreement_comparison``) and step table."""
     product = df["t_density"] * df["t_order"]
     return {"centres": {"t_density": float(df["t_density"].mean()),
                         "t_order": float(df["t_order"].mean()),
@@ -769,7 +769,7 @@ def comparison_from_fits(table, results, df):
 
 
 def paper_figure(idata, comparison=None, *, family="Arial"):
-    """The complete paper figure: panels h and i from the own-direction
+    """The complete paper figure: panels h and i from the direction-agreement
     density x order fit ``idata``, and f and g from ``comparison``
     (:func:`comparison_from_fits`; default: the checked-in table)."""
     from IPython.display import SVG as DisplaySVG
@@ -857,7 +857,7 @@ def main_composite(argv=None):
     args = parser.parse_args(argv)
     fonts = resolve_fonts(args.font_dir, args.font_family)
     root = prepare_inputs(args.data_root, download=args.download)
-    path = root / OWN_DIRECTION_FIT
+    path = root / DIRECTION_AGREEMENT_FIT
     with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
         post = ds.load()
     with xr.open_dataset(path, group="sample_stats", engine="h5netcdf") as ds:
@@ -872,7 +872,7 @@ def main_composite(argv=None):
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "scipy", "matplotlib", "xarray", "h5netcdf", "h5py", "cairosvg")},
         "posterior_chains": post.sizes["chain"], "posterior_draws_per_chain": post.sizes["draw"],
         "divergences": divergences,
-        "prediction_basis": "Own-direction model: predictors centred on their step-weighted means; concentration offset zero",
+        "prediction_basis": "Direction-agreement model: predictors centred on their step-weighted means; concentration offset zero",
         "prediction_summary": "Posterior mean and 90% HDI of the von Mises density at the marching direction", "layout": f"{PAGE_WIDTH} × {PAGE_HEIGHT}-point page; original artwork moved and scaled piece by piece",
         "illustration_basis": "Original PDF artwork for panels a–e, including calibrated scale bar",
         "presentation": {"panel_letter_points": 16, "title_points": 11, "title_weight": "bold",
@@ -1057,7 +1057,7 @@ CODE_FILES = (
     "notebooks/locust_marching/ppc_plots.py",
     "notebooks/locust_marching/posthoc.py",
     "notebooks/locust_marching/step_table.py",
-    "notebooks/locust_marching/own_direction.py",
+    "notebooks/locust_marching/direction_agreement.py",
     "notebooks/locust_marching/order_density_effects.py",
     "notebooks/locust_marching/model_comparison.py",
     "notebooks/locust_marching/ppc.py",
@@ -1180,7 +1180,7 @@ def step_cache_key():
     return h.hexdigest()[:16]
 
 
-def read_raw_tracks(data_root):
+def read_raw_positions(data_root):
     """The columns of ``unwrap.datasets.load_locust_marching(data_root)`` that
     ``rediscretize_locust_marching`` reads (X, Y, fname, order, density), in
     the same row order (sorted parts, concatenated), with the repeated
@@ -1215,7 +1215,7 @@ def read_raw_tracks(data_root):
 
 def load_steps(data_root, use_cache=True):
     """The notebook's ``merged_df`` (``rediscretize_locust_marching`` of the
-    raw tracks, see :func:`read_raw_tracks`). Returns (merged_df, cache
+    raw tracks, see :func:`read_raw_positions`). Returns (merged_df, cache
     record)."""
     import pandas as pd
     from locust_marching.data import rediscretize_locust_marching
@@ -1224,7 +1224,7 @@ def load_steps(data_root, use_cache=True):
     if use_cache and cache_file.is_file():
         merged_df = pd.read_pickle(cache_file)
         return merged_df, {"path": str(cache_file.relative_to(ROOT)), "hit": True}
-    dfXY = read_raw_tracks(data_root)
+    dfXY = read_raw_positions(data_root)
     merged_df = rediscretize_locust_marching(dfXY, n_jobs=4)
     del dfXY
     record = {"path": None, "hit": False}
@@ -1241,7 +1241,7 @@ def load_fit(fits_root):
     """The full model's fit that the composite draws, checked and, if it is
     missing, downloaded."""
     root = prepare_inputs(fits_root, download=True)
-    return xr.open_datatree(root / OWN_DIRECTION_FIT, engine="h5netcdf").load()
+    return xr.open_datatree(root / DIRECTION_AGREEMENT_FIT, engine="h5netcdf").load()
 
 
 def reset_rc(plots, stem):
@@ -1363,7 +1363,7 @@ def main_supplements(argv=None):
         },
         "figures": {stem: {"function": f"locust_marching.plots.{FIGURES[stem][0]}",
                            "inputs": list(FIGURES[stem][1]),
-                           "fit": OWN_DIRECTION_FIT if "idata" in FIGURES[stem][1] else None,
+                           "fit": DIRECTION_AGREEMENT_FIT if "idata" in FIGURES[stem][1] else None,
                            "seeds": SEEDS.get(stem, {})} for stem in order},
         "seeds": SEEDS,
         "outputs_sha256": outputs,
