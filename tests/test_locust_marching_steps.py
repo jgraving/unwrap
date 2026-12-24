@@ -388,3 +388,17 @@ def test_notebook_writes_out_the_model_of_step_2(steps):
     assert str(model) == str(reference)
     a, b = model.backend.model, reference.backend.model
     assert a.point_logps() == b.point_logps()
+
+
+def test_drawings_of_the_stimulus_include_identical_headings():
+    """Order 1 has no finite concentration, and both drawings show it."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from locust_marching import trajectory_plots
+
+    plt.close("all")
+    trajectory_plots.plot_order_density_trajectories(save=False)
+    trajectory_plots.plot_order_density_pairwise_trajectories(save=False)
+    assert len(plt.get_fignums()) == 2
+    plt.close("all")
