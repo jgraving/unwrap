@@ -44,7 +44,7 @@ bat_load_raw <- function(data_dir) {
   list(meta_df = meta_df, raw_track_df = raw_track_df)
 }
 
-resample_segment <- function(g, segment_id) {
+resample_segment <- function(g, segment_id, step_length = 20) {
   singleton <- function() data.frame(tag = g$tag[1], time = g$time[1],
     lat = g$lat[1], lon = g$lon[1], s_along_m = 0,
     segment_id = segment_id, gap_before = as.integer(segment_id > 0L),
@@ -59,8 +59,9 @@ resample_segment <- function(g, segment_id) {
   total <- tail(cumulative, 1)
   if (total <= 0) return(singleton())
   # resample every 0.25 m along the track, then keep the first point at least
-  # 20 m (geodesic) from the previous kept one ("first crossing", as for the
-  # zebra steps), so successive positions are 20 m apart in a straight line
+  # `step_length` m (geodesic) from the previous kept one ("first crossing", as
+  # for the zebra steps), so successive positions are that far apart in a
+  # straight line
   targets <- seq(0, floor((total + 1e-9) / 0.25) * 0.25, by = 0.25)
   # findInterval reproduces searchsorted(..., side="right") - 1.
   index <- pmin(length(lengths), pmax(1L, findInterval(targets, cumulative)))
@@ -81,7 +82,7 @@ resample_segment <- function(g, segment_id) {
     while (j0 <= n) {
       j1 <- min(n, j0 + 3999L)
       d <- geosphere::distGeo(c(out$lon[i], out$lat[i]), cbind(out$lon[j0:j1], out$lat[j0:j1]))
-      hit <- which(d >= 20)
+      hit <- which(d >= step_length)
       if (length(hit)) { found <- j0 + hit[1] - 1L; break }
       j0 <- j1 + 1L
     }
@@ -92,22 +93,24 @@ resample_segment <- function(g, segment_id) {
   if (segment_id > 0L) out$gap_before[1] <- 1L
   out
 }
-resample_tag <- function(g) {
+resample_tag <- function(g, step_length = 20) {
   g <- g[order(g$time), ]
   g <- g[is.finite(g$lat) & is.finite(g$lon) & is.finite(g$time), ]
   stopifnot(nrow(g) > 0L)
-  if (nrow(g) < 2L) return(resample_segment(g, 0L))
+  if (nrow(g) < 2L) return(resample_segment(g, 0L, step_length))
   d <- geosphere::distGeo(as.matrix(g[-nrow(g), c("lon", "lat")]),
                           as.matrix(g[-1L, c("lon", "lat")]))
   segment <- cumsum(c(0L, as.integer(d > 200 | diff(g$time) > 120 / 86400)))
-  do.call(rbind, lapply(unique(segment), function(s) resample_segment(g[segment == s, ], s)))
+  do.call(rbind, lapply(unique(segment), function(s)
+    resample_segment(g[segment == s, ], s, step_length)))
 }
 
-# Every tag's track re-discretized into 20 m steps (first crossing, split
+# Every tag's track re-discretized into steps of `step_length` m (first crossing, split
 # at gaps over 200 m or 2 min, flagged by gap_before).
-bat_rediscretize <- function(raw_track_df) {
+bat_rediscretize <- function(raw_track_df, step_length = 20) {
   raw_track_df$afterLocalization[is.na(raw_track_df$afterLocalization)] <- 0L
-  rediscretized <- do.call(rbind, lapply(split(raw_track_df, raw_track_df$tag), resample_tag))
+  rediscretized <- do.call(rbind, lapply(split(raw_track_df, raw_track_df$tag), resample_tag,
+                                         step_length = step_length))
   rediscretized <- rediscretized[order(rediscretized$tag, rediscretized$time), ]
   rownames(rediscretized) <- NULL
   rediscretized
@@ -371,6 +374,7 @@ bat_goal_bearings <- function(track_w_treat, data_dir, field = "harmonic") {
   step_direction[!is.finite(track_w_treat$step_len_m) | track_w_treat$step_len_m <= 0] <- NA_real_
   target_direction <- ifelse(track_w_treat$dest == "Home", atan2(dx_roost, dy_roost),
     ifelse(track_w_treat$dest == "Agamon", lake_direction, NA_real_))
+  track_w_treat$step_bearing <- step_direction
   track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) * 180 / pi
   # Match Python's per-tag backward step differences, including its gap rows.
   # The map layers distinguish gap connectors from ordinary trajectory steps.

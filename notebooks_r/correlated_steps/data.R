@@ -17,8 +17,8 @@
 # hac_thin() keeps every k-th step of each run and hac_lag_pairs() finds the
 # pairs of steps k apart along a run. Sourcing needs R/unwrap_helpers.R
 # (ensure_data, wrap, mod_circular), R/unwrap_preprocess.R
-# (rediscretize_trajectory) and, for the zebras,
-# notebooks_r/zebra_group_escape/data.R.
+# (rediscretize_trajectory) and the step tables of two studies,
+# notebooks_r/bat_homing/data.R and notebooks_r/zebra_group_escape/data.R.
 
 HAC_STUDIES <- data.frame(
   key = c("locust_marching", "locust_decision", "bat_homing",
@@ -142,226 +142,26 @@ hac_locust_decision_steps <- function(step_length = 6) {
   out
 }
 
-# Bat steps: bat_homing.ipynb cells 10, 12, 14, 16 and 18 (20 m chords, the
-# harmonic lake field and the modelling table). A run is one tracking
-# segment of a tag, and a step's position is its row in the tag's resampled
-# track. As in the bat notebook's table, the first step of each later segment
-# keeps its heading from the previous segment's last point (across the gap);
-# that step starts its run, so it is paired only with the steps after it.
-# `step_length` is the chord in m; `step_bearing` keeps each step's compass
-# bearing (radians), the heading of the turning-angle correlation.
+# Bat steps: the bat notebook's modelling table, built by
+# notebooks_r/bat_homing/data.R (20 m chords, the harmonic lake field). A run
+# is one tracking segment of a tag, and a step's position is its row in the
+# tag's resampled track. As in the bat notebook's table, the first step of
+# each later segment keeps its heading from the previous segment's last point
+# (across the gap); that step starts its run, so it is paired only with the
+# steps after it. `step_length` is the chord in m; `step_bearing` keeps each
+# step's compass bearing (radians), the heading of the turning-angle
+# correlation.
 hac_bat_steps <- function(step_length = 20) {
   data_dir <- ensure_data("goldshtein_bats")
-  meta_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "all_bats_info.xls")))
-  raw_track_df <- as.data.frame(readxl::read_xls(file.path(data_dir, "dataAll_trackDest.xls")))
-
-  resample_segment <- function(g, segment_id) {
-    singleton <- function() data.frame(tag = g$tag[1], time = g$time[1],
-      lat = g$lat[1], lon = g$lon[1], s_along_m = 0,
-      segment_id = segment_id, gap_before = as.integer(segment_id > 0L),
-      afterLocalization = g$afterLocalization[1])
-    if (nrow(g) < 2L) return(singleton())
-    p0 <- as.matrix(g[-nrow(g), c("lon", "lat")])
-    p1 <- as.matrix(g[-1L, c("lon", "lat")])
-    lengths <- geosphere::distGeo(p0, p1)
-    azimuth <- geosphere::bearing(p0, p1)
-    lengths[!is.finite(lengths) | lengths <= 0] <- 0
-    cumulative <- c(0, cumsum(lengths))
-    total <- tail(cumulative, 1)
-    if (total <= 0) return(singleton())
-    targets <- seq(0, floor((total + 1e-9) / 0.25) * 0.25, by = 0.25)
-    index <- pmin(length(lengths), pmax(1L, findInterval(targets, cumulative)))
-    fraction <- ifelse(lengths[index] > 0,
-      (targets - cumulative[index]) / pmax(lengths[index], .Machine$double.eps), 0)
-    fraction <- pmin(1, pmax(0, fraction))
-    xy <- geosphere::destPoint(as.matrix(g[index, c("lon", "lat")]),
-                               azimuth[index], fraction * lengths[index])
-    out <- data.frame(tag = g$tag[1],
-      time = (1 - fraction) * g$time[index] + fraction * g$time[index + 1L],
-      lat = xy[, 2], lon = xy[, 1], s_along_m = targets,
-      segment_id = segment_id, gap_before = 0L,
-      afterLocalization = ifelse(fraction >= 0.5,
-        g$afterLocalization[index + 1L], g$afterLocalization[index]))
-    keep <- 1L; i <- 1L; n <- nrow(out)
-    repeat {
-      found <- NA_integer_; j0 <- i + 1L
-      while (j0 <= n) {
-        j1 <- min(n, j0 + 3999L)
-        d <- geosphere::distGeo(c(out$lon[i], out$lat[i]),
-                                cbind(out$lon[j0:j1], out$lat[j0:j1]))
-        hit <- which(d >= step_length)
-        if (length(hit)) { found <- j0 + hit[1] - 1L; break }
-        j0 <- j1 + 1L
-      }
-      if (is.na(found)) break
-      keep <- c(keep, found); i <- found
-    }
-    out <- out[keep, ]
-    if (segment_id > 0L) out$gap_before[1] <- 1L
-    out
-  }
-  resample_tag <- function(g) {
-    g <- g[order(g$time), ]
-    g <- g[is.finite(g$lat) & is.finite(g$lon) & is.finite(g$time), ]
-    if (nrow(g) < 2L) return(resample_segment(g, 0L))
-    d <- geosphere::distGeo(as.matrix(g[-nrow(g), c("lon", "lat")]),
-                            as.matrix(g[-1L, c("lon", "lat")]))
-    segment <- cumsum(c(0L, as.integer(d > 200 | diff(g$time) > 120 / 86400)))
-    do.call(rbind, lapply(unique(segment), function(s) resample_segment(g[segment == s, ], s)))
-  }
-  raw_track_df$afterLocalization[is.na(raw_track_df$afterLocalization)] <- 0L
-  tr <- do.call(rbind, lapply(split(raw_track_df, raw_track_df$tag), resample_tag))
-  tr <- tr[order(tr$tag, tr$time), ]
-  rownames(tr) <- NULL
+  raw <- bat_load_raw(data_dir)
+  tr <- bat_rediscretize(raw$raw_track_df, step_length)
   if (step_length == 20) stopifnot(nrow(tr) == 13646L)
   tr$resampled_row <- ave(seq_len(nrow(tr)), tr$tag, FUN = seq_along) - 1L
-
-  to_flag <- function(x) {
-    if (is.logical(x)) return(as.integer(replace(x, is.na(x), FALSE)))
-    as.integer(tolower(trimws(as.character(x))) %in% c("1", "true", "t", "yes"))
-  }
-  stopifnot(!anyDuplicated(meta_df$tag))
-  idx <- match(tr$tag, meta_df$tag)
-  stopifnot(!anyNA(idx))
-  tr <- cbind(tr, meta_df[idx, c("treatment", "treatmentName", "flyHome", "flyAgamon"),
-                          drop = FALSE])
-  tr$flyHome <- to_flag(tr$flyHome)
-  tr$flyAgamon <- to_flag(tr$flyAgamon)
-  tr$dest <- ifelse(tr$flyHome == 1 & tr$flyAgamon == 0, "Home",
-    ifelse(tr$flyAgamon == 1 & tr$flyHome == 0, "Agamon",
-      ifelse(tr$flyHome == 1 & tr$flyAgamon == 1, "Ambiguous", "Unknown")))
-
-  lake <- sf::st_read(file.path(data_dir, "agamon_hula_lake_outline.geojson"), quiet = TRUE)
-  lake_m <- sf::st_union(sf::st_transform(lake, 32636))
-  roost_m <- sf::st_transform(sf::st_sfc(sf::st_point(c(35.584135, 33.112373)), crs = 4326),
-                              32636)
-  points_m <- sf::st_transform(sf::st_as_sf(tr, coords = c("lon", "lat"), crs = 4326,
-                                            remove = FALSE), 32636)
-  xy <- sf::st_coordinates(points_m)
-  field <- hac_bat_lake_field(lake_m, xy)
-  tx <- field$tx
-  ty <- field$ty
-  ray_distance <- function(i) {
-    if (!is.finite(tx[i]) || !is.finite(ty[i])) return(NA_real_)
-    origin <- sf::st_sfc(sf::st_point(xy[i, ]), crs = 32636)
-    if (lengths(sf::st_intersects(origin, lake_m)) > 0L) return(0)
-    end <- xy[i, ] + field$ray_max * c(tx[i], ty[i])
-    ray <- sf::st_sfc(sf::st_linestring(rbind(xy[i, ], end)), crs = 32636)
-    hit <- sf::st_intersection(ray, lake_m)
-    if (!length(hit) || all(sf::st_is_empty(hit))) return(NA_real_)
-    min(as.numeric(sf::st_distance(origin, hit)))
-  }
-  # only the Agamon steps use the distance to the lake
-  dist_lake_grad <- rep(NA_real_, nrow(tr))
-  agamon <- which(tr$dest == "Agamon")
-  dist_lake_grad[agamon] <- vapply(agamon, ray_distance, numeric(1))
-  roost_xy <- as.numeric(sf::st_coordinates(roost_m)[1, ])
-  dx_roost <- roost_xy[1] - xy[, 1]
-  dy_roost <- roost_xy[2] - xy[, 2]
-  dist_roost <- sqrt(dx_roost^2 + dy_roost^2)
-  tr$dist_to_dest_grad_m <- ifelse(tr$dest == "Home", dist_roost,
-    ifelse(tr$dest == "Agamon", dist_lake_grad, NA_real_))
-  dxs <- ave(xy[, 1], tr$tag, FUN = function(x) c(NA_real_, diff(x)))
-  dys <- ave(xy[, 2], tr$tag, FUN = function(x) c(NA_real_, diff(x)))
-  step_len <- sqrt(dxs^2 + dys^2)
-  step_direction <- atan2(dxs, dys)
-  step_direction[!is.finite(step_len) | step_len <= 0] <- NA_real_
-  target <- ifelse(tr$dest == "Home", atan2(dx_roost, dy_roost),
-    ifelse(tr$dest == "Agamon", atan2(tx, ty), NA_real_))
-  tr$flightAngDiffDest_deg <- wrap(step_direction - target) * 180 / pi
-  tr$step_bearing <- step_direction
-
-  # As in the bat notebook: the along-field distance is not required
-  # (bat_homing #376).
-  need <- c("tag", "flightAngDiffDest_deg", "treatment")
-  df <- tr[complete.cases(tr[need]), ]
-  df$HeadingRadians <- wrap(df$flightAngDiffDest_deg * pi / 180)
-  df$tag <- factor(df$tag, levels = sort(unique(df$tag)))
-  df$treatment <- factor(df$treatment, levels = sort(unique(df$treatment)))
-  for (t in 2:4) df[[paste0("treat", t)]] <- as.integer(df$treatment == as.character(t))
-  rownames(df) <- NULL
+  tr <- bat_goal_bearings(bat_merge_metadata(tr, raw$meta_df), data_dir)$tracks
+  df <- bat_model_table(tr)
   if (step_length == 20) stopifnot(nrow(df) == 13573L, nlevels(df$tag) == 67L)
   stopifnot(identical(levels(df$treatment), c("1", "2", "3", "4")))
   hac_with_runs(df, df$tag, df$segment_id, df$resampled_row)
-}
-
-# The harmonic lake field of bat_homing.ipynb cell 16: unit vectors (tx, ty)
-# down the gradient of a harmonic function that is 0 on the lake and 1 on
-# the edge of a 20 m grid, at the points xy (EPSG:32636).
-hac_bat_lake_field <- function(lake_m, xy, resolution = 20) {
-  cg_solve <- function(A, b, rtol = 1e-8, maxiter = 3000L) {
-    x <- numeric(length(b)); residual <- b; direction <- residual
-    rr <- sum(residual^2); threshold <- rtol^2 * sum(b^2)
-    if (rr <= threshold) return(x)
-    for (iter in seq_len(maxiter)) {
-      product <- as.numeric(A %*% direction)
-      step <- rr / sum(direction * product)
-      x <- x + step * direction
-      residual <- residual - step * product
-      next_rr <- sum(residual^2)
-      if (next_rr <= threshold) return(x)
-      direction <- residual + (next_rr / rr) * direction
-      rr <- next_rr
-    }
-    stop("Harmonic-field conjugate gradient did not converge.")
-  }
-  bb <- sf::st_bbox(lake_m)
-  xr <- range(c(xy[, 1], bb[c("xmin", "xmax")]))
-  yr <- range(c(xy[, 2], bb[c("ymin", "ymax")]))
-  margin <- max(1000, 0.1 * max(diff(xr), diff(yr)))
-  xs <- xr[1] - margin + (0:ceiling((diff(xr) + 2 * margin) / resolution)) * resolution
-  ys <- yr[1] - margin + (0:ceiling((diff(yr) + 2 * margin) / resolution)) * resolution
-  pts <- sf::st_as_sf(expand.grid(x = xs, y = ys), coords = c("x", "y"), crs = 32636)
-  inside <- lengths(sf::st_within(pts, lake_m)) > 0L
-  mask <- t(matrix(inside, nrow = length(xs), ncol = length(ys)))
-  nr <- nrow(mask); nc <- ncol(mask)
-  u <- matrix(1, nr, nc)
-  u[mask] <- 0
-  u[c(1L, nr), ] <- 1
-  u[, c(1L, nc)] <- 1
-  free <- !mask
-  free[c(1L, nr), ] <- FALSE
-  free[, c(1L, nc)] <- FALSE
-  where <- which(free)
-  index <- matrix(0L, nr, nc)
-  index[where] <- seq_along(where)
-  neighbors <- lapply(c(-1L, 1L, -nr, nr), function(delta) where + delta)
-  row_i <- rep(seq_along(where), 4)
-  neighbor_index <- unlist(lapply(neighbors, function(j) index[j]), use.names = FALSE)
-  unknown <- neighbor_index > 0L
-  A <- Matrix::sparseMatrix(i = c(seq_along(where), row_i[unknown]),
-    j = c(seq_along(where), neighbor_index[unknown]),
-    x = c(rep(4, length(where)), rep(-1, sum(unknown))),
-    dims = c(length(where), length(where)))
-  b <- numeric(length(where))
-  for (j in neighbors) b <- b + ifelse(index[j] == 0L, u[j], 0)
-  u[where] <- cg_solve(A, b)
-  dx <- dy <- matrix(0, nr, nc)
-  dx[, 2:(nc - 1L)] <- (u[, 3:nc] - u[, 1:(nc - 2L)]) / (2 * resolution)
-  dy[2:(nr - 1L), ] <- (u[3:nr, ] - u[1:(nr - 2L), ]) / (2 * resolution)
-  dx[, 1] <- (u[, 2] - u[, 1]) / resolution
-  dx[, nc] <- (u[, nc] - u[, nc - 1L]) / resolution
-  dy[1, ] <- (u[2, ] - u[1, ]) / resolution
-  dy[nr, ] <- (u[nr, ] - u[nr - 1L, ]) / resolution
-  norm <- sqrt(dx^2 + dy^2)
-  gx <- -dx / norm
-  gy <- -dy / norm
-  gx[norm <= 0] <- NA_real_
-  gy[norm <= 0] <- NA_real_
-  bilinear <- function(F, x, y) {
-    fx <- (x - xs[1]) / resolution
-    fy <- (y - ys[1]) / resolution
-    ix <- floor(fx) + 1L; iy <- floor(fy) + 1L
-    wx <- fx - floor(fx); wy <- fy - floor(fy)
-    ix1 <- pmin(ix + 1L, ncol(F)); iy1 <- pmin(iy + 1L, nrow(F))
-    (1 - wx) * (1 - wy) * F[cbind(iy, ix)] + wx * (1 - wy) * F[cbind(iy, ix1)] +
-      (1 - wx) * wy * F[cbind(iy1, ix)] + wx * wy * F[cbind(iy1, ix1)]
-  }
-  tx <- bilinear(gx, xy[, 1], xy[, 2])
-  ty <- bilinear(gy, xy[, 1], xy[, 2])
-  n <- sqrt(tx^2 + ty^2)
-  list(tx = tx / n, ty = ty / n,
-       ray_max = sqrt(diff(range(xs))^2 + diff(range(ys))^2))
 }
 
 # Zebra steps (5 m unless `step_length`, in m): zebra_group_escape.ipynb
