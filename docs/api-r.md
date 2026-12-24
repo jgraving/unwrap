@@ -257,7 +257,7 @@ ggplot(curve, aes(x, value, group = piece)) +
 | Function | Use |
 | --- | --- |
 | `unwrap_brms_fit(name, seed, iter, warmup, fit_call, data = NULL)` | Run `fit_call()` (a function wrapping `brm()`), or reuse a cached fit when the cache is on |
-| `unwrap_load_fit_cache(name, seed, iter, warmup, data = NULL)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = NULL)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match and, with `data`, the hash of the input data matches too |
+| `unwrap_load_fit_cache(name, seed, iter, warmup, data = NULL)`, `unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = NULL)` | Read or write a cached fit. A cached fit is reused only if `name`, `seed`, `iter`, `warmup` and the number of population-level effects all match and, with `data`, the input data match too |
 | `unwrap_data_hash(data)` | sha256 of a model's input data (a data frame or a list of vectors) |
 | `unwrap_stamp_fit_cache_data_hash(name, data)` | Record the data hash on a cached fit saved before data hashing, so it is reused instead of refit |
 | `unwrap_fit_cache_enabled()`, `unwrap_fit_cache_path(name)` | Whether the cache is on, and where a fit is stored |
@@ -270,8 +270,10 @@ is set, and fits are then stored in `UNWRAP_R_FIT_CACHE_DIR` (default
 `~/.unwrap_fit_cache`). Change `name` whenever the model changes, because
 the cache does not compare formulas or priors. Pass the model's input data
 as `data`: then a fit to different data (for example from an older
-`unwrap-data` checkout) is refit instead of reused. A cached fit saved
-before data hashing is refit when `data` is passed, unless
+`unwrap-data` checkout) is refit instead of reused. A brms fit is still
+reused if its data differ only by rounding, as they can between R versions:
+non-integer numbers may differ by up to 1e-9 of their column's range. A
+cached fit saved before data hashing is refit when `data` is passed, unless
 `UNWRAP_R_FIT_CACHE_ADOPT_DATA_HASH=1` is set (reuse it and record the
 current data hash) or `unwrap_stamp_fit_cache_data_hash()` was run on it.
 Only do either when you know the fit used the current data. `ensure_data`,
