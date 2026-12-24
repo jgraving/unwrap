@@ -5,12 +5,16 @@ the goal and treatment labels. Re-exported by
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Optional
+
 import numpy as np
 import pandas as pd
 from scipy.special import expit
 from scipy.stats import norm
 
 from unwrap.circular import stack_draws
+from unwrap.link import circular_modulo
 
 # ---------------------------------------------------------------------------
 # Shared numerics (one copy of the per-cell util families; the cells in the
@@ -61,6 +65,81 @@ def _treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="trea
         labels = [_format_treatment_name(t) for t in treat_levels]
 
     return treat_levels, labels
+
+
+@dataclass(frozen=True)
+class MixtureDraws:
+    """Posterior draws of the vMU mixture's parameters before the inverse links.
+
+    ``mu``, ``eta_kappa`` and ``logit_p`` are ``(S, n_treat)``, the control in
+    the first column, for a bat with its own offsets at zero. The ``bat_*``
+    arrays ``(S, n_tag)`` are each bat's offsets from them, or None when they
+    were not asked for. ``index`` holds the draws that were kept (None for
+    all of them), for ``stack_draws(post[name], index)``.
+    """
+
+    mu: np.ndarray
+    eta_kappa: np.ndarray
+    logit_p: np.ndarray
+    bat_mu: Optional[np.ndarray] = None
+    bat_eta_kappa: Optional[np.ndarray] = None
+    bat_logit_p: Optional[np.ndarray] = None
+    index: Optional[np.ndarray] = None
+
+    def of_bat(self, treatment, bat):
+        """``(mu, eta_kappa, logit_p)`` of the bats at positions ``bat`` under
+        the treatments at positions ``treatment``: two integers, or two arrays
+        with one entry per step."""
+        return (circular_modulo(self.mu[:, treatment] + self.bat_mu[:, bat]),
+                self.eta_kappa[:, treatment] + self.bat_eta_kappa[:, bat],
+                self.logit_p[:, treatment] + self.bat_logit_p[:, bat])
+
+
+def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
+    """Read :class:`MixtureDraws` from the posterior of a vMU fit.
+
+    A treatment effect that the fit leaves out is zero. ``n_treat`` checks the
+    number of treatments, or sets it for a fit with no treatment effects.
+    ``max_draws`` keeps that many random draws; ``seed`` is a seed or a
+    ``numpy.random.Generator``. ``bats=True`` also reads the bats' offsets.
+    """
+    terms = {"mu": ("mu0", "mu_treat", "mu_tag", None),
+             "eta_kappa": ("eta_kappa0", "kappa_treat", "eta_kappa_tag", "sigma_kappa_tag"),
+             "logit_p": ("logit_p0", "beta_treat", "logit_p_tag", "sigma_p_tag")}
+    needed = [name for base, _, bat, sd in terms.values()
+              for name in ((base, bat, sd) if bats else (base,)) if name is not None]
+    missing = [name for name in needed if name not in post.data_vars]
+    if missing:
+        raise KeyError(f"Missing {missing} in the vMU posterior. "
+                       f"Available: {list(post.data_vars)[:80]}")
+
+    S = post.sizes["chain"] * post.sizes["draw"]
+    index = None
+    if max_draws is not None and S > max_draws:
+        index = np.random.default_rng(seed).choice(S, size=max_draws, replace=False)
+        S = max_draws
+
+    def read(name):
+        return stack_draws(post[name], index).reshape(S, -1)
+
+    if n_treat is None:
+        sizes = [read(effect).shape[1] for _, effect, _, _ in terms.values()
+                 if effect in post.data_vars]
+        n_treat = 1 + max(sizes, default=0)
+    out = {}
+    for key, (base, effect, bat, sd) in terms.items():
+        contrasts = np.zeros((S, n_treat))
+        if effect in post.data_vars:
+            effects = read(effect)
+            if effects.shape[1] != n_treat - 1:
+                raise ValueError(f"{effect} has {effects.shape[1]} treatments "
+                                 f"besides the control, expected {n_treat - 1}")
+            contrasts[:, 1:] = effects
+        out[key] = read(base) + contrasts
+        if bats:
+            out[f"bat_{key}"] = read(bat) * (1.0 if sd is None else read(sd))
+    out["mu"] = circular_modulo(out["mu"])
+    return MixtureDraws(**out, index=index)
 
 
 def treatment_draws(post, name, level, nonref):

@@ -12,6 +12,7 @@ from unwrap.circular import linear_hdi, vonmises_logpdf
 from unwrap.link import circular_modulo, inverse_logit, softplus
 
 from .numerics import (
+    mixture_draws,
     stack_draws,
 )
 
@@ -414,61 +415,17 @@ def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,
     import xarray as xr
 
     post = idata.posterior
-    required = ["mu0", "mu_tag", "eta_kappa0", "eta_kappa_tag", "sigma_kappa_tag",
-                "logit_p0", "logit_p_tag", "sigma_p_tag"]
-    missing = [v for v in required if v not in post.data_vars]
-    if missing:
-        raise KeyError(f"restore_per_obs_deterministics: missing '{missing}'; "
-                       f"not the full vMU fit. Available: {list(post.data_vars)[:40]}")
-
     tag_idx = np.asarray(tag_idx, int)
     treat_idx = np.asarray(treat_idx, int)
     n_obs = tag_idx.size
     n_chains = int(post.sizes["chain"])
     n_draws = int(post.sizes["draw"])
-    S = n_chains * n_draws
-
-    def _stack(v):
-        return stack_draws(post[v])
-
-    mu0 = _stack("mu0").reshape(S)
-    mu_tag = _stack("mu_tag").reshape(S, -1)
-    eta_kappa0 = _stack("eta_kappa0").reshape(S)
-    eta_kappa_tag = _stack("eta_kappa_tag").reshape(S, -1)
-    sigma_kappa_tag = _stack("sigma_kappa_tag").reshape(S)
-    logit_p0 = _stack("logit_p0").reshape(S)
-    logit_p_tag = _stack("logit_p_tag").reshape(S, -1)
-    sigma_p_tag = _stack("sigma_p_tag").reshape(S)
-
-    def _treat_offsets(var):
-        """(S, n_treat) offsets with the reference treatment = 0, or None."""
-        if var not in post.data_vars:
-            return None
-        arr = _stack(var).reshape(S, -1)
-        return np.concatenate([np.zeros((S, 1)), arr], axis=1)
-
-    mu_treat_off = _treat_offsets("mu_treat")
-    kappa_treat_off = _treat_offsets("kappa_treat")
-    beta_treat_off = _treat_offsets("beta_treat")
-
-    # --- mu (angular) ---
-    mu = mu0[:, None] + mu_tag[:, tag_idx]
-    if mu_treat_off is not None:
-        mu = mu + mu_treat_off[:, treat_idx]
-    mu = circular_modulo(mu)
-
-    # --- kappa (softplus link) ---
-    eta_kappa = (eta_kappa0[:, None]
-                 + sigma_kappa_tag[:, None] * eta_kappa_tag[:, tag_idx])
-    if kappa_treat_off is not None:
-        eta_kappa = eta_kappa + kappa_treat_off[:, treat_idx]
+    has_effects = any(v in post.data_vars for v in ("mu_treat", "kappa_treat", "beta_treat"))
+    params = mixture_draws(post, None if has_effects else int(treat_idx.max()) + 1, bats=True)
+    mu, eta_kappa, logit_p = params.of_bat(treat_idx, tag_idx)
     kappa = softplus(eta_kappa)
 
     # --- p_goal (2-component simplex weight) ---
-    logit_p = (logit_p0[:, None]
-               + sigma_p_tag[:, None] * logit_p_tag[:, tag_idx])
-    if beta_treat_off is not None:
-        logit_p = logit_p + beta_treat_off[:, treat_idx]
     w0 = inverse_logit(logit_p)
     w1 = 1.0 / (1.0 + np.exp(logit_p))  # sigmoid(-logit_p), stable form
     p_goal = np.stack([w0, w1], axis=-1)  # (S, n_obs, 2): component last

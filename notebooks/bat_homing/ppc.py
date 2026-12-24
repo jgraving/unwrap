@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
-from unwrap.link import circular_modulo, inverse_logit, softplus
+from unwrap.link import inverse_logit, softplus
 from unwrap.circular import (
     linear_hdi,
     resample_groups,
@@ -26,6 +26,7 @@ from unwrap.plots import bare_polar
 
 from .numerics import (
     KAPPA_UNIFORM,
+    mixture_draws,
     stack_draws,
     _format_treatment_name,
 )
@@ -48,13 +49,8 @@ def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dic
     ``(mean, hdi_low, hdi_high)`` at ``prob``; treatments are numbered
     from 2 in the fit's order (the reference is 1).
     """
-    def stacked(name):
-        return stack_draws(posterior[name])
-
-    k0, kt = stacked("eta_kappa0").reshape(-1), stacked("kappa_treat")
-    p0, pt = stacked("logit_p0").reshape(-1), stacked("beta_treat")
-    levels = {"kappa": softplus(np.column_stack([k0, k0[:, None] + kt])),
-              "omega": expit(np.column_stack([p0, p0[:, None] + pt]))}
+    params = mixture_draws(posterior)
+    levels = {"kappa": softplus(params.eta_kappa), "omega": expit(params.logit_p)}
     out = {}
     for name, draws in levels.items():
         ref = draws[:, 0]
@@ -477,64 +473,9 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     # Evaluation grid: full circle [0, 2π)
     angles = np.linspace(0.0, 2.0 * np.pi, THETA_N, endpoint=False)
 
-    # ============================================================
-    # Extract posterior arrays needed to compute per-tag parameters
-    # ============================================================
-    post = idata_mix_full.posterior
-
-    required = ["mu0", "mu_tag", "eta_kappa0", "eta_kappa_tag", "sigma_kappa_tag",
-                "logit_p0", "logit_p_tag", "sigma_p_tag"]
-    missing = [v for v in required if v not in post.data_vars]
-    if missing:
-        raise KeyError(f"Missing {missing}. Available: {list(post.data_vars)[:80]} ...")
-
-    has_mu_treat    = ("mu_treat" in post.data_vars) and (n_treat > 1)
-    has_kappa_treat = ("kappa_treat" in post.data_vars) and (n_treat > 1)
-    has_beta_treat  = ("beta_treat" in post.data_vars) and (n_treat > 1)
-
-    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))
-    mu_tag = stack_draws(post["mu_tag"])
-    eta_kappa0 = stack_draws(post["eta_kappa0"]).reshape(-1)
-    eta_kappa_tag = stack_draws(post["eta_kappa_tag"])
-    sigma_kappa_tag = stack_draws(post["sigma_kappa_tag"]).reshape(-1)
-
-    logit_p0 = stack_draws(post["logit_p0"]).reshape(-1)
-    logit_p_tag = stack_draws(post["logit_p_tag"])
-    sigma_p_tag = stack_draws(post["sigma_p_tag"]).reshape(-1)
-
-    if has_mu_treat:
-        mu_treat = stack_draws(post["mu_treat"])
-        if mu_treat.ndim == 1:
-            mu_treat = mu_treat[:, None]
-    if has_kappa_treat:
-        kappa_treat = stack_draws(post["kappa_treat"])
-        if kappa_treat.ndim == 1:
-            kappa_treat = kappa_treat[:, None]
-    if has_beta_treat:
-        beta_treat = stack_draws(post["beta_treat"])
-        if beta_treat.ndim == 1:
-            beta_treat = beta_treat[:, None]
-
-    # Subsample posterior draws for PPC
-    rng_global = np.random.default_rng(RNG_SEED)
-    S = mu0.shape[0]
-    if (MAX_DRAWS is not None) and (S > MAX_DRAWS):
-        idx = rng_global.choice(S, size=MAX_DRAWS, replace=False)
-        mu0 = mu0[idx]
-        mu_tag = mu_tag[idx, :]
-        eta_kappa0 = eta_kappa0[idx]
-        eta_kappa_tag = eta_kappa_tag[idx, :]
-        sigma_kappa_tag = sigma_kappa_tag[idx]
-        logit_p0 = logit_p0[idx]
-        logit_p_tag = logit_p_tag[idx, :]
-        sigma_p_tag = sigma_p_tag[idx]
-        if has_mu_treat:
-            mu_treat = mu_treat[idx, :]
-        if has_kappa_treat:
-            kappa_treat = kappa_treat[idx, :]
-        if has_beta_treat:
-            beta_treat = beta_treat[idx, :]
-        S = MAX_DRAWS
+    params = mixture_draws(idata_mix_full.posterior, n_treat, max_draws=MAX_DRAWS,
+                           seed=RNG_SEED, bats=True)
+    S = len(params.mu)
 
     tag_codes_model = np.unique(df[tag_col].to_numpy())
     tag_to_model_idx = {tag: i for i, tag in enumerate(tag_codes_model)}
@@ -570,19 +511,8 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
             raise KeyError(f"Tag {tag_value} not found in model tag mapping.")
         j_tag = tag_to_model_idx[tag_value]
 
-        mu_s = mu0 + mu_tag[:, j_tag]
-        if has_mu_treat and (treat_code > 0):
-            mu_s = mu_s + mu_treat[:, treat_code - 1]
-        mu_s = circular_modulo(mu_s)
-
-        eta_k_s = eta_kappa0 + eta_kappa_tag[:, j_tag] * sigma_kappa_tag
-        if has_kappa_treat and (treat_code > 0):
-            eta_k_s = eta_k_s + kappa_treat[:, treat_code - 1]
+        mu_s, eta_k_s, logit_p_s = params.of_bat(treat_code, j_tag)
         kappa_s = softplus(eta_k_s)
-
-        logit_p_s = logit_p0 + logit_p_tag[:, j_tag] * sigma_p_tag
-        if has_beta_treat and (treat_code > 0):
-            logit_p_s = logit_p_s + beta_treat[:, treat_code - 1]
         p_goal_s = inverse_logit(logit_p_s)
 
         # Observed bootstrap KDE

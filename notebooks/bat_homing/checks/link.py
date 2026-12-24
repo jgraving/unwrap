@@ -34,11 +34,12 @@ STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import linear_hdi, stack_draws  # noqa: E402
+from unwrap.circular import linear_hdi  # noqa: E402
 from unwrap.inference import GroupEffect, loo_group_marginal  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 
 from bat_homing import fit, models  # noqa: E402
+from bat_homing.numerics import mixture_draws  # noqa: E402
 
 RESULTS = Path(__file__).parent / "results"
 MAIN = "softplus"
@@ -91,20 +92,11 @@ def refit(name, df_track, folder):
     idata.to_netcdf(path)
 
 
-def _with_control(contrasts):
-    """Treatment contrasts with a first column of zeros for the control."""
-    return np.column_stack([np.zeros(len(contrasts)), contrasts])
-
-
 def effects(idata, link):
     """Each treatment minus control, for a bat with its own offsets at zero."""
     inverse = {"softplus": softplus, "log": np.exp}[link]
-    mu = (stack_draws(idata.posterior["mu0"])[:, None]
-          + _with_control(stack_draws(idata.posterior["mu_treat"])))
-    kappa = inverse(stack_draws(idata.posterior["eta_kappa0"])[:, None]
-                    + _with_control(stack_draws(idata.posterior["kappa_treat"])))
-    weight = expit(stack_draws(idata.posterior["logit_p0"])[:, None]
-                   + _with_control(stack_draws(idata.posterior["beta_treat"])))
+    draws = mixture_draws(idata.posterior)
+    mu, kappa, weight = draws.mu, inverse(draws.eta_kappa), expit(draws.logit_p)
 
     def within(degrees):
         """Probability that a directed step is within ``degrees`` of the goal."""
@@ -124,15 +116,12 @@ def loio(idata, df_track, link, thin=4):
     idata = idata.isel(draw=slice(None, None, thin))
     _, treatment, _ = models.indices(df_track)
 
-    def predictor(intercept, contrasts):
-        return (stack_draws(idata.posterior[intercept])[:, None]
-                + _with_control(stack_draws(idata.posterior[contrasts]))[:, treatment])
-
+    draws = mixture_draws(idata.posterior)
     return loo_group_marginal(
         idata, df_track["tag"].astype(str).to_numpy(),
         y=df_track["HeadingRadians"].to_numpy(float),
-        mu=predictor("mu0", "mu_treat"), eta=predictor("eta_kappa0", "kappa_treat"),
-        weight_eta=predictor("logit_p0", "beta_treat"),
+        mu=draws.mu[:, treatment], eta=draws.eta_kappa[:, treatment],
+        weight_eta=draws.logit_p[:, treatment],
         effects=[GroupEffect("mu", kappa="mu_tag_kappa"),
                  GroupEffect("kappa", sigma="sigma_kappa_tag"),
                  GroupEffect("weight", sigma="sigma_p_tag")],
