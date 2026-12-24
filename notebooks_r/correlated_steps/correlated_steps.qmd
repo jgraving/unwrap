@@ -149,7 +149,7 @@ equally directed locusts whose steps are independent (200 shuffles; 90% bootstra
 locusts for the observed values).
 
 * The **heading correlation**, the mean cosine of the difference between successive headings,
-  rises with order, and so does its null: most of it is directedness.
+  is much higher at high order than at low order, and so is its null: most of it is directedness.
 * The **heading autocorrelation centred per animal** subtracts each locust's mean resultant
   vector first (the heading autocorrelation of the residual autocorrelation section below). Its
   null stays at zero at every order, so what it measures is correlation between steps.
@@ -157,7 +157,8 @@ locusts for the observed values).
   a null below zero that falls further as the locusts become more directed. Two successive turns
   share a heading, so for independent, concentrated headings their correlation approaches −1/2.
   A second null shuffles each locust's turns instead: it keeps the persistence of the headings
-  but makes successive turns independent, and it stays near zero.
+  but makes successive turns independent, and it stays close to zero (at
+  most 0.09).
 
 So each measure has its own job. The turning-angle correlation, against the turns-shuffled null,
 says whether the steps oversample the path, and so chooses the step length. The centred or
@@ -217,8 +218,8 @@ The turning-angle correlation is positive at short steps and falls to the turns-
 the steps get longer. For the density–order locusts and the bats it then goes below the null, as
 later turns correct earlier ones. Two studies use a step length at which it has reached the null: 9 body lengths for the density–order locusts, which reach
 it at 8, and 20 m for the bats. The other two are just above it. The mixture locusts have a
-correlation of 0.05 at 9 body lengths, against an upper edge of the null near 0, and reach the null at 14,
-where a third of the animals have too few turns. We use the same step length for both locust
+correlation of 0.05 at 9 body lengths, against an upper edge of the null near 0, and reach the null at about
+14, where a third of the animals have too few turns. We use the same step length for both locust
 studies. The zebras have a correlation of 0.02 at 5 m, against an upper edge near 0.005,
 and reach the null at about 6 m. A step length that passes does not make successive headings
 independent, so the rest of this notebook measures the correlation that remains and its effect on
@@ -385,7 +386,7 @@ se
   steps oversample the path.
 * The turning-angle correlation has reached the turns-shuffled null at the step lengths of the
   density–order locusts and the bats. The zebras and the mixture locusts are a little above it,
-  and the mixture locusts reach it only at 14 body lengths.
+  and the mixture locusts reach it only at about 14 body lengths.
 * Some correlation remains between steps at the paper's step lengths, and it decays with the
   separation between steps.
 * The estimates behind the paper's conclusions have the same sign and similar size on every
