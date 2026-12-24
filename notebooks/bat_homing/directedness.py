@@ -1,5 +1,5 @@
-"""Recency-weighted trailing directedness smoothing (issue #142) and the
-population and per-tag directedness curves over distance to destination.
+"""Population and per-tag directedness curves over distance to destination, from
+scores smoothed along each flight (:func:`unwrap.bouts.smooth_scores`).
 Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -7,89 +7,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from unwrap.bouts import smooth_scores
 from unwrap.intervals import linear_hdi
 
 from .numerics import treat_levels_and_labels
-
-
-# ---------------------------------------------------------------------------
-# Recency-weighted trailing directedness smoothing (issue #142)
-# ---------------------------------------------------------------------------
-
-
-def smooth_directedness(scores, valid, gap_before, window=10):
-    """Recency-weighted trailing mean of directedness over recorded steps.
-
-    For each joint posterior draw ``s`` and original recorded step ``i``
-    (the array is in ORIGINAL chronological/recorded-step order for ONE
-    animal), this computes the finite normalized trailing exponential
-    average
-
-        alpha = 2 / (1 + sqrt(W));  decay = 1 - alpha
-        q_smooth[s, i] = sum(decay**k * q[s, i-k] for k in 0..m-1)
-                         / sum(decay**k for k in 0..m-1)
-
-    with ``m = min(W, valid consecutive steps available through i)``: a
-    finite trailing window with normalized partial weights at segment
-    starts -- NOT an infinite recursive EMA. ``window = 1`` returns the
-    input exactly.
-
-    Parameters
-    ----------
-    scores : (steps, draws) matrix of baseline-adjusted posterior
-        directedness in [0, 1], one row per RECORDED step (align missing
-        rows first with NaN scores and ``valid=False``).
-    valid : (steps,) bool. False = missing/unusable heading: the row keeps
-        its missing values and resets the trailing history.
-    gap_before : (steps,) bool. True = this heading crosses a tracking
-        gap: the row keeps its raw score (for inspection) but never enters
-        the history, and history restarts at the following step.
-    window : int in 1..30 (W).
-
-    Never call this in order of a plotted coordinate (distance to
-    destination is not monotone in time) and never backward. Away-facing
-    valid headings contribute to the average like any other valid step.
-    The same joint draw stays aligned across the whole trajectory: filter
-    the draw matrix first, then summarize means/intervals/probabilities.
-    """
-    if isinstance(window, (bool, np.bool_)) or not isinstance(
-        window, (int, np.integer)
-    ) or not 1 <= window <= 30:
-        raise ValueError("window must be an integer in 1..30")
-
-    q = np.asarray(scores, dtype=float)
-    valid = np.asarray(valid, dtype=bool)
-    gap_before = np.asarray(gap_before, dtype=bool)
-    if q.ndim != 2 or valid.shape != (len(q),) or gap_before.shape != (len(q),):
-        raise ValueError("expected scores[steps, draws] and aligned step masks")
-    if np.any(~np.isfinite(q[valid])) or np.any(
-        (q[valid] < 0) | (q[valid] > 1)
-    ):
-        raise ValueError("valid steps must have finite scores in [0, 1]")
-
-    out = q.copy()
-    if window == 1:
-        return out
-
-    alpha = 2.0 / (1.0 + np.sqrt(window))
-    decay = 1.0 - alpha
-    history = []
-
-    for i in range(len(q)):
-        if not valid[i] or gap_before[i]:
-            history.clear()
-            # Missing rows retain their missing values; valid gap-crossing
-            # rows retain their raw scores, but never enter the history.
-            continue
-
-        history.append(i)
-        history = history[-window:]
-        age = np.arange(len(history) - 1, -1, -1)
-        weights = decay ** age
-        weights /= weights.sum()
-        out[i] = np.sum(q[history] * weights[:, None], axis=0)
-
-    return out
 
 
 def finite_mean_axis1(arr):
@@ -173,7 +94,7 @@ def directedness_by_bin(
 
     The trailing exponential filter is the only smoother:
 
-    1. Each animal's scores are smoothed with :func:`smooth_directedness` in
+    1. Each animal's scores are smoothed with :func:`unwrap.bouts.smooth_scores` in
        recorded-step order, over its full recorded sequence, so the plotted
        range does not shorten the history of the steps inside it.
     2. In each joint draw, the smoothed steps that fall in a bin are averaged.
@@ -232,7 +153,7 @@ def directedness_by_bin(
             rows = np.flatnonzero(in_treatment)[rows]
             scores = resp[:, rows].T
             valid = np.isfinite(x[rows]) & np.isfinite(scores).all(axis=1)
-            smoothed = smooth_directedness(scores, valid, gaps[rows], window)
+            smoothed = smooth_scores(scores, valid, gaps[rows], window)
             use = valid & plotted[rows]
             if not use.any():
                 continue

@@ -293,6 +293,84 @@ compare_directions({
 })
 ```
 
+## Bouts: `unwrap.bouts`
+
+A trajectory often mixes stretches of directed travel with exploration. These
+functions turn a score per step, such as the probability that its heading is
+directed, into runs of supported steps. They apply a rule to scores that a model
+already gave. They do not model when an individual changes its behavior.
+
+| Function | Returns |
+| --- | --- |
+| `find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_length=5, average=None)` | One row per run of at least `min_length` consecutive steps with a support of at least `threshold`: `group`, `start`, `end`, `length`, `at_start`, `mean_support` and the values in `average`. |
+| `first_bout(supported, min_length=5)` | The step where the first bout starts in every posterior draw, and -1 in draws without one. `supported` has the shape (steps, draws). |
+| `summarize_first_bout(starts, prob=0.90)` | The share of draws with a bout, and the median and HDI of its start. |
+| `smooth_scores(scores, valid=None, gap_before=None, window=10)` | The scores averaged over the last `window` steps, with more weight on the latest ones. |
+
+The steps must be in the order they were recorded. A gap in the recording, a
+missing score or the end of a trajectory ends a bout. This finds the stretches
+where the headings are more likely directed than uniform, and how much of each
+stretch points within 45° of the reference direction. `y`, `mu` and `kappa` are
+the headings and the posterior draws of a
+[mixture](#mixtures-unwrapmixture):
+
+```python
+import numpy as np
+
+from unwrap.bouts import find_bouts, first_bout, smooth_scores, summarize_first_bout
+from unwrap.mixture import summarize_directed
+
+table, draws = summarize_directed(y, mu, kappa)   # draws: (draws, steps)
+find_bouts(table["favoured"], group=trajectory, min_length=5,
+           average={"toward": np.abs(y) < np.pi / 4})
+
+# when the first bout of one trajectory starts, with its uncertainty
+scores = smooth_scores(draws[:, trajectory == "a"].T)
+summarize_first_bout(first_bout(scores > 0.5, min_length=15))
+```
+
+## Direction to a target: `unwrap.targets`
+
+A heading becomes informative when it is measured from the direction to
+something: a nest, a roost, a shoreline. A point has one direction. An area with
+an edge, such as a lake or a coast, has several, so its definition is a choice:
+
+| Method | "Toward the area" means |
+| --- | --- |
+| `"harmonic"` | Downhill in a potential between the area and the edge of a grid around the data. Smooth, and drawn by the whole edge of the area. |
+| `"smoothed_distance"` | Downhill in the smoothed distance to the area. Close to the nearest point, without its jumps. |
+| `"average"` | The circular mean of the directions to all of the area. |
+| `"nearest"` | Straight at the nearest point. |
+
+| Function | Returns |
+| --- | --- |
+| `direction_to_point(x, y, target)` | Per position: the unit vector `dx`, `dy`, the angle as `direction` and `bearing`, and the `distance`. |
+| `direction_field(area, x, y, *, method="harmonic", resolution=None, margin=None, smoothing=None, round_to=None)` | The definition of the direction to a shapely polygon, for positions around it. |
+| `direction_to_area(x, y, target, *, distance=True)` | The same columns, measured to the area in such a field, and `distance_along`, the distance along that direction. |
+
+Positions are planar, so project latitude and longitude first. `direction` is
+counterclockwise from the x axis and `bearing` is clockwise from north, both in
+radians. Areas need shapely, which `pip install "unwrap-circular[trajectory]"`
+adds:
+
+```python
+from shapely.geometry import Polygon
+
+from unwrap.circular import wrap_pi
+from unwrap.targets import direction_field, direction_to_area, direction_to_point
+
+nest = direction_to_point(x, y, (120.0, 80.0))
+y_nest = wrap_pi(heading - nest["direction"])        # 0 is toward the nest
+
+lake = Polygon([(0, 0), (900, 0), (900, 400), (0, 400)])
+field = direction_field(lake, x, y, method="harmonic", resolution=20)
+shore = direction_to_area(x, y, field)
+y_lake = wrap_pi(heading - shore["direction"])
+```
+
+Fit the model with more than one definition when the conclusion could depend on
+it, as the [bat example](notebooks/bat_homing.ipynb) does.
+
 ## Angles: `unwrap.circular`
 
 ### Wrapping

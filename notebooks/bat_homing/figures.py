@@ -37,8 +37,10 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
+from unwrap.bouts import first_bout, smooth_scores, summarize_first_bout  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
+from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
@@ -136,17 +138,6 @@ def map_frame(map_data, tracks, levels):
             "map_ratio": np.ptp(xlim) / np.ptp(ylim)}
 
 
-def first_directed_bout(scores, eligible, *, run=source.BOUT_STEPS):
-    """Find the first qualifying run's starting index in each joint draw."""
-    starts = np.full(scores.shape[1], -1, dtype=int)
-    lengths = np.zeros_like(starts)
-    for i, usable in enumerate(eligible):
-        lengths = np.where(usable & (scores[i] > .5), lengths + 1, 0)
-        first = (starts < 0) & (lengths == run)
-        starts[first] = i - run + 1
-    return starts
-
-
 def onset_kind(start, usable, gaps):
     """Flag bouts detected at the flight's first usable step."""
     if start == np.argmax(usable) and not np.any(gaps[:start]):
@@ -175,13 +166,12 @@ def bout_onset(smoothed, headings, usable, gaps):
     """Where a flight's first sustained goalward bout starts: the low end,
     median and high end (90% HDI) of the step index, among the draws that have
     such a bout, and its kind (:func:`onset_kind`). None if no draw has one."""
-    starts = first_directed_bout(smoothed, usable & (np.abs(headings) < np.pi / 2))
-    qualifying = starts[starts >= 0]
-    if not len(qualifying):
+    toward_goal = usable & (np.abs(headings) < np.pi / 2)
+    onset = summarize_first_bout(
+        first_bout(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
+    if onset["median"] is None:
         return None
-    low, high = linear_hdi(qualifying, .90)
-    median = np.quantile(qualifying, .5, method="inverted_cdf")
-    indices = np.array([low, median, high]).astype(int)
+    indices = np.array([onset["lo"], onset["median"], onset["hi"]])
     return indices, onset_kind(int(indices[1]), usable, gaps)
 
 
@@ -253,7 +243,7 @@ def flight_directedness(ctx, posthoc, levels):
             usable = valid & ~gaps
             bat = tag_columns[tag]
             scores = directed_probability(theta[:, None], mu[:, bat], kappa[:, bat])
-            smoothed = posthoc.smooth_directedness(scores, valid, gaps, source.RECENT_WINDOW)
+            smoothed = smooth_scores(scores, valid, gaps, source.RECENT_WINDOW)
             means = np.full(len(theta), np.nan)
             means[usable] = smoothed[usable].mean(axis=1)
             route_scores.loc[flight.index] = means
@@ -864,8 +854,7 @@ def goal_direction_field(data, tracks, xlim, ylim, spacing_m=550.0, *,
     roost and lake unit vectors; lake arrows inside the lake are NaN."""
     from shapely import contains_xy
 
-    from bat_homing.data import (harmonic_target_vector_to_polygon,
-                                 smoothed_distance_target_vector_to_polygon)
+    from bat_homing.data import lake_direction_field
 
     tx, ty = tracks["x_m"].to_numpy(), tracks["y_m"].to_numpy()
     x0, x1, y0, y1 = tx.min(), tx.max(), ty.min(), ty.max()
@@ -873,16 +862,10 @@ def goal_direction_field(data, tracks, xlim, ylim, spacing_m=550.0, *,
     gy = np.arange(max(ylim[0], y0) + spacing_m / 2, min(ylim[1], y1), spacing_m)
     x, y = (a.ravel() for a in np.meshgrid(gx, gy))
     corners_x, corners_y = np.array([x0, x1, x0, x1]), np.array([y0, y0, y1, y1])
-    qx, qy = np.concatenate([x, corners_x]), np.concatenate([y, corners_y])
-    field = str(lake_field).strip().lower()
-    if field in ("harmonic", "laplace", "potential"):
-        _, lake_u, lake_v, _ = harmonic_target_vector_to_polygon(qx, qy, data["lake"])
-    elif field in ("smoothed_distance", "smoothed", "edt", "distance"):
-        _, lake_u, lake_v, _ = smoothed_distance_target_vector_to_polygon(
-            qx, qy, data["lake"], smooth_sigma_pix=lake_smooth_sigma_pix)
-    else:
-        raise ValueError("lake_field must be one of {'harmonic','smoothed_distance'}")
-    lake_u, lake_v = lake_u[:x.size], lake_v[:x.size]
+    lake = direction_to_area(x, y, lake_direction_field(
+        data["lake"], np.concatenate([x, corners_x]), np.concatenate([y, corners_y]), lake_field,
+        smooth_sigma_pix=lake_smooth_sigma_pix), distance=False)
+    lake_u, lake_v = lake["dx"].to_numpy(copy=True), lake["dy"].to_numpy(copy=True)
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
 
@@ -890,11 +873,8 @@ def goal_direction_field(data, tracks, xlim, ylim, spacing_m=550.0, *,
     filled = unary_union([Polygon(part.exterior) for part in parts]).buffer(spacing_m * .2)
     inside = contains_xy(filled, x, y)
     lake_u[inside] = lake_v[inside] = np.nan
-    rx, ry = data["roost"][0] - x, data["roost"][1] - y
-    norm = np.hypot(rx, ry)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        roost_u, roost_v = rx / norm, ry / norm
-    return x, y, (roost_u, roost_v), (lake_u, lake_v)
+    roost = direction_to_point(x, y, data["roost"])
+    return x, y, (roost["dx"].to_numpy(), roost["dy"].to_numpy()), (lake_u, lake_v)
 
 
 def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.0,
