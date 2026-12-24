@@ -37,6 +37,12 @@ test_that("starts are spread up to the first crossing and pieces stay apart", {
                    c(16L, 14L, 14L, 14L))
 })
 
+test_that("pieces with a single position are skipped", {
+  line <- cbind(seq(0, 10, length.out = 201), 0)
+  expect_equal(turns_from_starts(list(line[1, , drop = FALSE], line), 1, 4),
+               turns_from_starts(list(line), 1, 4))
+})
+
 test_that("individuals without enough turns are left out", {
   out <- step_length_correlation(list(wavy_track(n = 50)), 1, n_draws = 10)
   expect_identical(out$individuals, 0L)

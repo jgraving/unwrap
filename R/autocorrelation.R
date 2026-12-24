@@ -139,6 +139,7 @@ turns_from_starts <- function(pieces, step_length, n_starts) {
   parts <- rep(list(list()), n_starts)
   offset <- 0
   for (p in pieces) {
+    if (nrow(p) < 2L) next
     moved <- c(TRUE, rowSums(diff(p) != 0) > 0)  # not standing still
     x <- p[moved, 1]
     y <- p[moved, 2]
