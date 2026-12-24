@@ -686,12 +686,12 @@ mathematics is in
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
 concentration **without** the group's own offsets, with dimensions
-`(chain, draw, observation)`. Population-level terms, and group terms of
+`(chain, draw, observation)`, or `(chain, draw)` for one without predictors. Population-level terms, and group terms of
 other grouping factors that stay in the model, remain. The offsets'
 population scales are posterior variable names or `(chain, draw)` arrays:
 
 - `direction_kappa`: von Mises direction offset, `b ~ VonMises(0, direction_kappa)`. It is integrated in closed form.
-- `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
+- `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It is integrated over the circle on equally spaced angles, as many as the group's headings need.
 - `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
 - `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
 
@@ -720,8 +720,8 @@ res.pareto_k, res.needs_refit                        # groups with k > 0.7
 
 The default of 40 nodes is accurate to about 1e-4 in each group's
 log-likelihood for concentration offsets with SD up to about 1. Wider
-offsets, or a Normal direction offset together with a concentration
-offset, need more (60 to 100).
+offsets need more (60 to 100). This concerns `method="gauss_hermite"` and
+concentration slopes. A direction offset does not depend on `n_nodes`.
 
 #### General group effects
 
@@ -756,7 +756,7 @@ res.info                                                    # rule used and its 
 The rule is chosen from the number of effects (`info["rule"]`):
 
 - a von Mises direction intercept with concentration intercept and slopes and nothing else: the closed-form direction integral of the original path, unchanged;
-- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and adaptive Gauss–Hermite quadrature (`n_b` nodes) over the direction effects at each of those nodes. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
+- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and at each of those nodes a rule over the direction effects: points around the whole circle, closest together near the group's own direction, for an intercept, and adaptive Gauss–Hermite quadrature (`n_b` nodes) for a slope. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
 - more than 3 effects: defensive importance sampling with randomized quasi-Monte Carlo points (`n_qmc`, default 4096) around the mode, on two independent point sets. It warns, and `info["qmc_max_diff"]` is the largest per-draw difference between the two sets. Raise `n_qmc` if it exceeds `qmc_tol` (default 0.01).
 
 These run in JAX (on a GPU if JAX has one) when JAX is installed, and in

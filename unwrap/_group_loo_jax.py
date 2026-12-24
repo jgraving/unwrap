@@ -4,7 +4,7 @@ A step-for-step port of :func:`unwrap.loo._adaptive_group_ll` (same
 Newton's method, two-mode scan, valley split and node rules), so it runs on a
 GPU when JAX has one. It is used through
 ``group_marginal_log_likelihood(..., backend="jax")``; it is not public API.
-Install JAX with ``pip install "unwrap[jax]"`` (CPU) or with JAX's CUDA build
+Install JAX with ``pip install "unwrap-circular[jax]"`` (CPU) or with JAX's CUDA build
 for a GPU (``pip install "jax[cuda12]"``).
 
 Two compiled stages per chunk: stage one finds the modes (scan, Newton,
