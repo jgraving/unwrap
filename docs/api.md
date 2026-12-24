@@ -988,6 +988,33 @@ params = graph_response_params(idata, model, ["mu", "kappa"])
 residual_autocorrelation(data["heading"], expected_vector(params["mu"], params["kappa"]), steps)
 ```
 
+## Neighbors in a group: `unwrap.neighbors`
+
+`neighbor_measures(positions, individual, start, stop, *, directions=None,
+k=None, frame_rate=1.0, min_distance=0.0, speed_offset=0.0)` describes the
+`k` nearest neighbors of an individual during a time window, or all of them.
+`positions` has the shape `(individuals, frames, 2)` and `directions`, such as
+body orientations in radians, `(individuals, frames)`, both with NaN where
+an individual is not tracked. The result has one row per window:
+
+| Column | Meaning |
+| --- | --- |
+| `direction` | Circular mean of the neighbors' directions |
+| `alignment` | Mean resultant length of these directions, 0 to 1 |
+| `distance` | Geometric mean distance to the neighbors |
+| `speed` | Geometric mean speed of the neighbors over the window |
+| `available` | Number of individuals the neighbors were chosen from |
+
+```python
+from unwrap.neighbors import neighbor_measures
+
+group = neighbor_measures(positions, steps["individual"], steps["start"], steps["stop"],
+                          directions=orientations, k=3, frame_rate=30)
+```
+
+`geometric_speed(distances, seconds, offset=0.0)` is the geometric mean
+speed behind the `speed` column.
+
 ## Figures: `unwrap.plots`
 
 ### Directions against a continuous predictor

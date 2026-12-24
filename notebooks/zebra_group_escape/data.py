@@ -41,6 +41,7 @@ from unwrap.datasets import (
     load_zebra_group_escape_raw,
     load_zebra_group_escape_postures,
 )
+from unwrap.neighbors import geometric_speed, neighbor_measures
 from unwrap.trajectory import rediscretize_trajectory
 
 #: The flight with the published map panels.
@@ -159,7 +160,7 @@ def cumulative_sum(a):
 
 
 #: Distances below this (metres) are clipped before taking logs in
-#: :func:`step_group_distance` (a few frames have coincident positions).
+#: :func:`neighbor_features` (a few frames have coincident positions).
 DISTANCE_CLIP_M = 0.1
 #: Shift (m) added to each neighbor's net displacement over a step before
 #: the log in the neighbor speed, ``exp(mean(log((d + shift) / dt)))``, a
@@ -194,68 +195,32 @@ def shifted_geometric_speed(displacements, seconds,
     ``d`` (m) over ``seconds``: the neighbor speed of a step
     (:data:`NEIGHBOR_DISPLACEMENT_SHIFT_M` by default)."""
     shift = NEIGHBOR_DISPLACEMENT_SHIFT_M if shift is None else shift
-    d = np.asarray(displacements, float)
-    return float(np.exp(np.log((d + shift) / seconds).mean()))
+    return geometric_speed(displacements, seconds, shift)
 
 
-def step_group_distance(tracks, positions, steps):
-    """Geometric-mean distance (m) from each step's animal to its tracked group mates.
+#: The group predictors of a step that depend on the choice of neighbors.
+NEIGHBOR_FEATURES = ("GroupHeading", "GroupAlignment", "GroupDistance", "NeighborSpeed")
 
-    For every frame of the step (``FrameStart`` to ``FrameEnd``) the
-    distances from the animal to every other animal tracked in that frame
-    are averaged on the log scale (a geometric mean, so far individuals
-    weigh less than in an arithmetic mean, and every tracked mate counts,
-    unlike the nearest neighbour); the step's value is the mean over its
-    frames. ``positions`` is ``(n_tracks, n_frames, 2)`` as in
-    :func:`build_step_table_from_arrays`. Distances are clipped at
-    :data:`DISTANCE_CLIP_M`. Steps with no other animal tracked get NaN.
-    """
+
+def neighbor_features(tracks, positions, steps, *, bearings=None, k=None):
+    """The neighbor measures of every step (:func:`unwrap.neighbors.neighbor_measures`)
+    under the step table's names, with the study's distance limit
+    (:data:`DISTANCE_CLIP_M`) and displacement shift
+    (:data:`NEIGHBOR_DISPLACEMENT_SHIFT_M`). ``positions`` is
+    ``(n_tracks, n_frames, 2)`` as in :func:`build_step_table_from_arrays`.
+
+    ``k=None`` uses every group mate. With ``bearings``, a neighbor needs a
+    body orientation in the step's window; without them, a tracked position
+    is enough and there are no direction columns. ``NAvailable`` counts the
+    zebras that the neighbors were chosen from."""
     index = {t: i for i, t in enumerate(tracks)}
-    out = np.full(len(steps), np.nan)
-    tr = steps["Track"].astype(str).to_numpy()
-    f0 = steps["FrameStart"].to_numpy(int)
-    f1 = steps["FrameEnd"].to_numpy(int)
-    for r in range(len(steps)):
-        t = index[tr[r]]
-        focal = positions[t, f0[r]:f1[r] + 1]
-        others = np.delete(positions[:, f0[r]:f1[r] + 1], t, axis=0)
-        d = np.sqrt(((others - focal[None]) ** 2).sum(-1))       # (others, frames)
-        ok = np.isfinite(d)
-        good = ok.any(axis=0)
-        if not good.any():
-            continue
-        logd = np.where(ok, np.log(np.maximum(d, DISTANCE_CLIP_M)), 0.0)[:, good]
-        out[r] = float(np.exp((logd.sum(0) / ok[:, good].sum(0)).mean()))
-    return out
-
-
-def step_neighbor_speed(tracks, positions, steps):
-    """Geometric-mean speed (m/s) of each step's tracked group mates over the step's frames.
-
-    Each other animal tracked at the step's first and last frame
-    (``FrameStart``, ``FrameEnd``) moves the straight-line distance between
-    those positions over the step's duration (at least one frame), the same
-    net-displacement speed as the focal animal's step speed; the step's value
-    is the geometric mean over those animals of their displacement plus
-    :data:`NEIGHBOR_DISPLACEMENT_SHIFT_M` (the tracking jitter, so a standing
-    animal counts as slow, not as minus infinity on the log scale) over the
-    step's duration. ``positions`` is ``(n_tracks,
-    n_frames, 2)`` as in :func:`build_step_table_from_arrays`. Steps with
-    no other animal tracked at both ends get NaN.
-    """
-    index = {t: i for i, t in enumerate(tracks)}
-    tr = steps["Track"].astype(str).to_numpy()
-    f0 = steps["FrameStart"].to_numpy(int)
-    f1 = steps["FrameEnd"].to_numpy(int)
-    dt = np.maximum(f1 - f0, 1) / FPS
-    out = np.full(len(steps), np.nan)
-    for r in range(len(steps)):
-        others = np.delete(positions[:, [f0[r], f1[r]]], index[tr[r]], axis=0)
-        d = np.sqrt(((others[:, 1] - others[:, 0]) ** 2).sum(-1))
-        d = d[np.isfinite(d)]
-        if d.size:
-            out[r] = shifted_geometric_speed(d, dt[r])
-    return out
+    table = neighbor_measures(
+        positions, [index[t] for t in steps["Track"].astype(str)],
+        steps["FrameStart"], steps["FrameEnd"], directions=bearings, k=k, frame_rate=FPS,
+        min_distance=DISTANCE_CLIP_M, speed_offset=NEIGHBOR_DISPLACEMENT_SHIFT_M)
+    return table.set_index(steps.index).rename(columns={
+        "direction": "GroupHeading", "alignment": "GroupAlignment", "distance": "GroupDistance",
+        "speed": "NeighborSpeed", "available": "NAvailable"})
 
 
 def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
@@ -456,6 +421,37 @@ def grevys_tracks(observation, data_root=None):
     return sorted(sel["track"].astype(str), key=lambda s: int(s.rsplit("-", 1)[1]))
 
 
+def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_FRAMES):
+    """One flight as arrays over its frames: the Grevy's track names, their
+    smoothed positions ``(n_tracks, n_frames, 2)`` (m), body bearings
+    (radians), the pieces between tracking glitches (``segments``) and
+    whether the frame is after the approach. ``frame_max`` caps the frames of
+    observation088 (default :data:`FRAME_MAX`)."""
+    tracks = grevys_tracks(obs, data_root)
+    idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
+    pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
+    pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
+    pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
+    last = int(pos["frame"].max())
+    if obs == OBSERVATION:
+        last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
+    pos, glitches = mask_glitches(pos[pos["frame"] <= last])
+    pos = smooth_positions(pos, smooth_frames)
+    n_frames = last + 1
+    positions = frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
+    segments = np.nan_to_num(frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
+                             nan=-1).astype(int)
+    raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
+    # The bearings come from the same keypoints: mask the glitch frames.
+    bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
+    raw = raw[~pd.MultiIndex.from_arrays(
+        [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
+    raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
+    bearings = frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
+    approach = np.arange(n_frames) >= load_scare_frames(data_root)[obs]
+    return tracks, positions, bearings, segments, approach
+
+
 def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
@@ -478,7 +474,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     The four group predictors come from each step's ``neighbor_k`` nearest
     neighbors (default :data:`NEIGHBOR_K`, 3; by mean log distance over the
     step's frames, or all of them when a step has fewer;
-    ``nearest_neighbors.knn_features``); ``neighbor_k=None`` or ``"all"`` uses every
+    ``neighbor_features``); ``neighbor_k=None`` or ``"all"`` uses every
     tracked group mate, as :func:`build_step_table_from_arrays` does. The
     steps are the same either way.
     """
@@ -487,42 +483,22 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
         neighbor_k = None
     if isinstance(observations, str):
         observations = (observations,)
-    scare = load_scare_frames(data_root)
     parts = []
     for obs in observations:
-        tracks = grevys_tracks(obs, data_root)
-        idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-        pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
-        pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
-        pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
-        last = int(pos["frame"].max())
-        if obs == OBSERVATION:
-            last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
-        pos, glitches = mask_glitches(pos[pos["frame"] <= last])
-        pos = smooth_positions(pos, smooth_frames)
-        n_frames = last + 1
-        positions = frame_grid(pos, ["kp0_x", "kp0_y"], tracks, n_frames)
-        segments = np.nan_to_num(frame_grid(pos, ["segment"], tracks, n_frames)[..., 0],
-                                 nan=-1).astype(int)
-        raw = load_zebra_group_escape_raw(data_root, sort=False, tracks=tracks)
-        # The bearings come from the same keypoints: mask the glitch frames.
-        bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
-        raw = raw[~pd.MultiIndex.from_arrays(
-            [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
-        raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-        bearings = frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
-        approach = np.arange(n_frames) >= scare[obs]
+        tracks, positions, bearings, segments, approach = flight_arrays(
+            obs, data_root, frame_max=frame_max, smooth_frames=smooth_frames)
         part = build_step_table_from_arrays(
             tracks, positions, bearings, approach,
             step_length=step_length, tolerance=tolerance, observation=obs,
             segments=segments)
         part = part[part["NNeighbors"] >= min_neighbors]
-        part = part.assign(GroupDistance=step_group_distance(tracks, positions, part),
-                           NeighborSpeed=step_neighbor_speed(tracks, positions, part))
-        if neighbor_k is not None:
-            from zebra_group_escape.nearest_neighbors import FEATURES, knn_features
-            feats, _ = knn_features(tracks, positions, bearings, part, (int(neighbor_k),))
-            part = part.assign(**{c: feats[int(neighbor_k)][c] for c in FEATURES})
+        if neighbor_k is None:
+            measures = neighbor_features(tracks, positions, part)
+            part = part.assign(**measures[["GroupDistance", "NeighborSpeed"]])
+        else:
+            measures = neighbor_features(tracks, positions, part, bearings=bearings,
+                                         k=int(neighbor_k))
+            part = part.assign(**measures[list(NEIGHBOR_FEATURES)])
             part["RelHeading"] = wrap_pi(part["Heading"] - part["GroupHeading"])
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
@@ -549,7 +525,7 @@ def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
     log_dist = np.log(df["GroupDistance"])
     df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
     # The neighbors' shifted geometric-mean speed over the same frames
-    # (step_neighbor_speed), on the scale of the focal speed: NeighborSpeedZ
+    # (neighbor_features), on the scale of the focal speed: NeighborSpeedZ
     # standardizes its log, the mean of log((d + shift) / dt).
     log_nspeed = np.log(df["NeighborSpeed"])
     df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
@@ -623,7 +599,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     over its duration (as in :func:`build_zebra_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
-    step's frames (``nearest_neighbors.knn_features``, the code behind the step
+    step's frames (``neighbor_features``, the code behind the step
     table's predictors). The relative heading is the step's direction minus
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
@@ -643,19 +619,15 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     ``speed``, m/s, ``distance``, m, ``alignment``, ``following``) and a
     per-bin table (``time_s``, ``alignment``, ``following``, ``n_tracked``).
     """
-    from zebra_group_escape import nearest_neighbors
-
     scare = load_scare_frames(data_root)[observation]
-    tracks, positions, bearings, segments, _ = nearest_neighbors.flight_arrays(observation,
-                                                                       data_root)
+    tracks, positions, bearings, segments, _ = flight_arrays(observation, data_root)
     if max_step_s is None:
         table = build_zebra_step_table(data_root=data_root, neighbor_k=neighbor_k)
         max_step_s = max(float(table["StepSeconds"].max()), 60.0)
     steps = centered_steps(positions, segments, sample_s=sample_s, max_step_s=max_step_s)
     steps["Track"] = np.asarray(tracks, dtype=object)[steps["Track"].to_numpy(int)]
-    k = 10**6 if neighbor_k is None else int(neighbor_k)
-    feats, _ = nearest_neighbors.knn_features(tracks, positions, bearings, steps, (k,))
-    steps = steps.join(feats[k])
+    measures = neighbor_features(tracks, positions, steps, bearings=bearings, k=neighbor_k)
+    steps = steps.join(measures[list(NEIGHBOR_FEATURES)])
     steps["Speed"] = STEP_LENGTH_M / np.maximum(steps["StepSeconds"].to_numpy(float),
                                                 1.0 / FPS)
     steps["Following"] = np.cos(wrap_pi(steps["Heading"] - steps["GroupHeading"]))
