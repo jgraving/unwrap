@@ -64,7 +64,7 @@ FLOOD_HALFWIDTH = np.deg2rad(STUDY["sector_halfwidth_degrees"])
 #: Study-specific rcParams on top of the house style (the house style already
 #: sets Arial, the 100/300 dpi tiers, type-42 PDF outlines and hairline
 #: axes/ticks).
-_EXTRA_RC = {
+EXTRA_RC = {
     "svg.fonttype": "none",
     "axes.linewidth": 0.6,
     "xtick.major.width": 0.6,
@@ -74,7 +74,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +148,9 @@ def plot_data_polar(df, *, save=True,
 
 
 
-def _ensure_style():
+def ensure_style():
+    """Set the font size, font and spines of the figures of this module, for a
+    notebook that has not called ``set_style``."""
     plt.rcParams.update({
         "font.size": 11,
         "font.family": "Arial",
@@ -164,8 +166,8 @@ def _ensure_style():
 # ---------------------------------------------------------------------------
 
 
-def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
-                       label=None):
+def draw_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
+                  label=None):
     """Posterior mean and HDI as a horizontal error bar in row ``y``."""
     m, lo, hi = linear_hdi_mean(samples, hdi_prob=hdi_prob)
     # A mean can lie outside a shortest HDI (or a roundoff-width interval).
@@ -280,7 +282,7 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     return out
 
 
-def _individual_means(ax, y, draws, color, width=0.16, size=14):
+def draw_individual_means(ax, y, draws, color, width=0.16, size=14):
     """Posterior means for each beetle, jittered at random (fixed seed) in a
     narrow strip at row ``y``; rank-ordered offsets would suggest a trend."""
     means = np.asarray(draws).mean(axis=0)
@@ -298,8 +300,8 @@ INDIVIDUAL_OFFSET = 0.3
 ROW_LIMITS = (1.55, -0.5)
 
 
-def _rows(ax, labels, rows=ROWS):
-    """Category rows on the y-axis (first on top)."""
+def category_rows(ax, labels, rows=ROWS):
+    """Label the y-axis with one category per row, the first on top."""
     ax.set_yticks(rows, labels)
     ax.set_ylim(*ROW_LIMITS)
     ax.tick_params(axis="y", length=0)
@@ -311,14 +313,14 @@ def _rows(ax, labels, rows=ROWS):
 POPULATION_OFFSET = -0.3
 
 
-def _population_point(ax, y, samples, color, hdi_prob):
+def draw_population_point(ax, y, samples, color, hdi_prob):
     """A population estimate as an open point with its HDI."""
     mean, lo, hi = linear_hdi_mean(samples, hdi_prob)
     ax.plot([lo, hi], [y, y], color=color, lw=1, zorder=3)
     ax.scatter([mean], [y], s=30, facecolor="white", edgecolor=color, linewidth=1.1, zorder=4)
 
 
-def _level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
+def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
     """One summary panel: the population (filled, mean and HDI), each beetle
     (small points below), and for between-individual agreement the ten
     beetles together (open, below)."""
@@ -339,10 +341,10 @@ def _level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=Tru
                   for c, (row, color) in enumerate(zip(ROWS, (OFF, ON)))]
     for row, draws, ind, together, color in series:
         if individuals and ind is not None:
-            _individual_means(ax, row + INDIVIDUAL_OFFSET, ind, color)
+            draw_individual_means(ax, row + INDIVIDUAL_OFFSET, ind, color)
         if together is not None:
-            _population_point(ax, row + INDIVIDUAL_OFFSET, together, color, hdi_prob)
-        _errorbar_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
+            draw_population_point(ax, row + INDIVIDUAL_OFFSET, together, color, hdi_prob)
+        draw_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
 
 
 def plot_concentration(idata_treat, df,
@@ -362,7 +364,7 @@ def plot_concentration(idata_treat, df,
     probability 0.25. With ``show_individuals`` each beetle's posterior mean
     sits in a strip below; open points there are the ten beetles' agreement
     with each other."""
-    _ensure_style()
+    ensure_style()
     levels = level_summaries(idata_treat.posterior, flood_dir)
     fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.6))
     centre = sum(ROWS) / 2
@@ -373,11 +375,11 @@ def plot_concentration(idata_treat, df,
                "Change in exit\nprobability (+-45 deg)"))
     for ax, (title, key, difference, xlabel) in zip(axes, panels):
         ax.set_title(title)
-        _level_panel(ax, levels, key, hdi_prob, difference=difference,
-                     individuals=show_individuals)
+        draw_level_panel(ax, levels, key, hdi_prob, difference=difference,
+                         individuals=show_individuals)
         ax.set_xlabel(xlabel)
         ax.set_xlim(-0.03, 1.0)
-        _rows(ax, ["On - Off"], rows=[centre]) if difference else _rows(ax, ["Off", "On"])
+        category_rows(ax, ["On - Off"], rows=[centre]) if difference else category_rows(ax, ["Off", "On"])
     uniform_mass = 2 * FLOOD_HALFWIDTH / (2 * np.pi)
     axes[2].axvline(uniform_mass, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     axes[2].text(uniform_mass + 0.02, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
@@ -411,7 +413,7 @@ def plot_floodlight_density(idata_treat,
     the treatment model) and small points are each beetle. Density
     is per radian, so the dashed line marks the uniform value 1/(2 pi).
     """
-    _ensure_style()
+    ensure_style()
     levels = level_summaries(idata_treat.posterior, flood_dir)
     uniform = 1 / (2 * np.pi)
     fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4))
@@ -421,20 +423,20 @@ def plot_floodlight_density(idata_treat,
 
     ax = axes[0]
     ax.set_title("Density at\nthe floodlight")
-    _level_panel(ax, levels, "density", hdi_prob)
+    draw_level_panel(ax, levels, "density", hdi_prob)
     ax.axvline(uniform, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     ax.text(uniform + 0.02 * top, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
-    _rows(ax, ["Off", "On"])
+    category_rows(ax, ["Off", "On"])
     ax.set_xlabel("Predictive density at lamp\nbearing (per radian)")
     ax.set_xlim(-0.03 * top, top * 1.05)
 
     ax = axes[1]
     ax.set_title("Floodlight\ntreatment effect")
-    _level_panel(ax, levels, "density_difference", hdi_prob, difference=True)
+    draw_level_panel(ax, levels, "density_difference", hdi_prob, difference=True)
     ind = levels["density_difference_individual"].mean(axis=0)
     _, lo, hi = linear_hdi_mean(levels["density_difference_population"], hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
-    _rows(ax, ["On - Off"], rows=[centre])
+    category_rows(ax, ["On - Off"], rows=[centre])
     ax.set_xlabel("Difference in predictive\ndensity (per radian)")
     ax.set_xlim(min(0.0, lo, ind.min()) * 1.1, max(hi, ind.max()) * 1.05)
 
@@ -454,21 +456,23 @@ PPC_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
 # ---------------------------------------------------------------------------
 # Figure 4: supplemental PPC — bootstrap (data) vs posterior (model).
 # ---------------------------------------------------------------------------
-def _to_360(rad):
+def to_360(rad):
+    """Radians to degrees in [0, 360)."""
     return (np.degrees(rad) + 360) % 360
 
 
-def _restore_ticks(ax):
+def restore_ticks(ax):
+    """Draw 0.6 pt, 3 pt long tick marks, which seaborn styles remove."""
     plots.tick_style(ax, width=0.6, length=3)
 
 
-def _ppc_point(ax, row, y, quantity, **size):
+def draw_ppc_point(ax, row, y, quantity, **size):
     """One row of ``posthoc.ppc_summary``: the direction (``"mu"``) or the
     resultant length (``"R"``), open for the data and filled for the model."""
     color, marker = {"off": (OFF, "s"), "on": (ON, "o")}[row.condition]
     mean, low, high = (getattr(row, f"{quantity}_{part}") for part in ("mean", "low", "high"))
     if quantity == "mu":
-        x, errors = _to_360(mean), circ_xerr_from_interval(mean, low, high)
+        x, errors = to_360(mean), circ_xerr_from_interval(mean, low, high)
     else:
         x, errors = mean, (mean - low, high - mean)
     ax.errorbar(x, y, xerr=np.reshape(errors, (2, 1)), fmt=marker, color=color, ecolor=color,
@@ -476,27 +480,29 @@ def _ppc_point(ax, row, y, quantity, **size):
                 zorder=3, **size)
 
 
-def _ppc_group_panel(ax, summary, quantity):
-    """The group's rows, light off above light on, data just above model."""
+def draw_ppc_group_panel(ax, summary, quantity):
+    """Panel a or b of :func:`plot_ppc`: all beetles together, light off above
+    light on, each with the data just above the model."""
     for row in summary[summary["beetle"] == ""].itertuples():
         model = row.source == "posterior"
         y = (row.condition == "on") + (0.12 if model else -0.12)
-        _ppc_point(ax, row, y, quantity, ms=3.2, mew=0.9, lw=1.2 if model else 1.0)
+        draw_ppc_point(ax, row, y, quantity, ms=3.2, mew=0.9, lw=1.2 if model else 1.0)
     ax.set_yticks([0, 1])
     ax.set_yticklabels(["Off", "On"])
-    _restore_ticks(ax)
+    restore_ticks(ax)
 
 
-def _ppc_beetle_panel(ax, summary, quantity, condition, beetles):
-    """One row per beetle under one light condition."""
+def draw_ppc_beetle_panel(ax, summary, quantity, condition, beetles):
+    """One of the panels c-f of :func:`plot_ppc`: one row per beetle under one
+    light ``condition`` (``"off"`` or ``"on"``)."""
     for row in summary[summary["condition"] == condition].itertuples():
         if row.beetle:
             y = beetles.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
-            _ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
+            draw_ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
     ax.set_yticks(np.arange(len(beetles)))
     ax.set_yticklabels([])
     ax.invert_yaxis()
-    _restore_ticks(ax)
+    restore_ticks(ax)
     for y in np.arange(-0.5, len(beetles), 1.0):
         ax.axhline(y, color="0.90", lw=0.5, zorder=0)
     if quantity == "mu":
@@ -517,15 +523,16 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     ``posthoc.ppc_summary``, so the notebook cell is a single call.
     """
     ppc = ppc_bootstrap_stats(idata_treat, model_treat, df)
-    _ensure_style()
+    ensure_style()
     with plt.rc_context(PPC_RC):
-        fig = _draw_ppc(ppc_summary(ppc, PPC_HDI_PROB), ppc["indivs"])
+        fig = draw_ppc_panels(ppc_summary(ppc, PPC_HDI_PROB), ppc["indivs"])
         _save(fig, save, save_path)
     return fig
 
 
-def _draw_ppc(summary, beetles):
-    """The six panels of :func:`plot_ppc` from ``posthoc.ppc_summary``'s table."""
+def draw_ppc_panels(summary, beetles):
+    """Draw the six panels of :func:`plot_ppc` from ``summary``, the table
+    returned by ``posthoc.ppc_summary``, and return the figure."""
     n = len(beetles)
     fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * n + 2.2)))
     grid = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * n)],
@@ -536,16 +543,16 @@ def _draw_ppc(summary, beetles):
         ax.text(0.05, 1.0, f"{letter}.", transform=ax.transAxes, ha="left", va="top",
                 fontsize=10, fontweight="bold", fontfamily="Arial", clip_on=False, zorder=10)
 
-    _ppc_group_panel(group_mu, summary, "mu")
+    draw_ppc_group_panel(group_mu, summary, "mu")
     group_mu.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360], xlabel="Mean direction (deg)",
                  title="Population-level mean direction")
-    _ppc_group_panel(group_R, summary, "R")
+    draw_ppc_group_panel(group_R, summary, "R")
     group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
                 title="Between-individual concentration")
-    _ppc_beetle_panel(mu_off, summary, "mu", "off", beetles)
-    _ppc_beetle_panel(mu_on, summary, "mu", "on", beetles)
-    _ppc_beetle_panel(R_off, summary, "R", "off", beetles)
-    _ppc_beetle_panel(R_on, summary, "R", "on", beetles)
+    draw_ppc_beetle_panel(mu_off, summary, "mu", "off", beetles)
+    draw_ppc_beetle_panel(mu_on, summary, "mu", "on", beetles)
+    draw_ppc_beetle_panel(R_off, summary, "R", "off", beetles)
+    draw_ppc_beetle_panel(R_on, summary, "R", "on", beetles)
     mu_off.set_yticklabels(beetles)
 
     bottom = mu_off.get_position().y0

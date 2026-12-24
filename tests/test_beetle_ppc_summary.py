@@ -1,4 +1,5 @@
-"""The table behind the beetles' posterior predictive check figure."""
+"""``beetle_light_pollution.posthoc.ppc_summary``, the table that
+``beetle_light_pollution.plots.draw_ppc_panels`` draws."""
 from pathlib import Path
 import sys
 

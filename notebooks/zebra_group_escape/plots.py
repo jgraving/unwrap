@@ -64,7 +64,7 @@ from .plot_common import (  # noqa: E402
 )
 from .map_plots import (  # noqa: E402
     frames_every_distance_greedy,
-    _decimate_points,
+    decimate_points,
     add_scale_bar_dual,
     add_compass,
     draw_escape_map,

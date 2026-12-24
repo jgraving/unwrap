@@ -55,14 +55,15 @@ def pooled_light_off(post):
     return "off|Individual" in post and not free_light_off(post)
 
 
-def _beetle_values(post, name):
+def beetle_values(post, name):
     """``post[name]`` as (chain, draw, beetle)."""
     da = post[name]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
     return da.transpose("chain", "draw", dim).values
 
 
-def _fixed(post, name):
+def population_draws(post, name):
+    """The draws of a population-level (scalar) parameter as (chain, draw)."""
     return post[name].transpose("chain", "draw").values
 
 
@@ -71,25 +72,25 @@ def population_directions(post):
     each. With the treatment model the light-off population is circular
     uniform, with no mean direction, and the first entry is ``None``."""
     if free_light_off(post):
-        return None, circular_modulo(_fixed(post, ON_DIRECTION))
-    a = _fixed(post, "Intercept")
-    return circular_modulo(a), circular_modulo(a + _fixed(post, "Light"))  # pooled, additive
+        return None, circular_modulo(population_draws(post, ON_DIRECTION))
+    a = population_draws(post, "Intercept")
+    return circular_modulo(a), circular_modulo(a + population_draws(post, "Light"))  # pooled, additive
 
 
 def beetle_directions(post):
     """Each fitted beetle's mean direction with the light off and on, two
     (chain, draw, beetle) arrays."""
     if free_light_off(post):
-        off = _beetle_values(post, OFF_DIRECTIONS)
-        on = _fixed(post, ON_DIRECTION)[..., None] + _beetle_values(post, ON_OFFSETS)
+        off = beetle_values(post, OFF_DIRECTIONS)
+        on = population_draws(post, ON_DIRECTION)[..., None] + beetle_values(post, ON_OFFSETS)
         return circular_modulo(off), circular_modulo(on)
-    a, b = _fixed(post, "Intercept")[..., None], _fixed(post, "Light")[..., None]
+    a, b = population_draws(post, "Intercept")[..., None], population_draws(post, "Light")[..., None]
     if pooled_light_off(post):
-        return (circular_modulo(a + _beetle_values(post, "off|Individual")),
-                circular_modulo(a + b + _beetle_values(post, ON_OFFSETS)))
-    base = _beetle_values(post, "1|Individual")
+        return (circular_modulo(a + beetle_values(post, "off|Individual")),
+                circular_modulo(a + b + beetle_values(post, ON_OFFSETS)))
+    base = beetle_values(post, "1|Individual")
     return (circular_modulo(a + base),
-            circular_modulo(a + b + base + _beetle_values(post, "Light|Individual")))
+            circular_modulo(a + b + base + beetle_values(post, "Light|Individual")))
 
 
 def between_agreement(post):
@@ -112,10 +113,10 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     S = post.sizes["chain"] * post.sizes["draw"]
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
     mu = [d.reshape(S, -1)[idx] for d in beetle_directions(post)]
-    a0 = _fixed(post, "kappa_Intercept").reshape(-1)[idx, None]
-    a1 = _fixed(post, "kappa_Light").reshape(-1)[idx, None]
-    o0 = _beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
-    o1 = _beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
+    a0 = population_draws(post, "kappa_Intercept").reshape(-1)[idx, None]
+    a1 = population_draws(post, "kappa_Light").reshape(-1)[idx, None]
+    o0 = beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
+    o1 = beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
     kappa = [softplus(a0 + o0), softplus(a0 + a1 + o0 + o1)]
     out = np.empty((2, idx.size, theta.size))
     for c in range(2):
@@ -140,7 +141,7 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
 
     def fixed(name):
-        return _fixed(post, name).reshape(-1)[idx]
+        return population_draws(post, name).reshape(-1)[idx]
 
     z0 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_1|Individual_sigma")[:, None]
     z1 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_Light|Individual_sigma")[:, None]
@@ -155,7 +156,7 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
         centre = population[c].reshape(-1)[idx]
         if not (free_light_off(post) or pooled_light_off(post)):
             raise ValueError("new_beetle_density needs the treatment or pooled model")
-        k_mu = _fixed(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
+        k_mu = population_draws(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
         mu = centre[:, None] + vonmises.rvs(k_mu[:, None], size=(idx.size, n_beetles),
                                        random_state=rng)
         for s in range(idx.size):
@@ -173,11 +174,13 @@ def population_agreement(post):
     under the additive model (its light-on directions are a
     sum of two offsets)."""
     if free_light_off(post):
-        a_on = resultant_length_from_concentration(_fixed(post, KAPPA_ON).reshape(-1))
+        a_on = resultant_length_from_concentration(population_draws(post, KAPPA_ON).reshape(-1))
         return [np.zeros_like(a_on), a_on]
     if pooled_light_off(post):
-        return [resultant_length_from_concentration(_fixed(post, name).reshape(-1)) for name in (KAPPA_OFF, KAPPA_ON)]
-    return [resultant_length_from_concentration(_fixed(post, "1|Individual_kappa").reshape(-1)), None]
+        return [resultant_length_from_concentration(population_draws(post, name).reshape(-1))
+                for name in (KAPPA_OFF, KAPPA_ON)]
+    kappa = population_draws(post, "1|Individual_kappa").reshape(-1)
+    return [resultant_length_from_concentration(kappa), None]
 
 
 # ---------------------------------------------------------------------------
@@ -313,11 +316,12 @@ def ppc_summary(ppc, hdi_prob=0.90):
 # ---------------------------------------------------------------------------
 # LOIO comparison of the light model with a baseline model.
 # ---------------------------------------------------------------------------
-def _flat(idata, name):
+def flat_draws(idata, name):
+    """The draws of a scalar parameter with the chains joined into one array."""
     return idata.posterior[name].values.reshape(-1)
 
 
-def _default_backend():
+def default_backend():
     """JAX (GPU when available) if it is installed, otherwise NumPy."""
     try:
         import jax  # noqa: F401
@@ -336,8 +340,8 @@ def group_loo_baseline(idata, df):
     S = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     return loo_group_marginal(
         idata, df["Individual"].astype(str).to_numpy(),
-        mu=np.broadcast_to(_flat(idata, "Intercept")[:, None], (S, len(df))),
-        eta=np.broadcast_to(_flat(idata, "kappa_Intercept")[:, None], (S, len(df))),
+        mu=np.broadcast_to(flat_draws(idata, "Intercept")[:, None], (S, len(df))),
+        eta=np.broadcast_to(flat_draws(idata, "kappa_Intercept")[:, None], (S, len(df))),
         y=df["HeadingRadians"].to_numpy(float),
         direction_kappa="1|Individual_kappa",
         concentration_sigma="kappa_1|Individual_sigma")
@@ -359,28 +363,28 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     from scipy.special import logsumexp
     from unwrap.vonmises import log_i0
 
-    backend = backend or _default_backend()
+    backend = backend or default_backend()
     y = df["HeadingRadians"].to_numpy(float)
     x = df["Light"].to_numpy(float)
     ids = df["Individual"].astype(str).to_numpy()
-    mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
-    eta = (_flat(idata, "kappa_Intercept")[:, None]
-           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
-    k1 = _flat(idata, "Light|Individual_kappa")
+    mu = flat_draws(idata, "Intercept")[:, None] + flat_draws(idata, "Light")[:, None] * x[None, :]
+    eta = (flat_draws(idata, "kappa_Intercept")[:, None]
+           + flat_draws(idata, "kappa_Light")[:, None] * x[None, :])
+    k1 = flat_draws(idata, "Light|Individual_kappa")
     log_norm_k1 = np.log(2 * np.pi) + log_i0(k1)
     parts = []
     for b1 in np.linspace(-np.pi, np.pi, int(n_grid), endpoint=False):
         ll, labels = group_marginal_log_likelihood(
             y, ids, mu + b1 * x[None, :], eta,
-            direction_kappa=_flat(idata, "1|Individual_kappa"),
-            concentration_sigma=_flat(idata, "kappa_1|Individual_sigma"),
-            concentration_slopes=[(_flat(idata, "kappa_Light|Individual_sigma"), x)],
+            direction_kappa=flat_draws(idata, "1|Individual_kappa"),
+            concentration_sigma=flat_draws(idata, "kappa_1|Individual_sigma"),
+            concentration_slopes=[(flat_draws(idata, "kappa_Light|Individual_sigma"), x)],
             n_nodes=n_nodes, backend=backend)
         parts.append(ll + (k1 * np.cos(b1) - log_norm_k1)[:, None])
     return logsumexp(np.stack(parts), axis=0) + np.log(2 * np.pi / int(n_grid)), labels
 
 
-def _gauss_hermite(n_nodes, dim):
+def gauss_hermite(n_nodes, dim):
     """Standard-normal Gauss-Hermite nodes (dim, Q) and log weights (Q,)."""
     z, w = np.polynomial.hermite_e.hermegauss(int(n_nodes))
     w = w / w.sum()
@@ -391,7 +395,7 @@ def _gauss_hermite(n_nodes, dim):
     return nodes, logw
 
 
-def _array_module(backend, kappa_link="softplus"):
+def array_module(backend, kappa_link="softplus"):
     """``(xp, log_i0, inverse link, logsumexp)`` for ``"jax"`` (GPU when there is
     one, float64) or ``"numpy"``. ``kappa_link`` is ``"softplus"`` or ``"log"``."""
     if backend == "jax":
@@ -425,14 +429,14 @@ def group_log_likelihood(y, groups, mu, eta, direction_blocks, concentration_eff
     more than ``max_elements`` draw-node-observation values. ``kappa_link``
     is the link of ``eta``, ``"softplus"`` or ``"log"``.
     """
-    xp, li0, inverse, lse = _array_module(backend or _default_backend(), kappa_link)
+    xp, li0, inverse, lse = array_module(backend or default_backend(), kappa_link)
     y = np.asarray(y, float)
     groups = np.asarray(groups)
     labels = np.unique(groups)
     masks = [np.asarray(m, bool) for _, m in direction_blocks]
     if np.any(np.sum(masks, axis=0) > 1):
         raise ValueError("direction blocks overlap")
-    nodes, logw = _gauss_hermite(n_nodes, len(concentration_effects))
+    nodes, logw = gauss_hermite(n_nodes, len(concentration_effects))
     mu, eta = np.asarray(mu, float), np.asarray(eta, float)
     S = mu.shape[0]
     kbs = [np.asarray(kb, float) for kb, _ in direction_blocks]
@@ -489,23 +493,25 @@ def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk
     y = df["HeadingRadians"].to_numpy(float)
     x = df["Light"].to_numpy(float)
     if ON_DIRECTION in idata.posterior:  # the treatment model
-        on = _flat(idata, ON_DIRECTION)
+        on = flat_draws(idata, ON_DIRECTION)
         mu, k_off = on[:, None] * x[None, :], np.zeros_like(on)
     else:  # models.pooled_offsets_model
-        mu = _flat(idata, "Intercept")[:, None] + _flat(idata, "Light")[:, None] * x[None, :]
-        k_off = _flat(idata, KAPPA_OFF)
-    eta = (_flat(idata, "kappa_Intercept")[:, None]
-           + _flat(idata, "kappa_Light")[:, None] * x[None, :])
+        mu = flat_draws(idata, "Intercept")[:, None] + flat_draws(idata, "Light")[:, None] * x[None, :]
+        k_off = flat_draws(idata, KAPPA_OFF)
+    eta = (flat_draws(idata, "kappa_Intercept")[:, None]
+           + flat_draws(idata, "kappa_Light")[:, None] * x[None, :])
     return group_log_likelihood(
         y, df["Individual"].astype(str).to_numpy(), mu, eta,
-        direction_blocks=[(k_off, x == 0), (_flat(idata, KAPPA_ON), x == 1)],
-        concentration_effects=[(_flat(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
-                               (_flat(idata, "kappa_Light|Individual_sigma"), x)],
+        direction_blocks=[(k_off, x == 0), (flat_draws(idata, KAPPA_ON), x == 1)],
+        concentration_effects=[(flat_draws(idata, "kappa_1|Individual_sigma"), np.ones_like(x)),
+                               (flat_draws(idata, "kappa_Light|Individual_sigma"), x)],
         n_nodes=n_nodes, backend=backend, chunk=chunk, kappa_link=kappa_link)
 
 
-def _group_loo(idata, ll, labels, threshold=0.7):
-    """PSIS over a (draws, groups) log-likelihood, as in loo_group_marginal."""
+def psis_group_loo(idata, ll, labels, threshold=0.7):
+    """PSIS leave-one-group-out from each group's marginal log-likelihood ``ll``
+    (draws, groups), with the same smoothing and output as
+    :func:`unwrap.loo.loo_group_marginal`."""
     import arviz as az
 
     nc, nd = int(idata.posterior.sizes["chain"]), int(idata.posterior.sizes["draw"])
@@ -532,7 +538,7 @@ def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link
     else:
         ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
                                                 backend=backend)
-    return _group_loo(idata, ll, labels)
+    return psis_group_loo(idata, ll, labels)
 
 
 def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
