@@ -98,7 +98,7 @@ ASSETS = NB / "assets/locust_density_order"
 FIT_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
 OWN_DIRECTION_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
 INPUT_HASHES = {
-    OWN_DIRECTION_FIT: "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+    OWN_DIRECTION_FIT: "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",
 }
 #: where the fit is downloaded
 FITS_ROOT = ROOT / ".cache/locust-figure" / FIT_REVISION
