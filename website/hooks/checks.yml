@@ -185,7 +185,7 @@ locust_marching:
     question: Do the Stan and PyMC versions of the models give the same results?
     answer: >-
       Yes. In the full model, the posterior means differ by less than 0.05 posterior SD
-      and the leave-one-locust-out scores (ELPD) by 0.05. These are the scripts as they
+      and the leave-one-locust-out scores (ELPD) by 0.05. The scripts (Python and R) are kept as they
       were run, a record rather than a maintained tool.
     results:
       - locust_marching/checks/stan_vs_pymc/comparison_log_kappa.txt
