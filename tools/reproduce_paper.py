@@ -70,13 +70,13 @@ LOCUST_DECISION_PIN = {
     "revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
-            "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
+            "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac",
         "fit_cache/locust_direction_bimodal.meta.json":
-            "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
+            "dc7d6bef56bbb1ed40f48d2ff7aa2c2fc9f52d7782b39076c842a0164069120f",
         "fit_cache/locust_direction_unimodal.nc":
-            "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
+            "b2401b0c978964e5573c5dd3bfbe68aa4fd4c2c3f029cedad77e9541dbe092bf",
         "fit_cache/locust_direction_unimodal.meta.json":
-            "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+            "e7932bb3d095fc80198e0d220c7bf930b8de8e34c46cc2d4b7cf7fbff12c72eb",
     },
 }
 

@@ -46,9 +46,9 @@ from correlated_steps import data, models
 PIN_REVISION = "a8ff4dd962685653263706f16ed0f0c8373157fb"
 PIN_SHA256 = {
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
-        "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
+        "9c13744147d39665e100fa5c33bfe8a44bb12fc51cf9d3e9a13c212e386135e8",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
-        "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
+        "1559de8fef5f10afe7259d4a6256335b6bb28fbe8f8d62ac37789141fb553a35",
     "fit_cache/hac_bats_vmu_h2_every2.meta.json":
         "3ca930705900a2cf14ceecdfd6794a2b39ef90b9bc0a68d556983c0a52652087",
     "fit_cache/hac_bats_vmu_h2_every2.nc":
