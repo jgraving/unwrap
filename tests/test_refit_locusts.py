@@ -48,3 +48,11 @@ def test_order_density_waits_for_the_missing_recordings(tmp_path):
     if refit.EXPECTED_STEPS["order-density"] is None:
         with pytest.raises(SystemExit, match="missing"):
             refit.check_steps("order-density", tmp_path)
+
+
+def test_python_fits_read_the_given_data():
+    for job in ALL:
+        command = refit.command(job, Path("/data"))
+        if job.language == "python":
+            root = "/data" if "locust_decision" in job.command[1] else "/data/unwrap-data"
+            assert command[-2:] == ("--data-root", root)

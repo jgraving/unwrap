@@ -122,7 +122,7 @@ def check_steps(study, data_root):
         from locust_decision import fit
     else:
         from locust_marching import fit
-    df = fit.load_steps(data_root)
+    df = fit.load_steps(study_root(fit.__file__, data_root))
     found = (len(df), df["animal_id"].nunique())
     if found != expected:
         raise SystemExit(f"{study}: {found[0]} steps from {found[1]} locusts, expected "
@@ -141,12 +141,26 @@ def environment(out, data_root):
             {**env, "UNWRAP_DATA_ROOT": str(data_root / "unwrap-data")})
 
 
-def run_job(job, out, environments):
+def study_root(script, data_root):
+    """What ``--data-root`` of a Python fit script means: the direction choice
+    study takes the folder that holds the checkout, the others the checkout."""
+    return data_root if "locust_decision" in script else data_root / "unwrap-data"
+
+
+def command(job, data_root):
+    """The job's command, with the data named explicitly for the Python scripts,
+    which would otherwise use the copy in the user's cache."""
+    if job.language == "r":
+        return job.command
+    return (*job.command, "--data-root", str(study_root(job.command[1], data_root)))
+
+
+def run_job(job, out, environments, data_root):
     log = out / "logs" / f"{job.name.replace(' ', '_')}.log"
     start = time.time()
     print(f"start  {job.name}", flush=True)
     with open(log, "a") as stream:
-        code = subprocess.run(job.command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT,
+        code = subprocess.run(command(job, data_root), cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT,
                               env=environments[job.language == "r"]).returncode
     minutes = round((time.time() - start) / 60, 1)
     print(f"{'done  ' if code == 0 else 'FAILED'} {job.name}: {minutes} min, {log}", flush=True)
@@ -193,7 +207,7 @@ def main(argv=None) -> int:
     marker.write_text(commit + "\n")
     environments = environment(out, data_root)
     with ThreadPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(lambda job: run_job(job, out, environments), jobs))
+        results = list(pool.map(lambda job: run_job(job, out, environments, data_root), jobs))
     path = out / "results.json"
     earlier = json.loads(path.read_text()) if path.exists() else []
     names = {r["fit"] for r in results}
