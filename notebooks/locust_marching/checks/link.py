@@ -101,7 +101,7 @@ def locust_table(df):
 
 
 def build(df, kappa_link, kmu_link, log_sd):
-    """``models.own_direction_model(df)`` with the links and priors of one of
+    """``models.direction_agreement_model(df)`` with the links and priors of one of
     :data:`SPECS`."""
     import pymc as pm
     import pytensor.tensor as pt
@@ -141,7 +141,7 @@ def predictor(idata, name, X):
 
 
 def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
-    """``posthoc.own_direction_log_lik`` for either link: the log likelihood of
+    """``posthoc.direction_agreement_log_lik`` for either link: the log likelihood of
     each locust's headings as a new locust, (draw, locust)."""
     X, t = models.animal_predictors(df, models.formula_terms(RHS)), locust_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))

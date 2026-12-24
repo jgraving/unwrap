@@ -7,7 +7,7 @@ import arviz as az
 
 def standard_names(idata, df):
     """A fit of ``models.individual_direction_model`` with the names and the
-    order of animals of ``models.own_direction_model``: ``mu`` (0 with one
+    order of animals of ``models.direction_agreement_model``: ``mu`` (0 with one
     agreement per order level, where it is fixed and left out), ``direction``,
     ``sigma``, ``z``, the ``kappa`` coefficients, and ``agreement``, one value
     or one per order level. The offsets of the empty group ``none``, which
@@ -61,9 +61,9 @@ def agreement_by_animal(post, df):
     return k[:, level] if k.shape[1] > 1 else np.repeat(k, len(table), axis=1)
 
 
-def own_direction_eta(idata, df, name):
+def direction_agreement_eta(idata, df, name):
     """Linear predictor ``name`` (``"kappa"`` or ``"kmu"``) of an
-    own-direction model without the animals' offsets, (draw, animal)."""
+    direction-agreement model without the animals' offsets, (draw, animal)."""
     from locust_marching.models import TERMS, animal_predictors
 
     post = idata.posterior
@@ -82,9 +82,9 @@ def own_direction_eta(idata, df, name):
     return eta
 
 
-def own_directions(idata, df, seed=123):
+def individual_directions(idata, df, seed=123):
     """Posterior draws of each animal's direction, (draw, animal), for a fit
-    of ``models.own_direction_model(..., integrate=True)``.
+    of ``models.direction_agreement_model(..., integrate=True)``.
 
     Given the other parameters, an animal's direction is von Mises, with mean
     direction and concentration the angle and length of
@@ -95,8 +95,8 @@ def own_directions(idata, df, seed=123):
     post = idata.posterior
     sigma = post["sigma"].values.reshape(-1, 1)
     offset = sigma * post["z"].values.reshape(len(sigma), -1)
-    kappa = np.exp(own_direction_eta(idata, df, "kappa") + offset)
-    kmu = np.logaddexp(0.0, own_direction_eta(idata, df, "kmu"))
+    kappa = np.exp(direction_agreement_eta(idata, df, "kappa") + offset)
+    kmu = np.logaddexp(0.0, direction_agreement_eta(idata, df, "kmu"))
     v = kappa * resultant + kmu * np.exp(1j * post["mu"].values.reshape(-1, 1))
     return np.random.default_rng(seed).vonmises(np.angle(v), np.abs(v))
 
@@ -105,7 +105,7 @@ def fitted_animals(idata, df):
     """The animals of the fit: a table with ``animal_id``, ``density``,
     ``order`` and ``n_steps``, and the draws of each one's mean direction and
     concentration, both (draw, animal) in the table's order. If the fit
-    integrated the directions out, :func:`own_directions` draws them."""
+    integrated the directions out, :func:`individual_directions` draws them."""
     post = idata.posterior
     table = (df.groupby("animal_id", observed=True)
              .agg(density=("density", "first"), order=("order", "first"), n_steps=("y", "size"))
@@ -113,6 +113,6 @@ def fitted_animals(idata, df):
     table["animal_id"] = table["animal_id"].astype(str)
     assert list(post["locust"].values.astype(str)) == list(table["animal_id"])
     direction = (post["direction"].values.reshape(-1, len(table)) if "direction" in post
-                 else own_directions(idata, df))
+                 else individual_directions(idata, df))
     offset = post["sigma"].values.reshape(-1, 1) * post["z"].values.reshape(-1, len(table))
-    return table, direction, np.exp(own_direction_eta(idata, df, "kappa") + offset)
+    return table, direction, np.exp(direction_agreement_eta(idata, df, "kappa") + offset)

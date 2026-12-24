@@ -5,7 +5,7 @@ SDs) and the leave-one-individual-out scores are the same as when every mean
 direction is sampled. The integrated fits have no divergences and give 16 to 36
 times as many effective samples for the same number of gradient evaluations.
 
-``models.own_direction_model`` can sample a mean direction for every locust or
+``models.direction_agreement_model`` can sample a mean direction for every locust or
 integrate the directions out of the likelihood, which gives the same posterior
 for the other parameters. This script fits the integrated version for the five
 predictor sets of ``models.MODELS`` and compares it with the pinned sampled
@@ -68,12 +68,12 @@ def fit_integrated(rhs):
     """Fit the integrated model with right-hand side ``rhs`` into the cache."""
     if not fit_cache.enabled():
         raise SystemExit("set UNWRAP_PY_FIT_CACHE=1 and UNWRAP_PY_FIT_CACHE_DIR")
-    name = fit.own_direction_name(rhs, integrate=True)
+    name = fit.direction_agreement_name(rhs, integrate=True)
     df = fit.load_steps()
     new = not (fit_cache.cache_dir() / f"{name}.nc").exists()
     start = time.time()
-    idata = fit.load_or_fit_own_direction(
-        models.own_direction_model(df, rhs, integrate=True), df, rhs, integrate=True)
+    idata = fit.load_or_fit_direction_agreement(
+        models.direction_agreement_model(df, rhs, integrate=True), df, rhs, integrate=True)
     if new:
         _minutes_file(fit_cache.cache_dir(), name).write_text(
             json.dumps({"minutes": round((time.time() - start) / 60, 1)}) + "\n")
@@ -82,7 +82,7 @@ def fit_integrated(rhs):
 
 def load(rhs, integrate, df, directory):
     """The pinned fit or, for the four that are not pinned, the one in ``directory``."""
-    name = fit.own_direction_name(rhs, integrate)
+    name = fit.direction_agreement_name(rhs, integrate)
     data, meta = df[fit.FIT_COLUMNS], fit.step_meta(name)
     if f"fit_cache/{name}.nc" in fit.PIN_SHA256:
         return name, fit.load_pinned(name, meta=meta, data=data), PINNED_MINUTES[name]
@@ -123,8 +123,8 @@ def sampling(idata):
 def compare(directory, df=None):
     df = fit.load_steps() if df is None else df
     out = {"fits_revision": fit.PIN_REVISION, "settings": {
-        "sampled": fit.sampler_settings(fit.own_direction_name("", False)),
-        "integrated": fit.sampler_settings(fit.own_direction_name("", True)), "seed": fit.SEED},
+        "sampled": fit.sampler_settings(fit.direction_agreement_name("", False)),
+        "integrated": fit.sampler_settings(fit.direction_agreement_name("", True)), "seed": fit.SEED},
         "minutes": "job time with model building and compilation; two fits at a time",
         "fits": {}, "comparisons": {}}
     fits = {"sampled": {}, "integrated": {}}
@@ -136,7 +136,7 @@ def compare(directory, df=None):
                                  **sampling(idata)}
     tables, scores = {}, {}
     for version, f in fits.items():
-        tables[version], scores[version] = posthoc.own_direction_comparison(f, df)
+        tables[version], scores[version] = posthoc.direction_agreement_comparison(f, df)
     for label, _ in models.MODELS:
         a, b = (scores[v][label] for v in ("sampled", "integrated"))
         assert (a.index == b.index).all()
