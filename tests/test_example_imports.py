@@ -76,7 +76,7 @@ def test_imported_names_exist(path):
         if not node.level and (node.module or "").split(".")[0] == "unwrap":
             try:
                 module = importlib.import_module(node.module)
-            except ImportError as error:
+            except ImportError as error:   # or an optional package is missing
                 if "unwrap" in (error.name or ""):
                     missing.append(node.module)
                 continue
@@ -84,8 +84,9 @@ def test_imported_names_exist(path):
                 if not hasattr(module, name):
                     try:
                         importlib.import_module(f"{node.module}.{name}")
-                    except ImportError:
-                        missing.append(f"{node.module}.{name}")
+                    except ImportError as error:   # or an optional package is missing
+                        if "unwrap" in (error.name or ""):
+                            missing.append(f"{node.module}.{name}")
             continue
         source = example_module(path, node)
         if source is not None and "*" not in defined_names(source):
