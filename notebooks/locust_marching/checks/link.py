@@ -53,6 +53,8 @@ from locust_marching import fit, models, posthoc  # noqa: E402
 RESULTS = Path(__file__).parent / "results"
 RHS = "t_density * t_order"
 MAIN = "softplus for both"
+#: The study's links.
+STUDY = "log for kappa"
 
 #: Prior SDs of the intercept, slopes and between-locust SD on each scale. The
 #: matched ones are the softplus ones times the slope of softplus where the
@@ -177,6 +179,11 @@ def group_loo(idata, df, kappa_link, kmu_link):
     return np.asarray(elpd), np.asarray(k)
 
 
+def paired_se(difference):
+    """Standard error of a sum of differences, one per locust."""
+    return np.sqrt(difference.size * difference.var(ddof=1))
+
+
 def effects(idata, df, kappa_link, kmu_link):
     """Draws of the mean resultant length at the lowest and the highest density
     (at each order, and at the mean order) and of order (at each density, and
@@ -232,25 +239,26 @@ def main(argv=None):
         root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
                             download=True, repo=pinned.FITS_REPO)
 
-    fit_rows, effect_rows, main_elpd = [], [], None
+    fit_rows, effect_rows, scores = [], [], {}
     for name, (kappa_link, kmu_link, _) in SPECS.items():
         idata = az.from_netcdf(root / FILES[name])
         gate = posthoc.sampling_gates(idata)
         row = {"fit": name, **{key: gate[key] for key in (
             "divergences", "max_rhat", "min_ess_bulk", "min_ess_tail", "passed")}}
         if not args.no_group_loo:
-            elpd, k = group_loo(idata, df, kappa_link, kmu_link)
-            main_elpd = elpd if name == MAIN else main_elpd
-            gain = elpd - main_elpd
-            row |= {"loio_elpd": elpd.sum(), "max_pareto_k": k.max(),
-                    "gain_over_softplus": gain.sum(),
-                    "gain_se": np.sqrt(gain.size * gain.var(ddof=1)),
-                    "locusts_better": int((gain > 0).sum())}
+            scores[name], k = group_loo(idata, df, kappa_link, kmu_link)
+            row |= {"loio_elpd": scores[name].sum(), "max_pareto_k": k.max()}
         fit_rows.append(row)
         for (quantity, moved, at), x in effects(idata, df, kappa_link, kmu_link).items():
             lo, hi = linear_hdi(x, 0.9)
             effect_rows.append({"quantity": quantity, "highest_minus_lowest": moved, "at": at,
                                 "fit": name, "mean": x.mean(), "hdi_low": lo, "hdi_high": hi})
+
+    for row in fit_rows if scores else ():
+        gain, change = (scores[row["fit"]] - scores[name] for name in (MAIN, STUDY))
+        row |= {"gain_over_softplus": gain.sum(), "gain_se": paired_se(gain),
+                "locusts_better": int((gain > 0).sum()),
+                "change_from_study": change.sum(), "change_se": paired_se(change)}
 
     tables = {"link_effects": pd.DataFrame(effect_rows).sort_values(
         ["quantity", "highest_minus_lowest", "at"], kind="stable")}

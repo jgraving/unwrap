@@ -51,7 +51,7 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "3e3b46b772567cc9b5cc0bad6212bfe337bddec2"
+PIN_REVISION = "92e4318ff3f46f91a948dfb119109d6e892cad22"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
         "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
@@ -94,9 +94,9 @@ PIN_SHA256 = {
     "fit_cache/locust_density_own_direction_t_density.nc":
         "809d2815e9e617c7a88d27c71b3e389f99adad691ffe1f8f678ab5f7227419f3",
     "fit_cache/locust_density_own_direction_t_densitypt_order.meta.json":
-        "a481cc1539c008df4bfff96e271c1f80f5628b41d5bd1bead449bc68a05473f7",
+        "b0281dc9cc09da97d45e3289e6a402f6aaae507cd82bbf6c0519aba7de97cf8a",
     "fit_cache/locust_density_own_direction_t_densitypt_order.nc":
-        "5695b76b78f02eea692a7e61c949c1e3c162f0c992ef9e42cb443b1895e14d73",
+        "03fb49e1059977b0e015b66cd457d90950485968660eb45ced41a2cb7d131608",
     "fit_cache/locust_density_own_direction_t_densityxt_order.meta.json":
         "7fc3f331490a5cdcc24513816b0d0013d7a0b31ae88ddcc82c24be9ad5b7ec66",
     "fit_cache/locust_density_own_direction_t_densityxt_order.nc":
@@ -121,7 +121,7 @@ PIN_SHA256 = {
 STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
 #: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "3e3b46b772567cc9b5cc0bad6212bfe337bddec2"
+ROWS_REVISION = "92e4318ff3f46f91a948dfb119109d6e892cad22"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
         "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",
