@@ -1023,6 +1023,34 @@ Polar ring plots suit distributions over direction. Ordinary axes with
 [agent plotting guide](https://github.com/jgraving/unwrap/blob/main/skills/unwrap-circular-analysis/references/plotting.md)
 covers the full figure style.
 
+### Distributions over direction
+
+A ring plot draws a density outward from a circle, with the headings on an
+outer circle. These functions work on any polar axis, with angles in radians:
+
+| Function | Draws |
+| --- | --- |
+| `ring_axes(ax=None, *, zero="N", clockwise=True, base=1.0, rim=2.0, labels=("0°", "90°", "180°", "−90°"), label_size=9, ...)` | The two circles and four labels, on a given polar axis or a new one. Returns the axis |
+| `ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0, fill=True, ...)` | A density at radius `1 + scale * density`, with the band from `lo` to `hi` if given. Returns the line |
+| `ring_points(ax, angles, *, radius=2.0, color="#3a3a3a", s=30, ...)` | Headings as dots on the outer circle |
+| `ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06)` | An interval of directions as an arc with caps, also across the ±180° seam |
+
+```python
+import numpy as np
+from unwrap.intervals import circ_hdi, linear_hdi
+from unwrap.plots import ring_axes, ring_density, ring_interval, ring_points
+from unwrap.vonmises import vonmises_pdf
+
+theta = np.linspace(-np.pi, np.pi, 360, endpoint=False)
+density = vonmises_pdf(theta, mu[:, None], kappa[:, None])   # mu, kappa: posterior draws
+lo, hi = linear_hdi(density, 0.9, axis=0)
+
+ax = ring_axes()
+ring_density(ax, theta, np.median(density, axis=0), lo, hi)
+ring_interval(ax, *circ_hdi(mu, 0.9), radius=1.8)
+ring_points(ax, headings)
+```
+
 ### Style and saving
 
 | Function | Use |
