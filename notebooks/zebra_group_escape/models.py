@@ -170,7 +170,7 @@ MODEL_TERMS = {"Approach only": _BASE, "Self": _SELF, "+ neighbor speed": _NSPEE
 #: The same models with own speed as a quadratic (``SpeedSq`` and its
 #: approach interaction added): the sensitivity check for the straight
 #: line. Not fitted by default; pass their names to :func:`fit.fit_models`
-#: and :func:`posthoc.loio_comparison`.
+#: and :func:`posthoc.group_loo_comparison`.
 MODEL_VARIANTS = {
     f"{name} (quadratic speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=True),
                                   question)

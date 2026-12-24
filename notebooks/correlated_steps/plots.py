@@ -118,15 +118,15 @@ def _forest(ax, rows, fits, colors, *, zero=0.0):
     ax.tick_params(axis="y", length=0)
 
 
-def plot_thinning(effects, loio=None, fits=("All steps", "Every 2nd step")):
+def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step")):
     """The thinning figure. ``effects`` is :func:`posthoc.effect_table` for
-    the four trajectory studies (concatenated); ``loio`` maps a fit label
+    the four trajectory studies (concatenated); ``group_loo`` maps a fit label
     (``"All steps"``, ``"Every 3rd step"``) to the leave-one-locust-out
-    table of :func:`posthoc.loio_ranking`."""
+    table of :func:`posthoc.group_loo_ranking`."""
     colors = (BLUE, AMBER)
-    fig = plt.figure(figsize=(7.2, 9.6 if loio is not None else 7.6))
-    outer = fig.add_gridspec(3 if loio is not None else 2, 2,
-                             height_ratios=[1, 1, 0.62][:3 if loio is not None else 2],
+    fig = plt.figure(figsize=(7.2, 9.6 if group_loo is not None else 7.6))
+    outer = fig.add_gridspec(3 if group_loo is not None else 2, 2,
+                             height_ratios=[1, 1, 0.62][:3 if group_loo is not None else 2],
                              hspace=0.38, wspace=0.65, left=0.2, right=0.98, top=0.93,
                              bottom=0.05)
     for idx, (letter, key, title) in enumerate(THIN_PANELS):
@@ -147,12 +147,12 @@ def plot_thinning(effects, loio=None, fits=("All steps", "Every 2nd step")):
     handles = [plt.Line2D([], [], color=c, lw=1.6) for c in colors]
     fig.legend(handles, list(fits), loc="upper center", ncol=2, frameon=False,
                bbox_to_anchor=(0.55, 0.995))
-    if loio is not None:
+    if group_loo is not None:
         ax = fig.add_subplot(outer[2, :])
-        labels = list(loio)
-        order = list(loio[labels[0]]["pretty_name"])
+        labels = list(group_loo)
+        order = list(group_loo[labels[0]]["pretty_name"])
         for j, (label, color) in enumerate(zip(labels, colors)):
-            t = loio[label].set_index("pretty_name").loc[order]
+            t = group_loo[label].set_index("pretty_name").loc[order]
             y = np.arange(len(order)) + (j - 0.5) * 0.3
             ax.errorbar(t["delta_elpd"], y, xerr=t["se_delta_elpd"].fillna(0), fmt="o",
                         color=color, ms=3.5, lw=1.4, capsize=0, label=label)

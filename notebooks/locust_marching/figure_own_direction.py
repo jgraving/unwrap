@@ -13,7 +13,7 @@ means that the models subtract. Nothing is fitted or scored here.
 ``<dir>`` is a checkout of unwrap-fits at ``fit.PIN_REVISION``, or an empty
 directory: missing files are downloaded. The scores are its
 ``loio/locust_density/<fit name>.csv`` (one row per held-out individual, from
-``posthoc.own_direction_loio``), checked against :data:`SCORES_SHA256`.
+``posthoc.own_direction_group_loo``), checked against :data:`SCORES_SHA256`.
 """
 import argparse
 import json

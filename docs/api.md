@@ -501,36 +501,37 @@ circle), `"alignment"` (the mean cosine) or your own function of
 With 90% intervals, about one cell in ten falls outside even when the model
 is right.
 
-## New individuals: `unwrap.population`
+## Simulated groups: `unwrap.population`
 
-`NewIndividuals(model, idata, n=50, *, n_draws=1000, seed=0)` predicts
-individuals that were not in the data. For each posterior draw it draws `n`
-new individuals from the fitted distributions of the group-specific offsets,
-so the result includes how much individuals differ. It works with a fitted
+`SimulatedGroups(model, idata, n=50, *, n_draws=1000, seed=0)` predicts
+the headings of groups that were not in the data. A group is the sampling
+unit, such as an individual. For each posterior draw the class simulates `n`
+groups from the fitted distributions of the group-specific offsets, so the
+result includes how much groups differ. It works with a fitted
 `bmb.Model` that has the parameters `mu` and `kappa`, or `mu`, `kappa` and `w`
 for the von Mises–uniform mixture.
 
 | Method | Result |
 | --- | --- |
 | `density(data, theta)` | Predictive density of a heading at `theta`, `(draws, rows, len(theta))` |
-| `resultant_length(data)` | Agreement of all headings, within and between individuals, `(draws, rows)` |
+| `resultant_length(data)` | Agreement of all headings, within and between groups, `(draws, rows)` |
 | `alignment(data, direction=0.0)` | Expected cosine between the headings and `direction`, `(draws, rows)` |
 | `resultant(data)` | Mean resultant vector, as complex numbers `(draws, rows)` |
-| `parameters(data)` | Each individual's `mu`, `kappa` (and `w`), `(draws, individuals, rows)` |
+| `parameters(data)` | Each group's `mu`, `kappa` (and `w`), `(draws, groups, rows)` |
 
 ```python
 import numpy as np
 import pandas as pd
 from unwrap.intervals import linear_hdi
-from unwrap.population import NewIndividuals
+from unwrap.population import SimulatedGroups
 
-new = NewIndividuals(model, idata)
+groups = SimulatedGroups(model, idata)
 conditions = pd.DataFrame({"treatment": ["control", "treated"]})
-agreement = new.resultant_length(conditions)
+agreement = groups.resultant_length(conditions)
 low, high = linear_hdi(agreement[:, 1] - agreement[:, 0], 0.9)
 ```
 
-`data` needs the model's predictors only. The same individuals appear in every
+`data` needs the model's predictors only. The same groups appear in every
 row and every call, so differences between conditions compare like with like.
 
 ## Direct and mediated effects: `unwrap.mediation`
@@ -543,16 +544,16 @@ example](examples.md) uses it to ask how much of the response to
 an approach comes from faster movement and tighter groups.
 
 `response` is any function that takes a table of predictor values and returns
-posterior draws, such as a method of `NewIndividuals`, so the model, its links
+posterior draws, such as a method of `SimulatedGroups`, so the model, its links
 and its group effects are up to you:
 
 ```python
 from unwrap.mediation import split_effect
-from unwrap.population import NewIndividuals
+from unwrap.population import SimulatedGroups
 
-new = NewIndividuals(model, idata, n=20, n_draws=400)
+groups = SimulatedGroups(model, idata, n=20, n_draws=400)
 split = split_effect(
-    new.alignment, data, "treatment",
+    groups.alignment, data, "treatment",
     {"Speed": ["speed", "speed_squared"], "Neighbor distance": "distance"},
     levels=("control", "treated"),
 )

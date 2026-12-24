@@ -594,14 +594,14 @@ def _jax_adaptive(kappa_link, float32):
         warnings.warn("backend='jax' needs kappa_link by name; using NumPy", stacklevel=3)
         return _adaptive_group_ll
     try:
-        from unwrap import _loio_jax
+        from unwrap import _group_loo_jax
     except ImportError:
         warnings.warn("backend='jax' needs JAX (pip install 'unwrap[jax]'); using NumPy",
                       stacklevel=3)
         return _adaptive_group_ll
 
     def run(c_u, s_u, w_u, e_u, X, starts, sd, kb, link3, **kw):
-        return _loio_jax.adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, kappa_link,
+        return _group_loo_jax.adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, kappa_link,
                                            dtype="float32" if float32 else "float64", **kw)
 
     return run

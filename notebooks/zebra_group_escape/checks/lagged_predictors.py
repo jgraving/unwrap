@@ -46,16 +46,16 @@ Stages::
 
     python notebooks/zebra_group_escape/checks/lagged_predictors.py tables --out DIR
     python notebooks/zebra_group_escape/checks/lagged_predictors.py fit --out DIR --window 5s [--only NAME ...]
-    python notebooks/zebra_group_escape/checks/lagged_predictors.py loio --out DIR --window 5s [--only NAME ...]
+    python notebooks/zebra_group_escape/checks/lagged_predictors.py group-loo --out DIR --window 5s [--only NAME ...]
     python notebooks/zebra_group_escape/checks/lagged_predictors.py combine --out DIR --window 5s
     python notebooks/zebra_group_escape/checks/lagged_predictors.py decompose --out DIR --window 5s
     python notebooks/zebra_group_escape/checks/lagged_predictors.py compare --out DIR --scores DIR --window 5s
     python notebooks/zebra_group_escape/checks/lagged_predictors.py collect --out notebooks/zebra_group_escape/checks/results/lagged_predictors --scores DIR
 
 ``fit`` refits the five models of :data:`models.MODELS` on the lagged
-table with the study's priors, sampler settings and seed; ``loio`` is the
-study's leave-one-zebra-out comparison (:func:`posthoc.loio_comparison`,
-:func:`posthoc.loio_steps`), also split by flight; ``decompose`` runs the
+table with the study's priors, sampler settings and seed; ``group_loo`` is the
+study's leave-one-zebra-out comparison (:func:`posthoc.group_loo_comparison`,
+:func:`posthoc.group_loo_steps`), also split by flight; ``decompose`` runs the
 study's :func:`posthoc.approach_decomposition` on the lagged full model;
 ``compare`` is each lagged model's ELPD minus that of the same model with
 same-step predictors, on the same steps. These stages write one file per
@@ -246,7 +246,7 @@ def _load_fit(out, window, name):
         obj.close()
 
 
-def loio(out, window, names=None, backend=None):
+def group_loo(out, window, names=None, backend=None):
     """Leave-one-zebra-out ELPD of the lagged fits ``names`` (default all five).
 
     Each model's per-zebra ELPD and Pareto k do not depend on the other
@@ -261,7 +261,7 @@ def loio(out, window, names=None, backend=None):
     for name in names or list(models.MODELS):
         model = models.build_model(name, df)
         model.build()
-        table = posthoc.loio_comparison({name: (model, _load_fit(out, window, name))},
+        table = posthoc.group_loo_comparison({name: (model, _load_fit(out, window, name))},
                                         df, backend=backend)
         for key in ("elpd_i", "pareto_k"):
             s = table.attrs[key][name].rename(name)
@@ -285,7 +285,7 @@ def combine(out, window):
     K = pd.DataFrame({n: read("pareto_k", n) for n in models.MODELS})
     table = pd.DataFrame(index=list(models.MODELS))
     table.attrs["elpd_i"] = {n: E[n] for n in E}
-    steps = posthoc.loio_steps(table)
+    steps = posthoc.group_loo_steps(table)
     flight = df.groupby("Track", observed=True)["Observation"].first().astype(str)
     flight.index = flight.index.astype(str)
     names = list(models.MODELS)
@@ -465,11 +465,11 @@ def main(argv=None):
     t.add_argument("--out", required=True)
     t.add_argument("--windows", nargs="*", default=list(WINDOWS), choices=WINDOW_NAMES)
     t.add_argument("--data-root", default=None)
-    for stage in ("fit", "loio", "combine", "decompose"):
+    for stage in ("fit", "group-loo", "combine", "decompose"):
         q = sub.add_parser(stage)
         q.add_argument("--out", required=True)
         q.add_argument("--window", default="5s", choices=WINDOW_NAMES)
-        if stage in ("fit", "loio"):
+        if stage in ("fit", "group-loo"):
             q.add_argument("--only", nargs="*", default=None)
         if stage == "fit":
             q.add_argument("--sampler", default="numpyro")
@@ -485,8 +485,8 @@ def main(argv=None):
         build_tables(args.out, tuple(args.windows), args.data_root)
     elif args.stage == "fit":
         fit_models(args.out, args.window, args.only, args.sampler)
-    elif args.stage == "loio":
-        loio(args.out, args.window, args.only)
+    elif args.stage == "group-loo":
+        group_loo(args.out, args.window, args.only)
     elif args.stage == "combine":
         combine(args.out, args.window)
     elif args.stage == "compare":

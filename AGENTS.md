@@ -39,7 +39,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, and `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). |
 | `unwrap/cells.py` | `label_cells`: labels (treatment, individual, bin) into cells of rows, behind every `by=` argument. |
 | `unwrap/predictive.py` | `predictive_check`: a summary of the observed headings against headings simulated from the model, per cell (condition, individual, bin), with bootstrap and predictive intervals. `simulate_headings` and `quantile_bins`. |
-| `unwrap/population.py` | `NewIndividuals`: headings, densities and agreement predicted for new individuals of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
+| `unwrap/population.py` | `SimulatedGroups`: headings, densities and agreement of groups simulated from the population of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
 | `unwrap/mediation.py` | `split_effect`: a treatment's effect split into a direct part and one per mediator (causal Shapley values), for any model whose response can be predicted for a table of predictors. |
 | `unwrap/bootstrap.py` | Bootstraps of one sample (`bootstrap_statistic`, `bootstrap_mean_vector`) and of groups and the headings within them (`hierarchical_bootstrap`, `resample_groups`). |
 | `unwrap/loo.py` | Model comparison: `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `elpd_by_group`, `compare_elpd` (any models, overall or within treatments or individuals), and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`. The R versions (with `compare_group_loo` for the comparison) are in `R/unwrap_helpers.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/group_integral/`, which has no R version. |
@@ -111,6 +111,10 @@ by hand.
   `condition` or `by` is what is compared, and `trajectory` is a path. Do not
   use a word of one study ("track", "beetle", "light") in the name, argument
   or default of a package function. Pass a study's own column names in.
+- Name code after what it does, and use `group` for the sampling unit in
+  the examples' code too: leave-one-group-out is `group_loo` (never `loio`,
+  except in the paths of files that are already pinned). Text about a study
+  says what its groups are, as in "leave one individual out".
 - Import package functions under their own names
   (`from unwrap.link.numpy import softplus`), not as `_softplus`. Use an
   alias only where two names clash, or for a standard short name (`np`, `az`).

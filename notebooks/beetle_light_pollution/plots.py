@@ -675,22 +675,22 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
 # ---------------------------------------------------------------------------
 # Leave-one-beetle-out comparison of the light model with the baseline.
 # ---------------------------------------------------------------------------
-def plot_loio_comparison(table, results, *, save=True,
+def plot_group_loo_comparison(table, results, *, save=True,
                          save_path="figures/beetles/loio_elpd.pdf"):
     """(a) LOIO ELPD of each model, drawn as panel g of the publication
     figure (each model's ELPD ± 1 SE, or the paired differences from the
     best model where those intervals overlap); (b) each beetle's ELPD
     difference, treatment minus no treatment. ``table`` and ``results`` are
-    ``posthoc.loio_comparison``'s outputs (treatment model first in
+    ``posthoc.group_loo_comparison``'s outputs (treatment model first in
     ``results``, the baseline last; an additive-offsets entry between them
     is not drawn); ``table`` is kept for the call signature."""
     from . import figures
 
     names = list(results)
     light, base = results[names[0]], results[names[-1]]
-    summary = figures.loio_summary_from_results(results)
+    summary = figures.group_loo_summary_from_results(results)
     fig = plt.figure(figsize=(6.4, 1.9))
-    figures.draw_loio(fig, (0.2, 0.24, 0.24, 0.56), summary)
+    figures.draw_group_loo(fig, (0.2, 0.24, 0.24, 0.56), summary)
     b = fig.add_axes((0.62, 0.24, 0.36, 0.56))
     beetle = np.array([int(g) for g in light.groups])
     order = np.argsort(beetle)

@@ -151,7 +151,7 @@ environment replication, preserve the JSON and pin those versions.
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`fit_cache/beetles_loio_*.csv` in unwrap-fits,
-  written by `fit.py --loio`) of four models: the selected model ("Pooled light-on only":
+  written by `fit.py --group-loo`) of four models: the selected model ("Pooled light-on only":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Pooled per treatment"), the

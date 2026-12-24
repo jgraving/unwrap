@@ -190,9 +190,9 @@ def split_effect(response, data, treatment, mediators, *, levels=(0, 1), n_pairs
         Takes a table with the columns of ``data`` and returns the posterior
         draws of the response, ``(draws,)`` averaged over the table's rows or
         ``(draws, rows)``. Every call must use the same draws in the same
-        order. For new individuals of a Bambi model, use a method of
-        :class:`unwrap.population.NewIndividuals`, for example
-        ``new.alignment``.
+        order. To predict for groups that were not in the data, use a method of
+        :class:`unwrap.population.SimulatedGroups`, for example
+        ``groups.alignment``.
     data : pandas.DataFrame
         The observations.
     treatment : str

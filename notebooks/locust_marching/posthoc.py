@@ -46,7 +46,7 @@ from .model_comparison import (
     sampling_gates,
     own_direction_log_lik,
     compare_versions,
-    own_direction_loio,
+    own_direction_group_loo,
     own_direction_comparison,
     step_comparison,
 )

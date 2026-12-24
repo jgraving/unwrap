@@ -65,7 +65,7 @@ def _fixed_parts(post, df):
     (chains stacked): the group offset (group models), intercepts, approach,
     flight terms and alignment slopes, but not ``1|Track`` /
     ``kappa_1|Track``. Used to integrate a held-out zebra's offsets out
-    (:func:`loio_comparison`).
+    (:func:`group_loo_comparison`).
     """
     def v(name):
         if name not in post:
@@ -89,7 +89,7 @@ def _fixed_parts(post, df):
     return mu, eta
 
 
-def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
+def group_loo_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
                     n_qmc=1024, force_qmc=False, backend=None):
     """PSIS leave-one-zebra-out table for the models, ranked best first.
 
@@ -154,7 +154,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     table["se_delta_track"] = table["se_delta"]
     table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     # Each zebra's ELPD and Pareto k per model, for the paired steps
-    # (loio_steps) and the diagnostics.
+    # (group_loo_steps) and the diagnostics.
     table.attrs["elpd_i"] = {m: pd.Series(np.asarray(r.elpd_i, float),
                                           index=np.asarray(r.groups).astype(str))
                              for m, r in results.items()}
@@ -164,7 +164,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     return table
 
 
-def loio_steps(table, models=None, exclude=()):
+def group_loo_steps(table, models=None, exclude=()):
     """Paired leave-one-zebra-out gains up the model ladder.
 
     For each model in ``models`` (default: :data:`MODELS`, in order) against
@@ -173,7 +173,7 @@ def loio_steps(table, models=None, exclude=()):
     zebras the larger model predicts better. ``exclude`` drops zebras from
     the sums (a sensitivity check for zebras with a high Pareto k; their
     PSIS estimates are left out, nothing is refitted). ``table`` is the
-    result of :func:`loio_comparison`.
+    result of :func:`group_loo_comparison`.
     """
     from unwrap.loo import compare_elpd
 
@@ -209,9 +209,9 @@ def gate_table(fits):
 def pareto_k_table(table, models=None, threshold=0.7):
     """The highest Pareto k of each model and the zebras above ``threshold``.
 
-    ``table`` is the result of :func:`loio_comparison`. Returns ``(k_table,
+    ``table`` is the result of :func:`group_loo_comparison`. Returns ``(k_table,
     high_k)``: the per-model table and the sorted zebras above the threshold
-    in any model, for :func:`loio_steps` ``exclude=``.
+    in any model, for :func:`group_loo_steps` ``exclude=``.
     """
     k = table.attrs["pareto_k"]
     models = list(MODELS) if models is None else list(models)

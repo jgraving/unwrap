@@ -164,7 +164,7 @@ def summarise(draws, true, angular=False, prob=0.9):
             "covered": covered}
 
 
-def glmm_loio(model, idata, df):
+def glmm_group_loo(model, idata, df):
     from unwrap.loo import loo_group_marginal
 
     ids = df["ind"].astype(str).to_numpy()
@@ -188,7 +188,7 @@ def run_glmm_rep(truth_model, rep, seed):
         model = glmm_model(df, name)
         idata = sample_nutpie(model.backend.model, seed + 1 + k)
         g = gates(idata, circular=("Intercept",))
-        results[name] = glmm_loio(model, idata, df)
+        results[name] = glmm_group_loo(model, idata, df)
         g["seconds"] = time.time() - t0
         g["k_over_0.7"] = int(np.sum(results[name].pareto_k > 0.7))
         out["fits"][name] = g

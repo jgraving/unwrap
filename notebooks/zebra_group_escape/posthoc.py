@@ -61,8 +61,8 @@ from .model_comparison import (  # noqa: E402
     fit_gate,
     _has_group_offset,
     _fixed_parts,
-    loio_comparison,
-    loio_steps,
+    group_loo_comparison,
+    group_loo_steps,
     gate_table,
     pareto_k_table,
 )

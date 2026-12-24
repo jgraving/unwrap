@@ -23,7 +23,7 @@ integrate over every locust's concentration, so run them on a compute machine::
 
     python notebooks/locust_marching/checks/link.py
 
-``--no-loio`` leaves out the ELPD scores. ``--refit DIR`` samples the five fits
+``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the five fits
 again, saves them in ``DIR`` and reads those.
 """
 import argparse
@@ -163,7 +163,7 @@ def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
     return out
 
 
-def loio(idata, df, kappa_link, kmu_link):
+def group_loo(idata, df, kappa_link, kmu_link):
     """Leave-one-locust-out ELPD and Pareto k of every locust."""
     ll = log_lik(idata, df, kappa_link, kmu_link)
     ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
@@ -202,7 +202,7 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", help="unwrap-data checkout")
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the fits again")
-    parser.add_argument("--no-loio", action="store_true", help="leave out the ELPD scores")
+    parser.add_argument("--no-group-loo", action="store_true", help="leave out the ELPD scores")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
@@ -223,8 +223,8 @@ def main(argv=None):
         gate = posthoc.sampling_gates(idata)
         row = {"fit": name, **{key: gate[key] for key in (
             "divergences", "max_rhat", "min_ess_bulk", "min_ess_tail", "passed")}}
-        if not args.no_loio:
-            elpd, k = loio(idata, df, kappa_link, kmu_link)
+        if not args.no_group_loo:
+            elpd, k = group_loo(idata, df, kappa_link, kmu_link)
             main_elpd = elpd if name == MAIN else main_elpd
             gain = elpd - main_elpd
             row |= {"loio_elpd": elpd.sum(), "max_pareto_k": k.max(),
@@ -239,7 +239,7 @@ def main(argv=None):
 
     tables = {"link_effects": pd.DataFrame(effect_rows).sort_values(
         ["quantity", "highest_minus_lowest", "at"], kind="stable")}
-    if args.no_loio:
+    if args.no_group_loo:
         print(pd.DataFrame(fit_rows).round(4).to_string(index=False))
     else:
         tables["link_fits"] = pd.DataFrame(fit_rows)
