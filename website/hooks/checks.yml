@@ -202,11 +202,11 @@ locust_decision:
       - locust_decision/checks/results/link_elpd.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
-    question: Can the prior on the agreement between locusts' directions be wider?
+    question: How wide can the prior on the agreement between locusts' directions be?
     answer: >-
-      Yes. With an SD of 0.3 instead of 0.1 both models pass the sampling checks.
-      Two directions per locust still predict clearly better than one, and point the
-      same ways. With the study's prior the one-direction model does not converge.
+      The study's SD of 0.3 is the only one of the three tested with which both
+      models pass the sampling checks. The two directions are the same with 0.1 and
+      0.5, and with 0.5 the advantage of two directions over one is the same.
     results:
       - locust_decision/checks/results/direction_prior.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors

@@ -1,26 +1,27 @@
-"""Can the prior on the agreement between locusts' directions be wider?
+"""How wide can the prior on the agreement between locusts' directions be?
 
 The locusts' directions vary around the population's with a concentration that
-has a ``LogNormal(log 30, 0.1)`` prior, which keeps them close together. This
-check fits the two models with wider priors: SDs of 0.3 and 0.5 on the log
-scale instead of 0.1.
+has a ``LogNormal(log 30, SD)`` prior. The study uses an SD of 0.3
+(``models.DIRECTION_SD``). This check compares it with SDs of 0.1, which the
+study used before, and 0.5.
 
-Answer: yes for the one-direction model, and the comparison of the two models
-depends on it. With the study's SD of 0.1 the one-direction model does not
+Answer: yes, up to an SD of 0.3. It is the only one of the three at which both
+models pass every sampling check. With 0.1 the one-direction model does not
 converge (R-hat 1.54), and its fit is worse than it has to be, because the prior
 holds the locusts' directions closer together than one direction per locust
-needs. With an SD of 0.3 both models pass every sampling check, and two
-directions predict better by 142 ELPD (SE 28 over locusts, better for 40 of 51).
-Their directions are the same as with the study's prior, -87 and 80 degrees, and
-the wider prior also predicts better (ELPD +12.9, SE 6.2 over locusts). With an
-SD of 0.5 the difference is the same, but both fits narrowly miss the checks
-(R-hat 1.035 with two directions, 4 divergences with one).
+needs. With 0.5 both models narrowly miss the checks (R-hat 1.035 with two
+directions, 4 divergences with one).
+
+With 0.3 two directions predict better than one by 142 ELPD (SE 28 over locusts,
+better for 40 of 51), and the difference is the same with 0.5. The directions
+are the same with all three, and 0.3 also predicts better than 0.1 (ELPD +12.9,
+SE 6.2 over locusts).
 
 Read the saved fits and rewrite ``results/direction_prior.csv``::
 
     python notebooks/locust_decision/checks/direction_prior.py
 
-``--refit DIR`` samples the models with wider priors again, saves them in
+``--refit DIR`` samples the models with the other priors again, saves them in
 ``DIR`` and reads those. Run it on a compute machine.
 """
 import argparse
@@ -43,7 +44,7 @@ from locust_decision import fit, models  # noqa: E402
 from locust_decision.checks.link import checks, heading_loo, sample, two_directions  # noqa: E402
 
 RESULTS = Path(__file__).parent / "results"
-STUDY_SD = 0.1
+STUDY_SD = models.DIRECTION_SD
 
 
 def one_direction(df, direction_sd=STUDY_SD):
@@ -71,27 +72,29 @@ MODELS = {"two directions": (two_directions, "bimodal"),
 #: The saved fits (jgraving/unwrap-fits): (model, prior SD) -> file.
 REVISION = "86c2c69fa9e12bf67ef1c331dd49243d7a0354da"
 FILES = {
-    ("two directions", 0.3): "checks/priors/locusts_bimodal_direction_prior_0.3.nc",
+    ("two directions", 0.1): "fit_cache/locust_direction_bimodal.nc",
+    ("one direction", 0.1): "fit_cache/locust_direction_unimodal.nc",
     ("two directions", 0.5): "checks/priors/failed/locusts_bimodal_direction_prior_0.5.nc",
-    ("one direction", 0.3): "checks/priors/locusts_unimodal_direction_prior_0.3.nc",
     ("one direction", 0.5): "checks/priors/failed/locusts_unimodal_direction_prior_0.5.nc",
 }
 SHA256 = {
-    FILES["two directions", 0.3]:
-        "5904e10a209b54626497292a3c2e91fdb579620c1dce3d411bc4ee16c041475b",
+    FILES["two directions", 0.1]:
+        "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac",
+    FILES["one direction", 0.1]:
+        "b2401b0c978964e5573c5dd3bfbe68aa4fd4c2c3f029cedad77e9541dbe092bf",
     FILES["two directions", 0.5]:
         "639b4b8dbb33c5709edb99040f0b81f72826bf44b4ef6e394c4d05aa96946553",
-    FILES["one direction", 0.3]:
-        "42eea6473600eb6ed182f6e3fa8ce197900d7e5a94f7cb8bbf37ba6e5ef29a42",
     FILES["one direction", 0.5]:
         "0f3b00f1e82e537a4123e57b6671210b76a07cbb9d06c70971aa8c5f31d5ec14",
 }
+#: The commit at which the study's fits still had an SD of 0.1.
+FIRST_REVISION = "be2165860614681a11fa5fe6045bb39e31670d31"
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the wider priors")
+    parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the other priors again")
     parser.add_argument("--data-root", help="folder that holds the unwrap-data checkout")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
@@ -104,10 +107,12 @@ def main(argv=None):
             sample(MODELS[name][0](df, direction_sd=width)).to_netcdf(root / path)
     else:
         root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
-                            download=True, repo=pinned.FITS_REPO)
+                            download=True, repo=pinned.FITS_REPO,
+                            revisions={path: FIRST_REVISION for (_, width), path in FILES.items()
+                                       if width == 0.1})
 
     fits = {(name, STUDY_SD): fit.load_pinned(kind) for name, (_, kind) in MODELS.items()}
-    fits |= {key: az.from_netcdf(root / path) for key, path in FILES.items()}
+    fits |= {key: models.name_sorted(az.from_netcdf(root / path)) for key, path in FILES.items()}
     scores = {key: heading_loo(idata, df) for key, idata in fits.items()}
     rows = []
     for name, width in sorted(fits, key=lambda key: (list(MODELS).index(key[0]), key[1])):

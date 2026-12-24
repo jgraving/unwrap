@@ -94,12 +94,12 @@ FITS_PIN_ROWS_SHA256 = {
 #: the full density--order model, on steps of nine body lengths), and the
 #: SHA-256 of each file. All eight have 0 divergences and pass the gates
 #: (max R-hat 1.0082, min bulk ESS 950, min tail ESS 1,288).
-LOCUST_PIN_REVISION = "92e4318ff3f46f91a948dfb119109d6e892cad22"
+LOCUST_PIN_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 LOCUST_PIN_SHA256 = {
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
-        "9c13744147d39665e100fa5c33bfe8a44bb12fc51cf9d3e9a13c212e386135e8",
+        "7ade964b20619da7c68a950bc7811596dbea21b4b8bd56e53909c8311875e46f",
     "fit_cache/hac_locust_direction_bimodal_every2.nc":
-        "1559de8fef5f10afe7259d4a6256335b6bb28fbe8f8d62ac37789141fb553a35",
+        "fedc99c1cf76cde3f5bffb6cd0ba1f272b5ae98ccc2768b6932c5ae49e9f94af",
     "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.meta.json":
         "5c924ff0e527d6f896314141d94eb302253a28baeef3d11127fb023718b833bb",
     "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.nc":
@@ -131,8 +131,8 @@ LOCUST_PIN_SHA256 = {
 }
 #: The stored rows of their tables, at the same commit.
 LOCUST_PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/07357eaa956d199d7da463a7774f178adf8b46834bd8550d7b96f43cf27f4483.json.gz":
-        "ed9b5f99b00cca2f9d35516b3f6250891a2252e88f997b5f0baf5901b383f56a",
+    "fit_cache/data_rows/bf5c320e32f696b376d7735790b9a2d4fa3883883c8a375e8708d853d25c5fce.json.gz":
+        "d51741ca3066771465e2368b3b4b479cfa5a2c5e951a360ba2abd535df357203",
     "fit_cache/data_rows/11f595f06a0cf2e796a5be44d215b3f63f063588e2c4bf46fe2012789abee21d.json.gz":
         "0ef2b0de6524e908aa1f15ea8124a2d7a79e15f915e0275ccfa558be75aa4ecc",
     "fit_cache/data_rows/6a33d0506584402279ac1501a977ac3662a7fb9cbf179a4e6b99405656b51c73.json.gz":

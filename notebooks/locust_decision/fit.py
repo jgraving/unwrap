@@ -56,22 +56,28 @@ FITS = {
 
 #: unwrap-fits commit holding the snapshots the paper's numbers come from,
 #: and the SHA-256 of each file (the same pins as tools/reproduce_paper.py).
-PIN_REVISION = "be2165860614681a11fa5fe6045bb39e31670d31"
+PIN_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 PIN_SHA256 = {
     "fit_cache/locust_direction_bimodal.nc":
-        "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac",
+        "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
     "fit_cache/locust_direction_bimodal.meta.json":
-        "dc7d6bef56bbb1ed40f48d2ff7aa2c2fc9f52d7782b39076c842a0164069120f",
+        "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
     "fit_cache/locust_direction_unimodal.nc":
-        "b2401b0c978964e5573c5dd3bfbe68aa4fd4c2c3f029cedad77e9541dbe092bf",
+        "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
     "fit_cache/locust_direction_unimodal.meta.json":
-        "e7932bb3d095fc80198e0d220c7bf930b8de8e34c46cc2d4b7cf7fbff12c72eb",
+        "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
 }
 
 #: Columns of the step table that the models read, and the fingerprint of the
-#: table that the pinned fits were sampled on. Another table is refused.
+#: table that the pinned fits were sampled on. Another table is refused, except
+#: for differences in the last digit between machines, for which its stored rows
+#: are compared.
 FIT_COLUMNS = ["animal_id", "direction"]
-STEPS_SHA256 = "fd0e43720f93f9b4e198b31c405db88261cb63c78898c7b6eba8d0737f2da8c3"
+STEPS_SHA256 = "3735da34fd39fd02e69f80c01becfc69a547b3b34e8947a73b971c48bc64716b"
+STEPS_ROWS_SHA256 = {
+    pinned.rows_relpath(STEPS_SHA256):
+        "baa1f41ed6018aab85363e146341bcce343e14d33de85d2fb9d7c12e3ba7355c",
+}
 
 #: where downloaded pinned snapshots are kept when no unwrap-data checkout
 #: holds them
@@ -129,7 +135,9 @@ def load_pinned(kind: str, root=None, df=None):
     """The pinned snapshot of ``kind`` (:func:`unwrap.pinned.load_fit`),
     checked against :func:`meta` and, with the step table ``df``, against the
     data it was sampled on; never refits."""
-    check = {} if df is None else {"data": df[FIT_COLUMNS], "data_sha256": STEPS_SHA256}
+    check = {} if df is None else {
+        "data": df[FIT_COLUMNS], "data_sha256": STEPS_SHA256, "rows_hashes": STEPS_ROWS_SHA256,
+        "rows_revision": PIN_REVISION}
     return models.name_sorted(pinned.load_fit(
         FITS[kind], root=root or pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
         revision=PIN_REVISION, repo=pinned.FITS_REPO, label=label(kind), **check))

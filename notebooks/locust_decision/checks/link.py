@@ -49,7 +49,8 @@ LOG_FIT = "checks/link/locust_decision_log.nc"
 SHA256 = {LOG_FIT: "2da061b6443e30049023cabb4397e5ef427b3215937c60b96f5dbd90f51aae6f"}
 
 
-def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5, direction_sd=0.1):
+def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5,
+                   direction_sd=models.DIRECTION_SD):
     """``models.build_bimodal(df)`` with another link for the concentration, or
     other prior SDs: of the population concentrations, of the concentrations
     between locusts, and of the log concentration of the locusts' directions
