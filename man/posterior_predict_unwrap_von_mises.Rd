@@ -38,8 +38,8 @@ candidates that falls within the bounds; a draw with none in bounds is
 \code{NA}, with a warning.
 
 \code{posterior_epred_unwrap_von_mises()} returns the mean direction \code{mu}
-wrapped to \verb{[-pi, pi)} with \code{\link[=wrap]{wrap()}}. Summarise these draws on the
-circle (\code{\link[=circ_mean]{circ_mean()}}, \code{interval_row(x, angular = TRUE)}), not with a
+wrapped to \verb{[-pi, pi)} with \code{\link[=wrap_pi]{wrap_pi()}}. Summarise these draws on the
+circle (\code{\link[=circular_mean]{circular_mean()}}, \code{interval_row(x, angular = TRUE)}), not with a
 linear mean: \code{fitted(fit)} and \code{predict(fit)} average them linearly, so
 their \code{Estimate} columns are not circular means.
 }

@@ -24,7 +24,7 @@ linear_hdi <- function(x, prob = 0.95) {
   c(low = x[j], high = x[j + gap])
 }
 
-#' @rdname hdi
+#' @rdname linear_hdi
 #' @export
 interval_row <- function(x, angular = FALSE, prob = 0.95) {
   m <- if (angular) circular_mean(x) else mean(x)

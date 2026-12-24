@@ -18,7 +18,7 @@ ordering mixture components; the likelihood does not need it. Add it to
 \code{stanvars} only if your Stan code calls \code{modulo_circular}.
 }
 \seealso{
-\link{stan_unwrap_fun}, \link{unwrap_von_mises}, \code{\link[=mod_circular]{mod_circular()}} for
+\link{stan_unwrap_fun}, \link{unwrap_von_mises}, \code{\link[=wrap_pi]{wrap_pi()}} for
 the R equivalent.
 }
 \keyword{datasets}

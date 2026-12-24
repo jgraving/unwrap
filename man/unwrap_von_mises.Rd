@@ -15,7 +15,7 @@ A \code{\link[brms:custom_family]{brms::custom_family()}} with distributional pa
 direction, \code{identity} link, unbounded) and \code{kappa} (concentration,
 \code{softplus} link, positive). Use it with \code{stanvars = stan_unwrap_fun}.
 Concentration coefficients are on the pre-softplus scale. Wrap reported
-mean directions to \verb{[-pi, pi)} with \code{\link[=mod_circular]{mod_circular()}} or \code{\link[=wrap]{wrap()}}.
+mean directions to \verb{[-pi, pi)} with \code{\link[=wrap_pi]{wrap_pi()}}.
 \code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}} gives brms the pointwise log-likelihood, so
 \code{loo()} works on a fit, and \code{\link[=posterior_predict_unwrap_von_mises]{posterior_predict_unwrap_von_mises()}} and
 \code{\link[=posterior_epred_unwrap_von_mises]{posterior_epred_unwrap_von_mises()}} give it predictions, so

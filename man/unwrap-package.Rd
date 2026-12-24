@@ -9,7 +9,7 @@
 A von Mises custom family for brms (\link{unwrap_von_mises},
 \link{stan_unwrap_fun}) with an identity link for the mean direction and a
 softplus link for the concentration, and helpers for circular summaries
-(\code{\link[=circ_mean]{circ_mean()}}, \code{\link[=hdi]{hdi()}}), circular R-hat (\code{\link[=circular_rhat]{circular_rhat()}}),
+(\code{\link[=circular_mean]{circular_mean()}}, \code{\link[=linear_hdi]{linear_hdi()}}), circular R-hat (\code{\link[=circular_rhat]{circular_rhat()}}),
 convergence checks (\code{\link[=diagnose_fit]{diagnose_fit()}}), posterior-target priors
 (\code{\link[=vm_target_prior]{vm_target_prior()}}), a development fit cache (\code{\link[=unwrap_brms_fit]{unwrap_brms_fit()}}) and
 leave-one-group-out cross-validation (\code{\link[=loo_group_marginal]{loo_group_marginal()}}).
