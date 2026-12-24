@@ -6,7 +6,7 @@ cover a similar range of concentrations.
 
 Answer: unknown, because the log-link fits do not pass the sampling checks.
 With the study's sampler settings, the direction of one locust has a tail
-effective sample size of 305, below the limit of 400. With twice as many draws,
+effective sample size of 300, below the limit of 400. With twice as many draws,
 one of the four chains spends part of them in a second solution for another
 locust (R-hat 1.07). The study keeps softplus, whose fit passes, and draws no
 conclusion from the log-link fits.
