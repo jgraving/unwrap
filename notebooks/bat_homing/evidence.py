@@ -1,385 +1,72 @@
-"""Per-step posterior responsibility of the goal component, the directional
-evidence (component density ratio against the uniform baseline) and the
-candidate onset steps. Re-exported by :mod:`bat_homing.posthoc`.
+"""Per-step probability that a bat's heading is directed, the directional
+evidence (the same without the mixture weight) and the candidate onset steps.
+Re-exported by :mod:`bat_homing.posthoc`. The mixture's formulas are in
+:mod:`unwrap.mixture`.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from unwrap.intervals import linear_hdi
-from unwrap.vonmises import log_i0, vonmises_logpdf
 from unwrap.link import circular_modulo, inverse_logit, softplus
+from unwrap.mixture import summarize_directed
 
 from .numerics import (
     mixture_draws,
     stack_draws,
 )
 
-# ---------------------------------------------------------------------------
-# Per-step posterior responsibility p(goal component | step)
-# ---------------------------------------------------------------------------
+# Two views of each step, both from unwrap.mixture.summarize_directed:
+#
+# * the probability that the step came from the directed component, with each
+#   bat's fitted mixture weight (``p_goal_post_*``);
+# * the directional evidence, which leaves the weight out, so 0.5 means that
+#   both components explain the step equally well (``evi_*``). It is NOT the
+#   fitted probability of a directed flight: orientation, precision and their
+#   uncertainty still differ across bats, and only the explicit baseline odds
+#   are standardized away.
 
 
-# The curves implementation: draws the per-step responsibility and
-# smooths it along the trajectory into population / per-tag kernel
-# curves over distance-to-destination.
+def per_step_draws(idata, names, *, max_draws=1200, seed=123):
+    """The posterior draws of per-step variables, ``(draws, steps, ...)`` each.
 
-def _next_pow_two(n: int) -> int:
-    return 1 << (int(n) - 1).bit_length()
-
-
-def _fft_convolve_same_1d(x, k):
-    """1D convolution (same) using FFT. x,k are 1D arrays."""
-    x = np.asarray(x, float)
-    k = np.asarray(k, float)
-    nx = x.size
-    nk = k.size
-    n = nx + nk - 1
-    nfft = _next_pow_two(n)
-
-    X = np.fft.rfft(x, nfft)
-    K = np.fft.rfft(k, nfft)
-    y = np.fft.irfft(X * K, nfft)[:n]
-
-    start = (nk - 1) // 2
-    return y[start:start + nx]
-
-
-def _fft_convolve_same_rows(A, k):
-    """
-    Row-wise convolution (same) using FFT.
-    A: (S,G), k: (K,)
-    returns: (S,G)
-    """
-    A = np.asarray(A, float)
-    k = np.asarray(k, float)
-    S, G = A.shape
-    K = k.size
-    n = G + K - 1
-    nfft = _next_pow_two(n)
-
-    Af = np.fft.rfft(A, nfft, axis=1)
-    kf = np.fft.rfft(k, nfft)
-    y = np.fft.irfft(Af * kf[None, :], nfft, axis=1)[:, :n]
-
-    start = (K - 1) // 2
-    return y[:, start:start + G]
-
-
-def weighted_gaussian_smooth_draws(draw_curve_SxG, xg_G, weight_G, bw_x, eps=1e-12):
-    """
-    Smooth each draw curve along x with weighted gaussian smoothing:
-      y_sm(x) = conv(y*w, k) / conv(w, k)
-    where w is (weight_G) and k is gaussian kernel on grid.
-    Does not plot beyond support if you mask afterward.
-    """
-    y = np.asarray(draw_curve_SxG, float)  # (S,G)
-    xg = np.asarray(xg_G, float)
-    w = np.asarray(weight_G, float)
-
-    if y.ndim != 2 or xg.ndim != 1 or w.ndim != 1:
-        raise ValueError("Bad shapes for weighted_gaussian_smooth_draws.")
-    if y.shape[1] != xg.size or w.size != xg.size:
-        raise ValueError("draw_curve, xg, weight must share grid length.")
-
-    if (bw_x is None) or (not np.isfinite(bw_x)) or (bw_x <= 0):
-        return y.copy()
-
-    # uniform grid spacing assumed
-    dx = float(np.nanmedian(np.diff(xg)))
-    if not np.isfinite(dx) or dx <= 0:
-        return y.copy()
-
-    sigma = float(bw_x) / dx
-    if sigma < 0.5:  # extremely narrow -> not helpful
-        return y.copy()
-
-    radius = int(np.ceil(4.0 * sigma))
-    idx = np.arange(-radius, radius + 1, dtype=float)
-    k = np.exp(-0.5 * (idx / sigma) ** 2)
-
-    # numerator: y*w (NaNs treated as 0 with weight 0)
-    y0 = np.where(np.isfinite(y), y, 0.0)
-    num = y0 * w[None, :]
-
-    # convolve numerator rows + denominator once
-    num_sm = _fft_convolve_same_rows(num, k)
-    den_sm = _fft_convolve_same_1d(w, k)
-
-    out = num_sm / (den_sm[None, :] + eps)
-    out[:, den_sm < eps] = np.nan
-    return out
-
-
-# the per-curve version of the responsibility (returns the draws)
-
-def _posterior_prob_goal_per_step_curves(
-    idata,
-    y_obs,
-    *,
-    kappa_uniform=1e-6,
-    goal_comp_index=0,
-    max_draws=1200,
-    seed=123,
-    hdi_prob=0.95,
-):
+    More than ``max_draws`` draws are thinned at random. The same ``seed``
+    keeps the same draws, so the two views above line up."""
     post = idata.posterior
-    y_obs = np.asarray(y_obs, float)
-    n_obs = y_obs.size
-    rng = np.random.default_rng(seed)
-
-    if "p_goal" not in post.data_vars:
-        raise KeyError("Expected deterministic 'p_goal' in posterior.")
-
-    # Subsample draws first (same rng call as subsampling afterwards, so the
-    # same draws are kept), so the per-step arrays are built at max_draws.
     S = int(post.sizes["chain"] * post.sizes["draw"])
     idx = None
     if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=int(max_draws), replace=False)
-
-    w = stack_draws(post["p_goal"], idx)  # (S, ...)
-
-    if w.ndim == 2:
-        axes = list(range(1, w.ndim))
-        obs_axes = [ax for ax in axes if w.shape[ax] == n_obs]
-        if len(obs_axes) != 1:
-            if w.shape[1] != n_obs:
-                raise ValueError(f"Can't identify obs axis for p_goal. shape={w.shape}, n_obs={n_obs}")
-            w_goal = w
-        else:
-            w_goal = np.moveaxis(w, obs_axes[0], 1).reshape(w.shape[0], n_obs)
-
-    elif w.ndim >= 3:
-        axes = list(range(1, w.ndim))
-        obs_axes = [ax for ax in axes if w.shape[ax] == n_obs]
-        comp_axes = [ax for ax in axes if w.shape[ax] == 2]
-        if len(obs_axes) != 1 or len(comp_axes) != 1:
-            raise ValueError(f"Can't identify obs/comp dims for p_goal. shape={w.shape}, n_obs={n_obs}")
-
-        w = np.moveaxis(w, obs_axes[0], 1)
-        comp_candidates = [ax for ax in range(2, w.ndim) if w.shape[ax] == 2]
-        if len(comp_candidates) != 1:
-            raise ValueError(f"Can't identify comp axis after moving obs. shape={w.shape}")
-        w = np.moveaxis(w, comp_candidates[0], 2)  # (S, n_obs, 2)
-
-        if goal_comp_index not in (0, 1):
-            raise ValueError("goal_comp_index must be 0 or 1 when comp dim exists.")
-        w_goal = w[:, :, int(goal_comp_index)]
-    else:
-        raise ValueError(f"Unexpected p_goal shape={w.shape}")
-
-    w_goal = np.clip(w_goal, 1e-12, 1 - 1e-12)  # (S, n_obs)
-
-    # mu
-    if "mu" in post.data_vars:
-        mu = stack_draws(post["mu"], idx)
-        axes = list(range(1, mu.ndim))
-        obs_axes = [ax for ax in axes if mu.shape[ax] == n_obs]
-        if len(obs_axes) != 1:
-            raise ValueError(f"Can't find obs axis in 'mu'. shape={mu.shape}, n_obs={n_obs}")
-        mu = np.moveaxis(mu, obs_axes[0], 1).reshape(mu.shape[0], n_obs)
-        mu = circular_modulo(mu)
-    elif "mu0" in post.data_vars:
-        mu0 = stack_draws(post["mu0"], idx).reshape(-1)
-        mu = circular_modulo(mu0[:, None] + np.zeros((mu0.size, n_obs)))
-    else:
-        raise KeyError("Need either 'mu' or 'mu0' in posterior.")
-
-    # kappa
-    if "kappa" in post.data_vars:
-        kappa = stack_draws(post["kappa"], idx)
-        axes = list(range(1, kappa.ndim))
-        obs_axes = [ax for ax in axes if kappa.shape[ax] == n_obs]
-        if len(obs_axes) != 1:
-            raise ValueError(f"Can't find obs axis in 'kappa'. shape={kappa.shape}, n_obs={n_obs}")
-        kappa = np.moveaxis(kappa, obs_axes[0], 1).reshape(kappa.shape[0], n_obs)
-        kappa = np.clip(kappa, 1e-12, np.inf)
-    elif "eta_kappa0" in post.data_vars:
-        ek0 = stack_draws(post["eta_kappa0"], idx).reshape(-1)
-        k0 = softplus(ek0)
-        kappa = k0[:, None] + np.zeros((k0.size, n_obs))
-    else:
-        raise KeyError("Need either 'kappa' or 'eta_kappa0' in posterior.")
-
-    # draws were subsampled above, before stacking
-    S = w_goal.shape[0]
-
-    logit_w = np.log(w_goal) - np.log1p(-w_goal)
-    log_f_goal = vonmises_logpdf(y_obs[None, :], mu, kappa)
-    log_f_unif = vonmises_logpdf(y_obs[None, :], 0.0, kappa_uniform)
-
-    logit_r = logit_w + (log_f_goal - log_f_unif)
-    resp_draws = inverse_logit(logit_r)
-
-    resp_mean = resp_draws.mean(axis=0)
-    resp_hdi = np.column_stack(linear_hdi(resp_draws, hdi_prob, axis=0, skipna=True))
-
-    return resp_draws, resp_mean, resp_hdi
+        idx = np.random.default_rng(seed).choice(S, size=int(max_draws), replace=False)
+    return [stack_draws(post[name], idx) for name in names]
 
 
-def append_pgoal_post_to_df(
-    df_track,
-    idata,
-    *,
-    y_col="HeadingRadians",
-    kappa_uniform=1e-6,
-    goal_comp_index=0,
-    max_draws=1200,
-    hdi_prob=0.95,
-):
-    y_obs = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
-    resp_draws, resp_mean, resp_hdi = _posterior_prob_goal_per_step_curves(
-        idata,
-        y_obs,
-        kappa_uniform=kappa_uniform,
-        goal_comp_index=goal_comp_index,
-        max_draws=max_draws,
-        hdi_prob=hdi_prob
-    )
+def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
+                            max_draws=1200, hdi_prob=0.95):
+    """``df_track`` with the probability that each step came from the directed
+    component (``p_goal_post_mean``, ``_lo`` and ``_hi``), and its draws."""
+    y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
+    mu, kappa, p_goal = per_step_draws(idata, ("mu", "kappa", "p_goal"), max_draws=max_draws)
+    table, draws = summarize_directed(y, mu, kappa, p_goal[..., 0], prob=hdi_prob)
     out = df_track.copy()
-    out["p_goal_post_mean"] = resp_mean
-    out["p_goal_post_lo"] = resp_hdi[:, 0]
-    out["p_goal_post_hi"] = resp_hdi[:, 1]
-    return out, resp_draws
-
-
-# ---------------------------------------------------------------------------
-# Directional evidence: the component density ratio with the baseline
-# mixing weight removed.
-#
-# r = w f_D / (w f_D + (1-w) f_U) is the posterior responsibility (the
-# directed-component probability). Its odds split exactly as
-#
-#   r / (1 - r) = [w / (1 - w)] * [f_D / f_U],
-#
-# so dividing the posterior odds by the (fitted baseline) weight odds
-# removes the explicit mixing-weight contribution and leaves the
-# baseline-adjusted component evidence ratio B = f_D / f_U evaluated at
-# the observed heading. For the von Mises directed component and the
-# EXACT uniform circular background (density 1/(2*pi), log -log(2*pi):
-# the constant cancels),
-#
-#   log B = log f_D - log f_U = kappa*cos(theta - mu) - log I0(kappa).
-#
-# E = logistic(logB) = B/(1+B) maps the ratio to [0, 1] with 0.5 = equal
-# evidence for the two components. E is an equal-prior evidence score,
-# NOT the fitted probability of a directed flight: orientation,
-# precision, and their uncertainty still differ across bats, and only
-# the explicit baseline odds are standardized away.
-# ---------------------------------------------------------------------------
-
-#: log of the exact uniform circular density (per radian).
-LOG_UNIF_CIRCLE = -np.log(2.0 * np.pi)
-
-
-def evidence_log_ratio(y, mu, kappa):
-    """Per-draw log evidence ratio logB = log f_D(y|mu,kappa) - log f_U(y).
-
-    y (n_obs,), mu/kappa broadcastable to the same shape (e.g.
-    (S, n_obs) draws against y[None, :]). Uses the stable log-I0, so
-    large concentrations stay finite. f_U is the exact uniform circle.
-    """
-    y = np.asarray(y, float)
-    mu = np.asarray(mu, float)
-    kappa = np.asarray(kappa, float)
-    return kappa * np.cos(y - mu) - log_i0(kappa)
-
-
-def _per_draw_mu_kappa(idata, n_obs, *, max_draws=1200, seed=123):
-    """Per-draw, per-heading mu and kappa, shape (S, n_obs) each.
-
-    Draws are subsampled without replacement with the same convention
-    (seed, order) as the responsibility machinery, so evidence and
-    membership draws line up when both are requested. Independent copy
-    on purpose: the original directed-component probability path
-    (`_posterior_prob_goal_per_step_curves`) stays untouched.
-    """
-    post = idata.posterior
-    if "mu" not in post.data_vars or "kappa" not in post.data_vars:
-        raise KeyError(
-            "Need posterior 'mu' and 'kappa' (the vMU mixture's directed "
-            "component terms) for directional evidence."
-        )
-
-    # Subsample first (same rng call, so the same draws as subsampling
-    # afterwards) so the (S, n_obs) arrays are only built at max_draws.
-    S = int(post.sizes["chain"] * post.sizes["draw"])
-    rng = np.random.default_rng(seed)
-    idx = None
-    if (max_draws is not None) and (S > max_draws):
-        idx = rng.choice(S, size=int(max_draws), replace=False)
-
-    def _to_obs(da, var):
-        arr = stack_draws(da, idx)  # (S, ...)
-        obs_axes = [ax for ax in range(1, arr.ndim) if arr.shape[ax] == n_obs]
-        if len(obs_axes) != 1:
-            raise ValueError(
-                f"Can't identify obs axis in '{var}'. shape={arr.shape}, n_obs={n_obs}"
-            )
-        return np.moveaxis(arr, obs_axes[0], 1).reshape(arr.shape[0], n_obs)
-
-    mu = circular_modulo(_to_obs(post["mu"], "mu"))
-    kappa = np.clip(_to_obs(post["kappa"], "kappa"), 1e-12, np.inf)
-    return mu, kappa
-
-
-def directional_evidence(idata, y_obs, *, max_draws=1200, seed=123, ci_prob=0.90):
-    """Directional evidence per observed heading, from the vMU posterior.
-
-    For every posterior draw s (parameters of the same draw kept
-    together):
-
-        logB_s = kappa_s*cos(y - mu_s) - log I0(kappa_s)
-        E_s    = sigmoid(logB_s)          (0.5 = equal component evidence)
-
-    The summary over draws is taken of the per-draw transformed scores
-    (posterior mean of E_s plus a pointwise HDI at ci_prob) -- never of
-    posterior-mean parameters, and never as mean membership divided by
-    mean weight. Returns a tuple:
-
-      E_draws      (S, n_obs)  per-draw E = logistic(logB)
-      logB_draws   (S, n_obs)  per-draw log evidence ratio
-      E_mean       (n_obs,)    posterior mean of the per-draw E
-      E_interval   (n_obs, 2)  pointwise HDI of the per-draw E (ci_prob)
-      pr_logb_gt0  (n_obs,)    posterior probability (over draws) that
-                               logB > 0: the per-step evidence support
-                               used by the candidate onset logic
-    """
-    y_obs = np.asarray(y_obs, float).reshape(-1)
-    mu, kappa = _per_draw_mu_kappa(
-        idata, y_obs.size, max_draws=max_draws, seed=seed
-    )
-    logB = evidence_log_ratio(y_obs[None, :], mu, kappa)
-    E = inverse_logit(logB)
-    E_mean = E.mean(axis=0)
-    E_interval = np.column_stack(linear_hdi(E, ci_prob, axis=0, skipna=True))
-    pr_logb_gt0 = (logB > 0).mean(axis=0)
-    return E, logB, E_mean, E_interval, pr_logb_gt0
+    for name in ("mean", "lo", "hi"):
+        out[f"p_goal_post_{name}"] = table[name].to_numpy()
+    return out, draws
 
 
 def append_evidence_to_df(df_track, idata, *, y_col="HeadingRadians",
                           max_draws=1200, seed=123, ci_prob=0.90):
-    """Append the directional-evidence columns to a modeling table.
-
-    Twin of `append_pgoal_post_to_df` and keeps the original
-    directed-component probability columns untouched (`p_goal_post_*`
-    stays the "Directed-component probability" view). New columns:
-    `evi_post_mean`, `evi_post_lo`, `evi_post_hi` (pointwise HDI of the
-    per-draw transformed score) and `evi_logb_gt0` (per-step draw-wise
-    Pr(logB > 0)). Returns (out_df, E_draws) like its twin.
-    """
-    y_obs = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
-    E, _logB, E_mean, E_interval, pr_logb_gt0 = directional_evidence(
-        idata, y_obs, max_draws=max_draws, seed=seed, ci_prob=ci_prob
-    )
+    """``df_track`` with each step's directional evidence (``evi_post_mean``,
+    ``_lo`` and ``_hi``), the posterior probability that the directed
+    component explains the step better than the uniform one
+    (``evi_logb_gt0``), and the draws of the evidence."""
+    y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
+    mu, kappa = per_step_draws(idata, ("mu", "kappa"), max_draws=max_draws, seed=seed)
+    table, draws = summarize_directed(y, mu, kappa, prob=ci_prob)
     out = df_track.copy()
-    out["evi_post_mean"] = E_mean
-    out["evi_post_lo"] = E_interval[:, 0]
-    out["evi_post_hi"] = E_interval[:, 1]
-    out["evi_logb_gt0"] = pr_logb_gt0
-    return out, E
+    for name in ("mean", "lo", "hi"):
+        out[f"evi_post_{name}"] = table[name].to_numpy()
+    out["evi_logb_gt0"] = table["favoured"].to_numpy()
+    return out, draws
 
 
 def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,

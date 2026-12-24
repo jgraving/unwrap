@@ -58,3 +58,45 @@ class VonMisesMixture:
     def dist(cls, w, mu, kappa, **kwargs):
         # This creates a free (standalone) random variable.
         return pm.Mixture.dist(w, pm.VonMises.dist(mu=mu, kappa=kappa), **kwargs)
+
+
+class VonMisesUniformMixture:
+    r"""
+    Mixture of a von Mises and a uniform component (vMU), for headings of
+    which only some are directed.
+
+    .. math::
+
+        f(x \mid w, \mu, \kappa) = w \, \text{VM}(x \mid \mu, \kappa)
+        + (1 - w) \frac{1}{2\pi}
+
+    Parameters
+    ----------
+    w : tensor_like of float
+        Weight of the directed component, in [0, 1].
+    mu : tensor_like of float
+        Mean direction of the directed component, in radians.
+    kappa : tensor_like of float
+        Concentration of the directed component.
+
+    ``VonMisesUniformMixture(name, w, mu, kappa)`` is a variable in a model
+    context, and ``VonMisesUniformMixture.dist(w, mu, kappa)`` the unnamed
+    distribution. :func:`unwrap.families.VonMisesUniform` is the same mixture
+    as a Bambi family.
+    """
+
+    def __new__(cls, name, w, mu, kappa, **kwargs):
+        return pm.Mixture(name, *cls._weights_and_components(w, mu, kappa), **kwargs)
+
+    @classmethod
+    def dist(cls, w, mu, kappa, **kwargs):
+        return pm.Mixture.dist(*cls._weights_and_components(w, mu, kappa), **kwargs)
+
+    @staticmethod
+    def _weights_and_components(w, mu, kappa):
+        # pm.Mixture needs the weights and the components in one shape.
+        w, mu, kappa = pt.broadcast_arrays(w, mu, kappa)
+        # A von Mises with near-zero concentration is uniform to machine
+        # precision and, unlike pm.Uniform, has density at every angle.
+        return (pt.stack([w, 1 - w], axis=-1),
+                [pm.VonMises.dist(mu=mu, kappa=kappa), pm.VonMises.dist(mu=0.0, kappa=EPS)])

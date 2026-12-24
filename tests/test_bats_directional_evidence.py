@@ -24,6 +24,7 @@ sys.path.insert(0, str(_NOTEBOOKS))
 from bat_homing import posthoc as ph  # noqa: E402
 
 from unwrap.link import inverse_logit  # noqa: E402
+from unwrap.mixture import directed_log_ratio  # noqa: E402
 
 
 def _synthetic_draws(n_obs=30, n_draws=50, seed=0):
@@ -38,7 +39,7 @@ def _synthetic_draws(n_obs=30, n_draws=50, seed=0):
 def test_evidence_log_ratio_identity():
     """r/(1-r) divided by the weight odds equals exp(logB) per draw."""
     y, mu, kappa, w = _synthetic_draws()
-    logB = ph.evidence_log_ratio(y[None, :], mu, kappa)
+    logB = directed_log_ratio(y[None, :], mu, kappa)
     logit_w = np.log(w) - np.log1p(-w)
     r = inverse_logit(logit_w + logB)
     lhs = (r / (1 - r)) / (w / (1 - w))
@@ -48,8 +49,8 @@ def test_evidence_log_ratio_identity():
 def test_evidence_independent_of_weight():
     """E does not use the mixing weight; the raw probability r does."""
     y, mu, kappa, _ = _synthetic_draws()
-    e = inverse_logit(ph.evidence_log_ratio(y[None, :], mu, kappa))
-    logB = ph.evidence_log_ratio(y[None, :], mu, kappa)
+    e = inverse_logit(directed_log_ratio(y[None, :], mu, kappa))
+    logB = directed_log_ratio(y[None, :], mu, kappa)
     r_a = inverse_logit(np.log(0.2) - np.log1p(-0.2) + logB)
     r_b = inverse_logit(np.log(0.8) - np.log1p(-0.8) + logB)
     assert np.array_equal(e, inverse_logit(logB))
@@ -59,12 +60,12 @@ def test_evidence_independent_of_weight():
 def test_evidence_half_at_zero_concentration():
     y, mu = _synthetic_draws()[:2]
     kappa0 = np.zeros_like(mu)
-    assert np.max(np.abs(ph.evidence_log_ratio(y, mu, kappa0))) < 1e-12
+    assert np.max(np.abs(directed_log_ratio(y, mu, kappa0))) < 1e-12
 
 
 def test_evidence_finite_at_extreme_kappa():
     kx = np.array([1e-8, 1e-3, 1.0, 50.0, 700.0, 701.0, 1e4])
-    out = ph.evidence_log_ratio(np.array([0.0]), np.array([0.0]), kx)
+    out = directed_log_ratio(np.array([0.0]), np.array([0.0]), kx)
     assert np.isfinite(out).all()
 
 

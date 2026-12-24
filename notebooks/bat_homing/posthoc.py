@@ -109,16 +109,7 @@ from .ppc import (  # noqa: E402
     ppc_grid,
 )
 from .evidence import (  # noqa: E402
-    _next_pow_two,
-    _fft_convolve_same_1d,
-    _fft_convolve_same_rows,
-    weighted_gaussian_smooth_draws,
-    _posterior_prob_goal_per_step_curves,
     append_pgoal_post_to_df,
-    LOG_UNIF_CIRCLE,
-    evidence_log_ratio,
-    _per_draw_mu_kappa,
-    directional_evidence,
     append_evidence_to_df,
     restore_per_obs_deterministics,
     candidate_onset_steps,

@@ -233,6 +233,34 @@ with pm.Model():
                     kappa=kappa, observed=headings)
 ```
 
+`VonMisesUniformMixture(name, w, mu, kappa, **kwargs)` creates the von
+Mises–uniform mixture, for headings of which only a fraction `w` are
+directed. `mu` and `kappa` are the directed component's mean direction and
+concentration. It also has a `.dist`. For a regression on any of the three
+parameters, the Bambi family below needs less code.
+
+## Bambi families: `unwrap.families`
+
+`VonMisesUniform(link=None)` is the von Mises–uniform mixture as a Bambi
+family. The mean direction `mu` (the response formula), the concentration
+`kappa` and the directed fraction `w` each take predictors and
+group-specific terms. The links are identity, softplus and logit, and `link`
+replaces any of them. `kappa` and `w` are single parameters when they have
+no formula, with `HalfNormal(10)` and `Beta(2, 2)` priors. An example is in
+[Mixture extensions](math/mixtures.md#implementation).
+
+## Mixtures: `unwrap.mixture`
+
+These functions take posterior draws or numbers as arrays.
+
+| Function | Returns |
+| --- | --- |
+| `vonmises_uniform_logpdf(y, mu, kappa, w)` | Log density of the von Mises–uniform mixture. |
+| `vonmises_mixture_logpdf(y, mu, kappa, w)` | Log density of a mixture of von Mises components, which are the last axis of `mu`, `kappa` and `w`. |
+| `directed_probability(y, mu, kappa, w=0.5)` | Probability that a heading came from the directed component. The default `w` compares the components without the fitted weight. |
+| `directed_log_ratio(y, mu, kappa)` | Log density of the directed component minus that of the uniform one. |
+| `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with each heading's posterior mean probability, its HDI and the posterior probability that the directed component explains it better, and the draws. |
+
 ## Angles: `unwrap.circular`
 
 ### Wrapping

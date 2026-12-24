@@ -18,8 +18,6 @@ import warnings
 import numpy as np
 import pandas as pd
 
-#: log density of the uniform circle, the mixture's undirected component
-LOG_UNIF = -np.log(2 * np.pi)
 
 #: Median and log-scale SD of the LogNormal prior on the between-bat
 #: concentration of directions in the mixture. Until jgraving/unwrap#563 the
@@ -79,13 +77,15 @@ def uniform_circle():
     import pymc as pm
     import pytensor.tensor as pt
 
+    from unwrap.mixture import LOG_UNIFORM
+
     # DensityDist still builds correctly (CustomDist is a signature
     # refactor, not a drop-in); keep the notebook free of its deprecation
     # notice for this one call.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="DensityDist has been deprecated.*",
                                 category=FutureWarning)
-        return pm.DensityDist.dist(logp=lambda v: pt.full_like(v, LOG_UNIF))
+        return pm.DensityDist.dist(logp=lambda v: pt.full_like(v, LOG_UNIFORM))
 
 
 def vmu_model(df_track, *, direction_prior=MU_TAG_KAPPA_PRIOR, concentration_sd=1.0,

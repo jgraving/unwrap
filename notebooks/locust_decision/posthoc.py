@@ -4,7 +4,7 @@ Each function computes what one figure or table shows, and the drawing is in
 ``plots.py``. The code is split by topic, and this module re-exports every
 name, so callers keep using ``posthoc.<name>``:
 
-* ``mixture_density``:    the mixture's density and the summaries shared below;
+* ``mixture_density``:    settings and summaries shared below;
 * ``model_comparison``:   PSIS-LOO of the two models, overall and per locust;
 * ``population_density``: three estimates of the population's heading density;
 * ``hypothesis_tests``:   density, ELPD and alignment at the directions that the
@@ -25,9 +25,7 @@ from .mixture_density import (
     PERP_COMBINE,
     HDI_PROB,
     P_UNIFORM,
-    _norm_w,
     _combine_perp,
-    _mixture_logpdf,
 )
 from .model_comparison import (
     loo_elpd_rows,
