@@ -121,7 +121,7 @@ locust_decision:
   detail: >-
     This is what vectorial encoding predicts. Heading straight on, the
     optic-flow prediction, is less likely than it would be at random.
-  section: testing-the-directional-predictions-of-the-two-hypotheses
+  section: comparing-the-two-hypotheses
   panel:
     figure: assets/locust-circ-stats/locust_circ_stats_figure.pdf
     box: [0.612, 0.070, 0.964, 0.410]
