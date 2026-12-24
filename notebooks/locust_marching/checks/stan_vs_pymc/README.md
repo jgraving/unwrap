@@ -1,4 +1,6 @@
-# Stan against PyMC for the full locust model
+# Stan against PyMC for the locust order and density models
+
+**Do Stan and PyMC give the same results?** Yes. For the full model, every posterior mean differs by less than 0.05 posterior SD, and the leave-one-locust-out scores (ELPD) by 0.05. The simpler models and the refits on thinned steps agree about as closely (`comparison_log_kappa.txt`).
 
 The scripts that fitted `notebooks_r/locust_marching/own_direction.stan` and compared it with the PyMC model, as they were run (jgraving/unwrap#577). They are a record and not a maintained tool.
 
