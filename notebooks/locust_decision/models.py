@@ -28,6 +28,14 @@ __all__ = ["build_bimodal", "build_unimodal", "build_models",
 #: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
           "weights_pop", "weights")
+#: Prior SD of the log concentration of the locusts' directions around the
+#: population's. Both models converge with 0.3. With 0.1 the one-direction model
+#: does not (R-hat 1.54), and with 0.5 both narrowly miss the sampling checks
+#: (``checks/direction_prior.py``).
+DIRECTION_SD = 0.3
+#: The same prior, as it is recorded with a fit.
+DIRECTION_PRIOR = f"concentration of the individual directions LogNormal(log(30), {DIRECTION_SD})"
+
 #: Parameters of the bimodal model that do not depend on the component
 #: labels: swapping the components flips the sign of the weights' logits,
 #: which leaves their between-animal SD unchanged.
@@ -60,7 +68,7 @@ def build_bimodal(df):
         sort_idx = pt.argsort(circular_modulo(mu_pop_unsorted))
         pm.Deterministic("mu_pop_sorted", sort(mu_pop_unsorted, sort_idx))
         # Concentration of the individual means around each population mean.
-        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=0.1,
+        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=DIRECTION_SD,
                                          shape=(2,))
         pm.Deterministic("mu_kappa_sorted", sort(mu_kappa_unsorted, sort_idx))
         # Individual means (identity link: the sum needs no wrapping).
@@ -175,7 +183,7 @@ def build_unimodal(df):
     directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
-        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)
+        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=DIRECTION_SD)
         mu_raw = pm.VonMises("mu_raw", mu=0.0, kappa=mu_kappa, shape=n_ind)
         eta_mu = mu_raw + mu_pop  # identity link; "mu" is wrapped for reporting
         pm.Deterministic("mu", circular_modulo(eta_mu))

@@ -112,7 +112,7 @@ check_direction_stancode <- function(formula, prior, stanvars, df, bimodal = TRU
       grepl("unwrap_von_mises_vect_lpdf(b_devtwo|0,kmu_two)", compact, fixed = TRUE))
   } else {
     stopifnot(grepl("target+=locust_vm_lpdf", compact, fixed = TRUE),
-              grepl("lognormal_lpdf(kmu_one|log(30),0.1)", compact, fixed = TRUE))
+              grepl("lognormal_lpdf(kmu_one|log(30),0.3)", compact, fixed = TRUE))
   }
   invisible(stan)
 }

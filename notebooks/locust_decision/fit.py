@@ -88,6 +88,7 @@ def meta(kind: str) -> dict:
         # Snapshots baked before the identity mean link carry no link key, so
         # they no longer match and are refitted instead of silently reused.
         "mean_link": "identity",
+        "direction_prior": models.DIRECTION_PRIOR,
         "seed": int(SEED),
         "tune": SAMPLER["tune"],
         "draws": SAMPLER["draws"],
