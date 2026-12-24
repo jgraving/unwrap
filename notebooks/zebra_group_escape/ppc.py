@@ -7,7 +7,7 @@ from unwrap.predictive import predictive_check, quantile_bins
 
 from .models import kappa_from_eta
 from .step_terms import (
-    SUMMARY_HDI_PROB, flat_draws, observation_terms, step_kappa_eta, track_draws,
+    SUMMARY_HDI_PROB, flat_draws, observation_terms, step_kappa_eta, group_draws,
 )
 
 
@@ -20,7 +20,7 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
     offsets, and the step's speed) for one posterior draw.
     """
     b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
-    b_i, tracks = track_draws(idata, "1|Track")
+    b_i, tracks = group_draws(idata, "1|Track")
     j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     x = df["Approach"].to_numpy(float)
     g = df["GroupHeading"].to_numpy(float)
@@ -53,7 +53,7 @@ def _checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, see
     rng = np.random.default_rng(seed)
     rel_pp = _simulate_rel_heading(idata, df, n_draws, rng)
     rel_obs = df["RelHeading"].to_numpy(float)
-    tracks = track_draws(idata, "1|Track")[1]
+    tracks = group_draws(idata, "1|Track")[1]
     zebra = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     period = df["Approach"].to_numpy(int)
     bins = quantile_bins(key, n_bins)

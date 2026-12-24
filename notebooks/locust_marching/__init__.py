@@ -17,14 +17,14 @@ is on ``sys.path``)::
                Bambi).
 
 ``posthoc`` and ``plots`` only re-export the functions, which are in
-``step_table``, ``own_direction``, ``order_density_effects``,
+``step_table``, ``direction_agreement``, ``order_density_effects``,
 ``model_comparison`` and ``ppc``, and in ``plot_common``,
 ``trajectory_plots``, ``result_plots`` and ``ppc_plots``.
 
 The ``figure_*`` scripts prepare the inputs that ``figures`` reads (see
 ``FIGURE.md``): ``figure_assets`` and ``figure_images`` extract the panel
 artwork and photos from the manuscript PDF, ``figure_refresh`` re-exports
-the figure artwork without the model fits, ``figure_own_direction`` writes
+the figure artwork without the model fits, ``figure_direction_agreement`` writes
 the held-out scores of panels f and g, and ``figure_model_comparison`` draws
 the supplementary comparison with the simpler models.
 """
