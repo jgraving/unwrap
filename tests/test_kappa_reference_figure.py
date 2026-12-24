@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from unwrap.circular import vonmises_pdf
+from unwrap.vonmises import vonmises_pdf
 
 SCRIPT = Path(__file__).resolve().parents[1] / "notebooks" / "kappa_reference_figure.py"
 

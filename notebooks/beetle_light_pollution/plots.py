@@ -29,16 +29,12 @@ from matplotlib.lines import Line2D
 
 from unwrap import plots as _plots
 from unwrap.circular import (
-    vonmises_interval_mass,
-    A_of_kappa,
-    circ_mod as _circ_mod,
-    circ_xerr_from_interval as _circ_xerr,
-    circular_mean as _circ_mean,
-    circ_hdi_centered,
-    linear_hdi,
-    linear_hdi_mean,
-    resultant_length_angles,
+    circ_mod as _circ_mod, circular_mean as _circ_mean, resultant_length_angles,
 )
+from unwrap.intervals import (
+    circ_xerr_from_interval as _circ_xerr, circ_hdi_centered, linear_hdi, linear_hdi_mean,
+)
+from unwrap.vonmises import vonmises_interval_mass, A_of_kappa
 
 from unwrap.link.numpy import circular_modulo as _circular_modulo, softplus as _softplus
 

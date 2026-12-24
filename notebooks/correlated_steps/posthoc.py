@@ -39,7 +39,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import A_of_kappa
+from unwrap.vonmises import A_of_kappa
 from unwrap.link.numpy import inverse_softplus
 
 from correlated_steps import data
@@ -341,8 +341,8 @@ def sampling_summary(idata, max_size=1000):
     """Divergences, max R-hat and min bulk and tail ESS over the parameters
     of a fit, as the studies gate them: per-observation quantities and the
     locust mixture's label-dependent ``*_unsorted`` parameters left out
-    (:func:`locust_decision.models.gated_parameters`), angles on the circle (:func:`unwrap.circular.circular_summary`)."""
-    from unwrap.circular import circular_summary
+    (:func:`locust_decision.models.gated_parameters`), angles on the circle (:func:`unwrap.diagnostics.circular_summary`)."""
+    from unwrap.diagnostics import circular_summary
 
     post = idata.posterior
     names = [v for v in post.data_vars

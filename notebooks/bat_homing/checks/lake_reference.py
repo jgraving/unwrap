@@ -41,7 +41,8 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
 from unwrap import datasets  # noqa: E402
-from unwrap.circular import circ_mean, linear_hdi  # noqa: E402
+from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
 
 from bat_homing import figure_core as core  # noqa: E402

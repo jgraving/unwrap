@@ -102,7 +102,7 @@ the `kappa` effects opt in per prior. Requires Bambi 0.21 or newer.
 ## Diagnostics and summaries
 
 ```python
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 
 print("Divergences:", int(idata.sample_stats.diverging.sum()))
 print(circular_summary(
@@ -145,8 +145,8 @@ posterior predictive checks of circular mean and mean resultant length.
 ## Contrasts and model comparison
 
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
-  with `unwrap.circular.circ_hdi`.
-- Mean resultant length from `kappa`: `unwrap.bessel.bessel_ratio`.
+  with `unwrap.intervals.circ_hdi`.
+- Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
 - PSIS-LOO: `unwrap.inference.loo_pointwise`, `elpd_diff_from_pointwise`,
   `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
 

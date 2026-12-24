@@ -57,7 +57,10 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import A_of_kappa, circ_mean, linear_hdi, stack_draws, vonmises_pdf, wrap_pi
+from unwrap.circular import circ_mean, wrap_pi
+from unwrap.intervals import linear_hdi
+from unwrap.posterior import stack_draws
+from unwrap.vonmises import A_of_kappa, vonmises_pdf
 
 SEED = 42
 HDI_PROB = 0.9
@@ -236,7 +239,7 @@ def draw_directions(q, d, seed=SEED):
 def sampling_checks(idata):
     """Divergences and the worst R-hat and ESS, with circular diagnostics on
     the directions. The unused ``none`` levels of ``by_flight`` are left out."""
-    from unwrap.circular import circular_summary
+    from unwrap.diagnostics import circular_summary
 
     names = list(idata.posterior.data_vars)
     angular = [v for v in names if not v.endswith("_kappa")

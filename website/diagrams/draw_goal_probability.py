@@ -44,8 +44,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
-from unwrap.circular import sector_probability as unwrap_sector_probability
-from unwrap.circular import target_density
+from unwrap.vonmises import sector_probability as unwrap_sector_probability, target_density
 
 import matplotlib.pyplot as plt
 from docs_figure_style import (

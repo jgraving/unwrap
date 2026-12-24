@@ -5,13 +5,10 @@ import os
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import (
-    bootstrap_statistic,
-    linear_hdi,
-    von_mises_kde as _von_mises_kde,
-    vonmises_logpdf,
-    wrap_pi as wrap_pm_pi,
-)
+from unwrap.bootstrap import bootstrap_statistic
+from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import von_mises_kde as _von_mises_kde, vonmises_logpdf
 
 from .population_density import N_BINS, KAPPA_KDE_POP
 from .mixture_density import N_POINTS, EPS, HDI_PROB

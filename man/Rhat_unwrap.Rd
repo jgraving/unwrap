@@ -25,7 +25,7 @@ R-hat for an angular parameter, measured on the circle: the draws are
 centred on the circular mean of all chains pooled, wrapped to
 \verb{(-pi, pi]} and passed to \code{\link[posterior:rhat]{posterior::rhat()}}. Chains that agree on a
 direction but whose raw values differ by a multiple of \code{2*pi} therefore
-count as agreeing. The same as \code{unwrap.circular.circular_rhat} in
+count as agreeing. The same as \code{unwrap.diagnostics.circular_rhat} in
 Python. \code{circular_rhat()} is \code{Rhat_unwrap(x, "mean")}.
 \code{circular_mcse()} is the Monte Carlo standard error of the circular
 mean.

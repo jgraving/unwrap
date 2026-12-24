@@ -1,7 +1,7 @@
 """Shared numerics of the bat homing post-hoc statistics: directions near
 the goal and treatment labels. Re-exported by
 :mod:`bat_homing.posthoc`. Circular statistics and HDIs come from
-:mod:`unwrap.circular`.
+:mod:`unwrap.circular`, :mod:`unwrap.vonmises` and :mod:`unwrap.intervals`.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pandas as pd
 from scipy.special import expit
 from scipy.stats import norm
 
-from unwrap.circular import stack_draws
+from unwrap.posterior import stack_draws
 from unwrap.link import circular_modulo
 
 # ---------------------------------------------------------------------------

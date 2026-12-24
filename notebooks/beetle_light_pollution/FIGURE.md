@@ -259,7 +259,7 @@ sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
 from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays
-from unwrap.circular import linear_hdi_mean
+from unwrap.intervals import linear_hdi_mean
 from beetle_light_pollution.fit import FITS_PIN_REVISION
 
 path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"

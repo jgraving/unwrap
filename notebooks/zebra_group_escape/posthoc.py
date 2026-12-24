@@ -20,19 +20,14 @@ from scipy.stats import circmean
 
 from unwrap.inference import graph_free_rvs, graph_response_params
 from unwrap.link import softplus as _softplus
+from unwrap.bootstrap import sorted_groups as _sorted_tracks
 from unwrap.circular import (
-    A_of_kappa as _A_of_kappa,
-    circ_mean as _circ_mean,
-    circ_mod as _circ_mod,
-    circular_mean as _circ_mean_centered,
-    linear_hdi as _linear_hdi,
-    resultant_length_angles as _resultant_length,
-    sorted_groups as _sorted_tracks,
-    stack_posterior_1d as _stack_1d,
-    vonmises_logpdf,
-    vonmises_pdf,
-    wrap_0_2pi as _wrap_0_2pi,
+    circ_mean as _circ_mean, circ_mod as _circ_mod, circular_mean as _circ_mean_centered,
+    resultant_length_angles as _resultant_length, wrap_0_2pi as _wrap_0_2pi,
 )
+from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.posterior import stack_posterior_1d as _stack_1d
+from unwrap.vonmises import A_of_kappa as _A_of_kappa, vonmises_logpdf, vonmises_pdf
 
 # The models (formulas, priors, sampling settings and fit-cache codes) are
 # defined in models.py; they are re-exported here for the post-hoc code and

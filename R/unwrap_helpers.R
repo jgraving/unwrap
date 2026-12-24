@@ -348,7 +348,7 @@ unwrap_circular_median = function(x)
 # shaped [iteration, chain]. The default "mean" centres the draws on the
 # circular mean of all chains pooled, wraps them to (-pi, pi] and computes
 # posterior::rhat on those deviations, the same as
-# unwrap.circular.circular_rhat in Python and
+# unwrap.diagnostics.circular_rhat in Python and
 # arviz_stats.rhat(..., circular = TRUE). One centre for every chain:
 # centring each chain on its own mean would hide disagreement between
 # chains. The von Mises likelihood is periodic in mu, so chains can agree
@@ -366,7 +366,7 @@ unwrap_circular_median = function(x)
 #' centred on the circular mean of all chains pooled, wrapped to
 #' `(-pi, pi]` and passed to [posterior::rhat()]. Chains that agree on a
 #' direction but whose raw values differ by a multiple of `2*pi` therefore
-#' count as agreeing. The same as `unwrap.circular.circular_rhat` in
+#' count as agreeing. The same as `unwrap.diagnostics.circular_rhat` in
 #' Python. `circular_rhat()` is `Rhat_unwrap(x, "mean")`.
 #' `circular_mcse()` is the Monte Carlo standard error of the circular
 #' mean.
@@ -402,7 +402,7 @@ circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 # Monte Carlo standard error of the circular mean of an angle, for draws
 # shaped [iteration, chain]: the circular SD of the deviations from the
 # circular mean of all chains pooled, divided by the square root of their
-# posterior::ess_mean. Same as unwrap.circular.circular_mcse and
+# posterior::ess_mean. Same as unwrap.diagnostics.circular_mcse and
 # arviz_stats.mcse(..., circular = TRUE).
 #' @rdname Rhat_unwrap
 #' @export
@@ -500,8 +500,8 @@ simulate_angles <- function(mu, kappa) {
 #' of weight `uniform_weight`. Angles are in radians, and a sector that
 #' crosses `+-pi` needs no special handling. Uniform headings give
 #' `1 / (2 * pi)` and `half_width / pi`; a `half_width` of `pi` or more
-#' gives 1. These are the twins of `unwrap.circular.target_density` and
-#' `unwrap.circular.sector_probability` in Python.
+#' gives 1. These are the twins of `unwrap.vonmises.target_density` and
+#' `unwrap.vonmises.sector_probability` in Python.
 #'
 #' Arguments are recycled to a common length, and the result keeps the
 #' dimensions of `mu` (for example a draws x individuals matrix), so pass
@@ -597,7 +597,7 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
 #' `ggplot2::coord_cartesian()` then clips the copies, so a band that leaves
 #' at the top comes back in at the bottom. `unwrap_angles()` removes the
 #' whole-turn jumps between neighbouring angles. These are the twins of
-#' `unwrap.circular.circular_band`, `unwrap.plots.plot_wrapped_band` and
+#' `unwrap.intervals.circular_band`, `unwrap.plots.plot_wrapped_band` and
 #' `numpy.unwrap` in Python.
 #'
 #' @param draws Matrix of angles in radians, one row per draw and one

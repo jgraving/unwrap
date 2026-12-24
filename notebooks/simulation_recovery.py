@@ -140,7 +140,7 @@ def gates(idata, circular=()):
     """Worst R-hat and bulk/tail ESS over the free parameters (circular
     R-hat/ESS for the angular ones), and the divergence count."""
     import arviz as az
-    from unwrap.circular import circular_ess, circular_rhat
+    from unwrap.diagnostics import circular_ess, circular_rhat
 
     rh, eb, et = [], [], []
     for v in idata.posterior.data_vars:
@@ -165,7 +165,8 @@ def gates(idata, circular=()):
 
 def summarise(draws, true, angular=False, prob=0.9):
     """Posterior mean, 90% HDI, coverage and error of one scalar parameter."""
-    from unwrap.circular import circ_hdi_centered, linear_hdi_mean, wrap_pi
+    from unwrap.circular import wrap_pi
+    from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 
     d = np.asarray(draws, float).ravel()
     if angular:

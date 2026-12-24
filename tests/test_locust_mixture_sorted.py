@@ -72,16 +72,16 @@ def test_gate_reads_only_sorted_parameters(model):
 
 def test_gate_ignores_the_order_a_chain_picked(monkeypatch):
     seen = []
-    import unwrap.circular as circular
+    from unwrap import diagnostics
 
-    summary = circular.circular_summary
+    summary = diagnostics.circular_summary
 
     def spy(*args, **kwargs):
         table = summary(*args, **kwargs)
         seen.extend(table.index.astype(str))
         return table
 
-    monkeypatch.setattr(circular, "circular_summary", spy)
+    monkeypatch.setattr(diagnostics, "circular_summary", spy)
     assert models.mixture_gate(_posterior()).empty
     assert seen
     assert not [n for n in seen if "_unsorted" in n or n.startswith("weights_logit_pop")]

@@ -2,7 +2,9 @@
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circular_mean, linear_hdi as _linear_hdi, resample_groups
+from unwrap.bootstrap import resample_groups
+from unwrap.circular import circular_mean
+from unwrap.intervals import linear_hdi as _linear_hdi
 
 from .models import _kappa_of
 from .step_terms import (

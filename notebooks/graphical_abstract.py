@@ -27,8 +27,9 @@ from matplotlib.transforms import Affine2D  # noqa: E402
 from scipy.stats import gaussian_kde  # noqa: E402
 
 import graphical_abstract_model as model  # noqa: E402
-from unwrap.circular import (A_of_kappa, circular_mean, linear_hdi,  # noqa: E402
-                             sector_probability, vonmises_pdf)  # noqa: E402
+from unwrap.circular import circular_mean  # noqa: E402
+from unwrap.intervals import linear_hdi  # noqa: E402
+from unwrap.vonmises import A_of_kappa, sector_probability, vonmises_pdf  # noqa: E402
 from unwrap.link.numpy import softplus  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402

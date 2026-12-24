@@ -39,7 +39,7 @@ if __package__ in (None, ""):
 import numpy as np
 
 from unwrap import fit_cache
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 
 from locust_marching import fit, models, posthoc
 

@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import seaborn as sns
 
-from unwrap.circular import vonmises_pdf
+from unwrap.vonmises import vonmises_pdf
 from unwrap.link import inverse_logit
 from unwrap import plots as _plots
 

@@ -13,9 +13,9 @@ import seaborn as sns
 
 from unwrap import plots as _plots
 
-from unwrap.circular import (
-    circ_dist, circ_hdi_centered, linear_hdi_mean, stack_posterior_1d,
-)
+from unwrap.circular import circ_dist
+from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
+from unwrap.posterior import stack_posterior_1d
 from unwrap.link import circular_modulo
 
 from .numerics import _treat_levels_and_labels, treatment_draws

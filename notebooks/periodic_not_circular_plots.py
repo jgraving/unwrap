@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from unwrap import plots as _plots
-from unwrap.circular import linear_hdi
+from unwrap.intervals import linear_hdi
 
 #: Publication figures for this study live in
 #: <repo>/figures/periodic_not_circular/, anchored on this file's location

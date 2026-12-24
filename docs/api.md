@@ -13,8 +13,8 @@ languages.
 | Regression formulas | Relate mean direction and concentration to treatments or continuous predictors. Add animal or group differences | `bmb.Formula` and `bmb.Model` from Bambi |
 | Links and wrapping | Map linear predictors to a mean direction (identity) and a positive concentration (softplus); wrap reported angles to -pi to pi | `unwrap.link.bambi.LINKS` for Bambi, `unwrap.link.pymc` for PyMC |
 | Priors | Express plausible parameter values before fitting | Bambi or PyMC priors, with helpers in `unwrap.prior` and `unwrap.distributions` |
-| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.circular`, `unwrap.inference` and ArviZ |
-| Figures | Draw directions without jumps at ±180° | `unwrap.circular.circular_band`, `unwrap.plots` |
+| Fitting and checking | Sample the posterior, check convergence with circular R-hat and ESS for angles, read predictions, compare models | `model.fit()` or `pm.sample()`, then `unwrap.diagnostics`, `unwrap.inference` and ArviZ |
+| Figures | Draw directions without jumps at ±180° | `unwrap.intervals.circular_band`, `unwrap.plots` |
 
 All angles are in **radians** unless a function name or argument says
 degrees. The top-level package only re-exports `unwrap.link`. Import
@@ -233,7 +233,7 @@ with pm.Model():
                     kappa=kappa, observed=headings)
 ```
 
-## Circular statistics: `unwrap.circular`
+## Angles: `unwrap.circular`
 
 ### Wrapping
 
@@ -243,13 +243,21 @@ with pm.Model():
 | `wrap_0_2pi(x)` | Wrap to `[0, 2*pi)` |
 | `circ_dist(a, b, axis=None)` | Absolute angular distance between `a` and `b`, in `[0, pi]` |
 
-### Means, concentration and densities
+### Means and mean resultant length
 
 | Function | Result |
 | --- | --- |
 | `circ_mean(a, axis=None)` | Circular mean in `[0, 2*pi)` |
 | `circular_mean(theta, axis=None)` | Circular mean in `[-pi, pi)` |
 | `resultant_length_angles(a, axis=-1)` | Mean resultant length `R` in `[0, 1]` |
+
+`circ_mean` and `circular_mean` differ only in their output range. Pick
+the one that matches the axis you plot on, or wrap the result.
+
+## Von Mises densities and concentration: `unwrap.vonmises`
+
+| Function | Result |
+| --- | --- |
 | `A_of_kappa(kappa)` | `I1(kappa) / I0(kappa)`, the mean resultant length of a von Mises distribution. Vectorised and finite for large `kappa` |
 | `vonmises_kappa_from_R(R)` | Concentration that gives mean resultant length `R` (inverse of `A_of_kappa`) |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density, for any concentration |
@@ -259,10 +267,23 @@ with pm.Model():
 | `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
 | `vonmises_interval_mass(lo, hi, mu, kappa)` | The same probability for the arc from `lo` counterclockwise to `hi` |
 
-`circ_mean` and `circular_mean` differ only in their output range. Pick
-the one that matches the axis you plot on, or wrap the result.
+`bessel_ratio(kappa)` maps a nonnegative scalar concentration to the von
+Mises mean resultant length `I1(kappa) / I0(kappa)`, using exponentially
+scaled Bessel functions so large values stay finite. Positive infinity
+maps to one. Negative inputs and NaN raise `ValueError`.
 
-### Intervals
+`inverse_bessel_ratio(R, tolerance=1e-10, max_iterations=1000)` inverts
+this for `0 <= R < 1` by bisection. Zero maps to zero. `tolerance` is
+relative to the concentration bracket, and failure to converge raises
+`RuntimeError`. Near `R = 1` the mapping is poorly conditioned and
+floating-point precision limits how accurately `kappa` can be recovered.
+
+`log_i0(kappa)` is a stable, vectorised `log(I0(kappa))` for
+`kappa >= 0`.
+
+For arrays, use `A_of_kappa` and `vonmises_kappa_from_R`.
+
+## Intervals and bands: `unwrap.intervals`
 
 | Function | Result |
 | --- | --- |
@@ -280,12 +301,28 @@ The docs and examples report **90% HDIs**. The defaults above are 0.95, so
 pass the probability explicitly:
 
 ```python
-from unwrap.circular import circ_hdi_centered
+from unwrap.intervals import circ_hdi_centered
 
 mean, lo, hi = circ_hdi_centered(mu_draws, prob=0.9)
 ```
 
-### Posterior summaries and convergence checks
+### Directions on a linear axis
+
+Plotting a direction against a continuous predictor on ordinary axes
+needs care at the ±180° seam: wrapping the values makes the line and its
+interval jump from the top of the plot to the bottom.
+
+`circular_band(draws, prob=0.9)` takes posterior draws of an angle with
+shape `(n_draws, n_points)` along an ordered grid and returns
+`(center, lo, hi)` in radians, each of length `n_points`. `center` is the
+circular mean at each point, unwrapped along the grid so it is a
+continuous curve that may leave `[-pi, pi)`. `lo` and `hi` are the
+shortest `prob` interval of the wrapped deviations around it. The grid
+must be fine enough that the centre moves less than pi between
+neighbouring points. Draw the result with
+[`plot_wrapped_band`](#figures-unwrapplots).
+
+## Convergence checks and summaries: `unwrap.diagnostics`
 
 `circular_summary(idata, var_names=None, circ_var_names=(), *,
 hdi_prob=0.94, skipna=False, group="posterior", circ_diag="circular")`
@@ -318,7 +355,7 @@ angles](math/diagnostics.md) explains why.
   compare with ArviZ 0.23.
 
 ```python
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 
 summary = circular_summary(
     idata, var_names=["Intercept", "x", "kappa_Intercept", "kappa_x"],
@@ -332,28 +369,17 @@ summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 | `circular_ess(x, method="bulk")` | Bulk (or `"tail"`, `"mean"`) ESS of the same deviations |
 | `circular_mcse(x)` | Monte Carlo standard error of the circular mean: circular SD of the same deviations over the square root of `circular_ess(x, "mean")`, as `arviz_stats.mcse(..., circular=True)` |
 
-### Directions on a linear axis
-
-Plotting a direction against a continuous predictor on ordinary axes
-needs care at the ±180° seam: wrapping the values makes the line and its
-interval jump from the top of the plot to the bottom.
-
-`circular_band(draws, prob=0.9)` takes posterior draws of an angle with
-shape `(n_draws, n_points)` along an ordered grid and returns
-`(center, lo, hi)` in radians, each of length `n_points`. `center` is the
-circular mean at each point, unwrapped along the grid so it is a
-continuous curve that may leave `[-pi, pi)`. `lo` and `hi` are the
-shortest `prob` interval of the wrapped deviations around it. The grid
-must be fine enough that the centre moves less than pi between
-neighbouring points. Draw the result with
-[`plot_wrapped_band`](#figures-unwrapplots).
-
-### Posterior bookkeeping and bootstrap
+## Posterior draws: `unwrap.posterior`
 
 | Function | Result |
 | --- | --- |
 | `stack_draws(da, idx=None)` | Posterior variable with the draws of all chains along the first axis. `idx` selects draws |
 | `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws. Raises `KeyError` if it is missing |
+
+## Bootstrap: `unwrap.bootstrap`
+
+| Function | Result |
+| --- | --- |
 | `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
 | `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |
 | `bootstrap_statistic(values, statistic, B, seed=0)` | `B` bootstrap replicates of any `statistic` of one sample |
@@ -522,25 +548,6 @@ Report the Pareto k of every group. A group with `pareto_k > 0.7` has an
 unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
 score it on the held-out data. The [locust marching notebook](../notebooks/locust_marching.ipynb) uses this to compare five models.
-
-## Concentration conversion: `unwrap.bessel`
-
-`bessel_ratio(kappa)` maps a nonnegative scalar concentration to the von
-Mises mean resultant length `I1(kappa) / I0(kappa)`, using exponentially
-scaled Bessel functions so large values stay finite. Positive infinity
-maps to one. Negative inputs and NaN raise `ValueError`.
-
-`inverse_bessel_ratio(R, tolerance=1e-10, max_iterations=1000)` inverts
-this for `0 <= R < 1` by bisection. Zero maps to zero. `tolerance` is
-relative to the concentration bracket, and failure to converge raises
-`RuntimeError`. Near `R = 1` the mapping is poorly conditioned and
-floating-point precision limits how accurately `kappa` can be recovered.
-
-`log_i0(kappa)` is a stable, vectorised `log(I0(kappa))` for
-`kappa >= 0`.
-
-For arrays, use `A_of_kappa` and `vonmises_kappa_from_R` from
-`unwrap.circular`.
 
 ## Synthetic data: `unwrap.data`
 
@@ -725,7 +732,7 @@ by default) into the same window.
 
 ```python
 import numpy as np
-from unwrap.circular import circular_band
+from unwrap.intervals import circular_band
 from unwrap.plots import plot_wrapped_band, wrap_into
 
 center, lo, hi = circular_band(mu_draws, prob=0.9)   # mu_draws: (n_draws, len(x_grid))

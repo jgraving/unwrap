@@ -5,14 +5,11 @@ from scipy.stats import circmean
 
 from unwrap.link import softplus as _softplus
 from unwrap.circular import (
-    A_of_kappa as _A_of_kappa,
-    circ_mean as _circ_mean,
-    circ_mod as _circ_mod,
-    linear_hdi as _linear_hdi,
-    resultant_length_angles as _resultant_length,
-    vonmises_pdf,
+    circ_mean as _circ_mean, circ_mod as _circ_mod, resultant_length_angles as _resultant_length,
     wrap_0_2pi as _wrap_0_2pi,
 )
+from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.vonmises import A_of_kappa as _A_of_kappa, vonmises_pdf
 
 from .step_terms import SUMMARY_HDI_PROB, _as_samples
 

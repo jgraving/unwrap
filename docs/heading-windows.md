@@ -69,7 +69,7 @@ summarizing.
 
     ```python
     import numpy as np
-    from unwrap.circular import sector_probability
+    from unwrap.vonmises import sector_probability
 
     # mu, kappa: posterior draws for each condition, in radians
     # (for example from Bambi's predict(kind="response_params"))
@@ -179,7 +179,7 @@ density is the weighted sum of its components' densities.
 
     ```python
     import numpy as np
-    from unwrap.circular import target_density
+    from unwrap.vonmises import target_density
 
     dens = target_density(mu, kappa, target=goal)   # per radian, per draw
     log_ratio = np.log(2 * np.pi * dens)             # log times uniform

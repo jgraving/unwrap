@@ -4,7 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import bootstrap_statistic, linear_hdi, resample_groups
+from unwrap.bootstrap import bootstrap_statistic, resample_groups
+from unwrap.intervals import linear_hdi
 
 from .own_direction import fitted_animals
 

@@ -7,10 +7,8 @@ and the interval levels every summary uses.
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import (
-    circ_hdi_centered as _circ_hdi_centered,  # noqa: F401  (used by the other modules)
-    stack_draws,
-)
+from unwrap.intervals import circ_hdi_centered as _circ_hdi_centered  # noqa: F401  (used by the other modules)
+from unwrap.posterior import stack_draws
 
 from .models import KAPPA_TERMS, speed_sq_of
 
@@ -250,9 +248,9 @@ DENSITY_HALF_WIDTH = np.deg2rad(15.0)
 def _window_density(mu, kappa):
     """Von Mises density (per radian) at heading 0, the group direction.
 
-    :func:`unwrap.circular.target_density`; ``mu`` and ``kappa`` broadcast.
+    :func:`unwrap.vonmises.target_density`; ``mu`` and ``kappa`` broadcast.
     """
-    from unwrap.circular import target_density
+    from unwrap.vonmises import target_density
 
     return target_density(mu, kappa)
 

@@ -36,7 +36,7 @@ import numpy as np
 import arviz as az
 import pymc as pm
 
-from unwrap.bessel import log_i0
+from unwrap.vonmises import log_i0
 from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
 from scipy.stats import vonmises
 

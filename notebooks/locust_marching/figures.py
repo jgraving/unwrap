@@ -59,7 +59,8 @@ import xarray as xr
 from unwrap import pinned
 from unwrap.figure_export import round_ticks
 from unwrap.pinned import sha256
-from unwrap.circular import linear_hdi, vonmises_logpdf
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import vonmises_logpdf
 from unwrap.link.numpy import softplus
 from unwrap.plots import resolve_fonts
 
@@ -199,7 +200,7 @@ def source_files():
     """The code and asset files whose hashes go into the figure provenance."""
     sources = [Path(__file__), Path(__file__).with_name("figure_assets.py"),
                ROOT / "unwrap/link/numpy.py", ROOT / "unwrap/circular.py",
-               ROOT / "unwrap/bessel.py", *sorted(ASSETS.iterdir())]
+               ROOT / "unwrap/intervals.py", ROOT / "unwrap/vonmises.py", *sorted(ASSETS.iterdir())]
     return [path for path in sources if path.is_file()]
 
 

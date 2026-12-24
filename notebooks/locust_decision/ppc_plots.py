@@ -3,9 +3,9 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 import numpy as np
 
-from unwrap.circular import vonmises_logpdf
+from unwrap.vonmises import vonmises_logpdf
 from unwrap import plots as _plots
-from unwrap.bessel import bessel_ratio
+from unwrap.vonmises import bessel_ratio
 
 from . import posthoc
 from .plot_common import (

@@ -5,12 +5,10 @@ import pytensor.tensor as pt
 from joblib import Parallel, delayed
 from numba import jit
 
-from unwrap.circular import (
-    linear_hdi,
-    resample_groups,
-    von_mises_kde as _von_mises_kde,
-    wrap_pi as wrap_pm_pi,
-)
+from unwrap.bootstrap import resample_groups
+from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import von_mises_kde as _von_mises_kde
 
 from .mixture_density import N_POINTS, HDI_PROB
 

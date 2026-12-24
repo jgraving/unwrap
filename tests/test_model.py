@@ -5,7 +5,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 from pandas.testing import assert_frame_equal
 
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 from unwrap.data import generate_circular_regression_data
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior

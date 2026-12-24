@@ -38,7 +38,7 @@ from PIL import Image
 from scipy.special import expit
 from shapely.geometry.polygon import orient
 
-from unwrap.circular import linear_hdi  # noqa: E402
+from unwrap.intervals import linear_hdi  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, _population_parameters, _read_context,
     assemble_layout_data,

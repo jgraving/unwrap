@@ -9,14 +9,15 @@ direction, two of them a full turn away from the other two. The left panel
 shows the draws as stored, with the ordinary R-hat. The right panel shows
 them after ``unwrap`` centres them on the pooled circular mean and wraps
 them, with the circular R-hat. Both R-hat values are computed from the
-plotted draws (``arviz.rhat`` and ``unwrap.circular.circular_rhat``).
+plotted draws (``arviz.rhat`` and ``unwrap.diagnostics.circular_rhat``).
 """
 
 import arviz as az
 import numpy as np
 from matplotlib.gridspec import GridSpec
 
-from unwrap.circular import circ_mean, circular_rhat, wrap_pi
+from unwrap.circular import circ_mean, wrap_pi
+from unwrap.diagnostics import circular_rhat
 
 import matplotlib.pyplot as plt
 from docs_figure_style import AMBER, BLUE, MUTED, RULE, deg, figure_style, save

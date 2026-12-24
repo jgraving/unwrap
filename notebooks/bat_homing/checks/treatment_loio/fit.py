@@ -65,7 +65,7 @@ latents = [v for v in common.LATENTS + ["mu_tag", "eta_kappa_tag", "logit_p_tag"
 post[latents].to_netcdf(args.out / f"post_{name}.nc")
 
 # gate
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 import arviz as az
 angles = [v for v in ("mu0", "mu_treat", "mu_tag") if v in latents]
 summ = circular_summary(az.from_dict({"posterior": {v: post[v].values for v in latents}}),

@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 from scipy.special import i0
-from unwrap.bessel import bessel_ratio, inverse_bessel_ratio, log_i0
+from unwrap.vonmises import bessel_ratio, inverse_bessel_ratio, log_i0
 
 
 @pytest.mark.parametrize("kappa", [0, 0.1, 0.5, 1, 2, 10, 50, 100])

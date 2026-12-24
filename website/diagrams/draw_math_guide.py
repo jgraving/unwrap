@@ -18,7 +18,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from scipy.stats import vonmises
 
-from unwrap.bessel import bessel_ratio
+from unwrap.vonmises import bessel_ratio
 from unwrap.link.numpy import circular_modulo, modulo, rectifier, softplus
 from unwrap.plots import plot_wrapped_band
 

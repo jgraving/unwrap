@@ -1,7 +1,8 @@
 """The mixture's density, and the settings and summaries shared by the post-hoc code."""
 import numpy as np
 
-from unwrap.circular import vonmises_logpdf, wrap_pi as wrap_pm_pi
+from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.vonmises import vonmises_logpdf
 
 N_POINTS = 360        # population density / KDE evaluation grid
 EPS = 1e-12

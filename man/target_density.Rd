@@ -38,8 +38,8 @@ direction \code{mu} and concentration \code{kappa} mixed with a uniform componen
 of weight \code{uniform_weight}. Angles are in radians, and a sector that
 crosses \code{+-pi} needs no special handling. Uniform headings give
 \code{1 / (2 * pi)} and \code{half_width / pi}; a \code{half_width} of \code{pi} or more
-gives 1. These are the twins of \code{unwrap.circular.target_density} and
-\code{unwrap.circular.sector_probability} in Python.
+gives 1. These are the twins of \code{unwrap.vonmises.target_density} and
+\code{unwrap.vonmises.sector_probability} in Python.
 }
 \details{
 Arguments are recycled to a common length, and the result keeps the

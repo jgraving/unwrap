@@ -8,12 +8,8 @@ import numpy as np
 import pandas as pd
 
 from unwrap.link import circular_modulo, inverse_logit, softplus
-from unwrap.circular import (
-    A_of_kappa,
-    linear_hdi,
-    vonmises_interval_mass,
-    vonmises_pdf as vonmises_pdf_scalar,
-)
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import A_of_kappa, vonmises_interval_mass, vonmises_pdf as vonmises_pdf_scalar
 
 from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
@@ -441,7 +437,7 @@ def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
     (every per-bat offset is a row of its own), and prints the parameters
     with R-hat above ``rhat_max`` or bulk or tail ESS below ``ess_min``.
     """
-    from unwrap.circular import circular_summary
+    from unwrap.diagnostics import circular_summary
 
     present = [v for v in VMU_CHECK_VARS if v in idata.posterior.data_vars]
     summ = circular_summary(

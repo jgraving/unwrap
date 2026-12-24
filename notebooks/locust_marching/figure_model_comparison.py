@@ -36,7 +36,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from locust_marching import figures as F  # noqa: E402
-from unwrap.circular import linear_hdi, linear_hdi_mean  # noqa: E402
+from unwrap.intervals import linear_hdi, linear_hdi_mean  # noqa: E402
 
 STEM = "locust_model_comparison"
 TABLE = F.ASSETS / "model_comparison.json"

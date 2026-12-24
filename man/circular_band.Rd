@@ -50,7 +50,7 @@ once for every whole turn that reaches the axis, and
 \code{ggplot2::coord_cartesian()} then clips the copies, so a band that leaves
 at the top comes back in at the bottom. \code{unwrap_angles()} removes the
 whole-turn jumps between neighbouring angles. These are the twins of
-\code{unwrap.circular.circular_band}, \code{unwrap.plots.plot_wrapped_band} and
+\code{unwrap.intervals.circular_band}, \code{unwrap.plots.plot_wrapped_band} and
 \code{numpy.unwrap} in Python.
 }
 \examples{

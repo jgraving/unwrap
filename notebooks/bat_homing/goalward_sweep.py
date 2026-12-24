@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-from unwrap.circular import linear_hdi
+from unwrap.intervals import linear_hdi
 from unwrap.link.numpy import softplus
 
 NB = Path(__file__).resolve().parents[1]

@@ -97,11 +97,11 @@ assumes one common mean and concentration. Pooling across conditions with differ
 can shorten the sample mean vector, even when each condition has tightly
 clustered observations.
 
-The [Bessel helpers](../api.md#concentration-conversion-unwrapbessel) work
+The [Bessel helpers](../api.md#von-mises-densities-and-concentration-unwrapvonmises) work
 on the population relationship in either direction.
 
 ```python
-from unwrap.bessel import bessel_ratio, inverse_bessel_ratio
+from unwrap.vonmises import bessel_ratio, inverse_bessel_ratio
 
 print(round(bessel_ratio(2), 3))             # 0.698
 print(round(inverse_bessel_ratio(0.86), 2))  # 3.91
