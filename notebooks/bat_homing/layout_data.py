@@ -6,7 +6,7 @@ import numpy as np
 
 from . import figure_core as core
 from unwrap import datasets
-from unwrap.circular import sector_probability
+from unwrap.circular import linear_hdi, sector_probability
 from unwrap.link.numpy import circular_modulo, softplus
 
 
@@ -65,8 +65,8 @@ def _directed_density_draws(bearings, mu, kappa, posthoc):
     return posthoc.vonmises_pdf_scalar(bearings, mu[:, None], kappa[:, None])
 
 
-def _density_profile(density, posthoc):
-    lo, hi = posthoc.hdi_along_samples(density, prob=PANEL_C_HDI_PROB)
+def _density_profile(density):
+    lo, hi = linear_hdi(density, PANEL_C_HDI_PROB, axis=0)
     return {"mean": density.mean(axis=0), "lo": lo, "hi": hi}
 
 
@@ -86,7 +86,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
         raise ValueError("Non-finite posterior goal-sector probability for a fitted bat")
     rows = []
     for tag, level, draws in zip(tags, treatments[first], probabilities.T, strict=True):
-        lo, hi = posthoc.hdi_1d(draws, prob=PANEL_C_HDI_PROB)
+        lo, hi = linear_hdi(draws, PANEL_C_HDI_PROB)
         rows.append({"tag": str(tag), "treatment": int(level), "mean": float(draws.mean()),
                      "lo": float(lo), "hi": float(hi)})
     # Use the dot plot's ordering. With an even count, use the lower of the
@@ -98,7 +98,7 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
         profiles[int(level)] = {}
         for i in dict.fromkeys((group[0], group[(len(group) - 1) // 2], group[-1])):
             density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
-            profiles[int(level)][rows[i]["tag"]] = _density_profile(density, posthoc)
+            profiles[int(level)][rows[i]["tag"]] = _density_profile(density)
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
 
 
@@ -107,7 +107,7 @@ def _mixture_predictions(posterior, levels, counts, posthoc):
     mu, kappa = _population_parameters(posterior, levels, posthoc)
 
     def summary(draws):
-        return (float(np.mean(draws)), *map(float, posthoc.hdi_1d(draws, prob=PANEL_C_HDI_PROB)))
+        return (float(np.mean(draws)), *linear_hdi(draws, PANEL_C_HDI_PROB))
 
     bearings = np.deg2rad(np.arange(-180, 181))
     goal_index = bearings.size // 2
@@ -116,7 +116,7 @@ def _mixture_predictions(posterior, levels, counts, posthoc):
     for i, level in enumerate(levels):
         density = _directed_density_draws(bearings, mu[:, i], kappa[:, i], posthoc)
         density_at_goal[:, i] = density[:, goal_index]
-        density_profiles[level] = _density_profile(density, posthoc)
+        density_profiles[level] = _density_profile(density)
 
     window_summaries = {}
     treatment_counts = [counts[level] for level in levels[1:]]

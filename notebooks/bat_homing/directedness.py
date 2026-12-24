@@ -7,8 +7,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from unwrap.circular import linear_hdi
 
-from .numerics import _format_treatment_name, hdi_along_samples_2col
+from .numerics import _format_treatment_name
 
 
 # ---------------------------------------------------------------------------
@@ -277,11 +278,11 @@ def _directedness_curves_impl(
         tag_curve[have] = sums[have] / cnt[have, None]
 
         tg_mean = _finite_mean_axis1(tag_curve)
-        tg_hdi = hdi_along_samples_2col(np.ascontiguousarray(tag_curve.T), prob=hdi_prob)
+        tg_hdi_lo, tg_hdi_hi = linear_hdi(tag_curve, hdi_prob, axis=1, skipna=True)
         g["tags"][tag] = {
             "mean": tg_mean,
-            "lo": tg_hdi[:, 0],
-            "hi": tg_hdi[:, 1],
+            "lo": tg_hdi_lo,
+            "hi": tg_hdi_hi,
             "n_obs": int(ok.sum()),
             "x_min": float(np.nanmin(xs[ok])),
             "x_max": float(np.nanmax(xs[ok])),
@@ -309,14 +310,14 @@ def _directedness_curves_impl(
         draw_curve[cov < float(min_k)] = np.nan                   # minimum-two-animal rule
 
         mean = _finite_mean_axis1(draw_curve)
-        hdi = hdi_along_samples_2col(np.ascontiguousarray(draw_curve.T), prob=hdi_prob)
+        hdi_lo, hdi_hi = linear_hdi(draw_curve, hdi_prob, axis=1, skipna=True)
 
         pop_out[t] = {
             "label": labels.get(t, str(t)),
             "x_mid": x_mid,
             "mean": mean,
-            "lo": hdi[:, 0],
-            "hi": hdi[:, 1],
+            "lo": hdi_lo,
+            "hi": hdi_hi,
             "window": int(window),
             "bin_width_m": float(bin_width),
             "n_tags": len(g["tags"]),

@@ -13,8 +13,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
-from unwrap.link import circular_modulo, softplus
+from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import (
+    linear_hdi,
     von_mises_kde,
     wrap_0_2pi,
     wrap_pi as wrap_angle,
@@ -25,11 +26,7 @@ from matplotlib.patches import Circle
 from .numerics import (
     KAPPA_UNIFORM,
     _stack_samples_first,
-    format_treatment_nicely,
-    hdi_1d,
-    hdi_along_samples,
-    hdi_band,
-    sigmoid,
+    _format_treatment_name,
 )
 
 
@@ -60,11 +57,11 @@ def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dic
     out = {}
     for name, draws in levels.items():
         ref = draws[:, 0]
-        out[name] = {"reference": (float(ref.mean()), *hdi_1d(ref, prob=prob)),
+        out[name] = {"reference": (float(ref.mean()), *linear_hdi(ref, prob=prob)),
                      "contrasts": {}}
         for j in range(1, draws.shape[1]):
             d = draws[:, j] - ref
-            out[name]["contrasts"][j + 1] = (float(d.mean()), *hdi_1d(d, prob=prob))
+            out[name]["contrasts"][j + 1] = (float(d.mean()), *linear_hdi(d, prob=prob))
     return out
 
 
@@ -88,9 +85,7 @@ def summarize_band(mat: np.ndarray, prob: float) -> Tuple[np.ndarray, np.ndarray
     mat: (S, T)
     returns: median, lo, hi (T,)
     """
-    med = np.median(mat, axis=0)
-    lo, hi = hdi_along_samples(mat, prob=prob)
-    return med, lo, hi
+    return np.median(mat, axis=0), *linear_hdi(mat, prob, axis=0)
 
 
 def format_polar(ax, edge_radius: float, outer_radius: float):
@@ -454,21 +449,6 @@ def posterior_predictive_summaries(
     return ppc
 
 
-def format_treatment_title(code, label_map, drop_control_if_mixed=True):
-    raw = str(label_map.get(code, code)).strip()
-    if not raw:
-        return str(code)
-
-    parts = [p.strip() for p in raw.split(",") if p.strip()]
-
-    if drop_control_if_mixed and len(parts) > 1:
-        parts = [p for p in parts if p.lower() != "control"]
-
-    parts = [p.lower().title() for p in parts]
-
-    return ", ".join(parts) if parts else str(code)
-
-
 # ---------------------------------------------------------------------------
 # Individual-level posterior predictive check (per-tag bootstrap KDE vs
 # simulated KDE, one panel per tag)
@@ -513,7 +493,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
     else:
         treat_name_map = {t: str(t) for t in treat_levels}
 
-    nice_treat_label = {t: format_treatment_nicely(treat_name_map.get(t, t)) for t in treat_levels}
+    nice_treat_label = {t: _format_treatment_name(treat_name_map.get(t, t)) for t in treat_levels}
 
     tag_col   = "tag"
     y_col     = "HeadingRadians"
@@ -609,8 +589,8 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         if n_obs < 5:
             obs_mat = np.full((1, THETA_N), np.nan)
             ppc_mat = np.full((1, THETA_N), np.nan)
-            obs_med, obs_lo, obs_hi = hdi_band(obs_mat, prob=HDI_PROB)
-            ppc_med, ppc_lo, ppc_hi = hdi_band(ppc_mat, prob=HDI_PROB)
+            obs_med, obs_lo, obs_hi = summarize_band(obs_mat, prob=HDI_PROB)
+            ppc_med, ppc_lo, ppc_hi = summarize_band(ppc_mat, prob=HDI_PROB)
             return dict(
                 tag=tag_value, treat=treat,
                 obs_med=obs_med, obs_lo=obs_lo, obs_hi=obs_hi,
@@ -637,14 +617,14 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
         logit_p_s = logit_p0 + logit_p_tag[:, j_tag] * sigma_p_tag
         if has_beta_treat and (treat_code > 0):
             logit_p_s = logit_p_s + beta_treat[:, treat_code - 1]
-        p_goal_s = sigmoid(logit_p_s)
+        p_goal_s = inverse_logit(logit_p_s)
 
         # Observed bootstrap KDE
         obs_kdes = np.empty((N_BOOT, THETA_N), dtype=float)
         for b in range(N_BOOT):
             boot = y_obs[rng.integers(0, n_obs, size=n_obs)]
             obs_kdes[b, :] = von_mises_kde(boot, angles, kappa=KAPPA_KDE)
-        obs_med, obs_lo, obs_hi = hdi_band(obs_kdes, prob=HDI_PROB)
+        obs_med, obs_lo, obs_hi = summarize_band(obs_kdes, prob=HDI_PROB)
 
         # Posterior predictive KDE
         ppc_kdes = np.empty((S, THETA_N), dtype=float)
@@ -664,7 +644,7 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
             sim = wrap_0_2pi(sim)
             ppc_kdes[s, :] = von_mises_kde(sim, angles, kappa=KAPPA_KDE)
 
-        ppc_med, ppc_lo, ppc_hi = hdi_band(ppc_kdes, prob=HDI_PROB)
+        ppc_med, ppc_lo, ppc_hi = summarize_band(ppc_kdes, prob=HDI_PROB)
         peak = float(np.nanmax([obs_hi.max(), ppc_hi.max()]))
 
         return dict(

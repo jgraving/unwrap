@@ -10,15 +10,16 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import seaborn as sns
-import arviz as az
 
 from unwrap import plots as _plots
 
-from .posthoc import (
-    circular_modulo,
-    softplus,
-    _title_first_alpha,
+from unwrap.circular import (
+    circ_dist, circ_hdi_centered, linear_hdi_mean, stack_posterior_1d,
 )
+from unwrap.link import circular_modulo
+
+from .numerics import _treat_levels_and_labels, treatment_draws
+from .summaries import build_res_treat_from_vonmises_idata
 
 from .plot_common import DPI, _save
 
@@ -31,90 +32,15 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     creating its own figure; ``save`` is then the caller's business."""
     post = idata_treatment.posterior
 
-    def _has(varname: str) -> bool:
-        return varname in post.data_vars
-
-    def _stack_1d(varname: str) -> np.ndarray:
-        if not _has(varname):
-            raise KeyError(f"Missing '{varname}' in posterior. Available: {list(post.data_vars)[:40]} ...")
-        return post[varname].stack(sample=("chain", "draw")).values.astype(float)
-
-    def circular_modulo(x):
-        return (x + np.pi) % (2 * np.pi) - np.pi
-
-    def circular_mean(theta):
-        z = np.exp(1j * np.asarray(theta, float))
-        return float(circular_modulo(np.angle(z.mean())))
-
-    def circular_hdi(theta, hdi_prob=0.95):
-        theta = np.asarray(theta, float)
-        mu_c = circular_mean(theta)
-        centered = circular_modulo(theta - mu_c)
-        h = az.hdi(centered, prob=hdi_prob, skipna=True)
-        low_c, high_c = float(h[0]), float(h[1])
-        low = float(circular_modulo(low_c + mu_c))
-        high = float(circular_modulo(high_c + mu_c))
-        return low, high, mu_c
-
-    def linear_hdi_mean(x, hdi_prob=0.95):
-        x = np.asarray(x, float)
-        h = az.hdi(x, prob=hdi_prob, skipna=True)
-        return float(np.nanmean(x)), float(h[0]), float(h[1])
-
-    def circ_dist(a, b):
-        return float(circular_modulo(b - a))
-
-    def _cat_dim(varname: str):
-        da = post[varname]
-        dims = [d for d in da.dims if d not in ("chain", "draw")]
-        if len(dims) != 1:
-            raise ValueError(f"Expected 1 non-(chain/draw) dim for '{varname}', got {da.dims}")
-        return dims[0]
-
-    def _sel_level(varname: str, lvl, nonref_levels):
-        dim = _cat_dim(varname)
-        coords = list(post[varname].coords[dim].values)
-        if lvl in coords:
-            return {dim: lvl}
-        idx = nonref_levels.index(lvl)
-        return {dim: coords[idx]}
-
-    def _format_treatment_name(name: str) -> str:
-        s = str(name).strip().lower()
-        parts = [p.strip() for p in s.split(",") if p.strip()]
-        if "control" in parts and len(parts) > 1:
-            parts = [p for p in parts if p != "control"]
-        if not parts:
-            parts = ["control"]
-        parts = sorted(parts)
-        parts = [_title_first_alpha(p) for p in parts]
-        return ", ".join(parts)
-
-    # ---- treatment levels in fit order (for consistent colors/labels) ----
-    treat_levels = (
-        df_track["treatment"].cat.categories.tolist()
-        if hasattr(df_track["treatment"], "cat")
-        else sorted(df_track["treatment"].unique())
-    )
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    # ---- nice labels ----
-    nice = {t: str(t) for t in treat_levels}
-    if "treatmentName" in df_track.columns:
-        name_map = df_track.groupby("treatment")["treatmentName"].first().to_dict()
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(name_map.get(t, t))
-    else:
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(t)
+    treat_levels, names = _treat_levels_and_labels(df_track)
+    ref, nonref = treat_levels[0], treat_levels[1:]
 
     # ---- detect which coefficient blocks exist ----
-    mu_has_intercept = _has("Intercept")
-    mu_has_treat     = _has("treatment")
+    mu_has_intercept = "Intercept" in post.data_vars
+    mu_has_treat     = "treatment" in post.data_vars
 
-    k_has_intercept  = _has("kappa_Intercept")
-    k_has_treat      = _has("kappa_treatment")
+    k_has_intercept  = "kappa_Intercept" in post.data_vars
+    k_has_treat      = "kappa_treatment" in post.data_vars
 
     have_mu_any = mu_has_intercept or mu_has_treat
     have_k_any  = k_has_intercept or k_has_treat
@@ -127,7 +53,7 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     # ---- rows: include treatments if either μ or κ has treatment effects ----
     rows_have_treat = (mu_has_treat or k_has_treat) and (len(nonref) > 0)
     if rows_have_treat:
-        terms_order = ["Control (Intercept)"] + [nice[t] for t in nonref]
+        terms_order = ["Control (Intercept)"] + names[1:]
         row_treatment = [ref] + nonref
     else:
         terms_order = ["Control (Intercept)"]
@@ -151,33 +77,22 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
 
     # ---- fill intercept row (if present) ----
     if mu_has_intercept:
-        mu_draws = circular_modulo(_stack_1d("Intercept"))
-        mu_lo[0], mu_hi[0], mu_mean[0] = circular_hdi(mu_draws, hdi_prob=0.95)
+        mu_draws = circular_modulo(stack_posterior_1d(post, "Intercept"))
+        mu_mean[0], mu_lo[0], mu_hi[0] = circ_hdi_centered(mu_draws, 0.95)
 
     if k_has_intercept:
-        k_draws = _stack_1d("kappa_Intercept")
+        k_draws = stack_posterior_1d(post, "kappa_Intercept")
         k_mean[0], k_lo[0], k_hi[0] = linear_hdi_mean(k_draws, hdi_prob=0.95)
 
     # ---- fill treatment rows (only for the parameters that exist) ----
     if rows_have_treat:
         for i, lvl in enumerate(nonref, start=1):
             if mu_has_treat:
-                mu_draws = (
-                    post["treatment"]
-                    .sel(**_sel_level("treatment", lvl, nonref))
-                    .stack(sample=("chain", "draw"))
-                    .values.astype(float)
-                )
-                mu_draws = circular_modulo(mu_draws)
-                mu_lo[i], mu_hi[i], mu_mean[i] = circular_hdi(mu_draws, hdi_prob=0.95)
+                mu_draws = circular_modulo(treatment_draws(post, "treatment", lvl, nonref))
+                mu_mean[i], mu_lo[i], mu_hi[i] = circ_hdi_centered(mu_draws, 0.95)
 
             if k_has_treat:
-                k_draws = (
-                    post["kappa_treatment"]
-                    .sel(**_sel_level("kappa_treatment", lvl, nonref))
-                    .stack(sample=("chain", "draw"))
-                    .values.astype(float)
-                )
+                k_draws = treatment_draws(post, "kappa_treatment", lvl, nonref)
                 k_mean[i], k_lo[i], k_hi[i] = linear_hdi_mean(k_draws, hdi_prob=0.95)
 
     # ---- xerr (NaN-safe; we’ll skip plotting where missing) ----
@@ -185,8 +100,8 @@ def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
     for i in range(n):
         if np.isfinite(mu_mean[i]) and np.isfinite(mu_lo[i]) and np.isfinite(mu_hi[i]):
             mu_xerr[:, i] = [
-                abs(circ_dist(mu_lo[i], mu_mean[i])),
-                abs(circ_dist(mu_mean[i], mu_hi[i])),
+                circ_dist(mu_lo[i], mu_mean[i]),
+                circ_dist(mu_mean[i], mu_hi[i]),
             ]
 
     k_xerr = np.full((2, n), np.nan)
@@ -261,13 +176,10 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
 
     ``ax``: draw into an existing axes (for multi-panel figures) instead of
     creating its own figure; ``save`` is then the caller's business."""
-    post = idata_treatment.posterior
-
     # ----------------------
     # user knobs
     # ----------------------
     theta0_deg = 0.0
-    theta0 = np.deg2rad(theta0_deg)  # radians
 
     # hide ONLY y ticks + labels (keep y-axis spine)
     HIDE_TREATMENT_TICKS_AND_LABELS = True
@@ -286,126 +198,12 @@ def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=No
     HDI_PROB = 0.95
     PALETTE_NAME = "colorblind"
 
-    # ----------------------
-    # helpers
-    # ----------------------
-    def _has(varname: str) -> bool:
-        return varname in post.data_vars
-
-    def vonmises_pdf(theta, mu, kappa):
-        # pdf(theta | mu, kappa) = exp(kappa cos(theta-mu)) / (2π I0(kappa))
-        return np.exp(kappa * np.cos(theta - mu)) / (2.0 * np.pi * np.i0(kappa))
-
-    def _stack_samples(da):
-        return da.stack(sample=("chain", "draw")).values.astype(float)
-
-    def _format_treatment_name(name: str) -> str:
-        s = str(name).strip().lower()
-        parts = [p.strip() for p in s.split(",") if p.strip()]
-        if "control" in parts and len(parts) > 1:
-            parts = [p for p in parts if p != "control"]
-        if not parts:
-            parts = ["control"]
-        parts = sorted(parts)
-        parts = [_title_first_alpha(p) for p in parts]
-        return ", ".join(parts)
-
-    def _cat_dim(varname: str):
-        da = post[varname]
-        dims = [d for d in da.dims if d not in ("chain", "draw")]
-        if len(dims) != 1:
-            raise ValueError(f"Expected 1 non-(chain/draw) dim for '{varname}', got {da.dims}")
-        return dims[0]
-
-    def _sel_level(varname: str, lvl, nonref_levels):
-        dim = _cat_dim(varname)
-        coords = list(post[varname].coords[dim].values)
-        if lvl in coords:
-            return {dim: lvl}
-        idx = nonref_levels.index(lvl)
-        return {dim: coords[idx]}
-
-    # ----------------------
-    # require intercepts for μ and κ (density needs both)
-    # ----------------------
-    if not _has("Intercept"):
-        raise KeyError(f"Missing 'Intercept' (needed for μ). Available: {list(post.data_vars)[:40]} ...")
-    if not _has("kappa_Intercept"):
-        raise KeyError(f"Missing 'kappa_Intercept' (needed for κ). Available: {list(post.data_vars)[:40]} ...")
-
-    mu_has_treat = _has("treatment")
-    k_has_treat  = _has("kappa_treatment")
-
-    # ----------------------
-    # treatment levels (fit order)
-    # ----------------------
-    treat_levels = (
-        df_track["treatment"].cat.categories.tolist()
-        if hasattr(df_track["treatment"], "cat")
-        else sorted(df_track["treatment"].unique())
-    )
-    ref = treat_levels[0]
-    nonref = treat_levels[1:]
-
-    # ----------------------
-    # nice labels
-    # ----------------------
-    nice = {t: str(t) for t in treat_levels}
-    if "treatmentName" in df_track.columns:
-        # observed=False avoids dropping unused categories if treatment is categorical
-        name_map = df_track.groupby("treatment", observed=False)["treatmentName"].first().to_dict()
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(name_map.get(t, t))
-    else:
-        for t in treat_levels:
-            nice[t] = _format_treatment_name(t)
-
-    # ----------------------
-    # rows to plot
-    # include treatment rows if either μ or κ has treatment effects
-    # ----------------------
-    rows_have_treat = (mu_has_treat or k_has_treat) and (len(nonref) > 0)
-    if rows_have_treat:
-        labels = ["Control"] + [nice[t] for t in nonref]
-        row_treatment = [ref] + nonref
-    else:
-        labels = ["Control"]
-        row_treatment = [ref]
-
-    # ----------------------
-    # pull population-level intercept draws
-    # ----------------------
-    b0_mu = _stack_samples(post["Intercept"])        # (S,)
-    b0_k  = _stack_samples(post["kappa_Intercept"])  # (S,)
-
-    # ----------------------
-    # compute density at theta0 for each row
-    # ----------------------
-    dens_draws_by_row = []
-    for t in row_treatment:
-        eta_mu = b0_mu.copy()
-        eta_k  = b0_k.copy()
-
-        if t != ref:
-            if mu_has_treat:
-                b_trt_mu = _stack_samples(post["treatment"].sel(**_sel_level("treatment", t, nonref)))
-                eta_mu = eta_mu + b_trt_mu
-            if k_has_treat:
-                b_trt_k = _stack_samples(post["kappa_treatment"].sel(**_sel_level("kappa_treatment", t, nonref)))
-                eta_k = eta_k + b_trt_k
-
-        mu    = circular_modulo(eta_mu)
-        kappa = softplus(eta_k)
-
-        dens0 = vonmises_pdf(theta0, mu, kappa)  # (S,)
-        dens_draws_by_row.append(dens0)
-
-    # ----------------------
-    # summaries: mean + HDI
-    # ----------------------
-    mean = np.array([d.mean() for d in dens_draws_by_row], float)
-    hdi  = np.array([az.hdi(d, prob=HDI_PROB) for d in dens_draws_by_row], float)  # (K, 2)
-    lo, hi = hdi[:, 0], hdi[:, 1]
+    treat_levels, _ = _treat_levels_and_labels(df_track)
+    summary = build_res_treat_from_vonmises_idata(
+        idata_treatment, df_track, theta0_deg=theta0_deg, hdi_prob=HDI_PROB)
+    labels = summary["label"].tolist()
+    row_treatment = treat_levels[:len(labels)]
+    mean, lo, hi = summary[["dens0_mean", "dens0_lo", "dens0_hi"]].to_numpy().T
 
     # ----------------------
     # seaborn colorblind palette (stable order by treat_levels)

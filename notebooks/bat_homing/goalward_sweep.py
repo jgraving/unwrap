@@ -21,6 +21,7 @@ import numpy as np
 import xarray as xr
 from matplotlib import font_manager
 
+from unwrap.circular import linear_hdi
 from unwrap.link.numpy import circular_modulo, softplus
 
 NB = Path(__file__).resolve().parents[1]
@@ -38,13 +39,6 @@ PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
 HALF_WIDTHS = np.arange(0, 91)
 
 
-def hdi(x, prob=PANEL_C_HDI_PROB):
-    x = np.sort(x)
-    m = int(np.floor(prob * x.size))
-    i = np.argmin(x[m:] - x[:x.size - m])
-    return float(x[i]), float(x[i + m])
-
-
 def population_parameters(path):
     posterior = xr.open_dataset(path, group="posterior")
 
@@ -60,7 +54,7 @@ def population_parameters(path):
 def sweep(mu, kappa):
     out = {"half_width_degrees": HALF_WIDTHS.tolist(), "groups": {}, "contrasts": {}}
     mass = np.stack([_goal_window_probability(mu, kappa, d) for d in HALF_WIDTHS])
-    summary = lambda a: [[float(v.mean()), *hdi(v)] for v in a]
+    summary = lambda a: [[float(v.mean()), *linear_hdi(v, PANEL_C_HDI_PROB)] for v in a]
     for i, label in enumerate(LABELS):
         out["groups"][label] = summary(mass[:, :, i])
         if i:

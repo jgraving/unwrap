@@ -38,6 +38,7 @@ from PIL import Image
 from scipy.special import expit
 from shapely.geometry.polygon import orient
 
+from unwrap.circular import linear_hdi  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, _population_parameters, _read_context,
     assemble_layout_data,
@@ -181,7 +182,7 @@ def flight_directedness(ctx, posthoc, levels):
             if not len(qualifying):
                 continue
             # Median onset and its 90% HDI among draws with a qualifying bout.
-            low, high = posthoc.hdi_1d(qualifying, prob=.90)
+            low, high = linear_hdi(qualifying, .90)
             indices = np.array([low, np.quantile(qualifying, .5, method="inverted_cdf"), high]).astype(int)
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
@@ -203,7 +204,7 @@ def flight_directedness(ctx, posthoc, levels):
         boot = np.full_like(average, np.nan)
         boot[supported] = (np.einsum("sb,bks->ks", weights, bat_sums[:, supported])
                            / np.einsum("sb,bk->ks", weights, bat_counts[:, supported]))
-        lo, hi = posthoc.hdi_along_samples(boot.T, prob=.90)
+        lo, hi = linear_hdi(boot, .90, axis=1, skipna=True)
         block_mid = -(np.arange(n_blocks) + .5) * width * source.STEP_LENGTH_M
         order = np.argsort(block_mid)
         population[level] = {"x_mid": block_mid[order], "mean": average.mean(axis=1)[order],

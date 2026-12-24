@@ -1,13 +1,13 @@
-"""Shared numerics of the bat homing post-hoc statistics: von Mises helpers,
-posterior-draw stacking, HDIs, treatment labels and per-tag circular
-summaries. Re-exported by :mod:`bat_homing.posthoc`.
+"""Shared numerics of the bat homing post-hoc statistics: posterior-draw
+stacking, sector probabilities and treatment labels. Re-exported by
+:mod:`bat_homing.posthoc`. Circular statistics and HDIs come from
+:mod:`unwrap.circular`.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 from scipy.special import expit
-from typing import Tuple
 from scipy.stats import norm
 
 from unwrap.circular import sector_probability
@@ -25,11 +25,6 @@ KAPPA_UNIFORM = 1e-6
 GOALWARD_HALF_WIDTHS_DEG = (30.0, 90.0)
 
 
-def sigmoid(x):
-    x = np.asarray(x, float)
-    return 1.0 / (1.0 + np.exp(-x))
-
-
 def _stack_samples_first(da, idx=None):
     da2 = da.stack(sample=("chain", "draw"))
     if idx is not None:
@@ -39,34 +34,6 @@ def _stack_samples_first(da, idx=None):
     other = [d for d in da2.dims if d != "sample"]
     da2 = da2.transpose("sample", *other)
     return da2.values.astype(float)
-
-
-def hdi_along_samples_2col(arr, prob=0.95):
-    """HDI across axis=0 for arr shape (S, N) -> (N,2). NaN-safe."""
-    arr = np.asarray(arr, float)
-    S, N = arr.shape
-    out = np.empty((N, 2), float)
-    for i in range(N):
-        out[i, 0], out[i, 1] = hdi_1d(arr[:, i], prob=prob)
-    return out
-
-
-def circ_mean(x):
-    """Circular mean (radians) for samples x."""
-    x = np.asarray(x, float)
-    return np.arctan2(np.mean(np.sin(x)), np.mean(np.cos(x)))
-
-
-def hdi_band(arr, prob=0.90):
-    """Pointwise median and HDI across axis=0 for arr shape (S, N); all-NaN
-    columns give NaN."""
-    arr = np.asarray(arr, float)
-    med = np.nanmedian(arr, axis=0) if np.isfinite(arr).any() else np.full(arr.shape[1], np.nan)
-    if not np.isfinite(arr).any():
-        nan = np.full(arr.shape[1], np.nan)
-        return med, nan, nan.copy()
-    lo, hi = hdi_along_samples(arr, prob=prob)
-    return med, lo, hi
 
 
 def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa):
@@ -81,17 +48,6 @@ def vonmises_interval_mass(theta_lo, theta_hi, mu, kappa):
     kappa = np.asarray(kappa, float).reshape(-1)
     half = 0.5 * float(np.mod(theta_hi - theta_lo, 2 * np.pi))
     return sector_probability(mu, kappa, half, center=theta_lo + half)
-
-
-def format_treatment_nicely(name: str) -> str:
-    s = str(name).strip()
-    if not s:
-        return "Control"
-    parts = [p.strip() for p in s.split(",") if p.strip()]
-    def titleish(x):
-        return " ".join([w[:1].upper() + w[1:] if w else "" for w in x.lower().split(" ")])
-    parts = [titleish(p) for p in parts]
-    return ", ".join(parts)
 
 
 def _title_first_alpha(name: str) -> str:
@@ -132,41 +88,19 @@ def _treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="trea
     return treat_levels, labels
 
 
-def log_i0_stable(kappa):
-    """Stable-ish log(I0(kappa)) with asymptotic fallback."""
-    kappa = np.asarray(kappa, float)
-    out = np.empty_like(kappa)
-    big = kappa > 700
-    small = ~big
-    out[small] = np.log(np.i0(kappa[small]))
-    out[big] = kappa[big] - 0.5 * np.log(2 * np.pi * kappa[big])
-    return out
+def treatment_draws(post, name, level, nonref):
+    """Posterior draws ``(S,)`` of the effect ``name`` for one treatment level.
 
-
-def log_vonmises_pdf(y, mu, kappa):
-    """log f(y|mu,kappa) = kappa*cos(y-mu) - log(2π) - log(I0(kappa))"""
-    y = np.asarray(y, float)
-    mu = np.asarray(mu, float)
-    kappa = np.asarray(kappa, float)
-    return kappa * np.cos(y - mu) - np.log(2 * np.pi) - log_i0_stable(kappa)
-
-
-LOG2PI = np.log(2.0 * np.pi)
-
-# ---------------------------------------------------------------------------
-# Descriptive circular statistics (per tag, full trajectories)
-# ---------------------------------------------------------------------------
-
-
-def mean_resultant_length(theta_rad: np.ndarray) -> float:
-    """Mean resultant length Rbar for angles in radians."""
-    theta = np.asarray(theta_rad, float)
-    theta = theta[np.isfinite(theta)]
-    if theta.size == 0:
-        return np.nan
-    C = np.mean(np.cos(theta))
-    S = np.mean(np.sin(theta))
-    return float(np.hypot(C, S))
+    ``nonref`` lists the non-reference levels in fit order; it gives the
+    position when the stored coordinate is not the level itself.
+    """
+    da = post[name]
+    dims = [d for d in da.dims if d not in ("chain", "draw")]
+    if len(dims) != 1:
+        raise ValueError(f"Expected 1 non-(chain/draw) dim for '{name}', got {da.dims}")
+    coords = list(da.coords[dims[0]].values)
+    coord = level if level in coords else coords[nonref.index(level)]
+    return _stack_samples_first(da.sel({dims[0]: coord}))
 
 
 # The percentiles of P = sigmoid(X) for X ~ Normal(mu, sigma): converts
@@ -181,40 +115,3 @@ def sigmoid_normal_percentiles(mu, sigma, qs=(0.01, 0.05, 0.10, 0.25, 0.50, 0.75
     xq = mu + sigma * z           # corresponding X quantiles
     pq = expit(xq)                # transform to P quantiles
     return np.asarray(qs), pq
-
-
-# ---------------------------------------------------------------------------
-# Population-level posterior predictive check (hierarchical bootstrap of
-# observed vs simulated per-treatment angle densities)
-# ---------------------------------------------------------------------------
-
-
-def hdi_1d(x: np.ndarray, prob: float = 0.95) -> Tuple[float, float]:
-    """
-    1D HDI for a unimodal-ish sample. If you prefer quantiles, swap out.
-    """
-    x = np.asarray(x, float)
-    x = x[np.isfinite(x)]
-    n = x.size
-    if n == 0:
-        return np.nan, np.nan
-    x = np.sort(x)
-    m = int(np.floor(prob * n))
-    if m < 1:
-        return np.nan, np.nan
-    widths = x[m:] - x[: n - m]
-    j = int(np.argmin(widths))
-    return float(x[j]), float(x[j + m])
-
-
-def hdi_along_samples(arr: np.ndarray, prob: float = 0.95) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    HDI along axis=0 where arr shape = (S, T).
-    """
-    arr = np.asarray(arr, float)
-    S, T = arr.shape
-    lo = np.empty(T, float)
-    hi = np.empty(T, float)
-    for t in range(T):
-        lo[t], hi[t] = hdi_1d(arr[:, t], prob=prob)
-    return lo, hi
