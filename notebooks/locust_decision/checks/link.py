@@ -35,6 +35,7 @@ from unwrap.intervals import circ_hdi_centered, linear_hdi_mean  # noqa: E402
 from unwrap.link.pymc import circular_modulo  # noqa: E402
 from unwrap.loo import compare_elpd, loo_pointwise  # noqa: E402
 from unwrap.mixture import vonmises_mixture_logpdf  # noqa: E402
+from unwrap.vonmises import vonmises_logpdf  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 
@@ -124,11 +125,17 @@ def estimates(idata):
 
 
 def heading_loo(idata, df):
-    """PSIS-LOO of every heading: its ELPD and Pareto k."""
+    """PSIS-LOO of every heading, with one or two directions: its ELPD and Pareto k."""
     directions, individuals, _ = models.observations(df)
-    mu, kappa, w = (idata.posterior[f"{v}_sorted"].to_numpy()[:, :, individuals]
-                    for v in ("mu", "kappa", "weights"))
-    log_lik = vonmises_mixture_logpdf(directions, mu, kappa, w)
+
+    def draws(name):
+        return idata.posterior[name].to_numpy()[:, :, individuals]
+
+    if "mu_sorted" in idata.posterior:
+        log_lik = vonmises_mixture_logpdf(directions, *map(
+            draws, ("mu_sorted", "kappa_sorted", "weights_sorted")))
+    else:
+        log_lik = vonmises_logpdf(directions, draws("mu"), draws("kappa"))
     tree = az.from_dict({"posterior": {"_": np.zeros(log_lik.shape[:2])},
                          "log_likelihood": {"heading": log_lik}})
     elpd, k, _ = loo_pointwise(tree, var_name="heading")

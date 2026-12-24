@@ -204,9 +204,9 @@ locust_decision:
   - script: locust_decision/checks/direction_prior.py
     question: Can the prior on the agreement between locusts' directions be wider?
     answer: >-
-      Not with these models: with a wider prior, neither the two-direction nor the
-      one-direction model converges. The study keeps the tighter prior. The one-
-      direction model does not converge with that prior either, so it only serves as
-      a reference.
+      For the one-direction model, yes. With the study's prior it does not converge,
+      and with a wider one it does and predicts better. Two directions per locust
+      still predict better than one, but by less.
     results:
       - locust_decision/checks/results/direction_prior.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/ab9810035405db25813af84e2d8e31b2d3d8e8ba/checks/priors
