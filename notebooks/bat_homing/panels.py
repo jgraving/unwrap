@@ -217,7 +217,7 @@ def directedness_figure(flights, heading_evidence, density_data, maps, plots):
         color = colors[level]
         page_text(left + map_w / 2, map_top - 8, label, ha="center", color=color,
                   fontsize=9.1, weight="bold")
-        review.draw_track_map(
+        review.draw_trajectory_map(
             page_ax(left, map_top, map_w, map_h), map_data,
             tracks.loc[tracks["treatment"].eq(level)], color, xlim, ylim,
             scores=route_scores, show_scale=level == levels[-1], zoom=16)

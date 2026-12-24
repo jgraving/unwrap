@@ -10,12 +10,12 @@ from .plot_common import (
 )
 
 
-def _track_flight(track):
+def _group_flight(track):
     """Flight number of a track label: ``"observation088-1"`` -> ``"088"``."""
     return str(track).removeprefix("observation").rsplit("-", 1)[0]
 
 
-def _track_sort_key(track):
+def _group_sort_key(track):
     f, _, i = str(track).removeprefix("observation").rpartition("-")
     return (f, int(i) if i.isdigit() else i)
 
@@ -63,11 +63,11 @@ def plot_ppc(pop, indiv, ind_align=None, stats=None, dir_pop=None,
                                        dir_pop_group))
     # Zebras are labelled by flight and track id ("088-1"), grouped by
     # flight with a gap between flights.
-    order = sorted(indiv["Track"].unique(), key=_track_sort_key)
+    order = sorted(indiv["Track"].unique(), key=_group_sort_key)
     label = {t: zebra_label(t) for t in order}
     xpos, x, prev = {}, 0, None
     for t in order:
-        f = _track_flight(t)
+        f = _group_flight(t)
         if prev is not None and f != prev:
             x += 1
         xpos[t], prev, x = x, f, x + 1
