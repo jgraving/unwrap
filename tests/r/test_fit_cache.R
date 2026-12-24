@@ -63,6 +63,63 @@ r <- quiet_msgs(unwrap_brms_fit("m", 1, 10, 5, fit_call, data = df[1:3, ]))
 check(n_fits == 2 && grepl("input data changed", r$msgs),
       "changed data is a miss with a clear message")
 
+# A brms fit holds its data, so rounding noise is still a hit, whatever the
+# hash. The class alone is enough here; the fixed effects are not checked.
+saved <- data.frame(heading = c(-3, 0.1, 2, 1.5, NA), clock = 1.7e9 + c(0, 20, 40, 60, 80),
+                    treat = factor(c("a", "b", "a", "b", "b")), n = 1:5)
+unwrap_save_fit_cache("rounding", structure(list(data = cbind(saved, Intercept = 1)),
+                                            class = "brmsfit"), 1, 10, 5, data = saved)
+file <- unwrap_fit_cache_path("rounding")
+before <- tools::md5sum(file)
+load_with <- function(column, values) {
+  changed <- saved
+  changed[[column]] <- values
+  quiet_msgs(unwrap_load_fit_cache("rounding", 1, 10, 5, data = changed))
+}
+r <- load_with("heading", saved$heading + 1.2e-11)
+check(!is.null(r$value) && grepl("only by rounding", r$msgs) && grepl("reusing", r$msgs),
+      "rounding noise is a hit and is reported")
+check(identical(before, tools::md5sum(file)), "and the saved fit is not rewritten")
+for (step in 10^(-6:-12)) {
+  # Two values on either side of a rounding boundary, 2e-13 apart.
+  edge <- saved; edge$heading[2] <- (round(0.1 / step) + 0.5) * step - 1e-13
+  unwrap_save_fit_cache("edge", structure(list(data = edge), class = "brmsfit"), 1, 10, 5, data = edge)
+  edge$heading[2] <- edge$heading[2] + 2e-13
+  check(!is.null(quiet_msgs(unwrap_load_fit_cache("edge", 1, 10, 5, data = edge))$value),
+        paste("noise across a rounding boundary is a hit, digits", -log10(step)))
+}
+miss <- function(column, values, what) {
+  r <- load_with(column, values)
+  check(is.null(r$value) && grepl("input data changed", r$msgs), paste(what, "is a miss"))
+}
+miss("heading", replace(saved$heading, 2, 0.1 + 1e-7), "one heading changed by 1e-7")
+miss("heading", replace(saved$heading, 5, 0), "a filled missing value")
+miss("heading", replace(saved$heading, 2, NA), "a new missing value")
+miss("heading", replace(saved$heading, 2, Inf), "an infinite value")
+miss("clock", replace(saved$clock, 2, saved$clock[2] + 0.001), "a millisecond on a large time stamp")
+miss("treat", factor(saved$treat, levels = c("b", "a")), "a new factor coding")
+miss("treat", factor(c("b", "b", "a", "b", "b")), "a changed treatment")
+miss("n", c(1L, 2L, 3L, 4L, 6L), "a changed integer")
+miss("n", as.double(1:5), "a new column type")
+miss("extra", 1, "a column the fit does not hold")
+for (changed in list(saved[1:4, ], saved[c(2, 1, 3:5), ])) {
+  r <- quiet_msgs(unwrap_load_fit_cache("rounding", 1, 10, 5, data = changed))
+  check(is.null(r$value), "a dropped row or a new row order is a miss")
+}
+# A column the model doesn't use is in the hashed data but not in the fit.
+extra <- cbind(saved, group = factor(c("p", "q", "p", "q", "q")), weight = c(0.1, 0.2, 0.3, 0.4, 0.5))
+unwrap_save_fit_cache("unused", structure(list(data = saved), class = "brmsfit"), 1, 10, 5, data = extra)
+load_extra <- function(d) quiet_msgs(unwrap_load_fit_cache("unused", 1, 10, 5, data = d))$value
+noisy <- transform(extra, heading = heading + 1.2e-11)
+check(!is.null(load_extra(noisy)), "rounding noise is a hit when a column is unused")
+check(is.null(load_extra(transform(extra, heading = heading + 1e-7))), "but a real change is a miss")
+check(is.null(load_extra(transform(noisy, group = rev(group)))), "and so is a changed unused column")
+check(is.null(load_extra(noisy[names(noisy) != "group"])), "and a dropped unused column")
+check(is.null(load_extra(cbind(noisy, new = 1:5))), "and a column added for a new model")
+unwrap_save_fit_cache("plain", list(data = saved), 1, 10, 5, data = saved)
+r <- quiet_msgs(unwrap_load_fit_cache("plain", 1, 10, 5, data = transform(saved, heading = heading + 1.2e-11)))
+check(is.null(r$value), "a fit that is not from brms needs the same hash")
+
 # No data: works as before, with a warning.
 r <- quiet_msgs(unwrap_brms_fit("nodata", 1, 10, 5, fit_call))
 check(grepl("no input-data hash", r$msgs), "missing data= warns")
