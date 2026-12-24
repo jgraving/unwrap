@@ -5,7 +5,7 @@ GLM with ``bambi``/``unwrap``, and the post-hoc computations in
 ``posthoc``). This module holds the matplotlib "how": the palette,
 polar grids, KDE rings, error bars, layout, and the export of the figures.
 ``plot_ppc`` additionally runs the PPC post-hoc statistics (via
-``posthoc.ppc_bootstrap_stats``) internally, so its cell is a single
+``posthoc.ppc_bootstrap_stats`` and ``posthoc.ppc_summary``) internally, so its cell is a single
 call.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
@@ -23,14 +23,13 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
-from scipy.stats import circstd, vonmises
+from scipy.stats import vonmises
 from matplotlib.lines import Line2D
 
 from unwrap import plots
 from unwrap.circular import circular_mean, resultant_length
 from unwrap.intervals import (
-    circ_xerr_from_interval, circ_hdi_centered, linear_hdi, linear_hdi_mean,
+    circ_xerr_from_interval, linear_hdi_mean,
 )
 from unwrap.vonmises import sector_probability, resultant_length_from_concentration
 
@@ -42,6 +41,7 @@ from .posthoc import (
     population_agreement,
     population_directions,
     ppc_bootstrap_stats,
+    ppc_summary,
 )
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
@@ -462,6 +462,48 @@ def _restore_ticks(ax):
     plots.tick_style(ax, width=0.6, length=3)
 
 
+def _ppc_point(ax, row, y, quantity, **size):
+    """One row of ``posthoc.ppc_summary``: the direction (``"mu"``) or the
+    resultant length (``"R"``), open for the data and filled for the model."""
+    color, marker = {"off": (OFF, "s"), "on": (ON, "o")}[row.condition]
+    mean, low, high = (getattr(row, f"{quantity}_{part}") for part in ("mean", "low", "high"))
+    if quantity == "mu":
+        x, errors = _to_360(mean), circ_xerr_from_interval(mean, low, high)
+    else:
+        x, errors = mean, (mean - low, high - mean)
+    ax.errorbar(x, y, xerr=np.reshape(errors, (2, 1)), fmt=marker, color=color, ecolor=color,
+                mec=color, mfc=color if row.source == "posterior" else "white", capsize=2,
+                zorder=3, **size)
+
+
+def _ppc_group_panel(ax, summary, quantity):
+    """The group's rows, light off above light on, data just above model."""
+    for row in summary[summary["beetle"] == ""].itertuples():
+        model = row.source == "posterior"
+        y = (row.condition == "on") + (0.12 if model else -0.12)
+        _ppc_point(ax, row, y, quantity, ms=3.2, mew=0.9, lw=1.2 if model else 1.0)
+    ax.set_yticks([0, 1])
+    ax.set_yticklabels(["Off", "On"])
+    _restore_ticks(ax)
+
+
+def _ppc_beetle_panel(ax, summary, quantity, condition, beetles):
+    """One row per beetle under one light condition."""
+    for row in summary[summary["condition"] == condition].itertuples():
+        if row.beetle:
+            y = beetles.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
+            _ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
+    ax.set_yticks(np.arange(len(beetles)))
+    ax.set_yticklabels([])
+    ax.invert_yaxis()
+    _restore_ticks(ax)
+    for y in np.arange(-0.5, len(beetles), 1.0):
+        ax.axhline(y, color="0.90", lw=0.5, zorder=0)
+    if quantity == "mu":
+        ax.set_xlim(0, 360)
+        ax.set_xticks([0, 180, 360])
+
+
 def plot_ppc(idata_treat, model_treat, df, *, save=True,
              save_path="figures/beetles/beetle_posterior_predictive_check.pdf"):
     """Supplemental PPC figure comparing a nonparametric bootstrap of the data
@@ -469,206 +511,54 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
     and per-individual concentration (e = OFF, f = ON) below; each point
     shows the bootstrap (open marker) vs the posterior (filled), light OFF in
-    grey and ON in gold.
+    grey and ON in gold, with 90% HDIs.
 
-    The post-hoc statistics are computed here (the bootstrap resampling, the
-    per-draw per-group posterior directions and concentrations, and the
-    log-likelihood cross-check of the PyMC-graph response parameters, via
-    ``posthoc.ppc_bootstrap_stats``); the notebook cell is a single
-    call.
+    The numbers are computed here, by ``posthoc.ppc_bootstrap_stats`` and
+    ``posthoc.ppc_summary``, so the notebook cell is a single call.
     """
     ppc = ppc_bootstrap_stats(idata_treat, model_treat, df)
-    (
-        bootG,
-        boot_mu_off,
-        boot_mu_on,
-        boot_R_off,
-        boot_R_on,
-        indivs,
-        mu_pop_off_draw,
-        mu_pop_on_draw,
-        mu_off_draw,
-        mu_on_draw,
-        R_off_draw,
-        R_on_draw,
-        R_group_off_draw,
-        R_group_on_draw,
-    ) = (
-        ppc["bootG"],
-        ppc["boot_mu_off"],
-        ppc["boot_mu_on"],
-        ppc["boot_R_off"],
-        ppc["boot_R_on"],
-        ppc["indivs"],
-        ppc["mu_pop_off_draw"],
-        ppc["mu_pop_on_draw"],
-        ppc["mu_off_draw"],
-        ppc["mu_on_draw"],
-        ppc["R_off_draw"],
-        ppc["R_on_draw"],
-        ppc["R_group_off_draw"],
-        ppc["R_group_on_draw"],
-    )
     _ensure_style()
-    nT = len(indivs)
+    with plt.rc_context(PPC_RC):
+        fig = _draw_ppc(ppc_summary(ppc, PPC_HDI_PROB), ppc["indivs"])
+        _save(fig, save, save_path)
+    return fig
 
-    # ---- group-level summaries (90% HDIs) ----
-    muG_off_m_b, muG_off_lo_b, muG_off_hi_b = circ_hdi_centered(bootG["mu_off"][~np.isnan(bootG["mu_off"])], PPC_HDI_PROB)
-    muG_on_m_b, muG_on_lo_b, muG_on_hi_b = circ_hdi_centered(bootG["mu_on"][~np.isnan(bootG["mu_on"])], PPC_HDI_PROB)
-    muG_off_m_p, muG_off_lo_p, muG_off_hi_p = circ_hdi_centered(mu_pop_off_draw, PPC_HDI_PROB)
-    muG_on_m_p, muG_on_lo_p, muG_on_hi_p = circ_hdi_centered(mu_pop_on_draw, PPC_HDI_PROB)
 
-    R_off_b = bootG["R_off"][~np.isnan(bootG["R_off"])]
-    R_on_b = bootG["R_on"][~np.isnan(bootG["R_on"])]
-    R_off_m_b, (R_off_lo_b, R_off_hi_b) = np.nanmean(R_off_b), linear_hdi(R_off_b, PPC_HDI_PROB)
-    R_on_m_b, (R_on_lo_b, R_on_hi_b) = np.nanmean(R_on_b), linear_hdi(R_on_b, PPC_HDI_PROB)
-    R_off_m_p, (R_off_lo_p, R_off_hi_p) = np.mean(R_group_off_draw), linear_hdi(R_group_off_draw, PPC_HDI_PROB)
-    R_on_m_p, (R_on_lo_p, R_on_hi_p) = np.mean(R_group_on_draw), linear_hdi(R_group_on_draw, PPC_HDI_PROB)
+def _draw_ppc(summary, beetles):
+    """The six panels of :func:`plot_ppc` from ``posthoc.ppc_summary``'s table."""
+    n = len(beetles)
+    fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * n + 2.2)))
+    grid = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * n)],
+                            wspace=0.45, hspace=0.38)
+    group_mu, group_R = fig.add_subplot(grid[0, 0:2]), fig.add_subplot(grid[0, 2:4])
+    mu_off, mu_on, R_off, R_on = (fig.add_subplot(grid[1, column]) for column in range(4))
+    for ax, letter in zip((group_mu, group_R, mu_off, mu_on, R_off, R_on), "abcdef"):
+        ax.text(0.05, 1.0, f"{letter}.", transform=ax.transAxes, ha="left", va="top",
+                fontsize=10, fontweight="bold", fontfamily="Arial", clip_on=False, zorder=10)
 
-    # ---- per-individual rows ----
-    indiv_mu_rows, indiv_R_rows = [], []
-    for j, t in enumerate(indivs):
-        for cond, b_mu, b_r, p_mu, p_r in [("OFF", boot_mu_off, boot_R_off,
-                                            mu_off_draw, R_off_draw),
-                                           ("ON", boot_mu_on, boot_R_on,
-                                            mu_on_draw, R_on_draw)]:
-            if b_mu[t].size:
-                m, lo, hi = circ_hdi_centered(b_mu[t], PPC_HDI_PROB)
-                indiv_mu_rows.append((cond, t, m, lo, hi, "bootstrap"))
-                indiv_R_rows.append((cond, t, float(np.mean(b_r[t])),
-                                     *linear_hdi(b_r[t], PPC_HDI_PROB), "bootstrap"))
-            m, lo, hi = circ_hdi_centered(p_mu[:, j], PPC_HDI_PROB)
-            indiv_mu_rows.append((cond, t, m, lo, hi, "posterior"))
-            indiv_R_rows.append((cond, t, float(np.mean(p_r[:, j])),
-                                 *linear_hdi(p_r[:, j], PPC_HDI_PROB), "posterior"))
+    _ppc_group_panel(group_mu, summary, "mu")
+    group_mu.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360], xlabel="Mean direction (deg)",
+                 title="Population-level mean direction")
+    _ppc_group_panel(group_R, summary, "R")
+    group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
+                title="Between-individual concentration")
+    _ppc_beetle_panel(mu_off, summary, "mu", "off", beetles)
+    _ppc_beetle_panel(mu_on, summary, "mu", "on", beetles)
+    _ppc_beetle_panel(R_off, summary, "R", "off", beetles)
+    _ppc_beetle_panel(R_on, summary, "R", "on", beetles)
+    mu_off.set_yticklabels(beetles)
 
-    mu_tbl = pd.DataFrame(indiv_mu_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])
-    R_tbl = pd.DataFrame(indiv_R_rows, columns=["Condition", "Individual", "mean", "low", "high", "Source"])
-
-    # ---- figure layout ----
-    OFF_COLOR, ON_COLOR = OFF, ON
-    OFF_MARK, ON_MARK = "s", "o"
-    # Supplement-sized text, matching the published figure; restored on exit.
-    _rc_saved = {k: plt.rcParams[k] for k in PPC_RC}
-    plt.rcParams.update(PPC_RC)
-    fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * nT + 2.2)))
-    gs = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * nT)],
-                          wspace=0.45, hspace=0.38)
-
-    ax_g_mu, ax_g_R = fig.add_subplot(gs[0, 0:2]), fig.add_subplot(gs[0, 2:4])
-    ax_mu_off, ax_mu_on = fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
-    ax_R_off, ax_R_on = fig.add_subplot(gs[1, 2]), fig.add_subplot(gs[1, 3])
-
-    PANEL_FS = 10
-
-    def _panel_label(ax, lab):
-        ax.text(0.05, 1.0, lab, transform=ax.transAxes, ha="left", va="top",
-                fontsize=PANEL_FS, fontweight="bold", fontfamily="Arial",
-                clip_on=False, zorder=10)
-
-    _panel_label(ax_g_mu, "a.")
-    _panel_label(ax_g_R, "b.")
-    _panel_label(ax_mu_off, "c.")
-    _panel_label(ax_mu_on, "d.")
-    _panel_label(ax_R_off, "e.")
-    _panel_label(ax_R_on, "f.")
-
-    # (A) group mean direction
-    y_base = np.array([0.0, 1.0])
-    y_boot, y_post = y_base - 0.12, y_base + 0.12
-
-    def _plot_dir_point(ax, m, lo, hi, y, color, marker, filled):
-        m_deg = _to_360(m)
-        wlo, whi = circ_xerr_from_interval(m, lo, hi)
-        ax.errorbar(m_deg, y, xerr=np.array([[wlo], [whi]]), fmt=marker, color=color,
-                    ecolor=color, capsize=2, ms=3.2, mfc=(color if filled else "white"),
-                    mec=color, mew=0.9, lw=(1.2 if filled else 1.0), zorder=3)
-
-    _plot_dir_point(ax_g_mu, muG_off_m_b, muG_off_lo_b, muG_off_hi_b, y_boot[0], OFF_COLOR, OFF_MARK, filled=False)
-    _plot_dir_point(ax_g_mu, muG_off_m_p, muG_off_lo_p, muG_off_hi_p, y_post[0], OFF_COLOR, OFF_MARK, filled=True)
-    _plot_dir_point(ax_g_mu, muG_on_m_b, muG_on_lo_b, muG_on_hi_b, y_boot[1], ON_COLOR, ON_MARK, filled=False)
-    _plot_dir_point(ax_g_mu, muG_on_m_p, muG_on_lo_p, muG_on_hi_p, y_post[1], ON_COLOR, ON_MARK, filled=True)
-
-    ax_g_mu.set_yticks(y_base); ax_g_mu.set_yticklabels(["Off", "On"])
-    ax_g_mu.set_xlim(0, 360); ax_g_mu.set_xticks([0, 90, 180, 270, 360])
-    ax_g_mu.set_xlabel("Mean direction (deg)"); ax_g_mu.set_title("Population-level mean direction")
-    _restore_ticks(ax_g_mu)
-
-    # (B) group alignment
-    rows = [("OFF", OFF_COLOR, OFF_MARK, R_off_m_b, R_off_lo_b, R_off_hi_b, R_off_m_p, R_off_lo_p, R_off_hi_p),
-            ("ON", ON_COLOR, ON_MARK, R_on_m_b, R_on_lo_b, R_on_hi_b, R_on_m_p, R_on_lo_p, R_on_hi_p)]
-    for i, (_, col, mark, mb, lob, hib, mp, lop, hip) in enumerate(rows):
-        if np.isfinite(mb):
-            ax_g_R.errorbar(mb, y_boot[i], xerr=np.array([[mb - lob], [hib - mb]]), fmt=mark,
-                            color=col, ecolor=col, capsize=2, ms=3.2, mfc="white", mec=col,
-                            mew=0.9, lw=1.0, zorder=3)
-        if np.isfinite(mp):
-            ax_g_R.errorbar(mp, y_post[i], xerr=np.array([[mp - lop], [hip - mp]]), fmt=mark,
-                            color=col, ecolor=col, capsize=2, ms=3.2, mfc=col, mec=col,
-                            mew=0.9, lw=1.2, zorder=3)
-    ax_g_R.set_yticks(y_base); ax_g_R.set_yticklabels(["Off", "On"])
-    ax_g_R.set_xlim(0, 1.0); ax_g_R.set_xlabel("Mean resultant length"); ax_g_R.set_title("Between-individual concentration")
-    _restore_ticks(ax_g_R)
-
-    # individuals (bottom)
-    def _plot_ind_mu(ax, cond, col, mark):
-        sub = mu_tbl[mu_tbl["Condition"] == cond]
-        for j, t in enumerate(indivs):
-            for src, dy, fill in [("bootstrap", -0.14, "white"), ("posterior", 0.14, col)]:
-                r = sub[(sub["Individual"] == t) & (sub["Source"] == src)]
-                if not r.empty:
-                    m = r["mean"].iloc[0]
-                    wlo, whi = circ_xerr_from_interval(m, r["low"].iloc[0], r["high"].iloc[0])
-                    ax.errorbar(_to_360(m), j + dy, xerr=np.array([[wlo], [whi]]), fmt=mark,
-                                color=col, ecolor=col, capsize=2, ms=2.7, mfc=fill, mec=col,
-                                mew=0.8, lw=0.9, zorder=3)
-
-    def _plot_ind_R(ax, cond, col, mark):
-        sub = R_tbl[R_tbl["Condition"] == cond]
-        for j, t in enumerate(indivs):
-            for src, dy, fill in [("bootstrap", -0.14, "white"), ("posterior", 0.14, col)]:
-                r = sub[(sub["Individual"] == t) & (sub["Source"] == src)]
-                if not r.empty:
-                    m = r["mean"].iloc[0]
-                    ax.errorbar(m, j + dy, xerr=np.array([[m - r["low"].iloc[0]],
-                                                         [r["high"].iloc[0] - m]]),
-                                fmt=mark, color=col, ecolor=col, capsize=2, ms=2.7,
-                                mfc=fill, mec=col, mew=0.8, lw=0.9, zorder=3)
-
-    _plot_ind_mu(ax_mu_off, "OFF", OFF_COLOR, OFF_MARK)
-    _plot_ind_mu(ax_mu_on, "ON", ON_COLOR, ON_MARK)
-    _plot_ind_R(ax_R_off, "OFF", OFF_COLOR, OFF_MARK)
-    _plot_ind_R(ax_R_on, "ON", ON_COLOR, ON_MARK)
-
-    for ax in (ax_mu_off, ax_mu_on, ax_R_off, ax_R_on):
-        ax.set_yticks(np.arange(nT))
-        ax.invert_yaxis()
-        _restore_ticks(ax)
-        for y in np.arange(-0.5, nT, 1.0):
-            ax.axhline(y, color="0.90", lw=0.5, zorder=0)
-
-    ax_mu_off.set_yticklabels(indivs)
-    for ax in (ax_mu_on, ax_R_off, ax_R_on):
-        ax.set_yticklabels([])
-    ax_mu_off.set_xlim(0, 360); ax_mu_on.set_xlim(0, 360)
-    ax_mu_off.set_xticks([0, 180, 360]); ax_mu_on.set_xticks([0, 180, 360])
-
-    pL, pR = ax_mu_off.get_position(), ax_mu_on.get_position()
-    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.04, "Individual mean direction (deg)",
-             ha="center", va="top")
-    pL, pR = ax_R_off.get_position(), ax_R_on.get_position()
-    fig.text(0.5 * (pL.x0 + pR.x1), pL.y0 - 0.04, "Individual concentration (mean resultant length)",
-             ha="center", va="top")
-
-    handles = [Line2D([0], [0], marker="o", linestyle="none", mfc="white", mec="k", label="Bootstrap (data)"),
-               Line2D([0], [0], marker="o", linestyle="none", mfc="k", mec="k", label="Posterior (model)"),
-               Line2D([0], [0], color=OFF_COLOR, marker=OFF_MARK, label="Light Off"),
-               Line2D([0], [0], color=ON_COLOR, marker=ON_MARK, label="Light On")]
-    fig.legend(handles=handles, loc="upper center", ncol=4,
-               bbox_to_anchor=(0.5, pL.y0 - 0.09))
-
-    _save(fig, save, save_path)
-    plt.rcParams.update(_rc_saved)
+    bottom = mu_off.get_position().y0
+    for left, right, label in ((mu_off, mu_on, "Individual mean direction (deg)"),
+                               (R_off, R_on, "Individual concentration (mean resultant length)")):
+        center = 0.5 * (left.get_position().x0 + right.get_position().x1)
+        fig.text(center, bottom - 0.04, label, ha="center", va="top")
+    fig.legend(handles=[
+        Line2D([0], [0], marker="o", linestyle="none", mfc="white", mec="k", label="Bootstrap (data)"),
+        Line2D([0], [0], marker="o", linestyle="none", mfc="k", mec="k", label="Posterior (model)"),
+        Line2D([0], [0], color=OFF, marker="s", label="Light Off"),
+        Line2D([0], [0], color=ON, marker="o", label="Light On"),
+    ], loc="upper center", ncol=4, bbox_to_anchor=(0.5, bottom - 0.09))
     return fig
 
 

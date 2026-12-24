@@ -15,6 +15,7 @@ import pymc as pm
 from unwrap.bootstrap import bootstrap_mean_vector, hierarchical_bootstrap, sorted_groups
 from unwrap.circular import wrap_pi, resultant_length
 from unwrap.diagnostics import check_convergence
+from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.loo import (
     GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
@@ -194,10 +195,7 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     directions and concentrations from the posterior (graph response
     parameters, cross-checked against the stored log-likelihood).
 
-    Returns a dict of every array ``plots.plot_ppc`` needs. The
-    original cell also computed 95% HDI tables (``mu_tbl``/``R_tbl``) that
-    were never displayed or used - the figure recomputes them - so they are
-    not returned here.
+    Returns a dict of the draws that :func:`ppc_summary` summarizes.
     """
     # ----------------------------
     # Data Processing
@@ -279,6 +277,37 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
         "R_off_draw": R_off_draw,   "R_on_draw": R_on_draw,
         "R_group_off_draw": R_group_off_draw, "R_group_on_draw": R_group_on_draw,
     }
+
+
+def ppc_summary(ppc, hdi_prob=0.90):
+    """The draws of :func:`ppc_bootstrap_stats` as a table of means and HDIs.
+
+    One row per ``source`` (``"bootstrap"`` of the data or ``"posterior"``),
+    ``condition`` (``"off"`` or ``"on"``) and ``beetle``, whose name is empty
+    for the group. ``mu_mean``, ``mu_low`` and ``mu_high`` are the mean
+    direction in radians, and ``R_mean``, ``R_low`` and ``R_high`` the mean
+    resultant length: of the beetles' mean directions for the group, and of
+    the headings for a beetle. A beetle with no headings in a condition has no
+    bootstrap row there.
+    """
+    rows = []
+
+    def add(beetle, condition, source, mu, R):
+        mu, R = mu[~np.isnan(mu)], R[~np.isnan(R)]
+        if mu.size:
+            rows.append((beetle, condition, source, *circ_hdi_centered(mu, hdi_prob),
+                         *linear_hdi_mean(R, hdi_prob=hdi_prob)))
+
+    for condition in ("off", "on"):
+        add("", condition, "bootstrap", ppc["bootG"][f"mu_{condition}"], ppc["bootG"][f"R_{condition}"])
+        add("", condition, "posterior", ppc[f"mu_pop_{condition}_draw"], ppc[f"R_group_{condition}_draw"])
+        for j, beetle in enumerate(ppc["indivs"]):
+            add(beetle, condition, "bootstrap",
+                ppc[f"boot_mu_{condition}"][beetle], ppc[f"boot_R_{condition}"][beetle])
+            add(beetle, condition, "posterior",
+                ppc[f"mu_{condition}_draw"][:, j], ppc[f"R_{condition}_draw"][:, j])
+    return pd.DataFrame(rows, columns=["beetle", "condition", "source", "mu_mean", "mu_low", "mu_high",
+                                       "R_mean", "R_low", "R_high"])
 
 
 # ---------------------------------------------------------------------------
