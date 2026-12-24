@@ -179,16 +179,16 @@
     "zebra_bearings/scare_frames.csv": "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
     "zebra_bearings/spp_ids.csv": "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df"
   },
-  "code_revision": "cf428359397c482cdb556a297f87a2f8e8fc22e9",
+  "code_revision": "2ef4a4e898f6a4e0825cf6cc51b0cb43f17dc258",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "Arial.ttf",
+      "file": "arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arial_Bold.ttf",
+      "file": "arialbd.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -271,7 +271,7 @@
     }
   },
   "scare_frame_note": "The raw per-frame pre_scare flag flips at frame 53902 for all 18 observation088 tracks, while scare_frames.csv lists observation088 at frame 72703. The map splits pre- and post-approach arrows at the scare_frames.csv frame (72703), the frame the models use.",
-  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra. (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (g) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction, neighbor alignment, neighbor distance and neighbors' speed are taken over that step's frames from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log speed, the standardised log neighbors' speed (the geometric-mean speed of the 3 nearest neighbors), the standardised log neighbor distance (the geometric-mean distance to the 3 nearest neighbors) and the standardised neighbor alignment (entered as the angular spread of the neighbors' headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed, the neighbors' speed, the neighbor distance and the neighbor alignment. (g) What drives the approach response: the predictive density at the neighbor direction (heading 0) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.81 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.91 [0.67, 1.11], direct \u22120.16 [\u22120.28, \u22120.04], indirect (all mediators together) +1.07 [0.87, 1.27] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (h-j) Predictive density at the neighbor direction (heading 0, rad^-1) for a new individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors at their values observed in that period, so it is an average over them, not a slice at fixed values of them; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Each individual's curves and the same density over pairs of predictors are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
+  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) Georeferenced trajectories on the aerial orthomosaic of the grazing site: the focal individual in black, its neighbors (the rest of the group) in white, with the focal individual's body orientation every 8 m of straight-line travel as arrows (orange before the approach, purple after). The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra. (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal question. The approach can change heading concentration directly, or through the state of the group: speed, neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks two variables with shared causes that the data cannot separate, the focal individual's speed and its neighbors' speed, so they enter the decomposition (g) as one mediator (shaded box). Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the other individuals' body orientations; the relative heading is an individual's heading minus the neighbor direction; heading concentration is how concentrated relative headings are around 0 (the von Mises kappa in the model, the resultant length A(kappa) in the data). Speed and neighbor distance also affect neighbor alignment, so the models adjust for them. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is each step's heading, and the group direction, neighbor alignment, neighbor distance and neighbors' speed are taken over that step's frames from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). The mean direction is the neighbor direction plus a shift for the approach and the individual (flights pooled). log kappa is linear in the approach, the standardised log speed, the standardised log neighbors' speed (the geometric-mean speed of the 3 nearest neighbors), the standardised log neighbor distance (the geometric-mean distance to the 3 nearest neighbors) and the standardised neighbor alignment (entered as the angular spread of the neighbors' headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each with its approach interaction, with a per-individual intercept and per-individual slopes on the approach and each predictor. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals, from a model with the approach only, adding one at a time the focal individual's speed, the neighbors' speed, the neighbor distance and the neighbor alignment. (g) What drives the approach response: the predictive density at the neighbor direction (heading 0) for a new individual before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach itself, the mediators together (the indirect effect), split into the changes in speed, neighbor distance and neighbor alignment (lighter bars), and the total effect from before to after the approach, under the line. Speed combines the focal individual's speed and its neighbors' speed: the two rise together when the group flees (correlation 0.81 over all steps), so the data cannot separate their contributions and they are moved as one. Total effect +0.91 [0.66, 1.11], direct \u22120.16 [\u22120.28, \u22120.04], indirect (all mediators together) +1.07 [0.87, 1.27] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading concentration: the approach and the mediator block share the total effect (direct and indirect); within the block, each mediator's share is its Shapley value under an interventional rule, with the unmoved mediators kept at their pre-approach values. The parts add up to the total. The per-mediator split is an attribution, not a path-specific effect, because the mediators have no known order. The direct effect is the change in heading concentration if the approach happened and nothing else about the group changed. The approach's effect on heading concentration runs through the mediators (speed, neighbor alignment and neighbor distance), whose combined contribution exceeds the total; the direct effect is negative: at the same speed, neighbor distance and neighbor alignment, headings were less concentrated around the neighbor direction after the approach than before. Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. The log-kappa coefficients are in the supplement. (h-j) Predictive density at the neighbor direction (heading 0, rad^-1) for a new individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors at their values observed in that period, so it is an average over them, not a slice at fixed values of them; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Going from where the orange curve sits over the pre-approach steps to where the purple curve sits over the post-approach steps combines the move along each curve (that predictor's contribution) and the gap between the curves (the other contributions and the direct effect). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Each individual's curves and the same density over pairs of predictors are in the supplement, and the observed densities are compared with the model in the supplementary posterior predictive check. The models place the von Mises mean directly on the linear predictor (identity link); directions are wrapped to (-180\u00b0, 180\u00b0] for display only. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions).",
   "before_after": {
     "fit_sha256": "7ffc55bd7f5fb8e86c5c5cb004e55da12f544bcd1ae33a7ce9ae8b91fdfb706c",
     "checks": {
@@ -289,70 +289,70 @@
           "pre": {
             "mean": 57.13723456613844,
             "lo": 41.1004420331851,
-            "hi": 75.23411230291066
+            "hi": 75.2602707893994
           },
           "post": {
             "mean": -130.06118924423626,
             "lo": -137.36200892167864,
-            "hi": -123.63868050119447
+            "hi": -123.63672249885029
           }
         },
         "shift": {
           "mean": 172.8017066288742,
           "lo": 155.24517302454805,
-          "hi": 192.17219968608444
+          "hi": 192.1803122672208
         },
         "kappa": {
           "pre": {
             "mean": 1.6550692460549417,
             "median": 1.6424188757525084,
             "lo": 1.2986021495153193,
-            "hi": 1.9847755288650573
+            "hi": 1.9849777853279418
           },
           "post": {
             "mean": 4.685601459850677,
             "median": 4.621414307709429,
             "lo": 3.5625364041280925,
-            "hi": 5.714495102257569
+            "hi": 5.7148909655887445
           },
           "ratio": {
             "mean": 2.842861670220163,
             "median": 2.807124666189054,
-            "lo": 2.3286197773463377,
-            "hi": 3.3340881215864866
+            "lo": 2.336259989540905,
+            "hi": 3.3425376108985474
           },
           "R": {
             "pre": {
               "mean": 0.6281988264325311,
               "median": 0.6294187171133618,
               "lo": 0.5535337890750678,
-              "hi": 0.704468709656155
+              "hi": 0.7045408524699049
             },
             "post": {
               "mean": 0.8826011484765774,
               "median": 0.8837935431167641,
-              "lo": 0.8525870733733818,
+              "lo": 0.8525500101423683,
               "hi": 0.9124465882088002
             }
           },
           "R_change": {
             "mean": 0.25440232204404645,
             "median": 0.25331580636343165,
-            "lo": 0.19426455976750667,
-            "hi": 0.3128999496567014
+            "lo": 0.19700934027125727,
+            "hi": 0.3156574340165379
           },
           "density": {
             "pre": {
               "mean": 0.4589633744345688,
               "median": 0.4576908207271969,
               "lo": 0.39721101460991753,
-              "hi": 0.5135073471018419
+              "hi": 0.5135389968352185
             },
             "post": {
               "mean": 0.8349176270830335,
               "median": 0.8313667261711294,
-              "lo": 0.7312825204350208,
-              "hi": 0.9400505240923346
+              "lo": 0.7308408863780843,
+              "hi": 0.9398113502357415
             }
           },
           "P_increase": 1.0
@@ -361,39 +361,39 @@
           "pre": {
             "mean": 3.6254424017130376,
             "median": 3.396084368006154,
-            "lo": 1.385954884164918,
-            "hi": 5.923068361012732
+            "lo": 1.3965100476699879,
+            "hi": 5.935060454722958
           },
           "post": {
             "mean": 20.129381470851634,
             "median": 17.692664430588366,
-            "lo": 5.285986109337068,
-            "hi": 34.666625017425886
+            "lo": 5.2992362398080655,
+            "hi": 34.68707912088512
           },
           "ratio": {
             "mean": 6.826937872469009,
             "median": 5.290026281669946,
-            "lo": 1.0317073023820702,
-            "hi": 12.76118530314347
+            "lo": 1.0335552921823703,
+            "hi": 12.766244437012027
           },
           "R": {
             "pre": {
               "mean": 0.8125940106090689,
               "median": 0.8354861999017997,
-              "lo": 0.6846392491683267,
-              "hi": 0.9356795913476942
+              "lo": 0.684143116911882,
+              "hi": 0.9353305661502594
             },
             "post": {
               "mean": 0.9670342888087422,
               "median": 0.9713155388129259,
               "lo": 0.9426237431304227,
-              "hi": 0.9914997855028925
+              "hi": 0.9915208913394529
             }
           },
           "R_change": {
             "mean": 0.15444027819967324,
             "median": 0.1328748250638332,
-            "lo": 0.023450631970165836,
+            "lo": 0.023235044435102936,
             "hi": 0.29343909249049405
           },
           "density": {
@@ -401,13 +401,13 @@
               "mean": 0.7098358904726704,
               "median": 0.7024313743937453,
               "lo": 0.445990773643104,
-              "hi": 0.9752729824677681
+              "hi": 0.9754326421492905
             },
             "post": {
               "mean": 1.7208388927907021,
               "median": 1.665888898835591,
-              "lo": 0.9987939040324318,
-              "hi": 2.4049791894245547
+              "lo": 0.9953880096852302,
+              "hi": 2.4016864147880184
             }
           },
           "P_increase": 0.995
@@ -418,70 +418,70 @@
           "pre": {
             "mean": -114.90133000231391,
             "lo": -132.69966445581147,
-            "hi": -96.6617435553004
+            "hi": -96.63994177641898
           },
           "post": {
             "mean": -96.74978923595818,
-            "lo": -99.74866251859393,
+            "lo": -99.7523091628745,
             "hi": -94.01296162271916
           }
         },
         "shift": {
           "mean": 18.152175741238665,
-          "lo": 0.445959128112283,
-          "hi": 36.75927813910143
+          "lo": 0.4037888668964792,
+          "hi": 36.72723818097267
         },
         "kappa": {
           "pre": {
             "mean": 1.4289058659432334,
             "median": 1.3901549722440412,
-            "lo": 0.828935505090449,
-            "hi": 2.034003846584141
+            "lo": 0.8284602724096277,
+            "hi": 2.0340038465841412
           },
           "post": {
             "mean": 2.1396911659708135,
             "median": 2.1142895574248914,
             "lo": 1.574368961648654,
-            "hi": 2.6246230075706016
+            "hi": 2.6250553328512156
           },
           "ratio": {
             "mean": 1.579880825371557,
             "median": 1.5173390010721688,
-            "lo": 0.9458672842074244,
+            "lo": 0.9447536499921084,
             "hi": 2.1377777599875865
           },
           "R": {
             "pre": {
               "mean": 0.5644642998173742,
               "median": 0.5677825432985252,
-              "lo": 0.42138194085595804,
+              "lo": 0.42124911665755915,
               "hi": 0.7322783108720571
             },
             "post": {
               "mean": 0.7131428324962835,
               "median": 0.7156777005691836,
-              "lo": 0.6388577055542989,
-              "hi": 0.7925674958402706
+              "lo": 0.6385680830157479,
+              "hi": 0.7923123803864108
             }
           },
           "R_change": {
             "mean": 0.1486785326789092,
             "median": 0.14429175603326438,
-            "lo": 0.0010872418981309195,
-            "hi": 0.2827883567010108
+            "lo": -0.0003438946330831527,
+            "hi": 0.2814175069684232
           },
           "density": {
             "pre": {
               "mean": 0.4182041496717153,
               "median": 0.41372152815986174,
-              "lo": 0.3091695778753239,
-              "hi": 0.5211653924217912
+              "lo": 0.30907885196071183,
+              "hi": 0.5211653924217913
             },
             "post": {
               "mean": 0.5354187858291987,
               "median": 0.533461324537912,
               "lo": 0.4547444674337392,
-              "hi": 0.6134782367515219
+              "hi": 0.6135302036858543
             }
           },
           "P_increase": 0.96775
@@ -490,53 +490,53 @@
           "pre": {
             "mean": 34.410756042653986,
             "median": 11.657089652337831,
-            "lo": 1.0169671508827307,
+            "lo": 0.9998518370656104,
             "hi": 63.902100341262006
           },
           "post": {
             "mean": 776.0732300303742,
             "median": 430.7362486983485,
-            "lo": 30.776588367534224,
+            "lo": 29.568629377231474,
             "hi": 1600.805093950883
           },
           "ratio": {
             "mean": 93.7021316506904,
             "median": 36.020198594035975,
             "lo": 0.026854971793971893,
-            "hi": 209.67756732385072
+            "hi": 210.07763199743317
           },
           "R": {
             "pre": {
               "mean": 0.9344770123062216,
               "median": 0.9560958101322647,
-              "lo": 0.8523869535258897,
-              "hi": 0.9997254912540379
+              "lo": 0.8523651869708228,
+              "hi": 0.9997235199088282
             },
             "post": {
               "mean": 0.9983447788732547,
               "median": 0.9988385215201222,
-              "lo": 0.996543071635911,
+              "lo": 0.9965411629623007,
               "hi": 0.9999719012596363
             }
           },
           "R_change": {
             "mean": 0.06386776656703311,
             "median": 0.04232409891069078,
-            "lo": -0.002818147602588361,
+            "lo": -0.0028903173875376442,
             "hi": 0.14763013784017998
           },
           "density": {
             "pre": {
               "mean": 1.7799951118959685,
               "median": 1.3468759993979043,
-              "lo": 0.44942745771719705,
-              "hi": 3.244450604623905
+              "lo": 0.44632821838988446,
+              "hi": 3.2433490727605108
             },
             "post": {
               "mean": 9.630684998372285,
               "median": 8.277317166033065,
-              "lo": 2.941373663863797,
-              "hi": 16.28775204217891
+              "lo": 2.894758775936164,
+              "hi": 16.245225215690674
             }
           },
           "P_increase": 0.983875
@@ -546,70 +546,70 @@
         "mu": {
           "pre": {
             "mean": -98.53976112187013,
-            "lo": -170.561677295017,
-            "hi": -30.405424203818914
+            "lo": -170.65860683339798,
+            "hi": -30.44228479178027
           },
           "post": {
             "mean": -141.36647998602484,
-            "lo": -151.21698722826935,
-            "hi": -129.95054383948624
+            "lo": -151.18766813298026,
+            "hi": -129.91118731669624
           }
         },
         "shift": {
           "mean": -42.76623464670616,
           "lo": -112.31311738365181,
-          "hi": 29.8009162101774
+          "hi": 29.80778699455347
         },
         "kappa": {
           "pre": {
             "mean": 0.7524171508251295,
             "median": 0.742396021958361,
-            "lo": 0.5332990361366503,
+            "lo": 0.533214609885152,
             "hi": 0.9545929247905265
           },
           "post": {
             "mean": 8.668529875026296,
             "median": 8.41489307895824,
             "lo": 5.034420024983044,
-            "hi": 12.277145804717684
+            "hi": 12.282757572745309
           },
           "ratio": {
             "mean": 11.673908780903316,
             "median": 11.330149510148258,
-            "lo": 7.005369316607309,
+            "lo": 7.004015630710018,
             "hi": 16.43599812160784
           },
           "R": {
             "pre": {
               "mean": 0.3501016127287159,
               "median": 0.34777064205435004,
-              "lo": 0.26823336628356437,
-              "hi": 0.4397968756309101
+              "lo": 0.2682785240924111,
+              "hi": 0.4398917106702835
             },
             "post": {
               "mean": 0.9357587716727515,
               "median": 0.9385528508250893,
-              "lo": 0.9097428208406977,
+              "lo": 0.9097101950293638,
               "hi": 0.9643329230726922
             }
           },
           "R_change": {
             "mean": 0.5856571589440355,
             "median": 0.5871521974431083,
-            "lo": 0.5083344352620591,
+            "lo": 0.5083040535842352,
             "hi": 0.6662561617751792
           },
           "density": {
             "pre": {
               "mean": 0.29457421044663484,
               "median": 0.29264526659865897,
-              "lo": 0.25297751850175654,
+              "lo": 0.2529616624182838,
               "hi": 0.33310483103710015
             },
             "post": {
               "mean": 1.1461314999364913,
               "median": 1.139043318582467,
-              "lo": 0.8890382016791758,
+              "lo": 0.8888781258364494,
               "hi": 1.3975534186118481
             }
           },
@@ -619,32 +619,32 @@
           "pre": {
             "mean": 0.980726342387582,
             "median": 0.8957442508067671,
-            "lo": 0.006262507957723735,
-            "hi": 1.8939759046123934
+            "lo": 0.004455756398851446,
+            "hi": 1.8928760292784053
           },
           "post": {
             "mean": 119.55569091805208,
             "median": 43.22299979945061,
             "lo": 0.04856420355817036,
-            "hi": 237.26724276310523
+            "hi": 237.428139420706
           },
           "ratio": {
             "mean": 391.014578926869,
             "median": 57.95180766982686,
             "lo": 0.05047844292530581,
-            "hi": 554.7983532292063
+            "hi": 554.8788219260173
           },
           "R": {
             "pre": {
               "mean": 0.3944618468835789,
               "median": 0.4082322336936892,
               "lo": 0.00834434755296107,
-              "hi": 0.682903637162295
+              "hi": 0.6830926182222741
             },
             "post": {
               "mean": 0.9710028270660439,
               "median": 0.9883635695301826,
-              "lo": 0.9369331931299317,
+              "lo": 0.9369035182892268,
               "hi": 0.999974588651549
             }
           },
@@ -652,19 +652,19 @@
             "mean": 0.5765409801824651,
             "median": 0.5648148566767149,
             "lo": 0.27013452548223604,
-            "hi": 0.966386583823559
+            "hi": 0.966469952850385
           },
           "density": {
             "pre": {
               "mean": 0.33442742618855575,
               "median": 0.32191219220516765,
-              "lo": 0.1601532093977841,
-              "hi": 0.499142034434484
+              "lo": 0.15986488752863154,
+              "hi": 0.49896609777556944
             },
             "post": {
               "mean": 3.319102286123451,
               "median": 2.615150306988446,
-              "lo": 0.40431352683030614,
+              "lo": 0.40098581424432417,
               "hi": 6.275627535096122
             }
           },
@@ -676,69 +676,69 @@
           "pre": {
             "mean": 133.281747995383,
             "lo": 127.30520646786526,
-            "hi": 139.2521656639361
+            "hi": 139.25335203287065
           },
           "post": {
             "mean": -161.40589554325803,
-            "lo": -163.4718511169959,
-            "hi": -159.4079142664999
+            "lo": -163.45405298384102,
+            "hi": -159.3860509167469
           }
         },
         "shift": {
           "mean": 65.31238131643627,
-          "lo": 58.88327317511808,
-          "hi": 71.53961148301607
+          "lo": 58.85208353299015,
+          "hi": 71.51145573592657
         },
         "kappa": {
           "pre": {
             "mean": 0.9879211871862337,
             "median": 0.9815325201460219,
             "lo": 0.775889735742837,
-            "hi": 1.1668006577352805
+            "hi": 1.1668704785011959
           },
           "post": {
             "mean": 2.827156242889513,
             "median": 2.8086603424518506,
-            "lo": 2.26852580145625,
-            "hi": 3.3832389949672965
+            "lo": 2.267870921820864,
+            "hi": 3.38316169450398
           },
           "ratio": {
             "mean": 2.870104910120354,
             "median": 2.860709868002848,
             "lo": 2.478445611104493,
-            "hi": 3.2151190052722414
+            "hi": 3.215174276646863
           },
           "R": {
             "pre": {
               "mean": 0.4404903433361722,
               "median": 0.43980785048668947,
-              "lo": 0.3720832401462262,
+              "lo": 0.3720341187572212,
               "hi": 0.5110220463714481
             },
             "post": {
               "mean": 0.7924923246685258,
               "median": 0.7947804427346097,
-              "lo": 0.7435112607035586,
-              "hi": 0.8385037332028443
+              "lo": 0.744032818932132,
+              "hi": 0.8390569541241006
             }
           },
           "R_change": {
             "mean": 0.3520019813323537,
             "median": 0.35197745189953333,
             "lo": 0.3102270485475414,
-            "hi": 0.3972930994268161
+            "hi": 0.39736463163583713
           },
           "density": {
             "pre": {
               "mean": 0.3393088889988548,
               "median": 0.33821419642900885,
               "lo": 0.3003765110055237,
-              "hi": 0.3743007086664034
+              "hi": 0.3743096232386196
             },
             "post": {
               "mean": 0.6314469701046591,
               "median": 0.63067673111427,
-              "lo": 0.559686899996093,
+              "lo": 0.5596513386380546,
               "hi": 0.703984851734416
             }
           },
@@ -749,52 +749,52 @@
             "mean": 94.59878327100576,
             "median": 49.62721574670523,
             "lo": 5.564051144802074,
-            "hi": 191.04421185475357
+            "hi": 191.07130968074293
           },
           "post": {
             "mean": 1124.755349339563,
             "median": 664.825903587833,
-            "lo": 70.76300621481349,
-            "hi": 2316.742851245926
+            "lo": 57.963152370333916,
+            "hi": 2306.3745434922507
           },
           "ratio": {
             "mean": 29.04031035692897,
             "median": 12.975358957200484,
-            "lo": 0.05545943517511779,
-            "hi": 61.94533997028101
+            "lo": 0.10825691344227861,
+            "hi": 62.14507458045416
           },
           "R": {
             "pre": {
               "mean": 0.9871897965320251,
               "median": 0.9898730727774713,
-              "lo": 0.9739620152444316,
-              "hi": 0.9997695475108508
+              "lo": 0.9739832529817553,
+              "hi": 0.999798287520083
             },
             "post": {
               "mean": 0.9989786509053397,
               "median": 0.9992476401657528,
-              "lo": 0.9978535325420389,
-              "hi": 0.9999791150968517
+              "lo": 0.9978511386603754,
+              "hi": 0.9999775837760897
             }
           },
           "R_change": {
             "mean": 0.01178885437331467,
             "median": 0.009089244369599014,
             "lo": -0.0009777460885557199,
-            "hi": 0.025997756957229057
+            "hi": 0.02600818198763022
           },
           "density": {
             "pre": {
               "mean": 3.339403844588497,
               "median": 2.8032696114040747,
-              "lo": 1.202600691541349,
-              "hi": 5.653719868185393
+              "lo": 1.1731114243965937,
+              "hi": 5.627097547990024
             },
             "post": {
               "mean": 11.82274481682393,
               "median": 10.284479443530445,
               "lo": 4.082885785093052,
-              "hi": 19.65373992981587
+              "hi": 19.662414444984808
             }
           },
           "P_increase": 0.97075
@@ -1425,7 +1425,7 @@
         "se": 284.30887196067965,
         "delta_elpd": 0.0,
         "se_delta": 0.0,
-        "pareto_k_max": 0.7732979126957026,
+        "pareto_k_max": 0.7732979126956225,
         "n_k_over_0.7": 1
       },
       {
@@ -1434,69 +1434,69 @@
         "se": 283.17243025507094,
         "delta_elpd": -349.76481371544014,
         "se_delta": 53.32064932357822,
-        "pareto_k_max": 0.4702061189320374,
+        "pareto_k_max": 0.4702061189321982,
         "n_k_over_0.7": 0
       },
       {
         "model": "+ neighbor speed",
         "elpd_loio": -3531.336214749853,
         "se": 286.3481110232524,
-        "delta_elpd": -524.2338146004242,
+        "delta_elpd": -524.2338146004241,
         "se_delta": 82.79412309269449,
-        "pareto_k_max": 0.5405626513436371,
+        "pareto_k_max": 0.5405626513436305,
         "n_k_over_0.7": 0
       },
       {
         "model": "Self",
         "elpd_loio": -3944.517522578144,
         "se": 312.5613338043351,
-        "delta_elpd": -937.4151224287147,
-        "se_delta": 118.20007833944966,
-        "pareto_k_max": 0.8788768818944807,
+        "delta_elpd": -937.4151224287145,
+        "se_delta": 118.20007833944968,
+        "pareto_k_max": 0.8788768818945241,
         "n_k_over_0.7": 1
       },
       {
         "model": "Approach only",
         "elpd_loio": -4662.538847342454,
         "se": 323.05585428701846,
-        "delta_elpd": -1655.4364471930255,
+        "delta_elpd": -1655.4364471930253,
         "se_delta": 158.64153026802515,
-        "pareto_k_max": 0.989963200940699,
+        "pareto_k_max": 0.9899632009405644,
         "n_k_over_0.7": 1
       }
     ],
     "relative_mean_direction_deg": {
       "pre": [
         -0.060302528130183344,
-        -0.866441932487459,
+        -0.8956603019741861,
         1.2401239679938043
       ],
       "post": [
         -0.5373976890254475,
         -1.094307835239705,
-        0.16380931392208337
+        0.17587135716735777
       ]
     },
     "observed_relative_mean_direction_deg": {
-      "pre": -0.48666734809020007,
-      "post": -3.904371219069657
+      "pre": -0.48666734809020584,
+      "post": -3.904371219069653
     },
     "approach_decomposition": {
       "stat": "density",
       "levels": {
         "pre": {
           "mean": 0.778616577181116,
-          "hdi_low": 0.6782836477633862,
+          "hdi_low": 0.6755981200547422,
           "hdi_high": 0.8562025976356802
         },
         "direct": {
           "mean": 0.624640170082554,
-          "hdi_low": 0.5422906227728297,
+          "hdi_low": 0.5414667921621767,
           "hdi_high": 0.7113155334889486
         },
         "post": {
           "mean": 1.6869221465822335,
-          "hdi_low": 1.4443973474551823,
+          "hdi_low": 1.4411684487930874,
           "hdi_high": 1.955337727223644
         }
       },
@@ -1504,7 +1504,7 @@
         {
           "factor": "Direct",
           "mean": -0.16368644460948636,
-          "lo": -0.2757023351149361,
+          "lo": -0.2763699704138271,
           "hi": -0.03890387568698178,
           "share": -0.18021076840628808
         },
@@ -1512,34 +1512,34 @@
           "factor": "Speed",
           "mean": 0.6387884931484135,
           "lo": 0.5062492437320497,
-          "hi": 0.7643971258436978,
+          "hi": 0.7656469929479279,
           "share": 0.7032748831096485
         },
         {
           "factor": "Neighbor distance",
           "mean": 0.19656564533129361,
-          "lo": 0.11528020017420659,
-          "hi": 0.2614224082076846,
+          "lo": 0.11901750987707965,
+          "hi": 0.26697343100877,
           "share": 0.21640916003729596
         },
         {
           "factor": "Neighbor alignment",
           "mean": 0.23663787553089663,
-          "lo": 0.18469052573293815,
-          "hi": 0.2845890444509839,
+          "lo": 0.18195834371102415,
+          "hi": 0.2826620700782992,
           "share": 0.2605267252593437
         },
         {
           "factor": "Total",
           "mean": 0.9083055694011173,
-          "lo": 0.6708406372296409,
+          "lo": 0.662917202786522,
           "hi": 1.1124835293815933,
           "share": 1.0
         },
         {
           "factor": "Indirect",
           "mean": 1.0719920140106038,
-          "lo": 0.8733075750751207,
+          "lo": 0.8721655867021376,
           "hi": 1.2690019655375848,
           "share": 1.1802107684062884
         }
@@ -1549,55 +1549,55 @@
       {
         "term": "Neighbor speed",
         "mean": 0.7173388780501686,
-        "hdi_low": 0.61492284244345,
-        "hdi_high": 0.8185134976939338
+        "hdi_low": 0.6150604199907105,
+        "hdi_high": 0.8186805641153353
       },
       {
         "term": "Neighbor alignment",
         "mean": 0.5109849154798285,
         "hdi_low": 0.4306470789973395,
-        "hdi_high": 0.5877702932976471
+        "hdi_high": 0.587846032861153
       },
       {
         "term": "Approach \u00d7 neighbor alignment",
         "mean": 0.4422078547762567,
         "hdi_low": 0.3272918506602436,
-        "hdi_high": 0.5601051969425528
+        "hdi_high": 0.5602258756976406
       },
       {
         "term": "Speed",
         "mean": 0.3220513021336379,
         "hdi_low": 0.24792310093280373,
-        "hdi_high": 0.3936969086384889
+        "hdi_high": 0.39375834601432885
       },
       {
         "term": "Approach \u00d7 speed",
         "mean": 0.16390443467323648,
-        "hdi_low": 0.03151357103642939,
+        "hdi_low": 0.03130492567079567,
         "hdi_high": 0.29256914583114746
       },
       {
         "term": "Approach \u00d7 neighbor distance",
         "mean": -0.14808694408260462,
         "hdi_low": -0.2452823992888614,
-        "hdi_high": -0.046285637209446534
+        "hdi_high": -0.046238000183905045
       },
       {
         "term": "Approach \u00d7 neighbor speed",
         "mean": -0.21206012803252403,
-        "hdi_low": -0.3634395182508993,
-        "hdi_high": -0.07146845188488407
+        "hdi_low": -0.3674202763141817,
+        "hdi_high": -0.07524307875515561
       },
       {
         "term": "Neighbor distance",
         "mean": -0.3123493788481713,
-        "hdi_low": -0.39589678601902767,
+        "hdi_low": -0.3959213308809441,
         "hdi_high": -0.230302935380238
       },
       {
         "term": "Approach",
         "mean": -0.4821319412273457,
-        "hdi_low": -0.617242846260478,
+        "hdi_low": -0.6173780738033112,
         "hdi_high": -0.3474513306375096
       }
     ],
@@ -1678,7 +1678,7 @@
           0.5248368000997444,
           0.5323293722584284,
           0.5399449427596275,
-          0.5476868231763181,
+          0.5476868231763179,
           0.5555585825448295,
           0.563564082876443,
           0.5717075212338649,
@@ -1708,108 +1708,108 @@
           0.8670315341776985
         ],
         "low": [
-          0.33643073674803803,
+          0.33641916191517235,
           0.34267959613882004,
           0.35026840996836595,
-          0.3567306921664213,
-          0.36278669748947423,
-          0.3695109095834237,
-          0.37612963402538635,
+          0.3566126203701561,
+          0.3628469315563905,
+          0.36969118651766,
+          0.3755859817240609,
           0.3827175866475544,
-          0.38948627297961963,
-          0.3961240216588247,
-          0.4036867126360482,
+          0.3894911817390998,
+          0.3960810310860211,
+          0.40364014039985574,
           0.41114975338931886,
-          0.4187424855048711,
+          0.41880887817209,
           0.4257153040343226,
-          0.43355967709219406,
-          0.4410075944711096,
+          0.43338085166792617,
+          0.4409713712562241,
           0.45033609535842756,
-          0.45809299283522764,
+          0.4580448091295933,
           0.4654936716346573,
-          0.4736151722533782,
-          0.4820492832875696,
+          0.47364802263295913,
+          0.48219897330604844,
           0.48977312999920486,
-          0.4985143649680021,
+          0.49850603643224145,
           0.5089396145115355,
           0.5175337045752861,
           0.5266444591959167,
-          0.5354922466811248,
-          0.545869111727764,
+          0.5359786006879625,
+          0.5458195137410126,
           0.5539007057791888,
           0.5625710378231347,
-          0.5756345336336136,
-          0.5860837807982907,
-          0.5958183029168208,
+          0.5755002126705139,
+          0.5860615447899258,
+          0.5957930155306106,
           0.6058671437625519,
-          0.6158391023350833,
+          0.6158487176198522,
           0.6271991247067052,
-          0.6389787857210812,
+          0.639610155159699,
           0.6486160445553599,
           0.6615287750721763,
-          0.6717147865317672,
-          0.6838897212485979,
+          0.6718415274247904,
+          0.6839365081542451,
           0.6981688201715851,
-          0.7112960065679803,
+          0.7113797826620383,
           0.7243815113270538,
-          0.7386170645817145,
-          0.7532469773227899,
-          0.7696662819669373,
-          0.7867511440417772,
-          0.8090785512682684,
-          0.844991217221508
+          0.7386011099587877,
+          0.753249982088263,
+          0.7696502803636172,
+          0.7867318421945942,
+          0.8090739305234241,
+          0.8449989858883801
         ],
         "high": [
           0.46920813088041713,
-          0.474563454381615,
-          0.4811981062037779,
+          0.4746085424247007,
+          0.481223057732859,
           0.4865025421685356,
-          0.4915368265360908,
-          0.49709686011576154,
-          0.502485234491424,
-          0.5077602491947577,
-          0.513270430366378,
+          0.49163502045947266,
+          0.49731135251236025,
+          0.5019947594124742,
+          0.5078191952636065,
+          0.513352628594512,
           0.5184680990981086,
           0.5246463336201891,
-          0.5304450485017659,
-          0.536546619130511,
-          0.542077544763513,
-          0.5483430903819151,
+          0.5306514993850442,
+          0.5366833909778502,
+          0.5421132548017369,
+          0.5481905766481515,
           0.5541597950755037,
-          0.5618159825539911,
+          0.5618231412343494,
           0.5677331079042763,
-          0.5733087955752415,
-          0.5795415153889486,
-          0.5860423174680398,
-          0.5918933484565791,
+          0.5733612702519061,
+          0.5796068674187476,
+          0.5862428636325854,
+          0.5919697798843735,
           0.5987757825506744,
-          0.6070816321350793,
-          0.6136473093185303,
-          0.6205867401269743,
-          0.6271315557564107,
-          0.6351609099020731,
-          0.6413988226269679,
-          0.6479582600850694,
-          0.6587484563549387,
-          0.6670993415156856,
+          0.6070902612127249,
+          0.6136655141188805,
+          0.6206089508003312,
+          0.6276516477523528,
+          0.635160909902073,
+          0.6414147855652506,
+          0.6479778182498728,
+          0.6586671174181619,
+          0.667085790709747,
           0.6746955526656784,
-          0.6824253945943802,
-          0.6901035811787466,
-          0.6992112717197897,
-          0.7090770947693363,
-          0.7165835950328018,
-          0.7271773267869961,
-          0.7352654584526718,
-          0.745429011605462,
-          0.7574727736463898,
-          0.7684665436276767,
-          0.7795531136902123,
+          0.6824558522979653,
+          0.6901323762956558,
+          0.6992442534281027,
+          0.7097379462523412,
+          0.7166134256144815,
+          0.7271917017978597,
+          0.7354059903861532,
+          0.7454991143961484,
+          0.7574796592449097,
+          0.768571570655143,
+          0.7795763127831387,
           0.7922955304498397,
-          0.8054136665757922,
-          0.8202399991251315,
+          0.8054363863628747,
+          0.8202352908617392,
           0.8358111342025907,
           0.8564226504150042,
-          0.8889402392992924
+          0.8889691328792712
         ]
       },
       "post": {
@@ -1904,7 +1904,7 @@
           0.8401145072286754,
           0.8486709277905548,
           0.8572041268109432,
-          0.8657145870954419,
+          0.865714587095442,
           0.8742035558378688,
           0.8826736378054114,
           0.8911297506357997,
@@ -1918,106 +1918,106 @@
           0.9687679551866201
         ],
         "low": [
-          0.4538096214000637,
-          0.46187067674745913,
-          0.47153513177505085,
-          0.48111899239013434,
-          0.4912164715213876,
-          0.5012407819849972,
-          0.511753914163974,
-          0.5215810328242529,
-          0.5319581329361737,
-          0.5442560076562495,
-          0.5550983335360935,
-          0.5646765712753936,
+          0.4537368624668732,
+          0.4618405498784702,
+          0.47120129425777996,
+          0.48114385237044,
+          0.4912957539077376,
+          0.5013059446833037,
+          0.5117319295030299,
+          0.5215441855612437,
+          0.5319222815785497,
+          0.5440196240375574,
+          0.555040687543266,
+          0.5646671271159343,
           0.5747693717807207,
-          0.5878672134148561,
-          0.5979626445102874,
-          0.6095822791925221,
-          0.6201692401814894,
+          0.5858952821276532,
+          0.5979308621797871,
+          0.6095550781235646,
+          0.6199042289654865,
           0.6301595370106146,
-          0.6412289449738029,
-          0.6533359536320468,
+          0.6406205619207757,
+          0.6533300063726571,
           0.6622026615442281,
-          0.6728254739454818,
-          0.6834979500645093,
-          0.6940566886918829,
-          0.7048843577361779,
-          0.7150337972869378,
+          0.6728301832298155,
+          0.6832824484010007,
+          0.6940102850407134,
+          0.7048620207730975,
+          0.7150249720221639,
           0.7250619965873587,
-          0.7354341904099031,
-          0.7472402914173939,
+          0.7354218263799287,
+          0.7473387197104269,
           0.7572275822538734,
-          0.7674365754524075,
-          0.7776051928014069,
-          0.7882871129865702,
-          0.798030865466279,
-          0.8081275634582995,
-          0.8183294493488786,
-          0.8284405199071894,
-          0.8381812567276772,
-          0.848513036977815,
-          0.8571264597179469,
-          0.8661390572076805,
-          0.8759852688880012,
+          0.7673970600728631,
+          0.777601461374599,
+          0.7884499569698794,
+          0.7980241777581913,
+          0.8081188284758751,
+          0.818313572668552,
+          0.8284089818608451,
+          0.8381686947833685,
+          0.8485089498714191,
+          0.8570611926956735,
+          0.8661327787558081,
+          0.8759808307188451,
           0.8864685785637366,
           0.8965953432207238,
-          0.9058509725716857,
-          0.9157953221097813,
-          0.9252112361613445,
-          0.9352927452188281,
-          0.9467849366298356,
-          0.9639058696647733
+          0.9058849937304843,
+          0.9158877354139591,
+          0.9252104272909143,
+          0.9353857257403857,
+          0.946780861255697,
+          0.9639018725893368
         ],
         "high": [
           0.6117711479467153,
           0.6172592920813386,
-          0.6242814930233755,
-          0.6308434763259708,
-          0.6379555796823175,
-          0.6448904757290861,
+          0.6239736167749533,
+          0.6309365759041227,
+          0.6380605649256755,
+          0.64500140220093,
           0.6523249162399309,
           0.6589093540559493,
           0.6660519885273506,
-          0.6752692908922835,
+          0.6750460559197455,
           0.6826858502965908,
           0.688829243467532,
-          0.6954869859271391,
-          0.7053321702204002,
-          0.7117935860809976,
+          0.6954943359775615,
+          0.7033823363505379,
+          0.7117907576649308,
           0.7198308614898292,
-          0.7267809485916062,
-          0.7331809696736947,
-          0.7409007007440241,
+          0.726595289291717,
+          0.7332170875866253,
+          0.7403355459258774,
           0.749508933305203,
-          0.754856012376195,
-          0.7619036493057254,
-          0.7689937469401775,
+          0.7548746694644257,
+          0.7619525957703979,
+          0.7688650877754654,
           0.7760612969266967,
           0.78348746756523,
           0.7901773913086378,
-          0.7970619677650936,
+          0.7970826948768144,
           0.804260710362438,
-          0.8127536494539673,
-          0.819374779265986,
+          0.812910234231362,
+          0.8193919198457097,
           0.8263146867168669,
           0.833432124632257,
-          0.8411974272934867,
+          0.8413731594793732,
           0.8479548333295758,
           0.8552455913814713,
           0.8624848838405419,
-          0.86972482174965,
+          0.8697011589471363,
           0.8769184905247284,
           0.8847095435744395,
-          0.8907136640056137,
+          0.8906745566645833,
           0.8972041005314185,
           0.9045343932545894,
-          0.9127139474791488,
-          0.9205040259832202,
-          0.9276663942199138,
-          0.9355291316584332,
+          0.9127196598665364,
+          0.9205061287028624,
+          0.9277058538608685,
+          0.935626449329676,
           0.9427814821576698,
-          0.9508287285892314,
+          0.950936523352443,
           0.9602041696277694,
           0.9738748735153152
         ]
@@ -2080,7 +2080,7 @@
         0.24897976501299574,
         0.2525524446227666,
         0.2562160122288718,
-        0.259974217738709,
+        0.25997421773870905,
         0.26383103860019547,
         0.2677906985843465,
         0.2718576885627145,
@@ -2111,14 +2111,14 @@
         0.4319808956301999,
         0.442501968141295,
         0.45361202659389926,
-        0.46537489917220076,
+        0.4653748991722008,
         0.4778657356753755,
         0.49117395514867096,
         0.5054072489003804,
         0.5206971384434026,
         0.5372068930254548,
         0.5551431537251283,
-        0.5747736237659248,
+        0.5747736237659249,
         0.5964551909076046,
         0.6206811202185338,
         0.6481659181430373,
@@ -2126,111 +2126,111 @@
         0.7180877490162337,
         0.7660453148795379,
         0.8333200746669611,
-        0.9965688769347152
+        0.9965688769347154
       ],
       "low": [
-        0.1650938011221755,
-        0.1686115884650805,
-        0.17203079292266155,
-        0.17494610108808875,
-        0.17841879564698587,
-        0.18149679705301563,
-        0.18566872729625508,
+        0.16540057437796046,
+        0.16850950628948885,
+        0.17197395021885034,
+        0.1751367109681518,
+        0.17844618933346318,
+        0.1814415951908596,
+        0.18576625023771312,
         0.1893777944668022,
-        0.19329440670538992,
-        0.19741878494274767,
-        0.2014265908043931,
-        0.20604701469658512,
-        0.21247173208376638,
-        0.216841530363141,
-        0.2219175461950766,
-        0.22355871661843169,
-        0.23001784577205117,
-        0.2338705863622118,
-        0.23995437852498974,
-        0.24493066607877956,
-        0.25063366916768554,
-        0.259833209227208,
-        0.26825870627334786,
-        0.2756945578989655,
-        0.2807282788314027,
+        0.19318844028811377,
+        0.19729852892508307,
+        0.2013604667354075,
+        0.20608098712969514,
+        0.21135033334102848,
+        0.21676729829272015,
+        0.2218667758841108,
+        0.2235305543433462,
+        0.22997940058640445,
+        0.23388967832978474,
+        0.2408838856143742,
+        0.24531670473129197,
+        0.25228335570272264,
+        0.2589564212817904,
+        0.26811101463413306,
+        0.2755462634174683,
+        0.28068146681879114,
         0.2882618050881001,
         0.29636153349448213,
-        0.3028940926110788,
-        0.3116424239119052,
-        0.32351063224725607,
+        0.30282974752420355,
+        0.31348687386582536,
+        0.3234471719997032,
         0.33345072838512824,
         0.34026354956123434,
-        0.35155230982874575,
+        0.3515523098287458,
         0.3624481012592977,
-        0.36658629618759814,
-        0.3820848887275754,
-        0.39116259960746264,
-        0.4032601149493248,
-        0.4180148501118221,
-        0.43463321067316557,
-        0.4519825466620477,
-        0.47561275772496275,
-        0.49338532761195697,
-        0.5117409653061049,
+        0.3663818803929274,
+        0.3823657118516322,
+        0.39179581660327495,
+        0.4031601827043331,
+        0.4177568763577752,
+        0.4346332106731656,
+        0.45195078141358297,
+        0.47044180423802745,
+        0.49337414790267714,
+        0.5119085463178108,
         0.5321992071966376,
-        0.566989346282855,
-        0.5953413402883226,
-        0.6341021595257698,
-        0.6873198524871933,
+        0.5669830721001154,
+        0.5952808721653746,
+        0.6340596948942062,
+        0.68719094782878,
         0.8164735881517551
       ],
       "high": [
-        0.32681417635811477,
+        0.32719386894663127,
         0.3312422097938916,
         0.3354690456323432,
-        0.3391033692562336,
-        0.3432774179846651,
+        0.33933151275517814,
+        0.3433142699404885,
         0.34705859742563866,
-        0.35189779593860965,
-        0.3563776840547205,
+        0.3520478997541704,
+        0.3564654300137322,
         0.36111132077915653,
         0.36594536375580505,
         0.37090810744430597,
-        0.37655616636785594,
-        0.38368294856185964,
-        0.38891567895082496,
+        0.3766671726608464,
+        0.3826656114861105,
+        0.3888936882135748,
         0.39487417868418795,
         0.3973993838967797,
-        0.4043250486790246,
-        0.4092737050108313,
-        0.41621486799905794,
-        0.42191537883777996,
-        0.42844992144078475,
-        0.4384130396494293,
+        0.40432504867902463,
+        0.4093382467829923,
+        0.41731441671253594,
+        0.4223479432022442,
+        0.43016285754016514,
+        0.43757021518172234,
         0.4473818490143299,
-        0.4552905520005908,
+        0.4552270219050477,
         0.4610283234736059,
-        0.46955315048547575,
-        0.4786299340926424,
+        0.4695982864831444,
+        0.4786618600541297,
         0.4862453757281026,
-        0.49574746755702254,
+        0.49768451042586165,
         0.5081437832924208,
-        0.519252785021619,
-        0.5273397561447074,
-        0.5397027182597869,
-        0.55208450548837,
+        0.5193885780061755,
+        0.5274278854955429,
+        0.5397841705781147,
+        0.5521686175890239,
         0.5573821202555087,
-        0.5743582836902696,
-        0.5851125948733871,
+        0.5747518881308546,
+        0.585841552446225,
         0.5991122580287314,
-        0.6161278570793806,
-        0.6351869349573603,
+        0.6160711102071104,
+        0.6352452277741065,
         0.6553400174466696,
-        0.682900040971761,
+        0.6778703026469151,
         0.7042353514818136,
-        0.7273803867192499,
-        0.7537565587450685,
-        0.7970774663378775,
-        0.8355884614958586,
+        0.7278089693085998,
+        0.7537966395801818,
+        0.7970774663378777,
+        0.8355520823523949,
         0.8900815117435932,
         0.971228883506473,
-        1.1854458277245492
+        1.1855188212823644
       ]
     },
     "predictive_density_at_group_direction": {
@@ -2307,7 +2307,7 @@
           0.4124659176286937,
           0.41809422893257453,
           0.4239084456931724,
-          0.4299184104813213,
+          0.4299184104813214,
           0.4361348021466248,
           0.44256923854732033,
           0.44923439600474235,
@@ -2326,9 +2326,9 @@
           0.5658984649715674,
           0.5783175436745112,
           0.5915081520135951,
-          0.605572061432013,
+          0.6055720614320131,
           0.6206349249490027,
-          0.6368549004429953,
+          0.6368549004429954,
           0.6544357301762783,
           0.6736474561293577,
           0.6948610360239865,
@@ -2337,111 +2337,111 @@
           0.7775418987393531,
           0.8167506159711074,
           0.8700533021499918,
-          0.9823754451228761
+          0.9823754451228762
         ],
         "low": [
-          0.30083944692927306,
-          0.3032197604082314,
-          0.3069796267288475,
-          0.3105653238532195,
+          0.3006977455015329,
+          0.30317876128633753,
+          0.30696695086741166,
+          0.31038172047962725,
           0.31427421309254544,
-          0.31806094150242703,
-          0.32187506072277877,
-          0.3260160005133648,
-          0.3301924517012459,
-          0.3346515223707736,
-          0.33939679120608696,
+          0.3179343102664211,
+          0.3218373882043381,
+          0.3255559282244298,
+          0.33015621404038525,
+          0.3348308600443966,
+          0.33941401369941376,
           0.3440430499881895,
-          0.3488726620078225,
-          0.35401287424036804,
-          0.3593009479851926,
+          0.3489695976149899,
+          0.35400224372900235,
+          0.35870584409241135,
           0.3642437247900782,
           0.36967322258409874,
-          0.3751717843096386,
-          0.3814046730391706,
-          0.38654435571190526,
-          0.38955093602901125,
-          0.4008204221048791,
-          0.4075205169301784,
-          0.40931284359452796,
-          0.41984156057849725,
-          0.4280653383293739,
-          0.435907568856369,
+          0.37516204995335356,
+          0.381353038833096,
+          0.3865040512245187,
+          0.39293895030838855,
+          0.40070906199692585,
+          0.40756538739719145,
+          0.4129342959063612,
+          0.41843435379615795,
+          0.42799805180853256,
+          0.4359927186398783,
           0.4436577357472414,
-          0.45292875826725343,
-          0.45991465925074143,
-          0.4695716088636042,
+          0.45291555349222157,
+          0.46073284553181604,
+          0.46956435725407386,
           0.4800953614746537,
           0.48971972414161186,
-          0.4995140415141593,
-          0.5119247870833775,
+          0.4995104342773184,
+          0.511917361715963,
           0.5256379008523728,
-          0.5366686485064741,
+          0.5366282435021635,
           0.5499416019649891,
-          0.5644519422922883,
-          0.5793051851281042,
-          0.5946077130053723,
+          0.5644013990676496,
+          0.5792718946141552,
+          0.5948005600610461,
           0.6131570642204948,
-          0.6332332811974867,
-          0.6534804700873241,
-          0.6769546177765533,
-          0.7038624096848713,
+          0.6332728206459365,
+          0.6533957471010292,
+          0.6769355663952744,
+          0.7038345188235074,
           0.7355248304014226,
-          0.7692022191645517,
+          0.7691833397268282,
           0.8161040643042132,
-          0.9151198549612196
+          0.9150381226956482
         ],
         "high": [
-          0.3860652958158146,
+          0.38596300215012286,
           0.38883505616172104,
           0.39290262439378126,
-          0.39682550358762414,
-          0.4007462739525555,
-          0.4046729822267072,
+          0.39668991619560906,
+          0.4007527079388383,
+          0.40457592058959596,
           0.4087964615373789,
-          0.41323349046987795,
+          0.41279283258671806,
           0.41762382984221164,
-          0.4222523776732464,
-          0.4271456984795672,
-          0.4319976774066055,
-          0.4369510886185399,
+          0.4224806573460393,
+          0.42717585541688957,
+          0.4320094971556594,
+          0.43710855123953934,
           0.4422089504972021,
-          0.4475338058873153,
-          0.45233470603210163,
-          0.4578794356324998,
+          0.4469696207748946,
+          0.4523624485593241,
+          0.45789783345583784,
           0.46350545552259315,
           0.46969503983949457,
           0.474838230382352,
-          0.47776243724235584,
-          0.48878761625537687,
-          0.4952215865526254,
-          0.4969499970612096,
-          0.5073089398708145,
+          0.4811856072476142,
+          0.4887029891471629,
+          0.4952872161683011,
+          0.5005858855990124,
+          0.505910996935268,
           0.5150830591406987,
-          0.5224861494769597,
-          0.5299235237295203,
+          0.5226067863739865,
+          0.529935940258976,
           0.538729372533625,
-          0.5453518401355415,
+          0.5462185876946962,
           0.5543938217896428,
-          0.5644357715386454,
-          0.5735938787420041,
+          0.5644532167558849,
+          0.5736442742663123,
           0.5829618933028731,
           0.5949407338279231,
-          0.6081609793769691,
+          0.6081891839347644,
           0.6185972482240403,
-          0.6315566950467951,
-          0.6458488670564848,
-          0.6606108982151189,
-          0.6759713791052205,
-          0.69440373418628,
-          0.7149095589530264,
+          0.6315688497506716,
+          0.6458239151428995,
+          0.660605627148898,
+          0.6762020417821932,
+          0.6944277400832854,
+          0.7150013641832795,
           0.7357345288746108,
           0.7606430467881033,
-          0.7900351441870089,
-          0.8251629833072132,
+          0.7900279158881438,
+          0.8251744098838474,
           0.8645319008061071,
-          0.9218687170348887,
-          1.051709391583346
+          0.9219129748800787,
+          1.0517093915833462
         ]
       },
       "post": {
@@ -2503,7 +2503,7 @@
           0.453005710826252,
           0.4609808864163201,
           0.4691998040397401,
-          0.4776717509170844,
+          0.47767175091708447,
           0.48640658676031784,
           0.4954147991142369,
           0.5047075651914,
@@ -2516,7 +2516,7 @@
           0.5788443631435787,
           0.5909259657979244,
           0.6034385359781618,
-          0.6164058044505231,
+          0.6164058044505232,
           0.6298536794016468,
           0.643810517209677,
           0.6583074347559362,
@@ -2525,14 +2525,14 @@
           0.7053992753503894,
           0.7224369096070443,
           0.7402266735879703,
-          0.7588264730485593,
+          0.7588264730485594,
           0.778301362186136,
           0.7987247655880114,
           0.8201799819958828,
           0.8427620545444335,
           0.8665801236039586,
-          0.8917604239925077,
-          0.918450155808202,
+          0.8917604239925074,
+          0.9184501558082022,
           0.9468225601338036,
           0.977083688872233,
           1.0094816096063155,
@@ -2550,108 +2550,108 @@
           2.1374271862375065
         ],
         "low": [
-          0.36736829201259774,
-          0.3742519138923916,
-          0.37992450895423524,
-          0.38723111402208027,
-          0.3988596280851561,
+          0.367402996263541,
+          0.3742290283872816,
+          0.38111192972393904,
+          0.38727632543444307,
+          0.3946520006608138,
           0.40634496107581397,
           0.414552390932396,
           0.42268057036943035,
-          0.43102899844637477,
-          0.44035913537117255,
-          0.45022095276994234,
-          0.4591102672252279,
-          0.46972223748543795,
-          0.47975902223001554,
-          0.49218028490117866,
-          0.502864731558819,
+          0.43109132559159685,
+          0.44063939449172,
+          0.4499372152533019,
+          0.4591466544700306,
+          0.46952540154087485,
+          0.4796496771438256,
+          0.4921954899515047,
+          0.502895037216822,
           0.5153846391799961,
-          0.5257289342292207,
-          0.5388955801515422,
-          0.5517106475994776,
-          0.5635579622632932,
-          0.5781903441177573,
-          0.5934630099418491,
-          0.6083982924467185,
-          0.6252900977322708,
-          0.6424559093133808,
+          0.5257137797627517,
+          0.5387836912349412,
+          0.551020944437299,
+          0.5639651375732939,
+          0.5780698589689508,
+          0.5934630099418492,
+          0.6084345174199892,
+          0.625253952879494,
+          0.6424214390782498,
           0.6585156928317037,
           0.677684055343261,
-          0.6985064685768216,
-          0.7195275784902081,
-          0.7403573214061917,
-          0.7637189650345312,
-          0.7876437967386309,
-          0.8123966563420032,
-          0.8392676919552747,
-          0.8653971590308268,
-          0.8936032114486591,
-          0.9267284651442744,
-          0.9614902289354964,
-          0.9979330310771565,
-          1.0365073400810527,
-          1.0792431032655034,
-          1.1246110653351813,
-          1.1783240187255573,
+          0.6981765615256762,
+          0.7194871041377775,
+          0.7403033678753629,
+          0.7636520985595615,
+          0.7877125576171987,
+          0.8123966563420035,
+          0.8392676919552748,
+          0.8653971590308267,
+          0.8935480115146714,
+          0.928000004054588,
+          0.9612657472517055,
+          0.997980433989794,
+          1.0364304855681647,
+          1.0793335563644364,
+          1.1245390475850197,
+          1.1782818001996995,
           1.2459713663275758,
-          1.314620230938738,
-          1.4016214949409809,
-          1.498734048288117,
-          1.6433063994785868,
+          1.3145693494797548,
+          1.401621494940981,
+          1.4985215278549164,
+          1.6432325718410459,
           1.9836262260506052
         ],
         "high": [
-          0.5082042402001239,
+          0.5082869358171032,
           0.5163002970502629,
-          0.5230133885603203,
-          0.5315082418885376,
-          0.5442907298316912,
-          0.5528915737709549,
-          0.5619363616162913,
-          0.5711412035009247,
-          0.5804135339527186,
-          0.5906381340528091,
-          0.6013280687759618,
-          0.6110865691367352,
-          0.6224597043880327,
+          0.5244070144883557,
+          0.5316492255796476,
+          0.5401870824225604,
+          0.5529251563630982,
+          0.5619540047185577,
+          0.5711921212990436,
+          0.5805533317881132,
+          0.5909544213750243,
+          0.6011096333935179,
+          0.6111728252014621,
+          0.6222786049090373,
           0.6330888763519017,
-          0.6462821432757251,
-          0.6575200947069704,
-          0.6708789067929593,
+          0.6463334162317342,
+          0.6575731650249304,
+          0.670988077749918,
           0.6819472855294412,
           0.6957064982091528,
-          0.7093227207872479,
-          0.7215654431569247,
+          0.708679580476917,
+          0.7220375717867111,
           0.7366986928765462,
-          0.7523432680557365,
-          0.7680323641886357,
+          0.7524568694699958,
+          0.7680940557231771,
           0.7856217809550402,
           0.8034496360829789,
-          0.8200852961510787,
-          0.8399663162715286,
-          0.8613628047495102,
+          0.8201598106929802,
+          0.8399859197428294,
+          0.8610889917534884,
           0.8825207925354157,
           0.903946847589596,
           0.9278226989125752,
-          0.9526184576241603,
-          0.9778971445121561,
-          1.0054335389008373,
-          1.0321015225977648,
+          0.9527558183894085,
+          0.9779286710812736,
+          1.0054668128125885,
+          1.0322636197299742,
           1.0607578041894545,
-          1.094506188165886,
-          1.1294333576761557,
-          1.1670894197858404,
-          1.2069880079641706,
-          1.2519541516825612,
-          1.2996498128100062,
+          1.0958308035831852,
+          1.129243467485109,
+          1.1672361984343689,
+          1.2069621962687054,
+          1.2520759023435073,
+          1.29961571431001,
           1.3565225070540299,
-          1.4280087857109698,
+          1.4280615203362235,
           1.5010958227527977,
-          1.5959114575036342,
-          1.704903468700623,
-          1.8711078701799977,
-          2.289462147661644
+          1.5959535772122642,
+          1.7047305905248231,
+          1.8710635687139234,
+          2.289534877873794
         ]
       }
     },
@@ -2709,26 +2709,26 @@
         0.9998076350348857
       ],
       "mean": [
-        0.022642238701831578,
+        0.022642238701831574,
         0.026377372092863446,
-        0.030256483875676917,
-        0.034284977441923034,
-        0.038468575158823,
-        0.04281335026315687,
+        0.03025648387567692,
+        0.03428497744192305,
+        0.038468575158823015,
+        0.04281335026315688,
         0.047325762552812595,
         0.052012698357842696,
         0.05688151534009734,
-        0.061940092748590025,
-        0.06719688784911415,
+        0.06194009274859004,
+        0.06719688784911414,
         0.07266099935431901,
         0.07834223880833392,
         0.08425121103319388,
         0.09039940492930375,
         0.0967992961476863,
         0.10346446342904747,
-        0.110409720748651,
+        0.11040972074865106,
         0.11765126783629623,
-        0.12520686218329147,
+        0.12520686218329152,
         0.1330960163377469,
         0.14134022517192935,
         0.14996322894275824,
@@ -2738,131 +2738,131 @@
         0.188815293826138,
         0.19979168250808446,
         0.2113580303519622,
-        0.2235663455934379,
+        0.22356634559343797,
         0.23647576917255086,
         0.2501539293671967,
-        0.26467864758363263,
-        0.28014011371732156,
-        0.2966436990192841,
+        0.2646786475836326,
+        0.28014011371732145,
+        0.29664369901928417,
         0.31431364927041916,
         0.3332980170703149,
-        0.3537753768484803,
-        0.3759641700373314,
-        0.4001360457783393,
+        0.35377537684848037,
+        0.37596417003733157,
+        0.40013604577833917,
         0.42663548331235257,
-        0.4559097021490765,
+        0.45590970214907656,
         0.48855627476125474,
         0.5254031187435318,
-        0.5676524876010851,
+        0.5676524876010852,
         0.6171650540007961,
         0.6770973801554505,
-        0.7536439661882771,
+        0.753643966188277,
         0.862838644902449,
         1.1353636006404202
       ],
       "low": [
         -0.056125898847625866,
         -0.052005937572399574,
-        -0.04872883836426023,
-        -0.04488688358951859,
-        -0.040858400015189145,
+        -0.04852072412243563,
+        -0.04463961748078643,
+        -0.04121931046589977,
         -0.037608881898458735,
-        -0.03380379052394489,
-        -0.029844153947228447,
-        -0.02255472912282952,
+        -0.033828700180402405,
+        -0.02730276297453138,
+        -0.022939646717231088,
         -0.017963868891573087,
-        -0.015541448359006449,
+        -0.015619870962974292,
         -0.009479198160903424,
-        -0.003950290546079649,
-        0.001075312300827802,
-        0.0072657716187266574,
+        -0.004156104939523675,
+        0.0011643276084398746,
+        0.00707822851218759,
         0.013113672625917339,
         0.019799433506863195,
-        0.02619383010233789,
-        0.03317017485939755,
-        0.04176931846584819,
-        0.04901148948887224,
-        0.05794109069650155,
+        0.02629791144949878,
+        0.0333019273892734,
+        0.04169926231380228,
+        0.048788397550785345,
+        0.057552402173827066,
         0.06628188986637318,
         0.07415666219421502,
-        0.08406341540776974,
-        0.09347387259742879,
-        0.1045263903677579,
-        0.11092713329490433,
-        0.13002451932918546,
-        0.14197934457265615,
+        0.08405079662607873,
+        0.09364332406787024,
+        0.10446726085337732,
+        0.11091427085093386,
+        0.1299463921491365,
+        0.14249340089443352,
         0.15602527406151734,
-        0.16844807406675122,
+        0.1684480740667511,
         0.18110329023110072,
-        0.19526312357239972,
-        0.20973021230727895,
-        0.2321502185836547,
-        0.25105011925240917,
-        0.2689263749741896,
-        0.29182137862119883,
-        0.3203313857551522,
-        0.34361240319422803,
-        0.37004342680315516,
-        0.3975522238525172,
-        0.43714876570229666,
-        0.47413062629547065,
-        0.5217907174356967,
-        0.5768483270779344,
-        0.6502566438685059,
-        0.753428206348547,
-        0.9863087077053025
+        0.1952631235723996,
+        0.20959437222778643,
+        0.23235417897880817,
+        0.2437430957177994,
+        0.26888575682661264,
+        0.2918064509868291,
+        0.32024513694678725,
+        0.3444789335350673,
+        0.37004342680315505,
+        0.39753392592725423,
+        0.43422302823038017,
+        0.4739577043714941,
+        0.5221146657818438,
+        0.5768915021099278,
+        0.6501811537692314,
+        0.7533501696979057,
+        0.9856721570790581
       ],
       "high": [
-        0.09471151262143934,
-        0.09994034079653491,
-        0.10411744179363536,
-        0.10874623136929312,
-        0.11372227480480157,
-        0.11798217236255915,
+        0.09476043171678483,
+        0.09995780115872915,
+        0.10434939154595196,
+        0.10907138031167674,
+        0.11341430202198854,
+        0.11802037013002048,
         0.12259846117667145,
-        0.12741338274938657,
-        0.13551971344393743,
-        0.14077434084393126,
+        0.13002083025881606,
+        0.13522760306130566,
+        0.14082208487753506,
         0.1438973181519504,
-        0.15046963476860686,
-        0.15665849422973982,
-        0.16204944769448448,
-        0.16877628172580567,
-        0.17517616891277055,
-        0.18240863189269607,
-        0.18947888605065466,
-        0.19699658615416105,
+        0.15052146343432882,
+        0.15651525794503723,
+        0.16218624431373574,
+        0.16864690687065154,
+        0.17520844411842607,
+        0.1824323168090658,
+        0.18965846391379276,
+        0.19717860432522472,
         0.20614399321316845,
-        0.21389811111377177,
-        0.2231680103058935,
-        0.23133532747921015,
-        0.2397897061026787,
+        0.21370423981820108,
+        0.222810958364281,
+        0.2314779723674788,
+        0.23982201132426306,
         0.24996480611479938,
-        0.2596153636688673,
+        0.25983093741316843,
         0.2710672703628767,
-        0.2780032786184493,
+        0.2780032786184492,
         0.2970212334284933,
-        0.3091065915962705,
-        0.3232212914782506,
-        0.3359708303001432,
-        0.34883635753608455,
-        0.36283602797134284,
+        0.3096850214632799,
+        0.32329069941104505,
+        0.33609998453073264,
+        0.3488598264536431,
+        0.3628660072389438,
         0.3777770671941022,
-        0.4006534224749476,
-        0.4201208074555891,
+        0.40091893868852857,
+        0.4129320173334976,
         0.4385852890868167,
         0.4615654917895521,
         0.49140532041434826,
-        0.5156734136368945,
-        0.5433152821599183,
-        0.5730067173789843,
-        0.6149940668360847,
-        0.6550896471405359,
-        0.7066147831211372,
-        0.7692175102379509,
+        0.5166037484294796,
+        0.5433313109255496,
+        0.5729972627820429,
+        0.6121308924051495,
+        0.6549496933556813,
+        0.7070511126382367,
+        0.7693030587441707,
         0.8550134490241199,
-        0.9794049260792478,
-        1.286489730038398
+        0.9794049260792475,
+        1.2859197508185942
       ]
     },
     "observed_density_bins_15deg": [
@@ -2871,7 +2871,7 @@
         "alignment": 0.47540795103617994,
         "n": 603,
         "observed": 0.3388970927528916,
-        "low": 0.274580413001992,
+        "low": 0.2742196654623873,
         "high": 0.39952683020215884
       },
       {
@@ -2879,7 +2879,7 @@
         "alignment": 0.8412633291478825,
         "n": 485,
         "observed": 0.5316103253791143,
-        "low": 0.43989082159756104,
+        "low": 0.439507374228665,
         "high": 0.6281877224024479
       },
       {
@@ -2888,14 +2888,14 @@
         "n": 385,
         "observed": 0.7639437268410978,
         "low": 0.6424072248436503,
-        "high": 0.877120575262001
+        "high": 0.8775029294796393
       },
       {
         "Condition": "pre-approach",
         "alignment": 0.9680226327120233,
         "n": 330,
         "observed": 0.9144174912188896,
-        "low": 0.7767929332558562,
+        "low": 0.7762938563743256,
         "high": 1.062141082357401
       },
       {
@@ -2903,7 +2903,7 @@
         "alignment": 0.9839905255222565,
         "n": 247,
         "observed": 1.1057080256910625,
-        "low": 0.9614702726510391,
+        "low": 0.9602055130185069,
         "high": 1.2482294822492936
       },
       {
@@ -2912,38 +2912,38 @@
         "n": 211,
         "observed": 1.230999370265276,
         "low": 1.0913481812015682,
-        "high": 1.3606723031719121
+        "high": 1.3607747634357052
       },
       {
         "Condition": "pre-approach",
         "alignment": 0.9961487229273382,
         "n": 193,
         "observed": 1.236955516258254,
-        "low": 1.0742958658702937,
-        "high": 1.3889885942565412
+        "low": 1.0794857009711163,
+        "high": 1.398289857164509
       },
       {
         "Condition": "pre-approach",
         "alignment": 0.9989024576054537,
         "n": 137,
         "observed": 1.3801173167384795,
-        "low": 1.2120261050844339,
-        "high": 1.5469860468532228
+        "low": 1.2043061935870807,
+        "high": 1.5402091266957614
       },
       {
         "Condition": "post-approach",
         "alignment": 0.4937606094325977,
         "n": 130,
         "observed": 0.24975083377497426,
-        "low": 0.1061032953945969,
-        "high": 0.41219985261210307
+        "low": 0.1052678363757418,
+        "high": 0.41193044094372916
       },
       {
         "Condition": "post-approach",
         "alignment": 0.8555990227880724,
         "n": 248,
         "observed": 0.5698773768774318,
-        "low": 0.43719671114400166,
+        "low": 0.43700170815062794,
         "high": 0.6960376177885557
       },
       {
@@ -2951,7 +2951,7 @@
         "alignment": 0.9360713553227338,
         "n": 347,
         "observed": 0.8255876010530594,
-        "low": 0.7108920791437993,
+        "low": 0.7097060302224699,
         "high": 0.941189663464302
       },
       {
@@ -2959,8 +2959,8 @@
         "alignment": 0.9696735147926989,
         "n": 403,
         "observed": 1.0710377311792063,
-        "low": 0.9667189135952162,
-        "high": 1.1802501397825946
+        "low": 0.969620884067547,
+        "high": 1.1836412064019477
       },
       {
         "Condition": "post-approach",
@@ -2968,7 +2968,7 @@
         "n": 486,
         "observed": 1.3164668132292578,
         "low": 1.2217211816533933,
-        "high": 1.4248156810131585
+        "high": 1.4259130648052163
       },
       {
         "Condition": "post-approach",
@@ -2976,7 +2976,7 @@
         "n": 521,
         "observed": 1.5249548482048783,
         "low": 1.4313542594408366,
-        "high": 1.618915439233397
+        "high": 1.6190000082595741
       },
       {
         "Condition": "post-approach",
@@ -2984,22 +2984,22 @@
         "n": 540,
         "observed": 1.6339907490767922,
         "low": 1.567250966324771,
-        "high": 1.6925909177259182
+        "high": 1.69320860922896
       },
       {
         "Condition": "post-approach",
         "alignment": 0.9990672112581861,
         "n": 596,
         "observed": 1.6983648289672055,
-        "low": 1.6346394155115191,
-        "high": 1.7594002603551329
+        "low": 1.6351756589746,
+        "high": 1.7604684809490019
       }
     ]
   },
   "outputs_sha256": {
-    ".svg": "fd9269996f998408df9b997f2ef83f9cab76f75c16765c99a48704423b994fa8",
-    ".pdf": "b13e98913c2d572bb660b6a3bc300b390495ba8cff0936eb679d88f713648075",
-    ".png": "ccb1100ccf904b346c4ffc27a34fa755a6820235508f12bd19e6460e0dcdcebb",
-    ".html": "6d37db95dfa5a064596ae2f01d3cb7461183e04405dc4842ced72da072d95608"
+    ".svg": "6f63145169e3e89acbc91879cb7753418578276cab9dd53314c639f2561757e2",
+    ".pdf": "a1950d9cdf27ac57560927b6194d5ab7f74311443db4443d4421b02d93b7741c",
+    ".png": "a8a2825995da6d502be85572fbf2952bdb6f9470015b05e2fcd9b033b969da6b",
+    ".html": "7a0a11d3a71470e48c62bd12baa18291f835040b52e82f610879847d7fee6a1f"
   }
 }
