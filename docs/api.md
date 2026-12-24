@@ -898,7 +898,7 @@ heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 
-`rediscretize_trajectory(x, y, step_length, tolerance=None, method="first_crossing", return_index=False)`
+`rediscretize_trajectory(x, y, step_length, tolerance=None, return_index=False)`
 returns `(new_x, new_y)`, starting at the first point. The trajectory is first
 interpolated so dense points are at most `tolerance` apart
 (`densely_interpolate`), then walked: each new point is the first dense point
@@ -907,21 +907,19 @@ at least `step_length` away from the previous one, so a step is at most
 trajectory stays within one step of the last point. Keep `tolerance` well
 below `step_length`. The default is a thousandth of `step_length`.
 
-`method="nearest"` takes the remaining point whose distance is closest to
-`step_length` instead. On a trajectory that comes back near itself, it can
-jump to the later pass and skip the path in between. If it ends while the
-end of the trajectory is still more than `step_length` away, a
-`RuntimeWarning` reports how far. With `return_index=True` the index of the
-recorded position behind every kept point is returned too.
+Each step ends where the path first gets one step length away, so whatever a
+step passes over happened within one step length of its start, and a larger
+loop is always walked. With `return_index=True` the index of the recorded
+position behind every kept point is returned too.
 
 ```python
 from unwrap.trajectory import rediscretize_trajectory
 
-xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.36)
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="first_crossing", n_jobs=-1)`
+`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, n_jobs=-1)`
 applies this to every trajectory of a table in parallel. `trajectory`, `x`
 and `y` name the columns, and `keep` lists the columns to carry over, such
 as the individual and its treatment. The result has one row per step: the
@@ -933,7 +931,7 @@ step spans one.
 ```python
 from unwrap.trajectory import rediscretize_trajectories
 
-steps = rediscretize_trajectories(positions, step_length=0.24, trajectory="recording",
+steps = rediscretize_trajectories(positions, step_length=0.36, trajectory="recording",
                                   x="x", y="y", keep=["individual", "treatment"])
 ```
 
@@ -951,9 +949,6 @@ step that ends there. The first point of each stretch has no step.
 
 The module needs joblib and numba, and the GPS function also needs pyproj:
 `pip install "unwrap-circular[trajectory]"`.
-
-`find_next_point(x, y, start_x, start_y, step_length)`
-is the single walk step.
 
 ## Correlated steps: `unwrap.autocorrelation`
 

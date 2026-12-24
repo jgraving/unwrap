@@ -353,7 +353,7 @@ def load_full(study, df):
         from locust_decision import models as ld_models
 
         model = ld_models.build_bimodal(df)
-        return model, ld_fit.load_or_fit("bimodal", model)
+        return model, ld_fit.load_or_fit("bimodal", model, df=df)
     if study == "bat_homing":
         from bat_homing import figure_core
         from bat_homing import posthoc as bat_posthoc
@@ -459,7 +459,7 @@ def load_mixture_pair(df):
     from locust_decision import models as ld_models
 
     bi, uni = ld_models.build_models(df)
-    return (bi, ld_fit.load_or_fit("bimodal", bi)), (uni, ld_fit.load_or_fit("unimodal", uni))
+    return (bi, ld_fit.load_or_fit("bimodal", bi, df=df)), (uni, ld_fit.load_or_fit("unimodal", uni, df=df))
 
 
 def load_bat_pair(df):

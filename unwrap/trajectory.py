@@ -13,8 +13,6 @@ and longitude, with steps in metres, and splits recordings at gaps.
 
 from __future__ import annotations
 
-import warnings
-
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -64,15 +62,6 @@ def densely_interpolate(x, y, tolerance):
     return new_x, new_y
 
 
-@njit
-def find_next_point(x, y, start_x, start_y, step_length):
-    """Find the next point approximately ``step_length`` away from the start."""
-    distances = np.sqrt((x - start_x) ** 2 + (y - start_y) ** 2)
-    diff = np.abs(distances - step_length)
-    index = np.argmin(diff)
-    return x[index], y[index], index
-
-
 def _dense_source_index(x, y, tolerance):
     """Position of each :func:`densely_interpolate` point along the input.
 
@@ -96,36 +85,22 @@ def _dense_source_index(x, y, tolerance):
     return seg_id + k / denom
 
 
-def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
-                            method="first_crossing", return_index=False):
+def rediscretize_trajectory(x, y, step_length, tolerance=None, *, return_index=False):
     """Rediscretize a trajectory into points at approximately equal intervals.
 
     The trajectory is densely interpolated (spacing at most ``tolerance``,
     by default a thousandth of ``step_length``) and walked from its first
-    point. How each next point is chosen depends on ``method``:
-
-    ``"first_crossing"`` (default)
-        the first remaining dense point at least ``step_length`` from the
-        previous one, i.e. where the path first leaves the circle of radius
-        ``step_length``. Steps then follow the path in time order. The walk
-        stops when the path never leaves that circle again.
-    ``"nearest"``
-        the remaining dense point whose distance from the previous one is
-        closest to ``step_length``. The walk stops when no remaining point
-        is at least ``step_length - tolerance`` away. On a path that
-        comes back near itself this can jump ahead to a later pass, skipping
-        the stretch in between.
-
-    A :class:`RuntimeWarning` is raised if the walk stops while the end of
-    the trajectory is still more than ``step_length`` away from the last
-    accepted point, since the result would then be truncated.
+    point. Each next point is the first crossing: the first remaining dense
+    point at least ``step_length`` from the previous one, where the path
+    first leaves the circle of that radius. Steps follow the path in time
+    order, and whatever a step passes over happened within one step length
+    of its start. The walk stops when the path never leaves that circle
+    again.
 
     With ``return_index=True`` a third array is returned: for every output
     point, the index of the nearest input sample, so steps can be mapped
     back to the frames (times) of the input.
     """
-    if method not in ("nearest", "first_crossing"):
-        raise ValueError(f"method must be 'nearest' or 'first_crossing', got {method!r}")
     if tolerance is None:
         tolerance = step_length / 1000
     x = np.asarray(x, dtype=np.float64)
@@ -138,44 +113,17 @@ def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
     offset = 0
 
     while True:
-        if len(dense_x) == 0:
+        dist = np.hypot(dense_x - new_x[-1], dense_y - new_y[-1])
+        beyond = np.flatnonzero(dist >= step_length)
+        if beyond.size == 0 or beyond[0] == 0:
             break
-        if method == "first_crossing":
-            dist = np.hypot(dense_x - new_x[-1], dense_y - new_y[-1])
-            beyond = np.flatnonzero(dist >= step_length)
-            if beyond.size == 0:
-                break
-            index = int(beyond[0])
-            next_x, next_y = dense_x[index], dense_y[index]
-        else:
-            next_x, next_y, index = find_next_point(
-                dense_x, dense_y, new_x[-1], new_y[-1], step_length
-            )
-            last_distance = np.sqrt((new_x[-1] - next_x) ** 2 + (new_y[-1] - next_y) ** 2)
-            if last_distance < step_length - tolerance:
-                break
-
-        new_x.append(next_x)
-        new_y.append(next_y)
-        offset += int(index)
+        index = int(beyond[0])
+        new_x.append(dense_x[index])
+        new_y.append(dense_y[index])
+        offset += index
         dense_pos.append(offset)
-
         dense_x = dense_x[index:]
         dense_y = dense_y[index:]
-
-        if index == 0:  # No progress; prevent infinite loop
-            break
-
-    remaining = np.sqrt((x[-1] - new_x[-1]) ** 2 + (y[-1] - new_y[-1]) ** 2)
-    if remaining > step_length:
-        warnings.warn(
-            "rediscretize_trajectory stopped early: the end of the trajectory "
-            f"is still {remaining:.6g} from the last point after "
-            f"{len(new_x) - 1} step(s) of length {step_length:g} "
-            f"(tolerance={tolerance:g})",
-            RuntimeWarning,
-            stacklevel=2,
-        )
 
     if return_index:
         if len(x) > 1:
@@ -187,7 +135,7 @@ def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
     return np.array(new_x), np.array(new_y)
 
 
-def trajectory_steps(x, y, step_length, tolerance=None, *, method="first_crossing"):
+def trajectory_steps(x, y, step_length, tolerance=None):
     """The steps of one trajectory, resampled by
     :func:`rediscretize_trajectory`.
 
@@ -202,15 +150,14 @@ def trajectory_steps(x, y, step_length, tolerance=None, *, method="first_crossin
     recorded = np.isfinite(x) & np.isfinite(y)
     x, y = x[recorded], y[recorded]
     if len(x) > 1:
-        x, y = rediscretize_trajectory(x, y, step_length, tolerance, method=method)
+        x, y = rediscretize_trajectory(x, y, step_length, tolerance)
     dx, dy = np.diff(x), np.diff(y)
     return pd.DataFrame({"x": x[1:], "y": y[1:], "dx": dx, "dy": dy,
                          "direction": np.arctan2(dy, dx)})
 
 
 def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
-                              keep=(), tolerance=None, method="first_crossing",
-                              n_jobs=-1):
+                              keep=(), tolerance=None, n_jobs=-1):
     """Resample every trajectory of a table into steps of equal length.
 
     Parameters
@@ -227,7 +174,7 @@ def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
     keep : sequence of str
         Columns to carry over, such as the individual or its treatment. Each
         must be constant within a trajectory.
-    tolerance, method
+    tolerance : float
         See :func:`rediscretize_trajectory`.
     n_jobs : int
         Parallel workers (``-1`` uses all cores).
@@ -255,7 +202,7 @@ def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
         names.append((name, [rows[c].iloc[0] for c in keep]))
         tables.append(delayed(trajectory_steps)(
             rows[x].to_numpy(dtype=np.float64), rows[y].to_numpy(dtype=np.float64),
-            step_length, tolerance, method=method))
+            step_length, tolerance))
     steps = []
     for (name, values), table in zip(names, Parallel(n_jobs=n_jobs)(tables)):
         if len(table):
@@ -360,7 +307,7 @@ def rediscretize_latlon(df, step_length, *, trajectory, time=None, lat="lat", lo
     Each leg between two recorded positions is a geodesic of the WGS84
     ellipsoid, filled with points every ``tolerance`` metres. The walk starts
     at the first position and goes on to the first point at least
-    ``step_length`` from the last kept one, as ``method="first_crossing"`` of
+    ``step_length`` from the last kept one, as in
     :func:`rediscretize_trajectory`.
 
     Parameters

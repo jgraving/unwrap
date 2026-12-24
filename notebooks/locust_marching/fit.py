@@ -117,7 +117,7 @@ PIN_SHA256 = {
 #: table (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`).
 #:
 #: Fingerprint of the table of every fit,
-#: ``df[["animal_id", "y", "t_density", "t_order"]]`` (23,740 rows).
+#: ``df[["animal_id", "y", "t_density", "t_order"]]``.
 STEPS_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
 #: unwrap-data commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
@@ -224,7 +224,7 @@ def fit_hierarchical(model, seed=123, cores=4, sampler=None):
     import nutpie
 
     # Store the parameters only: the per-observation deterministics (mu,
-    # kappa: 23,740 values per draw) are left out, and Bambi's predict
+    # kappa: one value per step and draw) are left out, and Bambi's predict
     # recomputes them. (In the intercept-only model they also have a
     # broadcast shape that nutpie rejects.)
     pm_model = model.backend.model if hasattr(model, "backend") else model
@@ -345,7 +345,7 @@ def uncentre_intercepts(model, idata):
 
 def load_steps(data_root=None, step_length=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
-    rediscretized, then ``posthoc.fit_table``), at 6 body lengths unless
+    rediscretized, then ``posthoc.fit_table``), at ``data.STEP_LENGTH`` unless
     ``step_length`` (in the trajectories' units) is given."""
     kw = {} if step_length is None else {"step_length": float(step_length)}
     return posthoc.fit_table(data.rediscretize_locust_marching(

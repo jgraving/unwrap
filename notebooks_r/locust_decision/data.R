@@ -26,11 +26,15 @@ locust_decision_load_raw <- function(data_dir) {
   raw
 }
 
-# Steps of 6 body lengths along every recording. rediscretize_trajectory()
-# (R/trajectory.R) densifies each track to one point per tolerance
-# (0.1 mm) and walks it: from the current point, the next is the dense
-# point further along whose distance is closest to the step length. It runs
-# compiled (Rcpp). Recordings without a step are dropped and the surviving
+# Step length of both locust studies: 9 body lengths of 4 cm, in the units of
+# the recorded positions (m). Set it in Python (locust_marching/data.py) and in
+# the data.R of both studies.
+LOCUST_STEP_LENGTH <- 9 * 0.04
+
+# Steps of LOCUST_STEP_LENGTH along every recording. rediscretize_trajectory()
+# (R/trajectory.R) fills in each track with points at most 0.1 mm apart and
+# walks it: from the current point, the next is where the track first gets one
+# step length away. Recordings without a step are dropped and the surviving
 # animals numbered densely from 0 (animal_id, and the factor animal);
 # iteration numbers the steps within an animal.
 locust_decision_steps <- function(raw) {
@@ -38,7 +42,7 @@ locust_decision_steps <- function(raw) {
   rows_by_animal <- split(seq_len(nrow(raw)), factor(raw$fname, levels = raw_ids))
   step_tables <- lapply(seq_along(raw_ids), function(i) {
     g <- raw[rows_by_animal[[i]], ]
-    path <- rediscretize_trajectory(g$X, g$Y, step_length = 6 * 0.04, tolerance = 0.0001)
+    path <- rediscretize_trajectory(g$X, g$Y, step_length = LOCUST_STEP_LENGTH, tolerance = 0.0001)
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)

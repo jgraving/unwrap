@@ -150,7 +150,7 @@ The locust decision notebook runs its own trajectory rediscretization
 (`load_locust_decision` then `data.decision_steps`). The density notebook does
 the same preprocessing and adds a model sweep, which generates its comparison
 table. The zebra notebook rediscretizes the raw tracks the same way
-(`rediscretize_trajectory` with `method="first_crossing"` and
+(`rediscretize_trajectory` with
 `return_index=True`, so each step keeps the frames it spans) and summarizes
 the other group members over exactly those frames.
 

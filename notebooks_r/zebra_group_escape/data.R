@@ -75,58 +75,6 @@ rolling_median <- function(v, window) {
   med
 }
 
-# Dense linear interpolation (unwrap.trajectory.densely_interpolate) plus
-# the position of every dense point in units of input samples
-# (unwrap.trajectory._dense_source_index).
-densely_interpolate <- function(x, y, tolerance) {
-  seg <- sqrt(diff(x)^2 + diff(y)^2)
-  counts <- as.integer(ceiling(seg / tolerance)) + 1L
-  kept <- counts
-  kept[-1] <- kept[-1] - 1L
-  seg_id <- rep(seq_along(counts) - 1L, kept)
-  first <- rep(cumsum(kept) - kept, kept)
-  k <- seq_along(seg_id) - 1L - first
-  k[seg_id > 0L] <- k[seg_id > 0L] + 1L
-  denom <- pmax(counts[seg_id + 1L] - 1L, 1L)
-  # numpy.linspace: start + i * step, with the end point set exactly.
-  step_x <- (x[seg_id + 2L] - x[seg_id + 1L]) / denom
-  step_y <- (y[seg_id + 2L] - y[seg_id + 1L]) / denom
-  dx <- k * step_x + x[seg_id + 1L]
-  dy <- k * step_y + y[seg_id + 1L]
-  end <- k == counts[seg_id + 1L] - 1L & counts[seg_id + 1L] > 1L
-  dx[end] <- x[seg_id[end] + 2L]
-  dy[end] <- y[seg_id[end] + 2L]
-  list(x = dx, y = dy, src = seg_id + k / denom)
-}
-
-# unwrap.trajectory.rediscretize_trajectory(method = "first_crossing",
-# return_index = TRUE): returns the step points and, for each, the index
-# (1-based) of the nearest input sample.
-rediscretize_first_crossing <- function(x, y, step_length, tolerance) {
-  d <- densely_interpolate(x, y, tolerance)
-  n_dense <- length(d$x)
-  pos <- 1L
-  out <- 1L
-  chunk <- 4096L
-  repeat {
-    found <- NA_integer_
-    start <- pos
-    while (start <= n_dense) {
-      j <- start:min(n_dense, start + chunk - 1L)
-      hit <- which(sqrt((d$x[j] - d$x[pos])^2 + (d$y[j] - d$y[pos])^2) >= step_length)
-      if (length(hit)) {
-        found <- j[hit[1]]
-        break
-      }
-      start <- start + chunk
-    }
-    if (is.na(found) || found == pos) break
-    pos <- found
-    out <- c(out, pos)
-  }
-  list(x = d$x[out], y = d$y[out], index = as.integer(round(d$src[out])) + 1L)
-}
-
 # Cumulative sum over frames (columns) with a leading zero column.
 cumulative_frames <- function(a) {
   a[!is.finite(a)] <- 0
@@ -162,9 +110,9 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
     t <- piece$t
     ok <- piece$ok
     if (length(ok) < 2L) next
-    r <- rediscretize_first_crossing(pos_x[t, ok], pos_y[t, ok],
-                                     step_length, tolerance)
-    if (length(r$x) < 2L) next
+    r <- rediscretize_trajectory(pos_x[t, ok], pos_y[t, ok], step_length, tolerance,
+                                 return_index = TRUE)
+    if (nrow(r) < 2L) next
     frames <- ok[r$index]                # 1-based frame columns
     f0 <- frames[-length(frames)]
     f1 <- frames[-1]
@@ -187,9 +135,9 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
       Track = tracks[t], Observation = observation,
       Step = step0[t] + seq_along(f0) - 1L,
       FrameStart = f0 - 1L, FrameEnd = f1 - 1L,  # 0-based video frames
-      X = r$x[-1], Y = r$y[-1],
+      X = r$X[-1], Y = r$Y[-1],
       Approach = as.integer(post1),
-      Heading = wrap_pi(atan2(diff(r$x), diff(r$y))),
+      Heading = wrap_pi(atan2(diff(r$X), diff(r$Y))),
       GroupHeading = atan2(mx, my),
       GroupAlignment = sqrt(mx^2 + my^2),
       NNeighbors = n_nb,
