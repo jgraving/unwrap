@@ -1,5 +1,5 @@
 {
- "fits_revision": "551c9cd0cfbc5d1337883bacca1e0c6f019890b5",
+ "fits_revision": "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d",
  "settings": {
   "sampled": {
    "draws": 3000,
@@ -29,11 +29,11 @@
     "max_rhat_param": "z[82]",
     "min_ess_bulk": 1008.5265141485039,
     "min_ess_bulk_param": "kappa_intercept",
-    "min_ess_tail": 2453.260304482703,
+    "min_ess_tail": 2271.6834276451827,
     "min_ess_tail_param": "kappa_intercept",
     "divergences": 1,
-    "failed": {},
-    "passed": false
+    "passed": false,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 3000,
@@ -90,11 +90,11 @@
     "max_rhat_param": "z[368]",
     "min_ess_bulk": 1494.2551388777372,
     "min_ess_bulk_param": "sigma",
-    "min_ess_tail": 1710.6538676521268,
-    "min_ess_tail_param": "z[43]",
+    "min_ess_tail": 1754.023013244629,
+    "min_ess_tail_param": "z[394]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 1000,
@@ -151,11 +151,11 @@
     "max_rhat_param": "kappa_slope[t_density]",
     "min_ess_bulk": 1239.350628705687,
     "min_ess_bulk_param": "kappa_slope[t_density]",
-    "min_ess_tail": 2974.4304186934974,
+    "min_ess_tail": 2519.9856199686983,
     "min_ess_tail_param": "kappa_slope[t_density]",
     "divergences": 1,
-    "failed": {},
-    "passed": false
+    "passed": false,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 3000,
@@ -226,11 +226,11 @@
     "max_rhat_param": "z[187]",
     "min_ess_bulk": 1377.1532524243696,
     "min_ess_bulk_param": "sigma",
-    "min_ess_tail": 1724.316963972517,
+    "min_ess_tail": 1848.598752703566,
     "min_ess_tail_param": "z[6]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 1000,
@@ -301,11 +301,11 @@
     "max_rhat_param": "sigma",
     "min_ess_bulk": 1779.9392652598472,
     "min_ess_bulk_param": "kappa_intercept",
-    "min_ess_tail": 3323.2196662851597,
+    "min_ess_tail": 3203.147309657629,
     "min_ess_tail_param": "kappa_intercept",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 3000,
@@ -376,11 +376,11 @@
     "max_rhat_param": "z[110]",
     "min_ess_bulk": 1489.920949530063,
     "min_ess_bulk_param": "sigma",
-    "min_ess_tail": 1585.7178775850518,
-    "min_ess_tail_param": "z[265]",
+    "min_ess_tail": 2120.974505587606,
+    "min_ess_tail_param": "z[95]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 1000,
@@ -451,11 +451,11 @@
     "max_rhat_param": "kappa_slope[t_density]",
     "min_ess_bulk": 1068.9412284261691,
     "min_ess_bulk_param": "kappa_slope[t_density]",
-    "min_ess_tail": 2459.6962129781286,
+    "min_ess_tail": 2321.5911678141642,
     "min_ess_tail_param": "kappa_intercept",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 3000,
@@ -540,11 +540,11 @@
     "max_rhat_param": "z[79]",
     "min_ess_bulk": 1039.6295626101805,
     "min_ess_bulk_param": "sigma",
-    "min_ess_tail": 1867.0677462669132,
-    "min_ess_tail_param": "z[14]",
+    "min_ess_tail": 1956.5906821378244,
+    "min_ess_tail_param": "z[103]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 1000,
@@ -629,11 +629,11 @@
     "max_rhat_param": "kappa_intercept",
     "min_ess_bulk": 1352.891727021214,
     "min_ess_bulk_param": "kappa_slope[t_density:t_order]",
-    "min_ess_tail": 2693.55117611197,
+    "min_ess_tail": 2356.861727108416,
     "min_ess_tail_param": "kappa_slope[t_density]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 3000,
@@ -732,11 +732,11 @@
     "max_rhat_param": "z[67]",
     "min_ess_bulk": 1420.9694457247458,
     "min_ess_bulk_param": "sigma",
-    "min_ess_tail": 1690.8811155406358,
-    "min_ess_tail_param": "z[280]",
+    "min_ess_tail": 1994.096708370228,
+    "min_ess_tail_param": "z[53]",
     "divergences": 0,
-    "failed": {},
-    "passed": true
+    "passed": true,
+    "failed": {}
    },
    "chains": 4,
    "draws_per_chain": 1000,
