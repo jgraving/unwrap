@@ -31,12 +31,13 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
 import pymc as pm
 
 from unwrap import fit_cache, pinned
-from unwrap.posterior import graph_free_rvs, graph_log_likelihood
+from unwrap.posterior import graph_free_rvs, graph_log_likelihood, graph_response_params
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -151,9 +152,15 @@ def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_bam
         pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
         label=f"vMU mixture fit ({name})",
     )
-    if getattr(idata, "log_likelihood", None) is None:
-        idata = graph_log_likelihood(idata, model)
-    model.predict(idata, kind="response_params")
+    with warnings.catch_warnings():
+        # Bambi 0.22 warns about its own use of xarray in every call.
+        warnings.filterwarnings("ignore", message="DataTree.ds is deprecated",
+                                category=FutureWarning)
+        if getattr(idata, "log_likelihood", None) is None:
+            idata = graph_log_likelihood(idata, model)
+        # In blocks of draws: all 16,000 at once need more than 30 GB.
+        steps = graph_response_params(idata, model, ("mu", "kappa", "w"), chunk=250)
+    idata["posterior"] = idata.posterior.to_dataset().assign(steps)
     print("Divergences:", int(idata.sample_stats.diverging.sum()))
     return idata
 

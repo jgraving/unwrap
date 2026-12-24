@@ -431,7 +431,7 @@ every response parameter of the `vonmises` family in
 wrapped angle
 ([bambinos/bambi#1084](https://github.com/bambinos/bambi/issues/1084)).
 
-- `graph_response_params(idata, model, var_names, *, progressbar=False)`
+- `graph_response_params(idata, model, var_names, *, chunk=None, progressbar=False)`
   takes the fitted `bmb.Model` and returns the named response parameters
   (for example `["mu", "kappa"]`) as `{name: DataArray}` with dimensions
   `(chain, draw, <observation dims>)`, through each parameter's actual

@@ -84,6 +84,27 @@ def test_helpers_read_the_bambi_fit(notebook_model, df_track):
     assert np.isfinite(new_bats.filter(like="_mean").to_numpy()).all()
 
 
+def test_loader_adds_the_parameters_of_each_step(notebook_model, df_track, monkeypatch, recwarn):
+    """The loaded fit gains mu, kappa, w and the log-likelihood, whatever the
+    size of the blocks of draws they are computed in."""
+    from bat_homing import fit
+    from unwrap.posterior import graph_response_params
+
+    idata = notebook_model.fit(draws=300, tune=20, chains=2, cores=1, random_seed=1,
+                               progressbar=False)
+    whole = graph_response_params(idata, notebook_model, ("mu", "kappa", "w"))
+    monkeypatch.setattr(fit, "_load_or_fit", lambda *args, **kwargs: idata)
+    recwarn.clear()
+    loaded = fit.load_vmu_bambi_fit(notebook_model, df_track, fit_fn=None)
+    assert not [w for w in recwarn if "DataTree.ds" in str(w.message)]
+    for name, values in whole.items():
+        xr.testing.assert_identical(loaded.posterior[name].drop_attrs(), values.drop_attrs())
+    assert loaded.log_likelihood["HeadingRadians"].shape == (2, 300, len(df_track))
+    assert "1|tag" in loaded.posterior
+    with pytest.raises(ValueError, match="chunk"):
+        graph_response_params(idata, notebook_model, ("mu",), chunk=0)
+
+
 def test_directed_share_of_either_fit():
     """PyMC stores the shares of both components, Bambi that of the directed one."""
     from bat_homing.numerics import step_parameter
