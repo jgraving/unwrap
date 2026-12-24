@@ -2,7 +2,7 @@
 
 Answer: no. For all five predictor sets, the estimates (within 0.07 posterior
 SDs) and the leave-one-individual-out scores are the same as when every mean
-direction is sampled. The integrated fits have no divergences and give 16 to 36
+direction is sampled. The integrated fits have no divergences and give 23 to 41
 times as many effective samples for the same number of gradient evaluations.
 
 ``models.own_direction_model`` can sample a mean direction for every locust or
