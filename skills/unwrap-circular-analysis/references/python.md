@@ -102,9 +102,11 @@ the `kappa` effects opt in per prior. Requires Bambi 0.21 or newer.
 ## Diagnostics and summaries
 
 ```python
-from unwrap.diagnostics import circular_summary
+from unwrap.diagnostics import check_convergence, circular_summary
 
-print("Divergences:", int(idata.sample_stats.diverging.sum()))
+check = check_convergence(idata, angles=["Intercept", "treat"])  # name the angular parameters
+print(check)                             # worst R-hat and ESS, divergences, and what fails
+assert check.passed
 print(circular_summary(
     idata,
     var_names=["Intercept", "treat", "kappa_Intercept", "kappa_treat"],

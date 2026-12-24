@@ -220,7 +220,7 @@ def main(argv=None):
     fit_rows, effect_rows, main_elpd = [], [], None
     for name, (kappa_link, kmu_link, _) in SPECS.items():
         idata = az.from_netcdf(root / FILES[name])
-        gate = posthoc.own_direction_gate(idata)
+        gate = posthoc.sampling_gates(idata)
         row = {"fit": name, **{key: gate[key] for key in (
             "divergences", "max_rhat", "min_ess_bulk", "min_ess_tail", "passed")}}
         if not args.no_loio:

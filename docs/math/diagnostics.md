@@ -121,20 +121,19 @@ either.
 
 ## In code
 
-In Python, name the angular parameters in `circ_var_names` of
-`circular_summary`. Its R-hat, ESS and `mcse_mean` columns for those rows
-are circular (`circ_diag="circular"`, the default):
+In Python, name the angular parameters in `angles` of `check_convergence`. It
+measures them on the circle and lists every parameter outside the limits:
 
 ```python
-from unwrap.diagnostics import circular_summary
+from unwrap.diagnostics import check_convergence
 
-summary = circular_summary(
-    idata,
-    var_names=["Intercept", "treatment", "x", "kappa_Intercept"],
-    circ_var_names=["Intercept", "treatment"],   # the angles
-)
-flagged = summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
+check = check_convergence(idata, angles=["Intercept", "treatment"])
+print(check)
 ```
+
+In a table from `circular_summary`, name them in `circ_var_names`. Its R-hat,
+ESS and `mcse_mean` columns for those rows are circular too
+(`circ_diag="circular"`, the default).
 
 For a single array of draws shaped `[chain, draw]`, call
 `unwrap.diagnostics.circular_rhat(draws)` and

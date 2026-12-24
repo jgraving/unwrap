@@ -62,22 +62,22 @@ and example results sentences.
 
 ## Getting the numbers
 
-In Python, `circular_summary` gives means, intervals, R-hat and effective
-sample sizes in one table. Name every angular parameter in
-`circ_var_names`:
+In Python, `check_convergence` reports the divergences, R-hat and effective
+sample sizes of all parameters, and `circular_summary` gives a table of means
+and intervals. Name every angular parameter in both:
 
 ```python
-from unwrap.diagnostics import circular_summary
+from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import circ_hdi_centered
 from unwrap.vonmises import bessel_ratio
 
+print(check_convergence(idata, angles=["Intercept", "treatment"]))
 summary = circular_summary(
     idata,
     var_names=["Intercept", "treatment", "kappa_Intercept", "kappa_treatment"],
     circ_var_names=["Intercept", "treatment"],
     hdi_prob=0.9,
 )
-divergences = int(idata.sample_stats.diverging.sum())
 
 # An angular effect, wrapped and summarised on the circle
 mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)

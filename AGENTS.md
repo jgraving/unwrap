@@ -35,7 +35,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/circular.py` | Angles: wrapping (`circ_mod`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
 | `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`A_of_kappa`, `vonmises_kappa_from_R`, and the scalar `bessel_ratio`). |
 | `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |
-| `unwrap/diagnostics.py` | `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
+| `unwrap/diagnostics.py` | `check_convergence`, the convergence check of every fit (R-hat, ESS and divergences, angles on the circle). `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
 | `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, and `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). |
 | `unwrap/population.py` | `NewIndividuals`: headings, densities and agreement predicted for new individuals of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
 | `unwrap/mediation.py` | `split_effect`: a treatment's effect split into a direct part and one per mediator (causal Shapley values), for any model whose response can be predicted for a table of predictors. |

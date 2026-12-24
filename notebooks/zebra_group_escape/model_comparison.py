@@ -65,14 +65,12 @@ def fit_gate(idata, model=None):
     1.01 (``flagged``), with the circular versions for directions. ``model``
     only labels the fit (in the figure's summary cache).
     """
-    from unwrap.diagnostics import circular_summary
+    from unwrap.diagnostics import check_convergence
 
-    summ = circular_summary(
-        idata, circ_var_names=[v for v in _STEP_ANGLES if v in idata.posterior])
-    return {"divergences": int(idata.sample_stats.diverging.values.sum()),
-            "flagged": int(((summ["ess_bulk"] < 400) | (summ["r_hat"] > 1.01)).sum()),
-            "max_r_hat": float(summ["r_hat"].max()),
-            "min_ess_bulk": float(summ["ess_bulk"].min())}
+    check = check_convergence(idata, [v for v in _STEP_ANGLES if v in idata.posterior],
+                              var_names=list(idata.posterior.data_vars), min_ess_tail=0)
+    return {"divergences": check.divergences, "flagged": len(check.failed),
+            "max_r_hat": check.max_rhat, "min_ess_bulk": check.min_ess_bulk}
 
 
 def _has_group_offset(post):

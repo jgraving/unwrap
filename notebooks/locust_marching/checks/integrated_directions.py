@@ -73,7 +73,7 @@ def fit_integrated(rhs):
     if new:
         _minutes_file(fit_cache.cache_dir(), name).write_text(
             json.dumps({"minutes": round((time.time() - start) / 60, 1)}) + "\n")
-    print(name, posthoc.own_direction_gate(idata))
+    print(name, posthoc.sampling_gates(idata))
 
 
 def load(rhs, integrate, df, directory):
@@ -103,7 +103,7 @@ def sampling(idata):
                "ess_tail_per_gradient": float(r["ess_tail"] / total)}
            for p, r in s.iterrows()}
     chains, draws = steps.shape
-    return {"gate": posthoc.own_direction_gate(idata), "chains": chains,
+    return {"gate": posthoc.sampling_gates(idata), "chains": chains,
             "draws_per_chain": draws, "draws": chains * draws,
             "gradient_evaluations": int(total),
             "gradient_evaluations_per_draw": round(float(steps.mean()), 2),

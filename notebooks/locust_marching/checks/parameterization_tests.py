@@ -127,7 +127,7 @@ def run(test, directory):
     idata.attrs["minutes"] = round((time.time() - start) / 60, 1)
     Path(directory).mkdir(parents=True, exist_ok=True)
     idata.to_netcdf(path)
-    print(test, idata.attrs["minutes"], "min", posthoc.own_direction_gate(idata), flush=True)
+    print(test, idata.attrs["minutes"], "min", posthoc.sampling_gates(idata), flush=True)
 
 
 def reference(test, df):

@@ -352,6 +352,25 @@ neighbouring points. Draw the result with
 
 ## Convergence checks and summaries: `unwrap.diagnostics`
 
+`check_convergence(idata, angles=(), *, var_names=None, exclude=None,
+max_rhat=1.01, min_ess=400, min_ess_tail=None, max_divergences=0)` runs the
+check that every fit should pass: R-hat, bulk and tail ESS of every parameter,
+and the number of divergent transitions. Name the parameters that are angles
+in `angles`, and they are measured on the circle. Values per observation are
+left out.
+
+```python
+from unwrap.diagnostics import check_convergence
+
+check = check_convergence(idata, angles=["Intercept", "treatment", "1|animal"])
+print(check)            # the worst values, and every parameter that fails
+assert check.passed
+```
+
+`check.table` has the values of every parameter, `check.failed` the rows
+outside the limits, `check.by_variable()` the worst values of each variable,
+and `check.as_dict()` plain numbers for a log or a JSON file.
+
 `circular_summary(idata, var_names=None, circ_var_names=(), *,
 hdi_prob=0.94, skipna=False, group="posterior", circ_diag="circular")`
 returns an `az.summary` table (columns `mean, sd, hdi_<lo>%, hdi_<hi>%,
@@ -374,7 +393,7 @@ angles](math/diagnostics.md) explains why.
   mean of all chains pooled, so chains that agree on a direction while
   their values differ by a multiple of 2π, or sit on either side of ±π,
   are not reported as unconverged, and chains that settle on different
-  directions still are. Apply both gates and check trace plots
+  directions still are. Look at trace plots too
   ([details](math/diagnostics.md)). The R package (`diagnose_fit`,
   `circular_rhat`, `Rhat_unwrap`) use the same convention.
 - `"linear"` computes R-hat and ESS on the raw angles and the batched

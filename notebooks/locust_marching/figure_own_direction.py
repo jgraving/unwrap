@@ -69,7 +69,7 @@ def build(root, df):
     for name, rhs in models.MODELS:
         key = fit.own_direction_name(rhs)
         idata = fit.load_pinned(key, meta=fit.step_meta(key), data=df[fit.FIT_COLUMNS], root=root)
-        gate = posthoc.own_direction_gate(idata)
+        gate = posthoc.sampling_gates(idata)
         sigma = linear_hdi_mean(idata.posterior["sigma"].values.ravel(), .9)
         results[name] = scores(root, key), gate, [float(v) for v in sigma]
     names = sorted(results, key=lambda name: -results[name][0]["elpd_i"].sum())

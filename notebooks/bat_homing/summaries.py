@@ -433,32 +433,13 @@ def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
 
     Circular R-hat and ESS for the component mean directions (population,
     per-bat offsets, treatment shifts), which ignore whole turns between
-    chains, as in the R twin. Returns the worst R-hat and ESS of each term
-    (every per-bat offset is a row of its own), and prints the parameters
-    with R-hat above ``rhat_max`` or bulk or tail ESS below ``ess_min``.
+    chains, as in the R twin. Prints the check and returns the worst R-hat
+    and ESS of each term.
     """
-    from unwrap.diagnostics import circular_summary
+    from unwrap.diagnostics import check_convergence
 
     present = [v for v in VMU_CHECK_VARS if v in idata.posterior.data_vars]
-    summ = circular_summary(
-        idata, var_names=present,
-        circ_var_names=[v for v in VMU_ANGULAR_VARS if v in present],
-    ).round(3)
-    by_term = (
-        summ.assign(term=summ.index.str.replace(r"\[.*\]$", "", regex=True))
-        .groupby("term", sort=False)
-        .agg(n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
-             min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
-    )
-    bad_rhat = summ.loc[summ["r_hat"] > rhat_max].sort_values("r_hat", ascending=False)
-    bad_ess = summ.loc[(summ["ess_bulk"] < ess_min) | (summ["ess_tail"] < ess_min)].sort_values(
-        ["ess_bulk", "ess_tail"], ascending=True)
-    print(f"Total params in summary: {len(summ)}")
-    for label, bad in ((f"RHAT > {rhat_max}", bad_rhat),
-                       (f"ESS bulk or tail < {ess_min}", bad_ess)):
-        if len(bad):
-            print(f"\n{label}:")
-            print(bad[["r_hat", "ess_bulk", "ess_tail"]])
-        else:
-            print(f"\n{label}: none ✅")
-    return by_term
+    check = check_convergence(idata, [v for v in VMU_ANGULAR_VARS if v in present],
+                              var_names=present, max_rhat=rhat_max, min_ess=ess_min)
+    print(check)
+    return check.by_variable()

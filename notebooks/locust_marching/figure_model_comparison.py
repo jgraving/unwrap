@@ -84,7 +84,7 @@ def build(root, df):
         meta = fit.step_meta(name)
         idata = posthoc.standard_names(
             fit.load_pinned(name, meta=meta, data=df[fit.FIT_COLUMNS], root=root), df)
-        gate = posthoc.own_direction_gate(idata)
+        gate = posthoc.sampling_gates(idata)
         agreement = idata.posterior["agreement"].values
         agreement = agreement.reshape(agreement.shape[0] * agreement.shape[1], -1)
         scores = figure_own_direction.scores(root, name)
