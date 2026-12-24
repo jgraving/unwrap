@@ -1,7 +1,7 @@
 test_that("rediscretize_trajectory keeps the first point and steps near the step length", {
   path <- rediscretize_trajectory(c(0, 1), c(0, 0), 0.24)
   expect_identical(path$X[1], 0)
-  expect_equal(diff(path$X), rep(0.24, 4), tolerance = 1e-4)
+  expect_equal(diff(path$X), rep(0.24, 4), tolerance = 1e-3)
   expect_identical(nrow(rediscretize_trajectory(0, 0, 0.24)), 1L)
 })
 

@@ -28,7 +28,6 @@ Imports:
     parallel,
     posterior,
     stats,
-    tools,
     utils
 Suggests:
     cmdstanr,
