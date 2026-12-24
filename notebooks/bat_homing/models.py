@@ -6,10 +6,12 @@
   per-bat effects on the directed component's direction and concentration
   and on the mixture weight).
 
-The notebook writes both models out; :mod:`bat_homing.fit` checks them
+The notebook writes both models out in Bambi; :mod:`bat_homing.fit` checks them
 against these definitions before it loads a fit
-(:func:`unwrap.pinned.check_same_model` for the PyMC model, Bambi's printed model for the
-GLMM), so the written-out model is the one behind the stored draws.
+(:func:`unwrap.pinned.check_same_model`: the joint log density for the mixture,
+Bambi's printed model for the GLMM), so the written-out model is the one behind
+the stored draws. :data:`VMU_NAMES` pairs the variables of the notebook's Bambi
+mixture with those of :func:`vmu_model`, which name the stored draws.
 """
 from __future__ import annotations
 
@@ -26,6 +28,17 @@ import pandas as pd
 MU_TAG_KAPPA_PRIOR = (30.0, 0.5)
 #: The same prior as the vMU snapshots' metadata records it.
 MU_TAG_KAPPA_META = {"mu_tag_kappa_prior": "LogNormal(log {:g}, {:g})".format(*MU_TAG_KAPPA_PRIOR)}
+
+#: Variables of the notebook's Bambi mixture and their names in :func:`vmu_model`.
+VMU_NAMES = {
+    "HeadingRadians": "Heading_obs",
+    "Intercept": "mu0", "treatment": "mu_treat",
+    "1|tag": "mu_tag", "1|tag_kappa": "mu_tag_kappa",
+    "kappa_Intercept": "eta_kappa0", "kappa_treatment": "kappa_treat",
+    "kappa_1|tag_offset": "eta_kappa_tag", "kappa_1|tag_sigma": "sigma_kappa_tag",
+    "w_Intercept": "logit_p0", "w_treatment": "beta_treat",
+    "w_1|tag_offset": "logit_p_tag", "w_1|tag_sigma": "sigma_p_tag",
+}
 
 
 def vm_model(df_track):
