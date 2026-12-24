@@ -495,9 +495,9 @@ hac_study_table <- function(tables) {
 # one for the turning-angle correlation).
 hac_metric_comparison_table <- function(comparison) {
   cell <- ifelse(comparison$metric == "resultant", sprintf("%.2f", comparison$value),
-    paste0(sprintf("%.2f (headings shuffled %.2f", comparison$value, comparison$null_mean),
+    paste0(sprintf("%.2f (shuffled headings %.2f", comparison$value, comparison$null_mean),
            ifelse(comparison$metric == "turning",
-                  sprintf(", turns shuffled %.2f", comparison$turns_null_mean), ""), ")"))
+                  sprintf(", turns %.2f", comparison$turns_null_mean), ""), ")"))
   wide <- reshape(data.frame(order = comparison$order, label = comparison$label, cell = cell),
                   idvar = "order", timevar = "label", direction = "wide")
   names(wide) <- sub("^cell[.]", "", names(wide))

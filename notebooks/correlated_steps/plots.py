@@ -42,8 +42,8 @@ _EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width
 
 #: Panel titles (with the step that each lag is a multiple of).
 PANEL_TITLES = {
-    "locust_marching": "Locust density–order\n(6 BL steps)",
-    "locust_decision": "Locust mixture\n(6 BL steps)",
+    "locust_marching": "Locust density–order\n(9 BL steps)",
+    "locust_decision": "Locust mixture\n(9 BL steps)",
     "bat_homing": "Bats\n(20 m steps)",
     "zebra_group_escape": "Zebra, + neighbor alignment\n(5 m steps)",
     "beetle_light_pollution": "Beetles\n(successive trials)",

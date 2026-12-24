@@ -564,13 +564,14 @@ def study_table(tables):
 def metric_comparison_table(comparison):
     """:func:`metric_comparison` as text, one row per order treatment: each
     correlation with its headings-shuffled null mean (and the turns-shuffled
-    one for the turning-angle correlation)."""
+    one for the turning-angle correlation). The cells stay under 50
+    characters, the longest that pandas displays in full."""
     def cell(r):
         if r["metric"] == "resultant":
             return f"{r['value']:.2f}"
-        text = f"{r['value']:.2f} (headings shuffled {r['null_mean']:.2f}"
+        text = f"{r['value']:.2f} (shuffled headings {r['null_mean']:.2f}"
         if r["metric"] == "turning":
-            text += f", turns shuffled {r['turns_null_mean']:.2f}"
+            text += f", turns {r['turns_null_mean']:.2f}"
         return text + ")"
 
     return (comparison.assign(cell=comparison.apply(cell, axis=1))
