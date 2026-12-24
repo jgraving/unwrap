@@ -201,19 +201,19 @@ sort(unique(raw$density))
 
 ## From tracks to headings
 
-We divide each track into straight-line steps of equal length, six body lengths ($6\times0.04=0.24$ m), and take one heading per step. Every heading then covers the same distance, so parts of a track with many recorded positions do not count more. This gives **23,740 headings from 444 of the 470 recordings**, over six densities ($1,4,8,16,32,64$ per m²) and six orders ($0,0.2,\dots,1$).
+We divide each track into straight-line steps of equal length, nine body lengths ($9\times0.04=0.36$ m), and take one heading per step. Every heading then covers the same distance, so parts of a track with many recorded positions do not count more. This gives **19,015 headings from 454 of the 486 recordings**, over six densities ($1,4,8,16,32,64$ per m²) and six orders ($0,0.2,\dots,1$).
 
 ```{r}
 #| cell-id: "locust-density-order-08"
-# Steps of 6 body lengths along every track (locust_rediscretize, in
+# Steps of 9 body lengths along every track (locust_rediscretize, in
 # data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
 merged_df <- locust_rediscretize(raw)
 rm(raw)
 invisible(gc())
 cat("Modeling animals:", nlevels(merged_df$animal_id),
     " Steps:", nrow(merged_df), "\n")
-# The same 444 recordings and 23,740 steps as the Python twin.
-stopifnot(nlevels(merged_df$animal_id) == 444L, nrow(merged_df) == 23740L)
+# The same 454 recordings and 19,015 steps as the Python twin.
+stopifnot(nlevels(merged_df$animal_id) == 454L, nrow(merged_df) == 19015L)
 ```
 
 ## Look at the data first
@@ -312,7 +312,7 @@ This model does not use how consistently each locust walked. A locust with two s
 
 ## Step 2: do order and density affect both?
 
-This model uses all 23,740 headings. Each locust $i$ has its own mean direction $\phi_i$ and concentration $\kappa_i$, and its heading $j$ is
+This model uses all 19,015 headings. Each locust $i$ has its own mean direction $\phi_i$ and concentration $\kappa_i$, and its heading $j$ is
 
 $$
 \phi_i\sim\operatorname{vonMises}(\mu,\kappa_{\mu,i}),\qquad
@@ -376,7 +376,7 @@ $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
 $$
 
-PSIS approximates this score from the fit to all data, so the models do not have to be refitted 444 times. The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. Differences between models are paired by locust. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
+PSIS approximates this score from the fit to all data, so the models do not have to be refitted 454 times. The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. Differences between models are paired by locust. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
 
 ```{r}
 #| cell-id: "model-comparison-table"
@@ -444,13 +444,13 @@ save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
 
 When the virtual group is more ordered, each locust keeps more closely to its own direction, and different locusts choose more similar directions. At order 0, each locust already keeps a direction of its own, but these directions differ between locusts. Order has a much larger effect than density. These are responses to a virtual group, and they do not show which interaction rules locusts use in natural swarms.
 
-The original study kept 421 trials with one locust each. We group the data by recording and keep 444, and we have not yet resolved the difference.
+The original study kept 421 trials with one locust each. We group the data by recording and keep 454, and we have not yet resolved the difference.
 
 ## Technical notes
 
 ### Integrating out the mean directions
 
-The mean directions of the 444 locusts are integrated out of the full model exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of the $n_i$ headings of locust $i$,
+The mean directions of the 454 locusts are integrated out of the full model exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of the $n_i$ headings of locust $i$,
 
 $$
 p(y_i\mid\mu,\kappa_i,\kappa_{\mu,i})=\frac{I_0(r_i)}{(2\pi I_0(\kappa_i))^{n_i}\,I_0(\kappa_{\mu,i})},\qquad

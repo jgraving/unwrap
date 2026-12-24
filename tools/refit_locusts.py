@@ -30,9 +30,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: Steps and locusts of each study's table. ``None``: not settled yet, because
-#: recordings of the order and density study are missing from unwrap-data.
-EXPECTED_STEPS = {"direction-choice": (2383, 51), "order-density": None}
+#: Steps and locusts of each study's table. The order and density table has the
+#: 16 recordings that were missing from unwrap-data until December 2026
+#: (``density_order/XY_part_00010`` to ``00013``).
+EXPECTED_STEPS = {"direction-choice": (2383, 51), "order-density": (19015, 454)}
 
 DECISION_R = "notebooks_r/locust_decision/locust_decision.ipynb"
 #: The notebook's setup, data and mixture cells, and those of the one-direction
@@ -77,14 +78,17 @@ def direction_choice_jobs():
 
 def order_density_jobs():
     terms = ("intercept", "t_density", "t_order", "t_densitypt_order", "t_densityxt_order")
-    python = [Job(f"marching {kind}", "python",
-                  (sys.executable, "notebooks/locust_marching/fit.py", "--only", kind))
-              for kind in ("individual-direction", "own-direction-sampled", "own-direction",
-                           "mean-direction")]
+    study = "locust_density_"
+    names = ([f"{study}individual_direction_by_order", f"{study}individual_direction"]
+             + [f"{study}own_direction_{t}{suffix}" for suffix in ("", "_integrated")
+                for t in reversed(terms)] + [f"{study}mean_direction"])  # slowest first
+    python = [Job(name, "python",
+                  (sys.executable, "notebooks/locust_marching/fit.py", "--only", name))
+              for name in names]
     r = [Job("locust_d_mean_direction", "r",
              r_cells(MARCHING_R, *MARCHING_SETUP, "mean-direction-table", "mean-direction-fit"))]
     # one process per candidate
-    r += [Job(f"own direction candidate {i}", "r",
+    r += [Job(f"locust_d_own_direction_candidate_{i}", "r",
               r_cells(MARCHING_R, *MARCHING_SETUP, "mean-direction-table", "full-model-program",
                       f"--eval=candidate_rhs <- candidate_rhs[{i}]", "full-model-fits"))
           for i in range(1, 6)]
@@ -114,10 +118,7 @@ def check_checkout():
 def check_steps(study, data_root):
     """Stop unless the study's step table has the expected size."""
     expected = EXPECTED_STEPS[study]
-    if expected is None:
-        raise SystemExit(f"{study}: the expected number of steps is not set, because recordings "
-                         "are missing from unwrap-data; set EXPECTED_STEPS once they are back")
-    sys.path.insert(0, str(ROOT / "notebooks"))
+    sys.path[:0] = [str(ROOT), str(ROOT / "notebooks")]
     if study == "direction-choice":
         from locust_decision import fit
     else:
@@ -131,7 +132,8 @@ def check_steps(study, data_root):
 
 
 def environment(out, data_root):
-    env = {**os.environ, "UNWRAP_PY_FIT_CACHE": "1", "UNWRAP_R_FIT_CACHE": "1",
+    # PYTHONPATH: this checkout's unwrap, whichever one is installed
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "UNWRAP_PY_FIT_CACHE": "1", "UNWRAP_R_FIT_CACHE": "1",
            "UNWRAP_PY_FIT_CACHE_DIR": str(out / "python"),
            "UNWRAP_R_FIT_CACHE_DIR": str(out / "r"),
            # the chains run in parallel, so each needs one thread

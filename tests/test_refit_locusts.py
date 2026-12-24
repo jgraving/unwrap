@@ -44,10 +44,12 @@ def test_every_thinned_locust_refit_is_listed():
         job.name for job in ALL}
 
 
-def test_order_density_waits_for_the_missing_recordings(tmp_path):
-    if refit.EXPECTED_STEPS["order-density"] is None:
-        with pytest.raises(SystemExit, match="missing"):
-            refit.check_steps("order-density", tmp_path)
+def test_every_order_density_fit_is_listed():
+    sys.path.insert(0, str(ROOT / "notebooks"))
+    from locust_marching import fit
+
+    listed = {job.name for job in ALL if "locust_marching/fit.py" in job.command[1]}
+    assert listed == {name for names in fit.KINDS.values() for name in names}
 
 
 def test_python_fits_read_the_given_data():

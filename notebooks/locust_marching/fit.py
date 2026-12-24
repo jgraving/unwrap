@@ -297,14 +297,17 @@ def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
-def fit_own_direction(df, seed=SEED, integrate=True):
+def fit_own_direction(df, seed=SEED, integrate=True, names=None):
     """Fit the five own-direction candidates and check each against ``GATES``
     (``posthoc.sampling_gates``). Raises if a fit misses the gate, except
     for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
-    version (``integrate=False``).
+    version (``integrate=False``). ``names`` limits it to these fits
+    (:func:`own_direction_name`).
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
     fits, rows = {}, []
     for name, rhs in models.MODELS:
+        if names is not None and own_direction_name(rhs, integrate) not in names:
+            continue
         model = models.own_direction_model(df, rhs, integrate)
         idata = load_or_fit_own_direction(model, df, rhs, seed, integrate)
         g = posthoc.sampling_gates(idata)
@@ -352,9 +355,20 @@ def load_steps(data_root=None, step_length=None):
         load_locust_marching(data_root=data_root), **kw))
 
 
-#: What ``--only`` selects.
-KINDS = ("mean-direction", "individual-direction",
-         "own-direction", "own-direction-sampled")
+#: What ``--only`` selects: these groups of fits, or single fits by name.
+KINDS = {
+    "mean-direction": [MEAN_DIRECTION],
+    "individual-direction": [INDIVIDUAL_DIRECTION, INDIVIDUAL_DIRECTION_BY_ORDER],
+    "own-direction": [own_direction_name(rhs) for _, rhs in models.MODELS],
+    "own-direction-sampled": [own_direction_name(rhs, False) for _, rhs in models.MODELS],
+}
+
+
+def report(name, idata):
+    """Print the convergence check of a new fit, and raise if it fails."""
+    gate = posthoc.sampling_gates(idata)
+    print(f"{name}: { {k: v for k, v in gate.items() if k != 'failed'} }", flush=True)
+    check_gate(name, gate)
 
 
 def main(argv=None) -> int:
@@ -363,8 +377,11 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", default=list(KINDS), choices=KINDS)
+    parser.add_argument("--only", nargs="+", default=list(KINDS), metavar="FIT",
+                        choices=[*KINDS, *(name for names in KINDS.values() for name in names)],
+                        help=f"{', '.join(KINDS)}, or the names of single fits")
     args = parser.parse_args(argv)
+    wanted = {name for only in args.only for name in KINDS.get(only, [only])}
 
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
@@ -373,20 +390,17 @@ def main(argv=None) -> int:
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
-    if "mean-direction" in args.only:
+    if MEAN_DIRECTION in wanted:
         plan.append((MEAN_DIRECTION, models.mean_direction_model(posthoc.mean_direction_table(df)),
                      step_meta(MEAN_DIRECTION)))
-    if "individual-direction" in args.only:
-        plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
-                 for name, by_order in ((INDIVIDUAL_DIRECTION, False),
-                                        (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
-    own_direction = [integrate for kind, integrate in (("own-direction", True),
-                                                       ("own-direction-sampled", False))
-                     if kind in args.only]
-    for integrate in own_direction:
+    for name, by_order in ((INDIVIDUAL_DIRECTION, False), (INDIVIDUAL_DIRECTION_BY_ORDER, True)):
+        if name in wanted:
+            plan.append((name, models.individual_direction_model(df, by_order), step_meta(name)))
+    for integrate in (True, False):
         for _, rhs in models.MODELS:
             name = own_direction_name(rhs, integrate)
-            plan.append((name, models.own_direction_model(df, rhs, integrate), step_meta(name)))
+            if name in wanted:
+                plan.append((name, models.own_direction_model(df, rhs, integrate), step_meta(name)))
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
@@ -394,13 +408,15 @@ def main(argv=None) -> int:
     if args.dry_run:
         return 0
     built = {name: model for name, model, _ in plan}
-    if "mean-direction" in args.only:
-        load_or_fit_mean_direction(built[MEAN_DIRECTION], df)
-    if "individual-direction" in args.only:
-        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
-        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
-    for integrate in own_direction:
-        fit_own_direction(df, integrate=integrate)
+    if MEAN_DIRECTION in wanted:
+        report(MEAN_DIRECTION, load_or_fit_mean_direction(built[MEAN_DIRECTION], df))
+    for name, by_order in ((INDIVIDUAL_DIRECTION, False), (INDIVIDUAL_DIRECTION_BY_ORDER, True)):
+        if name in wanted:
+            report(name, load_or_fit_individual_direction(built[name], df, by_order=by_order))
+    for integrate in (True, False):
+        gates = fit_own_direction(df, integrate=integrate, names=wanted)[1]
+        if len(gates):
+            print(gates.to_string(), flush=True)
     return 0
 
 
