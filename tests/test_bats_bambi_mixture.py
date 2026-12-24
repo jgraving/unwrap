@@ -34,7 +34,8 @@ def df_track():
 @pytest.fixture(scope="module")
 def notebook_model(df_track):
     """The model of the notebook's own cell, on the small table."""
-    notebook = json.loads((ROOT / "notebooks/bat_homing/bat_homing.ipynb").read_text())
+    notebook = json.loads((ROOT / "notebooks/bat_homing/bat_homing.ipynb").read_text(
+        encoding="utf-8"))
     cell, = ["".join(c["source"]) for c in notebook["cells"]
              if c["cell_type"] == "code" and "VonMisesUniform()" in "".join(c["source"])]
     source, _ = cell.split("def sample():")
