@@ -42,6 +42,7 @@ from .result_plots import (
     ORDER_EFFECT_STYLE,
     plot_observed_resultant_lengths,
     plot_order_effects,
+    plot_resultant_length_check,
 )
 from .ppc_plots import (
     PPC_INTERVAL_PROB,
