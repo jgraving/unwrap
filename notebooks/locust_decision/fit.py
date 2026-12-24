@@ -5,7 +5,9 @@ fits: the sampler settings (:data:`SEED`, :data:`SAMPLER`), the fit-cache
 names and metadata (:data:`FITS`, :func:`meta`) and the pinned snapshots in
 ``jgraving/unwrap-data`` (:data:`PIN_REVISION`, :data:`PIN_SHA256`).
 
-* :func:`load_or_fit` is what the notebook calls. By default it loads the
+* The notebook loads the same fits through ``bambi_fit.load_fit``, as fits of
+  its Bambi models.
+* :func:`load_or_fit` loads a fit of the PyMC models. By default it is the
   pinned snapshot (downloaded once, checked against its SHA-256, never
   refit). With ``UNWRAP_PY_FIT_CACHE=1`` it goes through
   :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in

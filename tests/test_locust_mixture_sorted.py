@@ -1,7 +1,6 @@
 """The locust mixture is checked for convergence on its sorted parameters only."""
 from __future__ import annotations
 
-import json
 import re
 import sys
 from pathlib import Path
@@ -122,14 +121,6 @@ def test_saved_fits_get_the_sorted_names():
 def test_name_sorted_leaves_the_one_direction_fit_alone():
     fit = az.from_dict({"posterior": {"mu_pop": np.zeros((2, 5)), "mu": np.zeros((2, 5, 3))}})
     assert models.name_sorted(fit) is fit
-
-
-def test_notebook_model_uses_the_same_names(model):
-    cells = json.loads((NB / "locust_decision.ipynb").read_text(encoding="utf-8"))["cells"]
-    source = next(s for s in ("".join(c["source"]) for c in cells)
-                  if "as hierarchical_directional_model_bimodal:" in s)
-    for v in model.free_RVs + model.deterministics:
-        assert f'"{v.name}"' in source
 
 
 def test_notebook_gate_is_the_tested_one():

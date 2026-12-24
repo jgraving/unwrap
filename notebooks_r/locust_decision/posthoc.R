@@ -70,7 +70,7 @@ kde_basis <- function(theta, y, bw) {
 }
 
 density_frame <- function(theta, draws) {
-  qs <- t(apply(draws, 1, quantile, probs = c(0.025, 0.5, 0.975)))
+  qs <- t(apply(draws, 1, quantile, probs = c(0.05, 0.5, 0.95)))
   data.frame(theta = theta, low = qs[, 1], center = qs[, 2], high = qs[, 3])
 }
 

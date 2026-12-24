@@ -1,8 +1,8 @@
 """The two locust decision models of ``locust_decision.ipynb``.
 
-The notebook builds its models here and prints this source, and
-``figures.py`` rebuilds the same graphs to score the cached
-draws, so the paper figure and the notebook cannot drift apart.
+The published fits were sampled from these PyMC models, and ``figures.py``
+rebuilds them to score the saved draws. The notebook writes the same models in
+Bambi, and ``bambi_fit.py`` checks that they are the same before it loads a fit.
 
 * ``build_bimodal``: a hierarchical two-component von Mises mixture per
   animal, components sorted by the wrapped population means so the
@@ -50,7 +50,7 @@ def observations(df):
 
 
 def build_bimodal(df):
-    """Two von Mises components per animal (the notebook's cell 10 model)."""
+    """Two von Mises components per animal (``locust_direction_bimodal``)."""
     directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         # Population means; the sort index comes once from the wrapped means,
@@ -159,7 +159,7 @@ def name_sorted(idata):
 
 
 def build_unimodal(df):
-    """One von Mises per animal (the notebook's cell 14 model)."""
+    """One von Mises per animal (``locust_direction_unimodal``)."""
     directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)

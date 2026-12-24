@@ -203,16 +203,16 @@ individual_ppc_plot <- function(ppc_curves, ppc_ticks, ppc_arrows, rmax) {
   # legend entries come from the manual scales and nothing is drawn on the
   # panels (manual guide overrides would warn on dev ggplot2; this does not).
   ppc_key <- data.frame(theta = rep(0, 4), r = rep(0, 4),
-    key = factor(rep(c("Kernel (bootstrap 95%)", "Model (posterior 95%)"), each = 2L),
-                 levels = c("Kernel (bootstrap 95%)", "Model (posterior 95%)")))
+    key = factor(rep(c("Kernel (bootstrap 90%)", "Model (posterior 90%)"), each = 2L),
+                 levels = c("Kernel (bootstrap 90%)", "Model (posterior 90%)")))
   p_individual_ppc +
     geom_line(data = ppc_key,
       aes(x = theta, y = r, colour = key, linetype = key, group = key),
       inherit.aes = FALSE, linewidth = 0.4) +
     scale_colour_manual(name = NULL,
-      values = c("Kernel (bootstrap 95%)" = "grey20", "Model (posterior 95%)" = RED)) +
+      values = c("Kernel (bootstrap 90%)" = "grey20", "Model (posterior 90%)" = RED)) +
     scale_linetype_manual(name = NULL,
-      values = c("Kernel (bootstrap 95%)" = "dashed", "Model (posterior 95%)" = "solid")) +
+      values = c("Kernel (bootstrap 90%)" = "dashed", "Model (posterior 90%)" = "solid")) +
     guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2)) +
     theme(legend.position = "top", legend.justification = "right",
           legend.key.width = grid::unit(1.1, "cm"),
