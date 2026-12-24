@@ -2,7 +2,7 @@
 # direction for each locust, with density and order on the concentration of a
 # locust's headings (kappa) and on the agreement between the locusts' mean
 # directions (kappa_mu). R version of direction_agreement_model(integrate=True),
-# direction_agreement_log_lik and direction_agreement_loio in notebooks/locust_marching.
+# direction_agreement_log_lik and direction_agreement_group_loo in notebooks/locust_marching.
 #
 # Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the
 # candidates candidate_rhs and rhs_terms, and the gates LOIO_GATES).
@@ -129,7 +129,7 @@ direction_agreement_log_lik <- function(fit, step = NULL, cores = getOption("mc.
 
 # PSIS leave-one-individual-out: elpd and Pareto k of each locust, from
 # `n_draws` evenly spaced draws per chain.
-direction_agreement_loio <- function(fit, n_draws = 1000L, cores = getOption("mc.cores", 1L)) {
+direction_agreement_group_loo <- function(fit, n_draws = 1000L, cores = getOption("mc.cores", 1L)) {
   per_chain <- posterior::niterations(fit$draws)
   keep <- unique(round(seq(1, per_chain, length.out = min(n_draws, per_chain))))
   fit$draws <- posterior::subset_draws(fit$draws, iteration = keep)
@@ -182,7 +182,7 @@ fit_direction_agreement_candidates <- function(df, stan_file, settings = DIRECTI
 # differences paired across individuals (compare_group_loo).
 direction_agreement_comparison <- function(fits, ...) {
   results <- lapply(fits, function(fit) {
-    r <- direction_agreement_loio(fit, ...)
+    r <- direction_agreement_group_loo(fit, ...)
     list(groups = r$id, elpd_i = r$elpd, pareto_k = r$pareto_k, elpd = sum(r$elpd),
          se = sqrt(nrow(r) * stats::var(r$elpd)), threshold = 0.7)
   })

@@ -1,4 +1,4 @@
-suppressPackageStartupMessages(library(brms)); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
+suppressPackageStartupMessages(library(brms)); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/direction_agreement.R")) source(f)
 for (nm in commandArgs(TRUE)) {
   fit <- readRDS(file.path("../fit_cache", paste0("hac_r_locust_density_own_direction_", nm, ".rds"))); if (is.null(fit$draws)) fit <- fit$fit
   m <- posterior::as_draws_matrix(fit$draws); v <- grep("^(mu$|kappa_|kmu_|sigma)", colnames(m), value = TRUE)
