@@ -589,12 +589,30 @@ mediators is treated as unknown.
 | --- | --- |
 | `bootstrap_statistic(values, statistic, n_boot=1000, seed=0)` | Bootstrap replicates of any `statistic` of one sample |
 | `bootstrap_mean_vector(y, n_boot=1000, seed=0)` | `(direction, resultant_length)`: replicates of the circular mean and mean resultant length of one sample of headings |
+| `bootstrap_mean(values, group=None, *, n_boot=1000, seed=0)` | Replicates of the mean of the rows of `values`. With `group`, groups are resampled first and every drawn group has the same weight |
+| `bootstrap_histogram(y, bins=16, group=None, *, n_boot=1000, seed=0)` | `(centers, replicates)`: the histogram of the headings as a density per radian, over all headings or as the mean of the groups' histograms |
+| `bootstrap_kde(y, points, kappa, group=None, *, n_boot=1000, seed=0)` | Replicates of a von Mises kernel density at `points`, over all headings or as the mean of the groups' densities |
 | `hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0)` | Resamples groups, then the headings within them. Replicates of the mean direction of the groups and of how closely they agree, for each condition: `{condition: (direction, resultant_length)}` |
 | `resample_groups(groups, rng)` | One replicate of the two-level resampling, for your own statistic: one array per drawn group |
 | `sorted_groups(group)` | Group labels as strings, sorted as numbers where possible |
 
 `group` is the sampling unit, such as an individual, in every function of the
 package.
+
+A kernel density of the headings with a 90% band, to compare with a fitted
+model:
+
+```python
+import numpy as np
+
+from unwrap.bootstrap import bootstrap_kde
+from unwrap.intervals import linear_hdi
+
+points = np.linspace(-np.pi, np.pi, 360)
+densities = bootstrap_kde(df["heading"], points, kappa=15, group=df["individual"])
+line = np.median(densities, axis=0)
+lo, hi = linear_hdi(densities, 0.9, axis=0)
+```
 
 ## Model comparison: `unwrap.loo`
 

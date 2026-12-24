@@ -111,7 +111,7 @@ from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
-from locust_decision import plots, posthoc, ppc, result_plots  # noqa: E402
+from locust_decision import plots, posthoc, result_plots  # noqa: E402
 
 ASSETS = NB / "assets" / "locust_circ_stats"
 PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
@@ -1725,11 +1725,6 @@ FIGURES = {
         (34, "plot_hypothesis_individual", ("bimodal",)),
 }
 
-#: Worker processes for the per-individual bootstrap KDE (each individual
-#: has its own seed, so the result does not depend on this; it only bounds
-#: memory on a shared machine).
-KDE_WORKERS = 4
-
 #: PDF Creator; kept from the script these figures came from before the
 #: study moved into this package, so the PDFs stay byte-identical
 CREATOR = "unwrap notebooks/locust_direction_supplement_figures.py"
@@ -1829,7 +1824,6 @@ def main_supplements(argv=None):
     checkout = data_checkout()
     verify_inputs(checkout)
 
-    ppc.N_JOBS = min(ppc.N_JOBS, KDE_WORKERS)
     apply_style(plots)
 
     df = fit.load_steps(data_root=checkout)

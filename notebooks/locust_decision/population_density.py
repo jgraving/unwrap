@@ -1,14 +1,9 @@
 """Three estimates of the population's heading density: the model, a histogram and a KDE."""
 import numpy as np
-import pymc as pm
-import pytensor.tensor as pt
-from joblib import Parallel, delayed
-from numba import jit
 
-from unwrap.bootstrap import resample_groups
-from unwrap.circular import wrap_pi
+from unwrap.bootstrap import bootstrap_histogram, bootstrap_kde
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import vonmises_kde
+from unwrap.mixture import vonmises_mixture_logpdf
 
 from .settings import N_POINTS, HDI_PROB
 
@@ -22,7 +17,7 @@ BOOTSTRAP_SEED = 123  # population bootstrap seed (deterministic pipeline)
 def population_density(trace_bimodal):
     """Posterior predictive density of the population mixture on a 360-point
     grid (-pi..pi): the median and pointwise 90% HDI (on the log scale)
-    across posterior draws of (mu_pop, kappa_pop, weights_pop), via a compiled logp.
+    across posterior draws of (mu_pop, kappa_pop, weights_pop).
 
     Returns a dict with keys ``angles``, ``density_median``,
     ``density_lower``, ``density_upper``."""
@@ -31,14 +26,9 @@ def population_density(trace_bimodal):
     kappa_p = posterior["kappa_pop_sorted"].values.reshape(-1, 2)
     weights_p = posterior["weights_pop_sorted"].values.reshape(-1, 2)
 
-    angles_var = pt.vector("angles")
-    components = pm.VonMises.dist(mu=mu_p[:, None], kappa=kappa_p[:, None])
-    mixture = pm.Mixture.dist(w=weights_p[:, None], comp_dists=components)
-    logp = pm.logp(mixture, angles_var[None, :])
-    logp_fn = pm.compile([angles_var], logp)
-
-    angle_values = np.linspace(-np.pi, np.pi, N_POINTS).astype(np.float64)
-    logp_values = logp_fn(angle_values)
+    angle_values = np.linspace(-np.pi, np.pi, N_POINTS)
+    logp_values = vonmises_mixture_logpdf(
+        angle_values, mu_p[:, None], kappa_p[:, None], weights_p[:, None])
 
     logp_median = np.median(logp_values, axis=0)
     logp_lower, logp_upper = linear_hdi(logp_values, HDI_PROB, axis=0)
@@ -51,126 +41,38 @@ def population_density(trace_bimodal):
     }
 
 
-def _hierarchical_bootstrap(data, labels, compute_func, n_bootstraps,
-                            n_jobs=-1, random_state=None):
-    """Two-stage hierarchical bootstrap:
-      (1) Bootstrap labels (clusters) with replacement.
-      (2) For each selected label, bootstrap its observations with
-          replacement.
-      (3) Aggregate per-label results (mean along axis=0).
-
-    Each iteration draws from its own seed (the seeds are pre-drawn from
-    ``random_state``), so the result is reproducible and independent of the
-    number of parallel workers.
-    """
-    data = np.asarray(data, float)
-    labels = np.asarray(labels)
-
-    rng = np.random.default_rng(random_state)
-
-    groups = [data[labels == label] for label in np.unique(labels)]
-
-    def single_bootstrap(seed):
-        r = np.random.default_rng(seed)
-        # an individual drawn twice counts twice in the mean
-        return np.mean([compute_func(g) for g in resample_groups(groups, r)], axis=0)
-
-    seeds = rng.integers(0, np.iinfo(np.int32).max, size=n_bootstraps, endpoint=False)
-
-    bootstrap_results = Parallel(n_jobs=n_jobs)(
-        delayed(single_bootstrap)(int(s)) for s in seeds)
-
-    return np.asarray(bootstrap_results)
-
-
-def _bootstrap_summary_stats(bootstrap_samples, axis=0, prob=HDI_PROB):
-    """Median and pointwise HDI bounds across bootstrap iterations."""
-    median = np.median(bootstrap_samples, axis=axis)
-    lower_bounds, upper_bounds = linear_hdi(bootstrap_samples, prob, axis=axis)
-    errors = np.array([median - lower_bounds, upper_bounds - median])
-    return {
-        "median": median,
-        "lower_bounds": lower_bounds,
-        "upper_bounds": upper_bounds,
-        "errors": errors,
-    }
-
-
-@jit(nopython=True)
-def _histogram(data_sample, bins):
-    """Histogram counts normalized to density (numba; the rightmost bin
-    edge closes the interval)."""
-    n_bins = len(bins) - 1
-    hist = np.zeros(n_bins)
-
-    for value in data_sample:
-        for i in range(n_bins):
-            if bins[i] <= value < bins[i + 1]:
-                hist[i] += 1
-                break
-        if value == bins[-1]:
-            hist[-1] += 1
-
-    bin_widths = np.diff(bins)
-    hist = hist / (np.sum(hist) * bin_widths)
-    return hist
-
-
 def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
-    """Hierarchical-bootstrap circular histogram of the observed headings
-    (animals resampled with replacement, then their steps). Returns bin
-    centers and the median / pointwise 90% HDI of the bootstrap
-    distribution of mean histograms, as ``hist_bin_centers``,
-    ``hist_median``, ``hist_lower_bounds``, ``hist_upper_bounds``,
-    ``hist_errors``."""
-    data = wrap_pi(df["direction"].to_numpy(float))
-    labels = df["animal_id"].to_numpy()
-
-    bins = np.linspace(-np.pi, np.pi, n_bins + 1)
-    bin_centers = (bins[:-1] + bins[1:]) / 2
-
-    def compute_histogram(data_sample):
-        return _histogram(data_sample, bins=bins)
-
-    bootstrap_histograms = _hierarchical_bootstrap(
-        data, labels, compute_histogram, n_bootstraps,
-        random_state=BOOTSTRAP_SEED)
-
-    summary = _bootstrap_summary_stats(bootstrap_histograms)
+    """Bootstrap of the mean histogram of the animals (animals resampled with
+    replacement, then their steps): bin centers, median and pointwise 90% HDI,
+    as ``hist_bin_centers``, ``hist_median``, ``hist_lower_bounds``,
+    ``hist_upper_bounds``, ``hist_errors``."""
+    centers, histograms = bootstrap_histogram(
+        df["direction"], n_bins, df["animal_id"], n_boot=n_bootstraps, seed=BOOTSTRAP_SEED)
+    median = np.median(histograms, axis=0)
+    lower, upper = linear_hdi(histograms, HDI_PROB, axis=0)
     return {
-        "hist_bin_centers": bin_centers,
-        "hist_median": summary["median"],
-        "hist_lower_bounds": summary["lower_bounds"],
-        "hist_upper_bounds": summary["upper_bounds"],
-        "hist_errors": summary["errors"],
+        "hist_bin_centers": centers,
+        "hist_median": median,
+        "hist_lower_bounds": lower,
+        "hist_upper_bounds": upper,
+        "hist_errors": np.array([median - lower, upper - median]),
     }
 
 
-def bootstrap_kde_stats(df, kappa=KAPPA_KDE_POP,
-                                  n_bootstraps=N_BOOTSTRAPS,
-                                  n_points=N_POINTS):
-    """Bootstrapped von Mises KDE of the observed headings on the population
-    grid (animals resampled with replacement, then their steps). Returns the
-    grid ``kde_angles`` and the median / pointwise 90% HDI of the
-    bootstrap KDE distribution as ``kde_median``, ``kde_lower_bounds``,
+def bootstrap_kde_stats(df, kappa=KAPPA_KDE_POP, n_bootstraps=N_BOOTSTRAPS,
+                        n_points=N_POINTS):
+    """The same bootstrap of the animals' mean von Mises KDE: the grid
+    ``kde_angles`` with ``kde_median``, ``kde_lower_bounds`` and
     ``kde_upper_bounds``."""
-    data = wrap_pi(df["direction"].to_numpy(float))
-    labels = df["animal_id"].to_numpy()
-
     angles = np.linspace(-np.pi, np.pi, n_points)
-
-    def compute_kde(bootstrapped_sample):
-        return vonmises_kde(bootstrapped_sample, angles, kappa)
-
-    bootstrap_kdes = _hierarchical_bootstrap(
-        data, labels, compute_kde, n_bootstraps, random_state=BOOTSTRAP_SEED)
-
-    summary = _bootstrap_summary_stats(bootstrap_kdes)
+    densities = bootstrap_kde(df["direction"], angles, kappa, df["animal_id"],
+                              n_boot=n_bootstraps, seed=BOOTSTRAP_SEED)
+    lower, upper = linear_hdi(densities, HDI_PROB, axis=0)
     return {
         "kde_angles": angles,
-        "kde_median": summary["median"],
-        "kde_lower_bounds": summary["lower_bounds"],
-        "kde_upper_bounds": summary["upper_bounds"],
+        "kde_median": np.median(densities, axis=0),
+        "kde_lower_bounds": lower,
+        "kde_upper_bounds": upper,
     }
 
 
