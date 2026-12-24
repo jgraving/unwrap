@@ -1,11 +1,10 @@
 """Fit, or load, the two models of the bat homing study.
 
-By default the fits are pinned snapshots, downloaded once from
-``jgraving/unwrap-fits``, checked against their SHA-256, fit metadata and input
-data, never refit. The mixture has two: the notebook loads the one sampled in
-Bambi (:func:`load_vmu_bambi_fit`), and the paper figure the one sampled in PyMC
-(:func:`load_vmu_fit`, pinned with the figure's other inputs in
-``figure_core.INPUT_HASHES``).
+By default both fits are the pinned snapshots the paper figure reads
+(``figure_core.INPUT_HASHES``): downloaded once from ``jgraving/unwrap-fits``,
+checked against their SHA-256, fit metadata and input data, never refit. The
+mixture was sampled in PyMC (:func:`load_vmu_fit`). The notebook writes it in
+Bambi, and :func:`load_vmu_bambi_fit` gives it the same draws.
 With ``UNWRAP_PY_FIT_CACHE=1`` they go through
 :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is loaded, anything else is refit and saved.
@@ -35,6 +34,7 @@ import warnings
 from pathlib import Path
 
 import pymc as pm
+import xarray as xr
 
 from unwrap import fit_cache, pinned
 from unwrap.posterior import graph_free_rvs, graph_log_likelihood, graph_response_params
@@ -52,12 +52,6 @@ VM_SAMPLER = {"tune": 2000, "draws": 2000, "target_accept": 0.9}
 VMU_SAMPLER = {"tune": 2000, "draws": 4000, "target_accept": 0.9}
 #: per-observation deterministics the vMU snapshot does not store
 VMU_STRIPPED_POSTERIOR = ("mu", "kappa", "p_goal")
-#: SHA-256 of the mixture's Bambi fit, which only the notebook loads
-BAMBI_FIT_HASHES = {
-    "fit_cache/bats_vmu_bambi.meta.json": "30f1464196c9390018b310cef6892f72baed45d1a235ea7feb4750ee8e64f180",
-    "fit_cache/bats_vmu_bambi.nc": "8ee1cba7c9a3f3ea21ed809e94bd5c0a716ee5d14ba6d6d2d4bdd3cdf1ce7bf5",
-    "fit_cache/bats_vmu_bambi.rows.json.gz": "8a877bb2ccc36b3a6f92f7be6df6a62845caf6f8af1f26b070e50742c50efdcc",
-}
 #: where the pinned snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / "bats"
 
@@ -83,15 +77,11 @@ def load_pinned(name, *, meta, data, label=None):
     """
     from bat_homing.figure_core import DATA_REVISION, INPUT_HASHES
 
-    files = {path: sha for path, sha in {**INPUT_HASHES, **BAMBI_FIT_HASHES}.items()
+    files = {path: sha for path, sha in INPUT_HASHES.items()
              if Path(path).name.startswith(name + ".")}
-    # the paper's fits were first pinned in unwrap-data, the Bambi fit in unwrap-fits
-    in_fits = not files.keys() <= INPUT_HASHES.keys()
-    repo, revision = ((pinned.FITS_REPO, pinned.FITS_REVISION) if in_fits
-                      else (pinned.DATA_REPO, DATA_REVISION))
-    root = pinned.find_root(files, revision, PIN_CACHE / pinned.FITS_REVISION, repo=repo)
-    return pinned.load_fit(name, root=root, meta=meta, hashes=files, repo=repo,
-                           revision=revision, data=data, saved_rows=True, label=label)
+    root = pinned.find_root(files, DATA_REVISION, PIN_CACHE / pinned.FITS_REVISION)
+    return pinned.load_fit(name, root=root, meta=meta, hashes=files,
+                           revision=DATA_REVISION, data=data, saved_rows=True, label=label)
 
 
 def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
@@ -133,25 +123,63 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
     return idata
 
 
-def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_bambi"):
-    """The notebook's mixture fit, with each step's ``mu``, ``kappa`` and ``w``
-    and the log-likelihood.
+def vmu_meta(seed=SEED, sampler=VMU_SAMPLER):
+    """The settings stored with the mixture's PyMC snapshots."""
+    return {"model": "vmu_mixture_full", "seed": int(seed), **sampler,
+            **models.MU_TAG_KAPPA_META, "log_likelihood": True,
+            "stripped": ["log_likelihood"] + list(VMU_STRIPPED_POSTERIOR)}
 
-    ``model`` must have the joint log density of :func:`models.vmu_model`, the
-    PyMC version the paper's fit was sampled from. ``fit_fn()`` samples
-    ``model``; it runs only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
+
+def to_bambi(idata, model, same_as=models.VMU_NAMES):
+    """The draws of a PyMC mixture fit as a fit of ``model``, the same mixture
+    in Bambi, with nothing sampled.
+
+    ``same_as`` pairs the variables (``{Bambi name: PyMC name}``), which get
+    Bambi's dimensions and coordinates. PyMC stores each bat's offset on the
+    concentration and the weight in units of the between-bat SD, and Bambi
+    stores the offset itself, so those are multiplied by the SD.
+    """
+    model.build()
+    graph, post = model.backend.model, idata.posterior
+    draws, coords = {}, {"chain": post["chain"].values, "draw": post["draw"].values}
+    for name, pymc_name in same_as.items():
+        if name not in {rv.name for rv in graph.free_RVs}:
+            continue
+        values = post[pymc_name]
+        if name.endswith("_offset"):
+            name = name.removesuffix("_offset")
+            values = values * post[same_as[f"{name}_sigma"]]
+        dims = graph.named_vars_to_dims.get(name, ())
+        coords.update({dim: list(graph.coords[dim]) for dim in dims})
+        draws[name] = (("chain", "draw", *dims), values.transpose("chain", "draw", ...).values)
+    out = {"posterior": xr.Dataset(draws, coords=coords, attrs=post.attrs)}
+    if "sample_stats" in idata.children:
+        out["sample_stats"] = idata.sample_stats.to_dataset()
+    return xr.DataTree.from_dict(out)
+
+
+def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED):
+    """The pinned PyMC draws (``bats_vmu_h2``) as a fit of the notebook's Bambi
+    mixture ``model``, with each step's ``mu``, ``kappa`` and ``w`` and the
+    log-likelihood.
+
+    The two must have the same joint log density, so the same draws are a fit
+    of both (:func:`to_bambi`). With ``UNWRAP_PY_FIT_CACHE=1``, ``fit_fn()``
+    samples ``model`` instead, on a cache miss.
     """
     pinned.check_same_model(model, models.vmu_model(df_track), "bats_vmu_h2",
                             same_as=models.VMU_NAMES)
-    idata = _load_or_fit(
-        name,
-        fit_fn,
-        meta={"model": "vmu_bambi", "seed": int(seed), **VMU_SAMPLER,
-              **models.MU_TAG_KAPPA_META, "stripped": ["log_likelihood"]},
-        data=fit_data(df_track),
-        pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
-        label=f"vMU mixture fit ({name})",
-    )
+    data = fit_data(df_track)
+    if fit_cache.enabled():
+        idata = fit_cache.load_or_fit(
+            "bats_vmu_bambi", fit_fn, data=data,
+            meta={"model": "vmu_bambi", "seed": int(seed), **VMU_SAMPLER,
+                  **models.MU_TAG_KAPPA_META, "stripped": ["log_likelihood"]},
+            pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
+            label="vMU mixture fit (bats_vmu_bambi)")
+    else:
+        idata = to_bambi(load_pinned("bats_vmu_h2", meta=vmu_meta(seed), data=data,
+                                     label="vMU mixture fit (bats_vmu_h2)"), model)
     with warnings.catch_warnings():
         # Bambi 0.22 warns about its own use of xarray in every call.
         warnings.filterwarnings("ignore", message="DataTree.ds is deprecated",
@@ -178,9 +206,7 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
     idata = _load_or_fit(
         name,
         fit_fn,
-        meta={"model": "vmu_mixture_full", "seed": int(seed), **sampler,
-              **models.MU_TAG_KAPPA_META, "log_likelihood": True,
-              "stripped": ["log_likelihood"] + list(VMU_STRIPPED_POSTERIOR)},
+        meta=vmu_meta(seed, sampler),
         data=fit_data(df_track),
         pick=lambda r: fit_cache.slim_snapshot(
             r, drop_groups=("log_likelihood",), drop_posterior=VMU_STRIPPED_POSTERIOR),

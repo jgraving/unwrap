@@ -80,14 +80,14 @@ class MixtureTerm(NamedTuple):
     standardized: bool
 
 
-#: The mixture sampled in Bambi (``bats_vmu_bambi``), which the notebook loads.
+#: The mixture in Bambi, as the notebook writes it.
 BAMBI_TERMS = {
     "mu": MixtureTerm("Intercept", "treatment", "1|tag", "1|tag_kappa", False),
     "eta_kappa": MixtureTerm("kappa_Intercept", "kappa_treatment", "kappa_1|tag",
                              "kappa_1|tag_sigma", False),
     "logit_p": MixtureTerm("w_Intercept", "w_treatment", "w_1|tag", "w_1|tag_sigma", False),
 }
-#: The same model sampled in PyMC (``bats_vmu_h2`` and the checks), which the paper uses.
+#: The same model in PyMC, as the pinned fits and the checks store it.
 PYMC_TERMS = {
     "mu": MixtureTerm("mu0", "mu_treat", "mu_tag", "mu_tag_kappa", False),
     "eta_kappa": MixtureTerm("eta_kappa0", "kappa_treat", "eta_kappa_tag",

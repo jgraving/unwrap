@@ -93,7 +93,8 @@ def test_loader_adds_the_parameters_of_each_step(notebook_model, df_track, monke
     idata = notebook_model.fit(draws=300, tune=20, chains=2, cores=1, random_seed=1,
                                progressbar=False)
     whole = graph_response_params(idata, notebook_model, ("mu", "kappa", "w"))
-    monkeypatch.setattr(fit, "_load_or_fit", lambda *args, **kwargs: idata)
+    monkeypatch.setenv("UNWRAP_PY_FIT_CACHE", "1")
+    monkeypatch.setattr(fit.fit_cache, "load_or_fit", lambda *args, **kwargs: idata)
     recwarn.clear()
     loaded = fit.load_vmu_bambi_fit(notebook_model, df_track, fit_fn=None)
     assert not [w for w in recwarn if "DataTree.ds" in str(w.message)]
@@ -103,6 +104,39 @@ def test_loader_adds_the_parameters_of_each_step(notebook_model, df_track, monke
     assert "1|tag" in loaded.posterior
     with pytest.raises(ValueError, match="chunk"):
         graph_response_params(idata, notebook_model, ("mu",), chunk=0)
+
+
+def test_pymc_draws_are_a_fit_of_the_bambi_model(notebook_model, df_track):
+    """The same draws give both models the same parameters and likelihood of
+    each step, and Bambi predicts from them, for new bats too."""
+    import pymc as pm
+    from bat_homing import fit, posthoc
+    from unwrap.posterior import graph_log_likelihood
+
+    reference = models.vmu_model(df_track)
+    names = sorted(set(models.VMU_NAMES.values()) - {"Heading_obs"})
+    with reference:
+        prior = pm.sample_prior_predictive(30, var_names=names, random_seed=1).prior
+    pymc_fit = xr.DataTree.from_dict({"posterior": prior.to_dataset()})
+    converted = fit.to_bambi(pymc_fit, notebook_model)
+    assert set(converted.posterior.data_vars) == set(VMU_BAMBI_CHECK_VARS)
+    assert list(converted.posterior["treatment_dim"].values) == ["2", "3", "4"]
+
+    expected = pm.compute_log_likelihood(pymc_fit.copy(), model=reference, progressbar=False)
+    np.testing.assert_allclose(
+        graph_log_likelihood(converted, notebook_model).log_likelihood["HeadingRadians"].values,
+        expected.log_likelihood["Heading_obs"].values, atol=1e-9)
+    tag_idx, treat_idx, _ = models.indices(df_track)
+    steps = posthoc.restore_per_obs_deterministics(pymc_fit, tag_idx, treat_idx).posterior
+    new_bat = notebook_model.predict(converted, kind="response", inplace=False, random_seed=1,
+                                     data=df_track.iloc[:4].assign(tag="new"),
+                                     sample_new_groups=True)
+    assert np.isfinite(new_bat.posterior_predictive["HeadingRadians"].values).all()
+    notebook_model.predict(converted, kind="response_params")
+    np.testing.assert_allclose(steps["kappa"].values, converted.posterior["kappa"].values)
+    np.testing.assert_allclose(steps["p_goal"].values[..., 0], converted.posterior["w"].values)
+    np.testing.assert_allclose(np.exp(1j * steps["mu"].values),
+                               np.exp(1j * converted.posterior["mu"].values), atol=1e-9)
 
 
 def test_directed_share_of_either_fit():

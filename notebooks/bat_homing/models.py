@@ -10,9 +10,9 @@ The notebook writes both models out in Bambi; :mod:`bat_homing.fit` checks them
 against these definitions before it loads a fit
 (:func:`unwrap.pinned.check_same_model`: the joint log density for the mixture,
 Bambi's printed model for the GLMM), so the written-out model is the one behind
-the stored draws. The mixture has two fits of the same model: the notebook loads
-the one sampled in Bambi, and the paper uses the one sampled from
-:func:`vmu_model`. :data:`VMU_NAMES` pairs their variables.
+the stored draws. The mixture was sampled from :func:`vmu_model`, and
+:func:`bat_homing.fit.to_bambi` gives the draws the variables of the notebook's
+Bambi model, which :data:`VMU_NAMES` pairs with those of :func:`vmu_model`.
 """
 from __future__ import annotations
 

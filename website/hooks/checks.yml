@@ -82,6 +82,15 @@ bat_homing:
       treatment effects barely change.
     results:
       - bat_homing/checks/results/direction_prior.csv
+  - script: bat_homing/checks/bambi_refit.py
+    question: Does sampling the mixture in Bambi give the same results as in PyMC?
+    answer: >-
+      Yes, to within sampling noise. The study's mixture was sampled in PyMC. The
+      same model sampled again in Bambi moves no treatment's direction by more
+      than 0.4°.
+    results:
+      - bat_homing/checks/results/bambi_refit.csv
+    fits: https://github.com/jgraving/unwrap-fits/blob/6539960adb9bb4ff3dc51c093c1b7b7349879444/fit_cache/bats_vmu_bambi.nc
 
 zebra_group_escape:
   - script: zebra_group_escape/checks/neighbors.py
