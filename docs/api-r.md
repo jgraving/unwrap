@@ -202,6 +202,15 @@ steps. They work as the
 [Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
 in draws without a bout.
 
+## Direction to a target
+
+`direction_to_point()`, `direction_field()` and `direction_to_area()` give the
+direction and distance to a point, or to an area with an edge such as a lake or
+a coast. They work as the
+[Python functions](api.md#direction-to-a-target-unwraptargets), with the area as
+an `sf` polygon in projected coordinates. Areas need the package `sf`, and the
+harmonic field also needs `Matrix`.
+
 ## Convergence checks
 
 `trace_plot(draws, parameters, angular = character())` draws one panel per
