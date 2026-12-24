@@ -2,7 +2,7 @@
 
 **Do Stan and PyMC give the same results?** Yes. For the full model, every posterior mean differs by less than 0.05 posterior SD, and the leave-one-locust-out scores (ELPD) by 0.05. The simpler models and the refits on thinned steps agree about as closely (`comparison_log_kappa.txt`).
 
-The scripts that fitted `notebooks_r/locust_marching/direction_agreement.stan` and compared it with the PyMC model, as they were run (jgraving/unwrap#577), except that the functions and files have their current names. The saved fits keep `direction_agreement` in their names. The scripts are a record and not a maintained tool.
+The scripts that fitted `notebooks_r/locust_marching/direction_agreement.stan` and compared it with the PyMC model, as they were run (jgraving/unwrap#577), except that the functions and files have their current names. The saved fits keep their older names. The scripts are a record and not a maintained tool.
 
 They expect a work folder that holds this repository as `unwrap/`, the Python fits (jgraving/unwrap-fits, branch `locust-sampled-directions`) as `unwrap-fits/`, and folders `fit_cache/` and `cmp/`. The Python scripts run from the work folder. The R scripts run from `unwrap/`, in the Nix shell.
 
