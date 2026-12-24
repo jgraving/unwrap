@@ -356,6 +356,28 @@ def test_load_fit_names_an_unpinned_fit(tmp_path):
                         hashes={"fit_cache/toy_other.nc": "0" * 64})
 
 
+def test_load_fit_checks_data_against_the_rows_saved_with_the_fit(monkeypatch, tmp_path):
+    import arviz as az
+
+    table = _table()
+    monkeypatch.setenv("UNWRAP_PY_FIT_CACHE_DIR", str(tmp_path / "fit_cache"))
+    fit_cache.save_snapshot("toy", az.from_dict({"posterior": {"mu0": np.zeros((2, 5))}}),
+                            meta={"seed": 1}, data=table,
+                            data_sha256=fit_cache.data_fingerprint(table))
+    monkeypatch.setattr(pinned, "fetch", lambda root, *args, **kwargs: root)
+
+    def load(data):
+        return pinned.load_fit("toy", root=tmp_path, meta={"seed": 1}, revision="r",
+                               hashes={"fit_cache/toy.nc": "0" * 64}, data=data,
+                               saved_rows=True)
+
+    drifted = table.assign(y=np.nextafter(table["y"].to_numpy(), np.inf))
+    for data in (table, drifted):
+        assert load(data).posterior["mu0"].shape == (2, 5)
+    with pytest.raises(fit_cache.CacheMismatch, match="input data changed"):
+        load(table.assign(y=table["y"] + 0.1))
+
+
 def test_same_model_compares_what_bambi_prints():
     pinned.check_same_model("y ~ x", "y ~ x")
     with pytest.raises(ValueError, match="pinned fit toy was sampled from"):
