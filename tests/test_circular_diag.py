@@ -12,7 +12,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from unwrap.circular import circular_summary, wrap_pi
+from unwrap.circular import wrap_pi
+from unwrap.diagnostics import circular_summary
 
 
 def _idata(arr):
@@ -100,7 +101,7 @@ def _whole_turn_fixture():
 
 
 def test_circular_rhat_ignores_whole_turn_splits():
-    from unwrap.circular import circular_ess, circular_rhat
+    from unwrap.diagnostics import circular_ess, circular_rhat
     import arviz as az
 
     arr = _whole_turn_fixture()
@@ -113,7 +114,7 @@ def test_circular_rhat_ignores_whole_turn_splits():
 
 
 def test_circular_rhat_flags_chains_on_different_directions():
-    from unwrap.circular import circular_rhat
+    from unwrap.diagnostics import circular_rhat
 
     rng = np.random.default_rng(8)
     arr = 0.1 * rng.normal(size=(4, 1000))
@@ -123,7 +124,7 @@ def test_circular_rhat_flags_chains_on_different_directions():
 
 def test_circular_rhat_flags_chains_at_opposite_directions_at_any_origin():
     """One pooled centre: opposite chains stay apart after centring."""
-    from unwrap.circular import circular_rhat
+    from unwrap.diagnostics import circular_rhat
 
     rng = np.random.default_rng(0)
     arr = rng.vonmises(0.0, 50.0, (4, 1000))
@@ -133,7 +134,7 @@ def test_circular_rhat_flags_chains_at_opposite_directions_at_any_origin():
 
 
 def test_circular_rhat_passes_well_mixed_near_uniform_draws():
-    from unwrap.circular import circular_rhat
+    from unwrap.diagnostics import circular_rhat
 
     rng = np.random.default_rng(1)
     assert circular_rhat(rng.uniform(-np.pi, np.pi, (4, 1000))) < 1.01
@@ -157,7 +158,7 @@ def test_circular_ess_matches_known_ess_at_the_seam(mu):
     look independent); the centred ESS does not.
     """
     import arviz as az
-    from unwrap.circular import circular_ess
+    from unwrap.diagnostics import circular_ess
 
     rng = np.random.default_rng(3)
     true_ess = 4000 * (1 - 0.7) / (1 + 0.7)
@@ -169,7 +170,7 @@ def test_circular_ess_matches_known_ess_at_the_seam(mu):
 
 
 def test_circular_mcse_ignores_2pi_shifts():
-    from unwrap.circular import circular_ess, circular_mcse
+    from unwrap.diagnostics import circular_ess, circular_mcse
     from scipy import stats as scs
 
     arr = _whole_turn_fixture()
@@ -182,7 +183,7 @@ def test_circular_mcse_ignores_2pi_shifts():
 
 
 def test_circular_rhat_and_ess_validate_input():
-    from unwrap.circular import circular_ess, circular_rhat
+    from unwrap.diagnostics import circular_ess, circular_rhat
 
     one_chain = _whole_turn_fixture()[0]
     # A 1-D input is read as a single chain.
@@ -261,7 +262,7 @@ def test_circ_diag_matches_r_twin(tmp_path):
     # ESS independently, so allow implementation noise, not semantics.
     assert got.loc["mu", "r_hat"] == pytest.approx(r_rhat, abs=5e-4)
     assert got.loc["mu", "ess_bulk"] == pytest.approx(r_ess, rel=0.25)
-    from unwrap.circular import circular_mcse
+    from unwrap.diagnostics import circular_mcse
     assert circular_mcse(arr) == pytest.approx(r_mcse, rel=0.05)
 
 
@@ -278,7 +279,8 @@ def _labelled_idata():
 
 def test_circular_rows_follow_coordinate_labels():
     """treatment[4] is the level named 4, not the third position."""
-    from unwrap.circular import circ_hdi, circular_ess
+    from unwrap.diagnostics import circular_ess
+    from unwrap.intervals import circ_hdi
 
     t, idata = _labelled_idata()
     s = circular_summary(idata, circ_var_names=["treatment", "Intercept"])
@@ -300,7 +302,7 @@ def test_circular_summary_prints_the_circular_values():
 
 
 def test_circular_rhat_is_not_rounded_below_the_gate():
-    from unwrap.circular import circular_rhat
+    from unwrap.diagnostics import circular_rhat
 
     _, idata = _labelled_idata()
     s = circular_summary(idata, circ_var_names=["Intercept"])

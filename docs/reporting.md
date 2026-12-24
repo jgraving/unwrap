@@ -67,8 +67,9 @@ sample sizes in one table. Name every angular parameter in
 `circ_var_names`:
 
 ```python
-from unwrap.circular import circular_summary, circ_hdi_centered
-from unwrap.bessel import bessel_ratio
+from unwrap.diagnostics import circular_summary
+from unwrap.intervals import circ_hdi_centered
+from unwrap.vonmises import bessel_ratio
 
 summary = circular_summary(
     idata,
@@ -83,7 +84,7 @@ mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)
 ```
 
 `bessel_ratio(kappa)` converts one concentration to a mean resultant
-length, and `unwrap.circular.A_of_kappa` does the same for an array of
+length, and `unwrap.vonmises.A_of_kappa` does the same for an array of
 draws. Convert each draw first and summarise afterwards.
 
 In R, `diagnose_fit` reports the number of divergent transitions and, for
@@ -107,7 +108,7 @@ posterior::ess_tail(wrap(a - circ_mean(a)))
 ```
 
 `A1_safe(kappa)` converts concentration draws to mean resultant length. The
-[Python API guide](api.md#posterior-summaries-and-convergence-checks) and
+[Python API guide](api.md#convergence-checks-and-summaries-unwrapdiagnostics) and
 the [R API guide](api-r.md#convergence-checks) describe these functions.
 
 ## A methods paragraph to adapt

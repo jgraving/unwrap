@@ -28,7 +28,7 @@ if __name__ == "__main__":
 
 from locust_marching import fit, models, posthoc  # noqa: E402
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import linear_hdi_mean  # noqa: E402
+from unwrap.intervals import linear_hdi_mean  # noqa: E402
 
 OUT = (Path(__file__).resolve().parents[2]
        / "notebooks/assets/locust_density_order/own_direction.json")

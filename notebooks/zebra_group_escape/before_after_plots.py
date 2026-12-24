@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from unwrap.circular import circ_mean, linear_hdi, wrap_pi
+from unwrap.circular import circ_mean, wrap_pi
+from unwrap.intervals import linear_hdi
 
 from . import before_after as ba
 from .plot_common import AX_LW, POST_COLOR, POST_MARK, PRE_COLOR, PRE_MARK

@@ -21,7 +21,7 @@ Use **ordinary axes** for everything else, including:
 When a direction goes on a linear axis, the line and its interval must
 not jump from the top of the plot to the bottom where they cross the
 ±180° seam. Use the package helpers rather than wrapping values yourself:
-`unwrap.circular.circular_band(draws)` gives a continuous centre line and
+`unwrap.intervals.circular_band(draws)` gives a continuous centre line and
 90% HDI band along the grid, and `unwrap.plots.plot_wrapped_band` draws
 them on a one-turn axis, adding a copy shifted by a full turn wherever the
 band leaves the window so it re-enters from the other edge. Place data
@@ -41,7 +41,7 @@ the data sit in the middle still helps readability.
 ## Intervals
 
 Use 90% HDIs throughout and say so in the caption. Compute them for
-angles on the circle: `unwrap.circular.circ_hdi(draws, prob=0.9)` or
+angles on the circle: `unwrap.intervals.circ_hdi(draws, prob=0.9)` or
 `circ_hdi_centered(draws, prob=0.9)` (both default to 0.95). On ordinary
 axes, show a point with capped error bars, or a shaded band along a
 predictor.
@@ -98,7 +98,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.font_manager import FontProperties
-from unwrap.circular import circular_band
+from unwrap.intervals import circular_band
 from unwrap.plots import plot_wrapped_band, wrap_into
 
 GREY, AMBER, BLUE, DATA = "#9e9e9e", "#f4a300", "#2f64ad", "#3a3a3a"
@@ -158,7 +158,7 @@ def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
     ax.set_ylabel("Mean direction (°)")
 ```
 
-Densities of posterior draws on the circle: `unwrap.circular.von_mises_kde(draws, theta, kappa_bw)`.
+Densities of posterior draws on the circle: `unwrap.vonmises.von_mises_kde(draws, theta, kappa_bw)`.
 
 ## R template (ggplot2)
 

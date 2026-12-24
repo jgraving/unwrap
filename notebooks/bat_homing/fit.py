@@ -164,7 +164,7 @@ def gates(idata, model="vmu"):
     """Maximum R-hat, minimum bulk and tail ESS and divergences over the
     parameters of the vMU (or ``model="vm"``) fit, angles summarised on the
     circle."""
-    from unwrap.circular import circular_summary
+    from unwrap.diagnostics import circular_summary
 
     from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
 

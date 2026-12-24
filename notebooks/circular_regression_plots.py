@@ -19,7 +19,8 @@ import numpy as np
 import arviz as az
 
 from unwrap import plots as _plots
-from unwrap.circular import circular_band, linear_hdi, wrap_pi
+from unwrap.circular import wrap_pi
+from unwrap.intervals import circular_band, linear_hdi
 
 #: Publication figures for this study live in
 #: <repo>/figures/circular_regression/, anchored on this file's location so
@@ -96,7 +97,7 @@ def plot_predictions(data, grid, mu_draws, kappa_draws, true_mu, true_kappa, *,
     """Compare both fitted curves and pointwise 90% HDI bands with the simulation.
 
     The bearing axis shows one turn from -90 to 270 degrees. The direction
-    curve and band come from ``unwrap.circular.circular_band`` and are drawn
+    curve and band come from ``unwrap.intervals.circular_band`` and are drawn
     by ``unwrap.plots.plot_wrapped_band``, so they cross the edges of the
     window without a vertical jump.
     """
@@ -174,7 +175,7 @@ def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_
     ``true_kappa`` map the same names to the generating curves.
     ``turn_draws`` holds wrap(mu_treated - mu_control) for each draw. Bands
     are pointwise 90% HDIs; direction bands come from
-    ``unwrap.circular.circular_band`` and are drawn by
+    ``unwrap.intervals.circular_band`` and are drawn by
     ``unwrap.plots.plot_wrapped_band``.
     """
     colours = {"control": _CONTROL, "treated": _TREATED}

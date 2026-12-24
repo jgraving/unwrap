@@ -5,30 +5,37 @@ import numpy as np
 import pytest
 from scipy.integrate import simpson
 
-import unwrap.circular as uc
-from unwrap.circular import (
-    A_of_kappa,
+from unwrap.bootstrap import (
     bootstrap_statistic,
     bootstrap_track_condition,
     hierarchical_bootstrap_group,
-    circ_dist,
-    circ_hdi,
-    circ_hdi_centered,
-    circ_mean,
-    circ_xerr_from_interval,
-    circ_mod,
-    circular_mean,
-    linear_hdi,
-    linear_hdi_mean,
-    resultant_length_angles,
     resample_groups,
     sorted_groups,
-    stack_posterior_1d,
+)
+from unwrap.circular import (
+    circ_dist,
+    circ_mean,
+    circ_mod,
+    circular_mean,
+    resultant_length_angles,
+    wrap_0_2pi,
+)
+from unwrap.intervals import (
+    circ_hdi,
+    circ_hdi_centered,
+    circ_xerr_from_interval,
+    linear_hdi,
+    linear_hdi_mean,
+)
+from unwrap.posterior import stack_draws, stack_posterior_1d
+from unwrap.vonmises import (
+    A_of_kappa,
+    sector_probability,
     von_mises_kde,
+    vonmises_interval_mass,
     vonmises_kappa_from_R,
     vonmises_logpdf,
     vonmises_pdf,
-    wrap_0_2pi,
 )
 
 
@@ -111,7 +118,7 @@ def test_von_mises_kde_positive_and_bimodal_support():
 
 
 def test_A_of_kappa_equals_the_scalar_ratio():
-    from unwrap.bessel import bessel_ratio
+    from unwrap.vonmises import bessel_ratio
 
     k = np.concatenate([[0.0, np.inf], np.geomspace(1e-8, 1e12, 200)]).reshape(2, -1)
     expected = np.array([[bessel_ratio(v) for v in row] for row in k])
@@ -348,7 +355,7 @@ def test_vonmises_logpdf_vectorised_kappa():
 
 
 def test_circular_band_is_continuous_across_seam():
-    from unwrap.circular import circular_band
+    from unwrap.intervals import circular_band
     rng = np.random.default_rng(0)
     x = np.linspace(-1, 1, 101)
     truth = np.pi - 0.3 + 0.8 * x            # crosses +pi at x = 0.375
@@ -363,7 +370,7 @@ def test_circular_band_is_continuous_across_seam():
 
 
 def test_circular_band_rejects_1d():
-    from unwrap.circular import circular_band
+    from unwrap.intervals import circular_band
     with pytest.raises(ValueError):
         circular_band(np.zeros(10))
 
@@ -387,13 +394,13 @@ def _sector_by_quadrature(mu, kappa, half, center=0.0, n=20001):
     (5 * np.pi, 6.0, 1.0, np.pi),                       # unwrapped mean
 ])
 def test_sector_probability_matches_quadrature(mu, kappa, half, center):
-    from unwrap.circular import sector_probability
+    from unwrap.vonmises import sector_probability
     got = sector_probability(mu, kappa, half, center)
     assert got == pytest.approx(_sector_by_quadrature(mu, kappa, half, center), abs=1e-7)
 
 
 def test_sector_probability_uniform_and_limits():
-    from unwrap.circular import sector_probability
+    from unwrap.vonmises import sector_probability
     half = np.deg2rad([0, 5, 45, 90, 180, 200])
     # Uniform headings (kappa = 0 or uniform weight 1) give the sector's share.
     np.testing.assert_allclose(sector_probability(0.3, 0.0, half), np.minimum(half, np.pi) / np.pi,
@@ -405,7 +412,7 @@ def test_sector_probability_uniform_and_limits():
 
 
 def test_sector_probability_mixture_and_broadcasting():
-    from unwrap.circular import sector_probability
+    from unwrap.vonmises import sector_probability
     mu = np.array([0.0, 0.5, -2.5])[:, None]
     kappa = np.array([1.0, 4.0])[None, :]
     half = np.deg2rad(30)
@@ -417,7 +424,7 @@ def test_sector_probability_mixture_and_broadcasting():
 
 
 def test_target_density_values():
-    from unwrap.circular import target_density
+    from unwrap.vonmises import target_density
     # Values quoted on the docs page and in the paper.
     assert target_density(0.0, 10.0) == pytest.approx(1.245019, abs=1e-6)
     assert target_density(np.deg2rad(210), 3.0, np.deg2rad(180)) == pytest.approx(0.438187, abs=1e-6)
@@ -430,23 +437,23 @@ def test_target_density_values():
 def test_density_is_finite_at_high_concentration():
     kappa = np.array([0.0, 5.0, 5000.0])
     np.testing.assert_allclose(vonmises_pdf(0.1, 0.1, kappa),
-                               np.exp(uc.vonmises_logpdf(0.1, 0.1, kappa)), rtol=1e-12)
+                               np.exp(vonmises_logpdf(0.1, 0.1, kappa)), rtol=1e-12)
 
 
 def test_circular_mean_along_an_axis():
     a = np.random.default_rng(3).uniform(2.5, 4.0, (4, 9))
-    rows = uc.circular_mean(a, axis=1)
-    np.testing.assert_allclose(rows, [uc.circular_mean(row) for row in a], atol=1e-14)
-    np.testing.assert_allclose(uc.wrap_0_2pi(rows), uc.circ_mean(a, axis=1), atol=1e-14)
-    assert isinstance(uc.circular_mean(a), float)
+    rows = circular_mean(a, axis=1)
+    np.testing.assert_allclose(rows, [circular_mean(row) for row in a], atol=1e-14)
+    np.testing.assert_allclose(wrap_0_2pi(rows), circ_mean(a, axis=1), atol=1e-14)
+    assert isinstance(circular_mean(a), float)
 
 
 def test_interval_mass_runs_counterclockwise_across_the_seam():
     mu, kappa = np.array([np.pi, 0.3]), np.array([4.0, 1.0])
-    inside = uc.vonmises_interval_mass(2.5, -2.5, mu, kappa)
+    inside = vonmises_interval_mass(2.5, -2.5, mu, kappa)
     np.testing.assert_allclose(
-        inside, uc.sector_probability(mu, kappa, np.pi - 2.5, center=np.pi), atol=1e-14)
-    np.testing.assert_allclose(inside + uc.vonmises_interval_mass(-2.5, 2.5, mu, kappa), 1.0)
+        inside, sector_probability(mu, kappa, np.pi - 2.5, center=np.pi), atol=1e-14)
+    np.testing.assert_allclose(inside + vonmises_interval_mass(-2.5, 2.5, mu, kappa), 1.0)
 
 
 def test_stack_draws_puts_the_draws_first():
@@ -454,15 +461,15 @@ def test_stack_draws_puts_the_draws_first():
 
     values = np.arange(24).reshape(3, 2, 4)
     da = xr.DataArray(values, dims=("obs", "chain", "draw"))
-    draws = uc.stack_draws(da)
+    draws = stack_draws(da)
     np.testing.assert_array_equal(draws, values.reshape(3, 8).T)
     assert draws.dtype == float
-    np.testing.assert_array_equal(uc.stack_draws(da, [5, 0]), draws[[5, 0]])
+    np.testing.assert_array_equal(stack_draws(da, [5, 0]), draws[[5, 0]])
 
 
 def test_mean_resultant_length_matches_the_bessel_ratio():
     from scipy.special import i0, i1
 
     kappa = np.array([0.0, 0.5, 2.0, 30.0])
-    np.testing.assert_allclose(uc.A_of_kappa(kappa), i1(kappa) / i0(kappa))
-    assert np.isfinite(uc.A_of_kappa(1e4))
+    np.testing.assert_allclose(A_of_kappa(kappa), i1(kappa) / i0(kappa))
+    assert np.isfinite(A_of_kappa(1e4))

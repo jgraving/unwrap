@@ -317,7 +317,8 @@ def treatment_posterior():
 
 
 def test_treatment_estimands(treatment_posterior):
-    from unwrap.circular import A_of_kappa, resultant_length_angles
+    from unwrap.circular import resultant_length_angles
+    from unwrap.vonmises import A_of_kappa
 
     post = treatment_posterior
     arrays = figure.posterior_arrays(post)
@@ -343,7 +344,7 @@ def test_treatment_estimands(treatment_posterior):
 
 
 def test_pooled_model_estimands(treatment_posterior):
-    from unwrap.circular import A_of_kappa
+    from unwrap.vonmises import A_of_kappa
 
     post = treatment_posterior.drop_vars(["on", "off:Individual"]).assign(
         Intercept=treatment_posterior["on"] * 0 + 0.3,

@@ -50,8 +50,9 @@ from beetle_light_pollution.posthoc import (  # noqa: E402
     new_beetle_density, pooled_light_off,
     population_directions,
 )
-from unwrap.circular import (
-    A_of_kappa, circular_mean, linear_hdi_mean, resultant_length_angles, von_mises_kde)
+from unwrap.circular import circular_mean, resultant_length_angles
+from unwrap.intervals import linear_hdi_mean
+from unwrap.vonmises import A_of_kappa, von_mises_kde
 from unwrap.link.numpy import circular_modulo, softplus
 from unwrap import pinned
 from unwrap.figure_export import check_pdf_fonts, redirect_save
@@ -1205,7 +1206,7 @@ def main_composite(argv=None):
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
                           (Path(__file__), ASSET, FLOODLIGHT_ASSET, STUDY_PATH, HERE / "plots.py",
                            HERE / "data.py",
-                           REPO / "unwrap" / "circular.py", REPO / "unwrap" / "bessel.py",
+                           REPO / "unwrap" / "circular.py", REPO / "unwrap" / "vonmises.py",
                            REPO / "unwrap" / "link" / "numpy.py")},
         "python": platform.python_version(),
         "packages": {name: importlib.metadata.version(name) for name in
@@ -1278,7 +1279,8 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/inference.py", "unwrap/circular.py", "unwrap/plots.py",
+                "unwrap/inference.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 
 

@@ -12,15 +12,10 @@ import numpy as np
 import pandas as pd
 import pymc as pm
 
-from unwrap.circular import (
-    A_of_kappa,
-    circular_summary,
-    bootstrap_track_condition,
-    circ_mod,
-    hierarchical_bootstrap_group,
-    resultant_length_angles,
-    sorted_groups,
-)
+from unwrap.bootstrap import bootstrap_track_condition, hierarchical_bootstrap_group, sorted_groups
+from unwrap.circular import circ_mod, resultant_length_angles
+from unwrap.diagnostics import circular_summary
+from unwrap.vonmises import A_of_kappa
 from unwrap.inference import (
     GroupLOO,
     compare_group_loo,
@@ -33,7 +28,7 @@ from unwrap.inference import (
 )
 from scipy.special import logsumexp
 
-from unwrap.bessel import log_i0
+from unwrap.vonmises import log_i0
 from unwrap.link.numpy import circular_modulo, softplus
 
 
@@ -337,7 +332,7 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     adaptive Gauss-Hermite quadrature with ``n_nodes`` per dimension.
     """
     from scipy.special import logsumexp
-    from unwrap.bessel import log_i0
+    from unwrap.vonmises import log_i0
 
     backend = backend or _default_backend()
     y = df["HeadingRadians"].to_numpy(float)
@@ -563,7 +558,7 @@ def offset_diagnostics(idata):
 
     The four per-beetle terms (direction with the light off and on, or
     baseline and light response, and concentration baseline and light
-    response), summarised with :func:`unwrap.circular.circular_summary`
+    response), summarised with :func:`unwrap.diagnostics.circular_summary`
     (circular for the directions): the number of offsets, the highest R-hat
     and the lowest bulk and tail ESS of each term.
     """

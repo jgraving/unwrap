@@ -37,7 +37,7 @@ from scipy.optimize import brentq  # noqa: E402
 from scipy.special import ive  # noqa: E402
 from scipy.stats import vonmises  # noqa: E402
 
-from unwrap.circular import A_of_kappa, vonmises_pdf  # noqa: E402
+from unwrap.vonmises import A_of_kappa, vonmises_pdf  # noqa: E402
 from unwrap.plots import despine, resolve_fonts  # noqa: E402
 
 KAPPAS = (0, 0.1, 0.3, 0.5, 1, 3, 5, 10, 30, 50, 100)

@@ -129,7 +129,7 @@ def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
     Prints the evidence (number of gated quantities, worst R-hat and bulk
     ESS) and returns the quantities that fail.
     """
-    from unwrap.circular import circular_summary
+    from unwrap.diagnostics import circular_summary
 
     names = gated_parameters(trace_bimodal.posterior)
     gated = circular_summary(trace_bimodal, var_names=names,

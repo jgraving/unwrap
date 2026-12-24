@@ -30,10 +30,14 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`. |
-| `unwrap/circular.py` | Circular statistics (`circ_mean`, `circ_dist`, `wrap_pi`, `circ_hdi`, mean resultant length, `vonmises_kappa_from_R`) and `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
+| `unwrap/circular.py` | Angles: wrapping (`circ_mod`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
+| `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`A_of_kappa`, `vonmises_kappa_from_R`, and the scalar `bessel_ratio`). |
+| `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |
+| `unwrap/diagnostics.py` | `circular_summary`, an `az.summary` with circular mean, SD, HDI, MCSE and circular R-hat/ESS (`circular_rhat`, `circular_ess`) for angular parameters. |
+| `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). |
+| `unwrap/bootstrap.py` | Bootstraps of one sample and of individuals and their steps. |
 | `unwrap/inference.py` | Workarounds and LOO bookkeeping: `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). Also `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `aggregate_by_group`, and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`, `compare_group_loo`. The R versions are in `R/unwrap_helpers.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/group_integral/`, which has no R version. |
 | `unwrap/group_integral/` | The general group-effect integral behind `group_marginal_log_likelihood(effects=...)`: `effects.py` (`GroupEffect`), `likelihood.py` (the group's log integrand), `rules.py` (mode search, nested sinh/Gauss–Hermite rule, quasi-Monte Carlo importance sampling), `engine.py` (rule choice and batching), `backend.py` (one implementation for JAX and NumPy). |
-| `unwrap/bessel.py` | `bessel_ratio` (kappa to mean resultant length) and its inverse. |
 | `unwrap/data.py` | `generate_circular_regression_data` for synthetic von Mises regressions. |
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_light_pollution`, `load_zebra_group_escape`, `load_bat_homing_tracks`, `load_locust_decision`, `load_locust_marching`, ...). |
 | `unwrap/preprocess.py` | Trajectory re-discretization used by the locust, bat and zebra studies (`method="first_crossing"` and `return_index=True` keep steps tied to their frames). |
@@ -124,7 +128,7 @@ by hand.
   for graph evaluation only. For the same reason, predict from a stored
   posterior with the raw (uncentred) predictors.
 - ArviZ 1.x dropped `circ_var_names` from `az.summary`. Use
-  `unwrap.circular.circular_summary` instead.
+  `unwrap.diagnostics.circular_summary` instead.
 - Wrapping a predicted direction or its interval into (−180°, 180°] and
   plotting it on a linear axis makes lines jump across the plot at the
   seam. Use `circular_band` + `plot_wrapped_band` (see "Figure style").
@@ -190,7 +194,7 @@ Choose the plot that reads best:
   distorts the shape), data as dots on an outer rim.
 - Ordinary axes for the rest, including effects of continuous predictors,
   `kappa`, mean resultant length and ELPD. Draw directions on a linear
-  axis with `unwrap.circular.circular_band` and
+  axis with `unwrap.intervals.circular_band` and
   `unwrap.plots.plot_wrapped_band` so lines and bands cross the ±180°
   seam without jumping. Do not wrap the values yourself.
 - 90% HDIs: capped arcs on polar plots, error bars or bands elsewhere.

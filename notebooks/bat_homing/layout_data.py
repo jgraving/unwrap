@@ -7,7 +7,8 @@ import numpy as np
 from . import figure_core as core
 from .numerics import mixture_draws
 from unwrap import datasets
-from unwrap.circular import linear_hdi, sector_probability
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import sector_probability
 from unwrap.link.numpy import softplus
 
 

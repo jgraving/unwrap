@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import linear_hdi
+from unwrap.intervals import linear_hdi
 
 from .numerics import _format_treatment_name
 

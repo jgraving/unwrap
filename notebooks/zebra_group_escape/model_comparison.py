@@ -65,7 +65,7 @@ def fit_gate(idata, model=None):
     1.01 (``flagged``), with the circular versions for directions. ``model``
     only labels the fit (in the figure's summary cache).
     """
-    from unwrap.circular import circular_summary
+    from unwrap.diagnostics import circular_summary
 
     summ = circular_summary(
         idata, circ_var_names=[v for v in _STEP_ANGLES if v in idata.posterior])

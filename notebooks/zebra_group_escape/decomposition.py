@@ -18,10 +18,8 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from scipy.special import i0e
 
-from unwrap.circular import (
-    A_of_kappa as _A_of_kappa,
-    linear_hdi as _linear_hdi,
-)
+from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.vonmises import A_of_kappa as _A_of_kappa
 
 from .models import KAPPA_LINK, KAPPA_TERMS, _kappa_of
 from .step_terms import SUMMARY_HDI_PROB, _window_density

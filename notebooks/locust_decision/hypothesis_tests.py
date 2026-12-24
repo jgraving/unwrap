@@ -2,7 +2,8 @@
 import numpy as np
 import pymc as pm
 
-from unwrap.circular import linear_hdi, wrap_pi as wrap_pm_pi
+from unwrap.circular import wrap_pi as wrap_pm_pi
+from unwrap.intervals import linear_hdi
 
 from .mixture_density import Z, HDI_PROB, P_UNIFORM, _norm_w, _combine_perp, _mixture_logpdf
 

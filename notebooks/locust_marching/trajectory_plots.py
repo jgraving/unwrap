@@ -31,7 +31,7 @@ def nice_ceil(v):
 
 def kappa_from_order(order, eps=1e-6):
     """Map 'order' (mean resultant length R) -> kappa."""
-    from unwrap.bessel import inverse_bessel_ratio
+    from unwrap.vonmises import inverse_bessel_ratio
     R = float(np.clip(order, 0.0, 1.0 - eps))
     return inverse_bessel_ratio(R)
 

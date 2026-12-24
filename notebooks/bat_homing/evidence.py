@@ -7,8 +7,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.bessel import log_i0
-from unwrap.circular import linear_hdi, vonmises_logpdf
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import log_i0, vonmises_logpdf
 from unwrap.link import circular_modulo, inverse_logit, softplus
 
 from .numerics import (

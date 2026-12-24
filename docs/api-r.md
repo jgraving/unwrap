@@ -237,7 +237,7 @@ periodic. A bounded uniform prior would pin chains against ±pi.
 
 Wrapping a predicted direction makes its line jump across the plot at
 ±180°. `circular_band()` and `wrapped_band()`, the twins of
-`unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`,
+`unwrap.intervals.circular_band` and `unwrap.plots.plot_wrapped_band`,
 keep it continuous: the band is computed along the grid, and copies
 shifted by whole turns are drawn for the axis limits to clip.
 

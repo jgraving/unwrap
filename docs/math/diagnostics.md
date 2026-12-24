@@ -126,7 +126,7 @@ In Python, name the angular parameters in `circ_var_names` of
 are circular (`circ_diag="circular"`, the default):
 
 ```python
-from unwrap.circular import circular_summary
+from unwrap.diagnostics import circular_summary
 
 summary = circular_summary(
     idata,
@@ -137,9 +137,9 @@ flagged = summary[(summary["r_hat"] > 1.01) | (summary["ess_bulk"] < 400)]
 ```
 
 For a single array of draws shaped `[chain, draw]`, call
-`unwrap.circular.circular_rhat(draws)` and
-`unwrap.circular.circular_ess(draws, method="bulk")` and
-`unwrap.circular.circular_mcse(draws)` directly.
+`unwrap.diagnostics.circular_rhat(draws)` and
+`unwrap.diagnostics.circular_ess(draws, method="bulk")` and
+`unwrap.diagnostics.circular_mcse(draws)` directly.
 
 In R, name them in `circular_parameters` of `diagnose_fit`, or call
 `circular_rhat(x)` (the same as `Rhat_unwrap(x)`) and

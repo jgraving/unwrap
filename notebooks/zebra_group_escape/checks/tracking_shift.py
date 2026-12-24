@@ -30,7 +30,7 @@ import arviz as az
 import pandas as pd
 
 from unwrap import pinned
-from unwrap.circular import linear_hdi
+from unwrap.intervals import linear_hdi
 
 RESULTS = Path(__file__).parent / "results"
 #: unwrap-fits commit with both fits.

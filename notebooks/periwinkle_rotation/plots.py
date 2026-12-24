@@ -17,7 +17,7 @@ from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
-from unwrap.circular import circular_band
+from unwrap.intervals import circular_band
 from unwrap.plots import plot_wrapped_band, save_by_path
 
 from periwinkle_rotation import data, models, posthoc

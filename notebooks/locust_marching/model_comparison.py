@@ -5,7 +5,8 @@ import numpy as np
 import pandas as pd
 import arviz as az
 
-from unwrap.circular import circular_ess, circular_rhat, circular_summary, linear_hdi_mean
+from unwrap.diagnostics import circular_ess, circular_rhat, circular_summary
+from unwrap.intervals import linear_hdi_mean
 
 from .own_direction import _agreement_by_animal, _own_direction_eta, own_directions
 
@@ -19,7 +20,7 @@ def sampling_gates(idata):
     """R-hat, bulk and tail ESS over every free parameter, and the number
     of divergences. Tail ESS is the smaller of the 5% and 95% quantile ESS.
     The angles (:data:`ANGLES`) are measured on the circle, as in
-    ``unwrap.circular.circular_rhat`` and ``circular_ess``.
+    ``unwrap.diagnostics.circular_rhat`` and ``circular_ess``.
     Returns a dict with the worst values and the parameters that hold them."""
     post = idata.posterior
     names, rhat, bulk, tail = [], [], [], []
@@ -64,7 +65,7 @@ def own_direction_log_lik(idata, df, step=0.04, chunk=100):
     with ``C_i`` and ``S_i`` the sums of the cosines and sines of the
     ``n_i`` headings, and the concentration offset on a grid of the linear
     predictor with spacing ``step``."""
-    from unwrap.bessel import log_i0
+    from unwrap.vonmises import log_i0
 
     g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
     C, S = (g[c].sum().to_numpy()[:, None] for c in ("C", "S"))

@@ -4,7 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import A_of_kappa as _A_of_kappa, linear_hdi, linear_hdi_mean
+from unwrap.intervals import linear_hdi, linear_hdi_mean
+from unwrap.vonmises import A_of_kappa as _A_of_kappa
 
 from .step_table import _make_X, _levels
 
@@ -50,7 +51,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
     mean direction integrates out exactly (two convolved von Mises
     distributions) and the concentration offset by quadrature. ``mu``,
     ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
-    from unwrap.bessel import log_i0
+    from unwrap.vonmises import log_i0
 
     x, w = _offset_nodes()
     out = 0.0

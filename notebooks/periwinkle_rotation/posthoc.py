@@ -19,7 +19,8 @@ import warnings
 import arviz as az
 import numpy as np
 
-from unwrap.circular import circular_ess, circular_mean, circular_rhat
+from unwrap.circular import circular_mean
+from unwrap.diagnostics import circular_ess, circular_rhat
 from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
@@ -96,7 +97,7 @@ def distance_grid(df, n=400):
 def mean_direction_draws(frame, name, idata, x):
     """Draws ``(n_draws, len(x))`` of the mean direction at predictor
     values ``x`` (computed from the coefficients), rotated back into the original frame. Angles are not
-    wrapped (:func:`unwrap.circular.circular_band` handles the circle)."""
+    wrapped (:func:`unwrap.intervals.circular_band` handles the circle)."""
     mu = models.mean_direction(name, _draws(idata, "Intercept").ravel(),
                                _draws(idata, models.PREDICTOR).ravel(), x)
     return mu - frame_offset(frame)

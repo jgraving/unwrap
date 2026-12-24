@@ -168,7 +168,7 @@ def fit(name="both", leave_out=None) -> Fit:
 def diagnostics(name="both") -> dict:
     """R-hat and the lowest bulk or tail ESS over the identifiable quantities."""
     import arviz as az
-    from unwrap.circular import circular_rhat
+    from unwrap.diagnostics import circular_rhat
 
     result = fit(name)
     linear = [result.eta[..., j] for j in (0, 1)] + [

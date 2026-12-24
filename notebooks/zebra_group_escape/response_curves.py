@@ -5,14 +5,10 @@ For the population, each group and each zebra.
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import (
-    A_of_kappa as _A_of_kappa,
-    circ_mod as _circ_mod,
-    linear_hdi as _linear_hdi,
-    resample_groups,
-    circular_mean,
-    vonmises_pdf,
-)
+from unwrap.bootstrap import resample_groups
+from unwrap.circular import circ_mod as _circ_mod, circular_mean
+from unwrap.intervals import linear_hdi as _linear_hdi
+from unwrap.vonmises import A_of_kappa as _A_of_kappa, vonmises_pdf
 
 from .models import KAPPA_TERMS, _kappa_of, speed_sq_of
 from .step_terms import (

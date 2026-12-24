@@ -14,13 +14,10 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
 from unwrap.link import inverse_logit, softplus
-from unwrap.circular import (
-    linear_hdi,
-    resample_groups,
-    von_mises_kde,
-    wrap_0_2pi,
-    wrap_pi as wrap_angle,
-)
+from unwrap.bootstrap import resample_groups
+from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import von_mises_kde
 
 from unwrap.plots import bare_polar
 

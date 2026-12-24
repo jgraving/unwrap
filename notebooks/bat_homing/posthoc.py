@@ -37,16 +37,11 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 from scipy.stats import norm
 
-from unwrap.circular import sector_probability
+from unwrap.vonmises import sector_probability
 from unwrap.link import circular_modulo, inverse_logit, softplus
-from unwrap.circular import (
-    A_of_kappa,
-    linear_hdi,
-    von_mises_kde,
-    vonmises_pdf as vonmises_pdf_scalar,
-    wrap_0_2pi,
-    wrap_pi as wrap_angle,
-)
+from unwrap.circular import wrap_0_2pi, wrap_pi as wrap_angle
+from unwrap.intervals import linear_hdi
+from unwrap.vonmises import A_of_kappa, von_mises_kde, vonmises_pdf as vonmises_pdf_scalar
 from unwrap.inference import (
     graph_free_rvs,
     loo_pointwise as _loo_pointwise_elpd,

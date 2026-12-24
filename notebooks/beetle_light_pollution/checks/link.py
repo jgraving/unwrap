@@ -33,7 +33,10 @@ STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import A_of_kappa, circ_mean, circular_summary, linear_hdi  # noqa: E402
+from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.diagnostics import circular_summary  # noqa: E402
+from unwrap.intervals import linear_hdi  # noqa: E402
+from unwrap.vonmises import A_of_kappa  # noqa: E402
 from unwrap.link.numpy import circular_modulo, inverse_softplus, softplus  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402

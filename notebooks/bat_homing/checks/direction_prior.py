@@ -27,7 +27,8 @@ import pandas as pd
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
-from unwrap.circular import circ_mean, linear_hdi  # noqa: E402
+from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
 
 from bat_homing import fit, models  # noqa: E402

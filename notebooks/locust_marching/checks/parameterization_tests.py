@@ -39,7 +39,8 @@ if __package__ in (None, ""):
 import numpy as np
 import xarray as xr
 
-from unwrap.circular import circ_mean, circular_summary
+from unwrap.circular import circ_mean
+from unwrap.diagnostics import circular_summary
 from unwrap.link.numpy import inverse_softplus
 
 from locust_marching import fit, models, posthoc

@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from scipy.special import logsumexp  # noqa: E402
 
-from unwrap.circular import circular_summary  # noqa: E402
+from unwrap.diagnostics import circular_summary  # noqa: E402
 from unwrap.inference import compare_group_loo  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402

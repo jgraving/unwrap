@@ -31,7 +31,7 @@ import pytensor.tensor as pt
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from unwrap import pinned  # noqa: E402
-from unwrap.circular import circular_summary  # noqa: E402
+from unwrap.diagnostics import circular_summary  # noqa: E402
 from unwrap.link.pymc import circular_modulo  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402

@@ -391,7 +391,7 @@ def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
     """Draw an angular curve and its band on a linear axis showing one turn.
 
     ``center``, ``lo`` and ``hi`` are continuous (unwrapped) angles along
-    ``x``, as returned by :func:`unwrap.circular.circular_band`, in radians.
+    ``x``, as returned by :func:`unwrap.intervals.circular_band`, in radians.
     The y axis is set to ``[lower, lower + 360)`` degrees (or the radian
     equivalent with ``degrees=False``). Instead of wrapping the values,
     which makes lines and bands jump from top to bottom at the seam, the
