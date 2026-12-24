@@ -15,7 +15,7 @@ Two studies:
   (intercept-only, ``x`` on the mean, ``x`` on the concentration, ``x`` on
   both); data are simulated from each candidate in turn, every candidate is
   fitted to every dataset, and LOIO integrates each held-out individual's
-  random intercept out (``unwrap.inference.loo_group_marginal``).
+  random intercept out (``unwrap.loo.loo_group_marginal``).
 * ``mixture``: von Mises-Uniform mixture (the bat model form) in PyMC,
   against a single von Mises. Data are simulated from each; LOIO scores
   each individual's headings jointly.
@@ -183,7 +183,7 @@ def summarise(draws, true, angular=False, prob=0.9):
 
 
 def glmm_loio(model, idata, df):
-    from unwrap.inference import loo_group_marginal
+    from unwrap.loo import loo_group_marginal
 
     ids = df["ind"].astype(str).to_numpy()
     pred = model.predict(idata, kind="response_params", include_group_specific=False,
@@ -194,7 +194,7 @@ def glmm_loio(model, idata, df):
 
 
 def run_glmm_rep(truth_model, rep, seed):
-    from unwrap.inference import compare_group_loo
+    from unwrap.loo import compare_group_loo
 
     rng = np.random.default_rng(seed)
     df, truth = simulate_glmm(truth_model, rng)
@@ -287,7 +287,7 @@ def mixture_loglik(post, y, name):
 def group_loo(ll_obs, ind, shape):
     """PSIS-LOO over individuals from per-observation log-likelihoods."""
     import arviz as az
-    from unwrap.inference import GroupLOO, loo_pointwise
+    from unwrap.loo import GroupLOO, loo_pointwise
 
     labels, inv = np.unique(ind, return_inverse=True)
     ll = np.zeros((ll_obs.shape[0], labels.size))
@@ -300,7 +300,7 @@ def group_loo(ll_obs, ind, shape):
 
 
 def run_mixture_rep(truth_model, rep, seed):
-    from unwrap.inference import compare_group_loo
+    from unwrap.loo import compare_group_loo
 
     rng = np.random.default_rng(seed)
     df, truth = simulate_mixture(truth_model, rng)

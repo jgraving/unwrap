@@ -123,7 +123,7 @@ mean link in `predict(kind="response_params")` (bambinos/bambi#1084).
 The unwrap wrappers call Bambi without modifying the fit:
 
 ```python
-from unwrap.inference import graph_log_likelihood, graph_response_params
+from unwrap.posterior import graph_log_likelihood, graph_response_params
 
 params = graph_response_params(idata, model, ["mu", "kappa"])
 mu_draws, kappa_draws = params["mu"], params["kappa"]  # (chain, draw, obs)
@@ -147,7 +147,7 @@ posterior predictive checks of circular mean and mean resultant length.
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.intervals.circ_hdi`.
 - Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
-- PSIS-LOO: `unwrap.inference.loo_pointwise`, `elpd_diff_from_pointwise`,
+- PSIS-LOO: `unwrap.loo.loo_pointwise`, `elpd_diff_from_pointwise`,
   `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
 
 ## Mixtures

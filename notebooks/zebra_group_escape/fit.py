@@ -190,10 +190,10 @@ def load_model_fit(name, model, df, fit_fn, *, seed=SEED, cache_prefix=CACHE_PRE
     (:func:`load_or_fit`: the pinned snapshot by default, never refit, or
     ``fit_fn`` through the development cache with ``UNWRAP_PY_FIT_CACHE=1``),
     the PyMC graph is built and the pointwise log-likelihood attached
-    (:func:`unwrap.inference.graph_log_likelihood`). Prints the divergences.
+    (:func:`unwrap.posterior.graph_log_likelihood`). Prints the divergences.
     Returns ``idata``.
     """
-    from unwrap.inference import graph_log_likelihood
+    from unwrap.posterior import graph_log_likelihood
 
     pinned.check_same_model(model, models.build_model(name, df), fit_name(name, cache_prefix))
     idata = load_or_fit(fit_name(name, cache_prefix), fit_fn,

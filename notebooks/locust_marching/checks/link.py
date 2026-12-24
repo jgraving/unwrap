@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unwrap import pinned  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.vonmises import log_i0  # noqa: E402
-from unwrap.inference import loo_pointwise  # noqa: E402
+from unwrap.loo import loo_pointwise  # noqa: E402
 from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
 
 from locust_marching import fit, models, posthoc  # noqa: E402

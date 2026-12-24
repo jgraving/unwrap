@@ -2,7 +2,7 @@
 
 A :class:`GroupEffect` says what one of a group's effects adds to and what its
 population distribution is. A list of them describes every effect of one
-grouping factor; :func:`unwrap.inference.group_marginal_log_likelihood`
+grouping factor; :func:`unwrap.loo.group_marginal_log_likelihood`
 integrates them out of each group's likelihood.
 """
 from __future__ import annotations

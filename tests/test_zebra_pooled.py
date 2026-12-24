@@ -13,7 +13,7 @@ import xarray as xr
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
-# unwrap.preprocess, which data.py imports, needs these; not in the minimum install.
+# unwrap.trajectory, which data.py imports, needs these; not in the minimum install.
 pytest.importorskip("joblib")
 pytest.importorskip("numba")
 

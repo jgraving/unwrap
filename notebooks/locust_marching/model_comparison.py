@@ -119,7 +119,7 @@ def compare_versions(sampled, integrated, df, hdi_prob=0.9):
 def own_direction_loio(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
-    from unwrap.inference import loo_pointwise
+    from unwrap.loo import loo_pointwise
 
     ll = own_direction_log_lik(idata, df)
     ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])

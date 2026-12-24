@@ -7,10 +7,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.inference import (
-    loo_pointwise as _loo_pointwise_elpd,
-    pareto_k_report as _pareto_report,
-    se_of_sum as _se_sum,
+from unwrap.loo import (
+    loo_pointwise as _loo_pointwise_elpd, pareto_k_report as _pareto_report, se_of_sum as _se_sum,
 )
 
 from .numerics import _format_treatment_name

@@ -191,7 +191,7 @@ def diagnostics(name="both") -> dict:
 def _leave_one_out(name, leave_out=None):
     """PSIS leave-one-individual-out scores, each individual scored as new."""
     import arviz as az
-    from unwrap.inference import loo_group_marginal
+    from unwrap.loo import loo_group_marginal
 
     result = fit(name, leave_out)
     keep = slice(None, None, 3)
@@ -215,7 +215,7 @@ def model_comparison() -> dict:
     PSIS scores every individual from one fit. Individuals whose Pareto k
     is above 0.7 are scored exactly instead, from a refit without them.
     """
-    from unwrap.inference import elpd_diff_from_pointwise
+    from unwrap.loo import elpd_diff_from_pointwise
 
     scores, refits = {}, {}
     for name in MODELS:

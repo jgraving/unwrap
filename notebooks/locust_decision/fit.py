@@ -35,7 +35,7 @@ import pymc as pm
 
 from unwrap import fit_cache, pinned
 from unwrap.datasets import ensure_clone, load_locust_decision
-from unwrap.preprocess import rediscretize_parallel
+from unwrap.trajectory import rediscretize_parallel
 
 from locust_decision import models
 

@@ -148,7 +148,7 @@ pointwise_elpd <- function(fit) {
 
 # Each model's ELPD minus the best converged model's in one frame, with
 # the SE of the paired difference sqrt(n var(d)) (Python's
-# unwrap.inference.elpd_diff_from_pointwise).
+# unwrap.loo.elpd_diff_from_pointwise).
 elpd_diff_vs_best <- function(by_model, frame, gate) {
   loo_by_model <- lapply(by_model, pointwise_elpd)
   elpd <- lapply(loo_by_model, `[[`, "elpd")

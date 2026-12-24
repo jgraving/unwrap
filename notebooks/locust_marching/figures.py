@@ -1063,7 +1063,7 @@ CODE_FILES = (
     "notebooks/locust_marching/ppc.py",
     "notebooks/locust_marching/data.py",
     "unwrap/fit_cache.py",
-    "unwrap/preprocess.py",
+    "unwrap/trajectory.py",
     "unwrap/plots.py",
     "unwrap/figure_export.py",
 )
@@ -1173,7 +1173,7 @@ def step_cache_key():
     for rel in STEP_FILES:
         h.update(f"{rel}={SUPP_INPUT_HASHES[rel]}\n".encode())
     for rel in ("notebooks/locust_marching/figures.py",
-                "notebooks/locust_marching/data.py", "unwrap/preprocess.py"):
+                "notebooks/locust_marching/data.py", "unwrap/trajectory.py"):
         h.update(f"{rel}={sha256(ROOT / rel)}\n".encode())
     for pkg in ("numpy", "pandas", "pyarrow", "scipy"):
         h.update(f"{pkg}={importlib.metadata.version(pkg)}\n".encode())

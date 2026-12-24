@@ -1771,7 +1771,7 @@ def apply_style(plots):
 def supp_load_data(checkout):
     import pandas as pd
     from unwrap.datasets import load_locust_decision
-    from unwrap.preprocess import rediscretize_parallel
+    from unwrap.trajectory import rediscretize_parallel
 
     raw = load_locust_decision(data_root=checkout)
     df = rediscretize_parallel(raw)

@@ -42,7 +42,7 @@ saved fit is needed.
 
 The model comparison scores each individual as new, with its direction
 and concentration offsets integrated out
-(`unwrap.inference.loo_group_marginal`). Individuals with a Pareto k̂
+(`unwrap.loo.loo_group_marginal`). Individuals with a Pareto k̂
 above 0.7 are scored from a refit without them.
 
 | Model | ELPD difference | SE | Refitted individuals |

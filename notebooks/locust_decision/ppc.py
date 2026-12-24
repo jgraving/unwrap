@@ -305,7 +305,7 @@ def unimodal_chain_gate(trace_bimodal, trace_unimodal, *, n_se=4.0):
     baseline); otherwise this raises ``AssertionError``. Prints the
     mixture's ELPD and returns one row per chain.
     """
-    from unwrap.inference import elpd_diff_from_pointwise, loo_pointwise
+    from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise
 
     elpd_i_bimodal, _, _ = loo_pointwise(trace_bimodal)
     rows = []

@@ -200,7 +200,7 @@ which steps actually ran and which you could not run.
 - Use Bambi older than 0.22: its `predict(kind="response_params")`
   returns a wrapped angle for `kappa` in a von Mises model
   (bambinos/bambi#1084). With 0.22 or newer, read `mu` and `kappa` with
-  `unwrap.inference.graph_response_params` (or Bambi's own `predict`).
+  `unwrap.posterior.graph_response_params` (or Bambi's own `predict`).
 - Evaluate the PyMC graph (`pm.compute_deterministics`,
   `pm.compute_log_likelihood`) on a stored Bambi posterior: the stored
   intercepts are uncentred, the graph's predictors are centred. Use

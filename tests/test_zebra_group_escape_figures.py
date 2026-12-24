@@ -161,7 +161,7 @@ def test_prepare_inputs_verifies_and_tamper_proofs(tmp_path, monkeypatch):
 
 
 def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
-    # unwrap.preprocess needs the "notebook" extra (joblib, numba).
+    # unwrap.trajectory needs the "notebook" extra (joblib, numba).
     pytest.importorskip("joblib")
     pytest.importorskip("numba")
     from unwrap import datasets

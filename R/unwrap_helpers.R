@@ -1174,7 +1174,7 @@ parameter_diagnostics <- function(name, x, angular = FALSE) {
 }
 
 # --- Leave-one-group-out with integrated group effects ------------------------
-# R twin of unwrap.inference.group_marginal_log_likelihood /
+# R twin of unwrap.loo.group_marginal_log_likelihood /
 # loo_group_marginal / compare_group_loo. A group (individual,
 # track, recording) is scored as a new group: its own direction offset b and
 # concentration offset a are integrated over their population distributions,
@@ -1283,7 +1283,7 @@ scan_two_modes <- function(scan) {
 }
 
 # Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
-# (the R twin of unwrap.inference._adaptive_group_ll for one dimension).
+# (the R twin of unwrap.loo._adaptive_group_ll for one dimension).
 # Units u are observations (w = 1, the default) or whole groups with their
 # sufficient statistics: cos_r, sin_r (S x U) are the unit's sums of
 # cos(y - mu) and sin(y - mu), eta (S x U) its linear predictor and w (length
@@ -1483,7 +1483,7 @@ sobol_points <- function(n, d, seed) {
   out
 }
 
-# Points of the defensive QMC rule (unwrap.inference._qmc_points):
+# Points of the defensive QMC rule (unwrap.loo._qmc_points):
 # Student-t (df) points for each of n_modes modes, each from its own
 # scrambled Sobol sequence, and standard normal points for the prior part.
 qmc_points <- function(n_points, d, df, seed, n_modes) {
@@ -1498,7 +1498,7 @@ qmc_points <- function(n_points, d, df, seed, n_modes) {
 }
 
 # log of the group integral by defensive importance sampling (twin of
-# unwrap.inference._defensive_qmc): the proposal mixes a Student-t on each
+# unwrap.loo._defensive_qmc): the proposal mixes a Student-t on each
 # mode (theta = mode + L u, from the curvature there) with n_points points
 # and the population distribution N(0, diag(sd^2)) with a quarter as many,
 # so the prior part keeps the estimate sound when the integrand has mass
@@ -1569,7 +1569,7 @@ defensive_qmc_ll <- function(value, modes, sd, n_points, d, df = 3, seed = 0L) {
 }
 
 # Largest concentration at which a node of the adaptive group integral is
-# evaluated (unwrap.inference._KAPPA_MAX): beyond it k cos(.) and log I0(k)
+# evaluated (unwrap.loo._KAPPA_MAX): beyond it k cos(.) and log I0(k)
 # cancel to within rounding, so the sum is noise that can come out hugely
 # positive, while the true log-likelihood there is far below anything that
 # matters. Such nodes are dropped.
@@ -1577,7 +1577,7 @@ KAPPA_MAX_NODE <- 1e8
 
 # Adaptive quadrature over d independent Normal concentration effects
 # theta ~ N(0, diag(sd^2)) (an intercept and/or slopes, X[, j] the covariate
-# of effect j), the R twin of unwrap.inference._adaptive_group_ll: Newton's
+# of effect j), the R twin of unwrap.loo._adaptive_group_ll: Newton's
 # method for each draw's and group's mode, then adaptive Gauss-Hermite with
 # n_nodes per dimension (rule = "gauss_hermite") or the sinh-mapped
 # trapezoid rule (rule = "sinh") on theta = mode + L u, L from the curvature
@@ -1812,7 +1812,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 #' direction and concentration offsets are integrated over their
 #' population distributions, and Pareto smoothed importance sampling
 #' reweights the full-data posterior towards the fit without it. The R
-#' twin of `unwrap.inference.loo_group_marginal` and friends.
+#' twin of `unwrap.loo.loo_group_marginal` and friends.
 #'
 #' `group_marginal_log_lik()` returns the draws-by-groups log-likelihood.
 #' `loo_group_marginal()` runs PSIS on it and lists the groups whose

@@ -1,6 +1,6 @@
 """JAX backend of the adaptive leave-one-group-out quadrature.
 
-A step-for-step port of :func:`unwrap.inference._adaptive_group_ll` (same
+A step-for-step port of :func:`unwrap.loo._adaptive_group_ll` (same
 Newton's method, two-mode scan, valley split and node rules), so it runs on a
 GPU when JAX has one. It is used through
 ``group_marginal_log_likelihood(..., backend="jax")``; it is not public API.
@@ -24,7 +24,7 @@ import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
 _LOG_2PI = math.log(2.0 * math.pi)
-_KAPPA_MAX = 1e8   # unwrap.inference._KAPPA_MAX
+_KAPPA_MAX = 1e8   # unwrap.loo._KAPPA_MAX
 
 # Double precision for the duration of a call, without changing the
 # caller's JAX default (jax.enable_x64 is newer; older JAX has it under
@@ -148,7 +148,7 @@ def _modes(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link, has_kb, max_iter):
             lam = jnp.maximum(-H[..., 0], floor[..., None])
             return lam, jnp.ones_like(H)
         lam, V = jnp.linalg.eigh(-H)
-        # The sign convention of unwrap.inference._canonical_signs.
+        # The sign convention of unwrap.loo._canonical_signs.
         i = jnp.argmax(jnp.abs(V), axis=-2)[..., None, :]
         V = V * jnp.sign(jnp.take_along_axis(V, i, axis=-2))
         return jnp.maximum(lam, floor[..., None]), V
@@ -244,7 +244,7 @@ def _contribution(c_u, s_u, w_u, e_u, X, grp, sd, kb, mode, valley, two, width, 
 @partial(jax.jit, static_argnames=("G", "link", "has_kb", "df"))
 def _qmc(c_u, s_u, w_u, e_u, X, grp, sd, kb, m1, m2, T1, T2, ZP, log_t_const, *,
          G, link, has_kb, df):
-    """Defensive importance sampling, as unwrap.inference._defensive_qmc:
+    """Defensive importance sampling, as unwrap.loo._defensive_qmc:
     each mode's Student-t points (T1, T2) and the prior points (ZP)."""
     value, _ = _model(c_u, s_u, w_u, e_u, X, grp, sd, kb if has_kb else None, G=G, link=link)
     d = X.shape[1]
@@ -356,14 +356,14 @@ def _in_batches(fn, per_draw, shared, s, b):
 
 def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
                       reach, n_qmc=1024, max_iter=60, dtype="float64"):
-    """JAX twin of :func:`unwrap.inference._adaptive_group_ll` (``link`` by name).
+    """JAX twin of :func:`unwrap.loo._adaptive_group_ll` (``link`` by name).
 
     The draws run in batches. A batch that runs out of device memory is
     retried at half the size, and the size that fits is remembered for the
     rest of the session. The node rule is still chosen over all the draws
     passed in, as in the NumPy code.
     """
-    from unwrap.inference import _gauss_hermite, _sinh_rule
+    from unwrap.loo import _gauss_hermite, _sinh_rule
 
     if not isinstance(link, str):
         raise ValueError("the JAX backend needs kappa_link by name")
@@ -411,7 +411,7 @@ def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_no
                 if rule == "qmc":
                     from scipy.special import gammaln
 
-                    from unwrap.inference import _qmc_points
+                    from unwrap.loo import _qmc_points
 
                     df = 3.0
                     (T1, T2), ZP = _qmc_points(n_qmc, d, df, 0, 2)

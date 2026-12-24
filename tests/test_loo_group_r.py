@@ -1,5 +1,5 @@
 """R twin of the leave-one-group-out helpers (R/unwrap_helpers.R) against
-Python's ``unwrap.inference``. Skipped without Rscript and the loo package."""
+Python's ``unwrap.loo``. Skipped without Rscript and the loo package."""
 import shutil
 import subprocess
 from pathlib import Path
@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from unwrap.inference import group_marginal_log_likelihood, loo_group_marginal
+from unwrap.loo import group_marginal_log_likelihood, loo_group_marginal
 
 ROOT = Path(__file__).resolve().parents[1]
 RSCRIPT = shutil.which("Rscript")

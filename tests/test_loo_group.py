@@ -1,16 +1,13 @@
 """Tests for leave-one-group-out with integrated group effects
-(``unwrap.inference.group_marginal_log_likelihood`` / ``loo_group_marginal``)."""
+(``unwrap.loo.group_marginal_log_likelihood`` / ``loo_group_marginal``)."""
 import numpy as np
 import pytest
 import arviz as az
 from scipy.special import i0e, logsumexp
 from scipy.stats import vonmises
 
-from unwrap.inference import (
-    GroupLOO,
-    compare_group_loo,
-    group_marginal_log_likelihood,
-    loo_group_marginal,
+from unwrap.loo import (
+    GroupLOO, compare_group_loo, group_marginal_log_likelihood, loo_group_marginal,
 )
 
 

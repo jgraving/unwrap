@@ -75,9 +75,9 @@ rolling_median <- function(v, window) {
   med
 }
 
-# Dense linear interpolation (unwrap.preprocess.densely_interpolate) plus
+# Dense linear interpolation (unwrap.trajectory.densely_interpolate) plus
 # the position of every dense point in units of input samples
-# (unwrap.preprocess._dense_source_index).
+# (unwrap.trajectory._dense_source_index).
 densely_interpolate <- function(x, y, tolerance) {
   seg <- sqrt(diff(x)^2 + diff(y)^2)
   counts <- as.integer(ceiling(seg / tolerance)) + 1L
@@ -99,7 +99,7 @@ densely_interpolate <- function(x, y, tolerance) {
   list(x = dx, y = dy, src = seg_id + k / denom)
 }
 
-# unwrap.preprocess.rediscretize_trajectory(method = "first_crossing",
+# unwrap.trajectory.rediscretize_trajectory(method = "first_crossing",
 # return_index = TRUE): returns the step points and, for each, the index
 # (1-based) of the nearest input sample.
 rediscretize_first_crossing <- function(x, y, step_length, tolerance) {

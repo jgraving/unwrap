@@ -52,7 +52,7 @@ concentration and overstate the amount of data.
 
 ## How the resampling works
 
-`unwrap.preprocess.rediscretize_trajectory` follows the spatial
+`unwrap.trajectory.rediscretize_trajectory` follows the spatial
 rediscretization of [Bovet & Benhamou
 (1988)](https://doi.org/10.1016/S0022-5193(88)80038-9). They pointed out
 that the steps between recorded fixes come from the animal's speed
@@ -138,7 +138,7 @@ assumed noise and turning. For real data, a practical recipe is:
    forces a long step, which loses detail and leaves fewer headings
    (Bovet & Benhamou 1988).
 2. Start from the animal's scale. The two locust studies use six body lengths
-   (0.24 m, `STEP_LENGTH` in `unwrap.preprocess`) and the
+   (0.24 m, `STEP_LENGTH` in `unwrap.trajectory`) and the
    [bat homing study](../notebooks/bat_homing.ipynb) uses 20 m of flight
    (`spacing_m=20`).
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
@@ -252,7 +252,7 @@ studies.
 ```python
 import warnings
 import numpy as np
-from unwrap.preprocess import rediscretize_trajectory
+from unwrap.trajectory import rediscretize_trajectory
 
 with warnings.catch_warnings():
     warnings.simplefilter("error", RuntimeWarning)   # fail on a truncated track
@@ -263,7 +263,7 @@ headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 Keep `tolerance` well below the step length. The default is `1e-4` in the
 units of `x` and `y`. For a whole dataset of tracks,
 `rediscretize_parallel` applies this to every animal in parallel. See
-[Trajectory rediscretization](api.md#trajectory-rediscretization-unwrappreprocess)
+[Trajectory rediscretization](api.md#trajectory-rediscretization-unwraptrajectory)
 in the Python API guide for its arguments and outputs. GPS tracks in
 latitude and longitude need distances on the sphere: `rediscretize_latlon_parallel` in
 [`notebooks/bat_homing/data.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/bat_homing/data.py),

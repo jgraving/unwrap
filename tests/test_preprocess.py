@@ -1,19 +1,15 @@
-"""Equal straight-line step rediscretization (``unwrap.preprocess``)."""
+"""Equal straight-line step rediscretization (``unwrap.trajectory``)."""
 import warnings
 
 import numpy as np
 import pytest
 
-# unwrap.preprocess needs the "notebook" extra (joblib, numba).
+# unwrap.trajectory needs the "notebook" extra (joblib, numba).
 pytest.importorskip("joblib")
 pytest.importorskip("numba")
 
-import unwrap.preprocess as pre  # noqa: E402
-from unwrap.preprocess import (  # noqa: E402
-    TOLERANCE,
-    densely_interpolate,
-    rediscretize_trajectory,
-)
+import unwrap.trajectory as pre  # noqa: E402
+from unwrap.trajectory import TOLERANCE, densely_interpolate, rediscretize_trajectory  # noqa: E402
 
 
 def _straight_track(spacing, length=1.0):

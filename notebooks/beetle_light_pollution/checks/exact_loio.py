@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 from scipy.special import logsumexp  # noqa: E402
 
 from unwrap.diagnostics import circular_summary  # noqa: E402
-from unwrap.inference import compare_group_loo  # noqa: E402
+from unwrap.loo import compare_group_loo  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
 
@@ -135,7 +135,7 @@ def main():
     # Comparison from the final per-beetle ELPD (PSIS, exact where refit).
     class R:  # minimal stand-in for GroupLOO in compare_group_loo
         def __init__(self, f):
-            from unwrap.inference import se_of_sum
+            from unwrap.loo import se_of_sum
             self.elpd_i = f["elpd"].to_numpy(float); self.pareto_k = f["pareto_k"].to_numpy(float)
             self.groups = f["beetle"].to_numpy(); self.threshold = THRESHOLD
             self.elpd = float(self.elpd_i.sum()); self.se = se_of_sum(self.elpd_i)

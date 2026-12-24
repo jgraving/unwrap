@@ -1,7 +1,7 @@
 """Integrals of a group's likelihood over its own effects (leave-one-group-out).
 
-The public entry points are :func:`unwrap.inference.group_marginal_log_likelihood`
-and :func:`unwrap.inference.loo_group_marginal`, which take a list of
+The public entry points are :func:`unwrap.loo.group_marginal_log_likelihood`
+and :func:`unwrap.loo.loo_group_marginal`, which take a list of
 :class:`GroupEffect`. This package holds the pieces:
 
 * ``effects``: :class:`GroupEffect`, the specification of one effect;
