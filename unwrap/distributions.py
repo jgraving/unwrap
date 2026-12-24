@@ -94,7 +94,8 @@ class VonMisesUniformMixture:
 
     @staticmethod
     def _weights_and_components(w, mu, kappa):
-        w = pt.as_tensor_variable(w)
+        # pm.Mixture needs the weights and the components in one shape.
+        w, mu, kappa = pt.broadcast_arrays(w, mu, kappa)
         # A von Mises with near-zero concentration is uniform to machine
         # precision and, unlike pm.Uniform, has density at every angle.
         return (pt.stack([w, 1 - w], axis=-1),

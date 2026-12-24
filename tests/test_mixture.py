@@ -1,4 +1,7 @@
 """The von Mises-uniform mixture: densities, membership, and the Bambi family."""
+import sys
+from pathlib import Path
+
 import bambi as bmb
 import numpy as np
 import pandas as pd
@@ -11,6 +14,8 @@ from unwrap.distributions import VonMisesMixture, VonMisesUniformMixture
 from unwrap.families import VonMisesUniform
 from unwrap.mixture import (directed_log_ratio, directed_probability, summarize_directed,
                             vonmises_mixture_logpdf, vonmises_uniform_logpdf)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
 GRID = np.linspace(-np.pi, np.pi, 721)
 
@@ -98,6 +103,26 @@ def test_family_fits_and_predicts(headings):
         headings["y"].values, idata.posterior["mu"].values,
         idata.posterior["kappa"].values[..., None], idata.posterior["w"].values[..., None])
     assert_allclose(idata.log_likelihood["y"].values, expected, atol=1e-8)
+
+
+@pytest.mark.parametrize("formula", [("y ~ 1",), ("y ~ 1", "w ~ x"), ("y ~ 1", "kappa ~ x"),
+                                     ("y ~ x", "w ~ 1")])
+def test_family_builds_when_some_parameters_are_constant(headings, formula):
+    model = bmb.Model(bmb.Formula(*formula), headings, family=VonMisesUniform())
+    model.build()
+    assert np.isfinite(sum(model.backend.model.point_logps().values()))
+
+
+def test_published_bat_likelihood_is_the_same_mixture():
+    """The bat model writes its mixture out with an exact uniform component."""
+    from bat_homing.models import uniform_circle
+
+    mu, kappa, w = np.array([0.3, -2.0]), np.array([4.0, 0.5]), np.array([0.7, 0.2])
+    y = np.array([0.1, 3.0])
+    bats = pm.Mixture.dist(w=np.stack([w, 1 - w], axis=1),
+                           comp_dists=[pm.VonMises.dist(mu=mu, kappa=kappa), uniform_circle()])
+    assert_allclose(pm.logp(VonMisesUniformMixture.dist(w=w, mu=mu, kappa=kappa), y).eval(),
+                    pm.logp(bats, y).eval(), atol=1e-12)
 
 
 def test_family_takes_a_formula_and_link_for_every_parameter(headings):
