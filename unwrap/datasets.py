@@ -96,6 +96,15 @@ def _git_stream(root: Path, *args: str, check: bool = True) -> None:
     subprocess.run(["git", *args], cwd=root, check=check)
 
 
+def default_data_root() -> Path:
+    """The folder that holds the ``unwrap-data`` checkout when no
+    ``data_root`` is given: ``$UNWRAP_DATA_ROOT`` if set, as in
+    :mod:`unwrap.pinned` and the R package, otherwise
+    :data:`DEFAULT_DATA_ROOT`."""
+    root = os.environ.get("UNWRAP_DATA_ROOT")
+    return Path(root).expanduser() if root else DEFAULT_DATA_ROOT
+
+
 def ensure_clone(
     repo: str = DEFAULT_REPO,
     data_root: Path | None = None,
@@ -118,8 +127,8 @@ def ensure_clone(
     repo:
         GitHub slug, e.g. ``jgraving/unwrap-data``.
     data_root:
-        Parent directory the clone lives in.
-        Defaults to ``~/.cache/unwrap-data``.
+        Parent directory the clone lives in. Defaults to
+        ``$UNWRAP_DATA_ROOT`` if set, otherwise ``~/.cache/unwrap-data``.
     shallow:
         Keep the clone to one commit (much faster, much smaller).
     force:
@@ -128,7 +137,7 @@ def ensure_clone(
         Re-fetch the latest ``main`` and hard-reset to it (progress meter
         shown). Default ``False`` means "use what's already here".
     """
-    data_root = Path(data_root) if data_root is not None else DEFAULT_DATA_ROOT
+    data_root = Path(data_root) if data_root is not None else default_data_root()
     root = data_root / "unwrap-data"
 
     if force and root.exists():
@@ -142,7 +151,7 @@ def ensure_clone(
             check=True,
         )
         return UnwrapDataRepo(root=root, shallow=shallow)
-    if not (root / ".git").is_dir():
+    if not (root / ".git").exists():  # a file in a git worktree
         raise RuntimeError(
             f"{root} exists but is not a git checkout. "
             "Pass force=True to wipe and reclone."
