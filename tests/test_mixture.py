@@ -9,11 +9,15 @@ import pymc as pm
 import pytest
 from numpy.testing import assert_allclose
 from scipy.stats import vonmises
+import xarray as xr
 
+from unwrap.diagnostics import check_convergence
 from unwrap.distributions import VonMisesMixture, VonMisesUniformMixture
 from unwrap.families import VonMisesUniform
-from unwrap.mixture import (directed_log_ratio, directed_probability, summarize_directed,
-                            vonmises_mixture_logpdf, vonmises_uniform_logpdf)
+from unwrap.mixture import (compare_directions, directed_log_ratio, directed_probability,
+                            mixture_alignment, mixture_log_density, sort_components,
+                            summarize_directed, vonmises_mixture_logpdf,
+                            vonmises_uniform_logpdf)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
@@ -136,3 +140,63 @@ def test_family_takes_a_formula_and_link_for_every_parameter(headings):
     assert np.isfinite(sum(model.backend.model.point_logps().values()))
     with pytest.raises(ValueError, match="unknown parameters"):
         VonMisesUniform(link={"p": "logit"})
+
+
+def _swapped_components():
+    """Two components near -1 and 2 whose labels differ between two chains."""
+    rng = np.random.default_rng(0)
+    mu = np.array([-1.0, 2.0]) + 0.1 * rng.standard_normal((2, 200, 2))
+    w = np.array([0.3, 0.7]) + 0.01 * rng.standard_normal((2, 200, 2))
+    offset = np.array([5.0, 6.0]) + rng.standard_normal((2, 200, 4, 2)) / 10
+    mu[1], w[1], offset[1] = mu[1, :, ::-1], w[1, :, ::-1], offset[1][..., ::-1]
+    return xr.Dataset({
+        "mu": (("chain", "draw", "component"), mu + 2 * np.pi * (mu > 0)),  # unwrapped
+        "w": (("component", "chain", "draw"), np.moveaxis(w, -1, 0)),
+        "offset": (("chain", "draw", "group", "component"), offset),
+        "sigma": (("chain", "draw"), np.ones((2, 200)))})
+
+
+def test_sort_components_gives_each_draw_the_same_order():
+    posterior = _swapped_components()
+    stats = xr.Dataset({"diverging": (("chain", "draw"), np.zeros((2, 200), bool))})
+    fit = xr.DataTree.from_dict({"posterior": posterior, "sample_stats": stats})
+    checked = {"var_names": ["mu", "w", "offset"], "min_ess": 200, "max_rhat": 1.05}
+    assert not check_convergence(fit, ["mu"], **checked).passed
+    fit = sort_components(fit, "mu")
+    assert check_convergence(fit, ["mu"], **checked).passed
+    for out in (fit.posterior.to_dataset(), sort_components(posterior, "mu")):
+        assert_allclose(out["w"].mean(["chain", "draw"]), [0.3, 0.7], atol=0.01)
+        assert_allclose(out["offset"].mean(["chain", "draw"])[0], [5, 6], atol=0.05)
+        assert out["w"].dims == posterior["w"].dims
+        assert out["sigma"].identical(posterior["sigma"])
+    # pairs stay together
+    first = np.sort(posterior["w"].values, axis=0)[0]
+    assert_allclose(out["w"].values[0], first)
+    # another starting direction reverses the order, and a plain sort works too
+    assert_allclose(sort_components(posterior, "mu", start=0.0)["w"][:, 0, 0], out["w"][::-1, 0, 0])
+    assert (sort_components(posterior, "w", start=None)["w"].diff("component") > 0).all()
+    with pytest.raises(ValueError, match="dimensions"):
+        sort_components(posterior, "offset")
+
+
+def test_direction_measures_match_quadrature():
+    mu, kappa, w = np.array([[0.4, -2.0]]), np.array([[3.0, 0.8]]), np.array([[0.6, 0.4]])
+    theta = np.linspace(-np.pi, np.pi, 20001)[:-1]
+    density = np.exp(vonmises_mixture_logpdf(theta, mu, kappa, w))
+    for axial in (False, True):
+        expected = np.mean(density * np.cos((1 + axial) * (theta - 0.5))) * 2 * np.pi
+        assert_allclose(mixture_alignment(0.5, mu, w, kappa, axial=axial), expected, rtol=1e-9)
+    # without kappa, the limit of large concentrations
+    assert_allclose(mixture_alignment(0.5, mu, w), mixture_alignment(0.5, mu, w, 1e8), rtol=1e-6)
+    pair = np.exp([vonmises_mixture_logpdf(t, mu, kappa, w) for t in (-1.0, 1.0)])
+    assert_allclose(np.exp(mixture_log_density([-1.0, 1.0], mu, kappa, w)), pair.mean(axis=0))
+
+
+def test_compare_directions():
+    draws = np.log(np.array([[0.1, 0.3], [0.2, 0.3], [0.3, 0.3]]))
+    table = compare_directions({"a": draws, "b": np.log(np.full((3, 2), 0.25))})
+    assert table[["group", "hypothesis"]].values.tolist() == [[0, "a"], [1, "a"], [0, "b"], [1, "b"]]
+    assert_allclose(table["density"], [0.2, 0.3, 0.25, 0.25])
+    assert_allclose(table["highest"], [1 / 3, 1, 2 / 3, 0])
+    assert_allclose(table["above_uniform"], [2 / 3, 1, 1, 1])
+    assert "group" not in compare_directions({"a": draws[:, 0]})

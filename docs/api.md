@@ -257,9 +257,32 @@ These functions take posterior draws or numbers as arrays.
 | --- | --- |
 | `vonmises_uniform_logpdf(y, mu, kappa, w)` | Log density of the von Mises–uniform mixture. |
 | `vonmises_mixture_logpdf(y, mu, kappa, w)` | Log density of a mixture of von Mises components, which are the last axis of `mu`, `kappa` and `w`. |
+| `sort_components(fit, by, dim="component", *, start=-np.pi)` | The fit with its components in the same order in every draw, sorted counterclockwise from `start` by the direction `by` (or by a plain value with `start=None`). |
+| `mixture_log_density(directions, mu, kappa, w)` | Log density of the mixture at one direction, or its average density over several. |
+| `mixture_alignment(direction, mu, w, kappa=None, *, axial=False)` | Expected cosine between a direction (or an axis) and the headings, or the component means without `kappa`. |
+| `compare_directions(log_densities, *, prob=0.90)` | A table that compares the directions which several hypotheses predict: density with its HDI, and the probability that it is above uniform and that it is the highest. |
 | `directed_probability(y, mu, kappa, w=0.5)` | Probability that a heading came from the directed component. The default `w` compares the components without the fitted weight. |
 | `directed_log_ratio(y, mu, kappa)` | Log density of the directed component minus that of the uniform one. |
 | `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with each heading's posterior mean probability, its HDI and the posterior probability that the directed component explains it better, and the draws. |
+
+A mixture of several von Mises components has the same likelihood when two of
+them swap, so chains can disagree about which is first. Sort the components
+before checking convergence or summarizing one of them:
+
+```python
+from unwrap.diagnostics import check_convergence
+from unwrap.mixture import compare_directions, mixture_log_density, sort_components
+from unwrap.posterior import stack_draws
+
+fit = sort_components(idata, by="mu_population")
+print(check_convergence(fit, ["mu_population"]))
+
+mu, kappa, w = (stack_draws(fit.posterior[name]) for name in ("mu", "kappa", "w"))
+compare_directions({
+    "ahead": mixture_log_density(0, mu, kappa, w),
+    "left or right": mixture_log_density([-np.pi / 2, np.pi / 2], mu, kappa, w),
+})
+```
 
 ## Angles: `unwrap.circular`
 

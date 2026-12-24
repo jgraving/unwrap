@@ -10,7 +10,7 @@ from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import von_mises_kde
 
-from .mixture_density import N_POINTS, HDI_PROB
+from .settings import N_POINTS, HDI_PROB
 
 # Magic constants from the original analysis (kept verbatim).
 N_BINS = 16           # histogram bins over the full circle
