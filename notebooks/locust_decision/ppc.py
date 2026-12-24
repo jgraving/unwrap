@@ -12,7 +12,7 @@ from unwrap.mixture import vonmises_mixture_logpdf
 from unwrap.vonmises import von_mises_kde
 
 from .population_density import N_BINS, KAPPA_KDE_POP
-from .mixture_density import N_POINTS, HDI_PROB
+from .settings import N_POINTS, HDI_PROB
 
 KAPPA_KDE = 15.0      # fixed KDE kernel concentration (individual KDE)
 N_BOOT_KDE = 1000     # bootstrap reps per individual

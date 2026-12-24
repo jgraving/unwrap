@@ -31,7 +31,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/prior.py` | Bambi priors: `CircularUniformPrior()` (von Mises with machine-epsilon concentration) and `SoftplusNormalPrior`. |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`. |
 | `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`. |
-| `unwrap/mixture.py` | Mixture densities and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
+| `unwrap/mixture.py` | Mixture densities, `sort_components` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
 | `unwrap/circular.py` | Angles: wrapping (`circ_mod`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length. |
 | `unwrap/vonmises.py` | The von Mises distribution: densities, `sector_probability`, kernel density, `log_i0`, and concentration to mean resultant length and back (`A_of_kappa`, `vonmises_kappa_from_R`, and the scalar `bessel_ratio`). |
 | `unwrap/intervals.py` | HDIs of numbers and angles (computed by ArviZ) and `circular_band` along a predictor. |

@@ -4,7 +4,7 @@ Each function computes what one figure or table shows, and the drawing is in
 ``plots.py``. The code is split by topic, and this module re-exports every
 name, so callers keep using ``posthoc.<name>``:
 
-* ``mixture_density``:    settings and summaries shared below;
+* ``settings``:           settings shared below;
 * ``model_comparison``:   PSIS-LOO of the two models, overall and per locust;
 * ``population_density``: three estimates of the population's heading density;
 * ``hypothesis_tests``:   density, ELPD and alignment at the directions that the
@@ -18,14 +18,10 @@ Locusts are indexed from 0: the notebook's data cell renumbers
 # ruff: noqa: F401  (this module re-exports every name it had before the split)
 from .models import mixture_gate  # the notebook's convergence gate
 
-from .mixture_density import (
+from .settings import (
     N_POINTS,
-    EPS,
     Z,
-    PERP_COMBINE,
     HDI_PROB,
-    P_UNIFORM,
-    _combine_perp,
 )
 from .model_comparison import (
     loo_elpd_rows,
@@ -45,12 +41,12 @@ from .population_density import (
     population_validation_stats,
 )
 from .hypothesis_tests import (
-    USE_MEDIAN,
-    _population_mixture_logp,
+    OPTIC_FLOW,
+    VECTORIAL_ENCODING,
+    mixture_parameters,
+    hypothesis_log_densities,
     hypothesis_density_stats,
     hypothesis_elpd_stats,
-    _individual_hypothesis_arrays,
-    _center_and_hdi_log,
     hypothesis_individual_stats,
     hypothesis_elpd_individual_stats,
     population_alignment_stats,
