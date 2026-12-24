@@ -295,7 +295,7 @@ zebra_draw <- function(d, name) {
 # S x n_track draws of a per-zebra term (r_Track__kappa[<track>,<coef>],
 # or the direction offsets b_bias0_Track<track>), zeros if the fit has no
 # such term.
-zebra_track_draws <- function(d, tracks, coef) {
+zebra_group_draws <- function(d, tracks, coef) {
   sapply(tracks, function(t) {
     nm <- if (coef == "bias0") paste0("b_bias0_Track", gsub("-", "M", t, fixed = TRUE))
       else sprintf("r_Track__kappa[%s,%s]", t, coef)
@@ -514,7 +514,7 @@ zebra_step_kappa_eta <- function(d, data, rows = seq_len(nrow(d)), track = TRUE)
     for (t in ZEBRA_KAPPA_TERMS) covs[[t]] <- data[[t]]
     for (cf in names(covs)) {
       if (!sprintf("r_Track__kappa[%s,%s]", tracks[1], cf) %in% names(dd)) next
-      a <- zebra_track_draws(dd, tracks, cf)
+      a <- zebra_group_draws(dd, tracks, cf)
       eta <- eta + a[, j, drop = FALSE] * matrix(covs[[cf]], nrow(dd), nrow(data), byrow = TRUE)
     }
   }
@@ -650,9 +650,9 @@ zebra_flight_alignment <- function(fit, data, prob = 0.9, grid_size = 40L) {
   tracks <- unique(as.character(data$Track))
   a0 <- d[["b_kappa_Intercept"]]; a1 <- d[["b_kappa_Approach"]]
   ba <- d[["b_kappa_AlignmentZ"]]; bpa <- d[["b_kappa_Approach:AlignmentZ"]]
-  a_i <- zebra_track_draws(d, tracks, "Intercept")
-  aZ_i <- zebra_track_draws(d, tracks, "AlignmentZ")
-  aP_i <- zebra_track_draws(d, tracks, "Approach")
+  a_i <- zebra_group_draws(d, tracks, "Intercept")
+  aZ_i <- zebra_group_draws(d, tracks, "AlignmentZ")
+  aP_i <- zebra_group_draws(d, tracks, "Approach")
   mean_A <- function(eta, adj)
     Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
   curves <- list(); band <- list()
@@ -729,7 +729,7 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
                             n_bins = 8L, prob = 0.9) {
   d <- posterior::as_draws_df(fit)
   tracks <- unique(as.character(data$Track))
-  b_i <- zebra_track_draws(d, tracks, "bias0")
+  b_i <- zebra_group_draws(d, tracks, "bias0")
   j <- match(as.character(data$Track), tracks)
   x <- data$Approach; g <- data$GroupHeading
   edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L),

@@ -7,7 +7,7 @@ import pandas as pd
 from unwrap.bootstrap import bootstrap_statistic, resample_groups
 from unwrap.intervals import linear_hdi
 
-from .own_direction import fitted_animals
+from .direction_agreement import fitted_animals
 
 
 def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):

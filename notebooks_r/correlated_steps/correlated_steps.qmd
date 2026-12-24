@@ -96,7 +96,7 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.pat
     stop("Run this notebook from notebooks_r/correlated_steps/, notebooks_r/ or from the repository root.")
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 for (f in c("notebooks_r/locust_marching/posthoc.R",
-            "notebooks_r/locust_marching/own_direction.R",
+            "notebooks_r/locust_marching/direction_agreement.R",
             "notebooks_r/bat_homing/data.R",
             "notebooks_r/zebra_group_escape/data.R",
             "notebooks_r/zebra_group_escape/posthoc.R",
@@ -340,8 +340,8 @@ do.call(rbind, lapply(names(every3), function(n)
 ```{r}
 #| cell-id: "39d15d75"
 options(mc.cores = 4L)
-loio <- list("All steps" = own_direction_comparison(hac_load_density_order_candidates())$table,
-             "Every 3rd step" = own_direction_comparison(every3)$table)
+loio <- list("All steps" = direction_agreement_comparison(hac_load_density_order_candidates())$table,
+             "Every 3rd step" = direction_agreement_comparison(every3)$table)
 merge(loio[[1]][, c("model", "delta_elpd", "se_delta_elpd")],
       loio[[2]][, c("model", "delta_elpd", "se_delta_elpd")],
       by = "model", suffixes = c("_all", "_every3"), sort = FALSE)

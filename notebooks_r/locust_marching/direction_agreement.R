@@ -1,13 +1,13 @@
-# The full locust model in Stan (own_direction.stan, this folder): a mean
+# The full locust model in Stan (direction_agreement.stan, this folder): a mean
 # direction for each locust, with density and order on the concentration of a
 # locust's headings (kappa) and on the agreement between the locusts' mean
-# directions (kappa_mu). R version of own_direction_model(integrate=True),
-# own_direction_log_lik and own_direction_loio in notebooks/locust_marching.
+# directions (kappa_mu). R version of direction_agreement_model(integrate=True),
+# direction_agreement_log_lik and direction_agreement_loio in notebooks/locust_marching.
 #
 # Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the
 # candidates candidate_rhs and rhs_terms, and the gates LOIO_GATES).
 
-OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L,
+DIRECTION_AGREEMENT <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L,
                       adapt_delta = 0.95)
 
 # Priors on the linear predictors, for the link of kappa and of kappa_mu: mean
@@ -18,7 +18,7 @@ OWN_DIRECTION <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L
 # keeps the intercept's SD and halves those of the slopes and of sigma. The
 # defaults are the study's model: a log link and medium priors on kappa, and
 # softplus on kappa_mu.
-own_direction_priors <- function(kappa_link = "log", kmu_link = "softplus",
+direction_agreement_priors <- function(kappa_link = "log", kmu_link = "softplus",
                                  log_priors = c("medium", "matched", "wide")) {
   log_priors <- match.arg(log_priors)
   prior <- function(link, intercept_sd) {
@@ -42,7 +42,7 @@ own_direction_priors <- function(kappa_link = "log", kmu_link = "softplus",
 # One row per locust: its number of headings n and the sums C and S of their
 # cosines and sines, with density, order and their product centred on their
 # means over the headings, as brms and Bambi centre them.
-own_direction_data <- function(df, rhs = "t_density * t_order") {
+direction_agreement_data <- function(df, rhs = "t_density * t_order") {
   ids <- droplevels(factor(df$animal_id))
   first <- df[!duplicated(ids), ]
   first <- first[match(levels(ids), as.character(first$animal_id)), ]
@@ -56,17 +56,17 @@ own_direction_data <- function(df, rhs = "t_density * t_order") {
        terms = colnames(X), ids = levels(ids))
 }
 
-own_direction_stan_data <- function(d, priors = own_direction_priors()) {
+direction_agreement_stan_data <- function(d, priors = direction_agreement_priors()) {
   c(d[c("I", "K", "X", "n", "C", "S")], priors)
 }
 
 # Samples the model and returns a list with the draws (iteration x chain x
 # variable) and the sampler diagnostics. `priors` also sets the links.
 # The program is compiled in `dir`.
-fit_own_direction <- function(data, stan_file, priors = own_direction_priors(),
-                              settings = OWN_DIRECTION, dir = tempdir(), ...) {
+fit_direction_agreement <- function(data, stan_file, priors = direction_agreement_priors(),
+                              settings = DIRECTION_AGREEMENT, dir = tempdir(), ...) {
   model <- cmdstanr::cmdstan_model(stan_file, dir = dir, ...)
-  fit <- model$sample(data = own_direction_stan_data(data, priors), seed = settings$seed,
+  fit <- model$sample(data = direction_agreement_stan_data(data, priors), seed = settings$seed,
     chains = settings$chains, parallel_chains = settings$chains,
     iter_warmup = settings$warmup, iter_sampling = settings$sampling,
     adapt_delta = settings$adapt_delta, refresh = 500)
@@ -79,7 +79,7 @@ fit_own_direction <- function(data, stan_file, priors = own_direction_priors(),
 # R-hat, bulk and tail ESS of every parameter, and the divergences. Angles are
 # centred on their circular mean first, because some locusts walk against the
 # march, where the angle wraps.
-own_direction_gates <- function(fit) {
+direction_agreement_gates <- function(fit) {
   d <- fit$draws
   d <- posterior::subset_draws(d, variable = setdiff(posterior::variables(d), "lp__"))
   gate_table(d, grep("^(mu$|direction)", posterior::variables(d), value = TRUE),
@@ -90,7 +90,7 @@ own_direction_gates <- function(fit) {
 # The mean direction integrates out exactly and the concentration offset on a
 # grid of the linear predictor with spacing `step`, finer with a log link,
 # where sigma is smaller.
-own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores", 1L)) {
+direction_agreement_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores", 1L)) {
   data <- fit$data
   if (is.null(step)) step <- if (fit$priors$kappa_log) 0.04 else 0.125
   inverse_link <- function(eta, log_link) if (log_link) exp(eta) else log1p(exp(eta))
@@ -129,11 +129,11 @@ own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores"
 
 # PSIS leave-one-individual-out: elpd and Pareto k of each locust, from
 # `n_draws` evenly spaced draws per chain.
-own_direction_loio <- function(fit, n_draws = 1000L, cores = getOption("mc.cores", 1L)) {
+direction_agreement_loio <- function(fit, n_draws = 1000L, cores = getOption("mc.cores", 1L)) {
   per_chain <- posterior::niterations(fit$draws)
   keep <- unique(round(seq(1, per_chain, length.out = min(n_draws, per_chain))))
   fit$draws <- posterior::subset_draws(fit$draws, iteration = keep)
-  ll <- own_direction_log_lik(fit, cores = cores)
+  ll <- direction_agreement_log_lik(fit, cores = cores)
   chain <- rep(seq_len(posterior::nchains(fit$draws)), each = posterior::niterations(fit$draws))
   r_eff <- loo::relative_eff(exp(ll - rep(apply(ll, 2, max), each = nrow(ll))), chain_id = chain)
   x <- loo::loo(ll, r_eff = r_eff)
@@ -144,31 +144,31 @@ own_direction_loio <- function(fit, n_draws = 1000L, cores = getOption("mc.cores
 # ---------------------------------------------------------------------
 # The five candidates
 # ---------------------------------------------------------------------
-own_direction_cache_name <- function(name) {
+direction_agreement_cache_name <- function(name) {
   paste0("locust_d_own_direction_log_kappa_", gsub("[^A-Za-z]+", "_", name))
 }
 
 # Loads the five candidates from the fit cache, or samples and saves them, and
 # checks each one's sampling. Stops on a failed check after printing it.
-fit_own_direction_candidates <- function(df, stan_file, settings = OWN_DIRECTION) {
+fit_direction_agreement_candidates <- function(df, stan_file, settings = DIRECTION_AGREEMENT) {
   fits <- list()
   gates <- list()
   for (name in names(candidate_rhs)) {
-    data <- own_direction_data(df, candidate_rhs[[name]])
-    cache <- own_direction_cache_name(name)
+    data <- direction_agreement_data(df, candidate_rhs[[name]])
+    cache <- direction_agreement_cache_name(name)
     iter <- settings$warmup + settings$sampling
     # Quiet: the fit holds its data, which is compared with the current data here.
     fit <- suppressMessages(unwrap_load_fit_cache(cache, settings$seed, iter, settings$warmup))
     if (!is.null(fit) && !(isTRUE(all.equal(fit$data, data)) &&
-                           isTRUE(all.equal(fit$priors, own_direction_priors())))) {
+                           isTRUE(all.equal(fit$priors, direction_agreement_priors())))) {
       message("The saved fit ", cache, " has other data, links or priors; refitting.")
       fit <- NULL
     }
     if (is.null(fit)) {
-      fit <- fit_own_direction(data, stan_file, settings = settings)
+      fit <- fit_direction_agreement(data, stan_file, settings = settings)
       unwrap_save_fit_cache(cache, fit, settings$seed, iter, settings$warmup)
     }
-    gates[[name]] <- cbind(model = name, own_direction_gates(fit))
+    gates[[name]] <- cbind(model = name, direction_agreement_gates(fit))
     if (!gates[[name]]$passed) {
       print(gates[[name]])
       stop(name, " failed the sampling checks; see the numbers above")
@@ -180,9 +180,9 @@ fit_own_direction_candidates <- function(df, stan_file, settings = OWN_DIRECTION
 
 # Leave-one-individual-out scores of every candidate, ranked by ELPD, with
 # differences paired across individuals (compare_group_loo).
-own_direction_comparison <- function(fits, ...) {
+direction_agreement_comparison <- function(fits, ...) {
   results <- lapply(fits, function(fit) {
-    r <- own_direction_loio(fit, ...)
+    r <- direction_agreement_loio(fit, ...)
     list(groups = r$id, elpd_i = r$elpd, pareto_k = r$pareto_k, elpd = sum(r$elpd),
          se = sqrt(nrow(r) * stats::var(r$elpd)), threshold = 0.7)
   })
@@ -193,7 +193,7 @@ own_direction_comparison <- function(fits, ...) {
 }
 
 # Mean and 90% HDI, R-hat and ESS of the population parameters.
-own_direction_summary <- function(fit) {
+direction_agreement_summary <- function(fit) {
   d <- posterior::subset_draws(fit$draws, variable = setdiff(
     c("mu", "kappa_intercept", "kappa_slope", "sigma", "kmu_intercept", "kmu_slope"),
     if (!fit$data$K) c("kappa_slope", "kmu_slope")))
@@ -217,7 +217,7 @@ own_direction_summary <- function(fit) {
 # Draws for a new locust at the rows of `grid` (order, density): the population
 # mean direction mu, the linear predictor eta of kappa without an offset, the
 # agreement kappa_mu (draw x row) and sigma. `n_draws` evenly spaced draws.
-own_direction_population <- function(fit, df, grid, n_draws = 2000L) {
+direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
   m <- posterior::as_draws_matrix(fit$draws)
   m <- m[unique(round(seq(1, nrow(m), length.out = min(n_draws, nrow(m))))), ]
   d <- 2 * log2(grid$density) / log2(64) - 1
@@ -259,9 +259,9 @@ new_locust_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
 
 # Mean and 90% HDI of a new locust's alignment along order at each density, and
 # along density at each order.
-own_direction_alignment <- function(fit, df, n_grid = 50L) {
+direction_agreement_alignment <- function(fit, df, n_grid = 50L) {
   summary_of <- function(grid) {
-    a <- new_locust_alignment(own_direction_population(fit, df, grid))
+    a <- new_locust_alignment(direction_agreement_population(fit, df, grid))
     cbind(grid, do.call(rbind, lapply(seq_len(nrow(grid)), function(j)
       as.data.frame(as.list(interval_row(a[, j], prob = 0.9))))))
   }
@@ -272,9 +272,9 @@ own_direction_alignment <- function(fit, df, n_grid = 50L) {
 }
 
 # Median and 90% HDI of the density of a new locust's heading in each condition.
-own_direction_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
+direction_agreement_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
   grid <- expand.grid(order = order_levels, density = density_levels)
-  pop <- own_direction_population(fit, df, grid, n_draws)
+  pop <- direction_agreement_population(fit, df, grid, n_draws)
   theta <- seq(-pi, pi, length.out = n_theta)
   pdf_summary <- do.call(rbind, lapply(seq_len(nrow(grid)), function(row) {
     p <- new_locust_pdf(theta, pop, row)
@@ -288,10 +288,10 @@ own_direction_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
 # Mean resultant lengths by order, at the mean density over the headings: of a
 # typical locust's headings (concentration) and of the locusts' mean
 # directions (agreement). Mean and 90% HDI.
-own_direction_order_effects <- function(fit, df) {
+direction_agreement_order_effects <- function(fit, df) {
   # The mean of t_density, written back as a density.
   grid <- data.frame(order = order_levels, density = 2^(3 * (mean(df$t_density) + 1)))
-  pop <- own_direction_population(fit, df, grid, Inf)
+  pop <- direction_agreement_population(fit, df, grid, Inf)
   parts <- list(concentration = resultant_length_from_concentration(pop$inverse_kappa(pop$eta)),
                 agreement = resultant_length_from_concentration(pop$kappa_mu))
   do.call(rbind, lapply(names(parts), function(q) do.call(rbind, lapply(seq_along(order_levels),
@@ -301,7 +301,7 @@ own_direction_order_effects <- function(fit, df) {
 
 # Each fitted locust's mean direction and concentration (draw x heading), for
 # simulating its headings.
-own_direction_fitted <- function(fit, df, rows) {
+direction_agreement_fitted <- function(fit, df, rows) {
   m <- posterior::as_draws_matrix(fit$draws)[rows, ]
   data <- fit$data
   eta <- as.vector(m[, "kappa_intercept"]) +

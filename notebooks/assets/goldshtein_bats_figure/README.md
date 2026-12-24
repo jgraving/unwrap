@@ -40,7 +40,7 @@ OpenStreetMap extract. The supporting materials are:
 
 The original figure's own basemap tile mosaics (xref JPEGs 23 and 45)
 were committed here until the composite started drawing live CartoDB
-tiles itself (see the renderer's `draw_track_map`); they are no longer
+tiles itself (see the renderer's `draw_trajectory_map`); they are no longer
 needed. The `image_*.jpeg` names are the PDF xrefs of the original image
 objects, and `artwork.json` still lists all of them as extraction
 provenance.

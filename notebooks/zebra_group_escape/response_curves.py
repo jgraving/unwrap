@@ -15,7 +15,7 @@ from .step_terms import (
     DENSITY_HALF_WIDTH, SUMMARY_HDI_PROB, SWEPT_PREDICTORS, alignment_to_z,
     flat_draws, flight_kappa_terms, level_draws,
     number_of_draws, observation_terms, speed_override, speed_terms, step_kappa_eta,
-    track_draws, track_kappa_slopes, window_density, distance_to_z, speed_to_z,
+    group_draws, group_kappa_slopes, window_density, distance_to_z, speed_to_z,
 )
 
 
@@ -89,7 +89,7 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
     S = number_of_draws(idata)
     draws = rng.choice(S, size=min(n_draws, S), replace=False)
     b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
-    b_i, tracks = track_draws(idata, "1|Track")
+    b_i, tracks = group_draws(idata, "1|Track")
 
     def dens(sub, p, speed, dr, track):
         eta = step_kappa_eta(idata, sub, dr, track=track,
@@ -417,8 +417,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     a1 = flat_draws(idata, "kappa_Approach")
     ba = flat_draws(idata, "kappa_AlignmentZ")
     bpa = flat_draws(idata, "kappa_Approach:AlignmentZ")
-    a_i, tracks = track_draws(idata, "kappa_1|Track")
-    aZ_i, aP_i = track_kappa_slopes(idata, tracks)
+    a_i, tracks = group_draws(idata, "kappa_1|Track")
+    aZ_i, aP_i = group_kappa_slopes(idata, tracks)
     nT = len(tracks)
     # Pooled fits: each zebra also carries its flight's terms, and the
     # population curve is that of ``flight`` or of the average flight in df.
@@ -498,7 +498,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
 
     rng = np.random.default_rng(seed)
     b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
-    b_i, tracks = track_draws(idata, "1|Track")
+    b_i, tracks = group_draws(idata, "1|Track")
     draws = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     x = df["Approach"].to_numpy(float)
     override = {}
@@ -605,11 +605,11 @@ def individual_density_curves(idata, df, *, n_draws=1000, grid_size=30,
     ba = flat_draws(idata, "kappa_AlignmentZ")
     bpa = (flat_draws(idata, "kappa_Approach:AlignmentZ")
            if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
-    b_i, tracks = track_draws(idata, "1|Track")
-    a_i, tracks_k = track_draws(idata, "kappa_1|Track")
+    b_i, tracks = group_draws(idata, "1|Track")
+    a_i, tracks_k = group_draws(idata, "kappa_1|Track")
     if tracks_k != tracks:
         a_i = a_i[:, [tracks_k.index(t) for t in tracks]]
-    aZ_i, aP_i = track_kappa_slopes(idata, tracks)
+    aZ_i, aP_i = group_kappa_slopes(idata, tracks)
     d = rng.choice(b0.size, size=min(n_draws, b0.size), replace=False)
     S = b0.size
     tr = df["Track"].astype(str).to_numpy()

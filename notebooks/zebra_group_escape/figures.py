@@ -1006,7 +1006,7 @@ def load_step_panel(root):
     from zebra_group_escape import data
 
     root = Path(root)
-    tracks = data.grevys_tracks(OBS, root)
+    tracks = data.grevys_individuals(OBS, root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
     pos = load_zebra_group_escape_postures(root, observation=OBS, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
@@ -3037,7 +3037,7 @@ def zebra_files_read(root):
 
     files = ["zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"]
     for obs in preprocess.OBSERVATIONS:
-        for track in preprocess.grevys_tracks(obs, Path(root)):
+        for track in preprocess.grevys_individuals(obs, Path(root)):
             n = track.rsplit("-", 1)[1]
             files += [f"zebra_bearings/postures/{obs}-{n}.parquet",
                       f"zebra_bearings/raw/{track}.parquet"]
