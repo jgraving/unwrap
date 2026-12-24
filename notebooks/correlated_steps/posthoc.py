@@ -396,7 +396,7 @@ def _metric_sums(headings, steps):
     centre = steps.sum(u) / np.bincount(steps.code)
     e = u - centre[steps.code]
     i, j = steps.pairs()
-    return {"resultant": np.abs(centre), "count": np.ones(steps.n_individuals),
+    return {"resultant": np.abs(centre), "count": np.ones(steps.n_groups),
             "plain_num": steps.sum(np.cos(h[i] - h[j]), i),
             "plain_den": steps.sum(np.ones(i.size), i),
             "centred_num": steps.sum((e[i] * np.conj(e[j])).real, i),
@@ -445,7 +445,7 @@ def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATI
         steps = data.steps(g)
         sums = _metric_sums(h, steps)
         point = _metrics_from(sums)
-        m = steps.n_individuals
+        m = steps.n_groups
         pick = rng.integers(0, m, size=(n_boot, m))
         boot = _metrics_from(sums, pick)
         null = {k: np.empty(n_perm) for k in METRICS}

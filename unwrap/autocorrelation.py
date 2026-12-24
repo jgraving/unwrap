@@ -7,7 +7,7 @@ Describe which steps follow each other with :class:`Steps`, then use
 * :func:`residual_autocorrelation`: the dependence that a fitted model leaves
   unexplained, against steps in random order;
 * :func:`heading_autocorrelation`: the dependence of the headings themselves,
-  around each individual's mean;
+  around each group's mean;
 * :func:`turning_angle_correlation`: the correlation between successive turns,
   a criterion for the step length of :mod:`unwrap.trajectory`. Steps that
   oversample a smooth path turn the same way again and again.
@@ -32,22 +32,22 @@ class Steps:
 
     Parameters
     ----------
-    individual : array
-        The individual of each step, the unit of every bootstrap and
-        permutation.
+    group : array
+        The group of each step: the sampling unit, such as an individual, and
+        the unit of every bootstrap and permutation.
     run : array, optional
         The run of each step, such as a recording or a flight. Steps of
-        different runs never follow each other. By default each individual is
+        different runs never follow each other. By default each group is
         one run.
     position : array of int, optional
         The position of each step along its run. A missing position is a gap.
         By default the rows of a run are in order and have no gaps.
     """
 
-    def __init__(self, individual, run=None, position=None):
-        self.individual = np.asarray(individual)
-        self.code = pd.factorize(self.individual)[0]
-        self.n_individuals = int(self.code.max()) + 1
+    def __init__(self, group, run=None, position=None):
+        self.group = np.asarray(group)
+        self.code = pd.factorize(self.group)[0]
+        self.n_groups = int(self.code.max()) + 1
         labels = [self.code] if run is None else [self.code, np.asarray(run)]
         self.run = pd.MultiIndex.from_arrays(labels).factorize()[0]
         self.position = (pd.Series(self.run).groupby(self.run).cumcount().to_numpy()
@@ -70,11 +70,11 @@ class Steps:
         return self.known_pairs[lag]
 
     def sum(self, values, rows=slice(None)):
-        """The sum of ``values`` (one per row in ``rows``) of each individual."""
+        """The sum of ``values`` (one per row in ``rows``) of each group."""
         code = self.code[rows]
         if np.iscomplexobj(values):
             return self.sum(values.real, rows) + 1j * self.sum(values.imag, rows)
-        return np.bincount(code, values, self.n_individuals)
+        return np.bincount(code, values, self.n_groups)
 
     def turns(self, y):
         """The turn into each step, in ``[-pi, pi]``: its heading minus the
@@ -85,9 +85,9 @@ class Steps:
         return turn
 
     def bootstrap(self, n_boot, seed):
-        """``n_boot`` resamples of the individuals, ``(n_boot, n_individuals)``."""
+        """``n_boot`` resamples of the groups, ``(n_boot, n_groups)``."""
         rng = np.random.default_rng(seed)
-        return rng.integers(0, self.n_individuals, size=(n_boot, self.n_individuals))
+        return rng.integers(0, self.n_groups, size=(n_boot, self.n_groups))
 
 
 def central_interval(values, prob, axis=0):
@@ -114,7 +114,7 @@ def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=3
     The residual of a step is its unit vector minus the mean vector that the
     model expects, and the autocorrelation at lag ``k`` is the sum of the dot
     products of residuals ``k`` steps apart over the sum of their squared
-    lengths. In the null the steps of each individual are in random order.
+    lengths. In the null the steps of each group are in random order.
 
     Parameters
     ----------
@@ -149,7 +149,7 @@ def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=3
 
     rho = autocorrelation(residual)
     rng = np.random.default_rng(seed)
-    members = list(pd.Series(np.arange(len(steps))).groupby(steps.individual).indices.values())
+    members = list(pd.Series(np.arange(len(steps))).groupby(steps.group).indices.values())
     null = np.empty((n_permutations, len(lags)))
     for p in range(n_permutations):
         order = np.arange(len(steps))
@@ -163,11 +163,11 @@ def residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=3
 
 
 def heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0):
-    """Autocorrelation of the headings around each individual's mean vector.
+    """Autocorrelation of the headings around each group's mean vector.
 
     As :func:`residual_autocorrelation`, without a model: the residuals are
-    taken from the mean of each individual's unit vectors, and the interval
-    comes from resampling individuals. Returns a DataFrame with ``lag``,
+    taken from the mean of each group's unit vectors, and the interval
+    comes from resampling groups. Returns a DataFrame with ``lag``,
     ``mean``, ``lo`` and ``hi``.
     """
     lags = list(lags)
@@ -175,7 +175,7 @@ def heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.
     centre = steps.sum(u) / np.bincount(steps.code)
     e = u - centre[steps.code]
     scale = steps.sum(np.abs(e) ** 2)
-    products = np.empty((len(lags), steps.n_individuals))
+    products = np.empty((len(lags), steps.n_groups))
     for row, lag in enumerate(lags):
         i, j = steps.pairs(lag)
         products[row] = steps.sum((e[i] * np.conj(e[j])).real, i)
@@ -193,8 +193,8 @@ def design_effect(rho):
 
 
 def turn_products(y, steps):
-    """The sums over each individual behind the Pearson correlation of the
-    sines of its successive turns, ``(6, n_individuals)``."""
+    """The sums over each group behind the Pearson correlation of the
+    sines of its successive turns, ``(6, n_groups)``."""
     turn = steps.turns(y)
     i, j = steps.pairs()
     both = np.isfinite(turn[i]) & np.isfinite(turn[j])
@@ -214,7 +214,7 @@ def turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0):
 
     A turn is the difference between two successive headings, and two turns
     are successive when they share a step. Returns ``(r, lo, hi, n_pairs)``,
-    pooled over individuals, with an interval from resampling them (NaN for
+    pooled over groups, with an interval from resampling them (NaN for
     ``n_boot=0``).
     """
     sums = turn_products(np.asarray(y, float), steps)
@@ -226,7 +226,7 @@ def turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0):
 
 
 def shuffle_headings(y, steps, rng):
-    """The headings with each individual's values in random order: it stays as
+    """The headings with each group's values in random order: it stays as
     directed as it was, but its steps are independent."""
     y = np.asarray(y, float)
     out = np.empty_like(y)
@@ -235,11 +235,11 @@ def shuffle_headings(y, steps, rng):
 
 
 def shuffle_turns(y, steps, rng):
-    """Headings rebuilt from each individual's turns in random order.
+    """Headings rebuilt from each group's turns in random order.
 
     Every unbroken chain of steps keeps its first heading and every
-    individual keeps its turns, but successive turns are independent: a
-    correlated random walk with the individual's own turns.
+    group keeps its turns, but successive turns are independent: a
+    correlated random walk with the group's own turns.
     """
     y = np.asarray(y, float)
     turn = steps.turns(y)
@@ -264,7 +264,7 @@ def turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0):
     observed correlation in that range is the criterion for the step length:
     the steps no longer oversample the path. With independent ``headings``
     (:func:`shuffle_headings`) it is negative, because two successive turns
-    share a heading, and it approaches -1/2 for directed individuals.
+    share a heading, and it approaches -1/2 for directed groups.
     """
     rng = np.random.default_rng(seed)
     out = {}

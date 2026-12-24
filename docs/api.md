@@ -890,14 +890,15 @@ its parameters. These functions measure how far that is from true.
 [Measuring the correlation between steps](rediscretization.md#measuring-the-correlation-between-steps)
 explains when to use which.
 
-`Steps(individual, run=None, position=None)` says which steps follow each
-other: `run` separates recordings of one individual, and a jump in `position`
+`Steps(group, run=None, position=None)` says which steps follow each
+other: `group` is the sampling unit, such as an individual, `run`
+separates recordings of one group, and a jump in `position`
 marks a gap. All functions take it.
 
 | Function | Result |
 | --- | --- |
-| `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each individual's steps are shuffled |
-| `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each individual's mean, with a bootstrap over individuals. Needs no model |
+| `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each group's steps are shuffled |
+| `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each group's mean, with a bootstrap over groups. Needs no model |
 | `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: correlation between successive turns, for choosing a step length |
 | `turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0)` | The same correlation for shuffled turns and for shuffled headings, as `(mean, lo, hi)` |
 | `expected_vector(mu, kappa, w=1.0)` | The mean vector of each heading under the model, as complex numbers |
