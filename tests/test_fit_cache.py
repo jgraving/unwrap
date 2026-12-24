@@ -490,3 +490,30 @@ def test_stamp_data_rows_needs_the_stored_hash(tmp_path, monkeypatch, capsys):
     fc.load_snapshot("tiny", expect={"seed": 1},
                      data_sha256=fc.data_fingerprint(_drifted(df)), data=_drifted(df))
     assert "FIT-CACHE note" in capsys.readouterr().out
+
+
+def test_names_with_a_dot_do_not_share_a_file(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    first, second = _tiny_idata(), _tiny_idata()
+    second.posterior["mu0"][:] = 7.0
+    fc.save_snapshot("prior_0.1", first)
+    fc.save_snapshot("prior_0.5", second)
+    assert (fc.load_snapshot("prior_0.5").posterior["mu0"] == 7.0).all()
+    assert not (fc.load_snapshot("prior_0.1").posterior["mu0"] == 7.0).any()
+
+
+def test_meta_can_hold_numpy_values_and_tuples(tmp_path, monkeypatch):
+    _cache_env(tmp_path, monkeypatch)
+    meta = {"seed": np.int64(3), "sd": np.float64(0.5), "window": (1, 2), "x": np.arange(3)}
+    fits = []
+
+    def fit():
+        fits.append(1)
+        return _tiny_idata()
+
+    for _ in range(2):
+        fc.load_or_fit("tiny", fit, meta=meta, data=_frame())
+    assert len(fits) == 1
+    with pytest.raises(TypeError, match="meta values"):
+        fc.load_or_fit("other", fit, meta={"link": np.exp}, data=_frame())
+    assert len(fits) == 1                          # refused before the fit runs

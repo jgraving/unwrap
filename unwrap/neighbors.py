@@ -84,6 +84,8 @@ def neighbor_measures(positions, individual, start, stop, *, directions=None, k=
                                           np.where(known, np.cos(directions), 0.0),
                                           known.astype(float)))
     start, stop = np.asarray(start, int), np.asarray(stop, int)
+    if np.any((start < 0) | (stop < start) | (stop >= positions.shape[1])):
+        raise ValueError(f"every window needs 0 <= start <= stop < {positions.shape[1]} frames")
     seconds = np.maximum(stop - start, 1) / frame_rate
     rows = []
     for i, a, b, dt in zip(np.asarray(individual, int), start, stop, seconds, strict=True):

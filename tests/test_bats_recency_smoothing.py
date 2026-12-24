@@ -536,16 +536,7 @@ def _find_rscript():
     return None
 
 
-_R_HDI = """
-hdi <- function(x, prob = 0.95) {
-  x <- sort(as.numeric(x))
-  stopifnot(length(x) > 1L, all(is.finite(x)))
-  gap <- min(length(x) - 1L, floor(prob * length(x)))
-  ii <- seq_len(length(x) - gap)
-  j <- ii[which.min(x[ii + gap] - x[ii])]
-  c(low = x[j], high = x[j + gap])
-}
-"""
+_R_INTERVALS = _REPO_ROOT / "R" / "intervals.R"
 
 
 def _r_fixtures():
@@ -609,8 +600,7 @@ def test_python_r_smoother_agreement(tmp_path, case_index):
          str(tmp_path / "masks.txt"), str(window), str(tmp_path / "out.csv")],
         cwd=str(tmp_path), capture_output=True, text=True,
     )
-    if proc.returncode != 0:
-        pytest.skip(f"Rscript failed: {proc.stderr.strip()[:200]}")
+    assert proc.returncode == 0, proc.stderr
 
     r_out = np.loadtxt(tmp_path / "out.csv", ndmin=2)
     py_out = ph.smooth_directedness(q, valid, gap, window)
@@ -630,7 +620,7 @@ def test_python_r_make_curves_agreement(tmp_path):
     funcs = "\n".join(_extract_r_function(r_src, name)
                       for name in ("smooth_directedness", "summarize_curve",
                                    "make_curves"))
-    (tmp_path / "r_funcs.R").write_text(_R_HDI + "\n" + funcs + "\n")
+    (tmp_path / "r_funcs.R").write_text(_R_INTERVALS.read_text() + "\n" + funcs + "\n")
 
     rng = np.random.default_rng(9)
     rows = []
@@ -672,8 +662,7 @@ def test_python_r_make_curves_agreement(tmp_path):
          str(tmp_path / "r_pop.csv")],
         cwd=str(tmp_path), capture_output=True, text=True,
     )
-    if proc.returncode != 0:
-        pytest.skip(f"Rscript failed: {proc.stderr.strip()[:200]}")
+    assert proc.returncode == 0, proc.stderr
 
     r_pop = pd.read_csv(tmp_path / "r_pop.csv", header=None,
                         names=["x", "mean", "low", "high", "treatment"])

@@ -52,6 +52,10 @@ PINNED_MINUTES = {
     "locust_density_own_direction_t_order": 47.4,
     "locust_density_own_direction_t_densitypt_order": 47.4,
     "locust_density_own_direction_t_densityxt_order": 46.5,
+    "locust_density_own_direction_intercept_integrated": 3.4,
+    "locust_density_own_direction_t_density_integrated": 6.0,
+    "locust_density_own_direction_t_order_integrated": 6.5,
+    "locust_density_own_direction_t_densitypt_order_integrated": 10.4,
     "locust_density_own_direction_t_densityxt_order_integrated": 9.8,
 }
 
