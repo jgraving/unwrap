@@ -908,7 +908,7 @@ checked against :data:`SUPP_INPUT_HASHES` or :data:`INPUT_HASHES`; a missing,
 extra or changed file stops the run. Nothing is sampled or refit. Posterior-predictive simulations and bootstraps use the
 notebook's fixed seeds.
 
-The re-discretized step table (about 20 s from the 870 MB of raw parts)
+The re-discretized step table (about 20 s from the 950 MB of raw parts)
 is cached under ``<repo>/.cache/locust_density_supplement_figures/``, keyed
 by the input hashes and the preprocessing code; ``--no-step-cache`` skips it.
 
