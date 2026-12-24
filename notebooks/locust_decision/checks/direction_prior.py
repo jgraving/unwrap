@@ -9,10 +9,12 @@ Answer: yes for the one-direction model, and the comparison of the two models
 depends on it. With the study's SD of 0.1 the one-direction model does not
 converge (R-hat 1.54), and its fit is worse than it has to be, because the prior
 holds the locusts' directions closer together than one direction per locust
-needs. With an SD of 0.3 it passes every sampling check. Two directions still
-predict better, but by less: 142 ELPD (SE 27 over locusts) with an SD of 0.5 for
-both, where both fits narrowly miss the checks (R-hat 1.035, and 4 divergences).
-The two directions stay where they are, at -84 and 81 degrees with an SD of 0.5.
+needs. With an SD of 0.3 both models pass every sampling check, and two
+directions predict better by 142 ELPD (SE 28 over locusts, better for 40 of 51).
+Their directions are the same as with the study's prior, -87 and 80 degrees, and
+the wider prior also predicts better (ELPD +12.9, SE 6.2 over locusts). With an
+SD of 0.5 the difference is the same, but both fits narrowly miss the checks
+(R-hat 1.035 with two directions, 4 divergences with one).
 
 Read the saved fits and rewrite ``results/direction_prior.csv``::
 
@@ -67,13 +69,16 @@ MODELS = {"two directions": (two_directions, "bimodal"),
           "one direction": (one_direction, "unimodal")}
 
 #: The saved fits (jgraving/unwrap-fits): (model, prior SD) -> file.
-REVISION = "ab9810035405db25813af84e2d8e31b2d3d8e8ba"
+REVISION = "86c2c69fa9e12bf67ef1c331dd49243d7a0354da"
 FILES = {
+    ("two directions", 0.3): "checks/priors/locusts_bimodal_direction_prior_0.3.nc",
     ("two directions", 0.5): "checks/priors/failed/locusts_bimodal_direction_prior_0.5.nc",
     ("one direction", 0.3): "checks/priors/locusts_unimodal_direction_prior_0.3.nc",
     ("one direction", 0.5): "checks/priors/failed/locusts_unimodal_direction_prior_0.5.nc",
 }
 SHA256 = {
+    FILES["two directions", 0.3]:
+        "5904e10a209b54626497292a3c2e91fdb579620c1dce3d411bc4ee16c041475b",
     FILES["two directions", 0.5]:
         "639b4b8dbb33c5709edb99040f0b81f72826bf44b4ef6e394c4d05aa96946553",
     FILES["one direction", 0.3]:
