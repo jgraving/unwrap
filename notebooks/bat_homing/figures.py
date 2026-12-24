@@ -37,6 +37,7 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
+from unwrap.bouts import first_bout, smooth_scores, summarize_first_bout  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
@@ -91,17 +92,6 @@ ONSET_MARKERS = {
     "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% HDI"),
     "flight_start": ("white", ONSET_INK, 2.6, "Directed at first usable step of flight"),
 }
-
-
-def first_directed_bout(scores, eligible, *, run=source.BOUT_STEPS):
-    """Find the first qualifying run's starting index in each joint draw."""
-    starts = np.full(scores.shape[1], -1, dtype=int)
-    lengths = np.zeros_like(starts)
-    for i, usable in enumerate(eligible):
-        lengths = np.where(usable & (scores[i] > .5), lengths + 1, 0)
-        first = (starts < 0) & (lengths == run)
-        starts[first] = i - run + 1
-    return starts
 
 
 def onset_kind(start, usable, gaps):
@@ -165,7 +155,7 @@ def flight_directedness(ctx, posthoc, levels):
             usable = valid & ~gaps
             i = tag_columns[tag]
             scores = directed_probability(theta[:, None], mu[:, i], kappa[:, i])
-            smoothed = posthoc.smooth_directedness(scores, valid, gaps, source.RECENT_WINDOW)
+            smoothed = smooth_scores(scores, valid, gaps, source.RECENT_WINDOW)
             means = np.full(len(theta), np.nan)
             means[usable] = smoothed[usable].mean(axis=1)
             route_scores.loc[flight.index] = means
@@ -177,13 +167,13 @@ def flight_directedness(ctx, posthoc, levels):
             np.add.at(bat_counts[row], block[bins], 1)
 
             # Match the model card's first sustained goalward bout rule.
-            starts = first_directed_bout(smoothed, usable & (np.abs(theta) < np.pi / 2))
-            qualifying = starts[starts >= 0]
-            if not len(qualifying):
+            toward_goal = usable & (np.abs(theta) < np.pi / 2)
+            onset = summarize_first_bout(
+                first_bout(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
+            if onset["median"] is None:
                 continue
             # Median onset and its 90% HDI among draws with a qualifying bout.
-            low, high = linear_hdi(qualifying, .90)
-            indices = np.array([low, np.quantile(qualifying, .5, method="inverted_cdf"), high]).astype(int)
+            indices = np.array([onset["lo"], onset["median"], onset["hi"]])
             early, median, late = (len(positions) - 1 - np.searchsorted(positions, indices)) * step_km
             kind = onset_kind(int(indices[1]), usable, gaps)
             onsets[level].append((row, early, median, late, kind))
