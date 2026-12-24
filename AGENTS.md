@@ -48,7 +48,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/datasets.py` | Loaders for the study data, fetched from the separate `jgraving/unwrap-data` repository into `~/.cache/unwrap-data` on first use (`load_beetle_light_pollution`, `load_zebra_group_escape`, `load_bat_homing_tracks`, `load_locust_decision`, `load_locust_marching`, ...). |
 | `unwrap/autocorrelation.py` | Dependence between successive steps: `Steps` (which steps follow each other), residual, heading and turning-angle correlation with their nulls, `design_effect`. |
 | `unwrap/trajectory.py` | Trajectories resampled into steps of equal length: `rediscretize_trajectories` for a table, `rediscretize_latlon` for GPS positions in degrees, `rediscretize_trajectory` for one (`method="first_crossing"` and `return_index=True` keep steps tied to their frames). |
-| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes) and the Colab bootstrap. |
+| `unwrap/plots.py`, `unwrap/colab.py` | Figure plumbing for the notebooks (style, saving, `plot_wrapped_band` / `wrap_into` for directions on linear axes, `ring_axes`, `ring_density`, `ring_points` and `ring_interval` for ring plots) and the Colab bootstrap. |
 | `notebooks/` | Python example notebooks (source of truth) and, per study, `<stem>_preprocess.py`, `<stem>_posthoc.py`, `<stem>_plots.py`, plus publication-figure scripts and their `*_FIGURE.md` instructions. A study may instead have its own folder holding the notebook and a package of its scripts (`notebooks/beetle_light_pollution/`, `notebooks/locust_decision/`, `notebooks/locust_marching/`, `notebooks/zebra_group_escape/`, `notebooks/bat_homing/`, `notebooks/periwinkle_rotation/`: `data.py`, `models.py`, `fit.py`, `posthoc.py`, `plots.py`, `figures.py`); docs page URLs stay flat. Extra fits and sensitivity checks go in the study's `checks/` folder, one script per question (`link.py`, `direction_prior.py`), with small result tables in `checks/results/` and the fits in unwrap-fits. They are Python only. List each one in `website/hooks/checks.yml`. `notebooks/README.md` lists every notebook, its data, and what its validated run covers. |
 | `notebooks_r/` | An R version of every notebook (`.ipynb` is the source of truth) with `<stem>_posthoc.R` / `<stem>_plots.R` (or `posthoc.R` / `plots.R` in a study folder such as `notebooks_r/beetle_light_pollution/`). The `.qmd` files are **generated** by `tools/ipynb_to_qmd.py`, so never edit them by hand. |
 | `R/`, `DESCRIPTION`, `NAMESPACE`, `man/`, `tests/testthat/`, `inst/examples/` | The R package (`remotes::install_github("jgraving/unwrap")`). `R/` holds only package code: `unwrap_family.R` (the `unwrap_von_mises` brms custom family and its Stan functions `stan_unwrap_fun`, `modulo_circular_fun`), `unwrap_helpers.R` (shared R helpers, fit cache, `diagnose_fit`) and `unwrap_functions.R`; the notebooks still `source()` these files. Docs are roxygen comments in `R/`, so run `roxygen2::roxygenise()` after changing them and commit `man/` and `NAMESPACE`. `.Rbuildignore` keeps everything else out of the package build. `inst/examples/brms_example.R` is a standalone fit. |
@@ -211,7 +211,9 @@ Choose the plot that reads best:
 - Polar plots for distributions over direction, drawn as ring plots: zero
   at the top and clockwise unless the study defines another convention,
   density outward from a ring at radius 1 (not from the centre, which
-  distorts the shape), data as dots on an outer rim.
+  distorts the shape), data as dots on an outer rim. New figures use
+  `ring_axes`, `ring_density`, `ring_points` and `ring_interval` from
+  `unwrap.plots`.
 - Ordinary axes for the rest, including effects of continuous predictors,
   `kappa`, mean resultant length and ELPD. Draw directions on a linear
   axis with `unwrap.intervals.circular_band` and
