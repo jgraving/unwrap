@@ -112,7 +112,7 @@ CAPTION = (
     "arrow indicates the virtual march direction. (e) Seeded illustrations of "
     "density (top) and motion order (bottom); these are stimulus schematics, "
     "not recorded trajectories. Panels f-i come from a model in which each of "
-    "the 444 individuals has its own mean direction. Red marks density and "
+    "the 454 individuals has its own mean direction. Red marks density and "
     "purple order throughout. "
     "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
     "each model from the best one, with bars of ±1 standard error. "

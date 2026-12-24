@@ -58,7 +58,7 @@ trajectory_figure <- function(df) {
 observed_polar_plot <- function(raw_densities) {
   # Same radius convention as the other polar figures: density zero sits on
   # the ring at radius 1 (the bars rise from it) and the shared peak of all
-  # 52 histograms sits on the ring at radius 2; the 0-degree spoke marks the
+  # histograms sits on the ring at radius 2; the 0-degree spoke marks the
   # 3 o'clock zero of the mathematical orientation.
   peak_max_hist <- max(raw_densities$density)
   raw_densities$radius <- 1 + raw_densities$density / peak_max_hist

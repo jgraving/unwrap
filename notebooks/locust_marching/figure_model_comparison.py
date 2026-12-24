@@ -51,7 +51,7 @@ RIGHT, BOTTOM = 526.0, 392.0
 
 CAPTION = (
     "Three models of how closely the locusts' mean directions agree. In every "
-    "model each of the 444 individuals has its own mean direction, and density, "
+    "model each of the 454 individuals has its own mean direction, and density, "
     "order and their interaction act on the concentration of its headings. The "
     "models differ in the concentration κμ of the individuals' mean directions "
     "around the population mean direction: one value for all stimuli (gray), "

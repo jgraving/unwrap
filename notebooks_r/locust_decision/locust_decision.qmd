@@ -163,7 +163,7 @@ show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
 
 Each trajectory is divided into straight-line steps of nine body lengths (0.36 m), and each step gives one heading, with 0 along the forward march direction. Three of the 54 recordings are too short for a step, which leaves **2,383 headings from 51 locusts**. The data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
 
-Each locust contributes between **1 and 198 headings**. In a multilevel model, locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own.
+Each locust contributes between **2 and 144 headings**. In a multilevel model, locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own.
 
 ```{r}
 #| cell-id: "locust-r-012"

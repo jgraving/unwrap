@@ -243,7 +243,7 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
   result
 }
 
-# The 52 animal sections of the predictive check are independent, so
+# The animal sections of the predictive check are independent, so
 # they run on a PSOCK cluster (fresh child R processes) instead of
 # in the kernel. Workers are seeded per (model, animal), so results do
 # not depend on the core count. (The earlier parallelize attempt used

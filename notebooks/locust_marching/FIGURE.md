@@ -157,7 +157,7 @@ vonMises(direction_i, kappa_i)`. Panels f and g read
 the posterior of the density × order fit.
 
 **f — Model comparison.** ELPD difference from the best of five models by
-PSIS leave-one-individual-out over 444 individuals, with bars of ±1 standard
+PSIS leave-one-individual-out over 454 individuals, with bars of ±1 standard
 error of the paired difference.
 
 **g — Individual-level prediction.** The terms of f's sums for two pairs of

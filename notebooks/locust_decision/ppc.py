@@ -20,7 +20,7 @@ PRED_SEED = 42        # notebook SEED: draw pick and per-animal replication
 
 
 def individual_ppc_stats(trace_bimodal, df):
-    """52-panel individual-level PPC arrays.
+    """Individual-level PPC arrays, one panel per animal.
 
     Model side: per-individual posterior mean mixture density plus a
     pointwise 90% HDI band across draws. Data side: per-individual

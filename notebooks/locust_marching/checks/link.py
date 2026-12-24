@@ -12,6 +12,8 @@ Answer: the log link is much better for ``kappa``: with softplus for
 better (by 6.9, SE 3.3, with the log link for ``kappa``). No effect of density
 or order that excludes zero changes sign, or stops or starts excluding zero.
 
+These fits use steps of six body lengths, while the study now uses nine.
+
 The priors on the log scale have 0.43 times the SDs of the softplus ones, which
 allows a similar spread of concentrations around 2. The fits with the softplus
 SDs kept on the log scale ("wide priors") score the same (ELPD -0.4, SE 0.2).

@@ -239,7 +239,7 @@ PANEL_F_INSET_Y = PANEL_D[1] - ROW_2_TOP
 #: The swarm's dots. ``SWARM_DOT_PT`` is the drawn diameter in points and
 #: ``SWARM_PACK_GAP`` the packing clearance as a multiple of it: at gap 1.0 the
 #: dots only just touch, and the densely-populated vectorial-encoding row - all
-#: 52 animals crowded between 0.15 and 0.5 - merges into a solid block of
+#: animals crowded between 0.15 and 0.5 - merges into a solid block of
 #: squares.
 #: PANEL_F's height is set from the packing itself at draw time (see build):
 #: the house function works in points, so any other height draws a packing it
@@ -1456,7 +1456,7 @@ def provenance(plotted):
             "the dot size alone, because the greedy packer's stack reach is not "
             "monotonic in the packing distance.  Dots are packed 1.25 times "
             "their own diameter apart: packed at their own size they only touch, "
-            "and the vectorial-encoding row, where all 52 animals fall between "
+            "and the vectorial-encoding row, where all animals fall between "
             "0.15 and 0.5 on the density axis, then reads as one solid block.",
         ],
         "known_differences": [
