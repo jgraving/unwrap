@@ -39,7 +39,6 @@ from matplotlib.lines import Line2D
 from matplotlib.transforms import offset_copy
 from matplotlib.patches import (
     ArrowStyle,
-    Circle,
     FancyArrowPatch,
     Patch,
     Rectangle,
@@ -100,7 +99,6 @@ from .treatment_plots import (  # noqa: E402
 from .ppc_plots import (  # noqa: E402
     plot_ppc_by_treatment,
     plot_individual_ppc_grid,
-    _polar_format_mix,
     plot_mixture_polar_pdfs,
 )
 from .curve_plots import (  # noqa: E402

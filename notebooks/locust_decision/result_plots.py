@@ -6,7 +6,7 @@ import numpy as np
 from unwrap import plots as _plots
 
 from . import posthoc
-from .plot_common import FONT_SZ, BIMODAL, UNIMODAL, OBSERVED, _save, _despine
+from .plot_common import FONT_SZ, BIMODAL, UNIMODAL, OBSERVED, _density_disc, _despine, _save
 
 # Per-individual two-panel figures: ROW_GAP / Y_OFF keep the rows spaced and
 # the two markers offset per row.
@@ -38,8 +38,7 @@ def _panel_a_frame(axA, y_base, ytick_labels, xlabel, y_of, y_ve):
     axA.invert_yaxis()
     axA.set_ylabel("Individual")
     axA.set_xlabel(xlabel)
-    axA.spines["top"].set_visible(False)
-    axA.spines["right"].set_visible(False)
+    _plots.despine(axA)
     ymin = y_of.min() - 0.35
     ymax = y_ve.max() + 0.35
     axA.set_ylim(ymax, ymin)
@@ -54,8 +53,7 @@ def _panel_b_p_gt(axB, p_gt_all, y_base, xlabel):
     axB.set_xlim(0, 1.02)
     axB.set_xlabel(xlabel)
     axB.tick_params(axis="y", left=False, labelleft=False)
-    axB.spines["top"].set_visible(False)
-    axB.spines["right"].set_visible(False)
+    _plots.despine(axB)
     axB.text(-0.12, 1.02, "b.", transform=axB.transAxes, fontweight="bold",
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
@@ -217,8 +215,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     axA.invert_yaxis()
     axA.set_xlabel("ELPD contribution (summed within individual)")
     axA.set_ylabel("Individual")
-    axA.spines["top"].set_visible(False)
-    axA.spines["right"].set_visible(False)
+    _plots.despine(axA)
     leg = axA.legend(frameon=True, loc="lower right")
     leg.get_frame().set_facecolor("white")
     leg.get_frame().set_alpha(1.0)
@@ -230,8 +227,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     axB.axvline(0.0, ls="--", c="k", lw=1, zorder=1)
     axB.set_xlabel(r"ELPD difference (Bimodal $-$ Unimodal)")
     axB.tick_params(axis="y", left=False, labelleft=False)
-    axB.spines["top"].set_visible(False)
-    axB.spines["right"].set_visible(False)
+    _plots.despine(axB)
     axB.text(-0.12, 1.02, "b.", transform=axB.transAxes, fontweight="bold",
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
@@ -303,14 +299,7 @@ def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
     ax.add_artist(Circle((0, 0), edge_radius, transform=ax.transData._b,
                          color="black", fill=False, linewidth=0.5))
 
-    ax.spines["polar"].set_visible(False)
-    ax.set_ylim(0, edge_radius + np.max(stats["density_upper"]) * 1.2)
-    ax.set_xlim(-np.pi, np.pi)
-    ax.set_yticks([edge_radius, edge_radius + 0.5])
-    ax.set_yticklabels(["", ""])
-    ax.set_xticks([-np.pi / 2, 0, np.pi / 2, np.pi])
-    ax.set_xticklabels(["−90°", "0°", " 90°", "±180°     "])
-    ax.tick_params(axis="x", pad=-4)
+    _density_disc(ax, edge_radius, np.max(stats["density_upper"]))
 
     handles.append((uniform, "Uniform"))
     ax.legend([h for h, _ in handles], [label for _, label in handles],

@@ -59,7 +59,6 @@ from .plot_common import (  # noqa: E402
     S_EMP_POLAR,
     LEGEND_MS,
     _save,
-    _tight_layout,
     _restore_ticks,
     _despine,
     ESTIMATE_COLOR,

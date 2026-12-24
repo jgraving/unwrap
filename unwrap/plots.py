@@ -15,11 +15,24 @@ matter where the checkout lives.
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import matplotlib as mpl
 import numpy as np
 
+
+#: Mathtext (``$...$`` labels) in Arial: no glyph from DejaVu or STIX.
+ARIAL_MATHTEXT = {
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Arial",
+    "mathtext.it": "Arial:italic",
+    "mathtext.bf": "Arial:bold",
+    "mathtext.sf": "Arial",
+    "mathtext.tt": "Arial",
+    "mathtext.cal": "Arial",
+    "mathtext.fallback": None,
+}
 
 #: Two resolution tiers, so the notebook file stays small while the figure
 #: file stays publication-crisp:
@@ -258,6 +271,46 @@ def save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300,
                        transparent=transparent, dpi=dpi, verbose=verbose)
 
 
+def study_style(figure_dir, extra_rc=None):
+    """The ``set_style`` and ``_save`` of one study's figure module.
+
+    Every figure module defines both the same way, so it makes them here::
+
+        set_style, _save = study_style(FIG_DIR, {"font.size": 7})
+
+    ``set_style()`` applies the house style plus ``extra_rc`` (see
+    :func:`set_style`). ``_save(fig, save, save_path, **options)`` does
+    nothing when ``save`` is false; otherwise it writes ``fig`` to
+    ``save_path`` (a repo-relative path such as ``figures/zebra/x.pdf``) in
+    ``figure_dir`` with :func:`save_by_path`.
+    """
+    def study_set_style():
+        set_style(figure_dir, extra_rc)
+
+    def study_save(fig, save, save_path, **options):
+        if save:
+            save_by_path(fig, figure_dir, save_path, **options)
+
+    study_set_style.__name__ = study_set_style.__qualname__ = "set_style"
+    study_set_style.__doc__ = "Apply the house figure style with this study's settings."
+    study_save.__name__ = study_save.__qualname__ = "_save"
+    study_save.__doc__ = "Write a figure to its repo-relative path if ``save`` is true."
+    return study_set_style, study_save
+
+
+def tight_layout(fig):
+    """``fig.tight_layout()`` without the warning about incompatible axes.
+
+    Colorbar, inset and twin axes are skipped by the layout, which is right
+    for the example figures, so the published notebooks need no warning.
+    """
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore", category=UserWarning,
+            message="This figure includes Axes that are not compatible with tight_layout")
+        fig.tight_layout()
+
+
 def repo_rel(path):
     """``path`` relative to the repository root, as a plain string.
 
@@ -294,6 +347,33 @@ def tick_style(ax, width=1.0, length=None):
     ax.tick_params(axis="both", which="both", direction="out", **kwargs)
     ax.xaxis.set_ticks_position("bottom")
     ax.yaxis.set_ticks_position("left")
+
+
+def despine(ax):
+    """Hide the top and right spines of ``ax``."""
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def bare_polar(ax, rings=(), ray=None):
+    """Remove the frame, grid and ticks of a polar axis, and draw reference
+    lines instead.
+
+    ``rings`` lists circles as ``(radius, color, linewidth)`` around the
+    centre of the disc, and ``ray`` is ``(inner radius, outer radius, color,
+    linewidth)`` of a line at angle 0, behind the data.
+    """
+    from matplotlib.patches import Circle
+
+    ax.spines["polar"].set_visible(False)
+    ax.grid(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    if ray is not None:
+        inner, outer, color, width = ray
+        ax.plot([0, 0], [inner, outer], color=color, lw=width, zorder=0)
+    for radius, color, width in rings:
+        ax.add_artist(Circle((0, 0), radius, transform=ax.transData._b,
+                             color=color, fill=False, linewidth=width))
 
 
 def wrap_into(y, lower=-180.0, period=360.0):

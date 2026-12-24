@@ -28,7 +28,6 @@ from .plot_common import (
     _EXTRA_RC,
     set_style,
     _save,
-    _tight_layout,
     _lerp,
     cell_color,
     _color_key_axes,

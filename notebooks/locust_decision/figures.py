@@ -108,7 +108,7 @@ import unwrap  # noqa: E402
 from unwrap import fit_cache, pinned  # noqa: E402
 from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
-from unwrap.plots import resolve_fonts  # noqa: E402
+from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc, ppc, result_plots  # noqa: E402
@@ -1765,16 +1765,7 @@ def apply_style(plots):
     Arial: the ELPD figure's x label holds ``$-$``, which the default
     mathtext fontset would draw in DejaVu Sans."""
     plots.set_style()
-    mpl.rcParams.update({
-        "mathtext.fontset": "custom",
-        "mathtext.rm": FONT_FAMILY,
-        "mathtext.sf": FONT_FAMILY,
-        "mathtext.it": f"{FONT_FAMILY}:italic",
-        "mathtext.bf": f"{FONT_FAMILY}:bold",
-        "mathtext.cal": FONT_FAMILY,
-        "mathtext.tt": FONT_FAMILY,
-        "mathtext.fallback": None,
-    })
+    mpl.rcParams.update(ARIAL_MATHTEXT)
 
 
 def supp_load_data(checkout):

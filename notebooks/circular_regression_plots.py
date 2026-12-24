@@ -40,19 +40,7 @@ _EXTRA_RC = {
 }
 
 
-def set_style():
-    """Consistent figure style across the notebook (house style + the study's
-    SVG/hairline additions; figures under ``FIG_DIR``)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
-
-
-def _save(fig, save, save_path):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/circular_regression/x.svg``) through the house two-res saver.
-    The file format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def plot_trace(idata, var_names, *, save=True,
@@ -98,7 +86,7 @@ def _direction_summary(draws):
 def _cue_axes(axes):
     for ax in axes:
         ax.set(xlabel="Cue strength (x)", xticks=[-1, -0.5, 0, 0.5, 1])
-        ax.spines[["right", "top"]].set_visible(False)
+        _plots.despine(ax)
     axes[0].set(ylim=(-90, 270), yticks=[-90, 0, 90, 180, 270],
                 ylabel="Bearing (degrees)")
 

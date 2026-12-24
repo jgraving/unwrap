@@ -2,6 +2,7 @@
 import matplotlib
 
 matplotlib.use("Agg")
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import pytest
 
@@ -144,4 +145,34 @@ def test_vector_display_stores_each_figure_once():
     data, metadata = shell.display_formatter.format(fig)
     assert set(data) == {"text/plain", "image/png"}
     assert "width" in metadata["image/png"]
+    plt.close(fig)
+
+
+def test_study_style_and_save(tmp_path, capsys):
+    out = tmp_path / "figures" / "study"
+    set_style, save = plots.study_style(out, {"font.size": 5})
+    with mpl.rc_context():
+        set_style()
+        assert mpl.rcParams["font.size"] == 5
+    fig = plt.figure(figsize=(1, 1))
+    save(fig, False, "figures/study/a.pdf")
+    assert not (out / "a.pdf").exists()
+    save(fig, True, "figures/study/a.pdf")
+    save(fig, True, "figures/study/b.svg", transparent=True)
+    plt.close(fig)
+    assert sorted(p.name for p in out.iterdir()) == ["a.pdf", "b.svg"]
+
+
+def test_bare_polar_and_despine():
+    fig = plt.figure(figsize=(2, 1))
+    ax = fig.add_subplot(121, projection="polar")
+    plots.bare_polar(ax, rings=[(1.0, "0.75", 0.8), (2.0, "0.85", 0.8)], ray=(1.0, 2.0, "0.8", 0.9))
+    assert not ax.spines["polar"].get_visible()
+    assert len(ax.get_xticks()) == len(ax.get_yticks()) == 0
+    assert [p.get_radius() for p in ax.patches[-2:]] == [1.0, 2.0]
+    (ray,) = ax.lines
+    assert list(ray.get_ydata()) == [1.0, 2.0] and ray.get_zorder() == 0
+    ax = fig.add_subplot(122)
+    plots.despine(ax)
+    assert [s for s in ax.spines if ax.spines[s].get_visible()] == ["left", "bottom"]
     plt.close(fig)

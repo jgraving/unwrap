@@ -20,6 +20,17 @@ from .posthoc import (
 
 from .plot_common import DPI, _save
 
+
+def _abs_tick_formatter(val, pos=None):
+    """Tick label without its sign: distances to the goal run right to left."""
+    aval = abs(val)
+    if np.isfinite(aval) and np.isclose(aval, np.round(aval), atol=1e-9):
+        return f"{int(np.round(aval)):,}"
+    if np.isfinite(aval):
+        return f"{aval:,.2f}"
+    return ""
+
+
 def plot_population_curve_smooth(
     out_dict,
     treat_levels,
@@ -78,17 +89,9 @@ def plot_population_curve_smooth(
         ax.invert_xaxis()
 
     if x_tick_abs:
-        def _abs_tick_formatter(val, pos):
-            aval = abs(val)
-            if np.isfinite(aval) and np.isclose(aval, np.round(aval), atol=1e-9):
-                return f"{int(np.round(aval)):,}"
-            if np.isfinite(aval):
-                return f"{aval:.2f}"
-            return ""
         ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
 
     if legend:
@@ -171,20 +174,12 @@ def plot_population_curve_smooth_compact(
         ax.invert_xaxis()
 
     if x_tick_abs:
-        def _abs_tick_formatter(val, pos):
-            aval = abs(val)
-            if np.isfinite(aval) and np.isclose(aval, np.round(aval), atol=1e-9):
-                return f"{int(np.round(aval)):,}"
-            if np.isfinite(aval):
-                return f"{aval:.2f}"
-            return ""
         ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
 
     ax.tick_params(axis="both", which="major", labelsize=tick_label_fs, length=2.5, pad=1)
     ax.tick_params(axis="both", which="minor", labelsize=tick_label_fs, length=2.0, pad=1)
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     ax.grid(False)
 
     if standalone:
@@ -266,17 +261,9 @@ def plot_tag_curves_faceted_4panel(
                 ax.invert_xaxis()
 
             if x_tick_abs:
-                def _abs_tick_formatter(val, pos):
-                    aval = abs(val)
-                    if np.isfinite(aval) and np.isclose(aval, np.round(aval), atol=1e-9):
-                        return f"{int(np.round(aval)):,}"
-                    if np.isfinite(aval):
-                        return f"{aval:,.2f}"
-                    return ""
                 ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
 
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
+            _plots.despine(ax)
             ax.grid(False)
 
             # --- font sizes ---
@@ -390,8 +377,7 @@ def plot_alignment(align_df, *, save=True, save_path=None):
 
     # alignment is in [-1, 1]
     ax.set_ylim(0, 1.02)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    _plots.despine(ax)
     plt.tight_layout()
     _save(fig, save, save_path)
     return fig

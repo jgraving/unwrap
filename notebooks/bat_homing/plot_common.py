@@ -30,29 +30,10 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
-_EXTRA_RC = {
-    "mathtext.fontset": "custom",
-    "mathtext.rm": "Arial",
-    "mathtext.it": "Arial:italic",
-    "mathtext.bf": "Arial:bold",
-}
+_EXTRA_RC = _plots.ARIAL_MATHTEXT
 
 
-def set_style():
-    """One figure style for every figure in this notebook (the shared
-    house convention; figures are saved under ``FIG_DIR`` while
-    rendering 100 dpi inline)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
-
-
-def _save(fig, save, save_path, transparent=False, dpi=300):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/bats/x.pdf``) through the house two-res saver. The file
-    format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path,
-                        transparent=transparent, dpi=dpi)
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 @contextmanager

@@ -22,7 +22,7 @@ from unwrap.circular import (
     wrap_pi as wrap_angle,
 )
 
-from matplotlib.patches import Circle
+from unwrap.plots import bare_polar
 
 from .numerics import (
     KAPPA_UNIFORM,
@@ -90,11 +90,8 @@ def summarize_band(mat: np.ndarray, prob: float) -> Tuple[np.ndarray, np.ndarray
 
 
 def format_polar(ax, edge_radius: float, outer_radius: float):
-    ax.spines["polar"].set_visible(False)
-    ax.grid(False)
-    ax.set_yticks([])
-    ax.set_yticklabels([])
-
+    bare_polar(ax, rings=[(edge_radius, "0.35", 0.7), (outer_radius, "0.85", 0.7)],
+               ray=(edge_radius, outer_radius, "0.85", 0.8))
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
 
@@ -108,18 +105,6 @@ def format_polar(ax, edge_radius: float, outer_radius: float):
 
     # keep labels, but remove the tick marks (the little line at the rim)
     ax.tick_params(axis="x", which="major", pad=-2, length=0)
-
-    # Reference circles
-    ax.add_artist(Circle((0, 0), edge_radius,
-                         transform=ax.transData._b,
-                         color="0.35", fill=False, linewidth=0.7))
-    ax.add_artist(Circle((0, 0), outer_radius,
-                         transform=ax.transData._b,
-                         color="0.85", fill=False, linewidth=0.7))
-
-    # Reference ray at 0°
-    ax.plot([0, 0], [edge_radius, outer_radius],
-            color="0.85", lw=0.8, zorder=0)
 
 
 def hist_density(data: np.ndarray, bin_edges: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:

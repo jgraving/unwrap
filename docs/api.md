@@ -739,7 +739,11 @@ covers the full figure style.
 | Function | Use |
 | --- | --- |
 | `set_style(figure_dir, extra_rc=None)` | Apply the shared style (`DEFAULT_RC`: Arial, white background, TrueType PDF fonts, 100 dpi display, 300 dpi files) plus `extra_rc`, and print where figures will be saved |
+| `study_style(figure_dir, extra_rc=None)` | The `set_style()` and `_save(fig, save, save_path)` of one study's figure module, made from the two functions of this module |
+| `ARIAL_MATHTEXT` | Matplotlib settings that draw `$...$` labels in Arial |
 | `tick_style(ax, width=1.0, length=None)` | Outward ticks of consistent width |
+| `despine(ax)`, `tight_layout(fig)` | Hide the top and right spines. Tighten the layout without the warning about inset axes |
+| `bare_polar(ax, rings=(), ray=None)` | Remove the frame, grid and ticks of a polar axis and draw reference circles and a line at angle 0 |
 | `save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False, transparent=False, dpi=300, pad_inches=0.01)` | Save `<name>.pdf` / `.png` / `.svg` into `figure_dir` and return the paths written |
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |

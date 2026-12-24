@@ -9,7 +9,8 @@ from unwrap.bessel import bessel_ratio
 
 from . import posthoc
 from .plot_common import (
-    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, _save, _density_legend_handler,
+    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, _density_disc,
+    _density_legend_handler, _save,
 )
 
 
@@ -45,8 +46,7 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
                              label="Posterior Density")
         ax.fill_between(angles, density_lower, density_upper, color=MODEL_RED,
                         alpha=0.25)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+        _plots.despine(ax)
 
     line_plot_kde, = ax2.plot(kde_angles, kde_median, "black", linestyle="--",
                               label="Median KDE")
@@ -119,14 +119,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
                           color="black", fill=False, linewidth=0.5)
     ax.add_artist(outer_circle)
 
-    ax.spines["polar"].set_visible(False)
-    ax.set_ylim(0, edge_radius + np.max(density_upper) * 1.2)
-    ax.set_xlim(-np.pi, np.pi)
-    ax.set_yticks([edge_radius, edge_radius + 0.5])
-    ax.set_yticklabels(["", ""])
-    ax.set_xticks([-np.pi / 2, 0, np.pi / 2, np.pi])
-    ax.set_xticklabels(["−90°", "0°", " 90°", "±180°     "])
-    ax.tick_params(axis="x", pad=-4)
+    _density_disc(ax, edge_radius, np.max(density_upper))
 
     ax.legend(
         [line_plot, errorbar_plot, line_plot_kde],
@@ -331,8 +324,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
                                 kde_stats["kde_lower_bounds"],
                                 kde_stats["kde_upper_bounds"],
                                 color="black", alpha=0.12, zorder=1)
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
+            _plots.despine(ax)
             ax.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], DEGREE_TICKS)
             if row == 1:
                 ax.set_xlabel("Heading")
@@ -403,14 +395,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 
         ax.add_artist(Circle((0, 0), edge_radius, transform=ax.transData._b,
                              color="black", fill=False, linewidth=0.5))
-        ax.spines["polar"].set_visible(False)
-        ax.set_ylim(0, edge_radius + ymax * 1.2)
-        ax.set_xlim(-np.pi, np.pi)
-        ax.set_yticks([edge_radius, edge_radius + 0.5])
-        ax.set_yticklabels(["", ""])
-        ax.set_xticks([-np.pi / 2, 0, np.pi / 2, np.pi])
-        ax.set_xticklabels(["−90°", "0°", " 90°", "±180°     "])
-        ax.tick_params(axis="x", pad=-4)
+        _density_disc(ax, edge_radius, ymax)
 
         # the model name sits where the density is zero, i.e. the middle;
         # r = 0 is below the axis limit, hence clip_on=False

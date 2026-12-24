@@ -32,6 +32,7 @@ if str(NB) not in sys.path:
 
 from bat_homing import figure_core as core  # noqa: E402
 from bat_homing.layout_data import _read_context  # noqa: E402
+from unwrap.plots import bare_polar  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-individual-ppc"
 STEM = "bat_individual_ppc"
@@ -50,10 +51,7 @@ def _format_polar(ax, ppc):
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
     ax.set_ylim(0, rmax)
-    ax.spines["polar"].set_visible(False)
-    ax.grid(False)
-    ax.set_xticks([])
-    ax.set_yticks([])
+    bare_polar(ax)
     ax.plot(theta, np.full_like(theta, edge), color="0.72", lw=.5, zorder=0)
     ax.plot(theta, np.full_like(theta, edge + .5 * amp), color="0.88", lw=.4, zorder=0)
     ax.plot([0, 0], [edge, rmax], color="0.8", lw=.5, zorder=0)

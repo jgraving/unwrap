@@ -52,8 +52,7 @@ X_LABELS = {"body lengths": "Separation (body lengths)", "m": "Separation (m)",
             "trials": "Trials apart"}
 
 
-def set_style():
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
+set_style, _ = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):

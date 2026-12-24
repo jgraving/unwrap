@@ -47,14 +47,7 @@ TICK_LEN = 2.5
 #: and white figures).
 _EXTRA_RC = {
     # Mathtext in Arial (the figure-font rule): no STIX or DejaVu faces.
-    "mathtext.fontset": "custom",
-    "mathtext.rm": "Arial",
-    "mathtext.it": "Arial:italic",
-    "mathtext.bf": "Arial:bold",
-    "mathtext.sf": "Arial",
-    "mathtext.tt": "Arial",
-    "mathtext.cal": "Arial",
-    "mathtext.fallback": None,
+    **_plots.ARIAL_MATHTEXT,
     "mathtext.default": "it",
     "font.size": FONT_SIZE,
     "axes.labelsize": FONT_SIZE,
@@ -72,19 +65,7 @@ _EXTRA_RC = {
 }
 
 
-def set_style():
-    """Consistent figure style across the notebook (house style + the
-    study's small type/line additions; figures under ``FIG_DIR``)."""
-    _plots.set_style(FIG_DIR, _EXTRA_RC)
-
-
-def _save(fig, save, save_path):
-    """Write ``fig`` to ``save_path`` (a repo-relative path such as
-    ``figures/normative_mechanistic/x.svg``) through the house two-res saver.
-    The file format follows the path's suffix."""
-    if not save:
-        return
-    _plots.save_by_path(fig, FIG_DIR, save_path)
+set_style, _save = _plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
 def _clean_axis(ax):

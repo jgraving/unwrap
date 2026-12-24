@@ -52,7 +52,7 @@ import numpy as np  # noqa: E402
 
 from unwrap import pinned  # noqa: E402
 from unwrap.figure_export import save_pdf  # noqa: E402
-from unwrap.plots import resolve_fonts  # noqa: E402
+from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -83,16 +83,6 @@ BEAR_META = {"model": "periodic_black_bear", "seed": 42, "tune": 1000, "draws": 
 
 PDF_METADATA = {"CreationDate": None, "ModDate": None, "Creator": None,
                 "Producer": None}
-ARIAL_MATHTEXT = {
-    "mathtext.fontset": "custom",
-    "mathtext.rm": "Arial",
-    "mathtext.it": "Arial:italic",
-    "mathtext.bf": "Arial:bold",
-    "mathtext.sf": "Arial",
-    "mathtext.tt": "Arial",
-    "mathtext.cal": "Arial",
-    "mathtext.fallback": None,
-}
 
 
 # ---------------------------------------------------------------------------
