@@ -7,6 +7,7 @@ import arviz as az
 
 from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import linear_hdi_mean
+from unwrap.loo import compare_elpd, loo_pointwise
 
 from .own_direction import _agreement_by_animal, _own_direction_eta, own_directions
 
@@ -90,8 +91,6 @@ def compare_versions(sampled, integrated, df, hdi_prob=0.9):
 def own_direction_loio(idata, df):
     """PSIS leave-one-individual-out of an own-direction model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
-    from unwrap.loo import loo_pointwise
-
     ll = own_direction_log_lik(idata, df)
     ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
     tree = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
@@ -108,33 +107,19 @@ def own_direction_comparison(fits, df, hdi_prob=0.9):
     with its HDI. Returns ``(table, results)`` with one table of
     :func:`own_direction_loio` per candidate in ``results``."""
     results = {name: own_direction_loio(idata, df) for name, idata in fits.items()}
-    best = max(results, key=lambda name: results[name]["elpd_i"].sum())
-    rows = []
-    for name, r in results.items():
-        d = (r["elpd_i"] - results[best]["elpd_i"]).to_numpy()
-        sigma, low, high = linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob)
-        rows.append({"model": name, "elpd": r["elpd_i"].sum(), "delta": d.sum(),
-                     "se_delta": np.sqrt(len(d) * d.var(ddof=1)),
-                     "pareto_k_max": r["pareto_k"].max(),
-                     "n_k_over_0_7": int((r["pareto_k"] > 0.7).sum()),
-                     "sigma": sigma, "sigma_low": low, "sigma_high": high})
-    return (pd.DataFrame(rows).sort_values("elpd", ascending=False, ignore_index=True), results)
+    table = compare_elpd(results).rename(columns={"delta_elpd": "delta", "n_k_over_threshold": "n_k_over_0_7"})
+    table[["sigma", "sigma_low", "sigma_high"]] = [
+        linear_hdi_mean(fits[name].posterior["sigma"].values.ravel(), hdi_prob) for name in table["model"]]
+    return table.drop(columns=["n", "se", "n_better"]), results
 
 
 def step_comparison(scores):
-    """What each model adds to the one before it. ``scores`` maps the models'
-    names, in that order, to the scores of the animals (a Series by animal).
-    One row per model with ``elpd``, the paired ``gain`` over the previous
-    model with its standard error, and the number of animals it predicts
-    ``better``."""
-    rows, before = [], None
-    for name, s in scores.items():
-        row = {"model": name, "elpd": s.sum()}
-        if before is not None:
-            d = s - before.reindex(s.index)
-            assert d.notna().all()
-            row |= {"gain": d.sum(), "se_gain": np.sqrt(len(d) * d.var(ddof=1)),
-                    "better": int((d > 0).sum()), "n": len(d)}
-        rows.append(row)
-        before = s
-    return pd.DataFrame(rows)
+    """What each model adds to the one before it (:func:`unwrap.loo.compare_elpd`).
+    ``scores`` maps the models' names, in that order, to the scores of the
+    animals (a Series by animal). One row per model with ``elpd``, the paired
+    ``gain`` over the previous model with its standard error, and the number of
+    animals it predicts ``better``."""
+    table = compare_elpd(scores, reference="previous").rename(
+        columns={"delta_elpd": "gain", "se_delta": "se_gain", "n_better": "better"})
+    table.loc[0, ["better", "n"]] = np.nan
+    return table[["model", "elpd", "gain", "se_gain", "better", "n"]]

@@ -7,7 +7,7 @@ from pytest import approx, raises
 from scipy.stats import vonmises
 
 from unwrap.loo import (
-    aggregate_by_group, elpd_diff_from_pointwise, loo_pointwise, pareto_k_report, se_of_sum,
+    elpd_by_group, elpd_diff_from_pointwise, loo_pointwise, pareto_k_report, se_of_sum,
 )
 from unwrap.posterior import (
     crosscheck_vonmises_loglike, graph_free_rvs, graph_log_likelihood, graph_response_params,
@@ -15,7 +15,7 @@ from unwrap.posterior import (
 
 
 # ---------------------------------------------------------------------------
-# se_of_sum / elpd_diff_from_pointwise / pareto_k_report / aggregate_by_group
+# se_of_sum / elpd_diff_from_pointwise / pareto_k_report / elpd_by_group
 # ---------------------------------------------------------------------------
 def test_se_of_sum_known_value():
     # sqrt(3 * var([1, 2, 3], ddof=1)) = sqrt(3 * 1) = sqrt(3)
@@ -75,14 +75,9 @@ def test_pareto_k_report_empty():
     assert np.isnan(rep["max_k"])
 
 
-def test_aggregate_by_group():
-    values = [1.0, 2.0, 3.0, 4.0]
-    se = [0.5, 0.5, 0.5, 0.5]
-    group = [0, 1, 0, 1]
-    val, ses = aggregate_by_group(values, se, group, n_groups=2)
-    assert val[0] == approx(4.0)
-    assert val[1] == approx(6.0)
-    assert ses[0] == approx(np.sqrt(0.5**2 + 0.5**2))
+def test_elpd_by_group():
+    sums = elpd_by_group([1.0, 2.0, 3.0, 4.0], ["b", "a", "b", "a"])
+    assert sums.to_dict() == {"a": 6.0, "b": 4.0}
 
 
 # ---------------------------------------------------------------------------

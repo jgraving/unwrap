@@ -581,6 +581,31 @@ mediators is treated as unknown.
 
 ## Model comparison: `unwrap.loo`
 
+### Comparing models
+
+`compare_elpd(scores, by=None, *, group=None, reference="best",
+threshold=0.7)` ranks models by their expected log predictive density (ELPD),
+with differences paired over the same observations. It takes fits, the results
+of `loo_group_marginal`, ArviZ LOO objects or pointwise scores, as
+`{name: result}`:
+
+```python
+from unwrap.loo import compare_elpd
+
+fits = {"treatment": idata_treatment, "no treatment": idata_baseline}
+compare_elpd(fits, group=data["animal"])        # overall
+compare_elpd(fits, by=data[["treatment"]])      # within each treatment
+compare_elpd(fits, by=data[["animal"]])         # within each animal
+```
+
+`delta_elpd` is each model minus the reference, with its standard error
+`se_delta`. Several headings from one animal are not independent, so with
+repeated measures pass `group` and read `se_delta_group`, the standard error
+over animals. `n_better` counts the animals (or scores) that a model predicts
+better. `reference` is `"best"`, the name of a model, or `"previous"` for
+a ladder in which each model extends the one before it. `n_k_over_threshold`
+counts the scores that PSIS could not estimate reliably.
+
 ### PSIS-LOO bookkeeping
 
 | Function | Result |
@@ -589,7 +614,7 @@ mediators is treated as unknown.
 | `elpd_diff_from_pointwise(model_elpd_i, base_elpd_i)` | `(diff, se)`: summed ELPD difference (positive favours the first model) and its standard error |
 | `se_of_sum(values)` | `sqrt(n * var(values))` over the finite values, `nan` with fewer than two |
 | `pareto_k_report(pareto_k, threshold=0.7)` | Dict with `n`, `n_gt` (count above `threshold`), `max_k`, `mean_excess` and `max_excess` |
-| `aggregate_by_group(values_i, se_i, group, n_groups)` | Per-group sums of pointwise values with SEs combined as `sqrt(sum(se_i**2))`. `group` holds codes `0..n_groups-1` |
+| `elpd_by_group(elpd_i, group)` | Pointwise ELPD summed within each individual or other group, a Series by label |
 
 ### Leave-one-individual-out
 
@@ -608,7 +633,6 @@ mathematics is in
 | --- | --- |
 | `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, chunk=256, method="adaptive", backend="numpy", float32=False)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
-| `compare_group_loo({name: GroupLOO})` | Models ranked by ELPD with `delta_elpd` and `se_delta` taken across groups |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
 concentration **without** the group's own offsets, with dimensions

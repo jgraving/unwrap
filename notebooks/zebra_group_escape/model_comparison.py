@@ -6,13 +6,6 @@ from .models import ALL_MODELS, KAPPA_LINK, KAPPA_TERMS, MODELS
 from .step_terms import _observation_terms
 
 
-def elpd_by_track(elpd_i, tracks):
-    """Sum pointwise ELPD within each zebra (``tracks`` labels each row)."""
-    codes, uniq = pd.factorize(pd.Series(tracks))
-    return np.bincount(codes, weights=np.asarray(elpd_i, float),
-                       minlength=len(uniq))
-
-
 def loo_comparison(fits, df):
     """PSIS-LOO table for the models, ranked best first.
 
@@ -22,35 +15,16 @@ def loo_comparison(fits, df):
     zebras, which allows for dependence between steps of the same animal
     (the more conservative of the two).
     """
-    from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise
+    from unwrap.loo import compare_elpd, loo_pointwise
 
-    rows, pointwise = [], {}
-    for name, (_, idata) in fits.items():
-        elpd_i, k, loo = loo_pointwise(idata)
-        pointwise[name] = elpd_i
-        response, mu_rhs, kappa_rhs, question = ALL_MODELS[name]
-        rows.append({
-            "model": name, "response": response,
-            "mu": mu_rhs, "kappa": kappa_rhs, "question": question,
-            "elpd": float(loo.elpd), "se": float(loo.se), "p_loo": float(loo.p),
-            "pareto_k_max": float(np.max(k)),
-            "n_k_over_0.7": int(np.sum(k > 0.7)),
-        })
-    table = pd.DataFrame(rows)
-    best = table.loc[table["elpd"].idxmax(), "model"]
-    tracks = df["Track"].to_numpy()
-    d, se, se_t = [], [], []
-    for name in table["model"]:
-        dd, ss = elpd_diff_from_pointwise(pointwise[name], pointwise[best])
-        per_track = elpd_by_track(pointwise[name] - pointwise[best], tracks)
-        n = per_track.size
-        d.append(dd)
-        se.append(ss)
-        se_t.append(float(np.sqrt(n * np.var(per_track, ddof=1))) if n > 1 else np.nan)
-    table["delta_elpd"] = d
-    table["se_delta"] = se
-    table["se_delta_track"] = se_t
-    return table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    loo = {name: loo_pointwise(idata)[2] for name, (_, idata) in fits.items()}
+    table = compare_elpd(loo, group=df["Track"].to_numpy()).rename(columns={
+        "se_delta_group": "se_delta_track", "n_k_over_threshold": "n_k_over_0.7"})
+    table["p_loo"] = [float(loo[name].p) for name in table["model"]]
+    for i, column in enumerate(("response", "mu", "kappa", "question")):
+        table[column] = [ALL_MODELS[name][i] for name in table["model"]]
+    return table[["model", "response", "mu", "kappa", "question", "elpd", "se", "p_loo", "pareto_k_max",
+                  "n_k_over_0.7", "delta_elpd", "se_delta", "se_delta_track"]]
 
 
 #: Directions of the step-level fits, which need the circular diagnostics.
@@ -136,7 +110,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     None uses ``"jax"`` when JAX is installed (the same numbers, much
     faster on a GPU) and ``"numpy"`` otherwise.
     """
-    from unwrap.loo import compare_group_loo, loo_group_marginal
+    from unwrap.loo import compare_elpd, loo_group_marginal
 
     if backend is None:
         import importlib.util
@@ -167,7 +141,7 @@ def loio_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
             kappa_link="exp" if KAPPA_LINK == "log" else KAPPA_LINK,
             backend=backend)
         del mu, eta
-    table = compare_group_loo(results).rename(
+    table = compare_elpd(results).drop(columns=["n", "n_better"]).rename(
         columns={"elpd": "elpd_loio", "n_k_over_threshold": "n_k_over_0.7"})
     table["zebras_k_over_0.7"] = [
         ", ".join(str(g) for g in results[m].groups[results[m].pareto_k > 0.7])
@@ -201,15 +175,15 @@ def loio_steps(table, models=None, exclude=()):
     PSIS estimates are left out, nothing is refitted). ``table`` is the
     result of :func:`loio_comparison`.
     """
-    e = table.attrs["elpd_i"]
+    from unwrap.loo import compare_elpd
+
     models = list(MODELS) if models is None else list(models)
-    rows = []
-    for small, large in zip(models, models[1:]):
-        d = (e[large] - e[small]).drop(index=list(exclude), errors="ignore")
-        rows.append({"step": f"{small} -> {large}", "delta_elpd": float(d.sum()),
-                     "se": float(np.sqrt(len(d)) * d.std(ddof=1)),
-                     "zebras_better": int((d > 0).sum()), "zebras": len(d)})
-    return pd.DataFrame(rows)
+    scores = {m: table.attrs["elpd_i"][m].drop(index=list(exclude), errors="ignore") for m in models}
+    steps = compare_elpd(scores, reference="previous").iloc[1:]
+    return pd.DataFrame({
+        "step": [f"{small} -> {large}" for small, large in zip(models, models[1:])],
+        "delta_elpd": steps["delta_elpd"].to_numpy(), "se": steps["se_delta"].to_numpy(),
+        "zebras_better": steps["n_better"].to_numpy(), "zebras": steps["n"].to_numpy()})
 
 
 # --- Notebook tables ------------------------------------------------------

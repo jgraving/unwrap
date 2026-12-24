@@ -20,7 +20,7 @@ import numpy as np
 
 from unwrap.circular import circular_mean
 from unwrap.diagnostics import check_convergence
-from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise, pareto_k_report
+from unwrap.loo import compare_elpd, loo_pointwise, pareto_k_report
 from unwrap.link.numpy import circular_modulo
 
 from periwinkle_rotation import data, models
@@ -142,17 +142,15 @@ def pointwise_elpd(idata):
 def elpd_diff_vs_best(by_model, frame=None, gate=None):
     """``({model: (diff, se)}, best)`` within one frame: each model's summed
     pointwise ELPD minus the best model's, with the standard error of the
-    paired difference (:func:`unwrap.loo.elpd_diff_from_pointwise`);
+    paired difference (:func:`unwrap.loo.compare_elpd`);
     0 and 0 for the best model. With ``frame`` and ``gate``, the reference
     is the best model among the fits that converged, so a fit that is not a
     usable posterior never becomes the baseline."""
     elpd = {name: pointwise_elpd(idata)[0] for name, (_, idata) in by_model.items()}
     candidates = [n for n in elpd if gate is None or converged(gate, frame, n)]
     best = max(candidates, key=lambda n: elpd[n].sum())
-    out = {}
-    for name, e in elpd.items():
-        out[name] = (0.0, 0.0) if name == best else elpd_diff_from_pointwise(e, elpd[best])
-    return out, best
+    table = compare_elpd(elpd, reference=best).set_index("model")
+    return {name: tuple(table.loc[name, ["delta_elpd", "se_delta"]]) for name in elpd}, best
 
 
 def summary(fits, df, gate=None):

@@ -187,11 +187,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     reference. The pointwise LOO arithmetic lives in
     ``posthoc.elpd_by_individual``."""
     stats = posthoc.elpd_by_individual(models, df)
-    elpd_bi, elpd_uni = stats["elpd_bi"], stats["elpd_uni"]
-    se_bi, se_uni = stats["se_bi"], stats["se_uni"]
-    delta, se_delta = stats["delta"], stats["se_delta"]
-
-    n_ind = len(elpd_bi)
+    n_ind = len(stats)
     y = np.arange(n_ind)
     fig_h = max(2.8, 0.18 * n_ind)
     fig, (axA, axB) = plt.subplots(
@@ -202,14 +198,10 @@ def plot_elpd_by_individual(models, df, *, save=True,
         for ys in y[:-1] + 0.5:
             ax.axhline(ys, color="0.90", lw=0.8, zorder=0)
 
-    axA.errorbar(elpd_bi, y + 0.15, xerr=se_bi, fmt="s", color=BIMODAL,
-                 ecolor=BIMODAL, elinewidth=1, capsize=2, capthick=1,
-                 markersize=4.5, markeredgewidth=1, zorder=3,
-                 label="Bimodal (Vec. encoding)")
-    axA.errorbar(elpd_uni, y - 0.15, xerr=se_uni, fmt="o", color=UNIMODAL,
-                 ecolor=UNIMODAL, elinewidth=1, capsize=2, capthick=1,
-                 markersize=4.5, markeredgewidth=1, zorder=3,
-                 label="Unimodal (Optic flow)")
+    axA.plot(stats["Bimodal"], y + 0.15, "s", color=BIMODAL, markersize=4.5,
+             markeredgewidth=1, zorder=3, label="Bimodal (Vec. encoding)")
+    axA.plot(stats["Unimodal"], y - 0.15, "o", color=UNIMODAL, markersize=4.5,
+             markeredgewidth=1, zorder=3, label="Unimodal (Optic flow)")
     axA.set_yticks(y)
     axA.set_yticklabels([str(i + 1) for i in range(n_ind)])
     axA.invert_yaxis()
@@ -222,8 +214,7 @@ def plot_elpd_by_individual(models, df, *, save=True,
     axA.text(-0.12, 1.02, "a.", transform=axA.transAxes, fontweight="bold",
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
-    axB.errorbar(delta, y, xerr=se_delta, fmt="o", color="k", ecolor="k",
-                 elinewidth=1, capsize=2, capthick=1, markersize=4.5, zorder=3)
+    axB.plot(stats["difference"], y, "o", color="k", markersize=4.5, zorder=3)
     axB.axvline(0.0, ls="--", c="k", lw=1, zorder=1)
     axB.set_xlabel(r"ELPD difference (Bimodal $-$ Unimodal)")
     axB.tick_params(axis="y", left=False, labelleft=False)

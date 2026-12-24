@@ -319,13 +319,12 @@ def se_by_animal(elpd_a, elpd_b, animal):
     """``Delta ELPD = sum(elpd_a - elpd_b)`` with its SE computed over steps
     (the usual PSIS-LOO SE) and over animals (pointwise differences summed
     within each animal first)."""
-    d = np.asarray(elpd_a, float) - np.asarray(elpd_b, float)
-    codes = pd.factorize(np.asarray(animal))[0]
-    per_animal = np.bincount(codes, d)
-    n, m = d.size, per_animal.size
-    return {"animals": m, "delta_elpd": float(d.sum()),
-            "se_step": float(np.sqrt(n * d.var(ddof=1))),
-            "se_animal": float(np.sqrt(m * per_animal.var(ddof=1)))}
+    from unwrap.loo import compare_elpd
+
+    table = compare_elpd({"a": elpd_a, "b": elpd_b}, group=animal, reference="b").set_index("model")
+    row = table.loc["a"]
+    return {"animals": int(row["n_groups"]), "delta_elpd": float(row["delta_elpd"]),
+            "se_step": float(row["se_delta"]), "se_animal": float(row["se_delta_group"])}
 
 
 def _is_angle(name):

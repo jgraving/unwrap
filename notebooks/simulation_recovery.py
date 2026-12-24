@@ -176,7 +176,7 @@ def glmm_loio(model, idata, df):
 
 
 def run_glmm_rep(truth_model, rep, seed):
-    from unwrap.loo import compare_group_loo
+    from unwrap.loo import compare_elpd
 
     rng = np.random.default_rng(seed)
     df, truth = simulate_glmm(truth_model, rng)
@@ -206,7 +206,7 @@ def run_glmm_rep(truth_model, rep, seed):
             cov = [summarise(u_post[:, j], u_true[j])["covered"] for j in range(N_IND)]
             par["u_coverage"] = float(np.mean(cov))
             out["params"] = par
-    table = compare_group_loo(results)
+    table = compare_elpd(results)
     out["loio"] = table.to_dict(orient="records")
     return out
 
@@ -275,7 +275,7 @@ def group_loo(ll_obs, ind, shape):
 
 
 def run_mixture_rep(truth_model, rep, seed):
-    from unwrap.loo import compare_group_loo
+    from unwrap.loo import compare_elpd
 
     rng = np.random.default_rng(seed)
     df, truth = simulate_mixture(truth_model, rng)
@@ -304,7 +304,7 @@ def run_mixture_rep(truth_model, rep, seed):
                 "mu": summarise(post["mu"].values, truth["mu"], angular=True),
                 "kappa": summarise(post["kappa"].values, truth["kappa"]),
             }
-    out["loio"] = compare_group_loo(results).to_dict(orient="records")
+    out["loio"] = compare_elpd(results).to_dict(orient="records")
     return out
 
 

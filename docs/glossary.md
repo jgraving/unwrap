@@ -800,7 +800,7 @@ estimate flags when this fails: above 0.7 the estimate is unreliable
 Cross-validation that holds out all of one individual's observations at
 once, so the score measures prediction for a new individual rather than
 for a new heading from a known one. Used to compare multilevel models
-(`loo_group_marginal`, `compare_group_loo`).
+(`loo_group_marginal`, then `compare_elpd`, or `compare_group_loo` in R).
 
 [Leave-one-individual-out](math/glmms.md#leave-one-individual-out) ·
 [Zebra group escape example](notebooks/zebra_group_escape.ipynb)

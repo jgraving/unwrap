@@ -7,7 +7,7 @@ from scipy.special import i0e, logsumexp
 from scipy.stats import vonmises
 
 from unwrap.loo import (
-    GroupLOO, compare_group_loo, group_marginal_log_likelihood, loo_group_marginal,
+    GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal,
 )
 
 
@@ -154,12 +154,12 @@ def test_needs_refit_lists_high_k_groups():
     assert res.needs_refit.size == 0
 
 
-def test_compare_group_loo_ranks_and_pairs():
+def test_compare_elpd_ranks_and_pairs():
     idata, g, mu, eta = _simulated_fit()
     good = loo_group_marginal(idata, g, mu=mu, eta=eta, concentration_sigma="kappa_1|g_sigma")
     bad = loo_group_marginal(idata, g, mu=mu + 1.0, eta=eta,
                              concentration_sigma="kappa_1|g_sigma")
-    table = compare_group_loo({"bad": bad, "good": good})
+    table = compare_elpd({"bad": bad, "good": good})
     assert table["model"].tolist() == ["good", "bad"]
     assert table.loc[0, "delta_elpd"] == 0.0 and table.loc[0, "se_delta"] == 0.0
     assert table.loc[1, "delta_elpd"] == pytest.approx(bad.elpd - good.elpd)

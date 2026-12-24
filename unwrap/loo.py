@@ -2,22 +2,26 @@
 
 * **Pointwise PSIS-LOO bookkeeping.** :func:`loo_pointwise`,
   :func:`se_of_sum`, :func:`elpd_diff_from_pointwise`,
-  :func:`pareto_k_report` and :func:`aggregate_by_group` wrap ArviZ 1.x
+  :func:`pareto_k_report` and :func:`elpd_by_group` unpack ArviZ 1.x
   pointwise LOO objects (``elpd_i`` / ``pareto_k``; the pre-1.0 ``loo_i``
-  key is gone) and provide the standard-error, delta-ELPD, Pareto-k and
-  per-group aggregation arithmetic used by every model comparison.
+  key is gone) and do the arithmetic of a model comparison.
+
+* **Comparing models.** :func:`compare_elpd` ranks any number of models
+  with paired differences, overall or within treatments or individuals.
 
 * **Leave-one-group-out.** :func:`loo_group_marginal` scores each group
   (individual, track, recording) as a new group: its own direction and
   concentration offsets are integrated over their population distributions
   (:func:`group_marginal_log_likelihood`) and PSIS reweights the full-data
   posterior. Groups with Pareto k above 0.7 are listed, since their scores
-  are unreliable; :func:`compare_group_loo` ranks models.
+  are unreliable.
 """
-import numpy as np
 import arviz as az
+import numpy as np
+import pandas as pd
 
 from unwrap.vonmises import log_i0
+from unwrap.cells import label_cells
 from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
 
 __all__ = [
@@ -25,11 +29,11 @@ __all__ = [
     "se_of_sum",
     "elpd_diff_from_pointwise",
     "pareto_k_report",
-    "aggregate_by_group",
+    "elpd_by_group",
+    "compare_elpd",
     "group_marginal_log_likelihood",
     "loo_group_marginal",
     "GroupLOO",
-    "compare_group_loo",
 ]
 
 
@@ -107,23 +111,119 @@ def pareto_k_report(pareto_k, threshold=0.7):
     }
 
 
-def aggregate_by_group(values_i, se_i, group, n_groups):
-    """Sum pointwise values within groups and combine their SEs.
+def elpd_by_group(elpd_i, group):
+    """Pointwise ELPD summed within each group (such as an individual).
 
-    ``group`` maps each observation to a dense code in ``0..n_groups-1``;
-    returns ``(group_vals, group_ses)`` with the SEs combined as
-    ``sqrt(sum(se_i^2))``.
+    ``group`` labels each observation. Returns a Series indexed by the sorted
+    labels.
     """
-    values_i = np.asarray(values_i, float)
-    se_i = np.asarray(se_i, float)
-    group = np.asarray(group, int)
-    val = np.zeros(n_groups, dtype=float)
-    se = np.zeros(n_groups, dtype=float)
-    for g in range(n_groups):
-        mask = group == g
-        val[g] = values_i[mask].sum()
-        se[g] = float(np.sqrt(np.sum(se_i[mask] ** 2)))
-    return val, se
+    return pd.Series(np.asarray(elpd_i, float).reshape(-1)).groupby(np.asarray(group)).sum()
+
+
+def pointwise_scores(result):
+    """``(elpd_i, pareto_k)`` of any result :func:`compare_elpd` takes, as a
+    Series, labelled when the result says what was left out, and an array or
+    ``None``."""
+    if hasattr(result, "posterior"):                            # a fit
+        elpd_i, pareto_k, _ = loo_pointwise(result)
+        return pd.Series(elpd_i), pareto_k
+    if isinstance(result, pd.Series):
+        return result.astype(float), None
+    elpd_i = getattr(result, "elpd_i", result)
+    pareto_k = getattr(result, "pareto_k", None)
+    index = getattr(result, "groups", getattr(result, "index", None))
+    elpd_i = pd.Series(np.asarray(elpd_i, float).reshape(-1), index=index)
+    return elpd_i, None if pareto_k is None else np.asarray(pareto_k, float).reshape(-1)
+
+
+def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=0.7):
+    """Models compared by ELPD, with paired differences.
+
+    Parameters
+    ----------
+    scores : dict
+        ``{name: result}``. A result is a fit with a pointwise log-likelihood
+        (scored by PSIS-LOO), a :class:`GroupLOO`, an ArviZ LOO object, a
+        DataFrame with ``elpd_i`` (and ``pareto_k``), or the pointwise ELPD
+        itself. All must score the same observations, or the same
+        left-out groups. Labelled results are matched by label.
+    by : array, Series, DataFrame or dict, optional
+        Labels of each observation, such as its treatment or its individual.
+        The models are then compared within each cell.
+    group : array, optional
+        The group of each observation: the sampling unit, such as an
+        individual. Observations of one group are not independent, so the
+        standard error over groups
+        (``se_delta_group``) is often the larger and the safer one.
+    reference : str
+        The model that the others are compared with: ``"best"`` (the highest
+        ELPD over all observations), a name, or ``"previous"`` for a ladder of
+        models, each against the one before it.
+    threshold : float
+        Pareto k above which a PSIS score is unreliable.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per model (and cell): ``n`` scores, ``elpd`` and ``se``,
+        ``delta_elpd`` against the reference (positive: the model is better)
+        with ``se_delta``, and ``n_better``, how many scores (or
+        groups, with ``group``) it predicts better. With ``group`` also
+        ``n_groups`` and ``se_delta_group``, and with Pareto k values also
+        ``pareto_k_max`` and ``n_k_over_threshold``. Ranked by ELPD, or in the
+        given order for ``reference="previous"``.
+    """
+    names = list(scores)
+    if not names:
+        raise ValueError("no results to compare")
+    if reference not in ("best", "previous", *names):
+        raise ValueError(f"unknown reference {reference!r}: use 'best', 'previous' or one of {names}")
+    elpd, pareto_k = {}, {}
+    for name in names:
+        elpd[name], pareto_k[name] = pointwise_scores(scores[name])
+        first = elpd[names[0]]
+        if elpd[name].size != first.size:
+            raise ValueError(f"{name!r} has {elpd[name].size} scores and {names[0]!r} {first.size}")
+        if not elpd[name].index.equals(first.index):
+            order = elpd[name].index.get_indexer(first.index)
+            if (order < 0).any():
+                raise ValueError(f"{name!r} scores different groups from {names[0]!r}")
+            elpd[name] = elpd[name].iloc[order]
+            if pareto_k[name] is not None:
+                pareto_k[name] = pareto_k[name][order]
+    elpd = {name: e.to_numpy() for name, e in elpd.items()}
+    if reference == "previous":
+        base = dict(zip(names, [None, *names]))
+    else:
+        base = dict.fromkeys(names, max(names, key=lambda name: elpd[name].sum())
+                             if reference == "best" else reference)
+        names = sorted(names, key=lambda name: -elpd[name].sum())
+
+    if group is not None:
+        group = np.asarray(group)
+    rows = []
+    for cell, index in label_cells(by, first.size):
+        for name in names:
+            e = elpd[name][index]
+            row = {**cell, "model": name, "n": e.size, "elpd": float(e.sum()), "se": se_of_sum(e)}
+            if base[name] is None:
+                difference = np.full(e.size, np.nan)
+            else:
+                difference = e - elpd[base[name]][index]
+            unit = difference if group is None else elpd_by_group(difference, group[index]).to_numpy()
+            compared = base[name] not in (None, name)
+            row |= {"delta_elpd": float(difference.sum()),
+                    "se_delta": 0.0 if base[name] == name else se_of_sum(difference)}
+            if group is not None:
+                row |= {"n_groups": unit.size,
+                        "se_delta_group": 0.0 if base[name] == name else se_of_sum(unit)}
+            row["n_better"] = int((unit > 0).sum()) if compared else 0
+            if pareto_k[name] is not None:
+                k = pareto_k[name][index]
+                row |= {"pareto_k_max": float(np.max(k)),
+                        "n_k_over_threshold": int(np.sum(k > threshold))}
+            rows.append(row)
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------------------
@@ -1083,32 +1183,3 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     out = GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
     out.info = info
     return out
-
-
-def compare_group_loo(results):
-    """Rank :class:`GroupLOO` results by ELPD, with paired differences.
-
-    ``results`` maps a model name to its :class:`GroupLOO`; all must score
-    the same groups. Returns a DataFrame (best first) with ``elpd``, ``se``,
-    ``delta_elpd`` and ``se_delta`` (SE of the per-group differences from
-    the best model), ``pareto_k_max`` and ``n_k_over_threshold``.
-    """
-    import pandas as pd
-
-    names = list(results)
-    if not names:
-        raise ValueError("no results to compare")
-    ref = results[names[0]].groups
-    for nm in names[1:]:
-        if not np.array_equal(results[nm].groups, ref):
-            raise ValueError(f"{nm!r} scores different groups from {names[0]!r}")
-    best = max(names, key=lambda nm: results[nm].elpd)
-    rows = []
-    for nm in names:
-        r = results[nm]
-        diff, se = elpd_diff_from_pointwise(r.elpd_i, results[best].elpd_i)
-        rows.append({"model": nm, "elpd": r.elpd, "se": r.se, "delta_elpd": diff,
-                     "se_delta": 0.0 if nm == best else se,
-                     "pareto_k_max": float(np.max(r.pareto_k)),
-                     "n_k_over_threshold": int(np.sum(r.pareto_k > r.threshold))})
-    return pd.DataFrame(rows).sort_values("elpd", ascending=False).reset_index(drop=True)

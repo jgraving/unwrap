@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 from scipy.special import logsumexp  # noqa: E402
 
 from unwrap.diagnostics import check_convergence  # noqa: E402
-from unwrap.loo import compare_group_loo  # noqa: E402
+from unwrap.loo import compare_elpd  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
 
@@ -126,14 +126,8 @@ def main():
         f.to_csv(args.out / f"beetles_loio_{kind}.csv", index=False)
 
     # Comparison from the final per-beetle ELPD (PSIS, exact where refit).
-    class R:  # minimal stand-in for GroupLOO in compare_group_loo
-        def __init__(self, f):
-            from unwrap.loo import se_of_sum
-            self.elpd_i = f["elpd"].to_numpy(float); self.pareto_k = f["pareto_k"].to_numpy(float)
-            self.groups = f["beetle"].to_numpy(); self.threshold = THRESHOLD
-            self.elpd = float(self.elpd_i.sum()); self.se = se_of_sum(self.elpd_i)
-    assert (frames[LIGHT]["beetle"].values == frames[BASE]["beetle"].values).all()
-    final = compare_group_loo({NAMES[k]: R(f) for k, f in frames.items()})
+    final = compare_elpd({NAMES[k]: f.set_index("beetle").rename(columns={"elpd": "elpd_i"})
+                          for k, f in frames.items()}, threshold=THRESHOLD)
     print(final.to_string(index=False, float_format="{:.2f}".format))
     diff = frames[LIGHT]["elpd"].to_numpy() - frames[BASE]["elpd"].to_numpy()
     summary = {

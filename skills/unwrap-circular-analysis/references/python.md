@@ -156,8 +156,9 @@ statistic="resultant_length")` (also `"mean_direction"`).
 - How much of a treatment's effect passes through measured mediators:
   `unwrap.mediation.split_effect(new.alignment, data, "treatment",
   {"Speed": "speed"})`. State its causal assumptions in the report.
-- PSIS-LOO: `unwrap.loo.loo_pointwise`, `elpd_diff_from_pointwise`,
-  `pareto_k_report`, and `aggregate_by_group` for per-animal comparisons.
+- Compare models with `unwrap.loo.compare_elpd({name: idata}, group=df["animal"])`
+  and report `delta_elpd` with `se_delta_group`. `by=df[["treatment"]]` or
+  `by=df[["animal"]]` compares them within each treatment or animal.
 
 ## Mixtures
 

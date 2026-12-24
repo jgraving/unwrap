@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.bootstrap import resample_groups
+from unwrap.cells import label_cells
 from unwrap.circular import circular_mean, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import broadcast_draws
@@ -124,18 +125,11 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
         statistic = STATISTICS[statistic]
     rng = np.random.default_rng(seed)
 
-    if by is None:
-        labels, cell = pd.DataFrame(index=[0]), np.zeros(y.size, int)
-    else:
-        columns = (by.reset_index(drop=True) if isinstance(by, pd.DataFrame) else
-                   pd.DataFrame(by) if isinstance(by, dict) else
-                   pd.DataFrame({getattr(by, "name", None) or "cell": np.asarray(by)}))
-        if len(columns) != y.size:
-            raise ValueError("by needs one label per observed heading")
-        grouped = columns.groupby(list(columns), observed=True, sort=True)
-        cell = grouped.ngroup().to_numpy()
-        labels = grouped.size().index.to_frame(index=False)
-    rows = [np.flatnonzero(cell == c) for c in range(len(labels))]
+    cells = label_cells(by, y.size)
+    rows = [index for _, index in cells]
+    cell = np.full(y.size, -1)
+    for c, index in enumerate(rows):
+        cell[index] = c
 
     simulated = np.stack([statistic(y_rep[:, r], axis=1) for r in rows], axis=1)
     boot = np.full((n_boot, len(rows)), np.nan)
@@ -152,7 +146,7 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
                 if np.any(in_cell == c):
                     boot[b, c] = statistic(resampled[in_cell == c], axis=0)
 
-    out = labels.copy()
+    out = pd.DataFrame([labels for labels, _ in cells], index=range(len(cells)))
     out["n"] = [r.size for r in rows]
     out["observed"] = [float(statistic(y[r], axis=0)) for r in rows]
     for name, replicates in (("boot", boot), ("ppc", simulated)):

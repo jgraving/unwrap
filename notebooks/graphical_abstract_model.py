@@ -215,7 +215,7 @@ def model_comparison() -> dict:
     PSIS scores every individual from one fit. Individuals whose Pareto k
     is above 0.7 are scored exactly instead, from a refit without them.
     """
-    from unwrap.loo import elpd_diff_from_pointwise
+    from unwrap.loo import compare_elpd
 
     scores, refits = {}, {}
     for name in MODELS:
@@ -225,14 +225,10 @@ def model_comparison() -> dict:
         for j in refits[name]:
             log_lik = np.asarray(_leave_one_out(name, j).log_lik)[..., j].ravel()
             scores[name][j] = logsumexp(log_lik) - np.log(log_lik.size)
-    best = max(scores, key=lambda name: scores[name].sum())
-    table = {}
-    for name in MODELS:
-        difference, se = elpd_diff_from_pointwise(scores[name], scores[best])
-        table[name] = {"elpd_difference": float(difference),
-                       "se": 0.0 if name == best else float(se),
-                       "refitted_individuals": refits[name]}
-    return table
+    table = compare_elpd(scores).set_index("model")
+    return {name: {"elpd_difference": float(table.loc[name, "delta_elpd"]),
+                   "se": float(table.loc[name, "se_delta"]),
+                   "refitted_individuals": refits[name]} for name in MODELS}
 
 
 @lru_cache(maxsize=1)

@@ -67,7 +67,6 @@ from .directions import (  # noqa: E402
     summary_stats,
 )
 from .model_comparison import (  # noqa: E402
-    elpd_by_track,
     loo_comparison,
     _STEP_ANGLES,
     fit_gate,
