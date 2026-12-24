@@ -56,3 +56,15 @@ def test_python_fits_read_the_given_data():
         if job.language == "python":
             root = "/data" if "locust_decision" in job.command[1] else "/data/unwrap-data"
             assert command[-2:] == ("--data-root", root)
+
+
+def test_notebook_fits_build_their_step_table_first():
+    for job in ALL:
+        if "run_notebook_cells.R" in job.command[1]:
+            cells = {c["id"]: "".join(c["source"]) for c in json.loads(
+                (ROOT / job.command[2]).read_text())["cells"]}
+            code = "\n".join(cells.get(c, "") for c in job.command[3:])
+            table = "df <- locust_decision_steps(raw)" if "decision" in job.command[2] else (
+                "data <- locust_fit_table(merged_df)")
+            assert table in code and code.index(table) < code.index("unwrap_brms_fit(" if (
+                "unwrap_brms_fit(" in code) else "fit_own_direction_candidates(")

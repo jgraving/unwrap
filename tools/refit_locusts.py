@@ -37,8 +37,8 @@ EXPECTED_STEPS = {"direction-choice": (2383, 51), "order-density": None}
 DECISION_R = "notebooks_r/locust_decision/locust_decision.ipynb"
 #: The notebook's setup, data and mixture cells, and those of the one-direction
 #: model. The last cell of each fit also checks its convergence.
-DECISION_SETUP = ("locust-r-002", "locust-r-004", "locust-r-005", "locust-r-008", "f3b5a917",
-                  "locust-r-012")
+DECISION_SETUP = ("locust-r-002", "locust-r-004", "locust-r-005", "locust-r-008", "locust-r-012",
+                  "locust-r-013")
 DECISION_GRID = ("--eval=animal_grid <- data.frame(animal = factor(levels(df$animal), "
                  "levels = levels(df$animal)))")
 MARCHING_R = "notebooks_r/locust_marching/locust_marching.ipynb"
