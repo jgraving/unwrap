@@ -31,7 +31,7 @@ __all__ = ["DirectionField", "direction_field", "direction_to_area", "direction_
 METHODS = ("harmonic", "smoothed_distance", "average", "nearest")
 
 
-def _shapely():
+def import_shapely():
     try:
         import shapely
     except ImportError as error:
@@ -39,14 +39,14 @@ def _shapely():
     return shapely
 
 
-def _positions(x, y):
+def check_positions(x, y):
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     if x.ndim != 1 or x.shape != y.shape:
         raise ValueError(f"x and y must be equally long, got the shapes {x.shape} and {y.shape}")
     return x, y
 
 
-def _unit(dx, dy):
+def unit_vectors(dx, dy):
     """Vectors of length one, missing where the length is zero or missing."""
     length = np.hypot(dx, dy)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -72,10 +72,10 @@ def direction_to_point(x, y, target):
         (clockwise from the y axis), and the ``distance``. The direction is
         missing at the point itself.
     """
-    x, y = _positions(x, y)
+    x, y = check_positions(x, y)
     to_x = np.asarray(target[0], dtype=float) - x
     to_y = np.asarray(target[1], dtype=float) - y
-    dx, dy = _unit(to_x, to_y)
+    dx, dy = unit_vectors(to_x, to_y)
     known = np.isfinite(dx)
     return pd.DataFrame({
         "dx": dx, "dy": dy,
@@ -167,9 +167,9 @@ def direction_field(area, x, y, *, method="harmonic", resolution=None, margin=No
         raise ValueError(f"method={method!r} needs a positive resolution, got {resolution!r}")
     resolution = float(resolution)
     if method == "average":
-        return _area_points(area, resolution)
+        return area_points(area, resolution)
 
-    x, y = _positions(x, y)
+    x, y = check_positions(x, y)
     if not (np.isfinite(x) & np.isfinite(y)).any():
         raise ValueError("x and y have no position")
     left, low, right, high = area.bounds
@@ -184,42 +184,42 @@ def direction_field(area, x, y, *, method="harmonic", resolution=None, margin=No
     grid_x = left + np.arange(int(np.ceil((right - left) / resolution)) + 1) * resolution
     grid_y = low + np.arange(int(np.ceil((high - low) / resolution)) + 1) * resolution
 
-    inside = _inside(area, grid_x, grid_y)
+    inside = points_inside(area, grid_x, grid_y)
     if not inside.any():
         raise ValueError(f"no grid point lies in the area: lower the resolution ({resolution:g})")
     if method == "harmonic":
-        values = _harmonic(inside)
+        values = harmonic_values(inside)
     else:
         from scipy.ndimage import distance_transform_edt, gaussian_filter
         distance = distance_transform_edt(~inside, sampling=(resolution, resolution))
         cells = 3.0 if smoothing is None else smoothing / resolution
         values = gaussian_filter(distance, sigma=cells, mode="nearest")
     up_y, up_x = np.gradient(values, resolution, resolution)
-    dx, dy = _unit(-up_x, -up_y)
+    dx, dy = unit_vectors(-up_x, -up_y)
     return DirectionField(method, area, resolution, grid_x, grid_y, values, dx, dy)
 
 
-def _inside(area, grid_x, grid_y):
+def points_inside(area, grid_x, grid_y):
     """Which points of a grid lie in the area (rows by columns)."""
-    shapely = _shapely()
+    shapely = import_shapely()
     shapely.prepare(area)
     columns, rows = np.meshgrid(grid_x, grid_y)
     return shapely.contains_xy(area, columns, rows)
 
 
-def _area_points(area, resolution):
+def area_points(area, resolution):
     """Points of an even grid that cover the area. The grid has whole
     multiples of the spacing, so it does not depend on the positions."""
     left, low, right, high = area.bounds
     grid_x = np.arange(np.floor(left / resolution), np.ceil(right / resolution) + 1) * resolution
     grid_y = np.arange(np.floor(low / resolution), np.ceil(high / resolution) + 1) * resolution
-    rows, columns = np.nonzero(_inside(area, grid_x, grid_y))
+    rows, columns = np.nonzero(points_inside(area, grid_x, grid_y))
     if not len(rows):
         raise ValueError(f"no grid point lies in the area: lower the resolution ({resolution:g})")
     return DirectionField("average", area, resolution, grid_x[columns], grid_y[rows])
 
 
-def _harmonic(inside):
+def harmonic_values(inside):
     """The solution of Laplace's equation on a grid, 0 in the area and 1 on the
     outer edge, by conjugate gradients."""
     import scipy.sparse as sparse
@@ -257,7 +257,7 @@ def _harmonic(inside):
     return flat.reshape(inside.shape)
 
 
-def _grid_vectors(target, x, y):
+def grid_vectors(target, x, y):
     """The vectors of the grid at each position, interpolated between the four
     grid points around it."""
     column = (x - target.x[0]) / target.resolution
@@ -276,7 +276,7 @@ def _grid_vectors(target, x, y):
     return vectors
 
 
-def _average_vectors(target, x, y):
+def average_vectors(target, x, y):
     """The sum of the unit vectors from each position to all of the area."""
     vectors = np.full((2, len(x)), np.nan)
     for i in np.flatnonzero(np.isfinite(x) & np.isfinite(y)):
@@ -287,8 +287,8 @@ def _average_vectors(target, x, y):
     return vectors
 
 
-def _nearest_vectors(target, x, y):
-    shapely = _shapely()
+def nearest_vectors(target, x, y):
+    shapely = import_shapely()
     vectors = np.full((2, len(x)), np.nan)
     known = np.flatnonzero(np.isfinite(x) & np.isfinite(y))
     lines = shapely.shortest_line(shapely.points(x[known], y[known]), target.area)
@@ -325,16 +325,16 @@ def direction_to_area(x, y, target, *, distance=True):
         grid only next to the edge. A grid is only as precise as its
         resolution there.
     """
-    x, y = _positions(x, y)
-    vectors = {"average": _average_vectors, "nearest": _nearest_vectors}.get(
-        target.method, _grid_vectors)
-    dx, dy = _unit(*vectors(target, x, y))
+    x, y = check_positions(x, y)
+    vectors = {"average": average_vectors, "nearest": nearest_vectors}.get(
+        target.method, grid_vectors)
+    dx, dy = unit_vectors(*vectors(target, x, y))
     out = pd.DataFrame({"dx": dx, "dy": dy, "direction": np.arctan2(dy, dx),
                         "bearing": np.arctan2(dx, dy)})
     if not distance:
         return out
 
-    shapely = _shapely()
+    shapely = import_shapely()
     known = np.isfinite(x) & np.isfinite(y)
     points = np.full(len(x), None, dtype=object)
     points[known] = shapely.points(x[known], y[known])
