@@ -142,3 +142,20 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
   capture.output(expect_error(diagnose_fit(stuck, "b_angle", gate = TRUE)))
   capture.output(expect_gt(max(diagnose_fit(stuck, "b_angle")$rhat), 1.01))
 })
+
+test_that("circular_band and wrapped_band stay continuous across the seam", {
+  set.seed(1)
+  x <- seq(-1, 1, length.out = 21)
+  draws <- mod_circular(outer(rnorm(500, pi, 0.1), 2 * x, `+`))
+  band <- circular_band(draws)
+  expect_lt(max(abs(diff(band$center))), 0.25)
+  expect_true(all(band$low < band$center & band$center < band$high))
+  expect_equal(unwrap_angles(mod_circular(seq(0, 20, by = 0.5))), seq(0, 20, by = 0.5))
+  copies <- wrapped_band(x, band$center, band$low, band$high)
+  expect_equal(unique(diff(split(copies$value, copies$piece) |> vapply(`[`, 0, 1))), 2 * pi)
+  # the copies cover the axis at every grid point, once
+  inside <- copies$value >= -pi & copies$value < pi
+  expect_equal(as.integer(table(copies$x[inside])), rep(1L, 21))
+  # a copy that does not reach the axis is left out
+  expect_equal(unique(wrapped_band(x, 0 * x, lower = -180, period = 360)$piece), 0)
+})

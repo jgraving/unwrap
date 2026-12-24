@@ -13,21 +13,6 @@ TILE_HANDLE <- curl::new_handle()
 curl::handle_setheaders(TILE_HANDLE,
   "User-Agent" = "unwrap-r-notebooks-tiles (bake; jgraving/unwrap)")
 
-trace_plot <- function(fit, parameters, angular = character()) {
-  d <- draw_matrix(fit, parameters)
-  long <- do.call(rbind, lapply(parameters, function(p) {
-    x <- d[[p]]
-    if (p %in% angular) x <- wrap(x - circ_mean(x))
-    data.frame(parameter = p, value = x, iteration = d[[".iteration"]],
-               chain = factor(d[[".chain"]]))
-  }))
-  ggplot(long, aes(iteration, value, colour = chain, group = chain)) +
-    geom_line(linewidth = 0.25, alpha = 0.6) +
-    facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "retained iteration", y = "draw (angular traces centered)") +
-    theme(legend.position = "bottom")
-}
-
 # The paper's treatment label (as Python's LABELS) from a raw treatment
 # name: lowercase, split on commas, drop "control" when it is one of
 # several parts, then name the group by the manipulation it adds. A

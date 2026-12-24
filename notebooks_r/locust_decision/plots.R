@@ -75,19 +75,12 @@ observed_polar_plot <- function(raw_densities) {
     facet_wrap(~ individual, ncol = 7) + theme_void(base_size = 8)
 }
 
-trace_plot <- function(state, parameters) {
-  long <- do.call(rbind, lapply(parameters, function(p) {
-    x <- state$quantities[[p]]
-    stopifnot(!is.null(x))
-    if (is_direction(p)) x <- wrap(x - circ_mean(x))
-    data.frame(parameter = p, iteration = state$draws[[".iteration"]],
-               chain = factor(state$draws[[".chain"]]), value = x)
-  }))
-  ggplot(long, aes(iteration, value, colour = chain, group = chain)) +
-    geom_line(linewidth = 0.25, alpha = 0.65) +
-    facet_wrap(~ parameter, scales = "free_y", ncol = 2) +
-    labs(x = "Retained iteration", y = "Draw (angular traces centred)", colour = "Chain") +
-    theme(legend.position = "bottom")
+# Traces of the named quantities of an extracted state (extract_state).
+state_trace_plot <- function(state, parameters) {
+  stopifnot(parameters %in% names(state$quantities))
+  draws <- cbind(as.data.frame(state$draws)[c(".iteration", ".chain")],
+                 as.data.frame(state$quantities[parameters], optional = TRUE))
+  trace_plot(draws, parameters, angular = Filter(is_direction, parameters))
 }
 
 elpd_plot <- function(elpd_table) {

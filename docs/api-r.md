@@ -235,33 +235,21 @@ periodic. A bounded uniform prior would pin chains against ±pi.
 
 ## Directions against a continuous predictor
 
-The R package has no wrapped-band function yet, but the approach of
-`unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`
-carries over: unwrap the centre line along the grid, take the interval
-of the deviations around it, and draw copies shifted by whole turns so
-the axis limits clip them instead of the curve jumping at ±180°.
+Wrapping a predicted direction makes its line jump across the plot at
+±180°. `circular_band()` and `wrapped_band()`, the twins of
+`unwrap.circular.circular_band` and `unwrap.plots.plot_wrapped_band`,
+keep it continuous: the band is computed along the grid, and copies
+shifted by whole turns are drawn for the axis limits to clip.
 
 ```r
 # mu_draws: posterior_linpred(..., dpar = "mu", transform = FALSE),
 # rows = draws, columns = an ordered grid of the predictor
-center <- Arg(colMeans(exp(1i * mu_draws)))
-center <- center[1] + cumsum(c(0, mod_circular(diff(center))))  # continuous along the grid
-dev <- mod_circular(sweep(mu_draws, 2, center))
-iv <- apply(dev, 2, hdi, prob = 0.9)
-band <- data.frame(x = grid$x, center = center,
-                   lo = center + iv["low", ], hi = center + iv["high", ])
-band[c("center", "lo", "hi")] <- band[c("center", "lo", "hi")] * 180 / pi
-
-copies <- do.call(rbind, lapply(360 * (-2:2), function(s)
-  transform(band, center = center + s, lo = lo + s, hi = hi + s, copy = s)))
-
-ggplot(copies, aes(x)) +
-  geom_point(data = data, aes(x, (y * 180 / pi + 180) %% 360 - 180),
-             colour = "#3a3a3a", size = 1) +
-  geom_ribbon(aes(ymin = lo, ymax = hi, group = copy), fill = "#2f64ad", alpha = 0.22) +
-  geom_line(aes(y = center, group = copy), colour = "#2f64ad") +
-  coord_cartesian(ylim = c(-180, 180), expand = FALSE) +
-  labs(x = "x", y = "Mean direction (degrees)")
+band <- circular_band(mu_draws, prob = 0.9)
+curve <- wrapped_band(x_grid, band$center, band$low, band$high)
+ggplot(curve, aes(x, value, group = piece)) +
+  geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25) +
+  geom_line() +
+  coord_cartesian(ylim = c(-pi, pi), expand = FALSE)
 ```
 
 ## Fit cache and figures

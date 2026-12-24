@@ -312,7 +312,7 @@ summary_bimodal <- diagnose_state(fit_bimodal, state_bimodal)
 
 ```{r}
 #| cell-id: "locust-r-021"
-save_figure(trace_plot(state_bimodal,
+save_figure(state_trace_plot(state_bimodal,
   c("mu_pop_sorted[1]", "mu_pop_sorted[2]", "kappa_pop_sorted[1]", "kappa_pop_sorted[2]",
     "weights_pop_sorted", "logit_sigma")),
   "bimodal_trace", 7.2, 5.6)
@@ -361,7 +361,7 @@ summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
 
 ```{r}
 #| cell-id: "locust-r-026"
-save_figure(trace_plot(state_unimodal,
+save_figure(state_trace_plot(state_unimodal,
   c("mu_pop", "mu_kappa", "kappa_pop", "kappa_sigma")), "unimodal_trace", 7.2, 4)
 
 ```

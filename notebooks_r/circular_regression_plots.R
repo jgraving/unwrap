@@ -5,68 +5,10 @@
 # notebook keeps the fit, the diagnostic values and the posterior
 # computation; only the plot construction lives here.
 
-# Posterior traces for the parameters: one line per chain against the
-# post-warmup iteration, one panel per parameter (the Python twin's
-# arviz trace plot).
-trace_plot <- function(fit, parameters) {
-  draws_df <- posterior::as_draws_df(fit, variables = parameters)
-  trace_df <- do.call(rbind, lapply(seq_along(parameters), function(k)
-    data.frame(parameter = parameters[k],
-      iteration = as.integer(draws_df[[".iteration"]]),
-      value = as.numeric(draws_df[[parameters[k]]]),
-      chain = factor(as.integer(draws_df[[".chain"]])))))
-  ggplot(trace_df, aes(x = iteration, y = value, colour = chain)) +
-    geom_line(alpha = 0.4, linewidth = 0.3) +
-    facet_wrap(~ parameter, scales = "free_y") +
-    scale_color_discrete(name = "chain") +
-    labs(x = "iteration", y = "") +
-    theme(legend.position = "bottom")
-}
-
 bearing_degrees <- function(theta) (pi/2 + mod_circular(theta - pi/2)) * 180/pi
 
-# Unwrap a sequence of angles so successive points move less than pi
-# (numpy.unwrap): a continuous curve in angle that may leave (-pi, pi].
-unwrap_angles <- function(theta) {
-  cumsum(c(theta[1], mod_circular(diff(theta))))
-}
-
-# R twin of unwrap.circular.circular_band: the circular mean at each grid
-# point, unwrapped along the grid, plus the shortest interval (HDI) of the
-# wrapped deviations from it, added back to the centre. Returns continuous
-# angles (radians) whose band is contiguous on the circle and continuous
-# along the grid; display with wrapped_curve().
-circular_band <- function(draws, prob = 0.90) {
-  center <- unwrap_angles(Arg(colMeans(exp(1i * draws))))
-  deviations <- mod_circular(sweep(draws, 2, center, "-"))
-  offsets <- apply(deviations, 2, function(z)
-    as.numeric(hdi(z, prob = prob)))
-  list(center = center, low = center + offsets[1, ],
-    high = center + offsets[2, ])
-}
-
-# R twin of unwrap.plots.plot_wrapped_band: rather than wrapping values,
-# which makes lines and bands jump from top to bottom at the seam, emit
-# the curve (and optional band) once per whole-turn shift that overlaps
-# the display window; coord_cartesian() then clips the pieces, so a band
-# crossing the top edge leaves the plot and re-enters from the bottom.
-# Angles are degrees.
-wrapped_curve <- function(x, center, low = NULL, high = NULL, lower = -90,
-  period = 360) {
-  low_v <- if (is.null(low)) center else low
-  high_v <- if (is.null(high)) center else high
-  k_min <- floor((lower - max(high_v)) / period)
-  k_max <- ceiling((lower + period - min(low_v)) / period)
-  pieces <- lapply(seq(k_min, k_max), function(k) {
-    shift <- k * period
-    if (max(high_v) + shift < lower || min(low_v) + shift > lower + period) {
-      return(NULL)
-    }
-    data.frame(x = x, value = center + shift, low = low_v + shift,
-      high = high_v + shift)
-  })
-  do.call(rbind, pieces[!vapply(pieces, is.null, logical(1))])
-}
+# wrapped_band() for angles in degrees, on an axis from `lower`.
+wrapped_deg <- function(..., lower = -90) wrapped_band(..., lower = lower, period = 360)
 
 # Draws occupy rows. Center angles before taking quantiles so a band can
 # cross the signed-angle boundary at 180 degrees (equal-tailed version,
@@ -106,9 +48,9 @@ cue_facets <- function(p, labels) {
 predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
   degrees <- 180 / pi
   band <- circular_band(pred$mu, prob = 0.90)
-  fitted <- wrapped_curve(grid_x, degrees * band$center, degrees * band$low,
+  fitted <- wrapped_deg(grid_x, degrees * band$center, degrees * band$low,
     degrees * band$high)
-  truth <- wrapped_curve(grid_x, degrees * unwrap_angles(true_mu))
+  truth <- wrapped_deg(grid_x, degrees * unwrap_angles(true_mu))
   kappa <- transform(hdi_band(grid_x, pred$kappa), truth = true_kappa)
   observed <- data.frame(x = data$x, value = bearing_degrees(data$y))
   colours <- c("Individual headings" = "#616161", "Fitted" = "#2f64ad",
@@ -125,11 +67,11 @@ predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
   p_bearing <- ggplot() +
     geom_point(data = observed, aes(x, value), size = 1, alpha = 0.25,
       colour = "#616161") +
-    geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high),
+    geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high, group = piece),
       fill = "#2f64ad", alpha = 0.24) +
-    geom_line(data = fitted, aes(x, value), colour = "#2f64ad",
+    geom_line(data = fitted, aes(x, value, group = piece), colour = "#2f64ad",
       linewidth = 0.9) +
-    geom_line(data = truth, aes(x, value), colour = "#3a3a3a",
+    geom_line(data = truth, aes(x, value, group = piece), colour = "#3a3a3a",
       linetype = 2, linewidth = 0.7) +
     scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
     coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
@@ -204,26 +146,26 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
   groups <- c("control", "treated")
   fills <- c(control = "#9e9e9e", treated = "#f4a300")
   lines <- c(control = "#6b6b6b", treated = "#b77a00")
-  # wrapped_curve stacks one copy per whole-turn shift; number the copies
-  # so a line never joins the end of one copy to the start of the next.
+  # wrapped_band numbers its copies; name them by group too, so a line never
+  # joins two copies or two groups.
   pieces <- function(d, g) {
-    d$piece <- paste(g, cumsum(c(1, diff(d$x) < 0)))
+    d$piece <- paste(g, d$piece)
     d$group <- g
     d
   }
   fitted <- do.call(rbind, lapply(groups, function(g) {
     band <- circular_band(group_pred[[g]]$mu, prob = 0.90)
-    pieces(wrapped_curve(grid_x, degrees * band$center, degrees * band$low,
+    pieces(wrapped_deg(grid_x, degrees * band$center, degrees * band$low,
       degrees * band$high), g)
   }))
   truth <- do.call(rbind, lapply(groups, function(g)
-    pieces(wrapped_curve(grid_x, degrees * unwrap_angles(true_mu[[g]])), g)))
+    pieces(wrapped_deg(grid_x, degrees * unwrap_angles(true_mu[[g]])), g)))
   observed <- data.frame(x = data$x, value = bearing_degrees(data$y),
     group = as.character(data$group))
   turn_band <- circular_band(turn_draws, prob = 0.90)
-  turn <- pieces(wrapped_curve(grid_x, degrees * turn_band$center,
+  turn <- pieces(wrapped_deg(grid_x, degrees * turn_band$center,
     degrees * turn_band$low, degrees * turn_band$high, lower = -180), "turn")
-  turn_truth <- pieces(wrapped_curve(grid_x, degrees * unwrap_angles(true_turn),
+  turn_truth <- pieces(wrapped_deg(grid_x, degrees * unwrap_angles(true_turn),
     lower = -180), "turn")
   kappa <- do.call(rbind, lapply(groups, function(g)
     transform(hdi_band(grid_x, group_pred[[g]]$kappa), truth = true_kappa[[g]],
