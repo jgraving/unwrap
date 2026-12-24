@@ -94,7 +94,7 @@ FITS_PIN_ROWS_SHA256 = {
 #: the full density--order model, on steps of nine body lengths), and the
 #: SHA-256 of each file. All eight have 0 divergences and pass the gates
 #: (max R-hat 1.0082, min bulk ESS 950, min tail ESS 1,288).
-LOCUST_PIN_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
+LOCUST_PIN_REVISION = "a27998d4d94accd95c259b0d965d5a3a1e49a9db"
 LOCUST_PIN_SHA256 = {
     "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
         "9c13744147d39665e100fa5c33bfe8a44bb12fc51cf9d3e9a13c212e386135e8",

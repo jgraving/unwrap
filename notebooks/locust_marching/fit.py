@@ -51,7 +51,7 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
+PIN_REVISION = "a27998d4d94accd95c259b0d965d5a3a1e49a9db"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
         "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
@@ -121,7 +121,7 @@ PIN_SHA256 = {
 STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
 #: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "e9a0f85582ca4fc66e87ae8fbd4aa91008e4e615"
+ROWS_REVISION = "a27998d4d94accd95c259b0d965d5a3a1e49a9db"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
         "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",
