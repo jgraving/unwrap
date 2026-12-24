@@ -365,13 +365,13 @@ selection_forest_plot <- function(sweep_df) {
       axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
-ORDER_EFFECT_LABELS <- c(concentration = "concentration of a typical locust's headings",
-                         agreement = "agreement between locusts' mean directions")
+ORDER_EFFECT_LABELS <- c(concentration = "within individuals: concentration\nof each locust's headings",
+                         agreement = "between individuals: agreement\nof locusts' mean directions")
 order_effect_scales <- function() {
-  list(scale_colour_manual(values = c(concentration = "#2CA02C", agreement = "#8C564B"),
-         labels = ORDER_EFFECT_LABELS, name = NULL),
-       scale_shape_manual(values = c(concentration = 15, agreement = 16),
-         labels = ORDER_EFFECT_LABELS, name = NULL),
+  list(scale_colour_manual(values = c(agreement = "#2f64ad", concentration = "#f4a300"),
+         breaks = names(ORDER_EFFECT_LABELS), labels = ORDER_EFFECT_LABELS, name = NULL),
+       scale_shape_manual(values = c(agreement = 16, concentration = 15),
+         breaks = names(ORDER_EFFECT_LABELS), labels = ORDER_EFFECT_LABELS, name = NULL),
        scale_x_continuous(breaks = seq(0, 1, 0.2)),
        coord_cartesian(ylim = c(0, 1)),
        labs(x = "Order", y = "Mean resultant length"))
