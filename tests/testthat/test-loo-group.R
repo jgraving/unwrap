@@ -173,7 +173,7 @@ test_that("a Normal direction offset is exact for groups with many headings", {
   eta <- inv_softplus(8)
   sd_a <- 0.7
   b <- seq(-pi, pi, length.out = 3001)[-1]
-  a <- seq(-9, 9, length.out = 1201) * sd_a
+  a <- seq(-30, 30, length.out = 6001) * sd_a      # two groups lie 13 SDs out
   for (sd_b in c(0.05, 0.5, 1.2, 4)) {
     log_b <- log(rowSums(sapply(-8:8, function(turn) dnorm(b + 2 * pi * turn, 0, sd_b)))) +
       log(b[2] - b[1])
