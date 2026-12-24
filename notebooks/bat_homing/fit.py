@@ -7,8 +7,10 @@ With ``UNWRAP_PY_FIT_CACHE=1`` they go through
 :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is loaded, anything else is refit and saved.
 
-Run as a script to sample and save the vMU fit of each lake field (harmonic, the
-main analysis, and smoothed distance, the sensitivity analysis) and check them::
+Run as a script to sample and save the fits of each lake field (harmonic, the
+main analysis, and smoothed distance and average direction, the sensitivity
+analysis) and check them. ``--model`` picks the mixture (the default), the
+von Mises model or both::
 
     UNWRAP_PY_FIT_CACHE=1 UNWRAP_PY_FIT_CACHE_DIR=<dir> \
         python notebooks/bat_homing/fit.py --data-root <unwrap-data checkout>
@@ -97,8 +99,8 @@ def vm_log_likelihood(idata, model):
                                      model=model.backend.model, progressbar=False)
 
 
-def load_vm_fit(model, df_track, fit_fn, *, seed=SEED):
-    """The vM fit (``bats_vm_h2``) of ``model``, with its log-likelihood.
+def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
+    """The vM fit (``name``) of ``model``, with its log-likelihood.
 
     ``fit_fn()`` samples ``model`` and returns its InferenceData; it runs
     only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
@@ -108,13 +110,13 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED):
         raise ValueError("the notebook's von Mises model is not models.vm_model:\n"
                          f"{model}\n---\n{reference}")
     idata = _load_or_fit(
-        "bats_vm_h2",
+        name,
         lambda: vm_log_likelihood(fit_fn(), model),
         meta={"model": "vm_baseline", "seed": int(seed), **VM_SAMPLER,
               "stripped": ["log_likelihood"]},
         data=fit_data(df_track),
         pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
-        label="baseline von Mises fit (bats_vm_h2)",
+        label=f"baseline von Mises fit ({name})",
     )
     # getattr: on a DataTree a missing group raises AttributeError
     if getattr(idata, "log_likelihood", None) is None:
@@ -159,15 +161,23 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
 MAX_RHAT, MIN_ESS = 1.01, 400
 
 
-def gates(idata):
+#: The vM fit's parameters, and the angles among them.
+VM_CHECK_VARS = ("Intercept", "treatment", "1|tag", "1|tag_sigma", "kappa_Intercept",
+                 "kappa_treatment", "kappa_1|tag", "kappa_1|tag_sigma")
+VM_ANGULAR_VARS = ("Intercept", "treatment", "1|tag")
+
+
+def gates(idata, model="vmu"):
     """Maximum R-hat, minimum bulk and tail ESS and divergences over the
-    vMU fit's sampled parameters (angles summarised on the circle)."""
+    parameters of the vMU (or ``model="vm"``) fit, angles summarised on the
+    circle."""
     from unwrap.circular import circular_summary
 
     from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
 
-    summ = circular_summary(idata, var_names=list(VMU_CHECK_VARS),
-                            circ_var_names=list(VMU_ANGULAR_VARS))
+    check, angular = {"vmu": (VMU_CHECK_VARS, VMU_ANGULAR_VARS),
+                      "vm": (VM_CHECK_VARS, VM_ANGULAR_VARS)}[model]
+    summ = circular_summary(idata, var_names=list(check), circ_var_names=list(angular))
     out = {"max_rhat": float(summ["r_hat"].max()),
            "min_ess_bulk": float(summ["ess_bulk"].min()),
            "min_ess_tail": float(summ["ess_tail"].min()),
@@ -180,29 +190,38 @@ def gates(idata):
 def main(argv=None):
     from bat_homing import figure_core
 
-    parser = argparse.ArgumentParser(description="Fit the bat vMU mixture on each lake field.")
+    parser = argparse.ArgumentParser(description="Fit the bat models on each lake field.")
     parser.add_argument("--data-root", type=Path, required=True,
                         help="unwrap-data checkout holding the bat tracks")
     parser.add_argument("--field", nargs="+", choices=tuple(figure_core.FIELD_FITS),
                         default=list(figure_core.FIELD_FITS))
+    parser.add_argument("--model", nargs="+", choices=("vm", "vmu"), default=["vmu"])
     args = parser.parse_args(argv)
     failed = []
     for field in args.field:
-        name = figure_core.FIELD_FITS[field]["vmu"]
-        sampler = (VMU_SAMPLER if field == "harmonic"
-                   else {**VMU_SAMPLER, "draws": figure_core.SMOOTHED_VMU_DRAWS})
         _, df_track, _ = figure_core.model_table(args.data_root, field)
-        model = models.vmu_model(df_track)
+        for kind in args.model:
+            name = figure_core.FIELD_FITS[field][kind]
+            if kind == "vm":
+                vm = models.vm_model(df_track)
+                idata = load_vm_fit(
+                    vm, df_track, name=name,
+                    fit_fn=lambda: vm.fit(**VM_SAMPLER, random_seed=SEED, progressbar=False))
+            else:
+                sampler = ({**VMU_SAMPLER, "draws": figure_core.SMOOTHED_VMU_DRAWS}
+                           if field == "smoothed_distance" else VMU_SAMPLER)
+                vmu = models.vmu_model(df_track)
 
-        def sample():
-            with model:
-                return pm.sample(**sampler, random_seed=SEED, progressbar=False,
-                                 idata_kwargs={"log_likelihood": True})
+                def sample():
+                    with vmu:
+                        return pm.sample(**sampler, random_seed=SEED, progressbar=False,
+                                         idata_kwargs={"log_likelihood": True})
 
-        g = gates(load_vmu_fit(model, df_track, sample, name=name, sampler=sampler))
-        print(name, g, flush=True)
-        if not g["passed"]:
-            failed.append(name)
+                idata = load_vmu_fit(vmu, df_track, sample, name=name, sampler=sampler)
+            g = gates(idata, kind)
+            print(name, g, flush=True)
+            if not g["passed"]:
+                failed.append(name)
     if failed:
         raise SystemExit(f"failed the sampling checks: {', '.join(failed)}")
 
