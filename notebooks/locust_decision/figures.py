@@ -43,7 +43,7 @@ Panels:
      twin is ``plot_hypothesis_density_swarm``.
 
 Data and fits: trajectories from ``unwrap-data`` through
-``unwrap.datasets.load_locust_decision`` + ``rediscretize_parallel``; the
+``unwrap.datasets.load_locust_decision`` + ``data.decision_steps``; the
 bimodal and unimodal fits load from the pinned fit cache in the same
 repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
 models are rebuilt only to attach the per-observation log-likelihood the
@@ -1768,18 +1768,6 @@ def apply_style(plots):
     mpl.rcParams.update(ARIAL_MATHTEXT)
 
 
-def supp_load_data(checkout):
-    import pandas as pd
-    from unwrap.datasets import load_locust_decision
-    from unwrap.trajectory import rediscretize_parallel
-
-    raw = load_locust_decision(data_root=checkout)
-    df = rediscretize_parallel(raw)
-    # notebook cell 3: dense animal ids (two recordings yield no steps)
-    df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
-    return df
-
-
 def supp_load_fits(checkout, df, need):
     """Read the stored posteriors (hash-checked above) and, for the ELPD
     figure, attach the pointwise log-likelihood (notebook cells 11/15)."""
@@ -1844,7 +1832,7 @@ def main_supplements(argv=None):
     ppc.N_JOBS = min(ppc.N_JOBS, KDE_WORKERS)
     apply_style(plots)
 
-    df = supp_load_data(checkout)
+    df = fit.load_steps(data_root=checkout)
     need = sorted({fit for n in names for fit in FIGURES[n][2]})
     fits = supp_load_fits(checkout, df, need)
 

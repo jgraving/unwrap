@@ -9,21 +9,24 @@ measured as straight-line (Euclidean) distance, not distance along the path
 consecutive pair of resampled positions defines a step heading
 ``atan2(dY, dX)``.
 
-The rediscretization primitives (``rediscretize_trajectory`` and friends) live
-in :mod:`unwrap.trajectory` (shared with the locust directional data
-set); this module keeps the locust-marching-specific per-animal pipeline:
-the ``order``/``density`` stimulus columns are carried through from the
-raw table, and ``animal_id`` numbers the surviving animals densely (one
-raw trajectory = one animal, under exactly one order-density condition).
+:func:`unwrap.trajectory.rediscretize_trajectories` does the resampling. This
+module sets the step length, carries the ``order`` and ``density`` of the
+stimulus through, and numbers the animals (one recording is one animal,
+under one order and density).
 """
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
-from joblib import Parallel, delayed
 
-from unwrap.trajectory import STEP_LENGTH, step_table
+from unwrap.trajectory import rediscretize_trajectories
+
+#: Length of a locust in the units of the recorded positions (m), in both
+#: locust studies, and the step length of six body lengths.
+BODY_LENGTH = 0.04
+STEP_LENGTH = 6 * BODY_LENGTH
+#: Spacing of the interpolated positions (m).
+TOLERANCE = 0.0001
 
 
 def rediscretize_locust_marching(
@@ -55,41 +58,11 @@ def rediscretize_locust_marching(
         survived rediscretization (a handful of raw recordings are too
         short or gappy to re-discretize at all).
     """
-    if not {"X", "Y", "fname", "order", "density"}.issubset(df.columns):
-        raise ValueError(
-            f"df must contain X, Y, fname, order, density; got {list(df.columns)}"
-        )
-
-    tasks = []
-    for fname, grp_raw in df.groupby("fname", sort=False):
-        grp = grp_raw.dropna(subset=["X", "Y"])
-        if len(grp) < 2:
-            continue
-        tasks.append(
-            (
-                grp["X"].to_numpy(dtype=np.float64, copy=False),
-                grp["Y"].to_numpy(dtype=np.float64, copy=False),
-                fname,
-                float(grp["order"].iloc[0]),
-                float(grp["density"].iloc[0]),
-            )
-        )
-
-    results = Parallel(n_jobs=n_jobs)(
-        delayed(step_table)(x, y, fname, step_length) for x, y, fname, _, _ in tasks
-    )
-    merged = pd.concat([table.assign(order=order, density=density)
-                        for table, (*_, order, density) in zip(results, tasks)
-                        if table is not None], ignore_index=True)
-    if merged.empty:
-        raise ValueError("rediscretization produced no data")
-
-    # dense animal ids, in file-scan order (the original numbering; the
-    # models use it only as a categorical grouping)
-    merged["animal_id"] = merged["fname"].map(
-        {name: i for i, name in enumerate(merged["fname"].unique())}
-    ).astype("int32")
-
-    return merged[
-        ["fname", "order", "density", "X", "Y", "dX", "dY", "direction", "animal_id"]
-    ]
+    steps = rediscretize_trajectories(
+        df, step_length, trajectory="fname", x="X", y="Y",
+        keep=["order", "density"], tolerance=TOLERANCE, n_jobs=n_jobs)
+    steps[["order", "density"]] = steps[["order", "density"]].astype(float)
+    # Numbered from 0 in the order of the file. The models only use the
+    # number as a category.
+    steps["animal_id"] = pd.factorize(steps["fname"])[0].astype("int32")
+    return steps

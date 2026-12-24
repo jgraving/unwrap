@@ -138,7 +138,7 @@ assumed noise and turning. For real data, a practical recipe is:
    forces a long step, which loses detail and leaves fewer headings
    (Bovet & Benhamou 1988).
 2. Start from the animal's scale. The two locust studies use six body lengths
-   (0.24 m, `STEP_LENGTH` in `unwrap.trajectory`) and the
+   (0.24 m) and the
    [bat homing study](../notebooks/bat_homing.ipynb) uses 20 m of flight
    (`spacing_m=20`).
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
@@ -261,9 +261,9 @@ with warnings.catch_warnings():
 headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 ```
 
-Keep `tolerance` well below the step length. The default is `1e-4` in the
-units of `x` and `y`. For a whole dataset of tracks,
-`rediscretize_parallel` applies this to every animal in parallel. See
+Keep `tolerance` well below the step length. The default is a thousandth
+of it. For a whole table of tracks, `rediscretize_trajectories` applies this to
+every trajectory in parallel and returns one row per step with its heading. See
 [Trajectory rediscretization](api.md#trajectory-rediscretization-unwraptrajectory)
 in the Python API guide for its arguments and outputs. GPS tracks in
 latitude and longitude need distances on the sphere: `rediscretize_latlon_parallel` in

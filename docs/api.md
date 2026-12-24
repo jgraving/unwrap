@@ -856,7 +856,7 @@ heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 
-`rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE)` returns
+`rediscretize_trajectory(x, y, step_length, tolerance=None)` returns
 `(new_x, new_y)`, starting at the first point. The track is first
 interpolated so dense points are at most `tolerance` apart
 (`densely_interpolate`), then walked: each new point is the dense point
@@ -865,8 +865,7 @@ walk ends when no remaining point is at least `step_length - tolerance`
 away. If it ends while the end of the track is still more than
 `step_length` from the last point, the result is truncated and a
 `RuntimeWarning` reports how far the end remains. Keep `tolerance` well
-below `step_length`. The default `TOLERANCE` is `1e-4` in the units of
-`x` and `y`.
+below `step_length`. The default is a thousandth of `step_length`.
 
 ```python
 import warnings
@@ -878,12 +877,24 @@ with warnings.catch_warnings():
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_parallel(df, step_length=STEP_LENGTH, n_jobs=-1)` applies
-this to every animal of `load_locust_decision()` in parallel and returns
-columns `X, Y, dX, dY, fname, direction, animal_id, file_path`, where
-`direction` is the heading of each step. Tracks too short for two points
-are dropped. `BODY_LENGTH = 0.04` and `STEP_LENGTH = 6 * BODY_LENGTH` are
-the locust defaults. `find_next_point(x, y, start_x, start_y, step_length)`
+`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="nearest", n_jobs=-1)`
+applies this to every trajectory of a table in parallel. `trajectory`, `x`
+and `y` name the columns, and `keep` lists the columns to carry over, such
+as the individual and its treatment. The result has one row per step: the
+position where the step ends, the displacement and the heading in
+`direction`. Trajectories shorter than one step are dropped. Give every
+unbroken stretch its own trajectory name if a recording has gaps, so that no
+step spans one.
+
+```python
+from unwrap.trajectory import rediscretize_trajectories
+
+steps = rediscretize_trajectories(positions, step_length=0.24, trajectory="recording",
+                                  x="x", y="y", keep=["individual", "treatment"])
+```
+
+`trajectory_steps(x, y, step_length)` gives the same table for one
+trajectory. `find_next_point(x, y, start_x, start_y, step_length)`
 is the single walk step.
 
 ## Correlated steps: `unwrap.autocorrelation`

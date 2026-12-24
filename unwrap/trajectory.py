@@ -1,29 +1,12 @@
-"""
-Rediscretization pipeline for the locust directional dataset.
+"""Resample recorded trajectories into steps of equal length.
 
-:func:`rediscretize_trajectory` is shared with the zebra notebook, which
-uses ``method="first_crossing"`` and ``return_index=True`` to keep each
-spatial step tied to the frames it spans.
+A heading measured between two recorded positions depends on how often the
+position was recorded. Resampling every trajectory to the same straight-line
+step length makes headings comparable.
 
-Ported from ``jgraving/sayin_locust_mixture_model/locust_mixture_model.ipynb``
-(cells defining ``densely_interpolate``, ``find_next_point``,
-``rediscretize_trajectory``, ``process_individual``, and the per-animal
-merge). The unwrap directional notebook only loads a baked parquet; this
-module restores the raw -> merged preprocessing so the pipeline is
-reproducible end to end from ``unwrap-data/directional``.
-
-Constants
----------
-``BODY_LENGTH = 0.04`` (locust body length in the experiment units) and
-``STEP_LENGTH = 6 * BODY_LENGTH``. Consecutive rediscretized points are
-separated by approximately ``STEP_LENGTH``.
-
-Main entry point
-----------------
-:func:`rediscretize_parallel` -- takes the raw per-animal DataFrame
-(from :func:`unwrap.datasets.load_locust_decision`) and returns the
-same ``merged_df`` the original notebook produced, i.e. columns
-``X, Y, dX, dY, fname, direction, animal_id, file_path``.
+:func:`rediscretize_trajectory` resamples one trajectory, and
+:func:`rediscretize_trajectories` a table of them, giving one row per step
+with its heading. The step length has the unit of the coordinates.
 """
 
 from __future__ import annotations
@@ -35,13 +18,9 @@ import pandas as pd
 from joblib import Parallel, delayed
 from numba import njit
 
-BODY_LENGTH = 0.04
-TOLERANCE = 0.0001  # Tolerance for the difference in step length
-STEP_LENGTH = BODY_LENGTH * 6
-
 
 @njit
-def densely_interpolate(x, y, tolerance=TOLERANCE):
+def densely_interpolate(x, y, tolerance):
     """Linearly interpolate points between given trajectory points.
 
     Each raw segment of length ``L`` gets ``ceil(L / tolerance) + 1``
@@ -115,15 +94,15 @@ def _dense_source_index(x, y, tolerance):
     return seg_id + k / denom
 
 
-def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
+def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
                             method="nearest", return_index=False):
     """Rediscretize a trajectory into points at approximately equal intervals.
 
-    The trajectory is densely interpolated (spacing at most ``tolerance``)
-    and walked from its first point. How each next point is chosen depends
+    The trajectory is densely interpolated (spacing at most ``tolerance``,
+    by default a thousandth of ``step_length``) and walked from its first point. How each next point is chosen depends
     on ``method``:
 
-    ``"nearest"`` (default, the original locust pipeline)
+    ``"nearest"`` (default)
         the remaining dense point whose distance from the previous one is
         closest to ``step_length``. The walk stops when no remaining point
         is at least ``step_length - tolerance`` away. On a long path that
@@ -133,7 +112,7 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
         the first remaining dense point at least ``step_length`` from the
         previous one, i.e. where the path first leaves the circle of radius
         ``step_length``. Steps then follow the path in time order, which is
-        what time-aligned analyses (the zebra notebook) need. The walk
+        what analyses aligned in time need. The walk
         stops when the path never leaves that circle again.
 
     A :class:`RuntimeWarning` is raised if the walk stops while the end of
@@ -146,6 +125,8 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
     """
     if method not in ("nearest", "first_crossing"):
         raise ValueError(f"method must be 'nearest' or 'first_crossing', got {method!r}")
+    if tolerance is None:
+        tolerance = step_length / 1000
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
 
@@ -205,100 +186,80 @@ def rediscretize_trajectory(x, y, step_length, tolerance=TOLERANCE, *,
     return np.array(new_x), np.array(new_y)
 
 
-def step_table(x, y, fname, step_length):
-    """Rediscretize one trajectory into steps with their headings.
+def trajectory_steps(x, y, step_length, tolerance=None, *, method="nearest"):
+    """The steps of one trajectory, resampled by
+    :func:`rediscretize_trajectory`.
 
-    Returns a DataFrame with ``X, Y, dX, dY, fname, direction`` or ``None``
-    when the trajectory is too short to rediscretize.
+    Returns a DataFrame with one row per step: the position where the step
+    ends (``x``, ``y``), the displacement (``dx``, ``dy``) and the heading
+    (``direction = atan2(dy, dx)``, in radians). It has no rows when the
+    trajectory is shorter than one step. Positions with a missing
+    coordinate are dropped first.
     """
-    x_r, y_r = rediscretize_trajectory(x, y, step_length)
-    if len(x_r) < 2:
-        return None
-    dx = np.diff(x_r)
-    dy = np.diff(y_r)
-    return pd.DataFrame(
-        {
-            "X": x_r[1:],
-            "Y": y_r[1:],
-            "dX": dx,
-            "dY": dy,
-            "fname": fname,
-            "direction": np.arctan2(dy, dx),
-        }
-    )
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    recorded = np.isfinite(x) & np.isfinite(y)
+    x, y = x[recorded], y[recorded]
+    if len(x) > 1:
+        x, y = rediscretize_trajectory(x, y, step_length, tolerance, method=method)
+    dx, dy = np.diff(x), np.diff(y)
+    return pd.DataFrame({"x": x[1:], "y": y[1:], "dx": dx, "dy": dy,
+                         "direction": np.arctan2(dy, dx)})
 
 
-def rediscretize_parallel(
-    df: pd.DataFrame,
-    step_length: float = STEP_LENGTH,
-    n_jobs: int | None = -1,
-) -> pd.DataFrame:
-    """Rediscretize raw per-animal trajectories.
+def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
+                              keep=(), tolerance=None, method="nearest",
+                              n_jobs=-1):
+    """Resample every trajectory of a table into steps of equal length.
 
     Parameters
     ----------
-    df:
-        Raw directional data (see :func:`unwrap.datasets.load_locust_decision`),
-        must contain ``X``, ``Y`` and ``fname`` columns.
-    step_length:
-        Target separation between consecutive rediscretized points
-        (``BODY_LENGTH * 6`` by default).
-    n_jobs:
-        Parallel workers for the per-animal rediscretization (``-1`` = all
-        cores).
+    df : DataFrame
+        One row per recorded position, in time order within a trajectory.
+    step_length : float
+        Straight-line length of a step, in the unit of the coordinates.
+    trajectory : str
+        Column that names the trajectory of each row. Give every unbroken
+        stretch its own name if a recording has gaps, so no step spans one.
+    x, y : str
+        Columns with the coordinates.
+    keep : sequence of str
+        Columns to carry over, such as the individual or its treatment. Each
+        must be constant within a trajectory.
+    tolerance, method
+        See :func:`rediscretize_trajectory`.
+    n_jobs : int
+        Parallel workers (``-1`` uses all cores).
 
     Returns
     -------
-    pd.DataFrame
-        Columns ``X, Y, dX, dY, fname, direction, animal_id, file_path``.
-        ``file_path`` records which of the two original source tables an
-        animal came from (``XY_raw_50cm_`` or ``XY_raw_8cm__``), mirroring
-        the original notebook's metadata.
+    DataFrame
+        One row per step: ``trajectory``, the ``keep`` columns and the
+        columns of :func:`trajectory_steps`, with the coordinates and
+        displacements named after ``x`` and ``y`` (``X`` gives ``X`` and
+        ``dX``). Trajectories shorter than one step have no rows.
     """
-    if not {"X", "Y", "fname"}.issubset(df.columns):
-        raise ValueError(f"df must contain X, Y, fname; got {list(df.columns)}")
+    keep = list(keep)
+    missing = {trajectory, x, y, *keep}.difference(df.columns)
+    if missing:
+        raise ValueError(f"df has no column {sorted(missing)}; got {list(df.columns)}")
+    groups = df.groupby(trajectory, sort=False)
+    varying = [c for c in keep if (groups[c].nunique(dropna=False) > 1).any()]
+    if varying:
+        raise ValueError(f"{varying} must be constant within each {trajectory!r}")
 
-    tasks = [
-        (grp["X"].values, grp["Y"].values, name)
-        for name, grp in df.groupby("fname", sort=False)
-    ]
-    results = Parallel(n_jobs=n_jobs)(
-        delayed(step_table)(x, y, fname, step_length)
-        for x, y, fname in tasks
-    )
-    merged = pd.concat([r for r in results if r is not None], ignore_index=True)
-    if merged.empty:
-        raise ValueError("rediscretization produced no data")
-
-    # animal_id: 0-based, in the same order the input listed animals in.
-    order = list(pd.unique(df["fname"]))
-    merged["animal_id"] = merged["fname"].map(
-        {name: i for i, name in enumerate(order)}
-    ).astype("int32")
-
-    # file_path echoes the original source table (50cm / 8cm), carried on
-    # the input df as ``source_table`` so results stay comparable to the
-    # original notebook's merged_df.
-    if "source_table" in df.columns:
-        src = df[["fname", "source_table"]].drop_duplicates("fname")
-        merged = merged.drop(columns=["file_path"], errors="ignore")
-        merged = merged.merge(
-            src.rename(columns={"source_table": "file_path"}), on="fname", how="left"
-        )
-    else:
-        merged["file_path"] = "unknown"
-
-    # Keep the same column order as the historical baked
-    # ``bimodal_locust.parquet`` (X, Y, dX, dY, direction, animal_id)
-    # so downstream code that selects columns by name keeps working.
-    return merged[["X", "Y", "dX", "dY", "fname", "direction", "animal_id", "file_path"]].reset_index(drop=True)
-
-
-def rediscretize_directional(*args, **kwargs):
-    """Deprecated name for :func:`rediscretize_parallel`."""
-    warnings.warn(
-        "rediscretize_directional is deprecated; use rediscretize_parallel",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return rediscretize_parallel(*args, **kwargs)
+    names, tables = [], []
+    for name, rows in groups:
+        names.append((name, [rows[c].iloc[0] for c in keep]))
+        tables.append(delayed(trajectory_steps)(
+            rows[x].to_numpy(dtype=np.float64), rows[y].to_numpy(dtype=np.float64),
+            step_length, tolerance, method=method))
+    steps = []
+    for (name, values), table in zip(names, Parallel(n_jobs=n_jobs)(tables)):
+        if len(table):
+            table = table.rename(columns={"x": x, "y": y, "dx": f"d{x}", "dy": f"d{y}"})
+            steps.append(table.assign(**{trajectory: name, **dict(zip(keep, values))}))
+    if not steps:
+        raise ValueError(f"no trajectory is as long as one step ({step_length:g})")
+    columns = [trajectory, *keep, x, y, f"d{x}", f"d{y}", "direction"]
+    return pd.concat(steps, ignore_index=True)[columns]

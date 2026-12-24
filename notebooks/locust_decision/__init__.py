@@ -6,6 +6,7 @@ The notebook ``locust_decision.ipynb``, the fit script
 
     from locust_decision import models, posthoc, plots, fit
 
+* ``data``:    the headings, from the recorded positions;
 * ``models``:  the bimodal and unimodal PyMC models;
 * ``fit``:     sampler settings, fit-cache keys, loading the pinned fits,
                and a CLI that refits;

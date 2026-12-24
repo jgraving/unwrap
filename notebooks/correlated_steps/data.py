@@ -76,7 +76,7 @@ def _with_runs(df, animal, run, pos):
 def _locust_length(step_length):
     """A step length in body lengths, in the trajectories' units (``None``
     keeps the study's 6 body lengths)."""
-    from unwrap.trajectory import BODY_LENGTH
+    from locust_marching.data import BODY_LENGTH
 
     return None if step_length is None else float(step_length) * BODY_LENGTH
 
