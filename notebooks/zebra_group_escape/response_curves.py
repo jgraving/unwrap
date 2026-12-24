@@ -9,6 +9,7 @@ from unwrap.circular import (
     A_of_kappa as _A_of_kappa,
     circ_mod as _circ_mod,
     linear_hdi as _linear_hdi,
+    resample_groups,
     vonmises_pdf,
 )
 
@@ -277,8 +278,7 @@ def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_
     cells = [(c, k) for c in (0, 1) for k in range(n_bins) if np.any((x == c) & (b == k))]
     boot = np.empty((n_boot, len(cells)))
     for i in range(n_boot):
-        pick = rng.integers(0, len(tracks), len(tracks))
-        idx = np.concatenate([rng.choice(by_track[t], by_track[t].size) for t in pick])
+        idx = np.concatenate(resample_groups(by_track, rng))
         boot[i] = [R(rel[idx][(x[idx] == c) & (b[idx] == k)]) for c, k in cells]
     rows = []
     for m, (c, k) in enumerate(cells):

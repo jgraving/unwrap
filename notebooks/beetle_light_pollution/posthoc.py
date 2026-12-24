@@ -8,27 +8,23 @@ fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
 """
 
-import re
-
 import numpy as np
 import pandas as pd
 import pymc as pm
-from scipy.stats import circmean
-from scipy.stats import vonmises
 
-from unwrap.bessel import inverse_bessel_ratio
 from unwrap.circular import (
     A_of_kappa,
     circular_summary,
-    bootstrap_track_condition as bootstrap_individual_condition,
+    bootstrap_track_condition,
     circ_mod,
+    hierarchical_bootstrap_group,
     resultant_length_angles,
-    stack_posterior_1d as _stack_1d,
-    vonmises_logpdf,
+    sorted_groups,
 )
 from unwrap.inference import (
     GroupLOO,
     compare_group_loo,
+    crosscheck_vonmises_loglike,
     graph_free_rvs,
     graph_response_params,
     group_marginal_log_likelihood,
@@ -39,13 +35,6 @@ from scipy.special import logsumexp
 
 from unwrap.bessel import log_i0
 from unwrap.link.numpy import circular_modulo, softplus
-
-
-# ---------------------------------------------------------------------------
-# Circular-statistics helpers.
-# ---------------------------------------------------------------------------
-def natural_sort_key(s):
-    return [int(text) if text.isdigit() else text.lower() for text in re.split('([0-9]+)', str(s))]
 
 
 # ---------------------------------------------------------------------------
@@ -209,39 +198,6 @@ def population_agreement(post):
 # ---------------------------------------------------------------------------
 # Section 3: supplemental PPC statistics (bootstrap data vs posterior model).
 # ---------------------------------------------------------------------------
-def hierarchical_bootstrap_group(df, indivs, B=1500, seed=123):
-    rng = np.random.default_rng(seed)
-    nT = len(indivs)
-    pre, post = {}, {}
-    for t in indivs:
-        y_off = df.loc[(df["Individual"] == t) & (df["Light"] == 0), "HeadingRadians"].dropna().to_numpy(float)
-        y_on  = df.loc[(df["Individual"] == t) & (df["Light"] == 1), "HeadingRadians"].dropna().to_numpy(float)
-        pre[t]  = np.exp(1j * y_off) if y_off.size else None
-        post[t] = np.exp(1j * y_on)  if y_on.size  else None
-
-    mu_off_s, mu_on_s = np.empty(B, float), np.empty(B, float)
-    R_off_s, R_on_s   = np.empty(B, float), np.empty(B, float)
-
-    for b in range(B):
-        samp_indivs = rng.choice(indivs, size=nT, replace=True)
-        u_off, u_on = [], []
-        for t in samp_indivs:
-            for d, u_list in [(pre[t], u_off), (post[t], u_on)]:
-                if d is not None:
-                    idx = rng.integers(0, d.size, size=d.size)
-                    zbar = d[idx].mean()
-                    if np.abs(zbar) > 0: u_list.append(zbar / np.abs(zbar))
-
-        for s_arr, r_arr, u_list in [(mu_off_s, R_off_s, u_off), (mu_on_s, R_on_s, u_on)]:
-            if len(u_list) > 0:
-                zG = np.mean(u_list)
-                s_arr[b], r_arr[b] = circ_mod(np.angle(zG)), np.abs(zG)
-            else:
-                s_arr[b], r_arr[b] = np.nan, np.nan
-
-    return {"mu_off": mu_off_s, "mu_on": mu_on_s, "R_off": R_off_s, "R_on": R_on_s}
-
-
 def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     """Bootstrap (data) vs posterior (model) PPC statistics for the
     treatment fit: the nonparametric hierarchical group bootstrap, the
@@ -260,23 +216,23 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     # df = df_blocks.copy()  # Commented out per request
     df = df.copy()
     df["Individual"] = df["Individual"].astype(str).str.replace(r"^observation088-", "", regex=True)
-    # Natural sort individuals (1, 2, ..., 10)
-    indivs = sorted(df["Individual"].unique(), key=natural_sort_key)
+    indivs = sorted_groups(df["Individual"])
     nT = len(indivs)
 
     # ----------------------------
     # Bootstrap routines
     # ----------------------------
-    bootG = hierarchical_bootstrap_group(df, indivs, B=2000, seed=123)
+    bootG = hierarchical_bootstrap_group(df, B=2000, seed=123, group="Individual",
+                                         condition="Light", names=("off", "on"))
     boot_mu_off, boot_mu_on, boot_R_off, boot_R_on = {}, {}, {}, {}
 
     for j, t in enumerate(indivs):
         y_off = df.loc[(df["Individual"] == t) & (df["Light"] == 0), "HeadingRadians"].dropna().to_numpy(float)
         y_on  = df.loc[(df["Individual"] == t) & (df["Light"] == 1), "HeadingRadians"].dropna().to_numpy(float)
 
-        m_b, r_b = bootstrap_individual_condition(y_off, B=1500, seed=1000 + j)
+        m_b, r_b = bootstrap_track_condition(y_off, B=1500, seed=1000 + j)
         boot_mu_off[t], boot_R_off[t] = m_b, r_b
-        m_b, r_b = bootstrap_individual_condition(y_on,  B=1500, seed=2000 + j)
+        m_b, r_b = bootstrap_track_condition(y_on,  B=1500, seed=2000 + j)
         boot_mu_on[t], boot_R_on[t] = m_b, r_b
 
     # ----------------------------
@@ -288,19 +244,9 @@ def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
     # model.predict(kind="response_params") without modifying the fit.
     params = graph_response_params(idata_treat, model_treat, ["mu", "kappa"])
     mu_da, kappa_da = params["mu"], params["kappa"]
-    assert np.isfinite(mu_da.values).all()
-    assert np.isfinite(kappa_da.values).all()
     assert (kappa_da.values > 0).all()
-
-    # Cross-check the graph parameters against the log-likelihood bambi stored
-    # during fitting: they must agree to floating-point precision.
-    _obs_ll = idata_treat.log_likelihood["HeadingRadians"]
-    _expected = vonmises_logpdf(
-        df["HeadingRadians"].to_numpy(),
-        mu_da.transpose(*_obs_ll.dims).values,
-        kappa_da.transpose(*_obs_ll.dims).values,
-    )
-    np.testing.assert_allclose(_expected, _obs_ll.values, rtol=1e-10, atol=1e-10)
+    crosscheck_vonmises_loglike(idata_treat, mu_da, kappa_da, df["HeadingRadians"],
+                                response="HeadingRadians")
     if verbose:
         print("response params from PyMC graph OK; log-likelihood cross-check passed")
 

@@ -16,6 +16,7 @@ from typing import Dict, List, Tuple
 from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import (
     linear_hdi,
+    resample_groups,
     von_mises_kde,
     wrap_0_2pi,
     wrap_pi as wrap_angle,
@@ -188,17 +189,7 @@ def hier_boot_resample_y(y_by_tag: List[np.ndarray], rng: np.random.Generator) -
       - within each selected tag, resample observations with replacement (same count as original tag)
     Returns a pooled y* array.
     """
-    n_tags = len(y_by_tag)
-    tag_idx_star = rng.integers(0, n_tags, size=n_tags)
-    out = []
-    for j in tag_idx_star:
-        yj = y_by_tag[j]
-        if yj.size == 0:
-            continue
-        out.append(rng.choice(yj, size=yj.size, replace=True))
-    if not out:
-        return np.array([], float)
-    return wrap_angle(np.concatenate(out))
+    return wrap_angle(np.concatenate(resample_groups(y_by_tag, rng)))
 
 
 # ============================================================

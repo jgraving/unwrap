@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import (
+    bootstrap_statistic,
     linear_hdi,
     von_mises_kde as _von_mises_kde,
     vonmises_logpdf,
@@ -29,16 +30,12 @@ def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
     """Non-hierarchical bootstrap within one individual: median and
     pointwise 90% HDI bands for the von Mises KDE at `points`."""
     data = wrap_pm_pi(np.asarray(data, float))
-    n = data.size
-    if n == 0:
+    if data.size == 0:
         A = points.size
         return (np.full(A, np.nan), np.full(A, np.nan), np.full(A, np.nan))
 
-    rng = np.random.default_rng(seed)
-    boot = np.empty((n_boot, points.size), dtype=np.float32)
-    for b in range(n_boot):
-        idx = rng.integers(0, n, size=n)
-        boot[b] = _von_mises_kde(data[idx], points, kappa).astype(np.float32)
+    boot = bootstrap_statistic(
+        data, lambda y: _von_mises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
 
     med = np.quantile(boot, 0.5, axis=0)
     lo, hi = linear_hdi(boot, HDI_PROB, axis=0)

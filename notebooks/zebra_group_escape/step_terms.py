@@ -15,9 +15,6 @@ from .models import KAPPA_TERMS, speed_sq_of
 
 # Interval level for the main-figure summaries in summary_stats (panels d and f).
 SUMMARY_HDI_PROB = 0.90
-# Interval level for the supplementary PPC figure (ppc_bootstrap_stats). The
-# paper reports every interval at 90%.
-PPC_HDI_PROB = 0.90
 
 
 def _as_samples(da):

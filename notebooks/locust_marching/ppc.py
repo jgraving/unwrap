@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import linear_hdi
+from unwrap.circular import bootstrap_statistic, linear_hdi, resample_groups
 
 from .own_direction import fitted_animals
 
@@ -33,27 +33,16 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 
     def _bootstrap_one_cell(cell_key, animals, cell_seed):
         rng = np.random.default_rng(cell_seed)
-        animals = np.asarray(animals)
-        nA = len(animals)
-        boots = np.empty(B, dtype=float)
-
-        for b in range(B):
-            samp_animals = animals[rng.integers(0, nA, size=nA)]
-            z_sum = 0.0 + 0.0j
-
-            for aid in samp_animals:
-                u = u_by_animal[aid]
-                idx = rng.integers(0, len(u), size=len(u))
-                z_sum += u[idx].mean()
-
-            boots[b] = np.real(z_sum / nA)
+        steps = [u_by_animal[aid] for aid in animals]
+        boots = np.array([np.mean([u.mean() for u in resample_groups(steps, rng)]).real
+                          for _ in range(B)])
 
         low, high = linear_hdi(boots, ci)
 
         return {
             "density": cell_key[0],
             "order": cell_key[1],
-            "n_animals": int(nA),
+            "n_animals": len(animals),
             "emp_mean": float(boots.mean()),
             "emp_low": float(low),
             "emp_high": float(high),
@@ -155,16 +144,6 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         y = np.asarray(y, dtype=float)
         return float(np.real(np.exp(1j * y).mean()))
 
-    def bootstrap_alignment(y, B, seed):
-        rng = np.random.default_rng(seed)
-        u = np.exp(1j * np.asarray(y, dtype=float))
-        n = len(u)
-        boots = np.empty(B, dtype=float)
-        for b in range(B):
-            idx = rng.integers(0, n, size=n)
-            boots[b] = float(np.real(u[idx].mean()))
-        return boots
-
     rng_master = np.random.default_rng(ppc_seed)
     out_rows = []
 
@@ -174,7 +153,7 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         y_obs = y_by_animal[aid]
 
         # ---- DATA bootstrap ----
-        boots = bootstrap_alignment(y_obs, B=b_boot, seed=boot_seed + j)
+        boots = bootstrap_statistic(y_obs, alignment_stat, B=b_boot, seed=boot_seed + j)
         data_mean = float(boots.mean())
         data_low, data_high = linear_hdi(boots, hdp)
 
