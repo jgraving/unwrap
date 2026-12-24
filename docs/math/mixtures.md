@@ -170,15 +170,64 @@ at both animal and population levels before assigning biological meaning.
 
 ## Implementation
 
-The
-[`VonMisesMixture` helper](../api.md#distributions-unwrapdistributions)
-combines von Mises components. You write the rest of the model yourself:
-the regression for each component, the link for the weight, the priors, and
-any constraint that tells the components apart. The vMU model also needs a
-uniform component.
+The von Mises–uniform mixture is a
+[Bambi family](../api.md#bambi-families-unwrapfamilies). Its three
+parameters, the mean direction, the concentration `kappa` and the directed
+fraction `w`, each take a formula with predictors and animal-specific terms:
+
+```python
+import bambi as bmb
+from unwrap.families import VonMisesUniform
+from unwrap.link import inverse_softplus
+
+def animal_offsets(sd):
+    return bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=sd))
+
+model = bmb.Model(
+    bmb.Formula("heading ~ treatment + (1 | animal)",
+                "kappa ~ treatment + (1 | animal)",
+                "w ~ treatment + (1 | animal)"),
+    data,
+    family=VonMisesUniform(),
+    priors={
+        "Intercept": bmb.Prior("VonMises", mu=0, kappa=1),
+        "treatment": bmb.Prior("VonMises", mu=0, kappa=2),
+        "1|animal": animal_offsets(0.2),
+        "kappa": {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(5), sigma=1),
+                  "treatment": bmb.Prior("Normal", mu=0, sigma=1),
+                  "1|animal": animal_offsets(1)},
+        "w": {"Intercept": bmb.Prior("Normal", mu=0, sigma=1),
+              "treatment": bmb.Prior("Normal", mu=0, sigma=1),
+              "1|animal": animal_offsets(1)},
+    },
+    center_predictors=False,
+)
+idata = model.fit()
+```
+
+[`summarize_directed`](../api.md#mixtures-unwrapmixture) then gives the
+probability that each heading came from the directed component:
+
+```python
+from unwrap.mixture import summarize_directed
+from unwrap.posterior import stack_draws
+
+model.predict(idata, kind="response_params")
+mu, kappa, w = (stack_draws(idata.posterior[name]) for name in ("mu", "kappa", "w"))
+table, draws = summarize_directed(data["heading"], mu, kappa, w)
+```
+
+The [bat homing notebook](../notebooks/bat_homing.ipynb) writes the same
+kind of model out in PyMC.
+
+For two or more von Mises components, use the
+[`VonMisesMixture`](../api.md#distributions-unwrapdistributions)
+distribution in PyMC. You write the rest of the model yourself: the
+regression for each component, the link for the weight, the priors, and any
+constraint that tells the components apart.
 
 The [locust decision-making notebook](../notebooks/locust_decision.ipynb)
-fits this model to test optic flow against vectorial encoding in marching
+fits a two-component mixture to test optic flow against vectorial encoding in marching
 locusts. Its data and execution requirements are listed under
 [Testing mechanistic hypotheses for locust marching](../examples.md#testing-mechanistic-hypotheses-for-locust-marching).
 

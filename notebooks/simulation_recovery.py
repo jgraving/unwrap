@@ -235,7 +235,6 @@ def run_glmm_rep(truth_model, rep, seed):
 N_IND_MIX, N_PER_MIX = 30, 20
 TRUE_MIX = {"mu": -2.5, "kappa": 4.0, "w": 0.6}
 MIX_MODELS = ("von Mises", "von Mises-Uniform")
-LOG_UNIF = -np.log(2 * np.pi)
 
 
 def simulate_mixture(truth_model, rng):
@@ -251,8 +250,7 @@ def simulate_mixture(truth_model, rng):
 
 def mixture_model(y, name):
     import pymc as pm
-    import pytensor.tensor as pt
-    from unwrap.distributions import CircularUniform
+    from unwrap.distributions import CircularUniform, VonMisesUniformMixture
     from unwrap.link.pymc import softplus as pt_softplus
 
     with pm.Model() as m:
@@ -263,25 +261,20 @@ def mixture_model(y, name):
             pm.VonMises("y", mu=mu, kappa=kappa, observed=y)
         else:
             w = pm.Beta("w", 2.0, 2.0)
-
-            def logp(value, mu, kappa, w):
-                lvm = pm.logp(pm.VonMises.dist(mu=mu, kappa=kappa), value)
-                return pt.logaddexp(pt.log(w) + lvm, pt.log1p(-w) + LOG_UNIF)
-
-            pm.CustomDist("y", mu, kappa, w, logp=logp, observed=y)
+            VonMisesUniformMixture("y", w=w, mu=mu, kappa=kappa, observed=y)
     return m
 
 
 def mixture_loglik(post, y, name):
-    from scipy.special import i0e
+    from unwrap.mixture import vonmises_uniform_logpdf
+    from unwrap.vonmises import vonmises_logpdf
 
     mu = post["mu"].values.reshape(-1, 1)
     kappa = post["kappa"].values.reshape(-1, 1)
-    lvm = kappa * (np.cos(y[None] - mu) - 1.0) - np.log(2 * np.pi * i0e(kappa))
     if name == "von Mises":
-        return lvm
+        return vonmises_logpdf(y[None], mu, kappa)
     w = post["w"].values.reshape(-1, 1)
-    return np.logaddexp(np.log(w) + lvm, np.log1p(-w) + LOG_UNIF)
+    return vonmises_uniform_logpdf(y[None], mu, kappa, w)
 
 
 def group_loo(ll_obs, ind, shape):

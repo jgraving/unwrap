@@ -8,10 +8,11 @@ import pandas as pd
 from unwrap.bootstrap import bootstrap_statistic
 from unwrap.circular import wrap_pi as wrap_pm_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import von_mises_kde as _von_mises_kde, vonmises_logpdf
+from unwrap.mixture import vonmises_mixture_logpdf
+from unwrap.vonmises import von_mises_kde as _von_mises_kde
 
 from .population_density import N_BINS, KAPPA_KDE_POP
-from .mixture_density import N_POINTS, EPS, HDI_PROB
+from .mixture_density import N_POINTS, HDI_PROB
 
 KAPPA_KDE = 15.0      # fixed KDE kernel concentration (individual KDE)
 N_BOOT_KDE = 1000     # bootstrap reps per individual
@@ -99,36 +100,16 @@ def individual_ppc_stats(trace_bimodal, df):
         kappa_draws = kappa_flat[:, idx, :]    # (S, 2)
         weight_draws = weights_flat[:, idx, :]  # (S, 2)
 
-        mu0 = wrap_pm_pi(mu_draws[:, 0])[:, None]
-        mu1 = wrap_pm_pi(mu_draws[:, 1])[:, None]
-        k0 = np.asarray(kappa_draws[:, 0], float)[:, None]
-        k1 = np.asarray(kappa_draws[:, 1], float)[:, None]
-
-        w0 = np.clip(np.asarray(weight_draws[:, 0], float)[:, None], EPS, 1.0)
-        w1 = np.clip(np.asarray(weight_draws[:, 1], float)[:, None], EPS, 1.0)
-        ws = w0 + w1
-        w0 = w0 / ws
-        w1 = w1 / ws
-
-        # Vectorized mixture PDF over (S, A).
-        log_c1 = np.log(w0) + vonmises_logpdf(theta, mu0, k0)
-        log_c2 = np.log(w1) + vonmises_logpdf(theta, mu1, k1)
-        log_pdf_samples = np.logaddexp(log_c1, log_c2).astype(np.float32)
-        pdf_samples = np.exp(log_pdf_samples).astype(np.float32)
+        # The mixture's density over (S, A).
+        log_pdf_samples = vonmises_mixture_logpdf(
+            theta, mu_draws[:, None], kappa_draws[:, None], weight_draws[:, None])
+        pdf_samples = np.exp(log_pdf_samples.astype(np.float32))
 
         pdf_lower[idx], pdf_upper[idx] = linear_hdi(pdf_samples, HDI_PROB, axis=0)
 
         # Mean posterior PDF using the mean parameters.
-        mu_ind = mu_mean[idx]
-        kappa_ind = kappa_mean[idx]
-        weights_ind = np.clip(weights_mean[idx], EPS, 1.0)
-        weights_ind = weights_ind / weights_ind.sum()
-
-        log_c1_mean = np.log(weights_ind[0]) + vonmises_logpdf(
-            angles, mu_ind[0], kappa_ind[0])
-        log_c2_mean = np.log(weights_ind[1]) + vonmises_logpdf(
-            angles, mu_ind[1], kappa_ind[1])
-        pdf_mean_vals[idx] = np.exp(np.logaddexp(log_c1_mean, log_c2_mean))
+        pdf_mean_vals[idx] = np.exp(vonmises_mixture_logpdf(
+            angles, mu_mean[idx], kappa_mean[idx], weights_mean[idx]))
 
         max_pdf_global = max(max_pdf_global, float(np.nanmax(pdf_upper[idx])))
 

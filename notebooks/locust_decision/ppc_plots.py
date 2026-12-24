@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 import numpy as np
 
-from unwrap.vonmises import vonmises_logpdf
+from unwrap.mixture import vonmises_mixture_logpdf
 from unwrap import plots as _plots
 from unwrap.vonmises import bessel_ratio
 
@@ -214,22 +214,12 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
                     color=data_tick_color, alpha=0.9, linewidth=1.0, zorder=5)
 
         if individual_data.size > 0:
-            mu_ind = mu_mean[idx]
-            kappa_ind = kappa_mean[idx]
-            weights_ind = np.clip(weights_mean[idx], EPS_local, 1.0)
-            weights_ind = weights_ind / weights_ind.sum()
-
-            log_c1_mean = np.log(weights_ind[0]) + vonmises_logpdf(angles, mu_ind[0], kappa_ind[0])
-            log_c2_mean = np.log(weights_ind[1]) + vonmises_logpdf(angles, mu_ind[1], kappa_ind[1])
-            log_pdf_mean_grid = np.logaddexp(log_c1_mean, log_c2_mean)
-            inv_pdf_grid = np.exp(-log_pdf_mean_grid)
+            fitted = mu_mean[idx], kappa_mean[idx], weights_mean[idx]
+            inv_pdf_grid = np.exp(-vonmises_mixture_logpdf(angles, *fitted))
             norm = (np.trapezoid if hasattr(np, "trapezoid") else np.trapz)(inv_pdf_grid, angles)
 
             for ang in individual_data:
-                log_pdf_c1 = np.log(weights_ind[0]) + vonmises_logpdf(ang, mu_ind[0], kappa_ind[0])
-                log_pdf_c2 = np.log(weights_ind[1]) + vonmises_logpdf(ang, mu_ind[1], kappa_ind[1])
-                log_pdf_val = np.logaddexp(log_pdf_c1, log_pdf_c2)
-                inv_val = np.exp(-log_pdf_val)
+                inv_val = np.exp(-vonmises_mixture_logpdf(ang, *fitted))
                 residual = -(inv_val / (norm + EPS_local))
                 ax.plot([ang, ang], [edge_radius, edge_radius + residual],
                         color=residual_color, alpha=0.9, linewidth=1.0, zorder=6)

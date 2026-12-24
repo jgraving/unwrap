@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import os
 import sys
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -25,9 +24,9 @@ from unwrap.datasets import (bat_homing_lake_outline_path, load_bat_homing_info,
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(unwrap.__file__)), "notebooks"))
 from bat_homing import data, posthoc  # noqa: E402
-from bat_homing.models import MU_TAG_KAPPA_META, MU_TAG_KAPPA_PRIOR  # noqa: E402,F401
+from bat_homing.models import (MU_TAG_KAPPA_META, MU_TAG_KAPPA_PRIOR,  # noqa: E402,F401
+                               uniform_circle)
 
-LOG_UNIF = -np.log(2 * np.pi)
 CODINGS = ("full", "pooled", "null")
 
 
@@ -119,11 +118,7 @@ def build_vmu(y, tag_idx, treat_idx, n_treat):
         w = pm.Deterministic("p_goal", pm.math.sigmoid(pt.stack([logit_p, -logit_p], axis=1)))
 
         comp_goal = pm.VonMises.dist(mu=eta_mu, kappa=kappa)
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", message="DensityDist has been deprecated.*",
-                                    category=FutureWarning)
-            comp_unif = pm.DensityDist.dist(logp=lambda v: pt.full_like(v, LOG_UNIF))
-        pm.Mixture("Heading_obs", w=w, comp_dists=[comp_goal, comp_unif], observed=y_obs)
+        pm.Mixture("Heading_obs", w=w, comp_dists=[comp_goal, uniform_circle()], observed=y_obs)
     return model
 
 

@@ -152,9 +152,16 @@ posterior predictive checks of circular mean and mean resultant length.
 
 ## Mixtures
 
-Write mixtures directly in PyMC with `unwrap.distributions.VonMisesMixture`
-(weights sum to one, means in radians, concentrations positive), and use
-`unwrap.link.pymc` for links inside the graph. Follow
+When some headings are directed and the rest are uniform, use the Bambi
+family `unwrap.families.VonMisesUniform()`, with formulas for the mean
+direction, `kappa` and the directed fraction `w`. `docs/math/mixtures.md` has
+a full example. `unwrap.mixture.summarize_directed` gives each heading's
+probability of being directed. Do not write this mixture out by hand.
+
+For two or more directions, write the model in PyMC with
+`unwrap.distributions.VonMisesMixture` (weights sum to one, means in
+radians, concentrations positive), and use `unwrap.link.pymc` for links
+inside the graph. Follow
 `notebooks/bat_homing/bat_homing.ipynb` (von Mises plus uniform) or
 `notebooks/locust_decision/locust_decision.ipynb` (two directions),
 including their label-switching guards and LOO comparison against the

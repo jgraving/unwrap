@@ -1,11 +1,11 @@
 """Density, ELPD and alignment at the directions that the two hypotheses predict."""
 import numpy as np
-import pymc as pm
 
 from unwrap.circular import wrap_pi as wrap_pm_pi
 from unwrap.intervals import linear_hdi
+from unwrap.mixture import vonmises_mixture_logpdf
 
-from .mixture_density import Z, HDI_PROB, P_UNIFORM, _norm_w, _combine_perp, _mixture_logpdf
+from .mixture_density import Z, HDI_PROB, P_UNIFORM, _combine_perp
 
 USE_MEDIAN = True     # True: median (+HDI) on the log scale; False: mean
 
@@ -14,17 +14,10 @@ def _population_mixture_logp(trace_bimodal):
     """Per-draw log predictive density of the population mixture at the
     hypothesized directions (forward 0, perpendicular +/ -pi/2)."""
     posterior = trace_bimodal["posterior"]
-    components = pm.VonMises.dist(
-        mu=posterior["mu_pop_sorted"].values.reshape(-1, 2),
-        kappa=posterior["kappa_pop_sorted"].values.reshape(-1, 2),
-    )
-    directions_mixture = pm.Mixture.dist(
-        w=posterior["weights_pop_sorted"].values.reshape(-1, 2),
-        comp_dists=components,
-    )
-    logp_forward = pm.logp(directions_mixture, value=0).eval().ravel()
-    logp_L = pm.logp(directions_mixture, value=-np.pi / 2).eval().ravel()
-    logp_R = pm.logp(directions_mixture, value=np.pi / 2).eval().ravel()
+    mu, kappa, w = (posterior[f"{name}_pop_sorted"].values.reshape(-1, 2)
+                    for name in ("mu", "kappa", "weights"))
+    logp_forward, logp_L, logp_R = (vonmises_mixture_logpdf(direction, mu, kappa, w)
+                                    for direction in (0.0, -np.pi / 2, np.pi / 2))
     logp_perp = _combine_perp(logp_L, logp_R)
     return logp_forward, logp_perp
 
@@ -86,9 +79,9 @@ def _individual_hypothesis_arrays(trace_bimodal):
     kappa = kappa_all.reshape(S, n_ind, 2)
     w = w_all.reshape(S, n_ind, 2)
 
-    logp_fwd = _mixture_logpdf(0.0, mu, kappa, w)
-    logp_L = _mixture_logpdf(-np.pi / 2.0, mu, kappa, w)
-    logp_R = _mixture_logpdf(+np.pi / 2.0, mu, kappa, w)
+    logp_fwd = vonmises_mixture_logpdf(0.0, mu, kappa, w)
+    logp_L = vonmises_mixture_logpdf(-np.pi / 2.0, mu, kappa, w)
+    logp_R = vonmises_mixture_logpdf(+np.pi / 2.0, mu, kappa, w)
     return logp_fwd, logp_L, logp_R, n_ind
 
 
@@ -232,7 +225,7 @@ def individual_alignment_stats(trace_bimodal):
 
     S = n_chain * n_draw
     mu = wrap_pm_pi(mu_all.reshape(S, n_ind, 2))
-    w = _norm_w(w_all.reshape(S, n_ind, 2))
+    w = w_all.reshape(S, n_ind, 2)
 
     phi_forward = 0.0
     phi_perp = np.pi / 2

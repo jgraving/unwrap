@@ -35,10 +35,10 @@ from matplotlib.ticker import MultipleLocator, StrMethodFormatter
 from matplotlib.transforms import Affine2D, ScaledTranslation
 import numpy as np
 from PIL import Image
-from scipy.special import expit
 from shapely.geometry.polygon import orient
 
 from unwrap.intervals import linear_hdi  # noqa: E402
+from unwrap.mixture import directed_probability  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, _population_parameters, _read_context,
     assemble_layout_data,
@@ -125,7 +125,7 @@ def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     """Average baseline-adjusted evidence over the control population draws."""
     mu, kappa = _population_parameters(posterior, levels)
     centers = ((bearing_edges[:-1] + bearing_edges[1:]) / 2)[:, None]
-    return expit(posthoc.evidence_log_ratio(centers, mu[:, 0], kappa[:, 0])).mean(axis=1)
+    return directed_probability(centers, mu[:, 0], kappa[:, 0]).mean(axis=1)
 
 
 def flight_directedness(ctx, posthoc, levels):
@@ -164,7 +164,7 @@ def flight_directedness(ctx, posthoc, levels):
             gaps = flight["gap_before"].to_numpy() == 1
             usable = valid & ~gaps
             i = tag_columns[tag]
-            scores = expit(posthoc.evidence_log_ratio(theta[:, None], mu[:, i], kappa[:, i]))
+            scores = directed_probability(theta[:, None], mu[:, i], kappa[:, i])
             smoothed = posthoc.smooth_directedness(scores, valid, gaps, source.RECENT_WINDOW)
             means = np.full(len(theta), np.nan)
             means[usable] = smoothed[usable].mean(axis=1)
