@@ -268,7 +268,7 @@ the one that matches the axis you plot on, or wrap the result.
 | --- | --- |
 | `circ_hdi(samples, prob=0.95)` | Shortest circular interval `(lo, hi)`, in `[-pi, pi)`. `lo > hi` when the interval crosses ±pi |
 | `circ_hdi_centered(samples, prob=0.95)` | `(mean, lo, hi)`: the circular mean and the shortest interval of the wrapped deviations around it, all in `[-pi, pi)` |
-| `linear_hdi(samples, prob=0.95, *, axis=None, skipna=False)` | Shortest interval `(lo, hi)` of linear samples, the same as `az.hdi` and the R `hdi()`. With `axis`, two arrays: one interval at every other index |
+| `linear_hdi(samples, prob=0.95, *, axis=None, skipna=False)` | Shortest interval `(lo, hi)` of linear samples, from `az.hdi` (the R `hdi()` follows the same rule). With `axis`, two arrays: one interval at every other index |
 | `linear_hdi_mean(x, hdi_prob=0.95)` | `(mean, lo, hi)` for linear samples |
 | `circ_xerr_from_interval(m, lo, hi)` | Lower and upper half-widths, in degrees, for `ax.errorbar` around mean `m` |
 
