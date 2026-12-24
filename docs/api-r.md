@@ -194,6 +194,14 @@ closest to `step_length`, which is `method="nearest"` of the
 [Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
 default there is the first crossing, which R does not have.
 
+## Bouts
+
+`find_bouts()`, `first_bout()`, `summarize_first_bout()` and `smooth_scores()`
+find runs of steps that a model supports, and average scores over the recent
+steps. They work as the
+[Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
+in draws without a bout.
+
 ## Convergence checks
 
 `trace_plot(draws, parameters, angular = character())` draws one panel per

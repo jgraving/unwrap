@@ -284,61 +284,6 @@ STEP_LENGTH_M <- 20
 LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
 RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
 
-# Recency-weighted trailing directedness smoother (issue #142).
-# R twin of smooth_directedness() in notebooks/bat_homing/posthoc.py.
-#
-# scores: [steps x draws] matrix for ONE animal in recorded-step order.
-# valid: per-step logical, FALSE = missing/unusable heading (the row keeps
-#   its values and resets the trailing history).
-# gap_before: per-step logical, TRUE = heading crosses a tracking gap (the
-#   row keeps its raw score but never enters the history, and history
-#   restarts at the following step).
-#
-# alpha = 2 / (1 + sqrt(W)); decay = 1 - alpha; a finite trailing
-# exponential window with normalized partial weights at segment starts --
-# NOT an infinite recursive EMA. window = 1L returns the input exactly.
-# Never apply this in order of a plotted coordinate (distance to the
-# destination is not monotone in time) and never backward.
-smooth_directedness <- function(scores, valid, gap_before, window = RECENT_WINDOW) {
-  if (is.logical(window)) stop("window must be an integer in 1..30")
-  window <- as.integer(window)
-  if (length(window) != 1L || is.na(window) || window < 1L || window > 30L) {
-    stop("window must be an integer in 1..30")
-  }
-  if (!is.matrix(scores)) stop("scores must be a [steps x draws] matrix")
-  if (length(valid) != nrow(scores) || length(gap_before) != nrow(scores)) {
-    stop("expected scores[steps, draws] and aligned step masks")
-  }
-  valid <- as.logical(valid)
-  gap_before <- as.logical(gap_before)
-  vs <- scores[valid, , drop = FALSE]
-  if (nrow(vs) > 0L && (any(!is.finite(vs)) || any(vs < 0) || any(vs > 1))) {
-    stop("valid steps must have finite scores in [0, 1]")
-  }
-
-  out <- scores
-  if (window == 1L) return(out)
-
-  alpha <- 2 / (1 + sqrt(window))
-  decay <- 1 - alpha
-  history <- integer(0)
-  for (i in seq_len(nrow(scores))) {
-    if (!valid[i] || gap_before[i]) {
-      # Missing rows retain their missing values; valid gap-crossing rows
-      # retain their raw scores, but never enter the history.
-      history <- integer(0)
-      next
-    }
-    history <- c(history, i)
-    if (length(history) > window) {
-      history <- history[seq.int(length(history) - window + 1L, length(history))]
-    }
-    w <- decay ^ rev(seq_along(history) - 1L)
-    out[i, ] <- colSums(scores[history, , drop = FALSE] * (w / sum(w)))
-  }
-  out
-}
-
 summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_prob = 0.95) {
   valid <- rowSums(is.finite(curve)) == ncol(curve)
   if (!any(valid)) return(NULL)
@@ -351,7 +296,7 @@ summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_pro
 # Curves for one view (issue #142). draws is [nrow(df_track) x draws]: the
 # per-step posterior directedness, one row per recorded step.
 #
-# The trailing exponential filter smooth_directedness() is the ONLY smoother:
+# The trailing exponential filter smooth_scores() is the ONLY smoother:
 # it runs per animal along RECORDED steps over the animal's full sequence
 # (missing rows and tracking gaps reset the history; gap-crossing headings
 # keep their raw score but never enter a window). Only then are the
@@ -404,7 +349,7 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bi
     if (is.null(g)) next
     xs <- x[ii]
     valid <- is.finite(xs) & rowSums(is.finite(draws[ii, , drop = FALSE])) == ncol(draws)
-    sm <- smooth_directedness(draws[ii, , drop = FALSE], valid, gap[ii], window)
+    sm <- smooth_scores(draws[ii, , drop = FALSE], valid, gap[ii], window)
     b <- floor((xs - g$lo) / bin_width) + 1L
     keep <- which(eligible[ii] & valid & b >= 1L & b <= g$n)
     if (!length(keep)) next

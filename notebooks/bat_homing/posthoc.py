@@ -99,10 +99,8 @@ from .evidence import (  # noqa: E402
     append_pgoal_post_to_df,
     append_evidence_to_df,
     restore_per_obs_deterministics,
-    candidate_onset_steps,
 )
 from .directedness import (  # noqa: E402
-    smooth_directedness,
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
 )
