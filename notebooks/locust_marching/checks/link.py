@@ -25,8 +25,10 @@ integrate over every locust's concentration, so run them on a compute machine::
 
     python notebooks/locust_marching/checks/link.py
 
-``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the five fits
-again, saves them in ``DIR`` and reads those.
+``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the five
+fits that ``DIR`` doesn't hold yet, saves them there and reads those. To sample
+some of them side by side, first give each process its own fit with
+``--refit DIR --only NAME``, which stops after sampling.
 """
 import argparse
 from pathlib import Path
@@ -204,17 +206,28 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", help="unwrap-data checkout")
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the fits again")
+    parser.add_argument("--only", choices=list(SPECS), metavar="NAME",
+                        help="with --refit, sample this fit and stop: " + ", ".join(SPECS))
     parser.add_argument("--no-group-loo", action="store_true", help="leave out the ELPD scores")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
+    if args.only and not args.refit:
+        parser.error("--only needs --refit")
     df = fit.load_steps(args.data_root)
     if args.refit:
         root = args.refit
-        for name, spec in SPECS.items():
-            idata = fit.fit_hierarchical(build(df, *spec), seed=fit.SEED)
-            (root / FILES[name]).parent.mkdir(parents=True, exist_ok=True)
-            idata.to_netcdf(root / FILES[name])
+        for name in [args.only] if args.only else SPECS:
+            path = root / FILES[name]
+            if path.exists():
+                continue
+            idata = fit.fit_hierarchical(build(df, *SPECS[name]), seed=fit.SEED)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            partial = path.with_suffix(".partial.nc")
+            idata.to_netcdf(partial)
+            partial.rename(path)
+        if args.only:
+            return
     else:
         root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
                             download=True, repo=pinned.FITS_REPO)
