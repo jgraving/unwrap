@@ -182,7 +182,7 @@ if (is.null(bear_fit)) {
 # Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk ESS > 400.
 bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(bear_fit)),
   value = TRUE)
-diagnose_fit(bear_fit, parameters = bear_parameters)
+diagnose_fit(bear_fit, parameters = bear_parameters, gate = TRUE)
 ```
 
 ## 3. Black bear activity through the day

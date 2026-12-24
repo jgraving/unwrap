@@ -1,86 +1,8 @@
 # Periodic predictors: post-fit computation.
 #
 # Sourced by notebooks_r/periodic_not_circular.ipynb (no standalone
-# output). R twin of the Python notebook's local helpers: the circular
-# and interval math, the von Mises draw wrapper and the convergence
-# diagnostic gate (R-hat/ESS with stopifnot thresholds; the notebook
-# prints the returned summary table itself).
-
-wrap <- function(x) atan2(sin(x), cos(x))
-
-circ_mean <- function(x) atan2(mean(sin(x)), mean(cos(x)))
-
-resultant <- function(x) Mod(mean(exp(1i * x)))
-
-softplus_stable <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
-
-A1_safe <- function(k) {
-  z <- besselI(k, 1, expon.scaled = TRUE) / besselI(k, 0, expon.scaled = TRUE)
-  if (!is.null(dim(k))) dim(z) <- dim(k)
-  z
-}
-
-vm_logpdf <- function(y, mu, kappa) {
-  kappa * (cos(y - mu) - 1) - log(2 * pi) - log(besselI(kappa, 0, expon.scaled = TRUE))
-}
-
-hdi <- function(x, prob = 0.95) {
-  x <- sort(as.numeric(x))
-  stopifnot(length(x) > 1L, all(is.finite(x)))
-  gap <- min(length(x) - 1L, floor(prob * length(x)))
-  ii <- seq_len(length(x) - gap)
-  j <- ii[which.min(x[ii + gap] - x[ii])]
-  c(low = x[j], high = x[j + gap])
-}
-
-interval <- function(x, angular = FALSE, prob = 0.95) {
-  m <- if (angular) circ_mean(x) else mean(x)
-  z <- if (angular) m + wrap(x - m) else x
-  c(mean = m, hdi(z, prob))
-}
-
-vmu <- function(m) circular::circular(
-    m, units = "radians", template = "none", modulo = "2pi")
-
-vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-
-draw_vm <- function(mu, kappa) {
-  wrap(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
-                                     control.circular = vm_ctrl)))
-}
-
-diagnose_fit <- function(fit, angular = character(), parameters = NULL) {
-  # NUTS divergences from the sampler parameters (count_divergences).
-  divergences <- count_divergences(fit)
-  if (is.na(divergences)) {
-    cat("Divergences: no sampler parameters in this fit object.\n")
-  } else {
-    cat("Divergences:", divergences, "\n")
-    stopifnot(divergences == 0)
-  }
-  a <- posterior::as_draws_array(fit)
-  if (is.null(parameters)) {
-    parameters <- posterior::variables(a)
-    parameters <- parameters[grepl("^(b_|sd_|r_|kmu_)", parameters)]
-  }
-  stopifnot(length(parameters) > 0L)
-  summary_frame <- do.call(rbind, lapply(parameters, function(p) {
-    x <- posterior::extract_variable_matrix(a, p)
-    # Keep the iteration x chain shape: as.matrix() on the 3-D draws_array
-    # slice would flatten the chains and hide between-chain disagreement.
-    stopifnot(all(is.finite(x)))
-    is_angle <- p %in% angular
-    z <- if (is_angle) wrap(x - circ_mean(x)) else x
-    data.frame(parameter = p,
-      mean = if (is_angle) circ_mean(x) else mean(x),
-      sd = if (is_angle) sqrt(-2 * log(min(1, resultant(x)))) else sd(as.numeric(x)),
-      rhat = if (is_angle) circular_rhat(x) else posterior::rhat(x),
-      ess_bulk = posterior::ess_bulk(z), row.names = NULL)
-  }))
-  stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
-    all(is.finite(summary_frame$ess_bulk)), all(summary_frame$ess_bulk > 400))
-  summary_frame
-}
+# output). R twin of the Python notebook's local helpers: the black bear data
+# and the fitted activity curves.
 
 # Black bear camera-trap occasions from Iannarilli, Gerber, Erb and Fieberg
 # (2025), CC BY 4.0. The table is a byte-for-byte copy of the authors' file

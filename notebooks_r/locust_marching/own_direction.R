@@ -82,32 +82,8 @@ fit_own_direction <- function(data, stan_file, priors = own_direction_priors(),
 own_direction_gates <- function(fit) {
   d <- fit$draws
   d <- posterior::subset_draws(d, variable = setdiff(posterior::variables(d), "lp__"))
-  for (v in grep("^(mu$|direction)", posterior::variables(d), value = TRUE)) {
-    x <- d[, , v]
-    d[, , v] <- mod_circular(x - circ_mean(as.numeric(x)))
-  }
-  s <- posterior::summarise_draws(d, "rhat", "ess_bulk", "ess_tail")
-  divergences <- sum(fit$sampler[, , "divergent__"])
-  data.frame(n_params = nrow(s),
-    max_rhat = max(s$rhat), max_rhat_param = s$variable[which.max(s$rhat)],
-    min_ess_bulk = min(s$ess_bulk), min_ess_bulk_param = s$variable[which.min(s$ess_bulk)],
-    min_ess_tail = min(s$ess_tail), min_ess_tail_param = s$variable[which.min(s$ess_tail)],
-    divergences = divergences,
-    passed = max(s$rhat) <= LOIO_GATES$max_rhat &&
-      min(s$ess_bulk, s$ess_tail) >= LOIO_GATES$min_ess &&
-      divergences <= LOIO_GATES$max_divergences)
-}
-
-# log I0(x) for x >= 0. besselI() returns 0 above 1e5, and the grid below needs
-# larger values, so x above 50 uses the asymptotic series (error below 1e-13).
-log_i0_wide <- function(x) {
-  large <- x > 50
-  out <- x
-  out[!large] <- log_i0(x[!large])
-  y <- 1 / (8 * x[large])
-  out[large] <- x[large] - 0.5 * log(2 * pi * x[large]) +
-    log1p(y * (1 + y * (9 / 2 + y * (75 / 2 + y * (3675 / 8 + y * (59535 / 8 + y * 2401245 / 16))))))
-  out
+  gate_table(d, grep("^(mu$|direction)", posterior::variables(d), value = TRUE),
+             sum(fit$sampler[, , "divergent__"]))
 }
 
 # Log likelihood of each locust's headings as a new locust (draw x locust).
@@ -131,16 +107,16 @@ own_direction_log_lik <- function(fit, step = NULL, cores = getOption("mc.cores"
   kappa_mu <- inverse_link(linear("kmu"), fit$priors$kmu_log)
   grid <- if (fit$priors$kappa_log) seq(-12, 12, by = step) else seq(-15, 60, by = step)
   kappa <- inverse_link(grid, fit$priors$kappa_log)
-  log_i0_kappa <- log_i0_wide(kappa) + log(2 * pi)
+  log_i0_kappa <- log_i0(kappa) + log(2 * pi)
   one <- function(i) {
     ll <- vapply(seq_along(grid), function(g) {
       a <- kappa[g] * data$C[i] + kappa_mu[, i] * cos(mu)
       b <- kappa[g] * data$S[i] + kappa_mu[, i] * sin(mu)
-      log_i0_wide(sqrt(a^2 + b^2)) - data$n[i] * log_i0_kappa[g] +
+      log_i0(sqrt(a^2 + b^2)) - data$n[i] * log_i0_kappa[g] +
         stats::dnorm(grid[g], eta[, i], sigma, log = TRUE)
     }, numeric(nrow(m)))
     top <- apply(ll, 1, max)
-    top + log(rowSums(exp(ll - top))) + log(step) - log_i0_wide(kappa_mu[, i])
+    top + log(rowSums(exp(ll - top))) + log(step) - log_i0(kappa_mu[, i])
   }
   parts <- parallel::mclapply(seq_len(data$I), one, mc.cores = cores)
   lost <- !vapply(parts, is.numeric, logical(1))
@@ -275,8 +251,8 @@ new_locust_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
   out <- 0
   for (j in seq_along(nodes$z)) {
     k <- as.vector(pop$inverse_kappa(pop$eta[, row] + pop$sigma * nodes$z[j]))
-    out <- out + exp(nodes$logw[j] - log_i0_wide(k) - log_i0_wide(q) +
-      log_i0_wide(sqrt(pmax(k^2 + q^2 + 2 * k * q * cosine, 0))))
+    out <- out + exp(nodes$logw[j] - log_i0(k) - log_i0(q) +
+      log_i0(sqrt(pmax(k^2 + q^2 + 2 * k * q * cosine, 0))))
   }
   out / (2 * pi)
 }

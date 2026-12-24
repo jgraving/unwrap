@@ -143,5 +143,5 @@ def test_r_twin_checks_only_sorted_quantities():
     names = re.findall(r'quantities\[\[paste0\("([a-z_]+)\[', mixture)
     assert set(names) == SORTED - {"weights_pop_sorted"}
     assert "weights_pop_sorted = wp)" in mixture
-    gate = source[source.index("diagnose_fit <-"):]
+    gate = source[source.index("diagnose_state <-"):]
     assert gate.splitlines()[1].strip() == "check_sorted_names(state)"
