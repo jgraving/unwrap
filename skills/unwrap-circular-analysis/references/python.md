@@ -145,6 +145,11 @@ Then check the summaries you report, per condition and per animal:
 and `predictive_check(y, y_rep, by=df[["treatment"]], group=df["animal"],
 statistic="resultant_length")` (also `"mean_direction"`).
 
+For steps along tracks, also check how much dependence between successive
+steps the model leaves: `unwrap.autocorrelation.residual_autocorrelation(y,
+expected_vector(mu_draws, kappa_draws), Steps(df["animal"], position=df["step"]))`.
+Values above the null mean that the intervals are too narrow.
+
 ## Contrasts and model comparison
 
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise

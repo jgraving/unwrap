@@ -883,6 +883,37 @@ are dropped. `BODY_LENGTH = 0.04` and `STEP_LENGTH = 6 * BODY_LENGTH` are
 the locust defaults. `find_next_point(x, y, start_x, start_y, step_length)`
 is the single walk step.
 
+## Correlated steps: `unwrap.autocorrelation`
+
+Most models of headings treat the steps of an individual as independent given
+its parameters. These functions measure how far that is from true.
+[Measuring the correlation between steps](rediscretization.md#measuring-the-correlation-between-steps)
+explains when to use which.
+
+`Steps(group, run=None, position=None)` says which steps follow each
+other: `group` is the sampling unit, such as an individual, `run`
+separates recordings of one group, and a jump in `position`
+marks a gap. All functions take it.
+
+| Function | Result |
+| --- | --- |
+| `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each group's steps are shuffled |
+| `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each group's mean, with a bootstrap over groups. Needs no model |
+| `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: correlation between successive turns, for choosing a step length |
+| `turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0)` | The same correlation for shuffled turns and for shuffled headings, as `(mean, lo, hi)` |
+| `expected_vector(mu, kappa, w=1.0)` | The mean vector of each heading under the model, as complex numbers |
+| `design_effect(rho)` | `(variance factor, width factor)` by which an interval that assumes independent steps is too narrow |
+| `shuffle_headings(y, steps, rng)`, `shuffle_turns(y, steps, rng)` | The two kinds of shuffled path |
+
+```python
+from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
+from unwrap.posterior import graph_response_params
+
+steps = Steps(data["animal"], run=data["recording"], position=data["step"])
+params = graph_response_params(idata, model, ["mu", "kappa"])
+residual_autocorrelation(data["heading"], expected_vector(params["mu"], params["kappa"]), steps)
+```
+
 ## Figures: `unwrap.plots`
 
 ### Directions against a continuous predictor
