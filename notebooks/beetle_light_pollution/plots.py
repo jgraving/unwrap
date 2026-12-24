@@ -28,8 +28,8 @@ from scipy.stats import circstd, vonmises
 from matplotlib.lines import Line2D
 
 from unwrap import plots as _plots
-from unwrap.circular import sector_probability
 from unwrap.circular import (
+    vonmises_interval_mass,
     A_of_kappa,
     circ_mod as _circ_mod,
     circ_xerr_from_interval as _circ_xerr,
@@ -185,23 +185,13 @@ def _errorbar_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms
     ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6, clip_on=False)
 
 
-def _vonmises_interval_mass(mu, kappa, a, b):
-    """Von Mises mass on the arc from ``a`` to ``b`` (clockwise, radians).
-
-    The arc is the sector centred halfway between ``a`` and ``b``, so this
-    is :func:`unwrap.circular.sector_probability` (the shared helper).
-    """
-    half = ((b - a) % (2 * np.pi)) / 2
-    return sector_probability(mu, kappa, half, center=a + half)
-
-
 def typical_mass(mu, kappa, a, b):
     """Sector mass for a typical beetle (offsets at zero). ``mu=None`` is a
     population with no mean direction (circular uniform): averaged over it,
     the mass is the sector's share of the circle whatever ``kappa`` is."""
     if mu is None:
         return np.full(np.shape(kappa), ((b - a) % (2 * np.pi)) / (2 * np.pi))
-    return _vonmises_interval_mass(mu, kappa, a, b)
+    return vonmises_interval_mass(a, b, mu, kappa)
 
 
 def typical_density(x, mu, kappa):
@@ -249,7 +239,7 @@ def floodlight_estimands(post, circular_modulo, softplus, flood_dir=FLOOD_DIR,
         "kappa": kappa,
         "kappa_individual": kappa_ind,
         "mass": np.stack([typical_mass(m, k, a, b) for m, k in zip(mu, kappa)]),
-        "mass_individual": _vonmises_interval_mass(mu_ind, kappa_ind, a, b),
+        "mass_individual": vonmises_interval_mass(a, b, mu_ind, kappa_ind),
         "density": np.stack([typical_density(flood_dir, m, k) for m, k in zip(mu, kappa)]),
         "density_individual": vonmises.pdf(flood_dir, kappa_ind, loc=mu_ind),
     }

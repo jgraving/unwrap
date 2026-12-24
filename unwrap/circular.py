@@ -40,6 +40,7 @@ __all__ = [
     "von_mises_kde",
     "target_density",
     "sector_probability",
+    "vonmises_interval_mass",
     "A_of_kappa",
     "vonmises_kappa_from_R",
     "linear_hdi",
@@ -52,6 +53,7 @@ __all__ = [
     "circular_ess",
     "circular_summary",
     "stack_posterior_1d",
+    "stack_draws",
     "bootstrap_statistic",
     "resample_groups",
     "bootstrap_track_condition",
@@ -103,14 +105,14 @@ def circ_mean(a, axis=None):
     return np.arctan2(s, c) % TWO_PI
 
 
-def circular_mean(theta):
-    """Circular mean in ``(-pi, pi]`` (unit-phasor convention).
+def circular_mean(theta, axis=None):
+    """Circular mean in ``[-pi, pi)``, of all values or along ``axis``.
 
-    The bats-analysis flavour of the mean; differs from :func:`circ_mean`
-    only in the output range, which is what the bats notebooks plot.
+    Differs from :func:`circ_mean` only in the output range.
     """
     z = np.exp(1j * np.asarray(theta, float))
-    return float(circ_mod(np.angle(z.mean())))
+    mean = circ_mod(np.angle(z.mean(axis=axis)))
+    return float(mean) if axis is None else mean
 
 
 def resultant_length_angles(a, axis=-1):
@@ -125,18 +127,19 @@ def resultant_length_angles(a, axis=-1):
 
 def vonmises_pdf(theta, mu, kappa):
     """Von Mises pdf ``exp(kappa cos(theta-mu)) / (2pi I0(kappa))``."""
-    theta = np.asarray(theta, float)
-    return np.exp(kappa * np.cos(theta - mu)) / (TWO_PI * np.i0(kappa))
+    # The scaled Bessel function keeps this finite for any concentration.
+    kappa = np.asarray(kappa, float)
+    delta = np.asarray(theta, float) - np.asarray(mu, float)
+    return np.exp(kappa * (np.cos(delta) - 1.0)) / (TWO_PI * i0e(kappa))
 
 
 def vonmises_logpdf(theta, mu, kappa):
     """Log von Mises density, stable for any ``kappa >= 0``.
 
     ``kappa * cos(theta - mu) - log(2 pi) - log I0(kappa)`` with
-    :func:`unwrap.bessel.log_i0`, so this stays finite far beyond the
-    kappa (~700) where :func:`vonmises_pdf`'s plain ``i0`` overflows —
-    the form the fitted studies need for per-observation
-    log-likelihoods at their actual concentrations.
+    :func:`unwrap.bessel.log_i0`, so this stays finite at any
+    concentration. The fitted studies use it for per-observation
+    log-likelihoods.
     """
     theta = np.asarray(theta, float)
     kappa = np.asarray(kappa, float)
@@ -199,6 +202,16 @@ def von_mises_kde(data: np.ndarray, points: np.ndarray, kappa: float) -> np.ndar
     c = 1.0 / (TWO_PI * np.i0(kappa))
     cos_diffs = np.cos(points[:, None] - data[None, :])
     return c * np.exp(kappa * cos_diffs).mean(axis=1)
+
+
+def vonmises_interval_mass(lo, hi, mu, kappa):
+    """Von Mises probability of the arc from ``lo`` counterclockwise to ``hi``.
+
+    :func:`sector_probability` on the arc's centre and half-width, for an arc
+    given by its ends. ``mu`` and ``kappa`` broadcast.
+    """
+    half = np.mod(np.asarray(hi, float) - lo, TWO_PI) / 2
+    return sector_probability(mu, kappa, half, center=lo + half)
 
 
 def A_of_kappa(kappa):
@@ -528,6 +541,19 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
 # ---------------------------------------------------------------------------
 # Posterior bookkeeping + bootstrap
 # ---------------------------------------------------------------------------
+
+def stack_draws(da, idx=None):
+    """Posterior variable ``da`` as a float array with the draws of all chains
+    along the first axis and its other dimensions after it.
+
+    ``idx`` selects draws before the array is copied, so a long
+    per-observation posterior is never copied whole.
+    """
+    draws = da.stack(sample=("chain", "draw"))
+    if idx is not None:
+        draws = draws.isel(sample=idx)
+    return draws.transpose("sample", ...).values.astype(float)
+
 
 def stack_posterior_1d(post, name):
     """Flatten an arviz posterior variable to a 1-D ``(chain*draw)`` array.

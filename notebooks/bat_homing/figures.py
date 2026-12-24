@@ -136,8 +136,8 @@ def flight_directedness(ctx, posthoc, levels):
     # The observation-level deterministics are constant within each tag.
     tags, first = np.unique(observed["tag"], return_index=True)
     tag_columns = {tag: i for i, tag in enumerate(tags)}
-    mu = posthoc._stack_samples_first(posterior["mu"].isel(mu_dim_0=first))
-    kappa = posthoc._stack_samples_first(posterior["kappa"].isel(kappa_dim_0=first))
+    mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
+    kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
     headings = observed["HeadingRadians"].reindex(tracks.index)
     route_scores = headings.rename("directedness")
     lengths = observed.groupby("tag", observed=True).size()

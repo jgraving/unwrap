@@ -11,16 +11,16 @@ from unwrap.link import circular_modulo, inverse_logit, softplus
 from unwrap.circular import (
     A_of_kappa,
     linear_hdi,
+    vonmises_interval_mass,
     vonmises_pdf as vonmises_pdf_scalar,
 )
 
 from .numerics import (
     GOALWARD_HALF_WIDTHS_DEG,
     KAPPA_UNIFORM,
-    _stack_samples_first,
+    stack_draws,
     _treat_levels_and_labels,
     treatment_draws,
-    vonmises_interval_mass,
 )
 
 
@@ -71,22 +71,22 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
 
     rng = np.random.default_rng(123)
 
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]).reshape(-1))   # (S,)
-    lp0 = _stack_samples_first(post["logit_p0"]).reshape(-1)               # (S,)
-    ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)             # (S,)
+    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))   # (S,)
+    lp0 = stack_draws(post["logit_p0"]).reshape(-1)               # (S,)
+    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)             # (S,)
 
     if has_beta:
-        beta = _stack_samples_first(post["beta_treat"])
+        beta = stack_draws(post["beta_treat"])
         if beta.ndim == 1:
             beta = beta[:, None]
 
     if has_kt:
-        kt = _stack_samples_first(post["kappa_treat"])
+        kt = stack_draws(post["kappa_treat"])
         if kt.ndim == 1:
             kt = kt[:, None]
 
     if has_mt:
-        mt = _stack_samples_first(post["mu_treat"])
+        mt = stack_draws(post["mu_treat"])
         if mt.ndim == 1:
             mt = mt[:, None]
 
@@ -233,8 +233,8 @@ def build_res_treat_from_vonmises_idata(
         row_treatment = [ref]
 
     # ---------- population-level intercept draws ----------
-    b0_mu = _stack_samples_first(post["Intercept"])        # (S,)
-    b0_k  = _stack_samples_first(post["kappa_Intercept"])  # (S,)
+    b0_mu = stack_draws(post["Intercept"])        # (S,)
+    b0_k  = stack_draws(post["kappa_Intercept"])  # (S,)
 
     # ---------- compute predictive density at theta0 ----------
     dens_draws_by_row = []
@@ -336,22 +336,22 @@ def summarize_taglevel_from_model_terms(
     # posterior arrays
     rng = np.random.default_rng(seed)
 
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]).reshape(-1))                 # (S,)
-    mu_tag = _stack_samples_first(post["mu_tag"])                                        # (S, n_tag)
+    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))                 # (S,)
+    mu_tag = stack_draws(post["mu_tag"])                                        # (S, n_tag)
 
-    ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)                           # (S,)
-    ek_tag = _stack_samples_first(post["eta_kappa_tag"])                                 # (S, n_tag)
-    sigk = _stack_samples_first(post["sigma_kappa_tag"]).reshape(-1)                     # (S,)
+    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)                           # (S,)
+    ek_tag = stack_draws(post["eta_kappa_tag"])                                 # (S, n_tag)
+    sigk = stack_draws(post["sigma_kappa_tag"]).reshape(-1)                     # (S,)
 
-    lp0 = _stack_samples_first(post["logit_p0"]).reshape(-1)                             # (S,)
-    lp_tag = _stack_samples_first(post["logit_p_tag"])                                   # (S, n_tag)
-    sigp = _stack_samples_first(post["sigma_p_tag"]).reshape(-1)                         # (S,)
+    lp0 = stack_draws(post["logit_p0"]).reshape(-1)                             # (S,)
+    lp_tag = stack_draws(post["logit_p_tag"])                                   # (S, n_tag)
+    sigp = stack_draws(post["sigma_p_tag"]).reshape(-1)                         # (S,)
 
     # treatment arrays -> full (S, n_treat) with 0 at ref
     def _full_contr(arr_name):
         if arr_name not in post.data_vars:
             return None
-        arr = _stack_samples_first(post[arr_name])
+        arr = stack_draws(post[arr_name])
         if arr.ndim == 1:
             arr = arr[:, None]
         if arr.shape[1] != (n_treat - 1):
@@ -499,12 +499,12 @@ def treatment_new_bat_average(
     n_treat = len(treat_levels)
 
     def _flat(name):
-        return _stack_samples_first(post[name]).reshape(-1)
+        return stack_draws(post[name]).reshape(-1)
 
     def _full_contr(name):
         if name not in post.data_vars:
             return None
-        arr = _stack_samples_first(post[name])
+        arr = stack_draws(post[name])
         if arr.ndim == 1:
             arr = arr[:, None]
         if arr.shape[1] != n_treat - 1:
@@ -576,14 +576,14 @@ def pop_summary_by_treatment_from_model_terms(
 
     rng = np.random.default_rng(seed)
 
-    mu0 = circular_modulo(_stack_samples_first(post["mu0"]).reshape(-1))    # (S,)
-    lp0 = _stack_samples_first(post["logit_p0"]).reshape(-1)                # (S,)
-    ek0 = _stack_samples_first(post["eta_kappa0"]).reshape(-1)              # (S,)
+    mu0 = circular_modulo(stack_draws(post["mu0"]).reshape(-1))    # (S,)
+    lp0 = stack_draws(post["logit_p0"]).reshape(-1)                # (S,)
+    ek0 = stack_draws(post["eta_kappa0"]).reshape(-1)              # (S,)
 
     def _full_contr(arr_name):
         if arr_name not in post.data_vars:
             return None
-        arr = _stack_samples_first(post[arr_name])
+        arr = stack_draws(post[arr_name])
         if arr.ndim == 1:
             arr = arr[:, None]
         if arr.shape[1] != (n_treat - 1):

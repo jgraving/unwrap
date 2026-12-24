@@ -37,6 +37,7 @@ from scipy.optimize import brentq  # noqa: E402
 from scipy.special import ive  # noqa: E402
 from scipy.stats import vonmises  # noqa: E402
 
+from unwrap.circular import A_of_kappa, vonmises_pdf  # noqa: E402
 from unwrap.plots import despine, resolve_fonts  # noqa: E402
 
 KAPPAS = (0, 0.1, 0.3, 0.5, 1, 3, 5, 10, 30, 50, 100)
@@ -55,13 +56,9 @@ WIDTH, HEIGHT = 535, 524  # points
 # ---------------------------------------------------------------------------
 # numbers
 # ---------------------------------------------------------------------------
-def mean_length(kappa):
-    return ive(1, kappa) / ive(0, kappa)
-
-
 def circular_sd(kappa):
     """Circular SD in degrees."""
-    return np.rad2deg(np.sqrt(-2 * np.log(mean_length(kappa))))
+    return np.rad2deg(np.sqrt(-2 * np.log(A_of_kappa(kappa))))
 
 
 def normal_sd(kappa, terms=400):
@@ -70,10 +67,6 @@ def normal_sd(kappa, terms=400):
     ratio = ive(j, np.asarray(kappa, float)[..., None]) / ive(0, kappa)[..., None]
     var = np.pi**2 / 3 + 4 * np.sum((-1.0) ** j / j**2 * ratio, axis=-1)
     return np.rad2deg(np.sqrt(var))
-
-
-def density(theta, kappa):
-    return np.exp(kappa * (np.cos(theta) - 1)) / (2 * np.pi * ive(0, kappa))
 
 
 def sector_probability(kappa):
@@ -98,7 +91,7 @@ def compute():
     rows = []
     for k in KAPPAS:
         sample = 2 * np.pi * uniform - np.pi if k == 0 else vonmises.ppf(uniform, k)
-        row = {"kappa": k, "mean_vector_length": float(mean_length(k)),
+        row = {"kappa": k, "mean_vector_length": float(A_of_kappa(k)),
                "sector_probability": sector_probability(k),
                "mean_angle_95_half_width": mean_angle_interval(k, interval_rng),
                "sample_degrees": np.rad2deg(sample).tolist()}
@@ -164,7 +157,7 @@ def draw_ring(ax, cx, cy, row, radius=23.7, scale=9.42):
 
     kappa, rho = row["kappa"], row["mean_vector_length"]
     deg = np.linspace(-180, 180, 1441)
-    outline = radius + scale * density(np.deg2rad(deg), kappa)
+    outline = radius + scale * vonmises_pdf(np.deg2rad(deg), 0.0, kappa)
     ax.add_patch(Polygon(np.column_stack(xy(deg, outline)), fc="#e1f2ed", ec=GREEN, lw=1.2))
     ax.add_patch(Circle((cx, cy), radius, fc="white", ec=AXIS, lw=0.7))
     if kappa > 0:
@@ -205,13 +198,13 @@ def draw(numbers):
     panel_title(fig, 4, 14, "a", "Mean vector length")
     ax = chart(fig, (29, 31, 164, 136), (0.1, 100), (0, 1), decades,
                (0, 0.25, 0.5, 0.75, 1), "Concentration κ", minor)
-    top = float(mean_length(10))
+    top = float(A_of_kappa(10))
     guide(ax, [0.1, 10, 10], [top, top, 0])
     guide(ax, [0.1, 0.85], [0.05, 0.05])
     ax.text(0.123, 0.845, "0.95", size=8.7, color=MUTED)
     ax.text(0.9, 0.027, "0.05", size=8.7, color=MUTED)
-    ax.plot(grid, mean_length(grid), color=ORANGE, lw=1.85, clip_on=False)
-    dots(ax, k_ref, mean_length(k_ref), ORANGE)
+    ax.plot(grid, A_of_kappa(grid), color=ORANGE, lw=1.85, clip_on=False)
+    dots(ax, k_ref, A_of_kappa(k_ref), ORANGE)
 
     panel_title(fig, 178, 14, "b", "Circular SD")
     ax = chart(fig, (206, 31, 341, 136), (0.1, 100), (0, 150), decades,

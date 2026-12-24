@@ -4,6 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from unwrap.circular import wrap_pi
+
 DENS_MIN = 1.0
 DENS_MAX = 64.0
 
@@ -43,7 +45,7 @@ def fit_table(merged_df):
     df["animal_id"] = df["animal_id"].astype("category")
 
     # Wrap y to (-pi, pi]
-    df["y"] = ((df["direction"] + np.pi) % (2 * np.pi)) - np.pi
+    df["y"] = wrap_pi(df["direction"])
     df["t_density"] = normalize(log2_scale(df["density"].astype(float), DENS_MIN, DENS_MAX))
     df["t_order"] = normalize(df["order"].astype(float))
 

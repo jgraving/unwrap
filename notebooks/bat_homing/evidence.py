@@ -12,7 +12,7 @@ from unwrap.circular import linear_hdi, vonmises_logpdf
 from unwrap.link import circular_modulo, inverse_logit, softplus
 
 from .numerics import (
-    _stack_samples_first,
+    stack_draws,
 )
 
 # ---------------------------------------------------------------------------
@@ -138,7 +138,7 @@ def _posterior_prob_goal_per_step_curves(
     if (max_draws is not None) and (S > max_draws):
         idx = rng.choice(S, size=int(max_draws), replace=False)
 
-    w = _stack_samples_first(post["p_goal"], idx)  # (S, ...)
+    w = stack_draws(post["p_goal"], idx)  # (S, ...)
 
     if w.ndim == 2:
         axes = list(range(1, w.ndim))
@@ -173,7 +173,7 @@ def _posterior_prob_goal_per_step_curves(
 
     # mu
     if "mu" in post.data_vars:
-        mu = _stack_samples_first(post["mu"], idx)
+        mu = stack_draws(post["mu"], idx)
         axes = list(range(1, mu.ndim))
         obs_axes = [ax for ax in axes if mu.shape[ax] == n_obs]
         if len(obs_axes) != 1:
@@ -181,14 +181,14 @@ def _posterior_prob_goal_per_step_curves(
         mu = np.moveaxis(mu, obs_axes[0], 1).reshape(mu.shape[0], n_obs)
         mu = circular_modulo(mu)
     elif "mu0" in post.data_vars:
-        mu0 = _stack_samples_first(post["mu0"], idx).reshape(-1)
+        mu0 = stack_draws(post["mu0"], idx).reshape(-1)
         mu = circular_modulo(mu0[:, None] + np.zeros((mu0.size, n_obs)))
     else:
         raise KeyError("Need either 'mu' or 'mu0' in posterior.")
 
     # kappa
     if "kappa" in post.data_vars:
-        kappa = _stack_samples_first(post["kappa"], idx)
+        kappa = stack_draws(post["kappa"], idx)
         axes = list(range(1, kappa.ndim))
         obs_axes = [ax for ax in axes if kappa.shape[ax] == n_obs]
         if len(obs_axes) != 1:
@@ -196,7 +196,7 @@ def _posterior_prob_goal_per_step_curves(
         kappa = np.moveaxis(kappa, obs_axes[0], 1).reshape(kappa.shape[0], n_obs)
         kappa = np.clip(kappa, 1e-12, np.inf)
     elif "eta_kappa0" in post.data_vars:
-        ek0 = _stack_samples_first(post["eta_kappa0"], idx).reshape(-1)
+        ek0 = stack_draws(post["eta_kappa0"], idx).reshape(-1)
         k0 = softplus(ek0)
         kappa = k0[:, None] + np.zeros((k0.size, n_obs))
     else:
@@ -311,7 +311,7 @@ def _per_draw_mu_kappa(idata, n_obs, *, max_draws=1200, seed=123):
         idx = rng.choice(S, size=int(max_draws), replace=False)
 
     def _to_obs(da, var):
-        arr = _stack_samples_first(da, idx)  # (S, ...)
+        arr = stack_draws(da, idx)  # (S, ...)
         obs_axes = [ax for ax in range(1, arr.ndim) if arr.shape[ax] == n_obs]
         if len(obs_axes) != 1:
             raise ValueError(
@@ -429,7 +429,7 @@ def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,
     S = n_chains * n_draws
 
     def _stack(v):
-        return _stack_samples_first(post[v])
+        return stack_draws(post[v])
 
     mu0 = _stack("mu0").reshape(S)
     mu_tag = _stack("mu_tag").reshape(S, -1)

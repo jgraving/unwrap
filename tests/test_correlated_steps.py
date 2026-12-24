@@ -39,14 +39,6 @@ def test_thin_keeps_every_kth_position_of_each_run():
     assert data.thin(df, 3)["pos"].tolist() == [0, 3, 0]
 
 
-def test_mean_resultant_matches_bessel_ratio():
-    from scipy.special import i0, i1
-
-    k = np.array([0.0, 0.5, 2.0, 30.0])
-    assert np.allclose(posthoc.mean_resultant(k), i1(k) / i0(k))
-    assert np.isfinite(posthoc.mean_resultant(1e4))
-
-
 def test_heading_acf_near_zero_for_independent_headings(monkeypatch):
     rng = np.random.default_rng(0)
     n_animals, n_steps = 40, 200

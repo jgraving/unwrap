@@ -10,13 +10,14 @@ from unwrap.circular import (
     circ_mod as _circ_mod,
     linear_hdi as _linear_hdi,
     resample_groups,
+    circular_mean,
     vonmises_pdf,
 )
 
 from .models import KAPPA_TERMS, _kappa_of, speed_sq_of
 from .step_terms import (
     DENSITY_HALF_WIDTH, SUMMARY_HDI_PROB, SWEPT_PREDICTORS, _alignment_to_z,
-    _circ_hdi_centered, _circmean_rows, _draws, _flight_kappa_terms, _level_draws,
+    _circ_hdi_centered, _draws, _flight_kappa_terms, _level_draws,
     _n_draws, _observation_terms, _speed_override, _speed_terms, _step_kappa_eta,
     _track_draws, _track_kappa_slopes, _window_density, distance_to_z, speed_to_z,
 )
@@ -467,17 +468,17 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         for j, t in enumerate(tracks):
             d = df[(df["Track"] == t) & (df["Approach"] == x)]
             if len(d):
-                gbar[j] = _circmean_rows(d["GroupHeading"].to_numpy())
-                emp[j] = _circmean_rows(d["Heading"].to_numpy())
+                gbar[j] = circular_mean(d["GroupHeading"].to_numpy())
+                emp[j] = circular_mean(d["Heading"].to_numpy())
         ok = np.isfinite(gbar)
         mu_i = _circ_mod(gbar[None, ok] + (b0 + x * b1)[:, None] + b_i[:, ok])   # (S, n)
-        mu_g = _circmean_rows(mu_i, axis=1)                                      # (S,)
+        mu_g = circular_mean(mu_i, axis=1)                                      # (S,)
         kde[f"group_{k}"] = np.mean(vonmises_pdf(theta[None, :], mu_g[:, None], 500), axis=0)
         kde[f"ind_{k}"] = np.array([np.mean(vonmises_pdf(theta[None, :], mu_i[:, j][:, None], 300), axis=0)
                                     for j in range(mu_i.shape[1])])
         out[f"mu_group_{k}"] = _circ_hdi_centered(mu_g, prob=hdi_prob)
         out[f"emp_ind_{k}"] = emp[ok]
-        out[f"emp_group_{k}"] = float(_circmean_rows(emp[ok]))
+        out[f"emp_group_{k}"] = float(circular_mean(emp[ok]))
 
         # Alignment curves, over the alignment range of this period (2-98%),
         # so a curve never extends past the alignments observed in it.
@@ -582,9 +583,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
         rows = np.flatnonzero(x == p)
         pick = rows if rows.size <= max_steps else rng.choice(rows, max_steps, replace=False)
         out[f"pop_{key}"] = dens(mu[:, pick], _kappa_of(eta[:, pick]))
-        out[f"mu_pop_{key}"] = _circ_hdi_centered(_circmean_rows(mu[:, rows], axis=1),
+        out[f"mu_pop_{key}"] = _circ_hdi_centered(circular_mean(mu[:, rows], axis=1),
                                                   prob=hdi_prob)
-        out[f"emp_pop_{key}"] = float(_circmean_rows(rel[rows]))
+        out[f"emp_pop_{key}"] = float(circular_mean(rel[rows]))
         if not individuals:
             continue
         ind, emp, kept = [], [], []
@@ -594,7 +595,7 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
                 continue
             ind.append(dens(mu[:, sel] + b_i[draws, t][:, None],
                             _kappa_of(eta[:, sel] + eta_track[:, sel])))
-            emp.append(float(_circmean_rows(rel[sel])))
+            emp.append(float(circular_mean(rel[sel])))
             kept.append(tracks[t])
         out[f"ind_{key}"] = np.array(ind)
         out[f"emp_ind_{key}"] = np.array(emp)

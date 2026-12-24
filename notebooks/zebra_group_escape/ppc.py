@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import linear_hdi as _linear_hdi, resample_groups
+from unwrap.circular import circular_mean, linear_hdi as _linear_hdi, resample_groups
 
 from .models import _kappa_of
 from .step_terms import (
@@ -215,12 +215,9 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
     ind_of = {tc: np.flatnonzero((j == tc[0]) & (x == tc[1])) for tc in ind}
     ind = [tc for tc in ind if ind_of[tc].size]
 
-    def M(a, axis=-1):
-        return np.arctan2(np.sin(a).mean(axis=axis), np.cos(a).mean(axis=axis))
-
     def summ(a):
         a = a[np.isfinite(a)]
-        m = float(M(a))
+        m = float(circular_mean(a))
         dev = np.angle(np.exp(1j * (a - m)))
         lo, hi = _linear_hdi(dev, hdi_prob)
         # With few steps the bootstrap means spread around the circle and the
@@ -229,16 +226,16 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
         lo, hi = min(lo, 0.0), max(hi, 0.0)
         return tuple(float(np.rad2deg(v)) for v in (m, m + lo, m + hi))
 
-    pp_cell = np.stack([M(rel_pp[:, cell_of[ck]]) for ck in cells], axis=1)
-    pp_ind = np.stack([M(rel_pp[:, ind_of[tc]]) for tc in ind], axis=1)
+    pp_cell = np.stack([circular_mean(rel_pp[:, cell_of[ck]], axis=1) for ck in cells], axis=1)
+    pp_ind = np.stack([circular_mean(rel_pp[:, ind_of[tc]], axis=1) for tc in ind], axis=1)
     by_track = [np.flatnonzero(j == t) for t in range(len(tracks))]
     bs_cell = np.empty((n_boot, len(cells)))
     for b in range(n_boot):
         idx = np.concatenate(resample_groups(by_track, rng))
         xb, kb, rb = x[idx], bins[idx], rel_obs[idx]
-        bs_cell[b] = [M(rb[(xb == c) & (kb == k)]) if np.any((xb == c) & (kb == k))
+        bs_cell[b] = [circular_mean(rb[(xb == c) & (kb == k)]) if np.any((xb == c) & (kb == k))
                       else np.nan for c, k in cells]
-    bs_ind = np.array([[M(rel_obs[rng.choice(ind_of[tc], ind_of[tc].size)])
+    bs_ind = np.array([[circular_mean(rel_obs[rng.choice(ind_of[tc], ind_of[tc].size)])
                         for tc in ind] for _ in range(n_boot)])
 
     label = {0: "pre-approach", 1: "post-approach"}
@@ -248,18 +245,18 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
     def where(idx):
         if by == "alignment":
             return {"alignment": float(al[idx].mean())}
-        return {"group_direction": float(np.rad2deg(M(gh[idx])) % 360.0)}
+        return {"group_direction": float(np.rad2deg(circular_mean(gh[idx])) % 360.0)}
 
     pop = pd.DataFrame([
         {"Condition": label[c], **where(cell_of[(c, k)]),
          "n": int(cell_of[(c, k)].size),
-         "observed": float(np.rad2deg(M(rel_obs[cell_of[(c, k)]]))),
+         "observed": float(np.rad2deg(circular_mean(rel_obs[cell_of[(c, k)]]))),
          **dict(zip([f"boot_{q}" for q in keys], summ(bs_cell[:, i]))),
          **dict(zip([f"ppc_{q}" for q in keys], summ(pp_cell[:, i])))}
         for i, (c, k) in enumerate(cells)])
     indiv = pd.DataFrame([
         {"Track": tracks[t], "Condition": label[c], "n": int(ind_of[(t, c)].size),
-         "observed": float(np.rad2deg(M(rel_obs[ind_of[(t, c)]]))),
+         "observed": float(np.rad2deg(circular_mean(rel_obs[ind_of[(t, c)]]))),
          **dict(zip([f"boot_{q}" for q in keys], summ(bs_ind[:, i]))),
          **dict(zip([f"ppc_{q}" for q in keys], summ(pp_ind[:, i])))}
         for i, (t, c) in enumerate(ind)])

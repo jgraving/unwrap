@@ -222,6 +222,8 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=F
     import pymc as pm
     import pytensor.tensor as pt
 
+    from unwrap.distributions import log_i0
+
     terms = _terms(rhs)
     X = animal_predictors(df, terms)
     animal = X.index.get_indexer(df["animal_id"])
@@ -231,9 +233,6 @@ def own_direction_model(df, rhs="t_density * t_order", integrate=True, centred=F
             return 0.0
         slope = pm.Normal(f"{name}_slope", 0.0, sd, dims="term")
         return pt.dot(X.to_numpy(), slope)
-
-    def log_i0(x):
-        return pt.log(pt.ive(0, x)) + x
 
     with pm.Model(coords={"locust": X.index.astype(str), "term": terms}) as model:
         # how concentrated each animal's headings are around its own mean direction

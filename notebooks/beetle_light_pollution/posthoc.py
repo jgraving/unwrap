@@ -337,7 +337,7 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     adaptive Gauss-Hermite quadrature with ``n_nodes`` per dimension.
     """
     from scipy.special import logsumexp
-    from unwrap.inference import _log_i0
+    from unwrap.bessel import log_i0
 
     backend = backend or _default_backend()
     y = df["HeadingRadians"].to_numpy(float)
@@ -347,7 +347,7 @@ def light_group_log_likelihood(idata, df, *, n_grid=32, n_nodes=8, backend=None)
     eta = (_flat(idata, "kappa_Intercept")[:, None]
            + _flat(idata, "kappa_Light")[:, None] * x[None, :])
     k1 = _flat(idata, "Light|Individual_kappa")
-    log_norm_k1 = np.log(2 * np.pi) + _log_i0(k1)
+    log_norm_k1 = np.log(2 * np.pi) + log_i0(k1)
     parts = []
     for b1 in np.linspace(-np.pi, np.pi, int(n_grid), endpoint=False):
         ll, labels = group_marginal_log_likelihood(

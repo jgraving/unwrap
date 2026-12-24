@@ -211,6 +211,9 @@ See [Choosing priors](priors.md) for how to pick values.
 `VonMises` variable with `mu=0` and the same near-zero concentration, which
 is uniform on the circle for practical purposes, inside a model context. Extra arguments go to `pm.VonMises`.
 
+`log_i0(kappa)` is a stable `log(I0(kappa))` of a tensor, for a von Mises
+log-likelihood written as a `pm.Potential`.
+
 `VonMisesMixture(name, w, mu, kappa, **kwargs)` creates a PyMC mixture of
 von Mises components. `w` holds the weights (each in `[0, 1]`, summing to
 one), `mu` the component means in radians and `kappa` the positive
@@ -245,15 +248,16 @@ with pm.Model():
 | Function | Result |
 | --- | --- |
 | `circ_mean(a, axis=None)` | Circular mean in `[0, 2*pi)` |
-| `circular_mean(theta)` | Circular mean in `[-pi, pi)` |
+| `circular_mean(theta, axis=None)` | Circular mean in `[-pi, pi)` |
 | `resultant_length_angles(a, axis=-1)` | Mean resultant length `R` in `[0, 1]` |
 | `A_of_kappa(kappa)` | `I1(kappa) / I0(kappa)`, the mean resultant length of a von Mises distribution. Vectorised and finite for large `kappa` |
 | `vonmises_kappa_from_R(R)` | Concentration that gives mean resultant length `R` (inverse of `A_of_kappa`) |
-| `vonmises_pdf(theta, mu, kappa)` | Von Mises density |
+| `vonmises_pdf(theta, mu, kappa)` | Von Mises density, for any concentration |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
 | `von_mises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
 | `target_density(mu, kappa, target=0.0, *, uniform_weight=0.0)` | Predictive density (per radian) of a heading at `target`, with an optional uniform component. Broadcasts over posterior draws |
 | `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
+| `vonmises_interval_mass(lo, hi, mu, kappa)` | The same probability for the arc from `lo` counterclockwise to `hi` |
 
 `circ_mean` and `circular_mean` differ only in their output range. Pick
 the one that matches the axis you plot on, or wrap the result.
@@ -348,6 +352,7 @@ neighbouring points. Draw the result with
 
 | Function | Result |
 | --- | --- |
+| `stack_draws(da, idx=None)` | Posterior variable with the draws of all chains along the first axis. `idx` selects draws |
 | `stack_posterior_1d(post, name)` | Variable `name` of `idata.posterior` flattened over chains and draws. Raises `KeyError` if it is missing |
 | `sorted_groups(x)` | Unique group ids, sorted numerically where possible |
 | `bootstrap_track_condition(y, B=1200, seed=0)` | `B` bootstrap replicates of the circular mean and mean resultant length of one track's headings |

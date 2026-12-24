@@ -9,6 +9,7 @@ import pandas as pd
 
 from unwrap.circular import (
     circ_hdi_centered as _circ_hdi_centered,  # noqa: F401  (used by the other modules)
+    stack_draws,
 )
 
 from .models import KAPPA_TERMS, speed_sq_of
@@ -260,8 +261,7 @@ def _track_draws(idata, var):
     """``(S, n_tracks)`` draws of a per-zebra term, plus the track labels."""
     da = idata.posterior[var]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
-    st = da.stack(sample=("chain", "draw")).transpose("sample", dim)
-    return st.to_numpy(), [str(t) for t in da[dim].to_numpy()]
+    return stack_draws(da), [str(t) for t in da[dim].to_numpy()]
 
 
 def _track_kappa_slopes(idata, tracks):
@@ -331,7 +331,3 @@ def _observation_terms(post, df, x, *, draws=None):
             eta_add = eta_add + a
     return mu_add, eta_add
 
-
-def _circmean_rows(a, axis=-1):
-    """Circular mean along ``axis`` (radians, in ``(-pi, pi]``)."""
-    return np.arctan2(np.mean(np.sin(a), axis=axis), np.mean(np.cos(a), axis=axis))
