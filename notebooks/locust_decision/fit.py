@@ -42,11 +42,12 @@ from locust_decision import models
 from locust_decision.data import decision_steps
 
 SEED = 42
-#: ``pm.sample`` settings of both fits, the same budget as the R twin. With
-#: 2,000 tuning steps and 1,000 draws the one-direction model did not converge
-#: (max R-hat 1.12, min bulk ESS 29, seed 42), while the R twin with this
-#: budget passed the gates (max R-hat 1.005, min bulk ESS 666, seed 42). Both
-#: were measured on steps of six body lengths.
+#: ``pm.sample`` settings of both fits, the same budget as the R twin. On steps
+#: of nine body lengths (seed 42) the two-direction model converges (max R-hat
+#: 1.001, min bulk ESS 3,040, no divergences). The one-direction model does not
+#: (max R-hat 1.54, min bulk ESS 7): one chain settles in a separate, less
+#: likely solution, and more draws do not cure that, so
+#: ``posthoc.unimodal_chain_gate`` scores each of its chains.
 SAMPLER = {"draws": 4000, "tune": 4000, "target_accept": 0.9}
 
 #: fit-cache name of each model (the snapshot file stem).
