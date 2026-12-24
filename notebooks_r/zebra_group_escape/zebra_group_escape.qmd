@@ -77,18 +77,13 @@ suppressPackageStartupMessages({
 invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
 
 # The repository's R helpers live next to the notebook; make them
-# reachable regardless of the working directory. unwrap_family.R
-# defines the brms custom family, unwrap_functions.R holds the base-R
-# circular plots, unwrap_helpers.R is the shared layer (figure plumbing, circular
-# statistics, the von Mises model components and the diagnostic gate),
-# and the zebra scripts hold this example's step table, models and figures.
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) file.path("..", "..") else
-    if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+# reachable regardless of the working directory. The loop
+# loads the package from its source files, and the zebra scripts hold this example's step table, models and figures.
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
+    if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/zebra_group_escape/, notebooks_r/ or from the repository root.")
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "data.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "plots.R"))

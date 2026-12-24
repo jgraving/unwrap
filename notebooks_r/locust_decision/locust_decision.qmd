@@ -97,19 +97,16 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 
 ```{r}
 #| cell-id: "locust-r-005"
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) {
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) {
   file.path("..", "..")
-} else if (file.exists(file.path("..", "R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("..", "R", "families.R"))) {
   ".."
-} else if (file.exists(file.path("R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("R", "families.R"))) {
   "."
 } else {
   stop("Run from notebooks_r/locust_decision/, notebooks_r/ or the repository root.")
 }
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
-source(file.path(repo_root, "R", "unwrap_preprocess.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_decision", "models.R"))
@@ -189,7 +186,7 @@ head(raw)
 ```{r}
 #| cell-id: "locust-r-013"
 # Steps of 6 body lengths along every recording (locust_decision_steps, in
-# data.R, on the compiled rediscretize_trajectory of R/unwrap_preprocess.R).
+# data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
 df <- locust_decision_steps(raw)
 num_individuals <- length(unique(df$animal_id))
 summary_table <- locust_decision_step_counts(df)

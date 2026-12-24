@@ -216,9 +216,9 @@ def test_circ_diag_matches_r_twin(tmp_path):
 
     # Extract Rhat_unwrap verbatim from the shared R helpers.
     helpers = (pathlib.Path(__file__).resolve().parents[1] / "R" /
-               "unwrap_helpers.R").read_text()
+               "diagnostics.R").read_text()
     start = helpers.find("Rhat_unwrap = function")
-    assert start != -1, "Rhat_unwrap not found in R/unwrap_helpers.R"
+    assert start != -1, "Rhat_unwrap not found in R/diagnostics.R"
     ob = helpers.find("{", start)
     depth, i = 0, ob
     while True:
@@ -231,7 +231,7 @@ def test_circ_diag_matches_r_twin(tmp_path):
         i += 1
     rhat_src = helpers[start:i + 1]
     start = helpers.find("circular_mcse <- function")
-    assert start != -1, "circular_mcse not found in R/unwrap_helpers.R"
+    assert start != -1, "circular_mcse not found in R/diagnostics.R"
     end = helpers.find("\n}\n", start)
     rhat_src += "\n" + helpers[start:end + 3]
     (tmp_path / "rhat.R").write_text(

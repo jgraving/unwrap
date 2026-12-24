@@ -1,4 +1,4 @@
-suppressPackageStartupMessages({library(cmdstanr); library(brms)}); for (f in c("R/unwrap_functions.R","R/unwrap_helpers.R","notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
+suppressPackageStartupMessages({library(cmdstanr); library(brms)}); for (f in c(list.files("R", "[.]R$", full.names = TRUE),"notebooks_r/locust_marching/posthoc.R","notebooks_r/locust_marching/own_direction.R")) source(f)
 df <- readRDS("../df.rds")
 for (name in commandArgs(TRUE)) {
   rhs <- candidate_rhs[[name]]; d <- own_direction_data(df, rhs); t0 <- Sys.time()

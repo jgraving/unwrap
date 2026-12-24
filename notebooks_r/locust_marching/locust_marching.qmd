@@ -91,14 +91,11 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) file.path("..", "..") else
-    if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
+    if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/locust_marching/, notebooks_r/ or from the repository root.")
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
-source(file.path(repo_root, "R", "unwrap_preprocess.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "locust_marching", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
@@ -188,7 +185,7 @@ sort(unique(raw$density))
 ```{r}
 #| cell-id: "locust-density-order-08"
 # Steps of 6 body lengths along every track (locust_rediscretize, in
-# data.R, on the compiled rediscretize_trajectory of R/unwrap_preprocess.R).
+# data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
 merged_df <- locust_rediscretize(raw)
 rm(raw)
 invisible(gc())

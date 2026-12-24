@@ -4,7 +4,7 @@
 # before_after_plots.py.
 #
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb after
-# R/unwrap_helpers.R and plots.R.
+# the package (R/) and plots.R.
 
 # Seed and sampling settings of the Python version.
 ZEBRA_BA <- list(seed = 42L, chains = 4L, warmup = 2000L, sampling = 2000L,

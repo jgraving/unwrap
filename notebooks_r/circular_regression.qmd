@@ -79,12 +79,10 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
-repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+repo_root <- if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/ or from the repository root.")
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "circular_regression_plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 

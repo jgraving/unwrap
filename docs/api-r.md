@@ -330,13 +330,10 @@ reinstalling:
 repo_root <- "path/to/unwrap"
 library(brms)
 library(circular)
-source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # base-R circular plots and R-hat helpers
-source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 ```
 
-Load **brms** and **circular** first, as above, and source the files in
-this order.
+Load **brms** and **circular** first, as above.
 
 ## Checking that two implementations agree
 

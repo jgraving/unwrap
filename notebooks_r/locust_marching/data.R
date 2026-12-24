@@ -26,7 +26,7 @@ locust_load_raw <- function(data_dir) {
 }
 
 # Steps of 6 body lengths along every track. rediscretize_trajectory()
-# (R/unwrap_preprocess.R) densifies each track to one point per tolerance
+# (R/trajectory.R) densifies each track to one point per tolerance
 # (0.1 mm) and walks it: from the current point, the next is the dense point
 # further along whose distance is closest to the step length. It runs
 # compiled (Rcpp). One row per step with its condition, end point,

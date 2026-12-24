@@ -334,7 +334,7 @@ zebra_fixed_parts <- function(d, data) {
 # three effects, and with more, defensive randomized quasi-Monte Carlo
 # (n_qmc points from a Student-t around the mode, plus the population
 # distribution), where a tensor grid would grow too fast
-# (loo_group_marginal in R/unwrap_helpers.R). chunk sets how many draws are
+# (loo_group_marginal in R/loo.R). chunk sets how many draws are
 # integrated at a time and cores how many chunks run at once. se_delta is
 # the SE of the paired differences across zebras; pareto_k above 0.7 flags
 # zebras whose PSIS estimate is unreliable. The per-zebra ELPDs and Pareto k

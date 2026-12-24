@@ -142,7 +142,7 @@ delta_row <- function(ii, label) {
 }
 
 # Directed-component probability within +/- half_width of the goal (0):
-# the shared sector_probability() from R/unwrap_helpers.R.
+# the shared sector_probability() from R/vonmises.R.
 mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
 # Response quantities of grid row j, one value per posterior draw.

@@ -15,8 +15,8 @@
 # posthoc.R) rebuilds each table with the study's own code; the default is
 # the study's step, whose table is checked against the study notebook's.
 # hac_thin() keeps every k-th step of each run and hac_lag_pairs() finds the
-# pairs of steps k apart along a run. Sourcing needs R/unwrap_helpers.R
-# (ensure_data, wrap, mod_circular), R/unwrap_preprocess.R
+# pairs of steps k apart along a run. Sourcing needs the package (R/)
+# (ensure_data, wrap, mod_circular), R/trajectory.R
 # (rediscretize_trajectory) and the step tables of two studies,
 # notebooks_r/bat_homing/data.R and notebooks_r/zebra_group_escape/data.R.
 
@@ -64,7 +64,7 @@ hac_lapply <- function(X, FUN, cores = hac_cores(), preschedule = TRUE) {
 
 # Fixed-length re-discretisation of a locust trajectory (the locust R
 # notebooks' cell 8 / cell 13): rediscretize_trajectory() in
-# R/unwrap_preprocess.R, the same algorithm as the Python twin.
+# R/trajectory.R, the same algorithm as the Python twin.
 hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
   rediscretize_trajectory(x, y, step_length, tolerance, warn = FALSE)
 }
