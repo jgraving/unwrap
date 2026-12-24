@@ -2,7 +2,7 @@
 """Extract the original JPEGs and panels a–e from the manuscript figure.
 
 Panel f's model comparison is written by
-``notebooks/locust_marching/figure_own_direction.py``.
+``notebooks/locust_marching/figure_direction_agreement.py``.
 
 No page screenshots or resampling: image streams retain their native pixels.
 PyMuPDF is required only for this optional source-preparation command.
