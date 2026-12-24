@@ -103,8 +103,8 @@ each replicate:
 
 ```r
 yrep <- posterior_predict(fit)            # draws by observations
-rep_R <- apply(yrep, 1, resultant)        # one mean resultant length per draw
-mean(rep_R >= resultant(data$y))          # predictive p-value
+rep_R <- apply(yrep, 1, resultant_length)        # one mean resultant length per draw
+mean(rep_R >= resultant_length(data$y))          # predictive p-value
 ```
 
 `posterior_epred(fit)` returns the mean direction `mu` wrapped to

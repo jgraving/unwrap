@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.integrate import simpson
 
@@ -474,3 +475,15 @@ def test_mean_resultant_length_matches_the_bessel_ratio():
     kappa = np.array([0.0, 0.5, 2.0, 30.0])
     np.testing.assert_allclose(resultant_length_from_concentration(kappa), i1(kappa) / i0(kappa))
     assert np.isfinite(resultant_length_from_concentration(1e4))
+
+
+def test_bootstrap_groups_can_be_dates_or_missing():
+    y = np.array([0.1, 0.2, 1.0, 1.1, 2.0])
+    names = np.array(["a", "a", "b", "b", None], dtype=object)
+    dates = pd.to_datetime(["2020-01-01", "2020-01-01", "2020-01-02", "2020-01-02", None])
+    known = slice(None, 4)
+    for draw in (bootstrap_mean, hierarchical_bootstrap):
+        expected = draw(y[known], names[known], n_boot=50)
+        for group in (names, dates):
+            result = draw(y, group, n_boot=50)
+            assert np.array_equal(np.asarray(result), np.asarray(expected))

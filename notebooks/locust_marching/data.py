@@ -60,7 +60,7 @@ def rediscretize_locust_marching(
     """
     steps = rediscretize_trajectories(
         df, step_length, trajectory="fname", x="X", y="Y",
-        keep=["order", "density"], tolerance=TOLERANCE, n_jobs=n_jobs)
+        keep=["order", "density"], tolerance=TOLERANCE, method="nearest", n_jobs=n_jobs)
     steps[["order", "density"]] = steps[["order", "density"]].astype(float)
     # Numbered from 0 in the order of the file. The models only use the
     # number as a category.

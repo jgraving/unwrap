@@ -475,7 +475,7 @@ def main(argv=None) -> int:
         else:
             idata = build_model(d, agreement, by_flight).fit(**options)
         if args.draws != SAMPLING["draws"]:
-            stem += f"_{args.draws}flat_draws"
+            stem += f"_{args.draws}_draws"
         idata.to_netcdf(args.out / f"{stem}.nc")
         result = {"integrated": args.integrate, "agreement_prior": AGREEMENT_PRIORS[agreement],
                   "every": every, "by_flight": by_flight, "steps": len(d), "seed": SEED, "sampling": sampling,

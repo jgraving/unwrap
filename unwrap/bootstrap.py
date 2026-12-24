@@ -40,7 +40,8 @@ def bootstrap_mean(values, group=None, *, n_boot=1000, seed=0):
     Without ``group``, each replicate resamples the rows. With it, a replicate
     resamples the groups, then the rows within each one, and averages the
     groups' means, so every drawn group has the same weight whatever its
-    number of rows. A group drawn twice counts twice.
+    number of rows. A group drawn twice counts twice. Rows without a group are
+    left out.
 
     Returns an array with the replicates along the first axis and the columns
     of ``values`` after it.
@@ -52,8 +53,7 @@ def bootstrap_mean(values, group=None, *, n_boot=1000, seed=0):
         def drawn_rows():
             return [rng.integers(0, n, size=n)]
     else:
-        group = np.asarray(group).astype(str)
-        rows = [np.flatnonzero(group == g) for g in sorted_groups(group)]
+        rows = _group_rows(group)
         # one generator per replicate
         seeds = iter(rng.integers(0, np.iinfo(np.int32).max, size=n_boot))
 
@@ -155,6 +155,7 @@ def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
         Headings in radians. NaN are left out.
     group : array
         The group of each heading: the sampling unit, such as an individual.
+        Headings without a group are left out.
     condition : array, optional
         The condition of each heading, such as its treatment. The same groups
         are drawn for all conditions, so differences between them are paired.
@@ -168,11 +169,10 @@ def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
     """
     y = np.asarray(y, float)
     unit = np.exp(1j * y)
-    ids = np.asarray(group).astype(str)
     levels = np.zeros(y.size, int) if condition is None else np.asarray(condition)
     conditions = np.unique(levels[np.isfinite(y)])
-    samples = [[unit[(ids == g) & (levels == c) & np.isfinite(y)] for c in conditions]
-               for g in sorted_groups(group)]
+    samples = [[unit[rows[(levels[rows] == c) & np.isfinite(y[rows])]] for c in conditions]
+               for rows in _group_rows(group)]
     rng = np.random.default_rng(seed)
     out = np.full((len(conditions), 2, n_boot), np.nan)
     for b in range(n_boot):
@@ -190,6 +190,13 @@ def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
     if condition is None:
         return tuple(out[0])
     return {c: tuple(values) for c, values in zip(conditions.tolist(), out)}
+
+
+def _group_rows(group):
+    """The rows of each group, in the order of :func:`sorted_groups`."""
+    labels = pd.Series(np.asarray(group))
+    names = labels.astype(str).where(labels.notna())
+    return [np.flatnonzero(names == name) for name in sorted_groups(group)]
 
 
 def sorted_groups(group):
