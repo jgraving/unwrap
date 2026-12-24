@@ -471,10 +471,10 @@ means: the stored intercepts already account for them.
 
 ## Posterior predictive checks: `unwrap.predictive`
 
-`predictive_check(y, y_rep, by=None, *, individual=None,
+`predictive_check(y, y_rep, by=None, *, group=None,
 statistic="resultant_length", ...)` compares the observed headings `y` with
 headings `y_rep` simulated from the fitted model, one row of the table per
-group in `by`. Simulate with `model.predict(idata, kind="response")` in Bambi,
+cell of `by` (such as a condition). Simulate with `model.predict(idata, kind="response")` in Bambi,
 or with `simulate_headings(mu, kappa, w=1.0, *, seed=0)` from posterior draws
 of the parameters, with the observations in the last dimension.
 
@@ -485,20 +485,20 @@ from unwrap.predictive import predictive_check, simulate_headings
 params = graph_response_params(idata, model, ["mu", "kappa"])
 y_rep = simulate_headings(params["mu"], params["kappa"])
 check = predictive_check(data["heading"], y_rep, by=data[["treatment"]],
-                         individual=data["animal"])
+                         group=data["animal"])
 ```
 
 | Column | Meaning |
 | --- | --- |
 | `observed` | The statistic of the observed headings |
-| `boot_mean`, `boot_low`, `boot_high` | Its uncertainty, from resampling individuals and then their headings (without `individual`, the headings of each group) |
+| `boot_mean`, `boot_low`, `boot_high` | Its uncertainty, from resampling groups (the sampling unit, such as an individual) and then their headings, or without `group`, the headings of each cell |
 | `ppc_mean`, `ppc_low`, `ppc_high` | The same statistic across the simulated data sets |
 | `inside` | Whether the observed value lies in the simulated interval |
 
 `statistic` is `"resultant_length"`, `"mean_direction"` (summarized on the
 circle), `"alignment"` (the mean cosine) or your own function of
-`(headings, axis)`. For a continuous predictor, group by `quantile_bins(x, n_bins)`.
-With 90% intervals, about one group in ten falls outside even when the model
+`(headings, axis)`. For a continuous predictor, use `by=quantile_bins(x, n_bins)`.
+With 90% intervals, about one cell in ten falls outside even when the model
 is right.
 
 ## New individuals: `unwrap.population`

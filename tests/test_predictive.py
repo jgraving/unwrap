@@ -66,7 +66,7 @@ def test_resampling_individuals_widens_the_interval():
     y = rng.vonmises(rng.vonmises(0, 2, 8)[animal], 20.0)
     width = {}
     for name, individual in (("headings", None), ("animals", animal)):
-        c = predictive_check(y, y[None], individual=individual, n_boot=300)
+        c = predictive_check(y, y[None], group=individual, n_boot=300)
         width[name] = float((c["boot_high"] - c["boot_low"]).iloc[0])
     assert width["animals"] > 3 * width["headings"]
 
@@ -105,6 +105,6 @@ def test_with_a_bambi_model(kappa_formula):
     model.predict(idata, kind="response", random_seed=1)
     for y_rep in (simulated, idata.posterior_predictive["heading"]):
         check = predictive_check(table["heading"], y_rep, by=table[["treatment"]],
-                                 individual=table["animal"], n_boot=50, prob=0.99)
+                                 group=table["animal"], n_boot=50, prob=0.99)
         assert check["inside"].all()
         assert_allclose(check["ppc_mean"], A_of_kappa(3.0), atol=0.02)
