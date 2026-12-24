@@ -491,8 +491,10 @@ def group_loo_treatment_summary(loio_dir):
     scores = {c: pd.read_csv(Path(loio_dir) / f"loio_{c}.csv", dtype={"tag": str}, index_col="tag")
               .rename(columns={"elpd": "elpd_i"}) for c, _ in GROUP_LOO_CODINGS}
     table = compare_elpd(scores).set_index("model")
-    return {c: {"elpd": row["elpd"], "se": row["se"], "delta_elpd": row["delta_elpd"],
-                "se_delta_elpd": row["se_delta"], "max_pareto_k": row["pareto_k_max"],
+    return {c: {"elpd": float(row["elpd"]), "se": float(row["se"]),
+                "delta_elpd": float(row["delta_elpd"]),
+                "se_delta_elpd": float(row["se_delta"]),
+                "max_pareto_k": float(row["pareto_k_max"]),
                 "n_pareto_k_above_0.7": int(row["n_k_over_threshold"])}
             for c, row in ((c, table.loc[c]) for c, _ in GROUP_LOO_CODINGS)}
 
