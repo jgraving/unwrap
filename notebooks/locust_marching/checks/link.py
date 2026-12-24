@@ -7,16 +7,17 @@ for ``kappa_mu``. This check compares the four combinations of the two links in
 the density x order model, with the mean directions integrated out.
 
 Answer: the log link is much better for ``kappa``: with softplus for
-``kappa_mu``, it predicts a new locust better than softplus (ELPD +80.6, SE
-16.7, better for 295 of 444 locusts). For ``kappa_mu``, softplus is slightly
-better (by 6.9, SE 3.3, with the log link for ``kappa``). No effect of density
-or order that excludes zero changes sign, or stops or starts excluding zero.
-
-These fits use steps of six body lengths, while the study now uses nine.
+``kappa_mu``, it predicts a new locust better than softplus (ELPD +62.8, SE
+15.0, better for 280 of 454 locusts). For ``kappa_mu``, softplus is slightly
+better (by 7.3, SE 2.6, with softplus for ``kappa``). No effect of density or
+order that excludes zero changes sign. One effect starts to exclude zero: at
+order 0.2, that of density on the agreement between locusts is 0.17 (90%
+interval -0.09 to 0.43) with the study's links, and 0.21 (0.01 to 0.41) with a
+log link for both.
 
 The priors on the log scale have 0.43 times the SDs of the softplus ones, which
 allows a similar spread of concentrations around 2. The fits with the softplus
-SDs kept on the log scale ("wide priors") score the same (ELPD -0.4, SE 0.2).
+SDs kept on the log scale ("wide priors") score the same (ELPD -0.2).
 The study's own fit has priors on ``kappa`` between these two sets, so it is
 not one of the fits here.
 
@@ -69,26 +70,25 @@ SPECS = {
 }
 
 #: The saved fits (jgraving/unwrap-fits) and their SHA-256.
-REVISION = "bb98cb275d2f8002f3e9f09e07955371ee45fc90"
-STEM = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated"
+REVISION = "c12d2b514248883ee74d6f07fd2f8ebb3434bba6"
 FILES = {
-    MAIN: f"{STEM}.nc",
-    "log for kappa": f"{STEM}_log_kappa_only.nc",
-    "log for kappa_mu": f"{STEM}_log_kmu_only.nc",
-    "log for both": f"{STEM}_log_matched.nc",
-    "log for both, wide priors": f"{STEM}_log_wide.nc",
+    MAIN: "checks/link/locust_density_softplus_both.nc",
+    "log for kappa": "checks/link/locust_density_log_kappa.nc",
+    "log for kappa_mu": "checks/link/locust_density_log_kappa_mu.nc",
+    "log for both": "checks/link/locust_density_log_both.nc",
+    "log for both, wide priors": "checks/link/locust_density_log_both_wide.nc",
 }
 SHA256 = {
     FILES[MAIN]:
-        "1ee05c861488e752a44f33ba52cb562ff16fa756ab79d3a96f16cf22dacf2ddd",
+        "f9a22823bdd761065cae1e6d27b9635e11f3ffeaf057a3ab6f5435462b36cb62",
     FILES["log for kappa"]:
-        "69da9593ecfe46b1cbfbea9c3c5d2e69d408de788ee6284c73191624e4258192",
+        "ca644c372341adea2568ea71c35691655c2808d2106b42cd6e3479ea8fbcfa1b",
     FILES["log for kappa_mu"]:
-        "7070c877621f708b0424eeb88e054368b111a9d1c8ce83c7fdd782952b8d5f65",
+        "1a5f008d5f07e3c386b40ab0ea81e8625b5b00e4d2cd7c0c7f5f1ee47dcdd31e",
     FILES["log for both"]:
-        "87243cdbf3299db075ed8a787cf304088f4af3b2142205914b07af1dbf49b4ef",
+        "c07f9a2cc8b4f1520c55874eb746d998fb54c9907783bfd09ab6d0d4b8b571e1",
     FILES["log for both, wide priors"]:
-        "180e98f037f546fe37253a3d352cebe1f543ae7168303b3cd2739383b46038f8",
+        "055bf94ab86660d15516a605912a1b168114f8bd8b72b8c8a2238fe52e25f253",
 }
 
 INVERSE = {"softplus": softplus, "log": np.exp}

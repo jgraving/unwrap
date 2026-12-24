@@ -158,14 +158,16 @@ locust_marching:
   - script: locust_marching/checks/link.py
     question: Do the results depend on the links for the two concentrations?
     answer: >-
-      The effects do not, but the predictions do. For the concentration of a
+      The effects hardly do, but the predictions do. For the concentration of a
       locust's headings, the log link predicts a new locust much better than
-      softplus (ELPD +80.6, SE 16.7). For the agreement between locusts, softplus is
-      slightly better. The study uses that combination.
+      softplus (ELPD +62.8, SE 15.0). For the agreement between locusts, softplus is
+      slightly better. The study uses that combination. No effect that excludes zero
+      changes sign, but with a log link for the agreement, density also has a clear
+      effect on it at order 0.2.
     results:
       - locust_marching/checks/results/link_fits.csv
       - locust_marching/checks/results/link_effects.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/bb98cb275d2f8002f3e9f09e07955371ee45fc90/fit_cache
+    fits: https://github.com/jgraving/unwrap-fits/tree/c12d2b514248883ee74d6f07fd2f8ebb3434bba6/checks/link
   - script: locust_marching/checks/integrated_directions.py
     question: Do the results change when the locusts' mean directions are integrated out?
     answer: >-
