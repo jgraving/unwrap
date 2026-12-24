@@ -52,9 +52,6 @@ from .plot_common import (  # noqa: E402
     PRE_MARK,
     POST_MARK,
     MARKER_SHRINK,
-    SCALE_S,
-    S_GROUP_POLAR,
-    S_EMP_POLAR,
     LEGEND_MS,
     _save,
     ESTIMATE_COLOR,
@@ -77,6 +74,7 @@ from .design_plots import (  # noqa: E402
     draw_time_series,
     plot_time_series,
 )
+from .before_after_plots import plot_concentrations  # noqa: E402
 from .ppc_plots import (  # noqa: E402
     zebra_label,
     plot_ppc,
@@ -84,8 +82,7 @@ from .ppc_plots import (  # noqa: E402
 from .result_plots import (  # noqa: E402
     plot_loo_comparison,
     plot_alignment_response,
-    plot_group_summary,
-    plot_group_summary_by_flight,
+    plot_alignment_by_flight,
     plot_speed_alignment,
     DECOMPOSITION_ROWS,
     NEGATIVE_COLOR,
