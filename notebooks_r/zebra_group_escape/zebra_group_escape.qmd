@@ -355,7 +355,7 @@ fits <- zebra_fit_models(df_steps, seed = SEED, chains = CHAINS,
 
 ## Check convergence
 
-The table shows, for each model, the divergences and the number of parameters that miss the limits (bulk ESS below 400 or $\hat R$ above 1.01). Both diagnostics are calculated on the circle for angles.
+The table shows, for each model, the divergences and the number of parameters that miss the limits (bulk or tail ESS below 400, or $\hat R$ above 1.01). Both diagnostics are calculated on the circle for angles.
 
 ```{r}
 #| cell-id: "4945a8bd"
