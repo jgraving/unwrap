@@ -85,7 +85,7 @@ EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"
 
 
 def compute(data_root=None, *, group_loo=True, log=print):
-    """Every table behind the two figures and the appendix text."""
+    """The tables that :func:`render` plots and :func:`numbers` reports."""
     tables = {key: data.load_steps(key, data_root=data_root) for key in data.STUDIES}
     out = {"acf": {}, "effects": [], "se_rows": [], "diagnostics": {}}
     full_fits = {}
@@ -160,7 +160,7 @@ def numbers(out):
     return res
 
 
-def _save(figs, output_dir):
+def save_figures(figs, output_dir):
     import matplotlib.pyplot as plt
 
     output_dir = Path(output_dir)
@@ -178,9 +178,9 @@ def _save(figs, output_dir):
 
 def render(out, output_dir):
     plots.set_style()
-    return _save({"autocorrelation": plots.plot_autocorrelation(out["acf"]),
-                  "thinning": plots.plot_thinning(out["effects"], out.get("loio"))},
-                 output_dir)
+    return save_figures({"autocorrelation": plots.plot_autocorrelation(out["acf"]),
+                         "thinning": plots.plot_thinning(out["effects"], out.get("loio"))},
+                        output_dir)
 
 
 # ----------------------------------------------------------------------
@@ -193,15 +193,15 @@ def compute_step_length(data_root=None, *, log=print):
                        for key in SWEEP_STUDIES}}
 
 
-def _r(v, n=3):
+def round_value(v, n=3):
     return None if v is None else round(float(v), n)
 
 
 def step_length_numbers(out):
     """The descriptive numbers of the step-length section, as plain JSON."""
     sweeps = out["sweeps"]
-    turning = {key: [{"step_length": _r(r["step_length"], 2), "r": _r(r["turning"]),
-                      "interval": [_r(r["turning_lo"]), _r(r["turning_hi"])],
+    turning = {key: [{"step_length": round_value(r["step_length"], 2), "r": round_value(r["turning"]),
+                      "interval": [round_value(r["turning_lo"]), round_value(r["turning_hi"])],
                       "pairs": int(r["turn_pairs"]), "animals": int(r["animals"])}
                      for _, r in t.iterrows()]
                for key, t in sweeps.items()}
@@ -209,36 +209,36 @@ def step_length_numbers(out):
     zebra = {}
     for length, r in z.iterrows():
         zebra[f"{length:g} m"] = {
-            "heading_lag1": _r(r["heading_lag1"]),
-            "heading_lag1_interval": [_r(r["heading_lag1_lo"]), _r(r["heading_lag1_hi"])],
-            "relative_heading_lag1": _r(r["relative_heading_lag1"]),
-            "relative_heading_lag1_interval": [_r(r["relative_heading_lag1_lo"]),
-                                               _r(r["relative_heading_lag1_hi"])],
-            "median_step_s": _r(r["median_step_s"], 2),
-            "slowest10_step_s": _r(r["slowest10_step_s"], 1),
-            "median_post_steps": _r(r["median_post_steps"], 1),
+            "heading_lag1": round_value(r["heading_lag1"]),
+            "heading_lag1_interval": [round_value(r["heading_lag1_lo"]), round_value(r["heading_lag1_hi"])],
+            "relative_heading_lag1": round_value(r["relative_heading_lag1"]),
+            "relative_heading_lag1_interval": [round_value(r["relative_heading_lag1_lo"]),
+                                               round_value(r["relative_heading_lag1_hi"])],
+            "median_step_s": round_value(r["median_step_s"], 2),
+            "slowest10_step_s": round_value(r["slowest10_step_s"], 1),
+            "median_post_steps": round_value(r["median_post_steps"], 1),
             "zebras_with_post_steps": int(r["zebras_with_post_steps"]),
             "zebras_keeping_min_post_steps": int(r["zebras_keeping_min_post_steps"]),
             "steps": int(r["steps"])}
     short = z.loc[[1.0, 2.0, 3.0], "turning"]
     return {
         "turning_angle": turning,
-        "zebra_turning_1_to_3m": [_r(short.min()), _r(short.max())],
-        "zebra_turning_5m": _r(z.loc[5.0, "turning"]),
+        "zebra_turning_1_to_3m": [round_value(short.min()), round_value(short.max())],
+        "zebra_turning_5m": round_value(z.loc[5.0, "turning"]),
         "zebra": zebra,
         "min_post_steps": posthoc.MIN_POST_STEPS,
-        "zebra_step_ratio_2m_over_5m": _r(z.loc[2.0, "steps"] / z.loc[5.0, "steps"], 2),
+        "zebra_step_ratio_2m_over_5m": round_value(z.loc[2.0, "steps"] / z.loc[5.0, "steps"], 2),
     }
 
 
 def render_step_length(out, output_dir):
     plots.set_style()
-    return _save({"step_length_choice": plots.plot_step_length_choice(out["sweeps"])},
-                 output_dir)
+    return save_figures({"step_length_choice": plots.plot_step_length_choice(out["sweeps"])},
+                        output_dir)
 
 
 def compute_zebra_step_length(data_root=None, fits=None, *, sweep=None, log=print):
-    """Every table behind ``supp_zebra_step_length``: the zebra sweep, and
+    """The tables plotted in ``supp_zebra_step_length``: the zebra sweep, and
     for each fit of ``fits`` (default :data:`ZEBRA_STEP_FITS`) its effects,
     sampling diagnostics and residual autocorrelation at lag 1 and at 10 m."""
     fits = dict(ZEBRA_STEP_FITS if fits is None else fits)
@@ -273,18 +273,19 @@ def compute_zebra_step_length(data_root=None, fits=None, *, sweep=None, log=prin
 def zebra_step_length_numbers(out):
     """The model-based numbers of the zebra worked example, as plain JSON."""
     def summary(rows):
-        return {r["effect"]: {"mean": _r(r["mean"]), "interval": [_r(r["lo"]), _r(r["hi"])]}
+        return {r["effect"]: {"mean": round_value(r["mean"]),
+                              "interval": [round_value(r["lo"]), round_value(r["hi"])]}
                 for _, r in rows.iterrows()}
 
     effects = {f: {"kappa": summary(rows[rows["kind"] == "kappa"]),
                    "mean_direction_deg": summary(rows[rows["kind"] == "mu"])}
                for f, rows in out["effects"].groupby("fit", sort=False)}
     resid = {f"{length:g} m": {
-        "lag1": _r(t.iloc[0]["mean"], 4), "lag1_interval": [_r(t.iloc[0]["lo"]),
-                                                         _r(t.iloc[0]["hi"])],
-        "lag1_null_interval": [_r(t.iloc[0]["null_lo"]), _r(t.iloc[0]["null_hi"])],
-        "at_10m": _r(t.iloc[1]["mean"]), "at_10m_lag": int(t.iloc[1]["lag"]),
-        "at_10m_interval": [_r(t.iloc[1]["lo"]), _r(t.iloc[1]["hi"])]}
+        "lag1": round_value(t.iloc[0]["mean"], 4), "lag1_interval": [round_value(t.iloc[0]["lo"]),
+                                                         round_value(t.iloc[0]["hi"])],
+        "lag1_null_interval": [round_value(t.iloc[0]["null_lo"]), round_value(t.iloc[0]["null_hi"])],
+        "at_10m": round_value(t.iloc[1]["mean"]), "at_10m_lag": int(t.iloc[1]["lag"]),
+        "at_10m_interval": [round_value(t.iloc[1]["lo"]), round_value(t.iloc[1]["hi"])]}
         for length, t in out["residual"].items()}
     return {"fits": out["fits"], "effects": effects,
             "approach_mean_direction_deg": {
@@ -297,11 +298,11 @@ def zebra_step_length_numbers(out):
 def render_zebra_step_length(out, output_dir):
     plots.set_style()
     lag1 = {length: t.iloc[0] for length, t in out["residual"].items()}
-    return _save({"zebra_step_length": plots.plot_zebra_step_length(
+    return save_figures({"zebra_step_length": plots.plot_zebra_step_length(
         out["sweep"], lag1, out["effects"], fits=list(out["fits"]))}, output_dir)
 
 
-def _parser():
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--font-dir", type=Path)
@@ -313,8 +314,8 @@ def _parser():
     return parser
 
 
-def _setup(argv):
-    args = _parser().parse_args(argv)
+def prepare_run(argv):
+    args = argument_parser().parse_args(argv)
     fit.DOWNLOAD = args.download
     if args.data_root is not None:
         # the studies' pinned fits are looked up in $UNWRAP_DATA_ROOT/unwrap-data
@@ -322,7 +323,7 @@ def _setup(argv):
     return args, resolve_fonts(args.font_dir)
 
 
-def _write_record(args, fonts, written, stem, numbers, pins):
+def write_record(args, fonts, written, stem, numbers, pins):
     record = {"code_revision": pinned.code_revision(REPO), "fit_pin_revision": fit.PIN_REVISION,
               "fit_pin_revision_unwrap_fits": fit.FITS_PIN_REVISION,
               "fit_pins": pins, "fonts": fonts, "numbers": numbers,
@@ -331,7 +332,7 @@ def _write_record(args, fonts, written, stem, numbers, pins):
     print(f"wrote {', '.join(p.name for p in written)} and {stem}.json")
 
 
-def _zebra_pins(fits):
+def zebra_fit_pins(fits):
     names = {n for _, n in fits.values() if n}
     return {k: v for k, v in {**fit.PIN_SHA256, **fit.FITS_PIN_SHA256}.items()
             if any(Path(k).name.startswith(n + ".") for n in names)}
@@ -340,14 +341,14 @@ def _zebra_pins(fits):
 def main_step_length(argv=None) -> int:
     """Both step-length figures: the turning-angle sweep and the zebra
     worked example (from :data:`ZEBRA_STEP_FITS`, reusing the zebra sweep)."""
-    args, fonts = _setup(argv)
+    args, fonts = prepare_run(argv)
     out = compute_step_length(args.data_root)
     written = render_step_length(out, args.output_dir)
-    _write_record(args, fonts, written, STEP_STEM, step_length_numbers(out), {})
+    write_record(args, fonts, written, STEP_STEM, step_length_numbers(out), {})
     zebra = compute_zebra_step_length(args.data_root, sweep=out["sweeps"][ZEBRA])
     written = render_zebra_step_length(zebra, args.output_dir)
-    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(zebra),
-                  _zebra_pins(ZEBRA_STEP_FITS))
+    write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(zebra),
+                 zebra_fit_pins(ZEBRA_STEP_FITS))
     return 0
 
 
@@ -362,11 +363,11 @@ def main_zebra_step_length(argv=None) -> int:
             fits[label] = (fits[label][0], None if name in ("", "full") else name)
         else:
             rest.append(a)
-    args, fonts = _setup(rest)
+    args, fonts = prepare_run(rest)
     out = compute_zebra_step_length(args.data_root, fits)
     written = render_zebra_step_length(out, args.output_dir)
-    _write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(out),
-                  _zebra_pins(fits))
+    write_record(args, fonts, written, ZEBRA_STEP_STEM, zebra_step_length_numbers(out),
+                 zebra_fit_pins(fits))
     return 0
 
 
@@ -382,7 +383,7 @@ def main(argv=None) -> int:
         return main_step_length(argv)
     if command == "zebra-step-length":
         return main_zebra_step_length(argv)
-    args, fonts = _setup(argv)
+    args, fonts = prepare_run(argv)
     out = compute(args.data_root)
     written = render(out, args.output_dir)
     record = {"code_revision": pinned.code_revision(REPO), "fit_pin_revision": fit.PIN_REVISION,

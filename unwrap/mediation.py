@@ -136,7 +136,7 @@ class EffectSplit:
     ``contributions`` has the posterior draws of each factor's part of the
     effect, ``"Direct"`` first, and ``responses`` those of the response with
     each subset of factors at its treated values. ``pairs`` are the pairs of
-    rows behind them.
+    rows (:class:`CounterfactualPairs`) that the responses are averaged over.
     """
     responses: dict
     pairs: CounterfactualPairs

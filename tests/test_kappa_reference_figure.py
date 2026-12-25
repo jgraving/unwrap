@@ -1,4 +1,4 @@
-"""Numbers behind the paper figure drawn by notebooks/kappa_reference_figure.py."""
+"""The concentration values that notebooks/kappa_reference_figure.py plots."""
 import importlib.util
 from pathlib import Path
 

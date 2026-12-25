@@ -209,7 +209,7 @@ def load_table(out, window):
     return df
 
 
-def _code(name):
+def cache_code(name):
     return models.CACHE_CODES[name]
 
 
@@ -230,14 +230,14 @@ def fit_models(out, window, names=None, sampler="numpyro", chain_method="vectori
         gate = posthoc.fit_gate(idata)
         gate.update(model=name, window=window, seconds=round(time.time() - t0, 1),
                     sampler=sampler, n_obs=int(len(df)), seed=SEED, **models.MODEL_SAMPLING)
-        idata.to_netcdf(out / f"fit_{window}_{_code(name)}.nc")
-        (out / f"gate_{window}_{_code(name)}.json").write_text(json.dumps(gate, indent=2))
+        idata.to_netcdf(out / f"fit_{window}_{cache_code(name)}.nc")
+        (out / f"gate_{window}_{cache_code(name)}.json").write_text(json.dumps(gate, indent=2))
         print(json.dumps(gate, indent=2))
 
 
-def _load_fit(out, window, name):
+def load_fit(out, window, name):
     import xarray
-    obj = xarray.open_datatree(Path(out) / f"fit_{window}_{_code(name)}.nc")
+    obj = xarray.open_datatree(Path(out) / f"fit_{window}_{cache_code(name)}.nc")
     try:
         return obj.load()
     finally:
@@ -259,15 +259,15 @@ def group_loo(out, window, names=None, backend=None):
     for name in names or list(models.MODELS):
         model = models.build_model(name, df)
         model.build()
-        table = posthoc.group_loo_comparison({name: (model, _load_fit(out, window, name))},
+        table = posthoc.group_loo_comparison({name: (model, load_fit(out, window, name))},
                                         df, backend=backend)
         for key in ("elpd_i", "pareto_k"):
             s = table.attrs[key][name].rename(name)
-            s.to_csv(out / f"loio_{key}_{window}_{_code(name)}.csv", index_label="Track")
+            s.to_csv(out / f"loio_{key}_{window}_{cache_code(name)}.csv", index_label="Track")
         e = table.attrs["elpd_i"][name]
         k = table.attrs["pareto_k"][name]
         print(f"{name}: ELPD {e.sum():.1f}, zebras with Pareto k > 0.7: {list(k.index[k > 0.7])}")
-    if all((out / f"loio_elpd_i_{window}_{_code(n)}.csv").exists() for n in models.MODELS):
+    if all((out / f"loio_elpd_i_{window}_{cache_code(n)}.csv").exists() for n in models.MODELS):
         combine(out, window)
 
 
@@ -277,7 +277,7 @@ def combine(out, window):
 
     out = Path(out)
     df = load_table(out, window)
-    read = lambda key, n: pd.read_csv(out / f"loio_{key}_{window}_{_code(n)}.csv",
+    read = lambda key, n: pd.read_csv(out / f"loio_{key}_{window}_{cache_code(n)}.csv",
                                       index_col="Track", dtype={"Track": str})[n]
     E = pd.DataFrame({n: read("elpd_i", n) for n in models.MODELS})
     K = pd.DataFrame({n: read("pareto_k", n) for n in models.MODELS})
@@ -309,7 +309,7 @@ def decompose(out, window, backend=None):
 
     out = Path(out)
     df = load_table(out, window)
-    res = posthoc.approach_decomposition(_load_fit(out, window, FULL), df, backend=backend)
+    res = posthoc.approach_decomposition(load_fit(out, window, FULL), df, backend=backend)
     res["contrib"].to_csv(out / f"decomposition_{window}.csv", index=False)
     (out / f"decomposition_{window}_R.json").write_text(json.dumps(res["R"], indent=2))
     print(res["contrib"].to_string())
@@ -340,7 +340,7 @@ def compare(scores, out, window):
             rows = merged[(merged[list(WINDOW_KEYS)] == list(window_key(w))).all(axis=1)
                           & (merged["model"] == name)]
             return rows.set_index("Track")[key].rename(name) if len(rows) else None
-        path = scores / f"loio_{key}_{w}_{_code(name)}.csv"
+        path = scores / f"loio_{key}_{w}_{cache_code(name)}.csv"
         return pd.read_csv(path, index_col="Track", dtype={"Track": str})[name] \
             if path.exists() else None
 
@@ -410,14 +410,14 @@ def collect(scores, out):
 
     for window in WINDOW_NAMES:
         for name in models.MODELS:
-            gate = scores / f"gate_{window}_{_code(name)}.json"
+            gate = scores / f"gate_{window}_{cache_code(name)}.json"
             if gate.exists():
                 values = json.loads(gate.read_text(), parse_float=str)
                 if (values.pop("window"), values.pop("model")) != (window, name):
                     raise ValueError(f"{gate} is for another window or model")
                 add("gates", window, pd.DataFrame([values]), model=name)
-            elpd = read(f"loio_elpd_i_{window}_{_code(name)}.csv")
-            k = read(f"loio_pareto_k_{window}_{_code(name)}.csv")
+            elpd = read(f"loio_elpd_i_{window}_{cache_code(name)}.csv")
+            k = read(f"loio_pareto_k_{window}_{cache_code(name)}.csv")
             if elpd is not None and k is not None:
                 both = elpd.rename(columns={name: "elpd_i"}).merge(
                     k.rename(columns={name: "pareto_k"}), on="Track", validate="1:1")
