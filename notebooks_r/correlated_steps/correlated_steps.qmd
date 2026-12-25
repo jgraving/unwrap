@@ -111,8 +111,8 @@ use_arial()  # set every figure in Arial; stops if Arial is not installed
 FIG_DIR <- file.path(repo_root, "figures", "correlated_steps")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
 # An existing unwrap-data checkout can be supplied through UNWRAP_DATA_ROOT;
-# the pinned fits are read from its fit_cache (UNWRAP_R_FIT_CACHE=1,
-# UNWRAP_R_FIT_CACHE_DIR=<checkout>/fit_cache).
+# the pinned fits are read from the fit_cache of an unwrap-fits checkout
+# (UNWRAP_R_FIT_CACHE=1, UNWRAP_R_FIT_CACHE_DIR=<checkout>/fit_cache).
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT", unset = file.path(repo_root, "unwrap-data"))
 stopifnot(unwrap_fit_cache_enabled())
 options(digits = 4)

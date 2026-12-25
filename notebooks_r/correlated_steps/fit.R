@@ -4,7 +4,7 @@
 # R twin of notebooks/correlated_steps/fit.py. The refits go through
 # the shared fit cache (unwrap_brms_fit), keyed on name, seed, iter, warmup
 # and a hash of the columns each model reads, so a run with
-# UNWRAP_R_FIT_CACHE=1 and UNWRAP_R_FIT_CACHE_DIR pointing at an unwrap-data
+# UNWRAP_R_FIT_CACHE=1 and UNWRAP_R_FIT_CACHE_DIR pointing at an unwrap-fits
 # checkout's fit_cache reads the pinned snapshots instead of refitting.
 #
 # Run as a script to refit (one process per refit; each uses four cores):
@@ -88,7 +88,7 @@ hac_load_or_fit <- function(name, full) {
 }
 
 # The pinned full fits (each study's own R fit, read from the fit cache:
-# UNWRAP_R_FIT_CACHE=1 with UNWRAP_R_FIT_CACHE_DIR at unwrap-data's
+# UNWRAP_R_FIT_CACHE=1 with UNWRAP_R_FIT_CACHE_DIR at unwrap-fits's
 # fit_cache): the full density-order model, the direction-choice mixtures,
 # the bat vMU and von Mises models, the zebra "+ neighbor alignment" model
 # and the beetle treatment model.
@@ -109,7 +109,7 @@ hac_load_pinned <- function(name, seed, iter, warmup) {
   fit <- suppressMessages(unwrap_load_fit_cache(name, seed, iter, warmup))
   if (is.null(fit))
     stop("pinned fit '", name, "' not found; set UNWRAP_R_FIT_CACHE=1 and ",
-         "UNWRAP_R_FIT_CACHE_DIR to unwrap-data's fit_cache")
+         "UNWRAP_R_FIT_CACHE_DIR to unwrap-fits's fit_cache")
   fit
 }
 
