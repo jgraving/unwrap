@@ -461,6 +461,7 @@ SECTIONS = {
         ("Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
         ("Circular GLMs", "math/glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
         ("Multilevel circular GLMs", "math/glmms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
+        ("Integrating out directions", "math/integrated-directions/", "The exact likelihood without a sampled direction for each animal.", "fig:glmm-prediction-levels"),
         ("Mixture extensions", "math/mixtures/", "Directed and undirected headings, or two preferred directions.", "fig:mixture-vmu"),
         ("Circular diagnostics", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "fig:diagnostics-rhat"),
         ("Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),

@@ -97,7 +97,10 @@ experimental design.
 Bambi's standard group-effect formulas, such as `(1 + cue | animal)`, specify
 group effects on the predictor scale. They do not by themselves replace an
 offset prior with a von Mises distribution. Circular offset constructions can
-be specified explicitly in PyMC to match the intended model.
+be specified explicitly in PyMC to match the intended model. Von Mises
+offsets can also be
+[integrated out of the likelihood](integrated-directions.md), which often
+samples more efficiently.
 
 ## Predictors on both concentrations
 
