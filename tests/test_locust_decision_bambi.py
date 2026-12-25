@@ -99,3 +99,48 @@ def test_saved_draws_are_a_fit_of_the_bambi_model(kind, notebook_models, df, mon
     expected = pm.compute_log_likelihood(saved.copy(), model=reference, progressbar=False)
     np.testing.assert_allclose(parameters.log_likelihood["direction"].values,
                                expected.log_likelihood["directions_obs"].values, atol=1e-9)
+
+
+@pytest.fixture(scope="module")
+def parameters(df, notebook_models):
+    """Population and locust parameters of both models, from draws of the prior."""
+    return {kind: bambi_fit.component_parameters(
+                bambi_fit.to_bambi(kind, _pymc_fit(kind, df)[1], notebook_models[kind]))
+            for kind in BUILD}
+
+
+@pytest.mark.parametrize("kind, n_rows", [("unimodal", 4), ("bimodal", 10)])
+def test_population_table(parameters, kind, n_rows):
+    """One row per population parameter, on the scale that its label gives."""
+    from locust_decision import posthoc
+
+    trace = parameters[kind]
+    table = posthoc.population_table(trace)
+    assert table.shape == (n_rows, 3)
+    linear = table[~table.index.str.contains("mean direction", case=False)]
+    assert ((linear["low"] <= linear["mean"]) & (linear["mean"] <= linear["high"])).all()
+    assert table.filter(like="ean direction", axis=0).abs().max(axis=None) <= 180
+    if kind == "bimodal":
+        kappa = np.mean(trace["posterior"]["kappa_pop_sorted"].values[..., 0])
+        assert table.loc["Direction 1: concentration within locusts, κ", "mean"] == pytest.approx(kappa)
+    else:
+        kappa = np.mean(np.logaddexp(0, trace["posterior"]["kappa_log_pop"].values))
+        assert table.loc["Concentration within locusts, κ₀", "mean"] == pytest.approx(kappa)
+
+
+def test_hypothesis_table(parameters):
+    """The table's densities are those of the population mixture at 0 and ±90°."""
+    from locust_decision import posthoc
+    from scipy.stats import vonmises
+
+    trace = parameters["bimodal"]
+    mu, kappa, w = posthoc.mixture_parameters(trace, "_pop")
+
+    def density(angle):
+        return (w * vonmises.pdf(angle, kappa, loc=mu)).sum(-1)
+
+    forward, lateral = density(0.0), (density(-np.pi / 2) + density(np.pi / 2)) / 2
+    table = posthoc.hypothesis_table(trace)
+    np.testing.assert_allclose(
+        table["median"], [np.median(forward), np.median(lateral), np.median(lateral / forward)])
+    assert table.attrs["p_lateral_higher"] == pytest.approx(np.mean(lateral > forward))
