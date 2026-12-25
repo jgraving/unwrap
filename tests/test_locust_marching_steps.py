@@ -402,3 +402,32 @@ def test_drawings_of_the_stimulus_include_identical_headings():
     trajectory_plots.plot_order_density_pairwise_trajectories(save=False)
     assert len(plt.get_fignums()) == 2
     plt.close("all")
+
+
+def test_population_table_describes_every_parameter():
+    """Fits of both kinds of model give one described row per population parameter."""
+    rng = np.random.default_rng(0)
+    x = lambda *shape: rng.normal(1.0, 0.1, (2, 50, *shape))  # noqa: E731
+    slopes = {"kappa_slope": x(3), "kmu_slope": x(3)}
+    full = az.from_dict(
+        {"posterior": {"mu": x(), "kappa_intercept": x(), "kmu_intercept": x(), "sigma": x(),
+                       "z": x(4), **slopes}},
+        coords={"term": models.TERMS}, dims={name: ["term"] for name in slopes})
+    bambi = az.from_dict({"posterior": {
+        "mu": x(), "agreement": x(), "kappa_intercept": x(), "sigma": x(), "direction": x(4),
+        **{f"kappa_{t}": x() for t in models.TERMS}}})
+    first = az.from_dict({"posterior": {
+        "Intercept": x(), "kappa_Intercept": x(),
+        **{f"{p}{t}": x() for p in ("", "kappa_") for t in models.TERMS}}})
+    for idata, n in ((full, 10), (bambi, 7), (first, 8)):
+        table = posthoc.population_table(idata)
+        assert len(table) == n and table.index.is_unique
+        assert list(table) == ["mean", "low", "high", "name in the code"]
+
+
+def test_effects_table_has_one_row_per_order():
+    effects = pd.DataFrame([dict(quantity=q, order=o, mean=0.5, low=0.4, high=0.6)
+                            for q in ("within", "between") for o in (0.0, 0.2, 1.0)])
+    table = posthoc.effects_table(effects)
+    assert list(table) == ["within", "between"] and list(table.index) == [0.0, 0.2, 1.0]
+    assert table.loc[0.2, "within"] == "0.50 [0.40, 0.60]"

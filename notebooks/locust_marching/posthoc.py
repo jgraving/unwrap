@@ -27,6 +27,7 @@ from .direction_agreement import (
     direction_agreement_eta,
     individual_directions,
     fitted_animals,
+    POPULATION_PARAMETERS,
     population_table,
 )
 from .order_density_effects import (
