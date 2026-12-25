@@ -8,7 +8,13 @@
 # the density_order data directory. Stops on an unreadable part.
 locust_load_raw <- function(data_dir) {
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
-  stopifnot(length(files) > 0L)
+  # a missing part would drop its recordings; checkouts made before 2026-12-24 lack four
+  missing <- setdiff(sprintf("XY_part_%05d.parquet", seq_len(111L) - 1L), basename(files))
+  if (length(missing) > 0L) {
+    stop(length(missing), " of 111 locust files are missing in ", data_dir, " (",
+         paste(head(missing, 4L), collapse = ", "), "). Update the unwrap-data checkout with git pull.",
+         call. = FALSE)
+  }
   # an unreadable part stops here: leaving it out would drop its recordings
   parts <- lapply(files, function(f) as.data.frame(arrow::read_parquet(f,
     col_select = c("X", "Y", "fname", "order", "density"))))

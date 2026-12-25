@@ -73,6 +73,10 @@ _SUBDIRS = {
 }
 
 
+#: Number of files in ``density_order/``, numbered from 0.
+LOCUST_MARCHING_PARTS = 111
+
+
 @dataclass
 class UnwrapDataRepo:
     """Handle to a local copy of the ``unwrap-data`` repository."""
@@ -251,8 +255,9 @@ def load_locust_marching(
 ) -> pd.DataFrame:
     """Load all density/order tracking parts into one DataFrame.
 
-    A part that cannot be read raises ``RuntimeError``: leaving one out would
-    drop its recordings from the study.
+    A part that is missing or cannot be read raises ``RuntimeError``: leaving
+    one out would drop its recordings from the study. A checkout made before
+    2026-12-24 lacks four parts.
 
     Parameters
     ----------
@@ -265,6 +270,17 @@ def load_locust_marching(
     """
     base = _resolve_dir("density_order", data_root)
     files = sorted(base.glob("*.parquet"))
+    if not files:
+        raise RuntimeError(f"no parquet parts under {base}")
+    names = {f.name for f in files}
+    missing = [name for name in (f"XY_part_{i:05d}.parquet" for i in range(LOCUST_MARCHING_PARTS))
+               if name not in names]
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} of {LOCUST_MARCHING_PARTS} density_order parts are missing under "
+            f"{base} ({', '.join(missing[:4])}{', ...' if len(missing) > 4 else ''}). The checkout "
+            "is probably out of date: update it with git pull, or with "
+            "unwrap.datasets.ensure_clone(update=True) for the default one.")
     import pyarrow.parquet as pq
 
     bad = []
@@ -276,8 +292,6 @@ def load_locust_marching(
     if bad:
         raise RuntimeError("unreadable density_order parts: "
                            + "; ".join(f"{name}: {why}" for name, why in bad))
-    if not files:
-        raise RuntimeError(f"no parquet parts under {base}")
     df = pd.concat(
         [pd.read_parquet(f, columns=columns_only) for f in files],
         ignore_index=True,
