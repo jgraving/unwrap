@@ -286,7 +286,9 @@ def load_fit(name: str, *, root, meta: Mapping, hashes: Mapping[str, str], revis
     return idata
 
 
-def check_same_model(model, reference, name: str = "", *, n_points: int = 3, seed: int = 0):
+def check_same_model(model, reference, name: str = "", *,
+                     same_as: Mapping[str, str] | None = None,
+                     n_points: int = 3, seed: int = 0):
     """Raise ``ValueError`` unless ``model`` is the same model as ``reference``.
 
     The notebooks write their models out. This checks one against the model
@@ -295,30 +297,47 @@ def check_same_model(model, reference, name: str = "", *, n_points: int = 3, see
     same free, observed and deterministic variables with the same shapes,
     and the same joint log density at the initial point and at ``n_points``
     random points around it.
+
+    ``same_as`` compares a Bambi model with the same model written in PyMC,
+    where the variables have other names: ``{Bambi name: PyMC name}`` for
+    every free and observed variable. Deterministics are then not compared,
+    because the two define different ones.
     """
+    if same_as is not None:
+        model.build()
+        model = model.backend.model
     if not hasattr(model, "compile_logp"):
         if str(model) != str(reference):
             raise ValueError(f"The model differs from the one the pinned fit {name} was "
                              f"sampled from:\n{model}\n-- expected --\n{reference}")
         return
 
-    def names(m, kind):
-        return sorted(v.name for v in getattr(m, kind))
+    def names(m, kind, renamed=None):
+        return sorted((renamed or {}).get(v.name, v.name) for v in getattr(m, kind))
 
-    for kind in ("free_RVs", "observed_RVs", "deterministics"):
-        if names(model, kind) != names(reference, kind):
-            raise ValueError(f"{kind} differ: {names(model, kind)} vs {names(reference, kind)}")
+    kinds = ("free_RVs", "observed_RVs") + (("deterministics",) if same_as is None else ())
+    for kind in kinds:
+        ours, theirs = names(model, kind, same_as), names(reference, kind)
+        if ours != theirs:
+            raise ValueError(f"{kind} differ: {ours} vs {theirs}")
+
+    def value_name(m, rv_name):
+        return m.rvs_to_values[m[rv_name]].name
+
+    # Name of each free variable's (transformed) value in the reference.
+    ref_name = {value_name(model, v.name): value_name(reference, (same_as or {}).get(v.name, v.name))
+                for v in model.free_RVs}
     start = model.initial_point(random_seed=seed)
     ref_start = reference.initial_point(random_seed=seed)
     for key in start:
-        if np.shape(start[key]) != np.shape(ref_start[key]):
+        if np.shape(start[key]) != np.shape(ref_start[ref_name[key]]):
             raise ValueError(f"{key} has shape {np.shape(start[key])}, "
-                             f"expected {np.shape(ref_start[key])}")
+                             f"expected {np.shape(ref_start[ref_name[key]])}")
     logp, ref_logp = model.compile_logp(), reference.compile_logp()
     rng = np.random.default_rng(seed)
     points = [start] + [{k: v + rng.normal(scale=0.3, size=np.shape(v)) for k, v in start.items()}
                         for _ in range(n_points)]
     for point in points:
-        a, b = float(logp(point)), float(ref_logp(point))
+        a, b = float(logp(point)), float(ref_logp({ref_name[k]: v for k, v in point.items()}))
         if not np.isclose(a, b, rtol=1e-9, atol=1e-6):
             raise ValueError(f"log density differs: {a} vs {b}")
