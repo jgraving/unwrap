@@ -30,9 +30,8 @@ def draw_coefficients(ax, y, mean, below, above, colors, marker):
     from ``mean - below`` to ``mean + above``. A NaN ``mean`` (a coefficient that
     the model does not have) is skipped."""
     for row in np.flatnonzero(np.isfinite(mean)):
-        ax.errorbar(mean[row], y[row], xerr=[[below[row]], [above[row]]],
-                    fmt=marker, color=colors[row], ecolor=colors[row],
-                    capsize=3, elinewidth=1, capthick=1, markersize=5)
+        plots.plot_interval(ax, y[row], mean[row], mean[row] - below[row], mean[row] + above[row],
+                            color=colors[row], marker=marker, ms=5, capsize=3)
 
 
 def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,

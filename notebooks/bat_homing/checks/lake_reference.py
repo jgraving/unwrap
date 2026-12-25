@@ -44,6 +44,7 @@ from unwrap import datasets  # noqa: E402
 from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
+from unwrap.plots import plot_interval  # noqa: E402
 
 from bat_homing import figure_core as core  # noqa: E402
 from bat_homing.data import wrap_deg  # noqa: E402
@@ -196,12 +197,6 @@ FIELD_LEGEND = {"harmonic": "Harmonic field (main analysis)",
 OFFSETS = {"harmonic": -.22, "smoothed_distance": 0, "average_direction": .22}
 
 
-def draw_estimate(ax, y, values, color):
-    mean, lo, hi = values
-    ax.errorbar(mean, y, xerr=[[mean - lo], [hi - mean]], fmt="o", ms=3.2, color=color,
-                mec=color, elinewidth=.9, capsize=0)
-
-
 def label_rows(ax, labels, show_labels=True):
     ax.set_yticks(range(len(labels)), labels if show_labels else [""] * len(labels))
     ax.set_ylim(len(labels) - .5, -.5)
@@ -225,9 +220,8 @@ def draw(result):
         elpd = result[field]["elpd_difference_vmu_minus_vm"]
         for i, label in enumerate(("Total",) + LABELS):
             d = elpd[label]
-            draw_estimate(ax, i + OFFSETS[field],
-                          (d["delta_elpd"], d["delta_elpd"] - d["se"], d["delta_elpd"] + d["se"]),
-                          FIELD_COLORS[field])
+            plot_interval(ax, i + OFFSETS[field], d["delta_elpd"], d["delta_elpd"] - d["se"],
+                          d["delta_elpd"] + d["se"], color=FIELD_COLORS[field], ms=3.2, lw=.9)
     label_rows(ax, labels)
     ax.set_xlim(-15, 230)
     ax.set_xlabel("ΔELPD, vMU − vM\n(± 1 SE)")
@@ -248,7 +242,7 @@ def draw(result):
                     v = result[field]["goalward_contrasts_by_half_width_degrees"][sector][label]
                 else:
                     v = result[field]["directed_component"][kind][label]
-                draw_estimate(ax, i + OFFSETS[field], v, FIELD_COLORS[field])
+                plot_interval(ax, i + OFFSETS[field], *v, color=FIELD_COLORS[field], ms=3.2, lw=.9)
         label_rows(ax, treated, show_labels=(k == 0))
         ax.set_xlim(*xlim)
         ax.xaxis.set_major_locator(MaxNLocator(3))
