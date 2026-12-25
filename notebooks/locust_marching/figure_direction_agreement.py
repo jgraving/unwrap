@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the table behind panels f and g of the locust figure.
+"""Write the scores drawn in panels f and g of the locust figure.
 
 Collects the leave-one-individual-out results of the five full-model fits
 (every individual has its own mean direction) into

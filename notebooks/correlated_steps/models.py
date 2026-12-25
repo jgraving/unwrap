@@ -5,7 +5,7 @@ priors, sampler settings and seed as the study's pinned fit, applied to a
 thinned step table (:func:`data.thin`). Nothing is redefined here except the
 bat von Mises--uniform mixture, which ``bat_homing`` keeps inside its
 notebook; :func:`bat_vmu_model` is the graph of
-``bat_homing.figure_core._vmum_model_graph`` (the notebook's cell 49 model)
+``bat_homing.figure_core.vmum_model_graph`` (the notebook's cell 49 model)
 without the sampling call.
 
 :data:`REFITS` lists the refits: ``name -> Refit``. The names are the
@@ -89,7 +89,7 @@ def bat_vmu_model(df):
     three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
     from bat_homing import figure_core
 
-    return figure_core._vmum_model_graph(df, sample=False)
+    return figure_core.vmum_model_graph(df, sample=False)
 
 
 def build(refit: Refit, df):

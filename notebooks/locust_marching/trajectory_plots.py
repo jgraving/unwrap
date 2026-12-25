@@ -10,7 +10,8 @@ from .data import STEP_LENGTH
 from .plot_common import _save, cell_color, color_key_axes
 
 
-def _sorted_unique(series):
+def sorted_unique(series):
+    """The values of ``series`` without missing ones, sorted as numbers if possible."""
     vals = series.dropna().unique().tolist()
     try:
         return sorted(vals, key=float)
@@ -19,6 +20,7 @@ def _sorted_unique(series):
 
 
 def nice_ceil(v):
+    """A round axis limit (1, 2, 2.5 or 5 times a power of ten) about 10% above ``v``."""
     if v <= 0:
         return 1.0
     v = v * 1.10
@@ -46,8 +48,8 @@ def plot_trajectory_grid(merged_df, *, save=True,
     XLIM = (-8, 8)
     YLIM = (-8, 8)
     # subplot ordering (top->bottom, left->right)
-    orders = _sorted_unique(merged_df["order"])     # low at top, high at bottom
-    densities = _sorted_unique(merged_df["density"])  # low at left, high at right
+    orders = sorted_unique(merged_df["order"])     # low at top, high at bottom
+    densities = sorted_unique(merged_df["density"])  # low at left, high at right
     print("Sorted orders:", orders)
     print("Sorted densities:", densities)
 
@@ -111,8 +113,8 @@ def plot_mean_vector_grid(merged_df, *, save=True,
     if means_df.empty:
         raise RuntimeError("No mean vectors found. Check that merged_df has dX/dY and is not empty.")
 
-    orders = _sorted_unique(means_df["order"])     # ascending: low at top, high at bottom
-    densities = _sorted_unique(means_df["density"])  # ascending: low at left, high at right
+    orders = sorted_unique(means_df["order"])     # ascending: low at top, high at bottom
+    densities = sorted_unique(means_df["density"])  # ascending: low at left, high at right
     n_rows = len(orders)
     n_cols = len(densities)
 

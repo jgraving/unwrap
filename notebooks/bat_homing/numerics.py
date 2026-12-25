@@ -29,7 +29,7 @@ KAPPA_UNIFORM = 1e-6
 GOALWARD_HALF_WIDTHS_DEG = (30.0, 90.0)
 
 
-def _title_first_alpha(name: str) -> str:
+def title_first_alpha(name: str) -> str:
     """Upper-case the first letter of a treatment name, leaving a leading
     marker (the "+ " of the composite's "+ Magnet" / "+ Anosmia") alone."""
     for i, ch in enumerate(name):
@@ -48,7 +48,7 @@ def format_treatment_name(name: str) -> str:
     if not parts:
         parts = ["control"]
     parts = sorted(parts)
-    parts = [_title_first_alpha(p) for p in parts]
+    parts = [title_first_alpha(p) for p in parts]
     return ", ".join(parts)
 
 

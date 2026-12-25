@@ -598,7 +598,8 @@ def draw_ranked_scores(fig, scores):
 
 
 def load_comparison(path=None):
-    """The table behind panels f and g (``figure_direction_agreement.py``):
+    """The scores drawn in panels f and g (``own_direction.json``, written by
+    ``figure_direction_agreement.py``):
     ``models``, best first, with the ELPD difference from the best model and
     its standard error, and the between-individual SD of the concentration;
     ``scores``, each individual's held-out ELPD by model; and ``centres``, the
@@ -628,7 +629,7 @@ def draw_figure(stats, comparison, *, family="Arial", original=True):
     return embed_original_panels(buffer.getvalue())
 
 
-def _path_bounds(node):
+def path_bounds(node):
     """Page bounds ``(x0, y0, x1, y1)`` of a clip rectangle or path whose
     transform (if any) is an axis-aligned ``matrix``."""
     xs, ys = [], []
@@ -644,13 +645,13 @@ def _path_bounds(node):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _visible_bounds(group, clips):
+def visible_bounds(group, clips):
     """Intersection of a group's clip with those of its only children."""
     bounds = (0.0, 0.0, float(SOURCE_WIDTH), float(SOURCE_HEIGHT))
     while group is not None:
         if group.get("clip-path"):
             shape = clips[group.get("clip-path")[5:-1]][0]
-            box = _path_bounds(shape)
+            box = path_bounds(shape)
             bounds = (max(bounds[0], box[0]), max(bounds[1], box[1]),
                       min(bounds[2], box[2]), min(bounds[3], box[3]))
         group = group[0] if len(group) == 1 and group[0].tag == f"{{{SVG}}}g" else None
@@ -670,7 +671,7 @@ def arrange_original_panels(root):
     visible = next(node for node in root if node.get("clip-path") == "url(#original-visible-panels)")
     layers = []
     for layer in visible[0]:
-        bounds = _visible_bounds(layer, clips)
+        bounds = visible_bounds(layer, clips)
         if len(layer) and bounds != (0.0, 0.0, SOURCE_WIDTH, SOURCE_HEIGHT):
             layers.append((bounds, layer))
     root.remove(visible)
@@ -1105,7 +1106,7 @@ RC_PPC_BOOTSTRAP = {  # plot_alignment_ppc_bootstrap (no lines.linewidth)
     "savefig.dpi": 300, "figure.dpi": 100,
     "pdf.fonttype": 42, "ps.fonttype": 42,
 }
-RC_46_49 = {  # _rc_params_46_49 (plot_cell_ppc_dots / plot_individual_ppc)
+RC_PPC = {  # ppc_plots.set_ppc_style (plot_cell_ppc_dots, plot_individual_ppc)
     "font.size": 8, "ytick.major.width": 1, "xtick.major.width": 1,
     "axes.linewidth": 1, "font.family": "Arial",
 }
@@ -1121,8 +1122,8 @@ RC_ARIAL_MATHTEXT = {
     "mathtext.fallback": None,
 }
 
-#: The notebook's figure cells in order, as (cell label, rcParams update it
-#: leaves behind). Cells that do not touch rcParams carry ``None``.
+#: The notebook's figure cells in order, as (cell label, rcParams update that
+#: stays in effect after it). Cells that do not touch rcParams carry ``None``.
 NOTEBOOK_RC_SEQUENCE = (
     ("trajectories_order_by_density_grid", None),
     ("mean_vectors_order_by_density_grid", None),
@@ -1131,8 +1132,8 @@ NOTEBOOK_RC_SEQUENCE = (
     ("order_density_alignment", RC_ALIGNMENT),  # not drawn here
     ("order_density_polar_pdfs_grid", RC_SMALL),
     ("order_density_alignment_ppc_bootstrap", RC_PPC_BOOTSTRAP),
-    ("order_density_cell_ppc_dots", RC_46_49),
-    ("order_density_individual_cell_ppc", RC_46_49),
+    ("order_density_cell_ppc_dots", RC_PPC),
+    ("order_density_individual_cell_ppc", RC_PPC),
 )
 
 #: Figures drawn here: file stem -> (plot function name, inputs it takes).

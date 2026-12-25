@@ -293,7 +293,7 @@ def load_artwork() -> dict:
     return asset
 
 
-def _drawing_bbox(drawing) -> tuple:
+def drawing_bbox(drawing) -> tuple:
     xs = [float(v) for it in drawing["items"] for v in it[1::2]]
     ys = [float(v) for it in drawing["items"] for v in it[2::2]]
     return min(xs), min(ys), max(xs), max(ys)     # y-down page points
@@ -309,7 +309,7 @@ def panel_b_drawings(asset) -> dict:
     """
     chosen = {}
     for name, d in asset["drawings"].items():
-        x0, y0, x1, y1 = _drawing_bbox(d)
+        x0, y0, x1, y1 = drawing_bbox(d)
         cx = 0.5 * (x0 + x1)
         cy = 0.5 * (y0 + y1)
         if (PANEL_B_X_MIN <= cx <= PANEL_B_X_MAX
@@ -325,7 +325,7 @@ def panel_b_drawings(asset) -> dict:
 # ---------------------------------------------------------------------------
 # Data and fits
 # ---------------------------------------------------------------------------
-def _import_notebook_modules(data_root):
+def import_notebook_modules(data_root):
     """Import the notebook's sibling modules (like the notebook cell 2).
 
     Satisfies the plots module's import-time call of
@@ -349,7 +349,7 @@ def _import_notebook_modules(data_root):
     return pre, posthoc, plots
 
 
-def _load_snapshot(root, name, expect, data=None):
+def load_snapshot(root, name, expect, data=None):
     """Load and validate one pinned fit snapshot (issue-#130 format).
 
     Reuses the notebooks' own ``fit_cache.load_snapshot`` (sha256 of the
@@ -392,7 +392,7 @@ def model_table(data_root, lake_field="harmonic"):
                                  load_bat_homing_tracks)
 
     root = Path(data_root)
-    pre, posthoc, _ = _import_notebook_modules(root)
+    pre, posthoc, _ = import_notebook_modules(root)
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
     rediscretized = pre.bat_steps(raw_track_df)
@@ -429,7 +429,7 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     import pymc as pm
 
     root = Path(data_root)
-    _, posthoc, plots = _import_notebook_modules(root)
+    _, posthoc, plots = import_notebook_modules(root)
     names = FIELD_FITS[lake_field]
     tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(), return_inverse=True)
     treat_idx = pd.Categorical(df_track["treatment"]).codes
@@ -438,18 +438,18 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     # baseline von Mises (cell 26): the slim snapshot stores the draws
     # without the per-observation log-likelihood, which the notebook
     # recomputes from the rebuilt bambi graph against the stored draws.
-    idata_vm = _load_snapshot(root, names["vm"], VM_SNAPSHOT_META, data)
-    idata_vm = _restore_vm_log_likelihood(idata_vm, df_track, plotmod=plots, posthoc=posthoc)
+    idata_vm = load_snapshot(root, names["vm"], VM_SNAPSHOT_META, data)
+    idata_vm = restore_vm_log_likelihood(idata_vm, df_track, plotmod=plots, posthoc=posthoc)
 
     # vMU mixture (cell 36): restore the stripped per-observation
     # deterministics from the latent draws, then recompute the
     # per-observation log-likelihood with the rebuilt model graph.
     vmu_meta = ({**VMU_SNAPSHOT_META, "draws": SMOOTHED_VMU_DRAWS}
                 if lake_field == "smoothed_distance" else VMU_SNAPSHOT_META)
-    idata_vmu = _load_snapshot(root, names["vmu"], vmu_meta, data)
+    idata_vmu = load_snapshot(root, names["vmu"], vmu_meta, data)
     idata_vmu = posthoc.restore_per_obs_deterministics(idata_vmu, tag_idx, treat_idx)
     if getattr(idata_vmu, "log_likelihood", None) is None:
-        model_full = _vmum_model_graph(df_track, sample=False)
+        model_full = vmum_model_graph(df_track, sample=False)
         idata_vmu = pm.compute_log_likelihood(idata_vmu, model=model_full, progressbar=False)
 
     for label, idata in (("baseline von Mises", idata_vm), ("vMU mixture", idata_vmu)):
@@ -471,7 +471,7 @@ def build_context(data_root):
     artwork.
     """
     root = Path(data_root)
-    pre, posthoc, plots = _import_notebook_modules(root)
+    pre, posthoc, plots = import_notebook_modules(root)
     track_w_treat, df_track, meta_df = model_table(root, "harmonic")
     treatment_order = (
         df_track["treatment"].cat.categories.tolist()
@@ -483,7 +483,7 @@ def build_context(data_root):
     fit_meta = {}
     for name, expect in (("vm_baseline", VM_SNAPSHOT_META),
                          ("vmu_mixture_full", VMU_SNAPSHOT_META)):
-        meta_path = root / "fit_cache" / f"{_SNAPSHOT_NC[name]}.meta.json"
+        meta_path = root / "fit_cache" / f"{SNAPSHOT_NC[name]}.meta.json"
         fit_meta[name] = json.loads(meta_path.read_text())
 
     # ---- panel tables (the notebook figure cells' statistics) ---------
@@ -568,11 +568,11 @@ def build_context(data_root):
     }
 
 
-_SNAPSHOT_NC = {"vm_baseline": FIELD_FITS["harmonic"]["vm"],
-                "vmu_mixture_full": FIELD_FITS["harmonic"]["vmu"]}
+SNAPSHOT_NC = {"vm_baseline": FIELD_FITS["harmonic"]["vm"],
+               "vmu_mixture_full": FIELD_FITS["harmonic"]["vmu"]}
 
 
-def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
+def restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
     """The notebook's cache-hit path for the vM fit: rebuild the Bambi
     model (:func:`bat_homing.models.vm_model`) on the modelling table and
     evaluate its graph's per-observation log-likelihood against the stored
@@ -586,7 +586,7 @@ def _restore_vm_log_likelihood(idata, df_track, *, plotmod, posthoc):
     return graph_log_likelihood(idata, models.vm_model(df_track))
 
 
-def _vmum_model_graph(df_track, *, sample: bool = False):
+def vmum_model_graph(df_track, *, sample: bool = False):
     """The notebook's vMU model graph (:func:`bat_homing.models.vmu_model`),
     so a cache hit can rebuild the graph without sampling. ``sample=True``
     would run the fit (unused by the generator)."""
@@ -703,7 +703,7 @@ def path_from_items(items) -> MplPath:
     return MplPath(verts, codes)
 
 
-def _color(c, opacity=None):
+def mpl_color(c, opacity=None):
     if c is None:
         return "none"
     rgb = tuple(float(v) for v in c[:3])
@@ -716,10 +716,10 @@ def draw_drawing(ax, dr, zorder):
     """Render one pinned drawing (fill and/or stroke)."""
     path = path_from_items(dr["items"])
     t = dr["type"]
-    face = _color(dr["fill"], dr.get("fill_opacity")) if "f" in t \
+    face = mpl_color(dr["fill"], dr.get("fill_opacity")) if "f" in t \
         else "none"
     if "s" in t:
-        edge = _color(dr["color"], dr.get("stroke_opacity"))
+        edge = mpl_color(dr["color"], dr.get("stroke_opacity"))
         lw = dr.get("width") or 0.0
         ls = "solid"
         dash = dr.get("dashes")

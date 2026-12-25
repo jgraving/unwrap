@@ -55,13 +55,14 @@ LAGS = {"locust_marching": range(1, 11), "locust_decision": range(1, 11),
         "beetle_light_pollution": range(1, 6)}
 
 
-def _draw_index(idata, n=N_DRAWS):
+def draw_index(idata, n=N_DRAWS):
+    """Indices of ``n`` evenly spaced draws over all chains."""
     post = idata.posterior
     total = post.sizes["chain"] * post.sizes["draw"]
     return np.unique(np.linspace(0, total - 1, min(n, total)).round().astype(int))
 
 
-def _stacked(da, idx):
+def stacked_draws(da, idx):
     """Draws ``idx`` of ``da`` with chain and draw flattened into the first axis."""
     arr = np.asarray(da.transpose("chain", "draw", ...))
     return arr.reshape((-1,) + arr.shape[2:])[idx]
@@ -71,7 +72,7 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
     """``E[u_t]`` as complex numbers, shape ``(draws, steps)``, under the fit
     ``(model, idata)`` of ``study`` on table ``df`` (in the frame of the
     study's response: compass for the zebras, goal-relative for the bats)."""
-    idx = _draw_index(idata, n_draws)
+    idx = draw_index(idata, n_draws)
     if study == "locust_marching":
         from locust_marching import posthoc as la_posthoc
 
@@ -82,7 +83,7 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
     if study in ("zebra_group_escape", "beetle_light_pollution"):
         import xarray as xr
 
-        post = _posterior(idata)
+        post = posterior_dataset(idata)
         per_chain = int(np.ceil(n_draws / post.sizes["chain"]))
         keep = np.unique(np.linspace(0, post.sizes["draw"] - 1, per_chain).round().astype(int))
         sub = xr.DataTree.from_dict({"posterior": post.isel(draw=keep)})
@@ -97,19 +98,20 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
         return expected_vector(mu, kappa)
     if study == "locust_decision":
         ind = df["animal_id"].to_numpy().astype(int)
-        mu = _stacked(idata.posterior["mu_sorted"], idx)[:, ind]          # (S, n, 2)
-        kappa = _stacked(idata.posterior["kappa_sorted"], idx)[:, ind]
-        w = _stacked(idata.posterior["weights_sorted"], idx)[:, ind]
+        mu = stacked_draws(idata.posterior["mu_sorted"], idx)[:, ind]          # (S, n, 2)
+        kappa = stacked_draws(idata.posterior["kappa_sorted"], idx)[:, ind]
+        w = stacked_draws(idata.posterior["weights_sorted"], idx)[:, ind]
         return expected_vector(mu, kappa, w).sum(-1)
     if study == "bat_homing":
-        mu = _stacked(idata.posterior["mu"], idx)
-        kappa = _stacked(idata.posterior["kappa"], idx)
-        p = _stacked(idata.posterior["p_goal"], idx)[..., 0]
+        mu = stacked_draws(idata.posterior["mu"], idx)
+        kappa = stacked_draws(idata.posterior["kappa"], idx)
+        p = stacked_draws(idata.posterior["p_goal"], idx)[..., 0]
         return expected_vector(mu, kappa, p)
     raise KeyError(study)
 
 
-def _posterior(idata):
+def posterior_dataset(idata):
+    """The posterior group as an xarray ``Dataset``, for a DataTree or InferenceData."""
     post = idata["posterior"] if not hasattr(idata.posterior, "stack") else idata.posterior
     return post.to_dataset() if hasattr(post, "to_dataset") else post
 
@@ -142,7 +144,8 @@ def heading_acf(study, df, lags=None, *, n_boot=N_BOOT, seed=SEED, heading=None)
 # ----------------------------------------------------------------------
 #: ``study -> [(label, kind, extractor)]``; ``kind`` is "kappa" (link scale)
 #: or "mu" (degrees). Extractors take the posterior and return draws.
-def _var(name, *, sel=None):
+def read_parameter(name, *, sel=None):
+    """An extractor that returns all draws of ``name`` (at the index ``sel``)."""
     def get(post):
         da = post[name]
         if sel is not None:
@@ -151,7 +154,8 @@ def _var(name, *, sel=None):
     return get
 
 
-def _deg(get):
+def in_degrees(get):
+    """The extractor ``get`` with its draws converted from radians to degrees."""
     return lambda post: np.rad2deg(get(post))
 
 
@@ -170,33 +174,33 @@ def effects(study, idata):
                                 ("density × order", "t_density:t_order")):
                 out[(f"{symbol}: {label}", "kappa")] = np.asarray(
                     post[name].sel(term=term)).reshape(-1)
-        out[("μ: population", "mu")] = _deg(_var("mu"))(post)
-        out[("σ: individual κ", "sd")] = _var("sigma")(post)
+        out[("μ: population", "mu")] = in_degrees(read_parameter("mu"))(post)
+        out[("σ: individual κ", "sd")] = read_parameter("sigma")(post)
     elif study == "locust_decision":
         for c in (0, 1):
             out[(f"κ, mode {c + 1}", "kappa")] = inverse_softplus(
-                _var("kappa_pop_sorted", sel={"kappa_pop_sorted_dim_0": c})(post))
+                read_parameter("kappa_pop_sorted", sel={"kappa_pop_sorted_dim_0": c})(post))
         for c in (0, 1):
-            out[(f"κ SD, mode {c + 1}", "kappa")] = _var(
+            out[(f"κ SD, mode {c + 1}", "kappa")] = read_parameter(
                 "kappa_sigma_sorted", sel={"kappa_sigma_sorted_dim_0": c})(post)
         for c in (0, 1):
-            draws = _var("mu_pop_sorted", sel={"mu_pop_sorted_dim_0": c})(post)
+            draws = read_parameter("mu_pop_sorted", sel={"mu_pop_sorted_dim_0": c})(post)
             out[(f"μ, mode {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
     elif study == "bat_homing":
         for c, label in enumerate(BAT_LABELS):
-            out[(f"κ: {label}", "kappa")] = _var("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
+            out[(f"κ: {label}", "kappa")] = read_parameter("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
-            out[(f"p(directed): {label}", "kappa")] = _var(
+            out[(f"p(directed): {label}", "kappa")] = read_parameter(
                 "beta_treat", sel={"beta_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
-            draws = _var("mu_treat", sel={"mu_treat_dim_0": c})(post)
+            draws = read_parameter("mu_treat", sel={"mu_treat_dim_0": c})(post)
             out[(f"μ: {label}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
-        out[("σ: tag κ", "sd")] = _var("sigma_kappa_tag")(post)
-        out[("σ: tag p", "sd")] = _var("sigma_p_tag")(post)
+        out[("σ: tag κ", "sd")] = read_parameter("sigma_kappa_tag")(post)
+        out[("σ: tag p", "sd")] = read_parameter("sigma_p_tag")(post)
     elif study == "zebra_group_escape":
         for name, label in ZEBRA_KAPPA_TERMS:
-            out[(f"κ: {label}", "kappa")] = _var(f"kappa_{name}")(post)
-        out[("μ: approach", "mu")] = _deg(_var("Approach"))(post)
+            out[(f"κ: {label}", "kappa")] = read_parameter(f"kappa_{name}")(post)
+        out[("μ: approach", "mu")] = in_degrees(read_parameter("Approach"))(post)
     else:
         raise KeyError(study)
     return out
@@ -211,7 +215,9 @@ ZEBRA_KAPPA_TERMS = (
     ("Approach:AlignmentZ", "appr. × alignment"))
 
 
-def _summary(draws, kind):
+def summarize_draws(draws, kind):
+    """``(mean, low, high, sd)`` of the draws, on the circle (degrees) for ``kind``
+    ``"mu"``, with a central interval of probability :data:`PROB`."""
     a = (1 - PROB) / 2
     if kind == "mu":
         centre = np.rad2deg(np.angle(np.exp(1j * np.deg2rad(draws)).mean()))
@@ -229,7 +235,7 @@ def effect_table(study, fits):
     rows = []
     for fit_label, idata in fits.items():
         for (name, kind), draws in effects(study, idata).items():
-            mean, lo, hi, sd = _summary(draws, kind)
+            mean, lo, hi, sd = summarize_draws(draws, kind)
             rows.append({"study": study, "fit": fit_label, "effect": name, "kind": kind,
                          "mean": mean, "lo": lo, "hi": hi, "sd": sd})
     return pd.DataFrame(rows)
@@ -267,7 +273,7 @@ def se_by_animal(elpd_a, elpd_b, animal):
             "se_step": float(row["se_delta"]), "se_animal": float(row["se_delta_group"])}
 
 
-def _is_angle(name):
+def is_angle(name):
     """Mean-direction intercepts and offsets, which live on the circle (not
     the scales of their group effects, ``*_sigma``)."""
     if name.endswith("_sigma"):
@@ -293,14 +299,14 @@ def sampling_summary(idata, max_size=1000):
 
         gated = gated_parameters(post)
         names = [v for v in names if v in gated]
-    angles = [v for v in names if _is_angle(v)]
+    angles = [v for v in names if is_angle(v)]
     check = check_convergence(idata, angles, var_names=names)
     return {"divergences": check.divergences, "max_rhat": round(check.max_rhat, 4),
             "min_ess_bulk": round(check.min_ess_bulk),
             "min_ess_tail": round(check.min_ess_tail)}
 
 
-def _elpd_i(idata):
+def pointwise_elpd(idata):
     from unwrap.loo import loo_pointwise
 
     return loo_pointwise(idata)[0]
@@ -317,7 +323,7 @@ def mixture_se_rows(df, bimodal, unimodal):
             idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
         lls.append(idata)
     return [{"data": "Locust mixture", "subset": "Total",
-             **se_by_animal(_elpd_i(lls[0]), _elpd_i(lls[1]), df["animal"])}]
+             **se_by_animal(pointwise_elpd(lls[0]), pointwise_elpd(lls[1]), df["animal"])}]
 
 
 BAT_TREATMENTS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
@@ -326,7 +332,7 @@ BAT_TREATMENTS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 def bat_se_rows(df, vmu, vm):
     """Bats: the vMU minus the von Mises model, in total and within each
     treatment. ``vmu`` and ``vm`` are idata with the per-step log-likelihood."""
-    d_vmu, d_vm = _elpd_i(vmu), _elpd_i(vm)
+    d_vmu, d_vm = pointwise_elpd(vmu), pointwise_elpd(vm)
     rows = [{"data": "Bats", "subset": "Total", **se_by_animal(d_vmu, d_vm, df["animal"])}]
     codes = pd.Categorical(df["treatment"]).codes
     for c, label in enumerate(BAT_TREATMENTS):
@@ -384,9 +390,9 @@ METRICS = {"resultant": "Directedness (mean resultant length)",
 COMPARISON_DENSITY = 64.0
 
 
-def _metric_sums(headings, steps):
-    """Per-animal sums behind the four :data:`METRICS` at lag 1, as a dict of
-    arrays with one entry per animal."""
+def metric_sums(headings, steps):
+    """Per-animal sums from which :func:`metrics_from_sums` computes the four
+    :data:`METRICS` at lag 1, as a dict of arrays with one entry per animal."""
     h = np.asarray(headings, float)
     u = np.exp(1j * h)
     centre = steps.sum(u) / np.bincount(steps.code)
@@ -400,8 +406,8 @@ def _metric_sums(headings, steps):
             "turning": turn_products(h, steps)}
 
 
-def _metrics_from(s, pick=None):
-    """The four metrics from :func:`_metric_sums`, pooled over the animals
+def metrics_from_sums(s, pick=None):
+    """The four metrics from :func:`metric_sums`, pooled over the animals
     ``pick`` (all animals by default; an index array of shape ``(..., m)``
     for bootstrap resamples)."""
     def tot(v):
@@ -439,15 +445,15 @@ def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATI
         g = g.reset_index(drop=True)
         h = g[heading].to_numpy(float)
         steps = data.steps(g)
-        sums = _metric_sums(h, steps)
-        point = _metrics_from(sums)
+        sums = metric_sums(h, steps)
+        point = metrics_from_sums(sums)
         m = steps.n_groups
         pick = rng.integers(0, m, size=(n_boot, m))
-        boot = _metrics_from(sums, pick)
+        boot = metrics_from_sums(sums, pick)
         null = {k: np.empty(n_perm) for k in METRICS}
         for p in range(n_perm):
             shuffled = shuffle_headings(h, steps, rng)
-            for k, v in _metrics_from(_metric_sums(shuffled, steps)).items():
+            for k, v in metrics_from_sums(metric_sums(shuffled, steps)).items():
                 null[k][p] = v
         turns = np.array([turning_angle_correlation(shuffle_turns(h, steps, rng), steps, n_boot=0)[0]
                           for _ in range(n_perm)])
@@ -537,11 +543,11 @@ def zebra_effect_table(fits):
     rows = []
     for fit_label, idata in fits.items():
         post = idata.posterior
-        draws = {(label, "kappa"): _var(f"kappa_{name}")(post)
+        draws = {(label, "kappa"): read_parameter(f"kappa_{name}")(post)
                  for name, label in ZEBRA_MODEL_KAPPA_TERMS}
-        draws[("Approach", "mu")] = _deg(_var("Approach"))(post)
+        draws[("Approach", "mu")] = in_degrees(read_parameter("Approach"))(post)
         for (name, kind), d in draws.items():
-            mean, lo, hi, sd = _summary(d, kind)
+            mean, lo, hi, sd = summarize_draws(d, kind)
             rows.append({"fit": fit_label, "effect": name, "kind": kind, "mean": mean,
                          "lo": lo, "hi": hi, "sd": sd})
     return pd.DataFrame(rows)

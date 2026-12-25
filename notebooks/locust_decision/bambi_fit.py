@@ -53,13 +53,13 @@ PYMC_NAMES = {
 }
 
 
-def _in_bambi_names(kind, values):
+def in_bambi_names(kind, values):
     """``values`` (PyMC name -> array) under the names of the Bambi model."""
     return {name: np.asarray(values[theirs]) if k is None else np.asarray(values[theirs])[..., k]
             for name, (theirs, k) in PYMC_NAMES[kind].items()}
 
 
-def _log_density(model):
+def joint_log_density(model):
     """Joint log density of a PyMC model as a function of its free variables
     on their own scale."""
     logp = model.compile_logp(jacobian=False)
@@ -92,10 +92,10 @@ def check_same_model(kind, model, df, *, n_points=3, seed=0):
         raise ValueError(f"free variables differ: {sorted(names ^ set(PYMC_NAMES[kind]))}")
     free = [rv.name for rv in theirs.free_RVs]
     points = pm.draw([theirs[name] for name in free], draws=n_points, random_seed=seed)
-    our_density, their_density = _log_density(ours), _log_density(theirs)
+    our_density, their_density = joint_log_density(ours), joint_log_density(theirs)
     for i in range(n_points):
         values = {name: draws[i] for name, draws in zip(free, points)}
-        a, b = our_density(_in_bambi_names(kind, values)), their_density(values)
+        a, b = our_density(in_bambi_names(kind, values)), their_density(values)
         if not np.isclose(a, b, rtol=1e-9, atol=1e-6):
             raise ValueError(f"log density differs: {a} vs {b}")
 
@@ -111,8 +111,8 @@ def to_bambi(kind, idata, model):
     if not model.built:
         model.build()
     graph, post = model.backend.model, idata["posterior"]
-    renamed = _in_bambi_names(kind, {v: post[v].transpose("chain", "draw", ...).values
-                                     for v, _ in PYMC_NAMES[kind].values()})
+    renamed = in_bambi_names(kind, {v: post[v].transpose("chain", "draw", ...).values
+                                    for v, _ in PYMC_NAMES[kind].values()})
     coords = {"chain": post["chain"].values, "draw": post["draw"].values}
     draws = {}
     for name, values in renamed.items():
@@ -180,8 +180,8 @@ def component_parameters(idata):
             "kappa_pop_sorted": pair(lambda mu, kappa: softplus(draws(f"{kappa}Intercept"))),
             "kappa_sigma_sorted": pair(lambda mu, kappa: draws(f"{kappa}1|animal_id_sigma")),
             "kappa_sorted": pair(lambda mu, kappa: softplus(per_locust(kappa))),
-            "weights_pop_sorted": _weights(logit_pop),
-            "weights_sorted": _weights(logit),
+            "weights_pop_sorted": component_weights(logit_pop),
+            "weights_sorted": component_weights(logit),
             "logit_sigma": draws("w_1|animal_id_sigma"),
         }
     else:
@@ -203,7 +203,7 @@ def component_parameters(idata):
             if group in idata.children}})
 
 
-def _weights(logit):
+def component_weights(logit):
     """Weights of the two components from the logit of the first one's."""
     from scipy.special import expit
 
