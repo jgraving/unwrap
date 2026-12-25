@@ -37,7 +37,7 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
-from unwrap.bouts import first_bout, smooth_scores, summarize_first_bout  # noqa: E402
+from unwrap.segmentation import first_segment, smooth_scores, summarize_first_segment  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
@@ -168,8 +168,8 @@ def bout_onset(smoothed, headings, usable, gaps):
     median and high end (90% HDI) of the step index, among the draws that have
     such a bout, and its kind (:func:`onset_kind`). None if no draw has one."""
     toward_goal = usable & (np.abs(headings) < np.pi / 2)
-    onset = summarize_first_bout(
-        first_bout(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
+    onset = summarize_first_segment(
+        first_segment(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
     if onset["median"] is None:
         return None
     indices = np.array([onset["lo"], onset["median"], onset["hi"]])

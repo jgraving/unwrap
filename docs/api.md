@@ -293,22 +293,24 @@ compare_directions({
 })
 ```
 
-## Bouts: `unwrap.bouts`
+## Segments of a trajectory: `unwrap.segmentation`
 
 A trajectory often mixes stretches of directed travel with exploration. These
 functions turn a score per step, such as the probability that its heading is
 directed, into runs of supported steps. They apply a rule to scores that a model
-already gave. They do not model when an individual changes its behavior.
+already gave. They do not model when an individual changes its behavior, and they
+do not look for change points. (The column `segment_id` of `rediscretize_latlon`
+is something else: it numbers the stretches between gaps in a recording.)
 
 | Function | Returns |
 | --- | --- |
-| `find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_length=5, average=None)` | One row per run of at least `min_length` consecutive steps with a support of at least `threshold`: `group`, `start`, `end`, `length`, `at_start`, `mean_support` and the values in `average`. |
-| `first_bout(supported, min_length=5)` | The step where the first bout starts in every posterior draw, and -1 in draws without one. `supported` has the shape (steps, draws). |
-| `summarize_first_bout(starts, prob=0.90)` | The share of draws with a bout, and the median and HDI of its start. |
+| `find_segments(support, *, group=None, gap_before=None, threshold=0.5, min_length=5, average=None)` | One row per run of at least `min_length` consecutive steps with a support of at least `threshold`: `group`, `start`, `end`, `length`, `at_start`, `mean_support` and the values in `average`. |
+| `first_segment(supported, min_length=5)` | The step where the first segment starts in every posterior draw, and -1 in draws without one. `supported` has the shape (steps, draws). |
+| `summarize_first_segment(starts, prob=0.90)` | The share of draws with a segment, and the median and HDI of its start. |
 | `smooth_scores(scores, valid=None, gap_before=None, window=10)` | The scores averaged over the last `window` steps, with more weight on the latest ones. |
 
 The steps must be in the order they were recorded. A gap in the recording, a
-missing score or the end of a trajectory ends a bout. This finds the stretches
+missing score or the end of a trajectory ends a segment. This finds the stretches
 where the headings are more likely directed than uniform, and how much of each
 stretch points within 45° of the reference direction. `y`, `mu` and `kappa` are
 the headings and the posterior draws of a
@@ -317,16 +319,16 @@ the headings and the posterior draws of a
 ```python
 import numpy as np
 
-from unwrap.bouts import find_bouts, first_bout, smooth_scores, summarize_first_bout
+from unwrap.segmentation import find_segments, first_segment, smooth_scores, summarize_first_segment
 from unwrap.mixture import summarize_directed
 
 table, draws = summarize_directed(y, mu, kappa)   # draws: (draws, steps)
-find_bouts(table["favoured"], group=trajectory, min_length=5,
+find_segments(table["favoured"], group=trajectory, min_length=5,
            average={"toward": np.abs(y) < np.pi / 4})
 
-# when the first bout of one trajectory starts, with its uncertainty
+# when the first segment of one trajectory starts, with its uncertainty
 scores = smooth_scores(draws[:, trajectory == "a"].T)
-summarize_first_bout(first_bout(scores > 0.5, min_length=15))
+summarize_first_segment(first_segment(scores > 0.5, min_length=15))
 ```
 
 ## Direction to a target: `unwrap.targets`

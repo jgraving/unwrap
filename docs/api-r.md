@@ -196,13 +196,13 @@ closest to `step_length`, which is `method="nearest"` of the
 [Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
 default there is the first crossing, which R does not have.
 
-## Bouts
+## Segments of a trajectory
 
-`find_bouts()`, `first_bout()`, `summarize_first_bout()` and `smooth_scores()`
+`find_segments()`, `first_segment()`, `summarize_first_segment()` and `smooth_scores()`
 find runs of steps that a model supports, and average scores over the recent
 steps. They work as the
-[Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
-in draws without a bout.
+[Python functions](api.md#segments-of-a-trajectory-unwrapsegmentation), with positions from 1, and `NA`
+in draws without a segment.
 
 ## Direction to a target
 

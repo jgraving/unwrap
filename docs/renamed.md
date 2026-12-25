@@ -6,8 +6,8 @@ changed. Functions that were replaced say what differs.
 
 ## Python: modules that were split
 
-`unwrap.inference`, `unwrap.preprocess`, `unwrap.data` and `unwrap.bessel` no
-longer exist, and `unwrap.circular` now holds angles only.
+`unwrap.inference`, `unwrap.preprocess`, `unwrap.data`, `unwrap.bessel` and
+`unwrap.bouts` no longer exist, and `unwrap.circular` now holds angles only.
 
 | Function | Was in | Now in |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ longer exist, and `unwrap.circular` now holds angles only.
 | `graph_free_rvs`, `graph_response_params`, `graph_log_likelihood`, `crosscheck_vonmises_loglike` | `unwrap.inference` | `unwrap.posterior` |
 | `GroupLOO`, `loo_pointwise`, `loo_group_marginal`, `group_marginal_log_likelihood`, `elpd_diff_from_pointwise`, `pareto_k_report`, `se_of_sum` | `unwrap.inference` | `unwrap.loo` |
 | `rediscretize_trajectory`, `densely_interpolate`, `find_next_point` | `unwrap.preprocess` | `unwrap.trajectory` |
+| `smooth_scores` | `unwrap.bouts` | `unwrap.segmentation` |
 | `generate_circular_regression_data` | `unwrap.data` | `unwrap.simulate` |
 
 ## Python: functions with a new name
@@ -38,6 +39,7 @@ longer exist, and `unwrap.circular` now holds angles only.
 | `inference.aggregate_by_group` | `loo.elpd_by_group` | Takes the ELPD values and the group labels. Returns a Series with one sum per group, without standard errors |
 | `inference.compare_group_loo` | `loo.compare_elpd` | Also compares pointwise scores, and models within treatments |
 | `preprocess.rediscretize_parallel`, `preprocess.rediscretize_directional` | `trajectory.rediscretize_trajectories` | Works on any table. Name the columns with `trajectory=`, `x=` and `y=`, and give the step length |
+| `bouts.find_bouts`, `bouts.first_bout`, `bouts.summarize_first_bout` | `segmentation.find_segments`, `segmentation.first_segment`, `segmentation.summarize_first_segment` | |
 | `prior.SoftplusNormalPrior(mu, sigma)` | `bmb.Prior("Normal", mu=inverse_softplus(mu), sigma=sigma)` | The softplus link belongs to the model, so an ordinary Normal prior is enough. `inverse_softplus` is in `unwrap.link.numpy` |
 
 `linear_hdi` now takes its interval from ArviZ, which can count one draw more or
@@ -56,4 +58,5 @@ less than before, so the ends of an interval can move by a small amount.
 | `vm_logpdf` | `vonmises_logpdf` |
 | `target_density(mu, kappa, target)` | `vonmises_pdf(target, mu, kappa)` |
 | `group_marginal_log_lik` | `group_marginal_log_likelihood` |
+| `find_bouts`, `first_bout`, `summarize_first_bout` | `find_segments`, `first_segment`, `summarize_first_segment` |
 | `CI_unwrap` | Removed. Fit the model with `brm()` and `unwrap_von_mises`, and summarize its draws with `interval_row()` |
