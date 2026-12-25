@@ -95,7 +95,7 @@ def test_models_have_the_parameters_the_summaries_read(steps):
 
 def test_order_effects_rows(steps, draws):
     table = posthoc.order_effects(draws, steps)
-    assert set(table["quantity"]) == {"concentration", "agreement"}
+    assert set(table["quantity"]) == {"within", "between"}
     assert (table["low"] <= table["mean"]).all() and (table["mean"] <= table["high"]).all()
     assert table["high"].max() < 1
 
@@ -299,7 +299,7 @@ def test_individual_direction_scores_match_the_full_model_without_slopes(steps, 
 def test_individual_direction_effects_by_order(steps, individual_fit):
     by_order, _, idata = individual_fit
     table = posthoc.order_effects(posthoc.standard_names(idata, steps), steps)
-    agreement = table[table["quantity"] == "agreement"]
+    agreement = table[table["quantity"] == "between"]
     assert len(table) == 8 and agreement["mean"].nunique() == (4 if by_order else 1)
 
 

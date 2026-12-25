@@ -27,12 +27,14 @@ from .direction_agreement import (
     direction_agreement_eta,
     individual_directions,
     fitted_animals,
+    population_table,
 )
 from .order_density_effects import (
     population_draws,
     new_animal_alignment,
     new_animal_pdf,
     order_effects,
+    effects_table,
     observed_agreement,
     observed_resultant_lengths,
     alignment_stats,

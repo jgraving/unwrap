@@ -215,8 +215,8 @@ def plot_polar_pdfs(idata, df, *, save=True,
 
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "agreement": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
-    "concentration": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
+    "between": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
+    "within": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
 }
 
 
@@ -225,9 +225,9 @@ def plot_observed_resultant_lengths(observed, *, save=True,
     """How consistent each locust's headings are and how closely the locusts'
     mean directions agree, by order (``posthoc.observed_resultant_lengths``)."""
     fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
-    for column, quantity in (("within", "concentration"), ("between", "agreement")):
+    for quantity in ("within", "between"):
         color, marker, label = ORDER_EFFECT_STYLE[quantity]
-        ax.plot(observed.index, observed[column], color=color, marker=marker, mfc="none",
+        ax.plot(observed.index, observed[quantity], color=color, marker=marker, mfc="none",
                 markersize=4, lw=1.0, label=label)
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
@@ -249,8 +249,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                     color=color, marker=marker, markersize=3.5, lw=1.0, elinewidth=0.8,
                     capsize=2, label=label)
         if observed is not None:
-            column = {"concentration": "within", "agreement": "between"}[quantity]
-            ax.plot(observed.index, observed[column], marker, mfc="none", mec=color, ms=6,
+            ax.plot(observed.index, observed[quantity], marker, mfc="none", mec=color, ms=6,
                     mew=0.8)
     if observed is not None:
         ax.plot([], [], "o", mfc="none", mec="#3a3a3a", ms=6, mew=0.8,
@@ -260,7 +259,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
     style_axis(ax)
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles, strict=True))
-    order = [ORDER_EFFECT_STYLE[q][2] for q in ("concentration", "agreement")]
+    order = [ORDER_EFFECT_STYLE[q][2] for q in ("within", "between")]
     order = [x for x in order if x in by_label] + [x for x in labels if x not in order]
     ax.legend([by_label[x] for x in order], order, frameon=False, loc="center left",
               bbox_to_anchor=(1.02, 0.5), fontsize=7)
