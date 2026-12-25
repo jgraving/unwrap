@@ -1,5 +1,5 @@
 {
-  "code_revision": "a3dd2055d8d34ad1540ea9fd77371d67a80e3670",
+  "code_revision": "06249fe1f304c64d150f501022a3b45dd1756742",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pins": {},
@@ -717,7 +717,7 @@
     "zebra_step_ratio_2m_over_5m": 2.65
   },
   "outputs": {
-    "supp_step_length_choice.pdf": "e86aac1d0f9b3afe6bcecf7d522afb3753d1ffacade26a1cf1b1114339b96662",
-    "supp_step_length_choice.png": "00420dbd9b4b18b4637c69b8679cc6dc0ff0c7e0020d79a7c103f958b8a46e54"
+    "supp_step_length_choice.pdf": "912a3cbcb52c0cfd444fb60ae95a1783faae8691be2a206a7e4504c63675f561",
+    "supp_step_length_choice.png": "cbcbc3b3bc50bc745e48e4060276694bbe4fc02f55acde66033ae2b2653d3b28"
   }
 }
