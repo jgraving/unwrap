@@ -13,7 +13,7 @@ for nm in sys.argv[1:]:
         for j in range(a.shape[1]):
             x=a[:,j]; l,h=hdi(x); m=np.angle(np.exp(1j*x).mean()) if v=="mu" else x.mean(); rows[v if a.shape[1]==1 and P[v].ndim==2 else f"{v}[{j+1}]"]=[m,l,h,x.std()]
     pd.DataFrame(rows,index=["mean","lo","hi","sd"]).T.to_csv(f"cmp/{nm}_py_est.csv")
-    L=posthoc.own_direction_loio(t,df)
+    L=posthoc.direction_agreement_group_loo(t,df)
     if "direction" in P:
         d=P.direction.values.reshape(-1,P.direction.shape[-1]); L["direction"]=np.angle(np.exp(1j*d).mean(0))
     L.to_csv(f"cmp/{nm}_py_loio.csv"); print(nm,"elpd",L.elpd_i.sum(),"k>.7",(L.pareto_k>.7).sum(),"max",L.pareto_k.max(),flush=True)

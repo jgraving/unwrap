@@ -125,11 +125,11 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (`plots.plot_density_curves_supplement`,
   `assets/zebra-group/zebra_density_curves.png`); the density
   over each pair of predictors (`posthoc.joint_density_grid`,
-  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
-  directions and per-zebra curves, the LOIO table, the posterior predictive
-  checks and the same summary for every flight
-  (`plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
-  `plot_group_summary_by_flight`).
+  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the alignment
+  curves of every flight and zebra, the concentrations before and after the
+  approach, the LOIO table and the posterior predictive checks
+  (`plots.plot_alignment_by_flight`, `plot_concentrations`,
+  `plot_loo_comparison`, `plot_ppc`).
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal

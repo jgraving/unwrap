@@ -80,7 +80,7 @@ def order_density_jobs():
     terms = ("intercept", "t_density", "t_order", "t_densitypt_order", "t_densityxt_order")
     study = "locust_density_"
     names = ([f"{study}individual_direction_by_order", f"{study}individual_direction"]
-             + [f"{study}direction_agreement_{t}{suffix}" for suffix in ("", "_integrated")
+             + [f"{study}own_direction_{t}{suffix}" for suffix in ("", "_integrated")
                 for t in reversed(terms)] + [f"{study}mean_direction"])  # slowest first
     python = [Job(name, "python",
                   (sys.executable, "notebooks/locust_marching/fit.py", "--only", name))

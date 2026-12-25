@@ -397,8 +397,6 @@ def model_table(data_root, lake_field="harmonic"):
     raw_track_df = load_bat_homing_tracks(data_root=root)
     rediscretized = pre.bat_steps(raw_track_df)
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
-    field_options = ({"lake_jacobi_tol": 1e-5} if lake_field == "harmonic"
-                     else {"lake_smooth_sigma_pix": 3.0})
     track_w_treat = pre.add_dist_and_angle_to_destination(
         merged,
         LAKE_GEOJSON=bat_homing_lake_outline_path(data_root=root),
@@ -407,7 +405,6 @@ def model_table(data_root, lake_field="harmonic"):
         lake_grid_res_m=20.0,
         lake_domain_margin_m=None,
         lake_field=lake_field,
-        **field_options,
     ).copy()
     df_track = posthoc.build_modeling_table(track_w_treat)
     return track_w_treat, df_track, meta_df

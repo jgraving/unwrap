@@ -118,7 +118,7 @@ same groups.}
 \code{loo}. \code{compare_group_loo()}: a data frame.
 }
 \description{
-Scores each group (animal, track, recording) as a new group: its
+Scores each group (animal, recording) as a new group: its
 direction and concentration offsets are integrated over their
 population distributions, and Pareto smoothed importance sampling
 reweights the full-data posterior towards the fit without it. The R

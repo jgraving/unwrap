@@ -3149,14 +3149,15 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/result_plots.py",
                 "notebooks/zebra_group_escape/posthoc.py",
                 "notebooks/zebra_group_escape/step_terms.py",
-                "notebooks/zebra_group_escape/directions.py",
                 "notebooks/zebra_group_escape/model_comparison.py",
                 "notebooks/zebra_group_escape/response_curves.py",
                 "notebooks/zebra_group_escape/joint_density.py",
                 "notebooks/zebra_group_escape/ppc.py",
                 "notebooks/zebra_group_escape/decomposition.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
+                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 
@@ -3241,9 +3242,9 @@ def main(argv=None):
 def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
     """Panel d on its own, at its size in the main figure.
 
-    The causal diagram behind the concentration models: the approach acts on
-    heading concentration directly and through speed, neighbor distance and
-    neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
+    The causal diagram assumed by the concentration models
+    (``models.MODELS``): the approach acts on heading concentration directly
+    and through speed, neighbor distance and neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
     at :data:`G_DAG_RECT` (points) with a margin for the nodes at the edge, an
     icon on each node, the two speeds stacked in one shaded box and the
     response in blue. Saved to ``save_path`` (None: not saved). Returns the
