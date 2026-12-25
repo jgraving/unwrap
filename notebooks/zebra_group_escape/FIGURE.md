@@ -107,7 +107,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   moved to the supplement (`plots.plot_kappa_effects`,
   `assets/zebra-group/zebra_kappa_effects.png`).
 - h, i, j: population predictive density at the neighbor direction (heading
-  0, `posthoc._window_density`), in the order of e and g: against speed
+  0, `step_terms.window_density`), in the order of e and g: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis;
   `posthoc.speed_density_curves`), neighbor distance (log axis;
   `posthoc.predictor_density_curves`) and neighbor alignment

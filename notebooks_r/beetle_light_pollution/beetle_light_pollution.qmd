@@ -493,21 +493,21 @@ PSIS reweights one full-data fit instead of refitting. In the treatment model a 
 #| cell-id: "067ace52"
 # Leave-one-beetle-out ELPD of both models (best first; delta_elpd and
 # se_delta are paired differences from the best model). The baseline's
-# adaptive integral runs on LOIO_CORES forked processes.
-LOIO_CORES <- max(1L, parallel::detectCores() - 1L)
+# adaptive integral runs on GROUP_LOO_CORES forked processes.
+GROUP_LOO_CORES <- max(1L, parallel::detectCores() - 1L)
 # quiet_group_loo drops loo's per-call Pareto k warning; the table reports
 # pareto_k_max and n_k_over_threshold per model and k per beetle.
-loio_results <- quiet_group_loo(list(
-  "Pooled light-on only" = loio_light(fit, data),
-  "No treatment" = loio_baseline(fit_base, data, cores = LOIO_CORES)))
-print(compare_group_loo(loio_results), digits = 4, row.names = FALSE)
-loio_by_beetle(loio_results)
+group_loo_results <- quiet_group_loo(list(
+  "Pooled light-on only" = group_loo_light(fit, data),
+  "No treatment" = group_loo_baseline(fit_base, data, cores = GROUP_LOO_CORES)))
+print(compare_group_loo(group_loo_results), digits = 4, row.names = FALSE)
+group_loo_by_beetle(group_loo_results)
 ```
 
 ```{r}
 #| cell-id: "672712d6"
-p_loio <- loio_comparison_plot(compare_group_loo(loio_results), loio_results)
-save_figure(p_loio, "loio_elpd", 6.4, 2.1)
+p_group_loo <- group_loo_comparison_plot(compare_group_loo(group_loo_results), group_loo_results)
+save_figure(p_group_loo, "loio_elpd", 6.4, 2.1)
 ```
 
 ### What the comparison shows

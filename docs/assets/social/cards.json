@@ -122,7 +122,7 @@
   "notebooks/bat_homing.ipynb": {
     "image": "assets/social/example-bat_homing.png",
     "title": "Bat homing",
-    "description": "Does sensory deprivation change how directly bats head for home?"
+    "description": "Do blocked or disrupted senses change how directly bats head for home?"
   },
   "notebooks/beetle_light_pollution.ipynb": {
     "image": "assets/social/example-beetle_light_pollution.png",
@@ -167,7 +167,7 @@
   "notebooks_r/bat_homing.ipynb": {
     "image": "assets/social/example-bat_homing.png",
     "title": "Bat homing",
-    "description": "Does sensory deprivation change how directly bats head for home?"
+    "description": "Do blocked or disrupted senses change how directly bats head for home?"
   },
   "notebooks_r/beetle_light_pollution.ipynb": {
     "image": "assets/social/example-beetle_light_pollution.png",

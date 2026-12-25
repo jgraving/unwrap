@@ -287,7 +287,7 @@ zebra_grevys_individuals <- function(data_dir, observation) {
 }
 
 # The four group predictors of every step from its k nearest neighbors
-# (zebra_group_escape/nearest_neighbors.py, knn_features). Neighbors are the other
+# (as neighbor_features in notebooks/zebra_group_escape/data.py). Neighbors are the other
 # zebras with a body orientation in the step's window and at least one frame
 # where both are tracked, ranked by mean log distance over the window
 # (clipped at ZEBRA_DISTANCE_CLIP_M; a stable order, as numpy's); the first
@@ -358,7 +358,7 @@ zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 
 
 # The centres, bearings and tracking pieces of one flight on its frame grid
 # (tracks x frames, column f + 1 for frame f), built exactly as the step
-# table builds them (twin of nearest_neighbors.flight_arrays): Grevy's centres
+# table builds them (as flight_arrays in notebooks/zebra_group_escape/data.py): Grevy's centres
 # with glitches cut (zebra_mask_glitches) and a rolling median within each
 # piece, the bearings with the glitch frames masked, segments -1 where
 # untracked, and the approach flag of every frame.
