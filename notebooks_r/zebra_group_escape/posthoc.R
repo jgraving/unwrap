@@ -69,7 +69,7 @@ ZEBRA_KAPPA_TERMS <- c("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "Alig
 
 # The concentration formula of a model with predictors `terms` (each with its
 # approach interaction, and a per-zebra slope on each), twin of Python's
-# _kappa_rhs. Own speed is a straight line in SpeedZ (the standardized log
+# concentration_terms. Own speed is a straight line in SpeedZ (the standardized log
 # of m/s); curved_speed = TRUE adds its square SpeedSq, population-level
 # only, the "(quadratic speed)" sensitivity form of models.py (on the log
 # scale it changes LOIO by -1.0 +/- 2.4 ELPD for the full model).
@@ -268,7 +268,8 @@ zebra_gate_table <- function(fits) {
 }
 
 # The highest Pareto k of each model and the zebras above `threshold`, and
-# the sorted zebras above it in any model (for zebra_loio_steps exclude =).
+# the sorted zebras above it in any model (for zebra_group_loo_steps exclude
+# =).
 zebra_pareto_k_table <- function(loo_table, threshold = 0.7) {
   k <- attr(loo_table, "pareto_k")
   table <- do.call(rbind, lapply(names(ZEBRA_MODELS), function(m) data.frame(
@@ -306,7 +307,7 @@ zebra_group_draws <- function(d, tracks, coef) {
 # Population parts of each step's predictors for every draw (S x n): the
 # group offset, shift and approach in mu; intercept, approach and every
 # concentration predictor with its approach interaction in eta. No zebra
-# terms (twin of Python's _fixed_parts, used to integrate a held-out zebra's
+# terms (twin of Python's fixed_parts, used to integrate a held-out zebra's
 # terms out).
 zebra_fixed_parts <- function(d, data) {
   x <- data$Approach
@@ -324,23 +325,24 @@ zebra_fixed_parts <- function(d, data) {
   list(mu = mu, eta = eta)
 }
 
-# PSIS leave-one-zebra-out table, ranked best first (twin of Python's
-# loio_comparison). Each zebra's whole track is scored with its direction
-# offset (von Mises, kmu_intercept) and concentration intercept and slopes
-# (Normal, sd_Track__kappa_*) integrated over their population
-# distributions: the direction offset in closed form, the concentration
-# terms jointly around each draw's and zebra's mode, on every slope_thin-th
-# draw: adaptive Gauss-Hermite with n_slope_nodes per dimension for up to
-# three effects, and with more, defensive randomized quasi-Monte Carlo
-# (n_qmc points from a Student-t around the mode, plus the population
-# distribution), where a tensor grid would grow too fast
-# (loo_group_marginal in R/loo.R). chunk sets how many draws are
-# integrated at a time and cores how many chunks run at once. se_delta is
-# the SE of the paired differences across zebras; pareto_k above 0.7 flags
-# zebras whose PSIS estimate is unreliable. The per-zebra ELPDs and Pareto k
-# are kept as attributes elpd_i and pareto_k (for zebra_loio_steps).
-# verbose = TRUE reports each model's draws and run time as it finishes.
-zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
+# PSIS leave-one-zebra-out table, ranked best first (as
+# group_loo_comparison in notebooks/zebra_group_escape/model_comparison.py).
+# Each zebra's whole track is scored with its direction offset (von Mises,
+# kmu_intercept) and concentration intercept and slopes (Normal,
+# sd_Track__kappa_*) integrated over their population distributions: the
+# direction offset in closed form, the concentration terms jointly around
+# each draw's and zebra's mode, on every slope_thin-th draw: adaptive
+# Gauss-Hermite with n_slope_nodes per dimension for up to three effects,
+# and with more, defensive randomized quasi-Monte Carlo (n_qmc points from a
+# Student-t around the mode, plus the population distribution), where a
+# tensor grid would grow too fast (loo_group_marginal in R/loo.R). chunk
+# sets how many draws are integrated at a time and cores how many chunks run
+# at once. se_delta is the SE of the paired differences across zebras;
+# pareto_k above 0.7 flags zebras whose PSIS estimate is unreliable. The
+# per-zebra ELPDs and Pareto k are kept as attributes elpd_i and pareto_k
+# (for zebra_group_loo_steps). verbose = TRUE reports each model's draws and
+# run time as it finishes.
+zebra_group_loo_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
                                   slope_thin = 4L, n_qmc = 1024L, chunk = 16L,
                                   cores = 1L, verbose = FALSE) {
   results <- list()
@@ -383,20 +385,20 @@ zebra_loio_comparison <- function(fits, data, n_nodes = 40L, n_slope_nodes = 7L,
   table
 }
 
-# zebra_loio_comparison through the development fit cache: with
+# zebra_group_loo_comparison through the development fit cache: with
 # UNWRAP_R_FIT_CACHE=1 the comparison table (with its per-zebra ELPDs and
 # Pareto k) is saved next to the fits as <name>.rds (zebra_masked5m_k3_log_lin_spread_loio_v1 for
 # the 3-nearest-neighbor table) and reused while the
 # key matches: a hash of the input data, of every fit's posterior draws
 # and of the integration settings. The integrals take hours for the larger
 # models, so a figure or text change need not redo them. With the cache
-# off it simply calls zebra_loio_comparison.
-zebra_loio_comparison_cached <- function(fits, data,
+# off it simply calls zebra_group_loo_comparison.
+zebra_group_loo_comparison_cached <- function(fits, data,
                                          name = paste0("zebra_masked5m_",
                                            if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
                                            "log_lin_spread_loio_v1"), ...) {
   path <- unwrap_fit_cache_path(name)
-  if (is.null(path)) return(zebra_loio_comparison(fits, data, ...))
+  if (is.null(path)) return(zebra_group_loo_comparison(fits, data, ...))
   args <- list(...)
   args$cores <- NULL  # the number of workers does not change the result
   key <- digest::digest(list(
@@ -412,20 +414,20 @@ zebra_loio_comparison_cached <- function(fits, data,
     }
     message("Unwrap fit cache: '", name, "' is stale (fits, data or settings changed); recomputing.")
   }
-  table <- zebra_loio_comparison(fits, data, ...)
+  table <- zebra_group_loo_comparison(fits, data, ...)
   attr(table, "unwrap_loio_key") <- key
   unwrap_write_fit_cache(path, table)
   attr(table, "unwrap_loio_key") <- NULL
   table
 }
 
-# Paired leave-one-zebra-out gains up the ladder (twin of Python's
-# loio_steps): for each model against the one before it, the ELPD gain
-# summed over zebras, its SE from the paired per-zebra differences
-# (sqrt(n) * sd) and how many zebras the larger model predicts better.
-# exclude drops zebras from the sums (a sensitivity check for zebras with a
-# high Pareto k; nothing is refitted).
-zebra_loio_steps <- function(table, models = names(ZEBRA_MODELS), exclude = character(0)) {
+# Paired leave-one-zebra-out gains up the ladder (as group_loo_steps
+# in notebooks/zebra_group_escape/model_comparison.py): for each model
+# against the one before it, the ELPD gain summed over zebras, its SE from
+# the paired per-zebra differences (sqrt(n) * sd) and how many zebras the
+# larger model predicts better. exclude drops zebras from the sums (a
+# sensitivity check for zebras with a high Pareto k; nothing is refitted).
+zebra_group_loo_steps <- function(table, models = names(ZEBRA_MODELS), exclude = character(0)) {
   e <- attr(table, "elpd_i")
   do.call(rbind, lapply(seq_len(length(models) - 1L), function(i) {
     small <- models[i]; large <- models[i + 1L]
@@ -451,7 +453,7 @@ zebra_alignment_to_z <- function(data, alignment) {
 }
 
 # Concentration contribution of the predictors not in exclude at each row
-# (twin of Python's _adjust_eta): for every predictor in the fit, its
+# (twin of Python's other_terms_eta): for every predictor in the fit, its
 # population slope plus its approach interaction at the row's Approach,
 # times the row's value; with track, also that zebra's own slope on it.
 # Returns S x n draws, or a length-n vector at the posterior-mean
@@ -477,7 +479,8 @@ zebra_adjust_eta <- function(d, data, exclude = "AlignmentZ", track = NULL, mean
 # Curves average the predicted mean resultant length over them, so they are
 # standardized over the values of the other concentration predictors (own
 # speed, neighbor speed, neighbor distance, with their approach
-# interactions) actually seen together (twin of Python's _speed_terms).
+# interactions) actually seen together (as speed_terms in
+# notebooks/zebra_group_escape/step_terms.py).
 zebra_adjust_terms <- function(d, data, approach = NULL, n = 25L,
                                exclude = "AlignmentZ", track = NULL) {
   sub <- if (is.null(approach)) data else data[data$Approach == approach, ]
@@ -499,9 +502,10 @@ zebra_kappa_eta <- function(d, approach, z) {
          approach * zebra_draw(d, "b_kappa_Approach:AlignmentZ"))
 }
 
-# S x n concentration predictor of every step for the draws `rows` (twin of
-# Python's _step_kappa_eta): intercept, approach, every predictor with its
-# approach interaction and, with track, the zebra's intercept and slopes.
+# S x n concentration predictor of every step for the draws `rows` (as
+# step_kappa_eta in notebooks/zebra_group_escape/step_terms.py): intercept,
+# approach, every predictor with its approach interaction and, with track,
+# the zebra's intercept and slopes.
 zebra_step_kappa_eta <- function(d, data, rows = seq_len(nrow(d)), track = TRUE) {
   dd <- d[rows, ]
   x <- data$Approach
@@ -797,7 +801,8 @@ zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
 # observed density is measured (twin of Python's DENSITY_HALF_WIDTH).
 ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
 # Von Mises density (per radian) at heading 0, the group direction: the
-# package's vonmises_pdf (twin of _window_density).
+# package's vonmises_pdf (as window_density in
+# notebooks/zebra_group_escape/step_terms.py).
 zebra_window_density <- function(mu, kappa) vonmises_pdf(0, mu, kappa)
 
 # The factors of zebra_approach_decomposition, in display order: the

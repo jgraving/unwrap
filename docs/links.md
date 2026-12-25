@@ -1,4 +1,4 @@
-# 6. Links and wrapping
+# Links and wrapping
 
 In a circular GLM, a linear predictor combines an intercept with
 effects of treatment, density, or other predictors. An **inverse link** turns

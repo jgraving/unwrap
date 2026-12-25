@@ -124,7 +124,7 @@ def load_pinned(name, *, meta, data, root=None):
                            revision=PIN_REVISION, data=data, data_sha256=PIN_DATA_SHA256[name])
 
 
-def _sample(model, seed):
+def sample_model(model, seed):
     # The pointwise log-likelihood is stored for PSIS-LOO. Current PyMC
     # flags the idata_kwargs way of asking for it with a FutureWarning; the
     # arrays are identical, so only that warning is scoped out.
@@ -152,7 +152,7 @@ def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=Non
         pinned.check_same_model(model, reference, fit_name(frame, name))
     if fit_fn is None:
         def fit_fn():
-            return _sample(model, seed)
+            return sample_model(model, seed)
     key, meta = fit_name(frame, name), fit_meta(frame, name, seed)
     cols = df[fit_columns(frame)]
     if fit_cache.enabled():

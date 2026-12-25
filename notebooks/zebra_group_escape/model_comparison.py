@@ -28,8 +28,8 @@ def loo_comparison(fits, df):
 
 
 #: Directions of the step-level fits, which need the circular diagnostics.
-_STEP_ANGLES = ("Intercept", "Approach", "Observation", "Observation:Approach",
-                "1|Observation", "1|Track", "Approach|Track")
+STEP_ANGLES = ("Intercept", "Approach", "Observation", "Observation:Approach",
+               "1|Observation", "1|Track", "Approach|Track")
 
 
 def fit_gate(idata, model=None):
@@ -41,13 +41,13 @@ def fit_gate(idata, model=None):
     """
     from unwrap.diagnostics import check_convergence
 
-    check = check_convergence(idata, [v for v in _STEP_ANGLES if v in idata.posterior],
+    check = check_convergence(idata, [v for v in STEP_ANGLES if v in idata.posterior],
                               var_names=list(idata.posterior.data_vars), min_ess_tail=0)
     return {"divergences": check.divergences, "flagged": len(check.failed),
             "max_r_hat": check.max_rhat, "min_ess_bulk": check.min_ess_bulk}
 
 
-def _has_group_offset(post):
+def has_group_offset(post):
     """Whether a fit measures direction from the group (``offset(GroupHeading)``).
 
     Every model in :data:`MODELS` does; older single-flight fits without
@@ -58,7 +58,7 @@ def _has_group_offset(post):
             or "kappa_Approach|Track" in post or "kappa_SpeedZ" in post)
 
 
-def _fixed_parts(post, df):
+def fixed_parts(post, df):
     """``(S, n)`` mean-direction and kappa predictors without the zebra terms.
 
     The population part of each step's predictors for every posterior draw
@@ -74,7 +74,7 @@ def _fixed_parts(post, df):
 
     x = df["Approach"].to_numpy(float)
     mu = v("Intercept")[:, None] + v("Approach")[:, None] * x
-    if _has_group_offset(post):
+    if has_group_offset(post):
         mu = mu + df["GroupHeading"].to_numpy(float)
     S = mu.shape[0]
     mu_obs, eta_obs = observation_terms(post, df, x, draws=np.arange(S))
@@ -122,7 +122,7 @@ def group_loo_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
                for t in ("Approach",) + KAPPA_TERMS):
             # Every slope_thin-th draw keeps the cost of the adaptive rule down.
             idata = idata.isel(draw=slice(None, None, slope_thin))
-        mu, eta = _fixed_parts(idata.posterior, df)
+        mu, eta = fixed_parts(idata.posterior, df)
         # Per-zebra concentration slopes are integrated out jointly with the
         # intercept (adaptive quadrature, unwrap.loo).
         slopes = [(f"kappa_{col}|Track_sigma", df[col].to_numpy(float))

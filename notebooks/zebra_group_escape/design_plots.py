@@ -10,7 +10,7 @@ from .plot_common import (
 )
 
 
-def _dag_icon(ax, key, color):
+def dag_icon(ax, key, color):
     """A small vector glyph for one DAG node, drawn in ``[-1, 1]^2`` on ``ax``."""
     from matplotlib.patches import Circle, FancyArrowPatch, Polygon
 
@@ -140,9 +140,9 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
                              clip_on=False)
         ax.add_patch(box)
         boxes[key] = box
-        _dag_icon(ax.inset_axes([left, y - ih / 2, iw, ih], zorder=3.5, clip_on=False),
-                  key, ESTIMATE_COLOR if key == "kappa" and not response_color
-                  else (response_color if key == "kappa" else OBS_COLOR))
+        dag_icon(ax.inset_axes([left, y - ih / 2, iw, ih], zorder=3.5, clip_on=False),
+                 key, ESTIMATE_COLOR if key == "kappa" and not response_color
+                 else (response_color if key == "kappa" else OBS_COLOR))
 
     # The shaded box around the two speeds, a node of its own for the arrows.
     ax_pt = ax.get_position().size * ax.figure.get_size_inches() * 72.0

@@ -163,7 +163,7 @@ environment replication, preserve the JSON and pin those versions.
   with bars of one standard error of the difference: pooled per treatment −8.6
   (4.5), pooled contrast −22.9 (7.5), no treatment −114.1 (30.1). The axis is
   broken so the no-treatment model fits without squashing the others
-  (`_broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
+  (`broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
   model (the largest is 0.61, beetle 3).
 - The key under c–e reads "Population" (filled point and bar) and
   "Individual" (small points).

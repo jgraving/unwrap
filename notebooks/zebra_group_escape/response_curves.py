@@ -558,9 +558,9 @@ def relative_heading_densities(idata, df, *, n_draws=100, max_steps=3000,
 
 #: Predictors :func:`relative_densities_over_range` sweeps: the raw column,
 #: the argument of :func:`relative_heading_densities` and the spacing.
-_RANGE_PREDICTORS = {"alignment": ("GroupAlignment", np.linspace),
-                     "speed": ("Speed", np.geomspace),
-                     "distance": ("GroupDistance", np.geomspace)}
+RANGE_PREDICTORS = {"alignment": ("GroupAlignment", np.linspace),
+                    "speed": ("Speed", np.geomspace),
+                    "distance": ("GroupDistance", np.geomspace)}
 
 
 def relative_densities_over_range(idata, df, predictor, *, range_q=(0.02, 0.98),
@@ -573,7 +573,7 @@ def relative_densities_over_range(idata, df, predictor, *, range_q=(0.02, 0.98),
     quantiles (log-spaced for speed and distance; not below ``min_value``)
     and every other predictor at its observed values.
     """
-    column, spacing = _RANGE_PREDICTORS[predictor]
+    column, spacing = RANGE_PREDICTORS[predictor]
     out = {}
     for k, p in (("pre", 0), ("post", 1)):
         lo, hi = np.quantile(df.loc[df["Approach"] == p, column], range_q)

@@ -61,15 +61,15 @@ def test_stabilize_pdf_id_pins_the_trailer_id():
                b"<FEDCBA9876543210FEDCBA9876543210>]>>")
     data = (b"%PDF-1.7\ntrailer\n<</Size 2/Root 1 0 R" + trailer
             + b"\nstartxref\n0\n%%EOF")
-    out = figure._stabilize_pdf_id(data)
+    out = figure.stabilize_pdf_id(data)
     assert len(out) == len(data)
     # the result does not depend on the ID MuPDF happened to stamp
     other = data.replace(b"FEDCBA9876543210FEDCBA9876543210",
                          b"00112233445566778899001122334455")
-    assert figure._stabilize_pdf_id(other) == out
+    assert figure.stabilize_pdf_id(other) == out
     # both slots carry the SHA-256 of the document with the ID zeroed,
     # truncated to the 16-byte slot width
-    m = figure._PDF_ID_RE.search(out)
+    m = figure.PDF_ID_RE.search(out)
     digest = out[m.start(1):m.end(1)]
     base = (out[:m.start(1)]
             + b"0" * (m.end(2) - m.start(1))
@@ -81,7 +81,7 @@ def test_stabilize_pdf_id_pins_the_trailer_id():
                 data + b"trailer/ID[<ABCDEF0123456789ABCDEF0123456789>"
                       b"<ABCDEF0123456789ABCDEF0123456789>]>"):
         with pytest.raises(ValueError, match="one trailer /ID"):
-            figure._stabilize_pdf_id(bad)
+            figure.stabilize_pdf_id(bad)
 
 
 def test_stabilize_pdf_id_accepts_a_literal_string_slot():
@@ -92,14 +92,14 @@ def test_stabilize_pdf_id_accepts_a_literal_string_slot():
                   b"(2ywf\\250\\202WeUo\\254Zy\\031\\267\\)b)]")
     head = b"%PDF-1.7\nxref\n0 1\ntrailer\n<</Size 2/Root 1 0 R"
     tail = b">>\nstartxref\n9\n%%EOF\n"
-    from_hex = figure._stabilize_pdf_id(head + hex_id + tail)
-    from_literal = figure._stabilize_pdf_id(head + literal_id + tail)
+    from_hex = figure.stabilize_pdf_id(head + hex_id + tail)
+    from_literal = figure.stabilize_pdf_id(head + literal_id + tail)
     # the output depends only on the content, not on how MuPDF wrote the ID
     assert from_literal == from_hex
-    assert figure._PDF_ID_RE.search(from_literal)
+    assert figure.PDF_ID_RE.search(from_literal)
     # a literal-string ID outside a classic trailer is refused
     with pytest.raises(ValueError, match="cannot be resized safely"):
-        figure._stabilize_pdf_id(b"%PDF-1.7\n<<" + literal_id + tail)
+        figure.stabilize_pdf_id(b"%PDF-1.7\n<<" + literal_id + tail)
 
 
 def test_stabilize_pdf_id_on_real_mupdf_output():
@@ -109,8 +109,8 @@ def test_stabilize_pdf_id_on_real_mupdf_output():
         doc = fitz.open()
         doc.new_page()
         data = doc.tobytes(garbage=4, deflate=True)
-        seen_literal |= figure._PDF_ID_RE.search(data) is None
-        out = figure._stabilize_pdf_id(data)
+        seen_literal |= figure.PDF_ID_RE.search(data) is None
+        out = figure.stabilize_pdf_id(data)
         assert fitz.open(stream=out, filetype="pdf").page_count == 1
     if not seen_literal:
         pytest.skip("MuPDF wrote only hex IDs in this sample")
@@ -240,10 +240,10 @@ def test_compact_ppc_png_preserves_panels_and_short_gaps(tmp_path):
 
 def test_page_window_maps_to_the_figure_and_restores_the_page():
     saved = figure.PAGE_W, figure.PAGE_H, figure.PAGE_X0, figure.PAGE_Y0
-    with figure._page(100.0, 50.0, 300.0, 150.0):
+    with figure.page_window(100.0, 50.0, 300.0, 150.0):
         # the window's top-left quarter, y down on the page
-        assert figure._figure_rect((100.0, 50.0, 200.0, 100.0)) == [0.0, 0.5, 0.5, 0.5]
-        assert figure._figure_point((300.0, 150.0)) == (1.0, 0.0)
+        assert figure.page_to_figure_rect((100.0, 50.0, 200.0, 100.0)) == [0.0, 0.5, 0.5, 0.5]
+        assert figure.page_to_figure_point((300.0, 150.0)) == (1.0, 0.0)
     assert (figure.PAGE_W, figure.PAGE_H, figure.PAGE_X0, figure.PAGE_Y0) == saved
 
 

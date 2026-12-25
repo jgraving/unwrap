@@ -221,3 +221,21 @@ def test_ring_plot_uses_the_rings_of_its_axis():
     plots.ring_density(ax, theta, np.full(90, 9.0))
     assert ax.get_ylim()[1] > 9.5                     # a tall density is not cut off
     plt.close("all")
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_plot_interval_allows_an_estimate_outside_its_interval(vertical):
+    _, ax = plt.subplots()
+    marker = plots.plot_interval(ax, 2, 5.0, 1.0, 4.0, vertical=vertical, color="k", capsize=3,
+                                 mfc="white", clip_on=False)
+    point, ends = [2, 5.0], [[2, 1.0], [2, 4.0]]
+    if not vertical:
+        point, ends = point[::-1], [end[::-1] for end in ends]
+    np.testing.assert_allclose(marker.get_xydata(), [point])
+    assert marker.get_markerfacecolor() == "white"
+    (bar,) = ax.collections
+    np.testing.assert_allclose(bar.get_segments()[0], ends)
+    caps = [line for line in ax.lines if line is not marker]
+    assert len(caps) == 2 and not any(artist.get_clip_on() for artist in (bar, marker, *caps))
+    assert marker.get_zorder() > bar.get_zorder()
+    plt.close(ax.figure)

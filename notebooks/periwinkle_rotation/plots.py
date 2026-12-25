@@ -49,13 +49,13 @@ def save(fig, save_path, **kw):
     save_by_path(fig, FIG_DIR, save_path, **kw)
 
 
-def _radian_axis(ax):
+def style_radian_axis(ax):
     ax.set_ylim(-np.pi, np.pi)
     ax.set_yticks([-np.pi, 0, np.pi])
     ax.set_yticklabels(["\u2212\u03c0", "0", "\u03c0"])
 
 
-def _nc_label(g):
+def not_converged_label(g):
     return f"did not converge\n(R-hat {g['rhat']:.2f}, bulk ESS {g['ess']:.0f})"
 
 
@@ -70,14 +70,14 @@ def plot_mean_direction(ax, frame, name, idata, df, gate=None, n_grid=400):
     ax.scatter(df["distance"], wrap_pi(df["direction_unshifted"]), s=6, color="k",
                lw=0, zorder=3)
     ax.set_xlim(dist.min(), dist.max())
-    _radian_axis(ax)
+    style_radian_axis(ax)
     if gate is not None and not posthoc.converged(gate, frame, name):
-        ax.text(0.5, 0.04, _nc_label(gate[(frame, name)]), transform=ax.transAxes,
+        ax.text(0.5, 0.04, not_converged_label(gate[(frame, name)]), transform=ax.transAxes,
                 ha="center", va="bottom", fontsize=6, color=INK, zorder=5,
                 bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5))
 
 
-def _model_ticks(ax, frame, gate):
+def label_models(ax, frame, gate):
     labels = [models.LABELS[n] + ("\nnot converged" if gate is not None
                                   and not posthoc.converged(gate, frame, n) else "")
               for n in models.MODELS]
@@ -98,7 +98,7 @@ def plot_bias(ax, frame, by_model, df, gate=None):
             body.set_linewidth(0.8)
             body.set_alpha(0.3 if nc else 1.0)
     ax.axhline(0, ls="--", lw=0.8, color="k")
-    _model_ticks(ax, frame, gate)
+    label_models(ax, frame, gate)
     ax.set_title(FRAME_TITLES[frame], fontsize=8, weight="bold")
 
 
@@ -114,7 +114,7 @@ def plot_elpd_diff(ax, frame, by_model, gate=None):
         ax.errorbar(i, d, yerr=se, fmt="o", color=COLORS[name], elinewidth=1.2, capsize=3,
                     markersize=4, zorder=3, alpha=0.3 if nc else 1.0,
                     markerfacecolor="none" if nc else COLORS[name])
-    _model_ticks(ax, frame, gate)
+    label_models(ax, frame, gate)
     ax.set_title(FRAME_TITLES[frame], fontsize=8, weight="bold")
     return (min(d - se for d, se in diffs.values()), max(d + se for d, se in diffs.values()))
 
@@ -129,7 +129,7 @@ def elpd_ylim(axes, extents):
         ax.set_ylim(lo - pad, hi + max(5.0, pad))
 
 
-class _LineOnFill(HandlerBase):
+class LineOnBandHandler(HandlerBase):
     """Legend key: the band colour with the centre line on top."""
 
     def create_artists(self, legend, handle, xdescent, ydescent, width, height,
@@ -142,10 +142,10 @@ class _LineOnFill(HandlerBase):
                              color=color, lw=1.5)]
 
 
-def _legend(fig, **kw):
+def model_legend(fig, **kw):
     handles = [Line2D([], [], color=COLORS[n]) for n in models.MODELS]
     return fig.legend(handles, [models.LABELS[n] for n in models.MODELS],
-                      handler_map={Line2D: _LineOnFill()}, fontsize=6.5, **kw)
+                      handler_map={Line2D: LineOnBandHandler()}, fontsize=6.5, **kw)
 
 
 def fitted_means_figure(fits, df, gate=None):
@@ -157,7 +157,7 @@ def fitted_means_figure(fits, df, gate=None):
         axes[r, 0].set_ylabel(f"{FRAME_TITLES[frame]}\nmean direction (rad)", fontsize=7)
     for ax in axes[1]:
         ax.set_xlabel("Distance (m)", fontsize=7)
-    _legend(fig, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.02), frameon=False)
+    model_legend(fig, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.02), frameon=False)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     return fig
 
@@ -202,7 +202,7 @@ def multipanel(fits, df, gate=None):
                 ax.set_ylabel("Direction (rad)", fontsize=8)
                 ax.text(-0.06, 1.10, f"{tag}. {FRAME_TITLES[frame]}", transform=ax.transAxes,
                         ha="left", va="bottom", fontsize=10, weight="bold")
-    _legend(fig, loc="center left", bbox_to_anchor=(0.87, 0.75), frameon=True).get_frame() \
+    model_legend(fig, loc="center left", bbox_to_anchor=(0.87, 0.75), frameon=True).get_frame() \
         .set_facecolor("none")
 
     pairs = ((0, "bias", "Residuals (rad)", "c."), (3, "elpd", "ELPD difference", "d."))

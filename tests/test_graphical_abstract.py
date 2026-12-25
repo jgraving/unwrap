@@ -1,4 +1,5 @@
-"""Offline checks for the workflow figure and the simulated example behind it."""
+"""Offline checks of graphical_abstract.py (the workflow figure) and
+graphical_abstract_model.py (its simulated experiment and fits)."""
 import hashlib
 import re
 import struct

@@ -37,10 +37,11 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
-from unwrap.bouts import first_bout, smooth_scores, summarize_first_bout  # noqa: E402
+from unwrap.segmentation import first_segment, smooth_scores, summarize_first_segment  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
+from bat_homing.numerics import step_parameter  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
@@ -167,8 +168,8 @@ def bout_onset(smoothed, headings, usable, gaps):
     median and high end (90% HDI) of the step index, among the draws that have
     such a bout, and its kind (:func:`onset_kind`). None if no draw has one."""
     toward_goal = usable & (np.abs(headings) < np.pi / 2)
-    onset = summarize_first_bout(
-        first_bout(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
+    onset = summarize_first_segment(
+        first_segment(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
     if onset["median"] is None:
         return None
     indices = np.array([onset["lo"], onset["median"], onset["hi"]])
@@ -218,8 +219,8 @@ def flight_directedness(ctx, posthoc, levels):
     # The observation-level deterministics are constant within each tag.
     tags, first = np.unique(observed["tag"], return_index=True)
     tag_columns = {tag: i for i, tag in enumerate(tags)}
-    mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
-    kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
+    mu = posthoc.stack_draws(step_parameter(posterior, "mu").isel(step=first))
+    kappa = posthoc.stack_draws(step_parameter(posterior, "kappa").isel(step=first))
     headings = observed["HeadingRadians"].reindex(tracks.index)
     route_scores = headings.rename("directedness")
     lengths = observed.groupby("tag", observed=True).size()

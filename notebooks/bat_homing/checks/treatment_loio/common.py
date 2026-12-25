@@ -21,6 +21,7 @@ import pandas as pd
 import unwrap
 from unwrap.datasets import (bat_homing_lake_outline_path, load_bat_homing_info,
                              load_bat_homing_tracks)
+from unwrap.loo import GroupEffect
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(unwrap.__file__)), "notebooks"))
 from bat_homing import data, posthoc  # noqa: E402
@@ -124,27 +125,28 @@ LATENTS = ["mu0", "mu_treat", "mu_tag_kappa", "eta_kappa0", "kappa_treat", "sigm
            "logit_p0", "beta_treat", "sigma_p_tag"]
 
 
-def population_predictors(post, treat_of_bat, n_treat, thin=1):
-    """(S, G) m, e, l and (S,) kb, sa, sc from a posterior Dataset.
+def group_integral_arguments(post, treat_idx, n_treat):
+    """The arguments of :func:`unwrap.loo.group_marginal_log_likelihood` for one fit.
 
-    treat_of_bat : (G,) treatment index of each bat in this model's coding.
-    Draws are stacked chain-major after thinning every ``thin``-th draw.
+    ``post`` is the posterior Dataset and ``treat_idx`` the treatment of each
+    heading in this model's coding. ``mu``, ``eta`` and ``weight_eta`` are (S, n)
+    draws of the predictors of each heading without its bat's own offsets, and
+    ``effects`` are those three offsets with the draws of their population
+    scales. Draws are stacked chain by chain.
     """
-    def get(name):
-        a = np.asarray(post[name].values)[:, ::thin]
+    def draws(name):
+        a = np.asarray(post[name].values)
         return a.reshape((-1,) + a.shape[2:])
 
-    def contrasts(name):
-        if n_treat == 1:
-            return 0.0
-        c = get(name)                                   # (S, n_treat - 1)
-        full = np.concatenate([np.zeros((c.shape[0], 1)), c], axis=1)
-        return full[:, treat_of_bat]                    # (S, G)
+    def predictor(intercept, contrasts):
+        eta = draws(intercept)[:, None]
+        if n_treat > 1:
+            c = draws(contrasts)                        # (S, n_treat - 1)
+            eta = eta + np.concatenate([np.zeros((len(c), 1)), c], axis=1)
+        return eta[:, treat_idx]
 
-    m = get("mu0")[:, None] + contrasts("mu_treat")
-    e = get("eta_kappa0")[:, None] + contrasts("kappa_treat")
-    l = get("logit_p0")[:, None] + contrasts("beta_treat")
-    G = len(treat_of_bat)
-    S = m.shape[0]
-    m, e, l = (np.broadcast_to(a, (S, G)).copy() for a in (m, e, l))
-    return m, e, l, get("mu_tag_kappa"), get("sigma_kappa_tag"), get("sigma_p_tag")
+    return dict(mu=predictor("mu0", "mu_treat"), eta=predictor("eta_kappa0", "kappa_treat"),
+                weight_eta=predictor("logit_p0", "beta_treat"),
+                effects=[GroupEffect("mu", kappa=draws("mu_tag_kappa")),
+                         GroupEffect("kappa", sigma=draws("sigma_kappa_tag")),
+                         GroupEffect("weight", sigma=draws("sigma_p_tag"))])

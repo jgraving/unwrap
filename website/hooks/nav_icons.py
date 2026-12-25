@@ -64,6 +64,7 @@ PAGES = {
     "api.md": "material/language-python",
     "api-r.md": "material/language-r",
     "api-matlab.md": "material/code-braces",
+    "renamed.md": "material/rename-outline",
     "development.md": "material/wrench-outline",
 }
 

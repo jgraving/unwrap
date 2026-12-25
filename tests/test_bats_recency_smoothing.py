@@ -1,7 +1,7 @@
 """Directedness curves of the bats (issue #142): the curve builders
 ``population_curve_kernel_per_tag`` and ``tag_curves_kernel_by_treatment``, and
 the Python and R agreement of the curves. The scores are smoothed by
-``unwrap.bouts.smooth_scores`` (``tests/test_bouts.py``), the only smoother:
+``unwrap.segmentation.smooth_scores`` (``tests/test_segmentation.py``), the only smoother:
 the grid mapping is equal-width binning.
 
 The module skips when the imports of ``bat_homing.posthoc`` are absent.
@@ -247,7 +247,7 @@ def _find_rscript():
 
 
 _R_INTERVALS = _REPO_ROOT / "R" / "intervals.R"
-_R_BOUTS = _REPO_ROOT / "R" / "bouts.R"
+_R_SEGMENTATION = _REPO_ROOT / "R" / "segmentation.R"
 
 
 def test_python_r_make_curves_agreement(tmp_path):
@@ -259,7 +259,7 @@ def test_python_r_make_curves_agreement(tmp_path):
     r_src = (_REPO_ROOT / "notebooks_r" / "bat_homing" / "posthoc.R").read_text()
     funcs = "\n".join(_extract_r_function(r_src, name)
                       for name in ("summarize_curve", "make_curves"))
-    (tmp_path / "r_funcs.R").write_text(_R_INTERVALS.read_text() + "\n" + _R_BOUTS.read_text() + "\n" + funcs + "\n")
+    (tmp_path / "r_funcs.R").write_text(_R_INTERVALS.read_text() + "\n" + _R_SEGMENTATION.read_text() + "\n" + funcs + "\n")
 
     rng = np.random.default_rng(9)
     rows = []
