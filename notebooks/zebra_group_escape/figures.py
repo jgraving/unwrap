@@ -174,7 +174,7 @@ MAP_VERTEX_SPACING_M = 1.0
 # ---------------------------------------------------------------------------
 PAGE_W, PAGE_H = 900.0, 1080.0
 #: Page point at the figure's top-left corner: (0, 0) for the composite; the
-#: standalone panels (:func:`_page`) draw a window of the page.
+#: standalone panels (:func:`page_window`) draw a window of the page.
 PAGE_X0, PAGE_Y0 = 0.0, 0.0
 MAP_RECT = (15.9, 12.3, 365.8, 1073.0)
 MAP_FRAME_RECT = (13.7, 10.1, 367.9, 1075.2)
@@ -222,7 +222,7 @@ G_INSETS = {"pre": dict(center=(115.04, 331.45), r=92.0),
 G_GHOST_STEP = {"pre": 24, "post": 24}
 G_GHOST_N = 2
 G_GHOST_NEIGHBORS = {"pre": False, "post": True}
-#: Callout poses, drawn as b's outlines (:func:`_pose_outline`): the current
+#: Callout poses, drawn as b's outlines (:func:`pose_outline`): the current
 #: poses filled white with a dark edge, the focal zebra's edge in the period
 #: colour; earlier and later poses fainter, the focal zebra's filled with a
 #: pale tint of the period colour, the neighbours' edge only (line widths in
@@ -417,10 +417,10 @@ G_LOO_RECT = (500.0, 500.0, 630.0, 650.0)   # same bottom as f, nearly its heigh
 #: Polars between the step-density strip and the curves of h-j, in two
 #: staggered rows: row centres and largest half-width (pt).
 #: The period whose curve is higher (at the top of the range both periods
-#: cover, :func:`_upper_period`) takes the upper row. The rows sit inside
+#: cover, :func:`upper_period`) takes the upper row. The rows sit inside
 #: the curve axes, in the empty space above the curves (the y scale leaves
 #: room for them). The curve axes are as short as they can be with every
-#: polar clear of the curves and bands below it (:func:`_compact_curve_bottom`).
+#: polar clear of the curves and bands below it (:func:`compact_curve_bottom`).
 G_MINI_ROWS = (826.0, 867.0)   # centres (pt) of the upper and lower rows of polars
 G_MINI_CLEAR = 1.0             # gap (pt) between a polar and the band under it
 #: Height (pt) of the highest band above 0.
@@ -436,7 +436,7 @@ G_FOREST = (748.0, 496.0, 880.0, 650.0)      # g: log-kappa effects
 #: g, h, i: predictive density against speed, neighbor distance and neighbor
 #: alignment (curve axes), a row across the whole page under a-f, with a
 #: step-density strip under each. (The bottom, 1100, is replaced when drawn:
-#: :func:`_compact_curve_bottom`.)
+#: :func:`compact_curve_bottom`.)
 G_CURVES = ((76.0, 806.0, 374.0, 1100.0), (409.0, 806.0, 707.0, 1100.0),
             (742.0, 806.0, 1040.0, 1100.0))
 G_CURVE_LETTERS_Y = 786.0
@@ -462,17 +462,17 @@ G_LETTERS = [("a", 31.8, 38.0, "white"), ("b", 346.0, 22.0, "black"),
              ("e", 390.6, 482.0, "black"), ("f", 649.1, 482.0, "black")]
 
 #: The figure is wider than the published page: d-f are stretched
-#: horizontally, their left edge (x = 390 pt as laid out) moved to _G_X1 so
+#: horizontally, their left edge (x = 390 pt as laid out) moved to G_X1 so
 #: their letters line up with b's.
 G_PAGE_W = 1060.0
-_G_X0 = 390.0
-_G_X1 = 346.0
-_G_SCALE = (G_PAGE_W - 20.0 - _G_X1) / (880.0 - _G_X0)
+G_X0 = 390.0
+G_X1 = 346.0
+G_SCALE = (G_PAGE_W - 20.0 - G_X1) / (880.0 - G_X0)
 #: Then b-f are enlarged together, about the top of the page, to fill the
 #: width beside the map (a), which ends level with e and f: their left edge
-#: moves from _G_X1 to _G_BLOCK_X. Type keeps its size.
-_G_BLOCK_X = 318.0
-_G_BLOCK_Y = 12.0
+#: moves from G_X1 to G_BLOCK_X. Type keeps its size.
+G_BLOCK_X = 318.0
+G_BLOCK_Y = 12.0
 #: b, the before/after model (:mod:`before_after`), is a row above the other
 #: panels beside the map, which move down by its height (pt).
 G_BA_HEIGHT = 190.0
@@ -481,55 +481,60 @@ G_BA_HEIGHT = 190.0
 G_BA_RING_X = (372.0, 480.0, 588.0, 696.0)
 G_BA_RING = (42.0, 130.0)      # top and side
 G_BA_R = ((816.0, 62.0, 916.0, 152.0), (942.0, 62.0, 1042.0, 152.0))
-_G_BLOCK_SCALE = (G_PAGE_W - 20.0 - _G_BLOCK_X) / (G_PAGE_W - 20.0 - _G_X1)
+G_BLOCK_SCALE = (G_PAGE_W - 20.0 - G_BLOCK_X) / (G_PAGE_W - 20.0 - G_X1)
 
 
-def _widen_x(x):
-    return _G_X1 + (x - _G_X0) * _G_SCALE
+def stretch_x(x):
+    """Page x after d-f are stretched to the wider page."""
+    return G_X1 + (x - G_X0) * G_SCALE
 
 
-def _widen_rect(rect):
+def stretch_rect(rect):
+    """``rect`` with both x edges moved by :func:`stretch_x`."""
     x0, y0, x1, y1 = rect
-    return (_widen_x(x0), y0, _widen_x(x1), y1)
+    return (stretch_x(x0), y0, stretch_x(x1), y1)
 
 
-def _block_x(x):
-    return _G_BLOCK_X + (x - _G_X1) * _G_BLOCK_SCALE
+def enlarge_x(x):
+    """Page x after the panels beside the map are enlarged by ``G_BLOCK_SCALE``."""
+    return G_BLOCK_X + (x - G_X1) * G_BLOCK_SCALE
 
 
-def _block_y(y):
-    return _G_BLOCK_Y + G_BA_HEIGHT + (y - _G_BLOCK_Y) * _G_BLOCK_SCALE
+def enlarge_y(y):
+    """Page y after the same enlargement, moved down by the height of panel b."""
+    return G_BLOCK_Y + G_BA_HEIGHT + (y - G_BLOCK_Y) * G_BLOCK_SCALE
 
 
-def _block_rect(rect):
+def enlarge_rect(rect):
+    """``rect`` with its edges moved by :func:`enlarge_x` and :func:`enlarge_y`."""
     x0, y0, x1, y1 = rect
-    return (_block_x(x0), _block_y(y0), _block_x(x1), _block_y(y1))
+    return (enlarge_x(x0), enlarge_y(y0), enlarge_x(x1), enlarge_y(y1))
 
 
-G_DAG_RECT = _block_rect((670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
+G_DAG_RECT = enlarge_rect((670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
-    _block_rect(_widen_rect(r)) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN,
-                                          G_TS_FOLLOW, G_LOO_RECT, G_FOREST))
-G_STEP_POSE_RECT = _block_rect(G_STEP_POSE_RECT)
-G_STEP_TILE *= _G_BLOCK_SCALE
-G_STEP_TILE_X = tuple(map(_block_x, G_STEP_TILE_X))
-G_STEP_TILE_Y = tuple(map(_block_y, G_STEP_TILE_Y))
+    enlarge_rect(stretch_rect(r)) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN,
+                                            G_TS_FOLLOW, G_LOO_RECT, G_FOREST))
+G_STEP_POSE_RECT = enlarge_rect(G_STEP_POSE_RECT)
+G_STEP_TILE *= G_BLOCK_SCALE
+G_STEP_TILE_X = tuple(map(enlarge_x, G_STEP_TILE_X))
+G_STEP_TILE_Y = tuple(map(enlarge_y, G_STEP_TILE_Y))
 # Headings keep their 25.5 pt offset from their row letters.
-G_HEADINGS = [(t, _block_x(_widen_x(x - 25.5)) + 25.5, _block_y(y)) for t, x, y in G_HEADINGS]
-G_HEADINGS.append(("Headings pre- and post-approach", _G_BLOCK_X + 25.5, 22.0))
+G_HEADINGS = [(t, enlarge_x(stretch_x(x - 25.5)) + 25.5, enlarge_y(y)) for t, x, y in G_HEADINGS]
+G_HEADINGS.append(("Headings pre- and post-approach", G_BLOCK_X + 25.5, 22.0))
 G_LETTERS = [(c, x if c == "a" else
-              _block_x(x if c == "b" else 662.0 if c == "c" else _widen_x(x)),
-              y if c == "a" else _block_y(y), col)
+              enlarge_x(x if c == "b" else 662.0 if c == "c" else stretch_x(x)),
+              y if c == "a" else enlarge_y(y), col)
              for c, x, y, col in G_LETTERS]
 # Panel b is the before/after model, so the others move up one letter.
 G_LETTERS = [(c if c == "a" else chr(ord(c) + 1), x, y, col) for c, x, y, col in G_LETTERS]
-G_LETTERS += [("b", _G_BLOCK_X, 22.0, "black")]
+G_LETTERS += [("b", G_BLOCK_X, 22.0, "black")]
 # g-i (now h-j) follow the bottom of the row above.
-_G_CURVE_SHIFT = G_FOREST[3] + 38.0 - 754.3
-G_CURVES = tuple((x0, y0 + _G_CURVE_SHIFT, x1, y1 + _G_CURVE_SHIFT)
+G_CURVE_SHIFT = G_FOREST[3] + 38.0 - 754.3
+G_CURVES = tuple((x0, y0 + G_CURVE_SHIFT, x1, y1 + G_CURVE_SHIFT)
                  for x0, y0, x1, y1 in G_CURVES)
-G_MINI_ROWS = tuple(y + _G_CURVE_SHIFT for y in G_MINI_ROWS)
-G_CURVE_LETTERS_Y += _G_CURVE_SHIFT
+G_MINI_ROWS = tuple(y + G_CURVE_SHIFT for y in G_MINI_ROWS)
+G_CURVE_LETTERS_Y += G_CURVE_SHIFT
 G_LETTERS += [(c, max(rect[0] - 58.0 if c == "h" else rect[0] - 24.0, 18.0),
                G_CURVE_LETTERS_Y, "black") for c, rect in zip("hij", G_CURVES)]
 #: Page y where the map (a) ends: level with the bottom of e's and f's x labels.
@@ -891,7 +896,7 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     img, extent = load_zebra_group_escape_mosaic(
         data_root=root, xlim=PANEL_XLIM, ylim=MOSAIC_YLIM,
         max_side_px=mosaic_max_side_px)
-    img = _downsample_side(img, MOSAIC_EMBED_SIDE)
+    img = downsample_side(img, MOSAIC_EMBED_SIDE)
     inputs = sorted(Path(name) for name in INPUT_HASHES)
     posture_tracks = [int(path.stem.removeprefix(f"{OBS}-")) for path in inputs
                       if path.parent == Path("zebra_bearings/postures")]
@@ -1107,7 +1112,7 @@ def load_step_panel(root):
 # ---------------------------------------------------------------------------
 # Drawing helpers
 # ---------------------------------------------------------------------------
-def _downsample_side(img, max_side):
+def downsample_side(img, max_side):
     """Resize ``img`` so its longest side is at most ``max_side`` px.
 
     The export only needs to match the published composite's mosaic
@@ -1125,7 +1130,7 @@ def _downsample_side(img, max_side):
     return np.asarray(resized)
 
 
-def _figure_rect(rect):
+def page_to_figure_rect(rect):
     """PDF page rect (x0, y0, x1, y1, y down) -> matplotlib figure fraction."""
     x0, y0, x1, y1 = rect
     x0, x1 = x0 - PAGE_X0, x1 - PAGE_X0
@@ -1134,13 +1139,13 @@ def _figure_rect(rect):
             (x1 - x0) / PAGE_W, (y1 - y0) / PAGE_H]
 
 
-def _figure_point(point):
+def page_to_figure_point(point):
     """PDF page point (x, y, y down) -> matplotlib figure fraction."""
     return (point[0] - PAGE_X0) / PAGE_W, (PAGE_H - (point[1] - PAGE_Y0)) / PAGE_H
 
 
 @contextmanager
-def _page(x0, y0, x1, y1):
+def page_window(x0, y0, x1, y1):
     """Draw the page window ``(x0, y0, x1, y1)`` (pt, y down) on a figure of
     its own size: the standalone panels reuse the composite's page layout."""
     global PAGE_W, PAGE_H, PAGE_X0, PAGE_Y0
@@ -1152,7 +1157,7 @@ def _page(x0, y0, x1, y1):
         PAGE_W, PAGE_H, PAGE_X0, PAGE_Y0 = saved
 
 
-def _page_figure(x0, y0, x1, y1):
+def new_page_figure(x0, y0, x1, y1):
     """A figure one page point per point, with a page-coordinate overlay
     axes for arrows and labels."""
     fig = plt.figure(figsize=((x1 - x0) / 72.0, (y1 - y0) / 72.0))
@@ -1163,7 +1168,7 @@ def _page_figure(x0, y0, x1, y1):
     return fig, overlay
 
 
-def _tangent_endpoints(apex, center, radius):
+def tangent_endpoints(apex, center, radius):
     """The two tangent points from ``apex`` to the circle (same units).
 
     In the right triangle apex-tangent-center (right angle at the tangent
@@ -1187,8 +1192,8 @@ def _tangent_endpoints(apex, center, radius):
     return ends
 
 
-def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
-                cone_lw, ring_lw, halo_lw=0.0, body_arrow=True):
+def draw_callout(map_ax, overlay, fig, key, spec, anchor, color, *,
+                 cone_lw, ring_lw, halo_lw=0.0, body_arrow=True):
     """One circular callout: tangent cone on the map, inset image, ring,
     and (``body_arrow``) body-heading arrow on the overlay plane."""
     cx, cy = spec["center"]
@@ -1204,7 +1209,7 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
 
     center_data = np.asarray(page_to_data(cx, cy), float)
     radius_data = float(page_to_data(cx + r, cy)[0] - center_data[0])
-    for end in _tangent_endpoints(apex, center_data, radius_data):
+    for end in tangent_endpoints(apex, center_data, radius_data):
         if halo_lw:
             map_ax.plot([apex[0], end[0]], [apex[1], end[1]], color="white",
                         lw=cone_lw + halo_lw, solid_capstyle="butt", zorder=5.9)
@@ -1228,27 +1233,27 @@ def _draw_inset(map_ax, overlay, fig, key, spec, anchor, color, *,
         facecolor=color, edgecolor="none", zorder=3))
 
 
-def _trunk_length(kp):
+def trunk_length(kp):
     """Shoulder midpoint to hip midpoint (m) of one pose's keypoints."""
     return float(np.hypot(*((kp[4] + kp[5]) / 2.0 - (kp[6] + kp[7]) / 2.0)))
 
 
-def _frame_view(inset):
+def frame_view(inset):
     """Lower-left map corner and side of a callout's view square
     (:data:`G_INSET_VIEW_BODIES` focal trunk lengths), centred on the focal
     zebra's body."""
     kp = inset["keypoints"][FOCAL_TRACK]
     body = kp[1:]
     centre = (np.nanmin(body, axis=0) + np.nanmax(body, axis=0)) / 2.0
-    side = G_INSET_VIEW_BODIES * _trunk_length(kp)
+    side = G_INSET_VIEW_BODIES * trunk_length(kp)
     return centre[0] - side / 2.0, centre[1] - side / 2.0, side
 
 
-def _frame_image_geometry(spec, inset):
+def frame_image_geometry(spec, inset):
     """Page-space ``<image>`` geometry of a callout frame (y down)."""
     cx, cy = spec["center"]
     r = spec["r"]
-    vx, vy, side = _frame_view(inset)
+    vx, vy, side = frame_view(inset)
     scale = 2.0 * r / side
     x0, x1, y0, y1 = inset["extent"]
     return {"x": f"{cx - r + (x0 - vx) * scale:.4f}",
@@ -1257,7 +1262,7 @@ def _frame_image_geometry(spec, inset):
             "height": f"{(y1 - y0) * scale:.4f}"}
 
 
-def _step_tiles():
+def step_tiles():
     """Page rects, half-widths (m) and titles of b's pose view and four tiles."""
     (x0, x1), (y0, y1), side = G_STEP_TILE_X, G_STEP_TILE_Y, G_STEP_TILE
     rect = lambda x, y: (x, y, x + side, y + side)
@@ -1268,7 +1273,7 @@ def _step_tiles():
             ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Heading")]
 
 
-def _step_view(sp, key, half):
+def step_tile_limits(sp, key, half):
     """Data limits of a b tile: the pose view centred on the focal zebra and
     its 3 nearest, each feature tile on the same point."""
     kp = sp["keypoints"]
@@ -1277,8 +1282,8 @@ def _step_view(sp, key, half):
     return (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
 
 
-def _pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
-                  lw=1.0, tail_lw=0.8, clip=None):
+def pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
+                 lw=1.0, tail_lw=0.8, clip=None):
     """A zebra as a polygon through its keypoints ``k`` (10 x 2, map m):
     snout, the sides of the head and neck (offset from the midline),
     shoulders, hips and tail base, filled ``fill`` with an ``edge`` outline,
@@ -1317,7 +1322,7 @@ def _pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
         tail.set_clip_path(clip)
 
 
-def _draw_step_panel(fig, overlay, sp, sizes):
+def draw_step_panel(fig, overlay, sp, sizes):
     """c: the pose data of one frame and the four predictors of the focal
     zebra's step through it, with each zebra drawn as an outline from its
     keypoints (no photograph: a's callouts already show the frame). Blue is
@@ -1351,7 +1356,7 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                 ha="right" if right else "left", va="bottom", zorder=10)
 
     def outline(ax, k, edge, z=3, alpha=1.0, fill="white"):
-        _pose_outline(ax, k, edge, z=z, alpha=alpha, fill=fill)
+        pose_outline(ax, k, edge, z=z, alpha=alpha, fill=fill)
 
     def outlines(ax, highlight=True):
         # The feature tiles show only the focal zebra and its 3 nearest.
@@ -1362,10 +1367,10 @@ def _draw_step_panel(fig, overlay, sp, sizes):
                 outline(ax, k, "0.6")
 
     axes = {}
-    for key, rect, half, title in _step_tiles():
-        ax = fig.add_axes(_figure_rect(rect), zorder=9)
+    for key, rect, half, title in step_tiles():
+        ax = fig.add_axes(page_to_figure_rect(rect), zorder=9)
         ax.set_gid(f"step-{key}")
-        (x0, x1), (y0, y1) = _step_view(sp, key, half)
+        (x0, x1), (y0, y1) = step_tile_limits(sp, key, half)
         ax.set_xlim(x0, x1)
         ax.set_ylim(y0, y1)
         ax.set_xticks([])
@@ -1390,7 +1395,7 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     arrow(ax, path[0], path[-1], blue, z=6)
     ax.plot(*path[0], "o", ms=4.0, color="white", mec=blue, mew=1.0, zorder=7)
     value(ax, "3 nearest", orange)
-    (x0, x1), (y0, _) = _step_view(sp, "pose", G_STEP_POSE_HALF_M)
+    (x0, x1), (y0, _) = step_tile_limits(sp, "pose", G_STEP_POSE_HALF_M)
     ax.plot([x1 - 2.6, x1 - 0.6], [y0 + 0.55] * 2, color="black", lw=2.0,
             solid_capstyle="butt", zorder=9)
     ax.text(x1 - 1.6, y0 + 0.85, "2 m", color="black", fontsize=sizes["tick"] * 0.7,
@@ -1452,24 +1457,24 @@ def _draw_step_panel(fig, overlay, sp, sizes):
     overlay.add_patch(FancyArrowPatch((G_STEP_POSE_RECT[2] + 4.0, y),
                                       (G_STEP_TILE_X[0] - 5.0, y), arrowstyle="-|>",
                                       mutation_scale=14.0, color="0.3", lw=1.4, zorder=9))
-    return {key: dict(rect=rect, lims=_step_view(sp, key, half))
-            for key, rect, half, _ in _step_tiles()}
+    return {key: dict(rect=rect, lims=step_tile_limits(sp, key, half))
+            for key, rect, half, _ in step_tiles()}
 
 
-def _draw_frame_inset(fig, key, spec, inset, color, *, image=False):
+def draw_callout_frame(fig, key, spec, inset, color, *, image=False):
     """A real drone frame in a callout circle, with every tracked zebra's
-    posture drawn as in b (:func:`_pose_outline`, :data:`G_INSET_POSE`):
+    posture drawn as in b (:func:`pose_outline`, :data:`G_INSET_POSE`):
     filled white with a dark edge, the focal zebra's edge in the period
     colour, and its earlier and later poses (:data:`G_GHOST_STEP`,
     :data:`G_GHOST_N`) as fading outlines, tinted in the period colour.
     In the composite the frame is placed as its source JPEG by
-    :func:`_embed_artwork`; ``image`` draws it here instead (standalone)."""
+    :func:`embed_artwork`; ``image`` draws it here instead (standalone)."""
     cx, cy = spec["center"]
     r = spec["r"]
-    ax = fig.add_axes(_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
+    ax = fig.add_axes(page_to_figure_rect((cx - r, cy - r, cx + r, cy + r)), zorder=9)
     ax.set_gid(f"frame-{key}")
-    # The frame itself is placed as its source JPEG by _embed_artwork.
-    vx, vy, side = _frame_view(inset)
+    # The frame itself is placed as its source JPEG by embed_artwork.
+    vx, vy, side = frame_view(inset)
     ax.set_xlim(vx, vx + side)
     ax.set_ylim(vy, vy + side)
     ax.set_aspect("equal")
@@ -1512,21 +1517,22 @@ def _draw_frame_inset(fig, key, spec, inset, color, *, image=False):
                 if track not in now or not (focal or (G_GHOST_NEIGHBORS[inset["key"]]
                                                       and track in keep)):
                     continue
-                _pose_outline(ax, kp, color if focal else style["ghost_edge"],
-                              z=3 if focal else 2, alpha=alpha,
-                              fill=color if focal else "none",
-                              fill_alpha=style["ghost_fill_alpha"] if focal else None,
-                              lw=style["ghost_lw"], tail_lw=0.8 * style["ghost_lw"],
-                              clip=clip)
+                pose_outline(ax, kp, color if focal else style["ghost_edge"],
+                             z=3 if focal else 2, alpha=alpha,
+                             fill=color if focal else "none",
+                             fill_alpha=style["ghost_fill_alpha"] if focal else None,
+                             lw=style["ghost_lw"], tail_lw=0.8 * style["ghost_lw"],
+                             clip=clip)
     for track, kp in now.items():
         focal = track == FOCAL_TRACK
         lw = style["focal_lw"] if focal else style["lw"]
-        _pose_outline(ax, kp, color if focal else style["edge"], z=8 if focal else 6,
-                      fill=style["fill"], fill_alpha=style["fill_alpha"], lw=lw,
-                      tail_lw=0.8 * lw, clip=clip)
+        pose_outline(ax, kp, color if focal else style["edge"], z=8 if focal else 6,
+                     fill=style["fill"], fill_alpha=style["fill_alpha"], lw=lw,
+                     tail_lw=0.8 * lw, clip=clip)
 
 
-def _style_bar(ax, *, tick_color, tick_lw):
+def style_panel_axes(ax, *, tick_color, tick_lw):
+    """White axes with only the left and bottom spines, in ``tick_color``."""
     ax.set_facecolor("white")
     for side, spine in ax.spines.items():
         spine.set_visible(side in ("left", "bottom"))
@@ -1540,7 +1546,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 XLINK = "{http://www.w3.org/1999/xlink}href"
 
 
-def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
+def embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     """Place JPEGs directly in SVG page space, shared by all four exports."""
     from PIL import Image
 
@@ -1600,7 +1606,7 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
          x=str(x0 - cx0 * w), y=str(y0 - cy0 * h), width=str(w), height=str(h))
     # c: the cartoon ground map under each tile's marks, clipped to the tile
     sp = ctx.get("step_panel")
-    for key, tile in (ctx.get("_step_tiles") or {}).items():
+    for key, tile in (ctx.get("step_tiles") or {}).items():
         tx0, ty0, tx1, ty1 = tile["rect"]
         (lx0, lx1), (ly0, ly1) = tile["lims"]
         ex0, ex1, ey0, ey1 = sp["extent"]
@@ -1619,7 +1625,7 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
     for key, inset in (ctx.get("frame_insets") or {}).items():
         spec = G_INSETS[key]
         # Scaled with the map (as drawn in draw_figure).
-        spec = dict(spec, center=_map_point(spec["center"], map_scale),
+        spec = dict(spec, center=map_point(spec["center"], map_scale),
                     r=spec["r"] * map_scale)
         cx, cy = spec["center"]
         clip_id = f"frame-crop-{key}"
@@ -1627,14 +1633,14 @@ def _embed_artwork(svg, ctx, *, caption, photo_rect, map_scale=1.0):
         ET.SubElement(clip, ns + "circle", cx=str(cx), cy=str(cy), r=str(spec["r"]))
         group = ET.Element(ns + "g", {"clip-path": f"url(#{clip_id})"})
         root.find(f".//*[@id='frame-{key}']").insert(0, group)
-        el = ET.SubElement(group, ns + "image", _frame_image_geometry(spec, inset))
+        el = ET.SubElement(group, ns + "image", frame_image_geometry(spec, inset))
         el.set("preserveAspectRatio", "none")
         el.set(XLINK, "data:image/jpeg;base64," +
                base64.b64encode(inset["jpeg"]).decode("ascii"))
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
-def _muted_mosaic(img):
+def muted_mosaic(img):
     """Desaturate and darken the RGB(A) mosaic by :data:`G_MAP` factors."""
     a = np.asarray(img).astype(float)
     rgb = a[..., :3]
@@ -1644,15 +1650,15 @@ def _muted_mosaic(img):
     return a.astype(np.uint8)
 
 
-def _draw_group_panels(fig, g, sizes):
-    """Panels d-j (see :data:`GROUP_CAPTION`); h-j by :func:`_draw_density_sweeps`."""
+def draw_group_panels(fig, g, sizes):
+    """Panels d-j (see :data:`GROUP_CAPTION`); h-j by :func:`draw_density_sweeps`."""
     from zebra_group_escape import plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
 
     def line_axes(rect):
-        ax = fig.add_axes(_figure_rect(rect), zorder=5)
-        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax = fig.add_axes(page_to_figure_rect(rect), zorder=5)
+        style_panel_axes(ax, tick_color="0.22", tick_lw=1.0)
         # The predictor is the alignment of each step's 3 nearest
         # neighbors over the step, panel e's per frame.
         ax.set_xlabel("Neighbor alignment", fontsize=sizes["axis"], labelpad=4)
@@ -1663,19 +1669,19 @@ def _draw_group_panels(fig, g, sizes):
 
         before_after_plots.draw_composite_row(
             fig, g["before_after"], sizes, ring=G_BA_RING, ring_x=G_BA_RING_X, axes=G_BA_R,
-            figure_rect=_figure_rect, style_bar=_style_bar)
+            figure_rect=page_to_figure_rect, style_bar=style_panel_axes)
 
     # d: the causal diagram (speed is adjusted for as a common cause).
-    ax_c = fig.add_axes(_figure_rect(G_DAG_RECT), zorder=5)
+    ax_c = fig.add_axes(page_to_figure_rect(G_DAG_RECT), zorder=5)
     plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
                    response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
 
     # e: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
-    ax_s = fig.add_axes(_figure_rect(G_TS_SPEED), zorder=5)
-    ax_d = fig.add_axes(_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
-    ax_a = fig.add_axes(_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
-    ax_f = fig.add_axes(_figure_rect(G_TS_FOLLOW), zorder=5, sharex=ax_s)
+    ax_s = fig.add_axes(page_to_figure_rect(G_TS_SPEED), zorder=5)
+    ax_d = fig.add_axes(page_to_figure_rect(G_TS_DIST), zorder=5, sharex=ax_s)
+    ax_a = fig.add_axes(page_to_figure_rect(G_TS_ALIGN), zorder=5, sharex=ax_s)
+    ax_f = fig.add_axes(page_to_figure_rect(G_TS_FOLLOW), zorder=5, sharex=ax_s)
     plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d, ax_f=ax_f,
                            lw_zebra=0.35, lw_median=1.6)
     # The time axis ends at the whole minute where the data end (10 min),
@@ -1687,7 +1693,7 @@ def _draw_group_panels(fig, g, sizes):
     t_end = max(float(np.nanmax(x)) for x in xs)
     ax_s.set_xlim(t_start, float(np.ceil(t_end - 1e-6)))   # to the next whole minute (10)
     for ax in (ax_s, ax_d, ax_a, ax_f):
-        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        style_panel_axes(ax, tick_color="0.22", tick_lw=1.0)
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
@@ -1722,8 +1728,8 @@ def _draw_group_panels(fig, g, sizes):
 
     # g: contributions to the approach effect (the log-kappa
     # coefficients are in the supplement, zebra_kappa_effects).
-    ax_x = fig.add_axes(_figure_rect(G_FOREST), zorder=5)
-    _style_bar(ax_x, tick_color="0.22", tick_lw=1.0)
+    ax_x = fig.add_axes(page_to_figure_rect(G_FOREST), zorder=5)
+    style_panel_axes(ax_x, tick_color="0.22", tick_lw=1.0)
     plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
                              summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
@@ -1734,8 +1740,8 @@ def _draw_group_panels(fig, g, sizes):
     # f: leave-one-individual-out comparison of the three models (ELPD
     # difference from the best, +/- 1 SE of the paired difference across
     # individuals).
-    ax_e = fig.add_axes(_figure_rect(G_LOO_RECT), zorder=5)
-    _style_bar(ax_e, tick_color="0.22", tick_lw=1.0)
+    ax_e = fig.add_axes(page_to_figure_rect(G_LOO_RECT), zorder=5)
+    style_panel_axes(ax_e, tick_color="0.22", tick_lw=1.0)
     loo_t = g["loo"].sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     ye = np.arange(len(loo_t))
     ax_e.errorbar(loo_t["delta_elpd"], ye, xerr=loo_t["se_delta"].fillna(0.0),
@@ -1750,10 +1756,10 @@ def _draw_group_panels(fig, g, sizes):
     ax_e.set_xlabel("ELPD difference", fontsize=sizes["axis"],
                     labelpad=4)
 
-    _draw_density_sweeps(fig, g, sizes)
+    draw_density_sweeps(fig, g, sizes)
 
 
-def _draw_density_sweeps(fig, g, sizes):
+def draw_density_sweeps(fig, g, sizes):
     """Panels h-j, on the page (see :func:`plot_density_sweeps` for the
     standalone version and the keys of ``g``)."""
     from zebra_group_escape import plots
@@ -1766,7 +1772,7 @@ def _draw_density_sweeps(fig, g, sizes):
 
     def polar_axes(center, e=G_POLAR_EDGE_PT):
         cx, cy = center
-        ax = fig.add_axes(_figure_rect((cx - e, cy - e, cx + e, cy + e)),
+        ax = fig.add_axes(page_to_figure_rect((cx - e, cy - e, cx + e, cy + e)),
                           projection="polar", zorder=5)
         # Relative headings: zero (the other zebras' direction) at the top,
         # clockwise; spokes every 90 deg.
@@ -1798,7 +1804,7 @@ def _draw_density_sweeps(fig, g, sizes):
     colors = {k: c for k, c, *_ in marks}
     light = {k: plots.color_shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
     # In the order of panels e and g: speed, neighbor distance, alignment.
-    panels = _gi_panels(g)
+    panels = curve_panels(g)
     theta = rel["theta"]
     th = np.append(theta, theta[0])
     mtop = max(r.max() for _, _, _, key, _, _ in panels
@@ -1806,7 +1812,7 @@ def _draw_density_sweeps(fig, g, sizes):
     # The polars sit in the curve axes' empty space: the curves keep their
     # size and the axes end as high as they can with every polar above the
     # curves and bands under it.
-    lay = _group_layout(g)
+    lay = group_layout(g)
     top, bottom_y = lay["top"], lay["gi_bottom"]
     yticks = list(np.arange(0.0, top + 1e-9, 0.5))
     ytop = top * (bottom_y - G_CURVES[0][1]) / G_CURVE_DATA_H
@@ -1815,8 +1821,8 @@ def _draw_density_sweeps(fig, g, sizes):
             zip(panels, G_CURVES)):
         rect = (rect[0], rect[1], rect[2], bottom_y)
         x0, y0, x1, y1 = rect
-        ax = fig.add_axes(_figure_rect(rect), zorder=5)
-        _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+        ax = fig.add_axes(page_to_figure_rect(rect), zorder=5)
+        style_panel_axes(ax, tick_color="0.22", tick_lw=1.0)
         ax.axhline(uniform, color="0.45", lw=0.8, ls=(0, (3, 2)))
         for k, color, *_ in marks:
             gx, m, lo, hi = curves[k]
@@ -1854,7 +1860,7 @@ def _draw_density_sweeps(fig, g, sizes):
         # is bounded in (0, 1)), or of log speed / log distance drawn per
         # unit log value (matching the log axis); Scott's rule; over the
         # range of the period's curve.
-        ax_k = fig.add_axes(_figure_rect((x0, strip_y[0], x1, strip_y[1])),
+        ax_k = fig.add_axes(page_to_figure_rect((x0, strip_y[0], x1, strip_y[1])),
                             sharex=ax, zorder=5)
         for k, color, *_ in marks:
             v = g["df"].loc[g["df"]["Approach"] == (k == "post"), column].to_numpy(float)
@@ -1872,7 +1878,7 @@ def _draw_density_sweeps(fig, g, sizes):
             ax_k.fill_between(xs, dens, color=color, alpha=0.25, linewidth=0)
             ax_k.plot(xs, dens, color=color, lw=1.1)
         ax_k.set_ylim(0.0, None)
-        _style_bar(ax_k, tick_color="0.22", tick_lw=1.0)
+        style_panel_axes(ax_k, tick_color="0.22", tick_lw=1.0)
         for side in ("top", "right"):
             ax_k.spines[side].set_visible(False)
         ax_k.tick_params(axis="x", which="both", labelbottom=True)
@@ -1885,7 +1891,7 @@ def _draw_density_sweeps(fig, g, sizes):
         # between the polars of the lower one).
         items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
         n = len(items)
-        upper = _upper_period(curves, logx)
+        upper = upper_period(curves, logx)
         edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
         to_axes = ax.transAxes.inverted()
         for i, (val, k, r) in enumerate(items):
@@ -1897,7 +1903,7 @@ def _draw_density_sweeps(fig, g, sizes):
             fx, fy = to_axes.transform(ax.transData.transform((val, yv)))
             px, py = x0 + fx * (x1 - x0), y0 + (1.0 - fy) * (y1 - y0)
             bottom = cy + edge * G_POLAR_RING / (G_POLAR_RING + 1.02)
-            (ax0, ay0), (ax1, ay1) = _figure_point((cx, bottom)), _figure_point((px, py))
+            (ax0, ay0), (ax1, ay1) = page_to_figure_point((cx, bottom)), page_to_figure_point((px, py))
             fig.add_artist(Line2D([ax0, ax1], [ay0, ay1], color=light[k], lw=0.8,
                                   transform=fig.transFigure, zorder=5.5))
             ax.plot([val], [yv], "o", color=colors[k], ms=3.0, mec="white", mew=0.5,
@@ -1918,19 +1924,19 @@ def _draw_density_sweeps(fig, g, sizes):
 
 
 #: Axis label, column of the step table, log axis and ticks of each swept predictor.
-_JOINT_AXES = {
+JOINT_AXES = {
     "speed": ("Speed (m/s)", "Speed", True, (0.1, 0.3, 1.0, 3.0)),
     "distance": ("Neighbor distance (m)", "GroupDistance", True, (3.0, 10.0, 30.0)),
     "alignment": ("Neighbor alignment", "GroupAlignment", False, (0.0, 0.5, 1.0)),
 }
 
 
-def _joint_tick(t, name):
+def joint_tick(t, name):
     """Tick label as in h-j ("1.0" for full alignment)."""
     return "1.0" if name == "alignment" and t == 1.0 else f"{t:g}"
 
 
-def _period_cmap(color):
+def period_cmap(color):
     """White to the period colour to a darker shade of it."""
     from matplotlib.colors import LinearSegmentedColormap, to_rgb
 
@@ -1938,7 +1944,7 @@ def _period_cmap(color):
     return LinearSegmentedColormap.from_list("period", [(1, 1, 1), c, c * 0.45])
 
 
-def _step_kde(values, grid, name):
+def step_kde(values, grid, name):
     """Gaussian kernel density of the steps over ``grid``, as the h-j strips."""
     from scipy.stats import gaussian_kde
 
@@ -1951,13 +1957,13 @@ def _step_kde(values, grid, name):
     return gaussian_kde(np.log(np.maximum(v, 1e-3)))(np.log(grid))
 
 
-def _draw_joint_maps(fig, g, sizes):
+def draw_joint_maps(fig, g, sizes):
     """The supplement on pairs of predictors (:func:`plot_joint_maps`): the
     predictive density at the neighbor direction, a row of maps per pair."""
     from zebra_group_escape import plots
 
     colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
-    cmaps = {k: _period_cmap(c) for k, c in colors.items()}
+    cmaps = {k: period_cmap(c) for k, c in colors.items()}
     joint = g["joint"]
     vmax = max(float(np.max(np.where(v["inside"], v["density"], 0.0)))
                for grids in joint.values() for v in grids.values())
@@ -1967,11 +1973,11 @@ def _draw_joint_maps(fig, g, sizes):
     df = g["df"]
     for letter, (xn, yn), y0 in zip("abc", G_JOINT_PAIRS, G_JOINT_Y0):
         y1 = y0 + height
-        fig.text(*_figure_point((8.0, y0 - 14.0)), letter + ".", ha="left", va="center",
+        fig.text(*page_to_figure_point((8.0, y0 - 14.0)), letter + ".", ha="left", va="center",
                  fontsize=sizes["letter"] * 0.85, weight="bold")
         grids = joint[(xn, yn)]
-        xlab, xcol, xlog, xticks = _JOINT_AXES[xn]
-        ylab, ycol, ylog, yticks = _JOINT_AXES[yn]
+        xlab, xcol, xlog, xticks = JOINT_AXES[xn]
+        ylab, ycol, ylog, yticks = JOINT_AXES[yn]
         xlo = min(v["x"][0] for v in grids.values())
         xhi = max(v["x"][-1] for v in grids.values())
         ylo = min(v["y"][0] for v in grids.values())
@@ -1986,8 +1992,8 @@ def _draw_joint_maps(fig, g, sizes):
         for j, k in enumerate(("pre", "post")):
             v = grids[k]
             x0 = G_JOINT_X0[j]
-            ax = fig.add_axes(_figure_rect((x0, y0, x0 + w, y1)), zorder=5)
-            _style_bar(ax, tick_color="0.22", tick_lw=1.0)
+            ax = fig.add_axes(page_to_figure_rect((x0, y0, x0 + w, y1)), zorder=5)
+            style_panel_axes(ax, tick_color="0.22", tick_lw=1.0)
             dens = np.ma.masked_where(~v["inside"], v["density"])
             # Vector filled contours on fine levels (the exports keep only
             # the JPEG photographs as images).
@@ -2001,8 +2007,8 @@ def _draw_joint_maps(fig, g, sizes):
                 ax.set_yscale("log")
             lims(ax.set_xlim, xlo, xhi, xlog)
             lims(ax.set_ylim, ylo, yhi, ylog)
-            ax.set_xticks(xticks, [_joint_tick(t, xn) for t in xticks])
-            ax.set_yticks(yticks, [_joint_tick(t, yn) for t in yticks])
+            ax.set_xticks(xticks, [joint_tick(t, xn) for t in xticks])
+            ax.set_yticks(yticks, [joint_tick(t, yn) for t in yticks])
             ax.xaxis.set_minor_locator(plt.NullLocator())
             ax.yaxis.set_minor_locator(plt.NullLocator())
             ax.tick_params(axis="x", labelbottom=False)
@@ -2011,23 +2017,23 @@ def _draw_joint_maps(fig, g, sizes):
                 ax.set_ylabel(ylab, fontsize=sizes["axis"] * 0.85, labelpad=3)
             steps = df[df["Approach"].to_numpy() == (k == "post")]
             # Below: the period's steps over x; beside: over y.
-            ax_b = fig.add_axes(_figure_rect((x0, y1 + 2.0, x0 + w, y1 + 2.0 + s)),
+            ax_b = fig.add_axes(page_to_figure_rect((x0, y1 + 2.0, x0 + w, y1 + 2.0 + s)),
                                 sharex=ax, zorder=5)
             gx = np.geomspace(xlo, xhi, 300) if xlog else np.linspace(0.005, 0.995, 300)
-            dx = _step_kde(steps[xcol], gx, xn)
+            dx = step_kde(steps[xcol], gx, xn)
             ax_b.fill_between(gx, dx, color=colors[k], alpha=0.25, linewidth=0)
             ax_b.plot(gx, dx, color=colors[k], lw=0.9)
             ax_b.set_ylim(0.0, dx.max() * 1.05)
-            ax_s = fig.add_axes(_figure_rect((x0 + w + 2.0, y0,
-                                              x0 + w + 2.0 + s, y1)),
+            ax_s = fig.add_axes(page_to_figure_rect((x0 + w + 2.0, y0,
+                                                     x0 + w + 2.0 + s, y1)),
                                 sharey=ax, zorder=5)
             gy = np.geomspace(ylo, yhi, 300) if ylog else np.linspace(0.005, 0.995, 300)
-            dy = _step_kde(steps[ycol], gy, yn)
+            dy = step_kde(steps[ycol], gy, yn)
             ax_s.fill_betweenx(gy, dy, color=colors[k], alpha=0.25, linewidth=0)
             ax_s.plot(dy, gy, color=colors[k], lw=0.9)
             ax_s.set_xlim(0.0, dy.max() * 1.05)
             for a, keep in ((ax_b, "bottom"), (ax_s, "left")):
-                _style_bar(a, tick_color="0.22", tick_lw=1.0)
+                style_panel_axes(a, tick_color="0.22", tick_lw=1.0)
                 for side, spine in a.spines.items():
                     spine.set_visible(side == keep)
             ax_b.tick_params(axis="y", left=False, labelleft=False)
@@ -2036,10 +2042,10 @@ def _draw_joint_maps(fig, g, sizes):
             ax_s.tick_params(axis="y", which="both", labelleft=False)
             ax_s.spines["left"].set_visible(False)
             ax_s.tick_params(axis="y", which="both", left=False)
-            fig.text(*_figure_point((x0 + w / 2.0, y1 + s + 30.0)), xlab, ha="center",
+            fig.text(*page_to_figure_point((x0 + w / 2.0, y1 + s + 30.0)), xlab, ha="center",
                      va="center", fontsize=sizes["axis"] * 0.85)
     for x0, k, title in zip(G_JOINT_X0, ("pre", "post"), ("Pre-approach", "Post-approach")):
-        fig.text(*_figure_point((x0 + w / 2.0, G_JOINT_Y0[0] - 16.0)), title, ha="center",
+        fig.text(*page_to_figure_point((x0 + w / 2.0, G_JOINT_Y0[0] - 16.0)), title, ha="center",
                  va="center", color=colors[k], fontsize=sizes["tick"] * 0.9, weight="bold")
     # Colour bars: one per period, on the shared density scale.
     from matplotlib.cm import ScalarMappable
@@ -2051,7 +2057,7 @@ def _draw_joint_maps(fig, g, sizes):
     h = cy1 - cy0
     for i, k in enumerate(("pre", "post")):
         top = cy0 + i * (h + 3.0)
-        cax = fig.add_axes(_figure_rect((cx0, top, cx1, top + h)), zorder=5)
+        cax = fig.add_axes(page_to_figure_rect((cx0, top, cx1, top + h)), zorder=5)
         cbar_axes.append(cax)
         cb = fig.colorbar(ScalarMappable(Normalize(vmin, vmax), cmaps[k]), cax=cax,
                           orientation="horizontal")
@@ -2065,16 +2071,16 @@ def _draw_joint_maps(fig, g, sizes):
         cb.set_ticks(np.arange(0.0, vmax + 1e-9, step))
         cb.ax.xaxis.set_major_formatter(
             "{x:.0f}" if step == 1.0 else "{x:.1f}")
-        fig.text(*_figure_point((cx0 - 4.0, top + h / 2.0)),
+        fig.text(*page_to_figure_point((cx0 - 4.0, top + h / 2.0)),
                  "Pre" if k == "pre" else "Post", color=colors[k], ha="right",
                  va="center", fontsize=sizes["tick"] * 0.7, weight="bold")
-    label = fig.text(*_figure_point((cx1 + 6.0, cy0 + h + 1.5)),
+    label = fig.text(*page_to_figure_point((cx1 + 6.0, cy0 + h + 1.5)),
                      "Predictive density\n(rad$^{-1}$)", ha="left", va="center",
                      fontsize=sizes["tick"] * 0.7, linespacing=1.0)
-    _check_joint_clear(fig, cbar_axes + [label], maps)
+    check_joint_clear(fig, cbar_axes + [label], maps)
 
 
-def _check_joint_clear(fig, cbar_parts, maps):
+def check_joint_clear(fig, cbar_parts, maps):
     """Fail if the colour bars (with ticks and labels) touch any map's axes."""
     r = fig.canvas.get_renderer()
     boxes = [p.get_tightbbox(r) if hasattr(p, "get_tightbbox") else p.get_window_extent(r)
@@ -2088,7 +2094,7 @@ def _check_joint_clear(fig, cbar_parts, maps):
 
 
 #: The h-j panels: x label, curves, polar summaries, step column, log axis.
-def _gi_panels(g):
+def curve_panels(g):
     return (
         ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
         ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
@@ -2104,18 +2110,18 @@ G_GI_LABEL_BELOW = G_GI_STRIP[1] + 40.0
 G_MAP_ORIGIN = (MAP_RECT[0], MAP_RECT[1])
 
 
-def _group_layout(g):
+def group_layout(g):
     """Where h-j and the page end, and the scale of the map.
 
     Returns ``{"gi_bottom", "top", "map_scale", "page_h"}``: the curve axes'
-    bottom (:func:`_compact_curve_bottom`), the top of the highest band, the
+    bottom (:func:`compact_curve_bottom`), the top of the highest band, the
     factor the map (and what is drawn on it in page units: callouts, scale
     bar, north arrow) is scaled by about its top-left corner so that it ends
     at :data:`G_MAP_BOTTOM`, and the page height.
     """
-    panels = _gi_panels(g)
+    panels = curve_panels(g)
     top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
-    bottom = _compact_curve_bottom(
+    bottom = compact_curve_bottom(
         [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
          in zip(panels, G_CURVES)], top)
     scale = (G_MAP_BOTTOM - MAP_RECT[1]) / (MAP_RECT[3] - MAP_RECT[1])
@@ -2123,33 +2129,35 @@ def _group_layout(g):
             "page_h": bottom + G_GI_LABEL_BELOW + 8.0}
 
 
-def _map_point(p, scale):
+def map_point(p, scale):
+    """Page point ``p`` after the map is scaled about :data:`G_MAP_ORIGIN`."""
     ox, oy = G_MAP_ORIGIN
     return (ox + scale * (p[0] - ox), oy + scale * (p[1] - oy))
 
 
-def _map_rect(rect, scale):
-    return (*_map_point(rect[:2], scale), *_map_point(rect[2:], scale))
+def map_rect(rect, scale):
+    """``rect`` with its corners moved by :func:`map_point`."""
+    return (*map_point(rect[:2], scale), *map_point(rect[2:], scale))
 
 
-def _photo_rect(map_ax, scale):
+def map_photo_rect(map_ax, scale):
     """Page rect of a's photograph: :data:`G_PHOTO_INSET`'s size (scaled with
     the map), its top-right corner on the drawn map's top-right corner."""
-    px0, py0, px1, py1 = _map_rect(G_PHOTO_INSET, scale)
+    px0, py0, px1, py1 = map_rect(G_PHOTO_INSET, scale)
     pos = map_ax.get_position()
     right = PAGE_X0 + pos.x1 * PAGE_W
     top = PAGE_Y0 + (1.0 - pos.y1) * PAGE_H
     return (right - (px1 - px0), top, right, top + (py1 - py0))
 
 
-def _curve_xlim(curves, logx):
+def curve_xlim(curves, logx):
     """The x limits of a h-j panel (as set when it is drawn)."""
     lo = min(c[0][0] for c in curves.values())
     hi = max(c[0][-1] for c in curves.values())
     return (lo / 1.1, hi * 1.1) if logx else (0.0, 1.0)
 
 
-def _mini_slots(rel, x0, x1):
+def polar_slots(rel, x0, x1):
     """``[(cx, value, period, density)]``: the h-j polars, ordered by the predictor."""
     items = sorted((val, k, r) for k in ("pre", "post") for val, r in rel[k])
     n = len(items)
@@ -2157,7 +2165,7 @@ def _mini_slots(rel, x0, x1):
             for i, (val, k, r) in enumerate(items)], n
 
 
-def _compact_curve_bottom(panels, top):
+def compact_curve_bottom(panels, top):
     """Page y of the h-j curve axes' bottom: as high as the polars allow.
 
     ``panels`` is ``[(rect, curves, rel, logx)]``. Value ``v`` sits
@@ -2168,11 +2176,11 @@ def _compact_curve_bottom(panels, top):
     """
     need = []
     for (x0, y0, x1, _), curves, rel, logx in panels:
-        lo, hi = _curve_xlim(curves, logx)
+        lo, hi = curve_xlim(curves, logx)
         to_data = ((lambda f: np.exp(np.log(lo) + f * (np.log(hi) - np.log(lo))))
                    if logx else (lambda f: lo + f * (hi - lo)))
-        slots, n = _mini_slots(rel, x0, x1)
-        upper = _upper_period(curves, logx)
+        slots, n = polar_slots(rel, x0, x1)
+        upper = upper_period(curves, logx)
         edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
         need.append(y0 + G_CURVE_DATA_H)
         for cx, _, k, _ in slots:
@@ -2190,7 +2198,7 @@ def _compact_curve_bottom(panels, top):
     return float(max(need))
 
 
-def _upper_period(curves, logx):
+def upper_period(curves, logx):
     """The period whose curve is higher where the two periods' ranges end together.
 
     The polars of that period go in the upper row of h-j, so the rows stack
@@ -2210,10 +2218,10 @@ def _upper_period(curves, logx):
 # ---------------------------------------------------------------------------
 # Each draws one part of the composite with the composite's own drawing
 # code, on a figure that shows that part's window of the page (one page
-# point per point; :func:`_page`).
+# point per point; :func:`page_window`).
 
 
-def _standalone_rc():
+def standalone_rc():
     """The composite's type sizes, in the current font family."""
     return mpl.rc_context({"font.size": FS["tick"],
                            "mathtext.default": "regular"})
@@ -2223,7 +2231,7 @@ def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=
     """The two callouts of a: the drone frames at the pre- and
     post-approach callout frames (:data:`G_INSET_FRAMES`) with every tracked
     zebra's pose drawn as in b and the focal zebra's earlier and later
-    poses, tinted in the period colour (:func:`_draw_frame_inset`).
+    poses, tinted in the period colour (:func:`draw_callout_frame`).
 
     ``insets`` is :func:`load_frame_insets`'s output. Returns the figure.
     """
@@ -2231,12 +2239,12 @@ def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=
 
     colors = {"pre": plots.PRE_COLOR, "post": plots.POST_COLOR}
     x1, y1 = 2.0 * pad + 4.0 * r + gap, 2.0 * pad + 2.0 * r + title_h
-    with _standalone_rc(), _page(0.0, 0.0, x1, y1):
-        fig, overlay = _page_figure(0.0, 0.0, x1, y1)
+    with standalone_rc(), page_window(0.0, 0.0, x1, y1):
+        fig, overlay = new_page_figure(0.0, 0.0, x1, y1)
         for i, key in enumerate(("pre", "post")):
             centre = (pad + r + i * (2.0 * r + gap), pad + title_h + r)
-            _draw_frame_inset(fig, key, {"center": centre, "r": r}, insets[key],
-                              colors[key], image=True)
+            draw_callout_frame(fig, key, {"center": centre, "r": r}, insets[key],
+                               colors[key], image=True)
             overlay.add_patch(Circle(centre, r, fill=False, ec=colors[key],
                                      lw=G_MAP["ring_lw"], zorder=9))
             label = "Pre-approach" if key == "pre" else "Post-approach"
@@ -2254,31 +2262,31 @@ def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf
 
     steps = before_after.cell_groups(df)
     x0, y0, x1, y1 = G_BA_RING_X[0] - 70.0, 36.0, G_BA_R[1][2] + 8.0, 196.0
-    with _standalone_rc(), _page(x0, y0, x1, y1):
-        fig, _ = _page_figure(x0, y0, x1, y1)
+    with standalone_rc(), page_window(x0, y0, x1, y1):
+        fig, _ = new_page_figure(x0, y0, x1, y1)
         before_after_plots.draw_composite_row(
             fig, (steps, before_after.quantities(idata, steps)), FS, ring=G_BA_RING,
-            ring_x=G_BA_RING_X, axes=G_BA_R, figure_rect=_figure_rect, style_bar=_style_bar)
+            ring_x=G_BA_RING_X, axes=G_BA_R, figure_rect=page_to_figure_rect, style_bar=style_panel_axes)
     plots._save(fig, save_path is not None, save_path)
     return fig
 
 
 def plot_step_panel(step_panel):
     """c: one step's predictors from the pose data (the pose view and the
-    speed, distance, alignment and heading tiles; :func:`_draw_step_panel`).
+    speed, distance, alignment and heading tiles; :func:`draw_step_panel`).
 
     ``step_panel`` is :func:`load_step_panel`'s output. Returns the figure.
     """
-    rects = [rect for _, rect, *_ in _step_tiles()]
+    rects = [rect for _, rect, *_ in step_tiles()]
     x0 = min(r[0] for r in rects) - 8.0
     y0 = min(r[1] for r in rects) - 22.0
     x1 = max(r[2] for r in rects) + 8.0
     y1 = max(r[3] for r in rects) + 8.0
-    with _standalone_rc(), _page(x0, y0, x1, y1):
-        fig, overlay = _page_figure(x0, y0, x1, y1)
-        tiles = _draw_step_panel(fig, overlay, step_panel, FS)
+    with standalone_rc(), page_window(x0, y0, x1, y1):
+        fig, overlay = new_page_figure(x0, y0, x1, y1)
+        tiles = draw_step_panel(fig, overlay, step_panel, FS)
     # The cartoon ground map under each tile's marks (the composite places
-    # it as a JPEG in the SVG, :func:`_embed_artwork`).
+    # it as a JPEG in the SVG, :func:`embed_artwork`).
     from PIL import Image
 
     with Image.open(io.BytesIO(step_panel["ground"])) as im:
@@ -2300,7 +2308,7 @@ def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
     """h-j: the predictive density at the neighbor direction against speed,
     neighbor distance and neighbor alignment, with the steps' kernel
     densities under each and the predicted relative headings as small
-    polars (:func:`_draw_density_sweeps`, the composite's code).
+    polars (:func:`draw_density_sweeps`, the composite's code).
 
     The arguments are the summaries :func:`load_group_context` computes from
     the "+ neighbor alignment" fit with ``posthoc``:
@@ -2313,13 +2321,13 @@ def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
     g = {"df": df, "rel": rel, "speed_curves": speed_curves,
          "distance_curves": distance_curves, "effects": effects,
          "speed_rel": speed_rel, "distance_rel": distance_rel, "align_rel": align_rel}
-    lay = _group_layout(g)
+    lay = group_layout(g)
     x0, x1 = G_CURVES[0][0] - 62.0, G_CURVES[-1][2] + 8.0
     y0 = min(G_MINI_ROWS) - G_MINI_EDGE / 2.0 - 6.0
     y1 = lay["gi_bottom"] + G_GI_LABEL_BELOW + 6.0
-    with _standalone_rc(), _page(x0, y0, x1, y1):
-        fig, _ = _page_figure(x0, y0, x1, y1)
-        _draw_density_sweeps(fig, g, FS)
+    with standalone_rc(), page_window(x0, y0, x1, y1):
+        fig, _ = new_page_figure(x0, y0, x1, y1)
+        draw_density_sweeps(fig, g, FS)
     return fig
 
 
@@ -2334,9 +2342,9 @@ def plot_joint_maps(df, joint):
     ``posthoc.joint_density_grid``'s output; ``df`` is the step table.
     Returns the figure.
     """
-    with _standalone_rc(), _page(0.0, 0.0, *G_JOINT_PAGE):
-        fig, _ = _page_figure(0.0, 0.0, *G_JOINT_PAGE)
-        _draw_joint_maps(fig, {"df": df, "joint": joint}, FS)
+    with standalone_rc(), page_window(0.0, 0.0, *G_JOINT_PAGE):
+        fig, _ = new_page_figure(0.0, 0.0, *G_JOINT_PAGE)
+        draw_joint_maps(fig, {"df": df, "joint": joint}, FS)
     return fig
 
 
@@ -2346,7 +2354,7 @@ def draw_figure(ctx, *, family="Arial"):
 
     global PAGE_W, PAGE_H
     PAGE_W = G_PAGE_W
-    lay = _group_layout(ctx["group"])
+    lay = group_layout(ctx["group"])
     ms = lay["map_scale"]
     PAGE_H = lay["page_h"]
     sizes = FS
@@ -2377,18 +2385,18 @@ def draw_figure(ctx, *, family="Arial"):
         base.add_patch(Rectangle((0, 0), PAGE_W, PAGE_H,
                                  facecolor="white", edgecolor="none",
                                  zorder=1))
-        x0, y0, x1, y1 = _map_rect(MAP_FRAME_RECT, ms)
+        x0, y0, x1, y1 = map_rect(MAP_FRAME_RECT, ms)
         base.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="white",
                                  edgecolor="none", zorder=2))
 
         # -- panel a: the escape map ----------------------------------------
-        map_ax = fig.add_axes(_figure_rect(_map_rect(MAP_RECT, ms)), aspect="equal",
+        map_ax = fig.add_axes(page_to_figure_rect(map_rect(MAP_RECT, ms)), aspect="equal",
                               zorder=4)
         # A muted mosaic so the tracks read first, fainter non-focal tracks,
         # and few, fine arrows.
         a_scale = G_MAP["arrow_scale"]
         plots.draw_escape_map(
-            map_ax, _muted_mosaic(ctx["img"]),
+            map_ax, muted_mosaic(ctx["img"]),
             ctx["extent"], ctx["df_pos"],
             ctx["df_bearings"], FOCAL_TRACK,
             arrow_mode="distance",
@@ -2417,7 +2425,7 @@ def draw_figure(ctx, *, family="Arial"):
             period_labels=("Pre-approach", "Post-approach"))
 
         # -- panels d-j: the group models -----------------------------------
-        _draw_group_panels(fig, ctx["group"], sizes)
+        draw_group_panels(fig, ctx["group"], sizes)
 
         # -- overlay: callouts, scale bar, north arrow, text ----------------
         overlay = page_axes(10)
@@ -2425,37 +2433,37 @@ def draw_figure(ctx, *, family="Arial"):
         fig.canvas.draw()
         for key in ("pre", "post"):
             spec = dict(INSET_PRE if key == "pre" else INSET_POST, **G_INSETS[key])
-            spec = dict(spec, center=_map_point(spec["center"], ms), r=spec["r"] * ms,
+            spec = dict(spec, center=map_point(spec["center"], ms), r=spec["r"] * ms,
                         side=spec["side"] * ms,
-                        arrow=tuple(_map_point(p, ms) for p in spec["arrow"]))
+                        arrow=tuple(map_point(p, ms) for p in spec["arrow"]))
             color = pre if key == "pre" else post
-            _draw_inset(map_ax, overlay, fig, key, spec, ctx["anchors"][key], color,
-                        body_arrow=False, cone_lw=G_MAP["cone_lw"],
-                        ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
-            _draw_frame_inset(fig, key, spec, ctx["frame_insets"][key], color)
-        ctx["_step_tiles"] = _draw_step_panel(fig, overlay, ctx["step_panel"], sizes)
-        # a: the photograph, an inset in the map (placed by _embed_artwork),
+            draw_callout(map_ax, overlay, fig, key, spec, ctx["anchors"][key], color,
+                         body_arrow=False, cone_lw=G_MAP["cone_lw"],
+                         ring_lw=G_MAP["ring_lw"], halo_lw=G_MAP["halo_lw"])
+            draw_callout_frame(fig, key, spec, ctx["frame_insets"][key], color)
+        ctx["step_tiles"] = draw_step_panel(fig, overlay, ctx["step_panel"], sizes)
+        # a: the photograph, an inset in the map (placed by embed_artwork),
         # flush with the top-right corner of the drawn (aspect-adjusted) map,
         # with no border.
-        photo_rect = _photo_rect(map_ax, ms)
-        ctx["_photo_rect"] = photo_rect
-        photo_ax = fig.add_axes(_figure_rect(photo_rect), zorder=9)
+        photo_rect = map_photo_rect(map_ax, ms)
+        ctx["map_photo_rect"] = photo_rect
+        photo_ax = fig.add_axes(page_to_figure_rect(photo_rect), zorder=9)
         photo_ax.set_gid("photo-inset")
         photo_ax.axis("off")
 
         for (x, y, w, h), col in zip(SCALE_RECTS, SCALE_RECT_COLORS):
             # Scaled with the map, so the bar still spans 20 m.
-            (x, y), w, h = _map_point((x, y), ms), w * ms, h * ms
+            (x, y), w, h = map_point((x, y), ms), w * ms, h * ms
             overlay.add_patch(Rectangle((x, y), w, h, facecolor=col,
                                         edgecolor="black", linewidth=1.2,
                                         zorder=8))
-        overlay.text(*_map_point(SCALE_LABEL, ms), "20 m",
+        overlay.text(*map_point(SCALE_LABEL, ms), "20 m",
                      ha="center", va="center", fontsize=sizes["scale"],
                      color="black", zorder=8)
-        overlay.text(*_map_point((NORTH_X, NORTH_Y), ms), "N", ha="center", va="center",
+        overlay.text(*map_point((NORTH_X, NORTH_Y), ms), "N", ha="center", va="center",
                      fontsize=sizes["north"], color="black", zorder=8)
         overlay.add_patch(FancyArrowPatch(
-            _map_point((NORTH_X, NORTH_BASE_Y), ms), _map_point((NORTH_X, NORTH_TIP_Y), ms),
+            map_point((NORTH_X, NORTH_BASE_Y), ms), map_point((NORTH_X, NORTH_TIP_Y), ms),
             arrowstyle=ArrowStyle.Simple(head_length=NORTH_HEAD_LEN * ms,
                                          head_width=NORTH_HEAD_WIDTH * ms,
                                          tail_width=NORTH_TAIL_WIDTH * ms),
@@ -2479,27 +2487,27 @@ def draw_figure(ctx, *, family="Arial"):
                               "Creator":
                                   "unwrap zebra_publication_figure.py"})
         plt.close(fig)
-    return _embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
-                          map_scale=ms, photo_rect=ctx["_photo_rect"])
+    return embed_artwork(buffer.getvalue(), ctx, caption=group_caption(ctx["group"]),
+                         map_scale=ms, photo_rect=ctx["map_photo_rect"])
 
 
 # ---------------------------------------------------------------------------
 # PDF export helpers
 # ---------------------------------------------------------------------------
-_PDF_ID_RE = re.compile(rb"/ID\[<([0-9A-Fa-f]{32})>"
-                        rb"<([0-9A-Fa-f]{32})>\]")
+PDF_ID_RE = re.compile(rb"/ID\[<([0-9A-Fa-f]{32})>"
+                       rb"<([0-9A-Fa-f]{32})>\]")
 # MuPDF writes each /ID slot as a hex string, but when the random bytes
 # allow it, it writes a slot as a literal string instead, e.g.
 # ``/ID[<C291...>(2ywf\250...)]``. Match either form in either slot.
-_PDF_ID_SLOT = rb"(?:<[0-9A-Fa-f]*>|\((?:\\.|[^\\)])*\))"
-_PDF_ANY_ID_RE = re.compile(rb"/ID\[" + _PDF_ID_SLOT + rb"\s*" + _PDF_ID_SLOT
-                            + rb"\]", re.DOTALL)
+PDF_ID_SLOT = rb"(?:<[0-9A-Fa-f]*>|\((?:\\.|[^\\)])*\))"
+PDF_ANY_ID_RE = re.compile(rb"/ID\[" + PDF_ID_SLOT + rb"\s*" + PDF_ID_SLOT
+                           + rb"\]", re.DOTALL)
 # The hashed base zeroes everything between the outer brackets of the
 # hex array, ``<`` + 66 zeros + ``>``, as earlier exports did.
-_ZEROED_ID = b"/ID[<" + b"0" * 66 + b">]"
+ZEROED_ID = b"/ID[<" + b"0" * 66 + b">]"
 
 
-def _stabilize_pdf_id(data):
+def stabilize_pdf_id(data):
     """Pin the trailer /ID array to a content-derived hash.
 
     MuPDF derives the /ID from write-time details, the last
@@ -2513,11 +2521,11 @@ def _stabilize_pdf_id(data):
     That is only safe in a classic trailer dictionary, which follows the
     cross-reference table, so no byte offset in the file points past it.
     """
-    matches = _PDF_ANY_ID_RE.findall(data)
+    matches = PDF_ANY_ID_RE.findall(data)
     if len(matches) != 1:
         raise ValueError(f"expected one trailer /ID, found {len(matches)}")
-    m = _PDF_ANY_ID_RE.search(data)
-    resized = _PDF_ID_RE.fullmatch(m.group(0)) is None
+    m = PDF_ANY_ID_RE.search(data)
+    resized = PDF_ID_RE.fullmatch(m.group(0)) is None
     if resized:
         trailer = data.rfind(b"trailer")
         startxref = data.rfind(b"startxref")
@@ -2526,7 +2534,7 @@ def _stabilize_pdf_id(data):
                 "a literal-string /ID outside the trailer dictionary "
                 "cannot be resized safely")
     head, tail = data[:m.start()], data[m.end():]
-    base = head + _ZEROED_ID + tail
+    base = head + ZEROED_ID + tail
     digest = hashlib.sha256(base).hexdigest()[:32].upper().encode("ascii")
     out = head + b"/ID[<" + digest + b"><" + digest + b">]" + tail
     if not resized and len(out) != len(data):
@@ -2574,7 +2582,7 @@ def restore_pdf_source_images(pdf_path, svg):
         doc.delete_page(-1)
         doc.set_metadata(dict(doc.metadata, creationDate="", modDate=""))
         data = doc.tobytes(garbage=4, deflate=True)
-    pdf_path.write_bytes(_stabilize_pdf_id(data))
+    pdf_path.write_bytes(stabilize_pdf_id(data))
 
 
 def html_page(svg, *, caption):

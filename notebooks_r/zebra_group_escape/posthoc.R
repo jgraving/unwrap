@@ -69,7 +69,7 @@ ZEBRA_KAPPA_TERMS <- c("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "Alig
 
 # The concentration formula of a model with predictors `terms` (each with its
 # approach interaction, and a per-zebra slope on each), twin of Python's
-# _kappa_rhs. Own speed is a straight line in SpeedZ (the standardized log
+# concentration_terms. Own speed is a straight line in SpeedZ (the standardized log
 # of m/s); curved_speed = TRUE adds its square SpeedSq, population-level
 # only, the "(quadratic speed)" sensitivity form of models.py (on the log
 # scale it changes LOIO by -1.0 +/- 2.4 ELPD for the full model).
@@ -306,7 +306,7 @@ zebra_group_draws <- function(d, tracks, coef) {
 # Population parts of each step's predictors for every draw (S x n): the
 # group offset, shift and approach in mu; intercept, approach and every
 # concentration predictor with its approach interaction in eta. No zebra
-# terms (twin of Python's _fixed_parts, used to integrate a held-out zebra's
+# terms (twin of Python's fixed_parts, used to integrate a held-out zebra's
 # terms out).
 zebra_fixed_parts <- function(d, data) {
   x <- data$Approach
@@ -451,7 +451,7 @@ zebra_alignment_to_z <- function(data, alignment) {
 }
 
 # Concentration contribution of the predictors not in exclude at each row
-# (twin of Python's _adjust_eta): for every predictor in the fit, its
+# (twin of Python's other_terms_eta): for every predictor in the fit, its
 # population slope plus its approach interaction at the row's Approach,
 # times the row's value; with track, also that zebra's own slope on it.
 # Returns S x n draws, or a length-n vector at the posterior-mean

@@ -50,12 +50,12 @@ def two_arctan_link(mu):
     return np.tan(mu / 2)
 
 
-def _two_arctan_pt(eta):
+def two_arctan_linkinv_pytensor(eta):
     return 2 * pt.arctan(eta)
 
 
 TWO_ARCTAN = bmb.Link(name="2arctan", link=two_arctan_link,
-                      linkinv=two_arctan_linkinv, linkinv_backend=_two_arctan_pt)
+                      linkinv=two_arctan_linkinv, linkinv_backend=two_arctan_linkinv_pytensor)
 
 
 def build(name, df, response):

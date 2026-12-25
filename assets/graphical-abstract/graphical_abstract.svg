@@ -23654,8 +23654,8 @@ L 0 2.5
    </g>
    <g id="matplotlib.axis_4"/>
    <g id="LineCollection_1">
-    <path d="M 570.097532 310.754098 
-L 582.397882 310.754098 
+    <path d="M 570.069779 310.754098 
+L 582.372398 310.754098 
 " clip-path="url(#p4a5779af03)" style="fill: none; stroke: #262626"/>
    </g>
    <g id="line2d_220">
@@ -23665,27 +23665,27 @@ L 0 -2.2
 " style="stroke: #262626"/>
     </defs>
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#m38ca603331" x="570.097532" y="310.754098" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#m38ca603331" x="570.069779" y="310.754098" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="line2d_221">
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#m38ca603331" x="582.397882" y="310.754098" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#m38ca603331" x="582.372398" y="310.754098" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="LineCollection_2">
-    <path d="M 534.66135 347.47541 
-L 547.719688 347.47541 
+    <path d="M 541.897683 347.47541 
+L 553.477191 347.47541 
 " clip-path="url(#p4a5779af03)" style="fill: none; stroke: #262626"/>
    </g>
    <g id="line2d_222">
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#m38ca603331" x="534.66135" y="347.47541" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#m38ca603331" x="541.897683" y="347.47541" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="line2d_223">
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#m38ca603331" x="547.719688" y="347.47541" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#m38ca603331" x="553.477191" y="347.47541" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="line2d_224">
@@ -23708,12 +23708,12 @@ z
    </g>
    <g id="line2d_225">
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#mb46b4cdfa3" x="576.247707" y="310.754098" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#mb46b4cdfa3" x="576.221089" y="310.754098" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="line2d_226">
     <g clip-path="url(#p4a5779af03)">
-     <use xlink:href="#mb46b4cdfa3" x="541.190519" y="347.47541" style="fill: #262626; stroke: #262626"/>
+     <use xlink:href="#mb46b4cdfa3" x="547.687437" y="347.47541" style="fill: #262626; stroke: #262626"/>
     </g>
    </g>
    <g id="patch_37">

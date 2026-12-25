@@ -33,41 +33,41 @@ jax.config.update("jax_enable_x64", True)
 LOG_2PI = float(np.log(2.0 * np.pi))
 
 
-def _log_i0e(k):
+def log_i0e(k):
     return jnp.log(jax.scipy.special.i0e(k))
 
 
-def _h(theta, y, mask, m, e, l, kb, sa, sc):
+def log_integrand(theta, y, mask, m, e, l, kb, sa, sc):
     """Log integrand (log-likelihood + log prior) at theta = (b, za, zc)."""
     b, za, zc = theta[0], theta[1], theta[2]
     k = jax.nn.softplus(e + sa * za)
     eta = l + sc * zc
-    comp_vm = jax.nn.log_sigmoid(eta) + k * (jnp.cos(y - m - b) - 1.0) - _log_i0e(k)
+    comp_vm = jax.nn.log_sigmoid(eta) + k * (jnp.cos(y - m - b) - 1.0) - log_i0e(k)
     comp_u = jax.nn.log_sigmoid(-eta)
     ll = jnp.sum(mask * (jnp.logaddexp(comp_vm, comp_u) - LOG_2PI))
-    lp_b = kb * (jnp.cos(b) - 1.0) - LOG_2PI - _log_i0e(kb)
+    lp_b = kb * (jnp.cos(b) - 1.0) - LOG_2PI - log_i0e(kb)
     lp_z = -0.5 * (za * za + zc * zc) - LOG_2PI
     return ll + lp_b + lp_z
 
 
-_grad = jax.grad(_h)
-_hess = jax.hessian(_h)
+integrand_gradient = jax.grad(log_integrand)
+integrand_hessian = jax.hessian(log_integrand)
 
 
-def _neg_def(H, floor):
+def negative_definite_eigh(H, floor):
     """Eigen-decomposition of H with eigenvalues forced to be <= -floor."""
     ev, V = jnp.linalg.eigh(H)
     ev = -jnp.maximum(-ev, floor)
     return ev, V
 
 
-def _one(y, mask, m, e, l, kb, sa, sc, u, logw, n_scan, n_newton, qmc=None, nested=None):
+def group_marginal(y, mask, m, e, l, kb, sa, sc, u, logw, n_scan, n_newton, qmc=None, nested=None):
     args = (y, mask, m, e, l, kb, sa, sc)
     # 1) start: best point of a coarse grid over (b, za, zc)
     bs = jnp.linspace(-jnp.pi, jnp.pi, n_scan, endpoint=False, dtype=y.dtype)
     zs = jnp.linspace(-4.0, 4.0, 9, dtype=y.dtype)
     grid = jnp.stack([g.reshape(-1) for g in jnp.meshgrid(bs, zs, zs, indexing="ij")], axis=1)
-    hs = jax.vmap(lambda t: _h(t, *args))(grid)
+    hs = jax.vmap(lambda t: log_integrand(t, *args))(grid)
     theta0 = grid[jnp.argmax(hs)]
 
     # 2) Newton to the mode, with a line search: try the (regularised)
@@ -76,29 +76,29 @@ def _one(y, mask, m, e, l, kb, sa, sc, u, logw, n_scan, n_newton, qmc=None, nest
     alphas = (2.0 ** -jnp.arange(13.0)).astype(y.dtype)
 
     def step(theta, _):
-        g = _grad(theta, *args)
-        ev, V = _neg_def(_hess(theta, *args), 1e-6)
+        g = integrand_gradient(theta, *args)
+        ev, V = negative_definite_eigh(integrand_hessian(theta, *args), 1e-6)
         dn = -(V @ ((V.T @ g) / ev))
         dn = dn * jnp.minimum(1.0, 2.0 / jnp.maximum(jnp.linalg.norm(dn), 1e-300))
         dg = g / jnp.maximum(jnp.linalg.norm(g), 1e-300)
         cand = jnp.concatenate([theta + alphas[:, None] * dn[None, :],
                                 theta + alphas[:, None] * dg[None, :],
                                 theta[None, :]], axis=0)
-        hc = jax.vmap(lambda t: _h(t, *args))(cand)
+        hc = jax.vmap(lambda t: log_integrand(t, *args))(cand)
         return cand[jnp.argmax(hc)], None
 
     theta, _ = jax.lax.scan(step, theta0, None, length=n_newton)
-    g = _grad(theta, *args)
-    ev, V = _neg_def(_hess(theta, *args), 1e-3)
+    g = integrand_gradient(theta, *args)
+    ev, V = negative_definite_eigh(integrand_hessian(theta, *args), 1e-3)
     L = V * (1.0 / jnp.sqrt(-ev))[None, :]          # Sigma = L L^T
     logdet = jnp.sum(-0.5 * jnp.log(-ev))
 
     if nested is not None:
-        return _nested(theta, ev, V, g, args, *nested)
+        return nested_rule(theta, ev, V, g, args, *nested)
     if qmc is None:
         # 3a) adaptive Gauss-Hermite on the tensor grid
         nodes = theta[None, :] + u @ L.T              # (Q, 3)
-        hq = jax.vmap(lambda t: _h(t, *args))(nodes)
+        hq = jax.vmap(lambda t: log_integrand(t, *args))(nodes)
         val = logdet + logsumexp(logw + 0.5 * jnp.sum(u * u, axis=1) + hq)
         return val, jnp.max(jnp.abs(g)), theta
 
@@ -117,12 +117,12 @@ def _one(y, mask, m, e, l, kb, sa, sc, u, logw, n_scan, n_newton, qmc=None, nest
     log_t = log_t_const - 0.5 * (df + 3) * jnp.log1p(jnp.sum(uu * uu, axis=1) / df) - logdet
     log_p = -1.5 * LOG_2PI - jnp.sum(jnp.log(sd)) - 0.5 * jnp.sum((nodes / sd[None, :]) ** 2, axis=1)
     log_q = jnp.logaddexp(log_share_t + log_t, log_share_p + log_p)
-    hq = jax.vmap(lambda t: _h(t, *args))(nodes)
+    hq = jax.vmap(lambda t: log_integrand(t, *args))(nodes)
     val = logsumexp(hq - log_q) - jnp.log(nodes.shape[0])
     return val, jnp.max(jnp.abs(g)), theta
 
 
-def _nested(theta, ev, V, g, args, n_t, reach, zb, logwb, n_inner_newton, batch, scale_mult):
+def nested_rule(theta, ev, V, g, args, n_t, reach, zb, logwb, n_inner_newton, batch, scale_mult):
     """Nested rule: a sinh-mapped trapezoid over the concentration and weight
     offsets (za, zc), and for each of those nodes 1-D adaptive Gauss-Hermite
     over the direction offset b around its conditional mode.
@@ -151,7 +151,7 @@ def _nested(theta, ev, V, g, args, n_t, reach, zb, logwb, n_inner_newton, batch,
     W = (wa[:, None] + wc[None, :]).reshape(-1)
     outer = jnp.stack([ZA.reshape(-1), ZC.reshape(-1)], axis=1)
 
-    hb = lambda b, a, c: _h(jnp.stack([b, a, c]), *args)
+    hb = lambda b, a, c: log_integrand(jnp.stack([b, a, c]), *args)
     d1 = jax.grad(hb)
     d2 = jax.grad(d1)
 
@@ -172,7 +172,7 @@ def _nested(theta, ev, V, g, args, n_t, reach, zb, logwb, n_inner_newton, batch,
     return logsumexp(W + vals), jnp.max(jnp.abs(g)), theta
 
 
-def _qmc_sets(m_t, df=3.0, seed=0):
+def qmc_points(m_t, df=3.0, seed=0):
     """2**m_t Student-t points and 2**(m_t - 2) standard normal points
     (scrambled Sobol), shared by every draw and bat."""
     from scipy.stats import chi2, norm, qmc as sq
@@ -185,7 +185,7 @@ def _qmc_sets(m_t, df=3.0, seed=0):
             float(np.log(n_t / (n_t + n_p))), float(np.log(n_p / (n_t + n_p))))
 
 
-def _gh_grid(K):
+def gauss_hermite_grid(K):
     z, w = np.polynomial.hermite_e.hermegauss(K)    # weight exp(-z^2 / 2)
     grids = np.meshgrid(z, z, z, indexing="ij")
     u = np.stack([g.reshape(-1) for g in grids], axis=1)
@@ -220,12 +220,12 @@ def marginal_ll(Y, M, m, e, l, kb, sa, sc, *, K=9, n_scan=36, n_newton=60,
         pre-softplus concentration, logit weight).
     kb, sa, sc : (S,) hyperparameters (mu_tag_kappa, sigma_kappa_tag,
         sigma_p_tag).
-    rule : "nested" (default; see ``_nested``: n_t x n_t sinh-trapezoid nodes
+    rule : "nested" (default; see ``nested_rule``: n_t x n_t sinh-trapezoid nodes
         over (za, zc) reaching +-``reach`` prior SDs, K_b Gauss-Hermite nodes
         over b), "qmc" or "gauss_hermite". On the real bats both of the
         latter fail on some draws (a brute-force grid showed errors of 2.4
         for Gauss-Hermite and 0.2 to 14 for QMC), because of the flat
-        weight tail and the ridge described in ``_nested``. On bat 7588,
+        weight tail and the ridge described in ``nested_rule``. On bat 7588,
         n_t=61 is within 0.002 per draw of n_t=101 and n_t=81 within 4e-5;
         n_t=81 matches the brute-force grid to 1e-4.
     float32 : compute in single precision (much faster on GPUs).
@@ -240,14 +240,14 @@ def marginal_ll(Y, M, m, e, l, kb, sa, sc, *, K=9, n_scan=36, n_newton=60,
     """
     S, G = np.shape(m)
     dt = jnp.float32 if float32 else jnp.float64
-    u, logw = _gh_grid(K)
+    u, logw = gauss_hermite_grid(K)
     u, logw = u.astype(dt), logw.astype(dt)
-    qmc = _qmc_sets(m_qmc, seed=qmc_seed) if rule == "qmc" else None
+    qmc = qmc_points(m_qmc, seed=qmc_seed) if rule == "qmc" else None
     nested = None
     if rule == "nested":
         zb, wb = np.polynomial.hermite_e.hermegauss(K_b)
         nested = (n_t, reach, jnp.asarray(zb, dt), jnp.asarray(np.log(wb), dt), n_inner_newton, batch, scale_mult)
-    f = jax.jit(jax.vmap(lambda y, mk, m_, e_, l_, kb_, sa_, sc_: _one(
+    f = jax.jit(jax.vmap(lambda y, mk, m_, e_, l_, kb_, sa_, sc_: group_marginal(
         y, mk, m_, e_, l_, kb_, sa_, sc_, u, logw, n_scan, n_newton, qmc, nested)))
     gi = np.tile(np.arange(G), S)
     si = np.repeat(np.arange(S), G)

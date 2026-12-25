@@ -29,7 +29,7 @@ CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
               "notebooks/zebra_group_escape/decomposition.py",
               "notebooks/zebra_group_escape/data.py",
               "notebooks/zebra_group_escape/models.py",
-              "unwrap/_decomposition_jax.py", "unwrap/group_integral/adaptive_jax.py",
+              "unwrap/decomposition_jax.py", "unwrap/group_integral/adaptive_jax.py",
               "unwrap/bootstrap.py", "unwrap/cells.py", "unwrap/circular.py", "unwrap/diagnostics.py",
               "unwrap/group_integral/adaptive.py", "unwrap/group_integral/backend.py",
               "unwrap/group_integral/effects.py", "unwrap/group_integral/single_vonmises.py",
@@ -44,7 +44,7 @@ CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
 LIBRARIES = ("numpy", "scipy", "pandas", "arviz", "xarray", "jax", "jaxlib")
 
 
-def _version(name):
+def library_version(name):
     try:
         return importlib.metadata.version(name)
     except importlib.metadata.PackageNotFoundError:
@@ -78,7 +78,7 @@ class SummaryCache:
     def __init__(self, directory, inputs):
         self.directory = None if directory is None else Path(directory)
         self.base = {"inputs": inputs, "code": code_hash(),
-                     "versions": {n: _version(n) for n in LIBRARIES}}
+                     "versions": {n: library_version(n) for n in LIBRARIES}}
         self.hits, self.misses = [], []
 
     def path(self, func, kwargs):

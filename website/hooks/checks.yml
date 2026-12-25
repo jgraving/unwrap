@@ -1,4 +1,4 @@
-# The extra scripts behind each example, listed at the end of its docs page by
+# The extra scripts of each example, listed at the end of its docs page by
 # checks.py. Paths are under notebooks/. A path ending in "/" is a folder of
 # scripts. tests/test_checks_list.py fails when a script in a checks/ folder is
 # not listed here, or a listed one does not exist.

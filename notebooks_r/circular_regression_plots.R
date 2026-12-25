@@ -12,7 +12,7 @@ wrapped_deg <- function(..., lower = -90) wrapped_band(..., lower = lower, perio
 
 # Draws occupy rows. Center angles before taking quantiles so a band can
 # cross the signed-angle boundary at 180 degrees (equal-tailed version,
-# used by the replicated-data figure, twin of the Python _direction_summary).
+# used by the replicated-data figure, twin of the Python direction_summary).
 direction_band <- function(x, draws) {
   center <- Arg(colMeans(exp(1i * draws)))
   deviations <- wrap_pi(sweep(draws, 2, center, "-"))
