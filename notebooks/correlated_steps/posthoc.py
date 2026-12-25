@@ -186,7 +186,7 @@ def effects(study, idata):
         for c, label in enumerate(BAT_LABELS):
             out[(f"κ: {label}", "kappa")] = _var("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
-            out[(f"p(oriented): {label}", "kappa")] = _var(
+            out[(f"p(directed): {label}", "kappa")] = _var(
                 "beta_treat", sel={"beta_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
             draws = _var("mu_treat", sel={"mu_treat_dim_0": c})(post)
@@ -307,8 +307,7 @@ def _elpd_i(idata):
 
 
 def mixture_se_rows(df, bimodal, unimodal):
-    """Locust direction choice: the bimodal minus the unimodal model, with
-    the unimodal fit scored chain by chain (as in ``locust_decision``).
+    """Locust direction choice: the bimodal minus the unimodal model.
     ``bimodal`` and ``unimodal`` are ``(model, idata)`` pairs."""
     import pymc as pm
 
@@ -317,13 +316,8 @@ def mixture_se_rows(df, bimodal, unimodal):
         if getattr(idata, "log_likelihood", None) is None:
             idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
         lls.append(idata)
-    elpd_bi = _elpd_i(lls[0])
-    rows = []
-    for c in range(lls[1].posterior.sizes["chain"]):
-        elpd_uni = _elpd_i(lls[1].isel(chain=[c]))
-        rows.append({"data": "Locust mixture", "subset": f"unimodal chain {c}",
-                     **se_by_animal(elpd_bi, elpd_uni, df["animal"])})
-    return rows
+    return [{"data": "Locust mixture", "subset": "Total",
+             **se_by_animal(_elpd_i(lls[0]), _elpd_i(lls[1]), df["animal"])}]
 
 
 BAT_TREATMENTS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
@@ -570,13 +564,14 @@ def study_table(tables):
 def metric_comparison_table(comparison):
     """:func:`metric_comparison` as text, one row per order treatment: each
     correlation with its headings-shuffled null mean (and the turns-shuffled
-    one for the turning-angle correlation)."""
+    one for the turning-angle correlation). The cells stay under 50
+    characters, the longest that pandas displays in full."""
     def cell(r):
         if r["metric"] == "resultant":
             return f"{r['value']:.2f}"
-        text = f"{r['value']:.2f} (headings shuffled {r['null_mean']:.2f}"
+        text = f"{r['value']:.2f} (shuffled headings {r['null_mean']:.2f}"
         if r["metric"] == "turning":
-            text += f", turns shuffled {r['turns_null_mean']:.2f}"
+            text += f", turns {r['turns_null_mean']:.2f}"
         return text + ")"
 
     return (comparison.assign(cell=comparison.apply(cell, axis=1))

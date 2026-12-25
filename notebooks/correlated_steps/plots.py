@@ -42,8 +42,8 @@ _EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width
 
 #: Panel titles (with the step that each lag is a multiple of).
 PANEL_TITLES = {
-    "locust_marching": "Locust density–order\n(6 BL steps)",
-    "locust_decision": "Locust mixture\n(6 BL steps)",
+    "locust_marching": "Locust density–order\n(9 BL steps)",
+    "locust_decision": "Locust mixture\n(9 BL steps)",
     "bat_homing": "Bats\n(20 m steps)",
     "zebra_group_escape": "Zebra, + neighbor alignment\n(5 m steps)",
     "beetle_light_pollution": "Beetles\n(successive trials)",
@@ -223,7 +223,9 @@ def plot_step_length_choice(sweeps):
     ax.set_xlabel("Step length (body lengths)")
     ax.set_xticks(range(3, 16, 3))
     ax.set_title("Locusts")
-    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1, 0.8), fontsize=6)
+    # right of the line at the chosen step length
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.05, 0.8), fontsize=6,
+              handlelength=1.4, handletextpad=0.4, borderpad=0)
     for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
                                   (axes[2], "bat_homing", "20 m", "Bats")):
         _turns_null(ax, sweeps[key], label=key == "bat_homing")
@@ -295,10 +297,10 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
         ax.plot([length, length], [r["lo"], r["hi"]], color=BLUE, lw=1.2, zorder=5)
     ax.text(0.98, 0.97, "Heading,\ncentered per animal", transform=ax.transAxes,
             color=DARK, ha="right", va="top", fontsize=7)
-    ax.text(0.04, 0.04, "Heading relative\nto neighbors", transform=ax.transAxes,
-            color=AMBER, ha="left", va="bottom", fontsize=7)
+    ax.text(0.98, 0.35, "Heading relative\nto neighbors", transform=ax.transAxes,
+            color=AMBER, ha="right", va="center", fontsize=7)
     five = residual_lag1[max(residual_lag1)]
-    ax.text(max(residual_lag1) + 0.6, five["mean"], "Residual", color=BLUE, va="center",
+    ax.text(max(residual_lag1) + 0.4, five["mean"] + 0.09, "Residual", color=BLUE, va="center",
             fontsize=7)
     ax.set_ylim(0, 1)
     ax.set_ylabel("Lag-1 autocorrelation")

@@ -155,3 +155,20 @@ observed_agreement <- function(means) {
   g <- split(means$y, factor(means$order))
   data.frame(order = sort(unique(means$order)), observed = vapply(g, resultant_length, 0))
 }
+
+# The two quantities that the models describe, computed from the headings at
+# each order: `concentration` is the mean resultant length of a locust's
+# headings, averaged over the locusts with at least `min_steps` steps (with few
+# steps it is biased upwards), and `agreement` that of the locusts' mean
+# directions.
+observed_resultant_lengths <- function(data, min_steps = 10) {
+  means <- mean_direction_table(data)
+  headings <- split(data$y, droplevels(factor(data$animal_id)))
+  within <- vapply(headings, resultant_length, 0)[means$animal_id]
+  enough <- lengths(headings)[means$animal_id] >= min_steps
+  between <- observed_agreement(means)
+  rbind(
+    data.frame(quantity = "concentration", order = between$order,
+      value = as.vector(tapply(within[enough], factor(means$order[enough]), mean))),
+    data.frame(quantity = "agreement", order = between$order, value = between$observed))
+}

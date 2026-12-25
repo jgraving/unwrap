@@ -220,6 +220,23 @@ ORDER_EFFECT_STYLE = {
 }
 
 
+def plot_observed_resultant_lengths(observed, *, save=True,
+                                    save_path="figures/locust/observed_resultant_lengths.pdf"):
+    """How consistent each locust's headings are and how closely the locusts'
+    mean directions agree, by order (``posthoc.observed_resultant_lengths``)."""
+    fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
+    for column, quantity in (("within", "concentration"), ("between", "agreement")):
+        color, marker, label = ORDER_EFFECT_STYLE[quantity]
+        ax.plot(observed.index, observed[column], color=color, marker=marker, mfc="none",
+                markersize=4, lw=1.0, label=label)
+    ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
+           yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
+    style_axis(ax)
+    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=7)
+    fig.tight_layout()
+    _save(fig, save, save_path)
+
+
 def plot_order_effects(effects, observed=None, *, save=True,
                        save_path="figures/locust/order_effects.pdf"):
     """Mean resultant lengths by order (``posthoc.order_effects``) with 90 %

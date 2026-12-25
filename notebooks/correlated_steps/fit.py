@@ -5,8 +5,7 @@ settings and seed:
 
 * density--order full model, directions integrated out: nutpie, ``locust_marching.fit.SAMPLER``,
   seed 123;
-* direction-choice mixture: ``locust_decision.fit.SAMPLER`` with 3,000 draws per
-  chain instead of 1,000 (see ``models.REFITS``), seed 42;
+* direction-choice mixture: ``locust_decision.fit.SAMPLER``, seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
   seed 123 (the notebook's cell 49);
 * zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42 (also for a
@@ -14,7 +13,7 @@ settings and seed:
 
 By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
 (:data:`PIN_REVISION`, :data:`PIN_SHA256`) or, for the zebras and the
-density--order model, ``jgraving/unwrap-fits``, checked against its SHA-256, its
+locusts, ``jgraving/unwrap-fits``, checked against its SHA-256, its
 fit metadata and the hash of the thinned table it was sampled on; nothing is
 refitted. With ``UNWRAP_PY_FIT_CACHE=1`` the refits go through
 :func:`unwrap.fit_cache.load_or_fit` instead.
@@ -46,10 +45,6 @@ from correlated_steps import data, models
 #: unwrap-data commit holding the thinned refits, and the SHA-256 of each file.
 PIN_REVISION = "a8ff4dd962685653263706f16ed0f0c8373157fb"
 PIN_SHA256 = {
-    "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
-        "3fbda62a873e3e029aae24e27da6f350f0c943bdd4d4866d289477b9d1019545",
-    "fit_cache/hac_locust_direction_bimodal_every2.nc":
-        "db7bc582838f3c9d0ab99ee4d29ce8779464ae9115bdaaecd937c2e308b806dc",
     "fit_cache/hac_bats_vmu_h2_every2.meta.json":
         "3ca930705900a2cf14ceecdfd6794a2b39ef90b9bc0a68d556983c0a52652087",
     "fit_cache/hac_bats_vmu_h2_every2.nc":
@@ -64,14 +59,6 @@ ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
 PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/d57e77d86351967820071650647720e7ea982c043635bde173c685c9070c6125.json.gz":
         "04e31716f14dc2264e38211e9ebfd599f5f2a021ebf8af306557734b805e58ab",
-    "fit_cache/data_rows/1c065b8a3aceea1f9c3fa1457fb7059c14d90d031a11578db317e732ef9a7030.json.gz":
-        "ba210a62654edc1ecda53504ee00c411bc4092ec15dc522ae1783283f02f285c",
-    "fit_cache/data_rows/0556a3c092e7fc25d61e995ca7e1b2362153dc0543e3321f899256fcfa4c29f9.json.gz":
-        "5d53934ab7f65182a3fb0c471d275b7e89a16f0ad69686a5c784c55e881f453c",
-    "fit_cache/data_rows/e041a01c61c8b45c04ee839af7e63ae62beb82edcafe02f252b03c54ff51fe7d.json.gz":
-        "1c588ce3783433ba02a03ebce9125b469693002880c2f8be99e0cae252ed43d2",
-    "fit_cache/data_rows/2a0ca151a2effc4c2acfee2e01b659b707038d272e3c1fab74d2625eb41dd96e.json.gz":
-        "0644045f8b6aa08654f6cadd722c578bd2a1ceb4175161829544506a9328fb41",
     "fit_cache/data_rows/bdef5191d8e78a5e0aec4451c2da48b1bdf22491c9f72dc1df34c05fd06f1473.json.gz":
         "ed2de1eda24cf9b90235ff16a8926173f6553e857c5a699bf4698330fb03d700",
     "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
@@ -103,39 +90,55 @@ FITS_PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
         "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
 }
-#: unwrap-fits commit holding the refits of the full density--order model, and
-#: the SHA-256 of each file. All seven have 0 divergences and pass the gates.
-#: The rows of their tables are in unwrap-data (:data:`PIN_ROWS_SHA256`).
-LOCUST_PIN_REVISION = "26f8b41be54a8565134622e781d7f7339fe8b8cf"
+#: unwrap-fits commit holding the locust refits (the two-direction model and
+#: the full density--order model, on steps of nine body lengths), and the
+#: SHA-256 of each file. All eight have 0 divergences and pass the gates
+#: (max R-hat 1.0082, min bulk ESS 950, min tail ESS 1,288).
+LOCUST_PIN_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 LOCUST_PIN_SHA256 = {
+    "fit_cache/hac_locust_direction_bimodal_every2.meta.json":
+        "7ade964b20619da7c68a950bc7811596dbea21b4b8bd56e53909c8311875e46f",
+    "fit_cache/hac_locust_direction_bimodal_every2.nc":
+        "fedc99c1cf76cde3f5bffb6cd0ba1f272b5ae98ccc2768b6932c5ae49e9f94af",
     "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.meta.json":
-        "796b92148cca1463937e5f5b3cfe58b72b098f1ed83375a6101b9ced756a4db0",
+        "5c924ff0e527d6f896314141d94eb302253a28baeef3d11127fb023718b833bb",
     "fit_cache/hac_locust_density_own_direction_intercept_integrated_every3.nc":
-        "8d63347267ac6b2670cdcb43bf0691947e0a13e06decf1a18ed704bf14dbb7d0",
+        "ccf3ef6e0390420b1c7719d0c391079c9454d4833f9294f665135c65d581a75c",
     "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.meta.json":
-        "1adaa58503e957a9207f0908b32c5725d56815f09b9d4fee5062917e3f147a9d",
+        "b5717ab884443b17b88019660934751f9b6f52f6217c14ba20a0918d00dff269",
     "fit_cache/hac_locust_density_own_direction_t_density_integrated_every3.nc":
-        "9828ba701e52f7f6dad5a25fa5a4a35ab57eef9524aff8f38960626ef66fd71e",
+        "9b21b7eabcf4a7292b647b4d231d00dc579c788f3d55f2caf2745f246ca16f9e",
     "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.meta.json":
-        "4c6c8af800864215b8d45b53f2371658ec338e7bec0e61258333aa56e11244db",
+        "1194e0ba42c8d18faa3a099cbb9c9224c261bdfb2e5ac52ab462d94af14c7455",
     "fit_cache/hac_locust_density_own_direction_t_densitypt_order_integrated_every3.nc":
-        "fe76c10826409b19cffd6acc91f3e25798b67ec31c94f4429b7e538323de59ec",
+        "a47e7816300ce5d9bf825306084b215771d32f274934900ec3a301390581390e",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.meta.json":
-        "18df6dd0961b5f9b3d7c3c13fcbb68a3e796292f77cb5a81e9ee9aee5085b0f1",
+        "c64b4a20d6de0827c05a85591f212f453b503a6d34eae947373a6d8ed0b1df26",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2.nc":
-        "b293a14eeee9a2036aa5932072134a2c5eaa0b58f497e816fd68980a89376652",
+        "c3a43f7c85bc2555c4db64e4804eb16eee803a804efe4b925d089d39d6ea08bc",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.meta.json":
-        "f31b58c0d783be1fcca53b8fbe15eb55ed5f937f86be249c4e5d03f423b094c4",
+        "c7f7f7cca437893cd52c72e402162eaca7ef331afae0d73336f68b97870da3ee",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every2_other.nc":
-        "977232bd70920931280711bf1febb3a72a583a740e611e3b71e8f7d51ef562aa",
+        "17c4ba26d4fe3bcd931109d915a6ca665d9bba3f81f2c1efd302073079cca262",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.meta.json":
-        "ab498c464c210a179e6c504ee9e99ec3315e11b977877f869e83aa423c81d2eb",
+        "bd732bfd972b2628feeee78e3c5dd87b7847c551b45b7d2102cad4c90ceda0db",
     "fit_cache/hac_locust_density_own_direction_t_densityxt_order_integrated_every3.nc":
-        "f94c432ba5b1b330a74a9f8b536ce09995f765a95fa26a41302e6519c1570df3",
+        "3c84a07a904461ab208b68a6b030690eb9e7b67c13557e9e55fd5e7e0bab5285",
     "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.meta.json":
-        "bda2592d95b8f200172bbdd650e39b5daf7ae8c376e3c1a6a213d0071720f758",
+        "e9c70bf116f09bd998fb5f7bde863a87ab12286c14d840b9ad4253be2d510696",
     "fit_cache/hac_locust_density_own_direction_t_order_integrated_every3.nc":
-        "a1500324812bbe80aad0282d6a6ba0bdecb7374a0c825172b0f4990341f15f0b",
+        "11d67f9bc53e0f901dab79f8b3379cd220c553cb08dc69ac1ad955ea94fbf0d2",
+}
+#: The stored rows of their tables, at the same commit.
+LOCUST_PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/bf5c320e32f696b376d7735790b9a2d4fa3883883c8a375e8708d853d25c5fce.json.gz":
+        "d51741ca3066771465e2368b3b4b479cfa5a2c5e951a360ba2abd535df357203",
+    "fit_cache/data_rows/11f595f06a0cf2e796a5be44d215b3f63f063588e2c4bf46fe2012789abee21d.json.gz":
+        "0ef2b0de6524e908aa1f15ea8124a2d7a79e15f915e0275ccfa558be75aa4ecc",
+    "fit_cache/data_rows/6a33d0506584402279ac1501a977ac3662a7fb9cbf179a4e6b99405656b51c73.json.gz":
+        "a8419bb2ece0c1ad8e27af312633e3438ef40c55317de75b6c321032c5bfbf6a",
+    "fit_cache/data_rows/9c45b6c938df478aec21e46309547e5ba1fc8c2b3a9293ad353071782d160519.json.gz":
+        "068e7fc5c8dbd035068c43cd3282ea9f38d25a3018e3d619d938a6c09eec207d",
 }
 PIN_CACHE_ROOT = Path.home() / ".cache" / "unwrap-fits"
 
@@ -179,11 +182,15 @@ def meta(name):
 
 
 def _prior_meta(refit):
-    """The priors that the density--order and bat fits record."""
+    """The priors that the locust and bat fits record."""
     if refit.study == "bat_homing":
         from bat_homing import models as bat_models
 
         return dict(bat_models.MU_TAG_KAPPA_META)
+    if refit.study == "locust_decision":
+        from locust_decision import models as ld_models
+
+        return {"direction_prior": ld_models.DIRECTION_PRIOR}
     if refit.study != "locust_marching":
         return {}
     from locust_marching import models as la_models
@@ -277,7 +284,8 @@ def _pin(name):
         return (FITS_PIN_SHA256, FITS_PIN_REVISION, FITS_PIN_REPO, FITS_PIN_ROWS_SHA256,
                 FITS_PIN_REVISION, FITS_PIN_REPO)
     if f"fit_cache/{name}.nc" in LOCUST_PIN_SHA256:
-        return LOCUST_PIN_SHA256, LOCUST_PIN_REVISION, FITS_PIN_REPO, *data_rows
+        return (LOCUST_PIN_SHA256, LOCUST_PIN_REVISION, FITS_PIN_REPO, LOCUST_PIN_ROWS_SHA256,
+                LOCUST_PIN_REVISION, FITS_PIN_REPO)
     return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, *data_rows
 
 
@@ -292,7 +300,7 @@ def _pinned_data_sha256(root, name):
 def load_pinned(name, *, columns, root=None):
     """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
     against :func:`meta` and the fingerprint of the thinned table that the
-    snapshot records; never refits. The zebra and density--order refits come
+    snapshot records; never refits. The zebra and locust refits come
     from unwrap-fits (:func:`_pin`)."""
     root = root or pinned_root()
     hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
@@ -446,6 +454,14 @@ def main(argv=None) -> int:
         _, idata = load_or_fit(name, df)
         n_div = int(idata.sample_stats.diverging.sum())
         print(f"{name}: {n_div} divergences", flush=True)
+        if refit.study == "locust_decision":
+            from locust_decision import models as ld_models
+
+            print(f"{name}: {ld_models.convergence(idata)}", flush=True)
+        elif refit.study == "locust_marching":
+            from locust_marching import posthoc as la_posthoc
+
+            print(f"{name}: {la_posthoc.sampling_gates(idata)}", flush=True)
     return 0
 
 

@@ -42,8 +42,8 @@ hac_theme <- function(base_size = 8) {
 }
 
 HAC_PANEL_TITLES <- c(
-  locust_marching = "Locust density–order\n(6 BL steps)",
-  locust_decision = "Locust mixture\n(6 BL steps)",
+  locust_marching = "Locust density–order\n(9 BL steps)",
+  locust_decision = "Locust mixture\n(9 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
   zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
   beetle_light_pollution = "Beetles\n(successive trials)")

@@ -100,7 +100,7 @@ hac_locust_marching_steps <- function(step_length = 9) {
   df$y <- atan2(sin(df$direction), cos(df$direction))
   df$t_order <- 2 * df$order - 1
   df$t_density <- 2 * log2(df$density) / log2(64) - 1
-  if (step_length == 9) stopifnot(nlevels(df$animal_id) == 438L, nrow(df) == 18188L)
+  if (step_length == 9) stopifnot(nlevels(df$animal_id) == 454L, nrow(df) == 19015L)
   pos <- ave(seq_len(nrow(df)), df$animal_id, FUN = seq_along) - 1L
   hac_with_runs(df, df$animal_id, 0L, pos)
 }

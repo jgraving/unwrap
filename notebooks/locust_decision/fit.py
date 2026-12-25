@@ -3,9 +3,11 @@
 The notebook, this script and ``figures.py`` share one definition of the
 fits: the sampler settings (:data:`SEED`, :data:`SAMPLER`), the fit-cache
 names and metadata (:data:`FITS`, :func:`meta`) and the pinned snapshots in
-``jgraving/unwrap-data`` (:data:`PIN_REVISION`, :data:`PIN_SHA256`).
+``jgraving/unwrap-fits`` (:data:`PIN_REVISION`, :data:`PIN_SHA256`).
 
-* :func:`load_or_fit` is what the notebook calls. By default it loads the
+* The notebook loads the same fits through ``bambi_fit.load_fit``, as fits of
+  its Bambi models.
+* :func:`load_or_fit` loads a fit of the PyMC models. By default it is the
   pinned snapshot (downloaded once, checked against its SHA-256, never
   refit). With ``UNWRAP_PY_FIT_CACHE=1`` it goes through
   :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
@@ -40,8 +42,11 @@ from locust_decision import models
 from locust_decision.data import decision_steps
 
 SEED = 42
-#: ``pm.sample`` settings of both fits.
-SAMPLER = {"draws": 1000, "tune": 2000, "target_accept": 0.9}
+#: ``pm.sample`` settings of both fits, the same budget as the R twin. With
+#: ``models.DIRECTION_SD`` and steps of nine body lengths, both models converge
+#: (seed 42: max R-hat 1.003 and 1.005, min bulk ESS 2,880 and 593, no
+#: divergences).
+SAMPLER = {"draws": 4000, "tune": 4000, "target_accept": 0.9}
 
 #: fit-cache name of each model (the snapshot file stem).
 FITS = {
@@ -49,24 +54,30 @@ FITS = {
     "unimodal": "locust_direction_unimodal",
 }
 
-#: unwrap-data commit holding the snapshots the paper's numbers come from,
+#: unwrap-fits commit holding the snapshots the paper's numbers come from,
 #: and the SHA-256 of each file (the same pins as tools/reproduce_paper.py).
-PIN_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
+PIN_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 PIN_SHA256 = {
     "fit_cache/locust_direction_bimodal.nc":
-        "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
+        "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
     "fit_cache/locust_direction_bimodal.meta.json":
-        "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
+        "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
     "fit_cache/locust_direction_unimodal.nc":
-        "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
+        "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
     "fit_cache/locust_direction_unimodal.meta.json":
-        "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+        "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
 }
 
 #: Columns of the step table that the models read, and the fingerprint of the
-#: table that the pinned fits were sampled on. Another table is refused.
+#: table that the pinned fits were sampled on. Another table is refused, except
+#: for differences in the last digit between machines, for which its stored rows
+#: are compared.
 FIT_COLUMNS = ["animal_id", "direction"]
-STEPS_SHA256 = "0dc77dc5ebfb28aa4be3ac74cd66c5a5566dbc56eeed21c7c2df3a4775053fc6"
+STEPS_SHA256 = "3735da34fd39fd02e69f80c01becfc69a547b3b34e8947a73b971c48bc64716b"
+STEPS_ROWS_SHA256 = {
+    pinned.rows_relpath(STEPS_SHA256):
+        "baa1f41ed6018aab85363e146341bcce343e14d33de85d2fb9d7c12e3ba7355c",
+}
 
 #: where downloaded pinned snapshots are kept when no unwrap-data checkout
 #: holds them
@@ -81,6 +92,7 @@ def meta(kind: str) -> dict:
         # Snapshots baked before the identity mean link carry no link key, so
         # they no longer match and are refitted instead of silently reused.
         "mean_link": "identity",
+        "direction_prior": models.DIRECTION_PRIOR,
         "seed": int(SEED),
         "tune": SAMPLER["tune"],
         "draws": SAMPLER["draws"],
@@ -116,17 +128,19 @@ def sample(model, seed: int = SEED):
 def pinned_root() -> Path:
     """An unwrap-data checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
-    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
+    return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE, repo=pinned.FITS_REPO)
 
 
 def load_pinned(kind: str, root=None, df=None):
     """The pinned snapshot of ``kind`` (:func:`unwrap.pinned.load_fit`),
     checked against :func:`meta` and, with the step table ``df``, against the
     data it was sampled on; never refits."""
-    check = {} if df is None else {"data": df[FIT_COLUMNS], "data_sha256": STEPS_SHA256}
+    check = {} if df is None else {
+        "data": df[FIT_COLUMNS], "data_sha256": STEPS_SHA256, "rows_hashes": STEPS_ROWS_SHA256,
+        "rows_revision": PIN_REVISION}
     return models.name_sorted(pinned.load_fit(
         FITS[kind], root=root or pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
-        revision=PIN_REVISION, label=label(kind), **check))
+        revision=PIN_REVISION, repo=pinned.FITS_REPO, label=label(kind), **check))
 
 
 def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
@@ -163,6 +177,7 @@ def main(argv=None) -> int:
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
     df = load_steps(args.data_root)
+    missed = []
     built = models.build_models(df)
     built = dict(zip(("bimodal", "unimodal"), built))
     for kind in args.only:
@@ -173,9 +188,16 @@ def main(argv=None) -> int:
         print(f"  meta:  {json.dumps(meta(kind), sort_keys=True)}")
         if args.dry_run:
             continue
-        fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
-                              meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
-    return 0
+        idata = fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
+                                      meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
+        check = models.convergence(idata, kind)
+        print(f"{FITS[kind]}: {check}", flush=True)
+        if not check.passed:
+            missed.append(FITS[kind])
+    if missed:
+        # The snapshot is kept, so the fit can be inspected without sampling again.
+        print(f"Fits outside the convergence limits: {', '.join(missed)}", file=sys.stderr)
+    return int(bool(missed))
 
 
 if __name__ == "__main__":

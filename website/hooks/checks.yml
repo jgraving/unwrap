@@ -167,14 +167,16 @@ locust_marching:
   - script: locust_marching/checks/link.py
     question: Do the results depend on the links for the two concentrations?
     answer: >-
-      The effects do not, but the predictions do. For the concentration of a
+      The effects hardly do, but the predictions do. For the concentration of a
       locust's headings, the log link predicts a new locust much better than
-      softplus (ELPD +80.6, SE 16.7). For the agreement between locusts, softplus is
-      slightly better. The study uses that combination.
+      softplus (ELPD +62.8, SE 15.0). For the agreement between locusts, softplus is
+      slightly better. The study uses that combination. No effect that excludes zero
+      changes sign, but with a log link for the agreement, density also has a clear
+      effect on it at order 0.2.
     results:
       - locust_marching/checks/results/link_fits.csv
       - locust_marching/checks/results/link_effects.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/bb98cb275d2f8002f3e9f09e07955371ee45fc90/fit_cache
+    fits: https://github.com/jgraving/unwrap-fits/tree/c12d2b514248883ee74d6f07fd2f8ebb3434bba6/checks/link
   - script: locust_marching/checks/integrated_directions.py
     question: Do the results change when the locusts' mean directions are integrated out?
     answer: >-
@@ -208,17 +210,24 @@ locust_decision:
   - script: locust_decision/checks/link.py
     question: Do the results depend on the link for the concentration?
     answer: >-
-      Unknown, because the log-link fits do not pass the sampling checks, even with
-      twice as many draws. The study keeps softplus, whose fit passes.
+      No. With a log link the directions, their concentrations and their weights are
+      nearly the same as with softplus, and the two links predict the headings
+      equally well. Both fits here have the narrower prior that the study used
+      first, because the log-link model misses the sampling checks with the
+      study's prior.
     results:
       - locust_decision/checks/results/link_fits.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link/failed
+      - locust_decision/checks/results/link_estimates.csv
+      - locust_decision/checks/results/link_elpd.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
-    question: Can the prior on the agreement between locusts' directions be wider?
+    question: How wide can the prior on the agreement between locusts' directions be?
     answer: >-
-      Not with these models: with a wider prior, neither the two-direction nor the
-      one-direction model converges. The study keeps the tighter prior. The one-
-      direction model does not converge with that prior either, so it only serves as
-      a reference.
+      The study's SD of 0.3 is the only one of the three tested with which both
+      models pass the sampling checks, though the model with one direction only
+      narrowly: it misses one limit with one of four seeds. The two directions are
+      the same with 0.1 and 0.5, and with 0.5 the advantage of two directions over
+      one is the same.
     results:
       - locust_decision/checks/results/direction_prior.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors

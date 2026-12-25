@@ -183,7 +183,7 @@ hac_effects <- function(study, fit) {
   } else if (study == "bat_homing") {
     for (c in 1:3) add(paste0("κ: ", HAC_BAT_LABELS[c]), "kappa",
                        d[[paste0("b_kappa_treat", c + 1L)]])
-    for (c in 1:3) add(paste0("p(oriented): ", HAC_BAT_LABELS[c]), "kappa",
+    for (c in 1:3) add(paste0("p(directed): ", HAC_BAT_LABELS[c]), "kappa",
                        d[[paste0("b_pgoal_treat", c + 1L)]])
     for (c in 1:3) add(paste0("μ: ", HAC_BAT_LABELS[c]), "mu",
                        hac_deg(d[[paste0("b_mutreat_treat", c + 1L)]]))
@@ -262,9 +262,8 @@ hac_mixture_se_rows <- function(df, bimodal, unimodal, repo_root) {
   env$num_individuals <- nlevels(df$animal)
   bi <- env$explicit_loo(env$extract_state(bimodal), bimodal = TRUE)
   uni <- env$explicit_loo(env$extract_state(unimodal, bimodal = FALSE), bimodal = FALSE)
-  cbind(data = "Locust mixture", subset = "Bimodal vs unimodal",
-        hac_se_by_animal(bi$pointwise[, "elpd_loo"], uni$pointwise[, "elpd_loo"],
-                         hac_unit(df)))
+  cbind(data = "Locust mixture", subset = "Total",
+        hac_se_by_animal(bi$pointwise[, "elpd_loo"], uni$pointwise[, "elpd_loo"], hac_unit(df)))
 }
 
 HAC_BAT_TREATMENTS <- c("Control", "Eye cover", "+ Magnet", "+ Anosmia")
@@ -496,9 +495,9 @@ hac_study_table <- function(tables) {
 # one for the turning-angle correlation).
 hac_metric_comparison_table <- function(comparison) {
   cell <- ifelse(comparison$metric == "resultant", sprintf("%.2f", comparison$value),
-    paste0(sprintf("%.2f (headings shuffled %.2f", comparison$value, comparison$null_mean),
+    paste0(sprintf("%.2f (shuffled headings %.2f", comparison$value, comparison$null_mean),
            ifelse(comparison$metric == "turning",
-                  sprintf(", turns shuffled %.2f", comparison$turns_null_mean), ""), ")"))
+                  sprintf(", turns %.2f", comparison$turns_null_mean), ""), ")"))
   wide <- reshape(data.frame(order = comparison$order, label = comparison$label, cell = cell),
                   idvar = "order", timevar = "label", direction = "wide")
   names(wide) <- sub("^cell[.]", "", names(wide))

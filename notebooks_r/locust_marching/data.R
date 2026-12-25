@@ -5,21 +5,13 @@
 # notebooks/locust_marching/data.py and posthoc.fit_table.
 
 # The raw per-animal tracking parts (X, Y, file name, order, density) from
-# the density_order data directory; unreadable parts are skipped with a
-# note.
+# the density_order data directory. Stops on an unreadable part.
 locust_load_raw <- function(data_dir) {
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   stopifnot(length(files) > 0L)
-  parts <- lapply(files, function(f) {
-    tryCatch(as.data.frame(arrow::read_parquet(f,
-      col_select = c("X", "Y", "fname", "order", "density"))),
-      error = function(e) {
-        cat("Skipped unreadable part:", basename(f), conditionMessage(e), "\n")
-        NULL
-      })
-  })
-  parts <- Filter(Negate(is.null), parts)
-  stopifnot(length(parts) > 0L)
+  # an unreadable part stops here: leaving it out would drop its recordings
+  parts <- lapply(files, function(f) as.data.frame(arrow::read_parquet(f,
+    col_select = c("X", "Y", "fname", "order", "density"))))
   raw <- do.call(rbind, parts)
   raw$fname <- as.character(raw$fname)
   raw

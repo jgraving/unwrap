@@ -890,8 +890,9 @@ data = generate_circular_regression_data(
 The study datasets live in the separate
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data)
 repository. The first loader call clones it (shallow) into
-`~/.cache/unwrap-data/unwrap-data`. Later calls read the local files. Every
-loader takes `data_root=` to read from another location instead.
+`~/.cache/unwrap-data/unwrap-data`, or into `$UNWRAP_DATA_ROOT/unwrap-data`
+if that variable is set. Later calls read the local files. Every loader takes
+`data_root=` to read from another location instead.
 
 - `ensure_clone(repo="jgraving/unwrap-data", data_root=None, *,
   shallow=True, force=False, update=False)` makes or reuses the local

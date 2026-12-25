@@ -51,80 +51,80 @@ SEED = 123
 
 #: unwrap-fits commit (:data:`unwrap.pinned.FITS_REPO`) holding the snapshots
 #: the paper's numbers come from, and the SHA-256 of each file.
-PIN_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
+PIN_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 PIN_SHA256 = {
     "fit_cache/locust_density_individual_direction.meta.json":
-        "6bb74cb1f523dc73e37494c165b4a1e51279b8ba965b1707cbc7758843219355",
+        "bc4536239bbb33460f0b376fc877e079147e1dea0b21b8f2c1305d8ece882b91",
     "fit_cache/locust_density_individual_direction.nc":
-        "04da3a40895c1ac30a2aacc83e8d34852abba127507c9f4f399883d8b9265941",
+        "9c326225b43fa3c89803a4d1e6411a8b14533567b1696a3cfe13aee7ce4deb3d",
     "fit_cache/locust_density_individual_direction_by_order.meta.json":
-        "f3522d8bf4dbf26453f4169f6ce20ca30ff3c95c4a2d316d62976f418c365b35",
+        "747eb629bfb8562a253be875fda851b7635c6323118082f545b6108c19aae9b8",
     "fit_cache/locust_density_individual_direction_by_order.nc":
-        "c7853b5d45051a4e90a0e853a854d253b229a00807e0142636bb58765d0554b0",
+        "93394b3ed2eea7731b747e22b4ea96702099b05dab545d3d8ee7e17e6f377c73",
     "fit_cache/locust_density_own_direction_intercept_integrated.meta.json":
-        "3bd1c4b62bce93e49916284d35ad4899879088f6c5af1f2a1a5891477ba7b319",
+        "1de80a56b743cf1ea939159078012cae77b9cbe48a79aeae038a451d7d1bc152",
     "fit_cache/locust_density_own_direction_intercept_integrated.nc":
-        "787ea45ae6d0bd78468873a22cd8fe5297f6e01603ad1378973813575401c879",
+        "29eff9cc621e5fee671b8bfff9d2e5735c977c0bdfa8d2d69fa600782b56dfec",
     "fit_cache/locust_density_own_direction_t_density_integrated.meta.json":
-        "bd49203933f6b7ce7be286b358599fe1915853ebc083f176e1d90b86705e46fd",
+        "37debe05b42585d293e46ffd7421aacd90d01e9d00208e89441d4b38ac56e307",
     "fit_cache/locust_density_own_direction_t_density_integrated.nc":
-        "1ffbf3e58282de3c83e2d5699e9f7d56f42f64db2f4d772613221a295aaf9c83",
+        "7f18676c8f0b077246da259085406fcbb2e7094bf9ca09dad2bd357718e95e6d",
     "fit_cache/locust_density_own_direction_t_order_integrated.meta.json":
-        "9e00f83f2591c821253c904719371b491b622fdba0b4a88a433b4eaaa90557ce",
+        "45a4698d7db862c1ec683cb515cc712bdea2f726a2ef0e3c1a47fc3a1658ec8f",
     "fit_cache/locust_density_own_direction_t_order_integrated.nc":
-        "0d5915fd85189b20bf44d41d94274f1f6bc1de2a984a314a94d5351678a45924",
+        "acbe38a097bd709ff9d7602fc7bab49ca512d083f6a2570003b89e086a575c50",
     "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.meta.json":
-        "2fb4f6326be2dda7069c91876f10569f165f8bac285ba33fa2c4aaca25502708",
+        "fc166ffc579444776becc8666b3b3f644950bdbcd98b3b18a93c051737c44711",
     "fit_cache/locust_density_own_direction_t_densitypt_order_integrated.nc":
-        "7f7af0c617bc08852bce38a7ba16de5b6cc1dfbc1c110d26d0da714eaf83b57c",
+        "098936fc581b956c8a620933dfed1141121235387ea2baf9f592ef99e97675d2",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.meta.json":
-        "b9661c1258da8c205e53a617d754f90057c2ad4b8d75ae6bed31cbf1a52fc0b9",
+        "42396443cf5adf96f45b95b2cf7bfba62e6e6d6aed611dab60cdfa4c403536e2",
     "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc":
-        "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+        "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",
     "fit_cache/locust_density_mean_direction.meta.json":
-        "d004e4ee3a3c04ee86d1d6e2c0722f18e3fc70e62575d6a0766025ec8ebf2c6a",
+        "09e90012db016ff65b90ecf3f088acd96661d6b911fc5ca2e64df0f39b35becc",
     "fit_cache/locust_density_mean_direction.nc":
-        "fe98498e9e57dc041fdac55be9e5a401f37e0b84fbcd1b3ef797a11e22f2d41f",
+        "004cea3e0ec5189108563ac70e1d92cc067a65eac04dabf53a57f207f8bb646d",
     "fit_cache/locust_density_own_direction_intercept.meta.json":
-        "e219562d93b96b6f042d0e2a461413113e16166fbb25f5205b964dbbf7b85779",
+        "75f23e83f1e4925d32e3e2a30c05624da67bcc6ea0abdc2788fb13ab5484a27c",
     "fit_cache/locust_density_own_direction_intercept.nc":
-        "f3e3cb60b084743b28dbfb0facfef517ffb9a97e0b5e35d8a279a444de07b5ae",
+        "b493a637838200c25c0c434e7a56be3d89003ad023db7f5f7e97143f0228cf63",
     "fit_cache/locust_density_own_direction_t_density.meta.json":
-        "82aa5daa0ce495a6c6a839d02cf792d610161523d3e224201f0125cb6b03db1a",
+        "e5b7135fbd33cfbf2d2ae641cab22b5c97d24ea65bdf2231351ff4052f2fcae0",
     "fit_cache/locust_density_own_direction_t_density.nc":
-        "0822b64e35b9dcfe6168fb06b4864978f6ed7ef8163b6d2d316fce7686b4b64a",
+        "809d2815e9e617c7a88d27c71b3e389f99adad691ffe1f8f678ab5f7227419f3",
     "fit_cache/locust_density_own_direction_t_densitypt_order.meta.json":
-        "a481cc1539c008df4bfff96e271c1f80f5628b41d5bd1bead449bc68a05473f7",
+        "b0281dc9cc09da97d45e3289e6a402f6aaae507cd82bbf6c0519aba7de97cf8a",
     "fit_cache/locust_density_own_direction_t_densitypt_order.nc":
-        "5695b76b78f02eea692a7e61c949c1e3c162f0c992ef9e42cb443b1895e14d73",
+        "03fb49e1059977b0e015b66cd457d90950485968660eb45ced41a2cb7d131608",
     "fit_cache/locust_density_own_direction_t_densityxt_order.meta.json":
-        "85895cb54e10c7633a1d77160a4defeecbbf36034b31928108d4c0f7aac5ab15",
+        "7fc3f331490a5cdcc24513816b0d0013d7a0b31ae88ddcc82c24be9ad5b7ec66",
     "fit_cache/locust_density_own_direction_t_densityxt_order.nc":
-        "9543e7afc3212a6317695d178f5d8949ae3a4c8f649ebf3b979e57c2a15764a8",
+        "2413a183b2ab92387c2a1b8640e34ec2f7c64f41dce3f09974f4f27e247b2f86",
     "fit_cache/locust_density_own_direction_t_order.meta.json":
-        "75bdf57cdbac99b6894a3e3030c3e97e2797e72c3a5098619c980b1cb846650e",
+        "ff77e6c55b37709f4276ce5c58aa81e0f7d7c20313bb7b1ba9335983d8bcaa36",
     "fit_cache/locust_density_own_direction_t_order.nc":
-        "65758a4df7e8d85a0d26793a89be9028077dd373903b21ae6557a994a60e7095",
+        "4c4dae88ac02b4c83b33756831d0e965a7421b9f870afca8f4d9f506e34b318c",
 }
 #: The tables the pinned fits were sampled on are built from the
 #: ``density_order/`` parts of ``jgraving/unwrap-data`` with this study's
 #: preprocessing. The headings come from ``arctan2`` on interpolated
 #: positions, so their last bits, and with them an exact
 #: :func:`~unwrap.fit_cache.data_fingerprint`, vary between CPUs and NumPy
-#: builds (the same table hashes to ``80445e42`` in one environment and
-#: ``f7f26915`` on an older Xeon). A table whose fingerprint differs from the
+#: builds (the same table hashes to ``bf7f201f`` in one environment and
+#: ``19d27e5a`` on an older Xeon). A table whose fingerprint differs from the
 #: pinned one is compared row by row with the stored rows of the pinned
 #: table (:data:`PIN_ROWS_SHA256`, see :func:`unwrap.pinned.check_table`).
 #:
 #: Fingerprint of the table of every fit,
 #: ``df[["animal_id", "y", "t_density", "t_order"]]``.
-STEPS_SHA256 = "80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1"
-#: unwrap-data commit holding the stored rows of those tables
+STEPS_SHA256 = "bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb"
+#: unwrap-fits commit holding the stored rows of those tables
 #: (``fit_cache/data_rows/<data hash>.json.gz``), and the SHA-256 of each.
-ROWS_REVISION = "5033ebfbf38fcc9e7ee7d55baf91f967a9a1cbf7"
+ROWS_REVISION = "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb"
 PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/80445e426be0b151fe06bf798b7cd77bdf2f2a1e82a4c92ff59cb2d0b17c3aa1.json.gz":
-        "78f8c5d4599b45929310d45b26e6c54cb4be0810522b266885599c6060f8fffa",
+    "fit_cache/data_rows/bf7f201f49a64bc7367fad809708ef9ecd694230f202bcb1b2bbe8da70da99bb.json.gz":
+        "f034dffc8f99b9cf77385ea6e51ba8ed81b18ed2b5cbbd71de810e5f5f459766",
 }
 #: Columns of each model's data that the fit depends on.
 FIT_COLUMNS = ["animal_id", "y", "t_density", "t_order"]
@@ -145,15 +145,12 @@ INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
 INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
 
-#: Divergent transitions that are allowed, per fit: two of the five sampled
-#: direction-agreement fits and one individual-direction fit. The gate itself is
-#: unchanged and still reports such a fit as not passed. Each of these fits has
-#: one in 12,000 draws, away from the edges of the posterior, and passes every
-#: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
-#: none and the density model five, with nearly the same estimates.
-#: The study's author accepted these three (jgraving/unwrap#578).
-ACCEPTED_DIVERGENCES = {f"{DIRECTION_AGREEMENT}_t_density": 1, f"{DIRECTION_AGREEMENT}_intercept": 1,
-                        INDIVIDUAL_DIRECTION: 1}
+#: Divergences accepted in one of the check fits that sample the directions. The
+#: gate itself is unchanged and still reports the fit as not passed. It has one
+#: divergence in 12,000 draws and passes every R-hat and ESS check, and the
+#: integrated fit it checks, which is the one reported, has none.
+#: The study's author accepted it (jgraving/unwrap#661).
+ACCEPTED_DIVERGENCES = {f"{DIRECTION_AGREEMENT}_t_density": 1}
 
 
 def check_gate(name, gate):
@@ -249,7 +246,7 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     return pinned.load_fit(
         name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
         repo=pinned.FITS_REPO, data=data, data_sha256=PIN_DATA_SHA256.get(name),
-        rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.DATA_REPO,
+        rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.FITS_REPO,
         label=label)
 
 
@@ -297,14 +294,17 @@ def load_or_fit_direction_agreement(model, df, rhs="t_density * t_order", seed=S
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
-def fit_direction_agreement(df, seed=SEED, integrate=True):
+def fit_direction_agreement(df, seed=SEED, integrate=True, names=None):
     """Fit the five direction-agreement candidates and check each against ``GATES``
     (``posthoc.sampling_gates``). Raises if a fit misses the gate, except
     for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
-    version (``integrate=False``).
+    version (``integrate=False``). ``names`` limits it to these fits
+    (:func:`direction_agreement_name`).
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
     fits, rows = {}, []
     for name, rhs in models.MODELS:
+        if names is not None and direction_agreement_name(rhs, integrate) not in names:
+            continue
         model = models.direction_agreement_model(df, rhs, integrate)
         idata = load_or_fit_direction_agreement(model, df, rhs, seed, integrate)
         g = posthoc.sampling_gates(idata)
@@ -352,9 +352,20 @@ def load_steps(data_root=None, step_length=None):
         load_locust_marching(data_root=data_root), **kw))
 
 
-#: What ``--only`` selects.
-KINDS = ("mean-direction", "individual-direction",
-         "direction-agreement", "direction-agreement-sampled")
+#: What ``--only`` selects: these groups of fits, or single fits by name.
+KINDS = {
+    "mean-direction": [MEAN_DIRECTION],
+    "individual-direction": [INDIVIDUAL_DIRECTION, INDIVIDUAL_DIRECTION_BY_ORDER],
+    "direction-agreement": [direction_agreement_name(rhs) for _, rhs in models.MODELS],
+    "direction-agreement-sampled": [direction_agreement_name(rhs, False) for _, rhs in models.MODELS],
+}
+
+
+def report(name, idata):
+    """Print the convergence check of a new fit, and raise if it fails."""
+    gate = posthoc.sampling_gates(idata)
+    print(f"{name}: { {k: v for k, v in gate.items() if k != 'failed'} }", flush=True)
+    check_gate(name, gate)
 
 
 def main(argv=None) -> int:
@@ -363,8 +374,11 @@ def main(argv=None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="build the models and print the cache keys; do not sample")
     parser.add_argument("--data-root", help="directory holding the unwrap-data checkout")
-    parser.add_argument("--only", nargs="+", default=list(KINDS), choices=KINDS)
+    parser.add_argument("--only", nargs="+", default=list(KINDS), metavar="FIT",
+                        choices=[*KINDS, *(name for names in KINDS.values() for name in names)],
+                        help=f"{', '.join(KINDS)}, or the names of single fits")
     args = parser.parse_args(argv)
+    wanted = {name for only in args.only for name in KINDS.get(only, [only])}
 
     if not args.dry_run:
         fit_cache.enable_for_refit()  # before any work
@@ -373,20 +387,17 @@ def main(argv=None) -> int:
         data_root=args.data_root))
     df = posthoc.fit_table(merged_df)
     plan = []
-    if "mean-direction" in args.only:
+    if MEAN_DIRECTION in wanted:
         plan.append((MEAN_DIRECTION, models.mean_direction_model(posthoc.mean_direction_table(df)),
                      step_meta(MEAN_DIRECTION)))
-    if "individual-direction" in args.only:
-        plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
-                 for name, by_order in ((INDIVIDUAL_DIRECTION, False),
-                                        (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
-    direction_agreement = [integrate for kind, integrate in (("direction-agreement", True),
-                                                       ("direction-agreement-sampled", False))
-                     if kind in args.only]
-    for integrate in direction_agreement:
+    for name, by_order in ((INDIVIDUAL_DIRECTION, False), (INDIVIDUAL_DIRECTION_BY_ORDER, True)):
+        if name in wanted:
+            plan.append((name, models.individual_direction_model(df, by_order), step_meta(name)))
+    for integrate in (True, False):
         for _, rhs in models.MODELS:
             name = direction_agreement_name(rhs, integrate)
-            plan.append((name, models.direction_agreement_model(df, rhs, integrate), step_meta(name)))
+            if name in wanted:
+                plan.append((name, models.direction_agreement_model(df, rhs, integrate), step_meta(name)))
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
@@ -394,13 +405,15 @@ def main(argv=None) -> int:
     if args.dry_run:
         return 0
     built = {name: model for name, model, _ in plan}
-    if "mean-direction" in args.only:
-        load_or_fit_mean_direction(built[MEAN_DIRECTION], df)
-    if "individual-direction" in args.only:
-        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
-        load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
-    for integrate in direction_agreement:
-        fit_direction_agreement(df, integrate=integrate)
+    if MEAN_DIRECTION in wanted:
+        report(MEAN_DIRECTION, load_or_fit_mean_direction(built[MEAN_DIRECTION], df))
+    for name, by_order in ((INDIVIDUAL_DIRECTION, False), (INDIVIDUAL_DIRECTION_BY_ORDER, True)):
+        if name in wanted:
+            report(name, load_or_fit_individual_direction(built[name], df, by_order=by_order))
+    for integrate in (True, False):
+        gates = fit_direction_agreement(df, integrate=integrate, names=wanted)[1]
+        if len(gates):
+            print(gates.to_string(), flush=True)
     return 0
 
 

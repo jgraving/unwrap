@@ -61,12 +61,7 @@ REFITS = {
     **{locust_refit(rhs, "every3"): Refit("locust_marching", rhs, 3, 0)
        for rhs in DENSITY_ORDER_CANDIDATES},
     # Locust direction-choice mixture, bats and zebras on every second step.
-    # The mixture with the study's 1,000 draws per chain missed the gates on
-    # one locust (35 thinned steps): max R-hat 1.030, min bulk ESS 158 on
-    # mu[32,1], kappa[32,0] and weights[32,*], 0 divergences. Only the draws
-    # are raised; tune, target_accept and seed are the study's.
-    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0,
-                                                 draws=3000),
+    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0),
     # On the bat table that keeps the lake steps whose field ray misses the
     # lake (13,573 steps, bat_homing #376); hac_bats_vmu_every2 in
     # unwrap-data was fit on the earlier 13,406-step table.

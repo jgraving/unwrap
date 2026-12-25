@@ -7,14 +7,17 @@ for ``kappa_mu``. This check compares the four combinations of the two links in
 the density x order model, with the mean directions integrated out.
 
 Answer: the log link is much better for ``kappa``: with softplus for
-``kappa_mu``, it predicts a new locust better than softplus (ELPD +80.6, SE
-16.7, better for 295 of 444 locusts). For ``kappa_mu``, softplus is slightly
-better (by 6.9, SE 3.3, with the log link for ``kappa``). No effect of density
-or order that excludes zero changes sign, or stops or starts excluding zero.
+``kappa_mu``, it predicts a new locust better than softplus (ELPD +62.8, SE
+15.0, better for 280 of 454 locusts). For ``kappa_mu``, softplus is slightly
+better (by 7.3, SE 2.6, with softplus for ``kappa``). No effect of density or
+order that excludes zero changes sign. One effect starts to exclude zero: at
+order 0.2, that of density on the agreement between locusts is 0.17 (90%
+interval -0.09 to 0.43) with the study's links, and 0.21 (0.01 to 0.41) with a
+log link for both.
 
 The priors on the log scale have 0.43 times the SDs of the softplus ones, which
 allows a similar spread of concentrations around 2. The fits with the softplus
-SDs kept on the log scale ("wide priors") score the same (ELPD -0.4, SE 0.2).
+SDs kept on the log scale ("wide priors") score the same (ELPD -0.2).
 The study's own fit has priors on ``kappa`` between these two sets, so it is
 not one of the fits here.
 
@@ -23,8 +26,10 @@ integrate over every locust's concentration, so run them on a compute machine::
 
     python notebooks/locust_marching/checks/link.py
 
-``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the five fits
-again, saves them in ``DIR`` and reads those.
+``--no-group-loo`` leaves out the ELPD scores. ``--refit DIR`` samples the five
+fits that ``DIR`` doesn't hold yet, saves them there and reads those. To sample
+some of them side by side, first give each process its own fit with
+``--refit DIR --only NAME``, which stops after sampling.
 """
 import argparse
 from pathlib import Path
@@ -48,6 +53,8 @@ from locust_marching import fit, models, posthoc  # noqa: E402
 RESULTS = Path(__file__).parent / "results"
 RHS = "t_density * t_order"
 MAIN = "softplus for both"
+#: The study's links.
+STUDY = "log for kappa"
 
 #: Prior SDs of the intercept, slopes and between-locust SD on each scale. The
 #: matched ones are the softplus ones times the slope of softplus where the
@@ -65,26 +72,25 @@ SPECS = {
 }
 
 #: The saved fits (jgraving/unwrap-fits) and their SHA-256.
-REVISION = "bb98cb275d2f8002f3e9f09e07955371ee45fc90"
-STEM = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated"
+REVISION = "c12d2b514248883ee74d6f07fd2f8ebb3434bba6"
 FILES = {
-    MAIN: f"{STEM}.nc",
-    "log for kappa": f"{STEM}_log_kappa_only.nc",
-    "log for kappa_mu": f"{STEM}_log_kmu_only.nc",
-    "log for both": f"{STEM}_log_matched.nc",
-    "log for both, wide priors": f"{STEM}_log_wide.nc",
+    MAIN: "checks/link/locust_density_softplus_both.nc",
+    "log for kappa": "checks/link/locust_density_log_kappa.nc",
+    "log for kappa_mu": "checks/link/locust_density_log_kappa_mu.nc",
+    "log for both": "checks/link/locust_density_log_both.nc",
+    "log for both, wide priors": "checks/link/locust_density_log_both_wide.nc",
 }
 SHA256 = {
     FILES[MAIN]:
-        "1ee05c861488e752a44f33ba52cb562ff16fa756ab79d3a96f16cf22dacf2ddd",
+        "f9a22823bdd761065cae1e6d27b9635e11f3ffeaf057a3ab6f5435462b36cb62",
     FILES["log for kappa"]:
-        "69da9593ecfe46b1cbfbea9c3c5d2e69d408de788ee6284c73191624e4258192",
+        "ca644c372341adea2568ea71c35691655c2808d2106b42cd6e3479ea8fbcfa1b",
     FILES["log for kappa_mu"]:
-        "7070c877621f708b0424eeb88e054368b111a9d1c8ce83c7fdd782952b8d5f65",
+        "1a5f008d5f07e3c386b40ab0ea81e8625b5b00e4d2cd7c0c7f5f1ee47dcdd31e",
     FILES["log for both"]:
-        "87243cdbf3299db075ed8a787cf304088f4af3b2142205914b07af1dbf49b4ef",
+        "c07f9a2cc8b4f1520c55874eb746d998fb54c9907783bfd09ab6d0d4b8b571e1",
     FILES["log for both, wide priors"]:
-        "180e98f037f546fe37253a3d352cebe1f543ae7168303b3cd2739383b46038f8",
+        "055bf94ab86660d15516a605912a1b168114f8bd8b72b8c8a2238fe52e25f253",
 }
 
 INVERSE = {"softplus": softplus, "log": np.exp}
@@ -173,6 +179,11 @@ def group_loo(idata, df, kappa_link, kmu_link):
     return np.asarray(elpd), np.asarray(k)
 
 
+def paired_se(difference):
+    """Standard error of a sum of differences, one per locust."""
+    return np.sqrt(difference.size * difference.var(ddof=1))
+
+
 def effects(idata, df, kappa_link, kmu_link):
     """Draws of the mean resultant length at the lowest and the highest density
     (at each order, and at the mean order) and of order (at each density, and
@@ -202,40 +213,52 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", help="unwrap-data checkout")
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the fits again")
+    parser.add_argument("--only", choices=list(SPECS), metavar="NAME",
+                        help="with --refit, sample this fit and stop: " + ", ".join(SPECS))
     parser.add_argument("--no-group-loo", action="store_true", help="leave out the ELPD scores")
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
+    if args.only and not args.refit:
+        parser.error("--only needs --refit")
     df = fit.load_steps(args.data_root)
     if args.refit:
         root = args.refit
-        for name, spec in SPECS.items():
-            idata = fit.fit_hierarchical(build(df, *spec), seed=fit.SEED)
-            (root / FILES[name]).parent.mkdir(parents=True, exist_ok=True)
-            idata.to_netcdf(root / FILES[name])
+        for name in [args.only] if args.only else SPECS:
+            path = root / FILES[name]
+            if path.exists():
+                continue
+            idata = fit.fit_hierarchical(build(df, *SPECS[name]), seed=fit.SEED)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            partial = path.with_suffix(".partial.nc")
+            idata.to_netcdf(partial)
+            partial.rename(path)
+        if args.only:
+            return
     else:
         root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
                             download=True, repo=pinned.FITS_REPO)
 
-    fit_rows, effect_rows, main_elpd = [], [], None
+    fit_rows, effect_rows, scores = [], [], {}
     for name, (kappa_link, kmu_link, _) in SPECS.items():
         idata = az.from_netcdf(root / FILES[name])
         gate = posthoc.sampling_gates(idata)
         row = {"fit": name, **{key: gate[key] for key in (
             "divergences", "max_rhat", "min_ess_bulk", "min_ess_tail", "passed")}}
         if not args.no_group_loo:
-            elpd, k = group_loo(idata, df, kappa_link, kmu_link)
-            main_elpd = elpd if name == MAIN else main_elpd
-            gain = elpd - main_elpd
-            row |= {"loio_elpd": elpd.sum(), "max_pareto_k": k.max(),
-                    "gain_over_softplus": gain.sum(),
-                    "gain_se": np.sqrt(gain.size * gain.var(ddof=1)),
-                    "locusts_better": int((gain > 0).sum())}
+            scores[name], k = group_loo(idata, df, kappa_link, kmu_link)
+            row |= {"loio_elpd": scores[name].sum(), "max_pareto_k": k.max()}
         fit_rows.append(row)
         for (quantity, moved, at), x in effects(idata, df, kappa_link, kmu_link).items():
             lo, hi = linear_hdi(x, 0.9)
             effect_rows.append({"quantity": quantity, "highest_minus_lowest": moved, "at": at,
                                 "fit": name, "mean": x.mean(), "hdi_low": lo, "hdi_high": hi})
+
+    for row in fit_rows if scores else ():
+        gain, change = (scores[row["fit"]] - scores[name] for name in (MAIN, STUDY))
+        row |= {"gain_over_softplus": gain.sum(), "gain_se": paired_se(gain),
+                "locusts_better": int((gain > 0).sum()),
+                "change_from_study": change.sum(), "change_se": paired_se(change)}
 
     tables = {"link_effects": pd.DataFrame(effect_rows).sort_values(
         ["quantity", "highest_minus_lowest", "at"], kind="stable")}

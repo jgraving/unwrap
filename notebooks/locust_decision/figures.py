@@ -44,8 +44,8 @@ Panels:
 
 Data and fits: trajectories from ``unwrap-data`` through
 ``unwrap.datasets.load_locust_decision`` + ``data.decision_steps``; the
-bimodal and unimodal fits load from the pinned fit cache in the same
-repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
+bimodal and unimodal fits are the pinned ones of ``unwrap-fits``
+(``fit.load_pinned``, checked against their SHA-256). The
 models are rebuilt only to attach the per-observation log-likelihood the
 LOO/ELPD post-hoc reads (PyMC 6 replacement for ``idata_kwargs=
 {"log_likelihood": True}``), mirroring notebook cells 10 and 14.
@@ -105,7 +105,7 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache, pinned  # noqa: E402
+from unwrap import pinned  # noqa: E402
 from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
@@ -134,9 +134,7 @@ STEM = "locust_circ_stats_figure"
 CAPTION = (
     "Locust circular statistics. (a) Lateral virtual swarms presented to a marching "
     "locust. (b) Leave-one-out expected log predictive density of the bimodal "
-    "and unimodal course models (+/- one standard error). Influential steps in "
-    "the unimodal fit (48 with Pareto k above 0.7) limit the precision of this "
-    "comparison. (c) Predictive check, "
+    "and unimodal course models (+/- one standard error). (c) Predictive check, "
     "one polar plot per model: each model's replicated posterior-predictive "
     "direction density (von Mises KDE, median and pointwise 90% HDI band) against the "
     "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
@@ -239,7 +237,7 @@ PANEL_F_INSET_Y = PANEL_D[1] - ROW_2_TOP
 #: The swarm's dots. ``SWARM_DOT_PT`` is the drawn diameter in points and
 #: ``SWARM_PACK_GAP`` the packing clearance as a multiple of it: at gap 1.0 the
 #: dots only just touch, and the densely-populated vectorial-encoding row - all
-#: 52 animals crowded between 0.15 and 0.5 - merges into a solid block of
+#: animals crowded between 0.15 and 0.5 - merges into a solid block of
 #: squares.
 #: PANEL_F's height is set from the packing itself at draw time (see build):
 #: the house function works in points, so any other height draws a packing it
@@ -380,24 +378,16 @@ def build_models(df):
     return models.build_models(df)
 
 
-def load_fits(model_bimodal, model_unimodal):
-    """Load the pinned bimodal/unimodal fit snapshots from unwrap-data
+def load_fits(model_bimodal, model_unimodal, df):
+    """Load the pinned bimodal/unimodal fits (:func:`fit.load_pinned`)
     and attach the per-observation log-likelihood."""
-    data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
-                                            str(pathlib.Path.home() / ".cache" / "unwrap-data")))
-    os.environ["UNWRAP_PY_FIT_CACHE"] = "1"
-    os.environ["UNWRAP_PY_FIT_CACHE_DIR"] = str(data_root / "unwrap-data" / "fit_cache")
-
     out = []
-    for name, model in (("locust_direction_bimodal", model_bimodal),
-                        ("locust_direction_unimodal", model_unimodal)):
-        snap = fit_cache.load_snapshot(name)
-        idata = az.from_netcdf(snap) if not isinstance(snap, az.InferenceData) else snap
-        idata = models.name_sorted(idata)
+    for kind, model in (("bimodal", model_bimodal), ("unimodal", model_unimodal)):
+        idata = fit.load_pinned(kind, df=df)
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
-    return out
+    return tuple(out)
 
 
 # ---------------------------------------------------------------------------
@@ -1151,7 +1141,7 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
         df = load_data()
         model_bimodal, model_unimodal = build_models(df)
-        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
+        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal, df)
 
     fig, stage = new_page()
 
@@ -1341,21 +1331,17 @@ def paper_figure(df, trace_bimodal, trace_unimodal):
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots
 # ---------------------------------------------------------------------------
-def _fit_spec(name):
-    """The sampling settings recorded alongside the cached snapshot."""
-    meta = fit_cache.cache_dir() / f"{name}.meta.json"
-    if not meta.exists():
-        return {"snapshot": None}
-    info = json.loads(meta.read_text())
-    return {"snapshot": str(fit_cache.cache_dir() / f"{name}.nc"),
-            "sha256": info.get("sha256"), **info.get("extra", {})}
+def _fit_spec(kind):
+    """The pinned fit's file, checksum and sampling settings."""
+    path = f"fit_cache/{fit.FITS[kind]}.nc"
+    return {"snapshot": path, "sha256": fit.PIN_SHA256[path], **fit.meta(kind)}
 
 
 #: panel b's ELPDs as printed on the reference page (pre-rediscretization data)
 REFERENCE_PAGE_ELPD = {"Unimodal": (-3502.0, 38.8), "Bimodal": (-3403.8, 39.2)}
 
 
-def _panel_b_elpd_note(loo_elpd):
+def _panel_b_elpd_note(loo_elpd, n_headings):
     """Provenance line comparing panel b's plotted ELPDs with the reference
     page's, read from the plotted values so a refit cannot leave it stale."""
     got = {row["model"]: (row["elpd"], row["se"]) for row in loo_elpd}
@@ -1363,10 +1349,9 @@ def _panel_b_elpd_note(loo_elpd):
              f"(reference page {ref[0]:.1f} +/- {ref[1]:.1f})"
              for name, ref in REFERENCE_PAGE_ELPD.items()]
     return ("Panel b's cached fits give ELPD " + "; ".join(parts) + ". The "
-            "reference page predates the trajectory rediscretization fix "
-            "(unwrap PR #171), which raised the directional data from 2,435 to "
-            "2,669 headings, so its ELPDs are not on the same data and differ "
-            "accordingly.")
+            "reference page was drawn from 2,435 headings on an earlier step "
+            f"table; this figure has {n_headings:,} headings, so the two sets of "
+            "ELPDs are not on the same data and cannot be compared.")
 
 
 def provenance(plotted):
@@ -1383,6 +1368,8 @@ def provenance(plotted):
         "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": pinned.code_revision(data_root / "unwrap-data"),
+        "fits_repository": pinned.FITS_REPO,
+        "fits_revision": fit.PIN_REVISION,
         "font_family": FONT_FAMILY,
         "fonts": {face: font["file"] for face, font in resolve_fonts(family=FONT_FAMILY).items()},
         "python": platform.python_version(),
@@ -1395,8 +1382,7 @@ def provenance(plotted):
                     "reference PDF and replayed; the sprite is the virtual-swarm "
                     "photograph inside it",
         },
-        "fits": {name: _fit_spec(name) for name in
-                 ("locust_direction_bimodal", "locust_direction_unimodal")},
+        "fits": {fit.FITS[kind]: _fit_spec(kind) for kind in ("bimodal", "unimodal")},
         "plotted_values": plotted,
         "corrections": [
             "panel a records 34 path primitives: the first extraction pass kept "
@@ -1456,7 +1442,7 @@ def provenance(plotted):
             "the dot size alone, because the greedy packer's stack reach is not "
             "monotonic in the packing distance.  Dots are packed 1.25 times "
             "their own diameter apart: packed at their own size they only touch, "
-            "and the vectorial-encoding row, where all 52 animals fall between "
+            "and the vectorial-encoding row, where all animals fall between "
             "0.15 and 0.5 on the density axis, then reads as one solid block.",
         ],
         "known_differences": [
@@ -1474,7 +1460,7 @@ def provenance(plotted):
             "right column 260 against 296).",
             "Text is set in Arial; the reference page uses Helvetica Neue, whose "
             "glyph widths differ by 1-4% at the same size and position.",
-            _panel_b_elpd_note(plotted["loo_elpd"]),
+            _panel_b_elpd_note(plotted["loo_elpd"], plotted["observations"]),
         ],
         "verification": {
             "panel_d_against_the_previous_build": {
@@ -1649,16 +1635,17 @@ def main_composite(argv=None):
 
 SUPP_STEM = "locust_direction_supplement_figures"
 
-#: unwrap-data revision the fits and trajectories come from (the driver's
-#: LOCUST_DECISION_PIN in tools/reproduce_paper.py).
-DATA_REVISION = fit.PIN_REVISION
+#: unwrap-data revision the trajectories come from (the driver's
+#: LOCUST_DECISION_PIN in tools/reproduce_paper.py). The fits are from
+#: unwrap-fits (``fit.PIN_REVISION``).
+DATA_REVISION = "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4"
 
 #: Every file this script reads from the unwrap-data checkout.
 INPUT_SHA256 = {
-    "fit_cache/locust_direction_bimodal.nc": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
-    "fit_cache/locust_direction_bimodal.meta.json": "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
-    "fit_cache/locust_direction_unimodal.nc": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
-    "fit_cache/locust_direction_unimodal.meta.json": "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+    "fit_cache/locust_direction_bimodal.nc": "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
+    "fit_cache/locust_direction_bimodal.meta.json": "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
+    "fit_cache/locust_direction_unimodal.nc": "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
+    "fit_cache/locust_direction_unimodal.meta.json": "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
     "directional/XY_raw_50cm__20230826_1021.parquet": "22c937bd7fefe5261fd4f91935ec982c2cde6e6a4dfcd6fe526683255a93ba0b",
     "directional/XY_raw_50cm__20230826_1051.parquet": "a87da7354b721691ab99a173f3bceb93167ca713531f5e5189837a8d1a541d15",
     "directional/XY_raw_50cm__20230826_1121.parquet": "20ac8fc5c816c90b50299efec08c142da039b6bac5f972c07a9964fb37cde6e1",
@@ -1826,7 +1813,7 @@ def main_supplements(argv=None):
 
     apply_style(plots)
 
-    df = fit.load_steps(data_root=checkout)
+    df = fit.load_steps(data_root=checkout.parent)
     need = sorted({fit for n in names for fit in FIGURES[n][2]})
     fits = supp_load_fits(checkout, df, need)
 
