@@ -1,448 +1,554 @@
 {
-  "code_revision": "921b2a2e2cd3a4341d6158178f0509a5209c7b7a",
-  "fit_pin_revision": "900a234bab149a68d48d6492ff53d0bd9e07f759",
+  "code_revision": "a3dd2055d8d34ad1540ea9fd77371d67a80e3670",
+  "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
+  "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pins": {},
   "fonts": {
-    "font_family": "Arial",
-    "file": "arial.ttf",
-    "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    "normal": {
+      "file": "Arial.ttf",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    },
+    "bold": {
+      "file": "Arial_Bold.ttf",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+    }
   },
   "numbers": {
     "turning_angle": {
       "locust_marching": [
         {
           "step_length": 1.0,
-          "r": 0.194,
+          "r": 0.316,
           "interval": [
-            0.181,
-            0.207
+            0.301,
+            0.331
           ],
-          "pairs": 156013,
-          "animals": 454
+          "pairs": 220869,
+          "animals": 461
         },
         {
           "step_length": 2.0,
-          "r": 0.12,
+          "r": 0.231,
           "interval": [
-            0.108,
-            0.132
+            0.212,
+            0.249
           ],
-          "pairs": 75758,
-          "animals": 450
+          "pairs": 105804,
+          "animals": 452
         },
         {
           "step_length": 3.0,
-          "r": 0.056,
+          "r": 0.159,
           "interval": [
-            0.043,
-            0.068
+            0.14,
+            0.179
           ],
-          "pairs": 49248,
-          "animals": 448
+          "pairs": 67405,
+          "animals": 447
         },
         {
           "step_length": 4.0,
-          "r": 0.008,
+          "r": 0.1,
           "interval": [
-            -0.005,
-            0.022
+            0.081,
+            0.12
           ],
-          "pairs": 36052,
-          "animals": 445
+          "pairs": 48418,
+          "animals": 440
         },
         {
           "step_length": 5.0,
-          "r": -0.036,
+          "r": 0.053,
           "interval": [
-            -0.051,
-            -0.022
+            0.033,
+            0.074
           ],
-          "pairs": 28153,
-          "animals": 445
+          "pairs": 37125,
+          "animals": 428
         },
         {
           "step_length": 6.0,
-          "r": -0.07,
+          "r": 0.017,
           "interval": [
-            -0.085,
-            -0.056
+            -0.003,
+            0.038
           ],
-          "pairs": 22858,
-          "animals": 444
+          "pairs": 29770,
+          "animals": 417
         },
         {
           "step_length": 7.0,
-          "r": -0.082,
+          "r": -0.01,
           "interval": [
-            -0.099,
-            -0.067
+            -0.031,
+            0.012
           ],
-          "pairs": 19111,
-          "animals": 443
+          "pairs": 24489,
+          "animals": 404
         },
         {
           "step_length": 8.0,
-          "r": -0.107,
+          "r": -0.045,
           "interval": [
-            -0.123,
-            -0.09
+            -0.066,
+            -0.021
           ],
-          "pairs": 16410,
-          "animals": 439
+          "pairs": 20672,
+          "animals": 394
         },
         {
           "step_length": 9.0,
-          "r": -0.122,
+          "r": -0.068,
           "interval": [
-            -0.141,
-            -0.105
+            -0.092,
+            -0.046
           ],
-          "pairs": 14327,
-          "animals": 438
+          "pairs": 17713,
+          "animals": 379
         },
         {
           "step_length": 10.0,
-          "r": -0.138,
+          "r": -0.085,
           "interval": [
-            -0.158,
-            -0.119
+            -0.109,
+            -0.064
           ],
-          "pairs": 12629,
-          "animals": 438
+          "pairs": 15390,
+          "animals": 367
         },
         {
           "step_length": 11.0,
-          "r": -0.15,
+          "r": -0.098,
           "interval": [
-            -0.17,
-            -0.131
+            -0.121,
+            -0.075
           ],
-          "pairs": 11311,
-          "animals": 437
+          "pairs": 13558,
+          "animals": 358
         },
         {
           "step_length": 12.0,
-          "r": -0.165,
+          "r": -0.116,
           "interval": [
-            -0.185,
-            -0.143
+            -0.142,
+            -0.091
           ],
-          "pairs": 10168,
-          "animals": 437
+          "pairs": 12000,
+          "animals": 348
+        },
+        {
+          "step_length": 13.0,
+          "r": -0.138,
+          "interval": [
+            -0.162,
+            -0.112
+          ],
+          "pairs": 10709,
+          "animals": 336
+        },
+        {
+          "step_length": 14.0,
+          "r": -0.149,
+          "interval": [
+            -0.175,
+            -0.124
+          ],
+          "pairs": 9634,
+          "animals": 327
+        },
+        {
+          "step_length": 15.0,
+          "r": -0.157,
+          "interval": [
+            -0.183,
+            -0.13
+          ],
+          "pairs": 8691,
+          "animals": 313
         }
       ],
       "locust_decision": [
         {
           "step_length": 1.0,
-          "r": 0.236,
+          "r": 0.444,
           "interval": [
-            0.203,
-            0.268
+            0.406,
+            0.48
           ],
-          "pairs": 17349,
+          "pairs": 27819,
           "animals": 52
         },
         {
           "step_length": 2.0,
-          "r": 0.17,
+          "r": 0.347,
           "interval": [
-            0.139,
-            0.201
+            0.309,
+            0.385
           ],
-          "pairs": 8465,
-          "animals": 52
+          "pairs": 13307,
+          "animals": 51
         },
         {
           "step_length": 3.0,
-          "r": 0.143,
+          "r": 0.312,
           "interval": [
-            0.109,
-            0.177
+            0.269,
+            0.353
           ],
-          "pairs": 5434,
-          "animals": 52
+          "pairs": 8480,
+          "animals": 50
         },
         {
           "step_length": 4.0,
-          "r": 0.109,
+          "r": 0.253,
           "interval": [
-            0.068,
-            0.148
+            0.211,
+            0.297
           ],
-          "pairs": 3983,
-          "animals": 52
+          "pairs": 6102,
+          "animals": 50
         },
         {
           "step_length": 5.0,
-          "r": 0.035,
+          "r": 0.201,
           "interval": [
-            -0.002,
-            0.071
+            0.152,
+            0.254
           ],
-          "pairs": 3139,
-          "animals": 52
+          "pairs": 4695,
+          "animals": 50
         },
         {
           "step_length": 6.0,
-          "r": 0.032,
+          "r": 0.162,
           "interval": [
-            -0.004,
-            0.067
+            0.106,
+            0.219
           ],
-          "pairs": 2566,
-          "animals": 52
+          "pairs": 3737,
+          "animals": 48
         },
         {
           "step_length": 7.0,
-          "r": -0.009,
+          "r": 0.114,
           "interval": [
-            -0.063,
-            0.041
+            0.054,
+            0.176
           ],
-          "pairs": 2168,
-          "animals": 52
+          "pairs": 3092,
+          "animals": 48
         },
         {
           "step_length": 8.0,
-          "r": -0.027,
+          "r": 0.09,
           "interval": [
-            -0.074,
-            0.018
+            0.026,
+            0.148
           ],
-          "pairs": 1801,
-          "animals": 51
+          "pairs": 2612,
+          "animals": 48
         },
         {
           "step_length": 9.0,
-          "r": 0.005,
+          "r": 0.052,
           "interval": [
-            -0.045,
-            0.045
+            -0.019,
+            0.116
           ],
-          "pairs": 1551,
-          "animals": 51
+          "pairs": 2257,
+          "animals": 48
         },
         {
           "step_length": 10.0,
-          "r": -0.07,
+          "r": 0.038,
           "interval": [
-            -0.13,
-            -0.017
+            -0.025,
+            0.103
           ],
-          "pairs": 1367,
-          "animals": 51
+          "pairs": 1960,
+          "animals": 48
         },
         {
           "step_length": 11.0,
-          "r": -0.008,
+          "r": 0.034,
           "interval": [
-            -0.071,
-            0.054
+            -0.032,
+            0.102
           ],
-          "pairs": 1254,
-          "animals": 51
+          "pairs": 1715,
+          "animals": 47
         },
         {
           "step_length": 12.0,
-          "r": -0.028,
+          "r": 0.025,
           "interval": [
-            -0.083,
-            0.027
+            -0.046,
+            0.101
           ],
-          "pairs": 1123,
-          "animals": 51
+          "pairs": 1530,
+          "animals": 46
+        },
+        {
+          "step_length": 13.0,
+          "r": 0.038,
+          "interval": [
+            -0.041,
+            0.11
+          ],
+          "pairs": 1348,
+          "animals": 43
+        },
+        {
+          "step_length": 14.0,
+          "r": -0.002,
+          "interval": [
+            -0.079,
+            0.075
+          ],
+          "pairs": 1157,
+          "animals": 36
+        },
+        {
+          "step_length": 15.0,
+          "r": 0.002,
+          "interval": [
+            -0.071,
+            0.074
+          ],
+          "pairs": 1054,
+          "animals": 35
         }
       ],
       "zebra_group_escape": [
         {
           "step_length": 1.0,
-          "r": 0.1,
+          "r": 0.068,
           "interval": [
-            0.072,
-            0.127
+            0.033,
+            0.103
           ],
-          "pairs": 31431,
+          "pairs": 31818,
           "animals": 59
         },
         {
           "step_length": 2.0,
-          "r": 0.179,
+          "r": 0.169,
           "interval": [
-            0.156,
-            0.202
+            0.141,
+            0.197
           ],
-          "pairs": 15126,
+          "pairs": 15258,
           "animals": 59
         },
         {
           "step_length": 3.0,
-          "r": 0.109,
+          "r": 0.115,
           "interval": [
-            0.087,
-            0.133
+            0.086,
+            0.145
           ],
-          "pairs": 9741,
-          "animals": 59
+          "pairs": 9787,
+          "animals": 58
+        },
+        {
+          "step_length": 4.0,
+          "r": 0.066,
+          "interval": [
+            0.033,
+            0.099
+          ],
+          "pairs": 7064,
+          "animals": 58
         },
         {
           "step_length": 5.0,
-          "r": 0.012,
+          "r": 0.021,
           "interval": [
-            -0.015,
-            0.039
+            -0.014,
+            0.059
           ],
-          "pairs": 5446,
-          "animals": 59
+          "pairs": 5463,
+          "animals": 58
+        },
+        {
+          "step_length": 6.0,
+          "r": 0.004,
+          "interval": [
+            -0.035,
+            0.05
+          ],
+          "pairs": 4394,
+          "animals": 58
         },
         {
           "step_length": 7.5,
-          "r": -0.037,
+          "r": -0.033,
           "interval": [
-            -0.069,
-            -0.005
+            -0.076,
+            0.009
           ],
-          "pairs": 3356,
-          "animals": 59
+          "pairs": 3353,
+          "animals": 58
         },
         {
           "step_length": 10.0,
-          "r": -0.083,
+          "r": -0.08,
           "interval": [
-            -0.112,
-            -0.056
+            -0.122,
+            -0.04
           ],
-          "pairs": 2323,
-          "animals": 59
+          "pairs": 2307,
+          "animals": 56
         },
         {
           "step_length": 15.0,
-          "r": -0.091,
+          "r": -0.106,
           "interval": [
-            -0.133,
+            -0.153,
             -0.055
           ],
-          "pairs": 1341,
-          "animals": 59
+          "pairs": 1296,
+          "animals": 50
         }
       ],
       "bat_homing": [
         {
           "step_length": 10.0,
-          "r": 0.181,
+          "r": 0.188,
           "interval": [
-            0.16,
-            0.199
+            0.167,
+            0.212
           ],
-          "pairs": 27476,
+          "pairs": 28231,
+          "animals": 67
+        },
+        {
+          "step_length": 15.0,
+          "r": 0.068,
+          "interval": [
+            0.04,
+            0.097
+          ],
+          "pairs": 18324,
           "animals": 67
         },
         {
           "step_length": 20.0,
           "r": -0.034,
           "interval": [
-            -0.061,
-            -0.007
+            -0.066,
+            -0.005
           ],
-          "pairs": 13201,
+          "pairs": 13400,
+          "animals": 67
+        },
+        {
+          "step_length": 25.0,
+          "r": -0.102,
+          "interval": [
+            -0.133,
+            -0.072
+          ],
+          "pairs": 10501,
           "animals": 67
         },
         {
           "step_length": 30.0,
-          "r": -0.123,
+          "r": -0.131,
           "interval": [
-            -0.159,
-            -0.091
+            -0.166,
+            -0.095
           ],
-          "pairs": 8490,
+          "pairs": 8603,
           "animals": 67
         },
         {
           "step_length": 40.0,
-          "r": -0.135,
+          "r": -0.176,
           "interval": [
-            -0.174,
-            -0.097
+            -0.21,
+            -0.141
           ],
-          "pairs": 6187,
+          "pairs": 6238,
           "animals": 67
         },
         {
           "step_length": 50.0,
-          "r": -0.144,
+          "r": -0.181,
           "interval": [
-            -0.181,
-            -0.112
+            -0.218,
+            -0.142
           ],
-          "pairs": 4827,
+          "pairs": 4855,
           "animals": 67
         },
         {
           "step_length": 60.0,
-          "r": -0.132,
+          "r": -0.173,
           "interval": [
-            -0.174,
-            -0.098
+            -0.216,
+            -0.13
           ],
-          "pairs": 3917,
+          "pairs": 3932,
           "animals": 67
         },
         {
           "step_length": 80.0,
-          "r": -0.144,
+          "r": -0.159,
           "interval": [
-            -0.182,
-            -0.105
+            -0.204,
+            -0.115
           ],
-          "pairs": 2799,
-          "animals": 67
+          "pairs": 2782,
+          "animals": 66
         },
         {
           "step_length": 100.0,
-          "r": -0.118,
+          "r": -0.16,
           "interval": [
-            -0.167,
-            -0.066
+            -0.209,
+            -0.115
           ],
-          "pairs": 2150,
-          "animals": 67
+          "pairs": 2111,
+          "animals": 64
         },
         {
           "step_length": 120.0,
-          "r": -0.05,
+          "r": -0.121,
           "interval": [
-            -0.11,
-            0.009
+            -0.177,
+            -0.063
           ],
-          "pairs": 1719,
-          "animals": 67
+          "pairs": 1669,
+          "animals": 62
         },
         {
           "step_length": 150.0,
-          "r": -0.105,
+          "r": -0.113,
           "interval": [
-            -0.169,
-            -0.034
+            -0.177,
+            -0.044
           ],
-          "pairs": 1302,
-          "animals": 67
+          "pairs": 1219,
+          "animals": 57
         },
         {
           "step_length": 200.0,
-          "r": -0.042,
+          "r": -0.038,
           "interval": [
-            -0.11,
-            0.026
+            -0.109,
+            0.032
           ],
-          "pairs": 900,
-          "animals": 67
+          "pairs": 747,
+          "animals": 45
         }
       ]
     },
     "zebra_turning_1_to_3m": [
-      0.1,
-      0.179
+      0.068,
+      0.169
     ],
-    "zebra_turning_5m": 0.012,
+    "zebra_turning_5m": 0.021,
     "zebra": {
       "1 m": {
         "heading_lag1": 0.921,
@@ -498,6 +604,24 @@
         "zebras_keeping_min_post_steps": 48,
         "steps": 10161
       },
+      "4 m": {
+        "heading_lag1": 0.813,
+        "heading_lag1_interval": [
+          0.788,
+          0.836
+        ],
+        "relative_heading_lag1": 0.422,
+        "relative_heading_lag1_interval": [
+          0.392,
+          0.451
+        ],
+        "median_step_s": 3.77,
+        "slowest10_step_s": 33.6,
+        "median_post_steps": 96.0,
+        "zebras_with_post_steps": 49,
+        "zebras_keeping_min_post_steps": 48,
+        "steps": 7447
+      },
       "5 m": {
         "heading_lag1": 0.782,
         "heading_lag1_interval": [
@@ -515,6 +639,24 @@
         "zebras_with_post_steps": 49,
         "zebras_keeping_min_post_steps": 47,
         "steps": 5862
+      },
+      "6 m": {
+        "heading_lag1": 0.763,
+        "heading_lag1_interval": [
+          0.73,
+          0.791
+        ],
+        "relative_heading_lag1": 0.31,
+        "relative_heading_lag1_interval": [
+          0.272,
+          0.351
+        ],
+        "median_step_s": 5.83,
+        "slowest10_step_s": 50.8,
+        "median_post_steps": 62.0,
+        "zebras_with_post_steps": 49,
+        "zebras_keeping_min_post_steps": 46,
+        "steps": 4784
       },
       "7.5 m": {
         "heading_lag1": 0.731,
@@ -575,7 +717,7 @@
     "zebra_step_ratio_2m_over_5m": 2.65
   },
   "outputs": {
-    "supp_step_length_choice.pdf": "29120c8ffa77c9508356de8a3c3052b2562a4409a000e5cdc7c72d7f130ae086",
-    "supp_step_length_choice.png": "1ef501a8e6c57784262c53ca166e614e435707f0abb6bd90f84ec94d65321cfe"
+    "supp_step_length_choice.pdf": "e86aac1d0f9b3afe6bcecf7d522afb3753d1ffacade26a1cf1b1114339b96662",
+    "supp_step_length_choice.png": "00420dbd9b4b18b4637c69b8679cc6dc0ff0c7e0020d79a7c103f958b8a46e54"
   }
 }
