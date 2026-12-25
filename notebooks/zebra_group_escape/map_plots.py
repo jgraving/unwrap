@@ -3,6 +3,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection
+from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, FancyArrowPatch
 from matplotlib.transforms import offset_copy
@@ -25,7 +26,7 @@ from .plot_common import FIG_DIR, POST_COLOR, PRE_COLOR
 # ---------------------------------------------------------------------------
 
 
-def _save_map(fig, save, save_path, verbose=True):
+def save_map(fig, save, save_path, verbose=True):
     """Write ``fig`` under ``figures/zebra/`` (house two-res saver)."""
     if not save:
         return
@@ -91,7 +92,7 @@ def frames_every_distance_greedy(x, y, spacing_m, *, start_offset_m=0.0):
     return np.array(out, dtype=int)
 
 
-def _decimate_points(x, y, spacing_m):
+def decimate_points(x, y, spacing_m):
     """Greedy distance decimation of trajectory vertices.
 
     Keeps the first and last valid position and walks forward placing a
@@ -255,7 +256,7 @@ def draw_escape_map(
     arrow_length=12.0,
     tail_width_pt=1.2, head_width_pt=6.0, head_length_pt=7.5,
     arrow_shrink_pt=2.0,
-    arrow_pre_color=None, arrow_post_color=None, arrow_alpha=0.85,
+    arrow_pre_color=PRE_COLOR, arrow_post_color=POST_COLOR, arrow_alpha=0.85,
     arrow_edge_color="black", arrow_edge_width=0.7, arrow_edge_alpha=0.95,
     arrow_zorder=4.0,
     frame_max=None,
@@ -298,140 +299,88 @@ def draw_escape_map(
     decimate_m
         Optional vertex spacing in meters. When set, both trajectory
         layers are drawn from the greedy distance-decimated vertices
-        of :func:`_decimate_points` (it overrides the strided-frame
+        of :func:`decimate_points` (it overrides the strided-frame
         decimation); the composite figure's vector export only needs
         panel-scale vertices, since the SVG backend emits one element
         per collection segment.
 
     Arrow fills are the house pre/post colors unless overridden.
     """
-    if arrow_pre_color is None:
-        arrow_pre_color = PRE_COLOR
-    if arrow_post_color is None:
-        arrow_post_color = POST_COLOR
-
-    def _line_segments(x, y, piece=None):
-        # ``piece`` (the ``segment`` column of data.mask_glitches)
-        # keeps lines from bridging a tracking jump.
-        x = np.asarray(x)
-        y = np.asarray(y)
-        keep = np.isfinite(x) & np.isfinite(y)
-        x, y = x[keep], y[keep]
-        if x.size < 2:
-            return np.zeros((0, 2, 2))
-        pts = np.column_stack([x, y])
-        out = np.stack([pts[:-1], pts[1:]], axis=1)
-        if piece is not None:
-            piece = np.asarray(piece)[keep]
-            out = out[piece[:-1] == piece[1:]]
-        return out
-
-    has_piece = "segment" in pos.columns
+    if frame_max is not None:
+        pos = pos[pos["frame"] <= int(frame_max)]
+        bearings = bearings[bearings["frame"] <= int(frame_max)]
+    focal = pos[pos["track_number"] == focal_track].sort_values("frame")
+    others = pos[pos["track_number"] != focal_track]
 
     left, right, bottom, top = extent
-
-    # ---- focal positions, indexed by frame ----
-    focal = pos.loc[pos["track_number"] == focal_track].sort_values("frame")
-    focal_x = focal["kp0_x"].to_numpy(float)
-    focal_y = focal["kp0_y"].to_numpy(float)
-    focal_frame = focal["frame"].to_numpy(int)
-    focal_piece = focal["segment"].to_numpy(int) if has_piece else np.zeros(len(focal), int)
-    if frame_max is not None:
-        clip = focal_frame <= int(frame_max)
-        focal_x, focal_y, focal_frame = focal_x[clip], focal_y[clip], focal_frame[clip]
-        focal_piece = focal_piece[clip]
-
     ax.imshow(img, extent=(left, right, bottom, top), origin="upper")
 
-    # ---- non-focal trajectories (faint context) ----
-    other_stride = max(int(other_stride), 1)
-    segs = []
-    for tg, g in pos.groupby("track_number", sort=False):
-        if tg == focal_track:
-            continue
-        g = g.sort_values("frame")
-        if frame_max is not None:
-            g = g[g["frame"] <= int(frame_max)]
-        gx = g["kp0_x"].to_numpy(float)
-        gy = g["kp0_y"].to_numpy(float)
-        gp = g["segment"].to_numpy(int) if has_piece else np.zeros(len(g), int)
-        if decimate_m is None:
-            gx, gy, gp = gx[::other_stride], gy[::other_stride], gp[::other_stride]
-        else:
-            sel = _decimate_points(gx, gy, decimate_m)
-            gx, gy, gp = gx[sel], gy[sel], gp[sel]
-        s = _line_segments(gx, gy, gp)
-        if s.size:
-            segs.append(s)
-    if segs:
+    segments = [trajectory_segments(track.sort_values("frame"), other_stride, decimate_m)
+                for _, track in others.groupby("track_number", sort=False)]
+    segments = [s for s in segments if s.size]
+    if segments:
         ax.add_collection(LineCollection(
-            np.concatenate(segs, axis=0), colors=other_color,
+            np.concatenate(segments, axis=0), colors=other_color,
             linewidths=other_lw, alpha=other_alpha, zorder=2))
-
-    # ---- focal trajectory ----
-    focal_stride = max(int(focal_stride), 1)
-    fx = focal_x[::focal_stride]
-    fy = focal_y[::focal_stride]
-    fp = focal_piece[::focal_stride]
-    if decimate_m is not None:
-        sel = _decimate_points(focal_x, focal_y, decimate_m)
-        fx, fy, fp = focal_x[sel], focal_y[sel], focal_piece[sel]
-    seg_focal = _line_segments(fx, fy, fp)
-    if seg_focal.size:
+    segments = trajectory_segments(focal, focal_stride, decimate_m)
+    if segments.size:
         ax.add_collection(LineCollection(
-            seg_focal, colors=focal_line_color, linewidths=focal_lw, zorder=3))
+            segments, colors=focal_line_color, linewidths=focal_lw, zorder=3))
 
-    # ---- focal bearings ----
-    b = bearings.loc[bearings["track_number"] == focal_track]
-    b = b[["frame", "compass_bearing", "pre_scare"]].dropna(subset=["compass_bearing"])
-    if frame_max is not None:
-        b = b[b["frame"] <= int(frame_max)]
-    b = b.sort_values("frame").set_index("frame")
+    arrows = arrow_table(focal, bearings[bearings["track_number"] == focal_track], arrow_mode,
+                         every_s=arrow_every_s, fps=fps, every_m=arrows_every_m,
+                         start_offset_m=arrows_start_offset_m)
+    arrow_style = ArrowStyle.Simple(head_length=head_length_pt, head_width=head_width_pt,
+                                    tail_width=tail_width_pt)
+    edge_alpha = arrow_alpha if arrow_edge_alpha is None else arrow_edge_alpha
+    for arrow in arrows.itertuples():
+        # Compass bearings run clockwise from north.
+        angle = np.deg2rad((90.0 - arrow.compass_bearing) % 360.0)
+        patch = FancyArrowPatch(
+            (arrow.x, arrow.y),
+            (arrow.x + np.cos(angle) * arrow_length, arrow.y + np.sin(angle) * arrow_length),
+            arrowstyle=arrow_style, mutation_scale=1.0,
+            shrinkA=arrow_shrink_pt, shrinkB=arrow_shrink_pt,
+            linewidth=arrow_edge_width, edgecolor=arrow_edge_color,
+            facecolor=arrow_pre_color if arrow.pre_scare else arrow_post_color,
+            alpha=arrow_alpha, zorder=arrow_zorder, joinstyle="miter", capstyle="butt")
+        if edge_alpha != arrow_alpha:
+            patch.set_edgecolor(to_rgba(arrow_edge_color, edge_alpha))
+        ax.add_patch(patch)
 
-    # positions per frame for arrow anchors (frame -> row lookup)
-    frame_to_row = {int(fr): r for r, fr in enumerate(focal_frame)}
 
-    if str(arrow_mode).lower() == "time":
-        step = max(int(round(arrow_every_s * fps)), 1)
-        arrow_frames = b.index.to_numpy()[::step]
-    elif str(arrow_mode).lower() == "distance":
-        cand = frames_every_distance_greedy(
-            focal_x, focal_y, spacing_m=float(arrows_every_m),
-            start_offset_m=float(arrows_start_offset_m))
-        arrow_frames = b.index.intersection(focal_frame[cand]).to_numpy()
+def trajectory_segments(track, stride, decimate_m):
+    """Line segments ``(n, 2, 2)`` between the kept positions of one track in
+    frame order. Every ``stride``-th position is kept, or with ``decimate_m``
+    those of :func:`decimate_points`. The ``segment`` column of
+    ``data.mask_glitches``, if any, stops lines from bridging a tracking jump."""
+    xy = track[["kp0_x", "kp0_y"]].to_numpy(float)
+    piece = track["segment"].to_numpy(int) if "segment" in track else np.zeros(len(track), int)
+    if decimate_m is None:
+        keep = slice(None, None, max(int(stride), 1))
+    else:
+        keep = decimate_points(xy[:, 0], xy[:, 1], decimate_m)
+    xy, piece = xy[keep], piece[keep]
+    finite = np.isfinite(xy).all(axis=1)
+    xy, piece = xy[finite], piece[finite]
+    return np.stack([xy[:-1], xy[1:]], axis=1)[piece[:-1] == piece[1:]]
+
+
+def arrow_table(focal, bearings, mode, *, every_s, fps, every_m, start_offset_m):
+    """One row per orientation arrow of the focal animal: its position ``x``,
+    ``y``, its ``compass_bearing`` and whether it is before the approach
+    (``pre_scare``), at even times or at even distances travelled."""
+    bearings = bearings.dropna(subset=["compass_bearing"]).sort_values("frame").set_index("frame")
+    if mode == "time":
+        frames = bearings.index[::max(int(round(every_s * fps)), 1)]
+    elif mode == "distance":
+        steps = frames_every_distance_greedy(focal["kp0_x"], focal["kp0_y"], spacing_m=every_m,
+                                             start_offset_m=start_offset_m)
+        frames = bearings.index.intersection(focal["frame"].to_numpy(int)[steps])
     else:
         raise ValueError("arrow_mode must be 'time' or 'distance'")
-
-    if arrow_frames.size:
-        bearings_deg = b.loc[arrow_frames, "compass_bearing"].to_numpy(float)
-        pre_at = b.loc[arrow_frames, "pre_scare"].to_numpy().astype(bool)
-        theta = np.deg2rad((90.0 - bearings_deg) % 360.0)
-        ux, vy = np.cos(theta), np.sin(theta)
-        n = np.hypot(ux, vy)
-        n[n == 0] = 1.0
-        ux, vy = ux / n, vy / n
-
-        arrow_style = ArrowStyle.Simple(head_length=head_length_pt,
-                                        head_width=head_width_pt,
-                                        tail_width=tail_width_pt)
-        from matplotlib.colors import to_rgba
-
-        for fr, u, v, is_pre in zip(arrow_frames, ux, vy, pre_at):
-            r = frame_to_row.get(int(fr))
-            if r is None:
-                continue
-            x0, y0 = focal_x[r], focal_y[r]
-            patch = FancyArrowPatch(
-                (x0, y0), (x0 + u * arrow_length, y0 + v * arrow_length),
-                arrowstyle=arrow_style, mutation_scale=1.0,
-                shrinkA=arrow_shrink_pt, shrinkB=arrow_shrink_pt,
-                linewidth=arrow_edge_width, edgecolor=arrow_edge_color,
-                facecolor=arrow_pre_color if is_pre else arrow_post_color,
-                alpha=arrow_alpha, zorder=arrow_zorder, joinstyle="miter",
-                capstyle="butt")
-            if arrow_edge_alpha is not None and arrow_edge_alpha != arrow_alpha:
-                patch.set_edgecolor(to_rgba(arrow_edge_color, arrow_edge_alpha))
-            ax.add_patch(patch)
+    positions = focal.set_index("frame")[["kp0_x", "kp0_y"]].set_axis(["x", "y"], axis=1)
+    return bearings.loc[frames, ["compass_bearing", "pre_scare"]].join(positions, how="inner")
 
 
 def plot_escape_map(
@@ -441,59 +390,34 @@ def plot_escape_map(
     bearings,
     focal_track,
     *,
-    other_color="white", other_alpha=0.7, other_lw=0.8, other_stride=1,
-    focal_line_color="black", focal_lw=2.2, focal_stride=1,
-    arrow_mode="distance",
-    fps=30.0,
-    arrow_every_s=20.0,
-    arrows_every_m=5.0,
-    arrows_start_offset_m=0.0,
-    arrow_length=12.0,
-    tail_width_pt=1.2, head_width_pt=6.0, head_length_pt=7.5,
-    arrow_pre_color=None, arrow_post_color=None, arrow_alpha=0.85,
-    arrow_edge_color="black", arrow_edge_width=0.7, arrow_edge_alpha=0.95,
-    arrow_zorder=4.0,
-    frame_max=None,
+    other_color="white", focal_line_color="black", focal_lw=2.2,
+    arrow_pre_color=PRE_COLOR, arrow_post_color=POST_COLOR,
     xlim=None, ylim=None, title=None,
     figsize=(10, 10),
     save=True,
     save_path="figures/zebra/escape_map.pdf",
     verbose=True,
+    **options,
 ):
     """Standalone escape-response map panel.
 
     Creates the figure and axes, draws via :func:`draw_escape_map`, adds
     the legend, scale bar and compass (:func:`finish_escape_map`) and
     exports through the house two-res saver under ``FIG_DIR``
-    (``verbose=False`` saves without printing the path). See
-    :func:`draw_escape_map` for the panel parameters.
+    (``verbose=False`` saves without printing the path). ``options`` and the
+    colors are those of :func:`draw_escape_map`.
     """
-    if arrow_pre_color is None:
-        arrow_pre_color = PRE_COLOR
-    if arrow_post_color is None:
-        arrow_post_color = POST_COLOR
     fig, ax = plt.subplots(figsize=figsize)
     # An aerial photograph under thousands of track segments: an inline SVG
     # would be about 100 MB, so the notebook shows a 2x JPEG instead (about
     # 0.6 MB, smaller than the old 1x PNG). The saved PDF is unchanged.
     fig.unwrap_raster = "jpeg"
-    draw_escape_map(
-        ax, img, extent, pos, bearings, focal_track,
-        other_color=other_color, other_alpha=other_alpha, other_lw=other_lw,
-        other_stride=other_stride, focal_line_color=focal_line_color,
-        focal_lw=focal_lw, focal_stride=focal_stride, arrow_mode=arrow_mode,
-        fps=fps, arrow_every_s=arrow_every_s, arrows_every_m=arrows_every_m,
-        arrows_start_offset_m=arrows_start_offset_m, arrow_length=arrow_length,
-        tail_width_pt=tail_width_pt, head_width_pt=head_width_pt,
-        head_length_pt=head_length_pt, arrow_pre_color=arrow_pre_color,
-        arrow_post_color=arrow_post_color, arrow_alpha=arrow_alpha,
-        arrow_edge_color=arrow_edge_color,
-        arrow_edge_width=arrow_edge_width, arrow_edge_alpha=arrow_edge_alpha,
-        arrow_zorder=arrow_zorder, frame_max=frame_max,
-    )
+    draw_escape_map(ax, img, extent, pos, bearings, focal_track, other_color=other_color,
+                    focal_line_color=focal_line_color, focal_lw=focal_lw,
+                    arrow_pre_color=arrow_pre_color, arrow_post_color=arrow_post_color, **options)
     finish_escape_map(ax, extent, xlim, ylim, title, focal_line_color,
                        focal_lw, other_color, arrow_pre_color, arrow_post_color)
-    _save_map(fig, save, save_path, verbose=verbose)
+    save_map(fig, save, save_path, verbose=verbose)
     return fig
 
 

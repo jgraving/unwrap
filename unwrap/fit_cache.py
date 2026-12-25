@@ -136,6 +136,7 @@ def enable_for_refit() -> None:
 
 
 def cache_dir() -> Path:
+    """The folder of saved fits: the environment variable's, or the default."""
     override = os.environ.get(ENV_DIR, "").strip()
     return Path(override).expanduser() if override else DEFAULT_DIR
 

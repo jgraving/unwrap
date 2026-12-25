@@ -48,8 +48,8 @@ def posterior():
 def test_matches_existing_notebook_estimands(posterior):
     """Compare every draw with what the original plotting function receives."""
     captured = []
-    with patch.object(beetles_plots, "_errorbar_mean_hdi", side_effect=lambda ax, x, s, *a, **k: captured.append(s)), \
-         patch.object(beetles_plots, "_ensure_style"):
+    with patch.object(beetles_plots, "draw_mean_hdi", side_effect=lambda ax, x, s, *a, **k: captured.append(s)), \
+         patch.object(beetles_plots, "ensure_style"):
         old = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=posterior), None,
             save=False,
@@ -120,7 +120,7 @@ def test_negative_difference_interval_is_visible(posterior):
     ax = figure.draw_summary(fig, 0, arrays["difference"], "Change", difference=True)
     assert ax.get_xlim()[0] <= arrays["difference"].min()
     plt.close(fig)
-    with patch.object(beetles_plots, "_ensure_style"):
+    with patch.object(beetles_plots, "ensure_style"):
         fig = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=shifted), None,
             save=False,
@@ -361,8 +361,8 @@ def test_pooled_model_estimands(treatment_posterior):
 
 def test_treatment_matches_notebook_estimands(treatment_posterior):
     captured = []
-    with patch.object(beetles_plots, "_errorbar_mean_hdi", side_effect=lambda ax, x, s, *a, **k: captured.append(s)), \
-         patch.object(beetles_plots, "_ensure_style"):
+    with patch.object(beetles_plots, "draw_mean_hdi", side_effect=lambda ax, x, s, *a, **k: captured.append(s)), \
+         patch.object(beetles_plots, "ensure_style"):
         old = beetles_plots.plot_concentration(
             SimpleNamespace(posterior=treatment_posterior), None,
             save=False)

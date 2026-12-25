@@ -97,6 +97,7 @@ class Steps:
 
 
 def central_interval(values, prob, axis=0):
+    """The lower and upper bounds of the central ``prob`` interval of ``values``."""
     tail = (1 - prob) / 2
     return np.quantile(values, tail, axis), np.quantile(values, 1 - tail, axis)
 
@@ -199,8 +200,8 @@ def design_effect(rho):
 
 
 def turn_products(y, steps):
-    """The sums over each group behind the Pearson correlation of the
-    sines of its successive turns, ``(6, n_groups)``."""
+    """The six sums over each group from which :func:`pearson` computes the
+    correlation of the sines of its successive turns, ``(6, n_groups)``."""
     turn = steps.turns(y)
     i, j = steps.pairs()
     both = np.isfinite(turn[i]) & np.isfinite(turn[j])

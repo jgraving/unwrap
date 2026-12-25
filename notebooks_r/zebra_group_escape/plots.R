@@ -121,96 +121,32 @@ zebra_alignment_plot <- function(response, bins) {
     theme(legend.position = "top")
 }
 
-# Main summary (twin of Python's plot_group_summary), in the style of the
-# published zebra figure: a. model selection; group level (b, c) and
-# individual level (d, e) rows, each with the mean direction as compass
-# bearings (rings: posterior densities, radius 1 + density / peak; rim
-# markers: group posterior mean or each zebra's observed mean) and the
-# alignment effect (mean resultant length against group alignment).
-zebra_group_summary_plot <- function(summary, loo_table) {
-  deg <- c(0, 45, 90, 135, 180, -135, -90, -45)
-  polar <- function(rings, rim) {
-    spokes <- data.frame(x = deg * pi / 180)
-    circles <- expand.grid(theta = seq(-pi, pi, length.out = 200), r = c(1, 2))
-    ggplot() +
-      geom_path(data = circles, aes(theta, r, group = r), colour = "grey45",
-                linewidth = 0.3) +
-      geom_segment(data = spokes, aes(x = x, xend = x, y = 0, yend = 2),
-                   colour = "grey45", linewidth = 0.3) +
-      annotate("text", x = pi / 8, y = c(1, 2) + 0.12, label = c("0", "1.0"),
-               size = 1.9, family = "Arial") +
-      geom_path(data = rings, aes(theta, r, group = id, colour = condition),
-                linewidth = ifelse(rings$level[1] == "group", 0.6, 0.25),
-                alpha = ifelse(rings$level[1] == "group", 1, 0.6)) +
-      geom_point(data = rim, aes(mu, 2.25, colour = condition, shape = condition),
-                 size = ifelse(nrow(rim) > 2, 0.9, 1.8)) +
-      scale_x_continuous(limits = c(-pi, pi), breaks = deg * pi / 180,
-                         labels = paste0(deg %% 360, "°")) +
-      scale_y_continuous(limits = c(0, 2.5), breaks = NULL) +
-      coord_polar(start = pi, direction = 1, clip = "off") +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
-      zebra_theme() +
-      theme(axis.line = element_blank(), axis.title = element_blank(),
-            axis.ticks = element_blank(), panel.grid = element_blank(),
-            axis.text.x = element_text(size = 6))
-  }
-  lines_axes <- list(
+# Mean resultant length against neighbor alignment in each flight (R version of
+# Python's plot_alignment_by_flight), from zebra_alignment_by_flight. Top: a
+# typical zebra, posterior mean and 90% HDI. Bottom: the posterior mean of every
+# zebra.
+zebra_alignment_by_flight_plot <- function(summary) {
+  labels <- c(pre = "Before the approach", post = "After the approach")
+  panels <- function(p, ylab, xlab) p + facet_wrap(~flight, nrow = 1) +
     scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-                       labels = c("0", "0.5", "1.0")),
+                       labels = c("0", "0.5", "1.0")) +
     scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-                       labels = c("0", "0.5", "1.0")),
-    scale_colour_manual(values = zebra_condition_colors, guide = "none"),
-    scale_fill_manual(values = zebra_condition_colors, guide = "none"),
-    labs(x = "Group alignment", y = "Mean resultant length"),
-    zebra_theme())
-  rings <- summary$rings
-  p_b <- polar(rings[rings$level == "group", ], summary$group_mu) +
-    labs(title = "Mean direction", tag = "b.")
-  p_d <- polar(rings[rings$level == "individual", ], summary$observed) +
-    labs(tag = "d.")
-  p_c <- ggplot(summary$band, aes(alignment, mean, colour = condition,
-                                  fill = condition)) +
+                       labels = c("0", "0.5", "1.0")) +
+    scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
+                        labels = labels, name = NULL) +
+    scale_fill_manual(values = zebra_condition_colors, guide = "none") +
+    labs(x = xlab, y = ylab) + zebra_theme() +
+    theme(strip.background = element_blank(), panel.spacing = grid::unit(10, "pt"))
+  top <- panels(ggplot(summary$band, aes(alignment, mean, colour = condition,
+                                         fill = condition)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.7) + lines_axes +
-    labs(title = "Alignment effect", tag = "c.")
-  p_e <- ggplot(summary$curves, aes(alignment, R, colour = condition,
-                                    group = interaction(condition, Track))) +
-    geom_line(linewidth = 0.3, alpha = 0.6) + lines_axes + labs(tag = "e.")
-
-  res <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
-  res$y <- rev(seq_len(nrow(res)))
-  p_a <- ggplot(res, aes(delta_elpd, y)) +
-    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.3) +
-    geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
-                      xmax = delta_elpd + se_delta_track),
-                  orientation = "y", width = 0.25, linewidth = 0.4, colour = ZEBRA_OBS) +
-    geom_point(size = 1.6, colour = ZEBRA_OBS) +
-    scale_y_continuous(breaks = res$y, labels = res$label,
-                       limits = c(0.5, nrow(res) + 0.5)) +
-    labs(x = "ELPD difference", y = NULL, title = "Model selection", tag = "a.") +
-    zebra_theme() + theme(plot.title = element_text(face = "bold", size = 8))
-
-  heading <- function(label) ggplot() +
-    annotate("text", x = 0, y = 0, label = label, fontface = "bold", size = 2.8,
-             family = "Arial") + theme_void()
-  key <- ggplot(data.frame(x = c(0, 1), y = 0, condition = c("pre", "post")),
-                aes(x, y, colour = condition, shape = condition)) +
-    geom_point(size = 1.6) +
-    annotate("text", x = c(0.12, 1.12), y = 0, label = c("Pre", "Post"),
-             hjust = 0, size = 2.5, family = "Arial") +
-    scale_x_continuous(limits = c(-0.6, 1.8)) +
-    scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-    scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
-    theme_void()
-  patchwork::wrap_plots(
-    patchwork::wrap_plots(patchwork::plot_spacer(), p_a, widths = c(0.25, 1)),
-    heading("Group level"), patchwork::wrap_plots(p_b, p_c),
-    heading("Individual level"), patchwork::wrap_plots(p_d, p_e),
-    patchwork::wrap_plots(patchwork::plot_spacer(), key, patchwork::plot_spacer(),
-                          widths = c(1, 0.9, 1)),
-    ncol = 1, heights = c(0.7, 0.12, 1, 0.12, 1, 0.12)) &
-    theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
+    geom_line(linewidth = 0.6), "Typical zebra\n(resultant length)", NULL)
+  bottom <- panels(ggplot(summary$curves, aes(alignment, R, colour = condition,
+                                              group = interaction(condition, Track))) +
+    geom_line(linewidth = 0.3, alpha = 0.6), "Each zebra\n(resultant length)",
+    "Neighbor alignment") + theme(strip.text = element_blank()) + guides(colour = "none")
+  patchwork::wrap_plots(top, bottom, ncol = 1, guides = "collect") &
+    theme(legend.position = "bottom")
 }
 
 # Posterior predictive check (twin of Python's plot_ppc): mean resultant

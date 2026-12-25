@@ -40,7 +40,7 @@ def build_step_table():
     df = data.add_dist_and_angle_to_destination(
         rd, LAKE_GEOJSON=bat_homing_lake_outline_path(), METRIC_EPSG=32636,
         ROOST_LAT=33.112373, ROOST_LON=35.584135, lake_grid_res_m=20.0,
-        lake_domain_margin_m=None, lake_jacobi_tol=1e-5, lake_field="harmonic")
+        lake_domain_margin_m=None, lake_field="harmonic")
     df_track = posthoc.build_modeling_table(df.copy())
     return df_track
 

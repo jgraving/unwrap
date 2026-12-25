@@ -29,10 +29,10 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
-_EXTRA_RC = plots.ARIAL_MATHTEXT
+EXTRA_RC = plots.ARIAL_MATHTEXT
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 @contextmanager
@@ -109,11 +109,6 @@ LINE_LW = 0.8
 
 
 N_COLS = 8  # grid columns of the individual PPC polar grid
-
-#: radial constants of the 2x2 mixture-polar family (plot_mixture_polar_pdfs and its _polar_format_mix helper)
-EDGE_RADIUS = 1.0
-AMP = 1.0
-OUTER_LW = 0.8
 
 def add_compass(
     ax,
