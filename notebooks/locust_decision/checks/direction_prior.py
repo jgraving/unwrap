@@ -22,6 +22,14 @@ seeds 1, 2 and 3, it passes with the first two (R-hat 1.008 and 1.006, bulk ESS
 420 and 443) and misses the R-hat limit of 1.01 with the third (1.013). The
 two-direction model passes with every seed (R-hat of at most 1.002), and the
 advantage of two directions is 142 ELPD with all of them.
+With 12,000 instead of 4,000 draws per chain, R-hat is at most 1.005 and the bulk
+ESS at least 1,437 at all four seeds, with 2, 2, 0 and 0 divergences, and the
+advantage stays at 142 ELPD.
+
+In the one-direction model the prior and the data disagree: the prior puts the
+concentration of the locusts' directions between 18 and 49 (90%), and the
+posterior is 1.9 (1.5 to 2.4). This hardly affects the comparison, because the
+wider prior with an SD of 0.5 raises the ELPD of this model by only about 5.
 
 Read the saved fits and rewrite ``results/direction_prior.csv``::
 
