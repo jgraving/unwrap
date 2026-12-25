@@ -14,6 +14,7 @@ from unwrap.mixture import summarize_directed
 from .numerics import (
     mixture_draws,
     stack_draws,
+    step_parameter,
 )
 
 # Two views of each step, both from unwrap.mixture.summarize_directed:
@@ -28,7 +29,7 @@ from .numerics import (
 
 
 def per_step_draws(idata, names, *, max_draws=1200, seed=123):
-    """The posterior draws of per-step variables, ``(draws, steps, ...)`` each.
+    """The posterior draws ``(draws, steps)`` of each step's ``"mu"``, ``"kappa"`` or ``"w"``.
 
     More than ``max_draws`` draws are thinned at random. The same ``seed``
     keeps the same draws, so the two views above line up."""
@@ -37,7 +38,7 @@ def per_step_draws(idata, names, *, max_draws=1200, seed=123):
     idx = None
     if (max_draws is not None) and (S > max_draws):
         idx = np.random.default_rng(seed).choice(S, size=int(max_draws), replace=False)
-    return [stack_draws(post[name], idx) for name in names]
+    return [stack_draws(step_parameter(post, name), idx) for name in names]
 
 
 def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
@@ -45,8 +46,8 @@ def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
     """``df_track`` with the probability that each step came from the directed
     component (``p_goal_post_mean``, ``_lo`` and ``_hi``), and its draws."""
     y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
-    mu, kappa, p_goal = per_step_draws(idata, ("mu", "kappa", "p_goal"), max_draws=max_draws)
-    table, draws = summarize_directed(y, mu, kappa, p_goal[..., 0], prob=hdi_prob)
+    mu, kappa, w = per_step_draws(idata, ("mu", "kappa", "w"), max_draws=max_draws)
+    table, draws = summarize_directed(y, mu, kappa, w, prob=hdi_prob)
     out = df_track.copy()
     for name in ("mean", "lo", "hi"):
         out[f"p_goal_post_{name}"] = table[name].to_numpy()

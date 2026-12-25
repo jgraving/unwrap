@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 
 from . import figure_core as core
-from .numerics import mixture_draws
+from .numerics import mixture_draws, step_parameter
 from unwrap import datasets
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import sector_probability, vonmises_pdf
@@ -74,8 +74,8 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
 
     # The fitted parameters are constant within a bat. Subset before stacking
     # so only one column per bat is read, including for lazily restored observations.
-    mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
-    kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
+    mu = posthoc.stack_draws(step_parameter(posterior, "mu").isel(step=first))
+    kappa = posthoc.stack_draws(step_parameter(posterior, "kappa").isel(step=first))
     probabilities = goal_window_probability(mu, kappa, PANEL_C_GOAL_HALF_WIDTH_DEG)
     if not np.isfinite(probabilities).all():
         raise ValueError("Non-finite posterior goal-sector probability for a fitted bat")

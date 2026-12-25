@@ -42,6 +42,7 @@ from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
 from unwrap.plots import Page  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
+from bat_homing.numerics import step_parameter  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
@@ -198,8 +199,8 @@ def flight_directedness(ctx, posthoc, levels):
     # The observation-level deterministics are constant within each tag.
     tags, first = np.unique(observed["tag"], return_index=True)
     tag_columns = {tag: i for i, tag in enumerate(tags)}
-    mu = posthoc.stack_draws(posterior["mu"].isel(mu_dim_0=first))
-    kappa = posthoc.stack_draws(posterior["kappa"].isel(kappa_dim_0=first))
+    mu = posthoc.stack_draws(step_parameter(posterior, "mu").isel(step=first))
+    kappa = posthoc.stack_draws(step_parameter(posterior, "kappa").isel(step=first))
     headings = observed["HeadingRadians"].reindex(tracks.index)
     route_scores = headings.rename("directedness")
     lengths = observed.groupby("tag", observed=True).size()

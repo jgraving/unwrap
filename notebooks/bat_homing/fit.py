@@ -2,7 +2,9 @@
 
 By default both fits are the pinned snapshots the paper figure reads
 (``figure_core.INPUT_HASHES``): downloaded once from ``jgraving/unwrap-fits``,
-checked against their SHA-256, fit metadata and input data, never refit.
+checked against their SHA-256, fit metadata and input data, never refit. The
+mixture was sampled in PyMC (:func:`load_vmu_fit`). The notebook writes it in
+Bambi, and :func:`load_vmu_bambi_fit` gives it the same draws.
 With ``UNWRAP_PY_FIT_CACHE=1`` they go through
 :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is loaded, anything else is refit and saved.
@@ -28,12 +30,14 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
 import pymc as pm
+import xarray as xr
 
 from unwrap import fit_cache, pinned
-from unwrap.posterior import graph_free_rvs
+from unwrap.posterior import graph_free_rvs, graph_log_likelihood, graph_response_params
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -119,9 +123,79 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
     return idata
 
 
+def vmu_meta(seed=SEED, sampler=VMU_SAMPLER):
+    """The settings stored with the mixture's PyMC snapshots."""
+    return {"model": "vmu_mixture_full", "seed": int(seed), **sampler,
+            **models.MU_TAG_KAPPA_META, "log_likelihood": True,
+            "stripped": ["log_likelihood"] + list(VMU_STRIPPED_POSTERIOR)}
+
+
+def to_bambi(idata, model, same_as=models.VMU_NAMES):
+    """The draws of a PyMC mixture fit as a fit of ``model``, the same mixture
+    in Bambi, with nothing sampled.
+
+    ``same_as`` pairs the variables (``{Bambi name: PyMC name}``), which get
+    Bambi's dimensions and coordinates. PyMC stores each bat's offset on the
+    concentration and the weight in units of the between-bat SD, and Bambi
+    stores the offset itself, so those are multiplied by the SD.
+    """
+    model.build()
+    graph, post = model.backend.model, idata.posterior
+    draws, coords = {}, {"chain": post["chain"].values, "draw": post["draw"].values}
+    for name, pymc_name in same_as.items():
+        if name not in {rv.name for rv in graph.free_RVs}:
+            continue
+        values = post[pymc_name]
+        if name.endswith("_offset"):
+            name = name.removesuffix("_offset")
+            values = values * post[same_as[f"{name}_sigma"]]
+        dims = graph.named_vars_to_dims.get(name, ())
+        coords.update({dim: list(graph.coords[dim]) for dim in dims})
+        draws[name] = (("chain", "draw", *dims), values.transpose("chain", "draw", ...).values)
+    out = {"posterior": xr.Dataset(draws, coords=coords, attrs=post.attrs)}
+    if "sample_stats" in idata.children:
+        out["sample_stats"] = idata.sample_stats.to_dataset()
+    return xr.DataTree.from_dict(out)
+
+
+def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED):
+    """The pinned PyMC draws (``bats_vmu_h2``) as a fit of the notebook's Bambi
+    mixture ``model``, with each step's ``mu``, ``kappa`` and ``w`` and the
+    log-likelihood.
+
+    The two must have the same joint log density, so the same draws are a fit
+    of both (:func:`to_bambi`). With ``UNWRAP_PY_FIT_CACHE=1``, ``fit_fn()``
+    samples ``model`` instead, on a cache miss.
+    """
+    pinned.check_same_model(model, models.vmu_model(df_track), "bats_vmu_h2",
+                            same_as=models.VMU_NAMES)
+    data = fit_data(df_track)
+    if fit_cache.enabled():
+        idata = fit_cache.load_or_fit(
+            "bats_vmu_bambi", fit_fn, data=data,
+            meta={"model": "vmu_bambi", "seed": int(seed), **VMU_SAMPLER,
+                  **models.MU_TAG_KAPPA_META, "stripped": ["log_likelihood"]},
+            pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
+            label="vMU mixture fit (bats_vmu_bambi)")
+    else:
+        idata = to_bambi(load_pinned("bats_vmu_h2", meta=vmu_meta(seed), data=data,
+                                     label="vMU mixture fit (bats_vmu_h2)"), model)
+    with warnings.catch_warnings():
+        # Bambi 0.22 warns about its own use of xarray in every call.
+        warnings.filterwarnings("ignore", message="DataTree.ds is deprecated",
+                                category=FutureWarning)
+        if getattr(idata, "log_likelihood", None) is None:
+            idata = graph_log_likelihood(idata, model)
+        # In blocks of draws: all 16,000 at once need more than 30 GB.
+        steps = graph_response_params(idata, model, ("mu", "kappa", "w"), chunk=250)
+    idata["posterior"] = idata.posterior.to_dataset().assign(steps)
+    print("Divergences:", int(idata.sample_stats.diverging.sum()))
+    return idata
+
+
 def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
                  sampler=VMU_SAMPLER):
-    """The vMU fit (``name``) of ``model``, with its per-observation
+    """The PyMC fit (``name``) of ``model``, with its per-observation
     deterministics and log-likelihood.
 
     ``fit_fn()`` samples ``model`` (with the log-likelihood) and returns
@@ -132,9 +206,7 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
     idata = _load_or_fit(
         name,
         fit_fn,
-        meta={"model": "vmu_mixture_full", "seed": int(seed), **sampler,
-              **models.MU_TAG_KAPPA_META, "log_likelihood": True,
-              "stripped": ["log_likelihood"] + list(VMU_STRIPPED_POSTERIOR)},
+        meta=vmu_meta(seed, sampler),
         data=fit_data(df_track),
         pick=lambda r: fit_cache.slim_snapshot(
             r, drop_groups=("log_likelihood",), drop_posterior=VMU_STRIPPED_POSTERIOR),
@@ -165,9 +237,9 @@ def gates(idata, model="vmu"):
     """The convergence check of the vMU (or ``model="vm"``) fit, as a dict."""
     from unwrap.diagnostics import check_convergence
 
-    from bat_homing.summaries import VMU_ANGULAR_VARS, VMU_CHECK_VARS
+    from bat_homing.summaries import vmu_check_vars
 
-    names, angles = {"vmu": (VMU_CHECK_VARS, VMU_ANGULAR_VARS),
+    names, angles = {"vmu": vmu_check_vars(idata.posterior),
                      "vm": (VM_CHECK_VARS, VM_ANGULAR_VARS)}[model]
     return check_convergence(idata, angles, var_names=names, max_rhat=MAX_RHAT,
                              min_ess=MIN_ESS).as_dict()
