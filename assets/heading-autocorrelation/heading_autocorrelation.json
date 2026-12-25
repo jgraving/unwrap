@@ -1,5 +1,5 @@
 {
-  "code_revision": "a3dd2055d8d34ad1540ea9fd77371d67a80e3670",
+  "code_revision": "fd87c0a8ac72f00cd2262008f65dbd92fe76aec7",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pin_revision_locusts": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
@@ -510,7 +510,7 @@
       {
         "study": "bat_homing",
         "fit": "All steps",
-        "effect": "p(oriented): eye cover",
+        "effect": "p(directed): eye cover",
         "kind": "kappa",
         "mean": -0.3083,
         "lo": -1.3387,
@@ -520,7 +520,7 @@
       {
         "study": "bat_homing",
         "fit": "All steps",
-        "effect": "p(oriented): + magnet",
+        "effect": "p(directed): + magnet",
         "kind": "kappa",
         "mean": -0.2222,
         "lo": -1.2323,
@@ -530,7 +530,7 @@
       {
         "study": "bat_homing",
         "fit": "All steps",
-        "effect": "p(oriented): + anosmia",
+        "effect": "p(directed): + anosmia",
         "kind": "kappa",
         "mean": 0.7273,
         "lo": -0.5552,
@@ -620,7 +620,7 @@
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
-        "effect": "p(oriented): eye cover",
+        "effect": "p(directed): eye cover",
         "kind": "kappa",
         "mean": -0.2075,
         "lo": -1.3165,
@@ -630,7 +630,7 @@
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
-        "effect": "p(oriented): + magnet",
+        "effect": "p(directed): + magnet",
         "kind": "kappa",
         "mean": -0.3745,
         "lo": -1.3722,
@@ -640,7 +640,7 @@
       {
         "study": "bat_homing",
         "fit": "Every 2nd step",
-        "effect": "p(oriented): + anosmia",
+        "effect": "p(directed): + anosmia",
         "kind": "kappa",
         "mean": 0.8102,
         "lo": -0.5407,
@@ -981,7 +981,7 @@
     "sd_ratios": [
       {
         "study": "bat_homing",
-        "effect": "p(oriented): + anosmia",
+        "effect": "p(directed): + anosmia",
         "kind": "kappa",
         "Every 2nd step": 1.079,
         "Every 3rd step": null,
@@ -989,7 +989,7 @@
       },
       {
         "study": "bat_homing",
-        "effect": "p(oriented): + magnet",
+        "effect": "p(directed): + magnet",
         "kind": "kappa",
         "Every 2nd step": 0.979,
         "Every 3rd step": null,
@@ -997,7 +997,7 @@
       },
       {
         "study": "bat_homing",
-        "effect": "p(oriented): eye cover",
+        "effect": "p(directed): eye cover",
         "kind": "kappa",
         "Every 2nd step": 1.088,
         "Every 3rd step": null,
@@ -1454,7 +1454,7 @@
   "outputs": {
     "supp_autocorrelation.pdf": "8f83c12075240b8a14094c340043dd413cbf2d44652b0d43c3ac729ccba54dba",
     "supp_autocorrelation.png": "8d4ee1a47eb4258d8161d6a2f7f479110e1fcdf981a79af9ee0250beaf983499",
-    "supp_thinning_robustness.pdf": "ab95eabe1f7352f0168c66389ed61bd43ef9c5bc5d25093f96cc6a17da56d333",
-    "supp_thinning_robustness.png": "6713b708ad272623b1a2da16408057300ab0df1a87bc35167d38e4bc8b089233"
+    "supp_thinning_robustness.pdf": "52e766bce9a99db4488aed2009dd456f683d3d563138d1d6f694b22fdd3daf48",
+    "supp_thinning_robustness.png": "012d4effcf0a120680583e71ef6aa65e8f8406885f5ea3b7329c5e07705fd57c"
   }
 }
