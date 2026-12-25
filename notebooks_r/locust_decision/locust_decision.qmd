@@ -603,7 +603,7 @@ hyp_pop <- hypothesis_arrays(population_state)
 hyp_ind <- hypothesis_arrays(state_bimodal, clip = TRUE)
 pop_density_table <- make_hyp_table(hyp_pop, "density")
 print(pop_density_table)
-save_figure(population_dots(pop_density_table, "Predictive density (rad\u207b\u00b9)", 1 / (2 * pi),
+save_figure(population_dots(pop_density_table, "Predictive density (1/rad)", 1 / (2 * pi),
   baseline_label = "Uniform"),
   "locust_directional_hypothesis_horizontal", 4, 2)
 
@@ -628,7 +628,7 @@ print(individual_density_table[individual_density_table$individual == "Pooled", 
 per_locust <- unique(individual_density_table[individual_density_table$individual != "Pooled", c("individual", "probability")])
 cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
     "locusts have P(vector encoding > optic flow) > 0.5\n")
-save_figure(individual_dots(individual_density_table, "Predictive density (rad\u207b\u00b9)", 1 / (2 * pi)),
+save_figure(individual_dots(individual_density_table, "Predictive density (1/rad)", 1 / (2 * pi)),
   "locust_directional_hypothesis_individual_ab", 7, 9)
 
 ```

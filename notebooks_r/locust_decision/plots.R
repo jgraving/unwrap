@@ -115,14 +115,14 @@ model_layer <- function() {
     geom_line(colour = RED, linewidth = 0.6) +
     scale_x_continuous(breaks = angle_breaks, labels = angle_labels,
                        limits = c(-pi, pi), expand = c(0, 0)) +
-    labs(x = "Heading", y = "Density (rad\u207b\u00b9)")
+    labs(x = "Heading", y = "Density (1/rad)")
 }
 
 # Hand-drawn Model/Histogram/Kernel legend, matching the Python patch+line
 # legend handlers. Built with annotate() (no ggplot2 legend-key geoms) so it
 # emits no warning streams; placed as a right-hand patchwork column.
-val_legend <- function(framed = FALSE) {
-  lp <- ggplot(data.frame(y = c(8, 6.5, 5)), aes(x = 1, y = 0)) +
+val_legend <- function() {
+  ggplot(data.frame(y = c(8, 6.5, 5)), aes(x = 1, y = 0)) +
     annotate("rect", xmin = 0.8, xmax = 1.4, ymin = 7.7, ymax = 8.3, fill = RED, alpha = 0.25) +
     annotate("segment", x = 0.8, y = 8, xend = 1.4, yend = 8, colour = RED, linewidth = 0.6) +
     annotate("point", x = 1.1, y = 6.5, size = 2.5, colour = "black") +
@@ -135,11 +135,6 @@ val_legend <- function(framed = FALSE) {
     theme_void() +
     theme(axis.text.y = element_text(size = 9, colour = "black", hjust = 0,
                                      margin = margin(0, 0, 0, 3, "pt")))
-  if (framed) {
-    lp <- lp + annotate("rect", xmin = 0.62, xmax = 1.58, ymin = 4.45, ymax = 8.55,
-                        colour = "grey50", fill = NA, linewidth = 0.3)
-  }
-  lp
 }
 
 validation_cartesian_plot <- function() {
@@ -149,7 +144,7 @@ validation_cartesian_plot <- function() {
   p_kde <- model_layer() +
     geom_ribbon(data = kde_density, aes(ymin = low, ymax = high), fill = "black", alpha = 0.15) +
     geom_line(data = kde_density, linetype = "dashed", linewidth = 0.5)
-  p_validation_cartesian <- (p_hist / p_kde) | val_legend(framed = FALSE)
+  p_validation_cartesian <- (p_hist / p_kde) | val_legend()
   p_validation_cartesian + plot_layout(widths = c(4, 1))
 }
 
@@ -166,14 +161,15 @@ population_validation_polar <- function() {
     geom_hline(yintercept = edge_radius, colour = "black", linewidth = 0.5) +
     scale_x_continuous(limits = c(-pi, pi),
                        breaks = c(-pi / 2, 0, pi / 2, pi),
-                       labels = c("-90°", "0°", " 90°", "±180°     "),
+                       labels = c("-90°", "0°", "90°", "±180°"),
                        expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, edge_radius + max(model_density$high, kde_density$high) * 1.2)) +
     coord_polar(start = pi / 2, direction = -1) +
-    # The twin shows no axis labels; keep blank radius tick labels like it.
-    labs(x = "", y = "") +
-    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
-  p_validation_polar <- p_validation_polar | val_legend(framed = TRUE)
+    # No axis labels, radius ticks or straight axis lines around the circle.
+    labs(x = NULL, y = NULL) +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+          axis.line = element_blank())
+  p_validation_polar <- p_validation_polar | val_legend()
   p_validation_polar + plot_layout(widths = c(4, 1))
 }
 
@@ -218,7 +214,8 @@ individual_ppc_plot <- function(ppc_curves, ppc_ticks, ppc_arrows, rmax) {
           legend.key.width = grid::unit(1.1, "cm"),
           legend.key.height = grid::unit(0.25, "cm"),
           legend.text = element_text(size = 8),
-          legend.spacing = grid::unit(0.4, "lines"))
+          legend.spacing = grid::unit(0.4, "lines"),
+          plot.margin = margin(t = 6))
 }
 
 population_predictive_plot <- function(population_predictive, observed_hist, observed_kde) {
@@ -233,7 +230,7 @@ population_predictive_plot <- function(population_predictive, observed_hist, obs
     scale_fill_manual(values = c(Bimodal = ORANGE, Unimodal = BLUE)) +
     scale_x_continuous(breaks = angle_breaks, labels = angle_labels) +
     facet_grid(estimate ~ model) +
-    labs(x = "Heading", y = "Density (rad\u207b\u00b9)",
+    labs(x = "Heading", y = "Density (1/rad)",
       caption = "Black: observed bootstrap. Color: posterior predictive replicates.") +
     theme(legend.position = "none")
 }
@@ -277,14 +274,16 @@ population_dots <- function(table, label, baseline, invert = FALSE,
     geom_point(size = 2.5) + geom_vline(xintercept = baseline, linetype = "dashed") +
     scale_colour_manual(values = HYP_COLORS) +
     scale_shape_manual(values = c("Optic flow" = 16, "Vec. encoding" = 15)) +
-    labs(x = label, y = "") + theme(legend.position = "none")
+    labs(x = label, y = "") +
+    # room on the right for a tick label at the end of the axis
+    theme(legend.position = "none", plot.margin = margin(5.5, 12, 5.5, 5.5))
   if (!is.null(baseline_label)) {
-    # Python rotates a label next to the dashed baseline; vjust = 1 puts
-    # the text body to the left of the anchor once angle = 90.
+    # A vertical label left of the dashed baseline, between the two rows. At
+    # angle = 90 a negative vjust moves the text to the left, away from the line.
     p <- p +
       annotate("text",
-               x = baseline - diff(range(table$center)) * 0.015, y = 1.5,
-               label = baseline_label, angle = 90, hjust = 0.5, vjust = 1,
+               x = baseline, y = 1.5,
+               label = baseline_label, angle = 90, hjust = 0.5, vjust = -0.6,
                size = 2.8)
   }
   p
