@@ -42,28 +42,26 @@
         ]
       },
       "direction": {
-        "elpd_difference": -3.63,
+        "elpd_difference": -3.64,
         "se": 2.23,
         "refitted_individuals": []
       },
       "none": {
-        "elpd_difference": -16.33,
-        "se": 2.36,
-        "refitted_individuals": [
-          3
-        ]
+        "elpd_difference": -13.97,
+        "se": 2.1,
+        "refitted_individuals": []
       }
     }
   },
   "env": {
-    "python": "3.12.3",
+    "python": "3.13.18",
     "matplotlib": "3.11.2",
     "numpy": "2.5.5"
   },
   "exports": {
-    "svg_sha256": "4024998e0cd7afbbef8d1d20dc7ba81ec64fb7bd6bb3a1e27abef44fabc5d187",
-    "pdf_sha256": "f0b1428611101192c33e8f800aec89a4332f57b1099f60b914480f8804405dc5",
-    "png_sha256": "6c99a9339a5ec274ca0dc7b94b0b323ad9248962b00bea1368315037b6813f82",
-    "html_sha256": "86a77dd2c97fe246e7afe57f8172cf5385b24736863b692d43626ec9038eba2c"
+    "svg_sha256": "e2b60662851089a36d240bedb764d09b8f7dab7b597ebc4638083e096fe3e5a6",
+    "pdf_sha256": "e4b9d1d02a232d70589471e119b724e0a8b11906b076dfc20c5c56ec824cbe07",
+    "png_sha256": "b94ce79d58adbcd5b4d4c7c78f468ea258ac7609ff344bf7944261e22ab59b4a",
+    "html_sha256": "1c59219d99e0e84e3c5fe6a86e2c8478e45ebffb9cd6dc79ed1cf22f140831c7"
   }
 }
