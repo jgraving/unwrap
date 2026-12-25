@@ -1,6 +1,4 @@
 """Load verified bat tracks and posterior summaries for the revised layout."""
-from functools import partial
-from unittest.mock import patch
 
 import numpy as np
 
@@ -18,22 +16,10 @@ PANEL_C_GOAL_HALF_WIDTH_DEG = 90
 
 
 def read_context(data_root):
-    # The notebook helpers resolve a lake path at import time. Supply the
-    # pinned path to those imports so a figure build does not need a checkout
-    # in the default dataset cache.
-    configured_lake_path = partial(datasets.bat_homing_lake_outline_path,
-                                   data_root=data_root)
-    with patch.object(datasets, "bat_homing_lake_outline_path",
-                      configured_lake_path):
-        from . import posthoc
-        from . import data as preprocess
-        from . import plots
+    from . import plots, posthoc
 
-    lake_path = configured_lake_path()
-    with (patch.object(core, "import_notebook_modules",
-                       return_value=(preprocess, posthoc, plots)),
-          patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
-        ctx = core.build_context(data_root)
+    ctx = core.build_context(data_root)
+    lake_path = datasets.bat_homing_lake_outline_path(data_root=data_root)
     return ctx, posthoc, plots, lake_path
 
 
