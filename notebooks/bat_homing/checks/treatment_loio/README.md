@@ -21,10 +21,10 @@ from `bat_homing/models.py`.
 - `fit.py`: loads `full` from the fit cache, or fits `pooled` / `null` with the
   notebook's sampler settings (PyMC NUTS, 4 chains, tune 2000, draws 4000,
   target_accept 0.9, seed 123), and writes the convergence gate.
-- `vmu_marginal.py`: the group-marginal log-likelihood of one bat (JAX).
-- `loio.py`: PSIS LOIO over the (draws × 67) marginal log-likelihood matrix
-  (nested rule: sinh-mapped trapezoid over concentration and weight with
-  n_t 61, Gauss–Hermite over direction with K 9; float64; thin 4).
+- `loio.py`: PSIS LOIO with `unwrap.loo.loo_group_marginal`, which integrates
+  each bat's direction, concentration and weight offsets (three `GroupEffect`s)
+  out of its likelihood (JAX, 61 nodes per axis over concentration and weight,
+  float64, every 4th draw).
 - `exact.py`: scores one bat from an exact refit without it (`fit.py --drop-tag`).
 
 Run from this folder, on a GPU machine (about 80 minutes per coding):
@@ -33,6 +33,6 @@ Run from this folder, on a GPU machine (about 80 minutes per coding):
 python fit.py --coding full   --out out --cache-dir /path/to/unwrap-fits/fit_cache
 python fit.py --coding pooled --out out
 python fit.py --coding null   --out out
-python loio.py --out out --check   # quadrature checks only
+python loio.py --out out --check   # check the integral only
 python loio.py --out out
 ```

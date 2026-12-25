@@ -22,11 +22,11 @@ Two studies:
 
 Usage::
 
-    python notebooks/simulation_recovery.py run --study glmm --reps 30 --out DIR
-    python notebooks/simulation_recovery.py run --study mixture --reps 100 --out DIR
+    python notebooks/simulation_recovery/fit.py run --study glmm --reps 30 --out DIR
+    python notebooks/simulation_recovery/fit.py run --study mixture --reps 100 --out DIR
 
 Each replicate writes one JSON file to ``DIR``, so a run can be split across
-machines (``--start``) and resumed; ``simulation_recovery_figure.py`` reads
+machines (``--start``) and resumed; ``figures.py`` reads
 the JSON files.
 """
 from __future__ import annotations
