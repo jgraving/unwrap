@@ -236,3 +236,21 @@ def test_page_places_axes_and_text_in_points_from_the_top_left():
     corner = canvas.transData.transform((300, 50))
     assert corner == pytest.approx(page.fig.transFigure.transform((1, 1)))
     plt.close(page.fig)
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_plot_interval_allows_an_estimate_outside_its_interval(vertical):
+    _, ax = plt.subplots()
+    marker = plots.plot_interval(ax, 2, 5.0, 1.0, 4.0, vertical=vertical, color="k", capsize=3,
+                                 mfc="white", clip_on=False)
+    point, ends = [2, 5.0], [[2, 1.0], [2, 4.0]]
+    if not vertical:
+        point, ends = point[::-1], [end[::-1] for end in ends]
+    np.testing.assert_allclose(marker.get_xydata(), [point])
+    assert marker.get_markerfacecolor() == "white"
+    (bar,) = ax.collections
+    np.testing.assert_allclose(bar.get_segments()[0], ends)
+    caps = [line for line in ax.lines if line is not marker]
+    assert len(caps) == 2 and not any(artist.get_clip_on() for artist in (bar, marker, *caps))
+    assert marker.get_zorder() > bar.get_zorder()
+    plt.close(ax.figure)

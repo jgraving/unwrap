@@ -229,7 +229,6 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     labels = (["Pre-approach", "Direct effect", "Mediators"] + mediators
               + ["Post-approach", "Total effect"])
     y = dict(zip(labels, np.arange(len(labels))[::-1]))
-    hdi = dict(lw=lw, capsize=0)
     label_colors = {"Pre-approach": PRE_COLOR, "Post-approach": POST_COLOR}
 
     def bar(row, key, left, *, light=False):
@@ -247,8 +246,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
         ax.plot([x, x], [y[row_a] - (0 if row_a.endswith("approach") else bar_height / 2),
                          y[row_b] + bar_height / 2], color="0.65", lw=0.6, zorder=1)
 
-    ax.errorbar(pre[0], y["Pre-approach"], xerr=[[pre[0] - pre[1]], [pre[2] - pre[0]]],
-                color=PRE_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    plots.plot_interval(ax, y["Pre-approach"], *pre, color=PRE_COLOR, ms=ms, lw=lw, mew=0)
     link(pre[0], "Pre-approach", "Direct effect")
     level = bar("Direct effect", "Direct", pre[0])
     link(level, "Direct effect", "Mediators")
@@ -260,8 +258,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
         prev = row
     ax.plot([level, level], [y[prev] - bar_height / 2, y["Post-approach"]],
             color="0.65", lw=0.6, zorder=1)
-    ax.errorbar(post[0], y["Post-approach"], xerr=[[post[0] - post[1]], [post[2] - post[0]]],
-                color=POST_COLOR, marker="o", ms=ms, mew=0, **hdi)
+    plots.plot_interval(ax, y["Post-approach"], *post, color=POST_COLOR, ms=ms, lw=lw, mew=0)
     bar("Total effect", "Total", pre[0])
     ax.set_yticks(list(y.values()), list(y), fontsize=label_fontsize)
     for lab in ax.get_yticklabels():
@@ -302,14 +299,15 @@ def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
     a grey ring, a grey tick at 0 and no degree labels.
     """
     top = max(float(d.max()) for d, *_ in curves)
-    th = np.append(theta, theta[0])
+    circle = np.linspace(-np.pi, np.pi, 361)
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
-    ax.plot(th, np.full_like(th, ring), color="#aaaaaa", lw=0.8)
+    ax.plot(circle, np.full_like(circle, ring), color="#aaaaaa", lw=0.8)
     peak = max(float(d[np.argmin(np.abs(theta))]) for d, *_ in curves) / top
     ax.plot([0.0, 0.0], [ring, ring + 1.08 * peak], color="#9a9a9a", lw=0.9)
     for d, color, ls, label in curves:
-        ax.plot(th, ring + np.append(d, d[0]) / top, color=color, lw=lw, ls=ls, label=label)
+        plots.ring_density(ax, theta, d, color=color, base=ring, scale=1 / top, fill=False,
+                           lw=lw, ls=ls, label=label)
     ax.set_ylim(0.0, ring + 1.1)
     ax.set_xticks([])
     ax.set_yticks([])

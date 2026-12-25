@@ -1154,6 +1154,24 @@ ring_interval(ax, *circ_hdi(mu, 0.9), radius=1.8)
 ring_points(ax, headings)
 ```
 
+### Estimates with intervals
+
+`plot_interval(ax, position, center, lo, hi, *, vertical=False,
+color="#2f64ad", marker="o", ms=4, lw=1.0, capsize=0,
+capthick=None, zorder=3, clip_on=True, **marker_kw)` draws an estimate and its interval on ordinary
+axes: a marker at `center` and a bar from `lo` to `hi`, in the row
+`position`, or at the x position `position` with `vertical=True`. The
+estimate may lie outside the interval, as a mean can for the HDI of a skewed
+posterior. Extra keyword arguments style the marker.
+
+```python
+from unwrap.intervals import linear_hdi_mean
+from unwrap.plots import plot_interval
+
+for row, draws in enumerate(kappa_draws):            # one array per condition
+    plot_interval(ax, row, *linear_hdi_mean(draws, hdi_prob=0.9), capsize=3)
+```
+
 ### Style and saving
 
 | Function | Use |

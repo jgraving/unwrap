@@ -265,19 +265,8 @@ def draw_dots_and_interval(ax, dfp, value_col, treatments, treat_to_color,
         # median + percentile interval
         qlo, qmed, qhi = np.percentile(y, [lo_q, med_q, hi_q])
 
-        ax.errorbar(
-            xpos[i], qmed,
-            yerr=[[qmed - qlo], [qhi - qmed]],
-            fmt="o",
-            markersize=5.0,
-            color=treat_to_color[t],
-            ecolor="black",
-            elinewidth=1.0,
-            capsize=3,
-            markeredgecolor="black",
-            markeredgewidth=0.6,
-            zorder=4
-        )
+        plots.plot_interval(ax, xpos[i], qmed, qlo, qhi, vertical=True, color="black", ms=5,
+                            capsize=3, capthick=0.6, zorder=4, mfc=treat_to_color[t], mew=0.6)
 
     ax.set_xticks(xpos)
     ax.set_xticklabels([treat_label[t] for t in treatments], rotation=25, ha="right")
@@ -336,9 +325,8 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
             if len(row):
                 mean = float(row[f"{q}_mean"].iloc[0])
                 lo, hi = float(row[f"{q}_lo"].iloc[0]), float(row[f"{q}_hi"].iloc[0])
-                ax.errorbar(mean, i - .14, xerr=[[mean - lo], [hi - mean]], fmt="o",
-                            ms=5, color=color, mec="white", mew=.5, capsize=2.5,
-                            elinewidth=1.1, capthick=1.1, zorder=3)
+                plots.plot_interval(ax, i - .14, mean, lo, hi, color=color, ms=5, lw=1.1,
+                                    capsize=2.5, mec="white", mew=.5)
         ax.set_yticks(range(len(treatment_order)), labels, fontsize=8)
         for tick, t in zip(ax.get_yticklabels(), treatment_order, strict=True):
             tick.set_color(colors[t])
