@@ -97,7 +97,7 @@ for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) sou
 source(file.path(repo_root, "notebooks_r", "locust_marching", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
-source(file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.R"))
+source(file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
@@ -329,7 +329,7 @@ where $x_i$ holds the intercept, density, order and their interaction, and $z_i\
 - $\kappa_i$ is how closely locust $i$ keeps to its own mean direction.
 - $\kappa_{\mu,i}$ is how closely the mean directions of different locusts agree.
 
-A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the model in Stan (`own_direction.stan`). The Stan program integrates the mean directions $\phi_i$ out of the likelihood exactly, which makes sampling more efficient (see the technical notes).
+A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the model in Stan (`direction_agreement.stan`). The Stan program integrates the mean directions $\phi_i$ out of the likelihood exactly, which makes sampling more efficient (see the technical notes).
 
 Priors: von Mises(0, 3) for $\mu$, Normal(log 2, 0.5) for the intercept of the headings' concentration, Normal(0, 1) for its slopes and interaction, HalfNormal(1) for $\sigma_\kappa$, Normal(softplus⁻¹(2), 1) for the intercept of $\kappa_\mu$, and Normal(0, 2) for its slopes.
 
@@ -337,7 +337,7 @@ We fit five versions of the model that differ in the predictors of both concentr
 
 ```{r}
 #| cell-id: "full-model-program"
-STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.stan")
+STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.stan")
 cat(readLines(STAN_FILE), sep = "\n")
 ```
 
@@ -346,7 +346,7 @@ cat(readLines(STAN_FILE), sep = "\n")
 # Reads the five saved fits, or samples them (4 chains, 2,000 warmup and 4,000
 # retained draws each). Every parameter and every locust's mean direction must
 # pass: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences.
-candidates <- fit_own_direction_candidates(data, STAN_FILE)
+candidates <- fit_direction_agreement_candidates(data, STAN_FILE)
 candidates$gates
 ```
 
@@ -354,14 +354,14 @@ candidates$gates
 #| cell-id: "full-model-summary"
 # Population parameters of the density x order model (90% HDIs).
 fit <- candidates$fits[["Density x Order"]]
-own_direction_summary(fit)
+direction_agreement_summary(fit)
 ```
 
 ```{r}
 #| cell-id: "full-model-effects"
 # How closely a typical locust keeps to its own direction and how closely the
 # locusts' directions agree, by order, at the mean density (90% HDIs).
-effects_own <- own_direction_order_effects(fit, data)
+effects_own <- direction_agreement_order_effects(fit, data)
 save_figure(order_effects_plot(effects_own), "order_effects_own_direction", 5.6, 2.0)
 effects_own
 ```
@@ -380,7 +380,7 @@ PSIS approximates this score from the fit to all data, so the models do not have
 
 ```{r}
 #| cell-id: "model-comparison-table"
-comparison <- own_direction_comparison(candidates$fits)
+comparison <- direction_agreement_comparison(candidates$fits)
 save_figure(selection_forest_plot(comparison$table), "order_density_model_selection", 3.4, 2.0)
 comparison$table
 ```
@@ -398,7 +398,7 @@ These figures show what the full model predicts for a **new locust**. They avera
 #| cell-id: "new-locust-alignment"
 # Expected alignment of a new locust across order and across density
 # (posterior mean and 90% HDI).
-alignment <- own_direction_alignment(fit, data)
+alignment <- direction_agreement_alignment(fit, data)
 save_figure(patchwork::wrap_plots(alignment_order_plot(alignment$order),
   alignment_density_plot(alignment$density), ncol = 2), "order_density_alignment", 6.4, 2.2)
 ```
@@ -407,7 +407,7 @@ save_figure(patchwork::wrap_plots(alignment_order_plot(alignment$order),
 #| cell-id: "new-locust-polar"
 # Predicted heading distribution of a new locust in each condition (median and
 # 90% HDI), per order (top row) and per density (bottom row).
-polar_stats <- own_direction_polar(fit, data)
+polar_stats <- direction_agreement_polar(fit, data)
 save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
   "order_density_polar_pdfs_grid", 11, 4.6)
 ```

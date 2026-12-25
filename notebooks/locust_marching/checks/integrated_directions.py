@@ -5,7 +5,7 @@ SDs) and the leave-one-individual-out scores are the same as when every mean
 direction is sampled. The integrated fits have no divergences and give 23 to 41
 times as many effective samples for the same number of gradient evaluations.
 
-``models.own_direction_model`` can sample a mean direction for every locust or
+``models.direction_agreement_model`` can sample a mean direction for every locust or
 integrate the directions out of the likelihood, which gives the same posterior
 for the other parameters. This script takes the integrated version for the five
 predictor sets of ``models.MODELS`` and compares it with the sampled one: the
@@ -68,19 +68,19 @@ def sampling(idata):
 def compare(df=None):
     df = fit.load_steps() if df is None else df
     out = {"fits_revision": fit.PIN_REVISION, "settings": {
-        "sampled": fit.sampler_settings(fit.own_direction_name("", False)),
-        "integrated": fit.sampler_settings(fit.own_direction_name("", True)), "seed": fit.SEED},
+        "sampled": fit.sampler_settings(fit.direction_agreement_name("", False)),
+        "integrated": fit.sampler_settings(fit.direction_agreement_name("", True)), "seed": fit.SEED},
         "fits": {}, "comparisons": {}}
     fits = {"sampled": {}, "integrated": {}}
     for label, rhs in models.MODELS:
         for version in fits:
-            name = fit.own_direction_name(rhs, version == "integrated")
+            name = fit.direction_agreement_name(rhs, version == "integrated")
             idata = fit.load_pinned(name, meta=fit.step_meta(name), data=df[fit.FIT_COLUMNS])
             fits[version][label] = idata
             out["fits"][name] = {"model": label, "version": version, **sampling(idata)}
     tables, scores = {}, {}
     for version, f in fits.items():
-        tables[version], scores[version] = posthoc.own_direction_comparison(f, df)
+        tables[version], scores[version] = posthoc.direction_agreement_comparison(f, df)
     for label, _ in models.MODELS:
         a, b = (scores[v][label] for v in ("sampled", "integrated"))
         assert (a.index == b.index).all()

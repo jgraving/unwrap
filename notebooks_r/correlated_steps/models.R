@@ -6,8 +6,8 @@
 # to a thinned step table (hac_thin):
 #
 #   locust density-order  the full model of
-#                         notebooks_r/locust_marching/own_direction.stan, with
-#                         the settings OWN_DIRECTION of own_direction.R: seed
+#                         notebooks_r/locust_marching/direction_agreement.stan, with
+#                         the settings DIRECTION_AGREEMENT of direction_agreement.R: seed
 #                         123, iter 6000, warmup 2000, adapt_delta 0.95;
 #   locust mixture        locust_decision.ipynb cells 17-20; seed 42,
 #                         iter 8000, warmup 4000, adapt_delta 0.9,

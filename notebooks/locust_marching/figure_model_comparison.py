@@ -17,7 +17,7 @@ individual between one model and the next.
 ``--fits-root <dir>``, a checkout of unwrap-fits or an empty directory, first
 rewrites the checked-in table behind the figure (``model_comparison.json``)
 from the two individual-direction fits and their held-out scores. The full model's scores are in
-``own_direction.json`` (``figure_own_direction.py``), and its ``kappa_mu`` is
+``own_direction.json`` (``figure_direction_agreement.py``), and its ``kappa_mu`` is
 computed from the pinned fit that the main figure uses.
 
     python notebooks/locust_marching/figure_model_comparison.py \\
@@ -72,7 +72,7 @@ CAPTION = (
 def build(root, df):
     """The checked-in table: held-out scores and ``kappa_mu`` of the two
     individual-direction models. ``df`` is the step table."""
-    from locust_marching import figure_own_direction, fit, posthoc
+    from locust_marching import figure_direction_agreement, fit, posthoc
 
     out = {"basis": "PSIS leave-one-individual-out: the log predictive density of all headings "
                     "of each held-out individual, with its mean direction and concentration "
@@ -87,7 +87,7 @@ def build(root, df):
         gate = posthoc.sampling_gates(idata)
         agreement = idata.posterior["agreement"].values
         agreement = agreement.reshape(agreement.shape[0] * agreement.shape[1], -1)
-        scores = figure_own_direction.scores(root, name)
+        scores = figure_direction_agreement.scores(root, name)
         out["models"][key] = {
             "fit": name, "sampler": {k: meta[k] for k in (*fit.SAMPLER, "seed")},
             "kappa_priors": meta["kappa_priors"], "agreement_priors": meta["agreement_priors"],
@@ -248,7 +248,7 @@ def main(argv=None):
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     fonts = F.resolve_fonts(args.font_dir)
     root = F.prepare_inputs(args.data_root, download=args.download)
-    with xr.open_dataset(root / F.OWN_DIRECTION_FIT, group="posterior", engine="h5netcdf") as post:
+    with xr.open_dataset(root / F.DIRECTION_AGREEMENT_FIT, group="posterior", engine="h5netcdf") as post:
         curves = agreement_curves(post, F.load_comparison()["centres"])
     scores = load_scores(table)
     with mpl.rc_context({**F.page_style(), "pdf.fonttype": 42}):

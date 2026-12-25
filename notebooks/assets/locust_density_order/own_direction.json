@@ -1,6 +1,6 @@
 {
  "basis": "PSIS leave-one-individual-out of the full model, in which every individual has its own mean direction: the log predictive density of all headings of each held-out individual, with its mean direction and concentration offset integrated out. se is the standard error of the paired difference.",
- "recompute": "notebooks/locust_marching/figure_own_direction.py",
+ "recompute": "notebooks/locust_marching/figure_direction_agreement.py",
  "fits_revision": "5e3ea19309cd1986fc3c3be9081d6b81e261757c",
  "sampler": {
   "draws": 1000,

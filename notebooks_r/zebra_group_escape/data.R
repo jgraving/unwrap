@@ -228,7 +228,7 @@ zebra_scare_frames <- function(data_dir) {
 }
 
 # Grevy's zebra (gz) track names of one observation, in track-number order.
-zebra_grevys_tracks <- function(data_dir, observation) {
+zebra_grevys_individuals <- function(data_dir, observation) {
   sp <- read.csv(file.path(data_dir, "spp_ids.csv"), fileEncoding = "UTF-8-BOM")
   tr <- as.character(sp$track[sp$observation == observation & sp$species == "gz"])
   tr[order(as.integer(sub(".*-", "", tr)))]
@@ -313,7 +313,7 @@ zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 
 zebra_flight_arrays <- function(data_dir, obs, frame_max = ZEBRA_FRAME_MAX,
                                 smooth_frames = ZEBRA_SMOOTH_FRAMES,
                                 scare = zebra_scare_frames(data_dir)) {
-  tracks <- zebra_grevys_tracks(data_dir, obs)
+  tracks <- zebra_grevys_individuals(data_dir, obs)
   stopifnot(length(tracks) > 0L)
   pos <- lapply(tracks, function(tr) {
     p <- zebra_read_parquet(file.path(data_dir, "postures", paste0(tr, ".parquet")),

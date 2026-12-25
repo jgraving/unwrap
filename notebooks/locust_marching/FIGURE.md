@@ -149,8 +149,8 @@ inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show
 
-Panels f–i come from the own-direction model
-(`models.own_direction_model`), in which each individual has its own mean
+Panels f–i come from the direction-agreement model
+(`models.direction_agreement_model`), in which each individual has its own mean
 direction: `direction_i ~ vonMises(mu, kappa_mu)` and `y_it ~
 vonMises(direction_i, kappa_i)`. Panels f and g read
 `assets/locust_density_order/own_direction.json`; h and i are computed from
@@ -211,17 +211,17 @@ and image export; saved numerical summaries and sampling specifications are unch
 
 ## Model selection (panels f and g)
 
-`fit.fit_own_direction` fits the full model with five sets of predictors
+`fit.fit_direction_agreement` fits the full model with five sets of predictors
 (nutpie, low-rank mass matrix, 4 chains × 3000 draws after 2000 tuning
 steps, seed 123) and stops unless every parameter has R-hat ≤ 1.01 and bulk
 and tail ESS ≥ 400. No divergences are allowed, except one each in the
-density-only and intercept-only fits (`fit.ACCEPTED_DIVERGENCES`). `posthoc.own_direction_group_loo`
+density-only and intercept-only fits (`fit.ACCEPTED_DIVERGENCES`). `posthoc.direction_agreement_group_loo`
 then scores each held-out individual: its mean direction integrates out
 exactly, its concentration offset on a grid, and PSIS reweights the
 full-data posterior. No individual has Pareto k > 0.7.
 
 ```bash
-python notebooks/locust_marching/figure_own_direction.py --fits-root <dir>
+python notebooks/locust_marching/figure_direction_agreement.py --fits-root <dir>
 ```
 
 `notebooks/locust_marching/figure_model_comparison.py` draws the supplementary

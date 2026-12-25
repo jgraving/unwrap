@@ -5,7 +5,7 @@ Each function computes what one figure or table shows, and the drawing is in
 name, so callers keep using ``posthoc.<name>``:
 
 * ``step_table``:            the table of steps and its scaled predictors;
-* ``own_direction``:         each locust's own mean direction and concentration;
+* ``direction_agreement``:         each locust's own mean direction and concentration;
 * ``order_density_effects``: agreement and alignment by order and density;
 * ``model_comparison``:      the sampling gates and the leave-one-individual-out
   comparisons;
@@ -22,10 +22,10 @@ from .step_table import (
     fit_table,
     mean_direction_table,
 )
-from .own_direction import (
+from .direction_agreement import (
     standard_names,
-    own_direction_eta,
-    own_directions,
+    direction_agreement_eta,
+    individual_directions,
     fitted_animals,
 )
 from .order_density_effects import (
@@ -42,10 +42,10 @@ from .model_comparison import (
     GATES,
     ANGLES,
     sampling_gates,
-    own_direction_log_lik,
+    direction_agreement_log_lik,
     compare_versions,
-    own_direction_group_loo,
-    own_direction_comparison,
+    direction_agreement_group_loo,
+    direction_agreement_comparison,
     step_comparison,
 )
 from .ppc import (

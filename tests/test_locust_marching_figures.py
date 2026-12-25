@@ -30,12 +30,12 @@ def test_input_integrity_never_replaces_existing_file(tmp_path, monkeypatch):
     assert path.read_bytes() == b"modified"
 
 
-def test_assets_selection_and_vector_export(own_direction, comparison, tmp_path):
+def test_assets_selection_and_vector_export(direction_agreement, comparison, tmp_path):
     pytest.importorskip("cairosvg")
     manifest = json.loads((figure.ASSETS / "images.json").read_text())
     assert len(manifest["images"]) == 7
     for name, item in manifest["images"].items(): assert figure.sha256(figure.ASSETS / name) == item["sha256"]
-    stats = figure.level_statistics(own_direction, CENTRES)
+    stats = figure.level_statistics(direction_agreement, CENTRES)
     svg = figure.draw_figure(stats, comparison, family="DejaVu Sans")
     assert svg == figure.draw_figure(stats, comparison, family="DejaVu Sans")
     root = ET.fromstring(svg)
@@ -101,10 +101,10 @@ def test_artwork_is_moved_and_scaled_as_whole_pieces():
     assert len(figure.artwork_placements()) == 17
 
 
-def test_pdf_export_preserves_native_photo_streams(own_direction, comparison, tmp_path):
+def test_pdf_export_preserves_native_photo_streams(direction_agreement, comparison, tmp_path):
     """PDF rendering must retain each checked-in high-resolution JPEG stream."""
     fitz = pytest.importorskip("fitz")
-    stem = figure.write_outputs(tmp_path, figure.level_statistics(own_direction, CENTRES), comparison, {},
+    stem = figure.write_outputs(tmp_path, figure.level_statistics(direction_agreement, CENTRES), comparison, {},
                                 family="DejaVu Sans")
     with fitz.open(stem.with_suffix(".pdf")) as exported:
         actual = {(row[2], row[3]): exported.xref_stream_raw(row[0])
@@ -121,8 +121,8 @@ def test_pdf_export_preserves_native_photo_streams(own_direction, comparison, tm
 
 
 @pytest.fixture
-def own_direction():
-    """Posterior draws of the own-direction density x order model."""
+def direction_agreement():
+    """Posterior draws of the direction-agreement density x order model."""
     rng = np.random.default_rng(7)
     terms = list(figure.TERMS[1:])
     return xr.Dataset(
@@ -145,36 +145,36 @@ def comparison():
         for i, name in enumerate(MODELS)]}
 
 
-def test_level_density_matches_scipy(own_direction):
+def test_level_density_matches_scipy(direction_agreement):
     """Panels h and i: each level uses its own concentration, with the
     predictors centred as in the model."""
     order, density = .8, 16.
     o, d = 2 * order - 1, np.log2(density) / 3 - 1
     for prefix, inverse in (("kmu", lambda x: np.logaddexp(0, x)), ("kappa", np.exp)):
-        eta = own_direction[f"{prefix}_intercept"].values.ravel() + sum(
-            own_direction[f"{prefix}_slope"].sel(term=t).values.ravel() * (x - CENTRES[t])
+        eta = direction_agreement[f"{prefix}_intercept"].values.ravel() + sum(
+            direction_agreement[f"{prefix}_slope"].sel(term=t).values.ravel() * (x - CENTRES[t])
             for t, x in zip(figure.TERMS[1:], (d, o, d * o)))
-        pdf = vonmises.pdf(0, inverse(eta), loc=own_direction["mu"].values.ravel())
-        result = figure.level_density(own_direction, prefix, CENTRES, order, density)
+        pdf = vonmises.pdf(0, inverse(eta), loc=direction_agreement["mu"].values.ravel())
+        result = figure.level_density(direction_agreement, prefix, CENTRES, order, density)
         np.testing.assert_allclose(result["mean"], pdf.mean(), atol=1e-12)
         assert result["low"] <= result["mean"] <= result["high"]
     with pytest.raises(ValueError, match="outside"):
-        figure.level_density(own_direction, "kmu", CENTRES, 0, 128)
+        figure.level_density(direction_agreement, "kmu", CENTRES, 0, 128)
 
 
-def test_figure_ignores_the_active_style(own_direction, comparison):
+def test_figure_ignores_the_active_style(direction_agreement, comparison):
     """The notebook's style must not change the paper figure's text sizes."""
     import matplotlib as mpl
 
-    stats = figure.level_statistics(own_direction, CENTRES)
+    stats = figure.level_statistics(direction_agreement, CENTRES)
     expected = figure.draw_figure(stats, comparison, family="DejaVu Sans")
     with mpl.rc_context({"axes.labelsize": 5, "axes.titlesize": 5, "xtick.labelsize": 5,
                          "ytick.labelsize": 5, "legend.fontsize": 5}):
         assert figure.draw_figure(stats, comparison, family="DejaVu Sans") == expected
 
 
-def test_ring_meets_its_curve(own_direction):
-    stats = figure.level_statistics(own_direction, CENTRES)
+def test_ring_meets_its_curve(direction_agreement):
+    stats = figure.level_statistics(direction_agreement, CENTRES)
     for prefix in ("kmu", "kappa"):
         ring = stats[prefix]["rings"]["over_order"][-1]
         np.testing.assert_allclose(ring["mean"][len(figure.RING_THETA) // 2],
@@ -191,7 +191,7 @@ def test_ranked_differences():
         figure.ranked_differences({"a": [np.nan], "b": [0.]}, "a", "b")
 
 
-def test_model_comparison_table(own_direction):
+def test_model_comparison_table(direction_agreement):
     """The supplementary comparison pairs the three models by individual."""
     from locust_marching import figure_model_comparison as models
 
@@ -210,8 +210,8 @@ def test_model_comparison_table(own_direction):
     assert len(table["models"]["by_order"]["kappa_mu"]) == len(figure.ORDER_LEVELS)
 
     # the full model's curve is its between-individual concentration
-    order, curves = models.agreement_curves(own_direction, CENTRES)
-    kappa = figure.level_concentration(own_direction, "kmu", CENTRES, order, figure.DENSITY_LEVELS[-1])
+    order, curves = models.agreement_curves(direction_agreement, CENTRES)
+    kappa = figure.level_concentration(direction_agreement, "kmu", CENTRES, order, figure.DENSITY_LEVELS[-1])
     np.testing.assert_allclose(curves[-1]["mean"], kappa.mean(axis=0))
 
     other = dict(table, models={k: dict(m, animal_id=m["animal_id"][::-1])

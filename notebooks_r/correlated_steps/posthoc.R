@@ -14,8 +14,8 @@
 #   headings centred on each animal's mean resultant vector, with a
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
-#   density-order ranking (own_direction_comparison of
-#   locust_marching/own_direction.R)
+#   density-order ranking (direction_agreement_comparison of
+#   locust_marching/direction_agreement.R)
 #   and the step-level PSIS-LOO SE recomputed with the animal as the unit;
 # * turning-angle correlation: the Pearson correlation between the sines of
 #   successive turns, along a step-length sweep against shuffled turns
@@ -45,7 +45,7 @@ hac_expected_vectors <- function(study, fit, df, n_draws = HAC_N_DRAWS) {
   ids <- hac_draw_ids(fit, n_draws)
   if (study == "locust_marching") {
     # each locust's own mean direction and concentration
-    p <- own_direction_fitted(fit, df, ids)
+    p <- direction_agreement_fitted(fit, df, ids)
     return(resultant_length_from_concentration(p$kappa) * exp(1i * p$mu))
   }
   g <- function(dpar) hac_dpar(fit, df, dpar, ids)

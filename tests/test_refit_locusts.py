@@ -69,4 +69,4 @@ def test_notebook_fits_build_their_step_table_first():
             table = "df <- locust_decision_steps(raw)" if "decision" in job.command[2] else (
                 "data <- locust_fit_table(merged_df)")
             assert table in code and code.index(table) < code.index("unwrap_brms_fit(" if (
-                "unwrap_brms_fit(" in code) else "fit_own_direction_candidates(")
+                "unwrap_brms_fit(" in code) else "fit_direction_agreement_candidates(")
