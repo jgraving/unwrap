@@ -26,12 +26,14 @@ PSIS-LOO comparisons with the animal as the unit (:func:`se_by_animal`).
 """
 from __future__ import annotations
 
+import time
+
 import numpy as np
 import pandas as pd
 
 from unwrap.autocorrelation import (
     design_effect, expected_vector, heading_autocorrelation, pearson, residual_autocorrelation,  # noqa: F401
-    shuffle_headings, shuffle_turns, turn_products, turning_angle_correlation, turning_angle_nulls,
+    shuffle_headings, shuffle_turns, step_length_correlation, turn_products, turning_angle_correlation,
 )
 from unwrap.link.numpy import inverse_softplus
 
@@ -184,7 +186,7 @@ def effects(study, idata):
         for c, label in enumerate(BAT_LABELS):
             out[(f"κ: {label}", "kappa")] = _var("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
-            out[(f"p(oriented): {label}", "kappa")] = _var(
+            out[(f"p(directed): {label}", "kappa")] = _var(
                 "beta_treat", sel={"beta_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
             draws = _var("mu_treat", sel={"mu_treat_dim_0": c})(post)
@@ -305,8 +307,7 @@ def _elpd_i(idata):
 
 
 def mixture_se_rows(df, bimodal, unimodal):
-    """Locust direction choice: the bimodal minus the unimodal model, with
-    the unimodal fit scored chain by chain (as in ``locust_decision``).
+    """Locust direction choice: the bimodal minus the unimodal model.
     ``bimodal`` and ``unimodal`` are ``(model, idata)`` pairs."""
     import pymc as pm
 
@@ -315,13 +316,8 @@ def mixture_se_rows(df, bimodal, unimodal):
         if getattr(idata, "log_likelihood", None) is None:
             idata = pm.compute_log_likelihood(idata, model=model, progressbar=False)
         lls.append(idata)
-    elpd_bi = _elpd_i(lls[0])
-    rows = []
-    for c in range(lls[1].posterior.sizes["chain"]):
-        elpd_uni = _elpd_i(lls[1].isel(chain=[c]))
-        rows.append({"data": "Locust mixture", "subset": f"unimodal chain {c}",
-                     **se_by_animal(elpd_bi, elpd_uni, df["animal"])})
-    return rows
+    return [{"data": "Locust mixture", "subset": "Total",
+             **se_by_animal(_elpd_i(lls[0]), _elpd_i(lls[1]), df["animal"])}]
 
 
 BAT_TREATMENTS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
@@ -352,10 +348,10 @@ def se_table(rows):
 # ----------------------------------------------------------------------
 #: Step lengths of the sweep, in each study's unit.
 STEP_LENGTHS = {
-    "locust_marching": tuple(range(1, 13)),
-    "locust_decision": tuple(range(1, 13)),
-    "zebra_group_escape": (1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0),
-    "bat_homing": (10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
+    "locust_marching": tuple(range(1, 16)),
+    "locust_decision": tuple(range(1, 16)),
+    "zebra_group_escape": (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.5, 10.0, 15.0),
+    "bat_homing": (10.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
 }
 #: Least post-approach steps a zebra keeps for its individual effects.
 MIN_POST_STEPS = 10
@@ -498,31 +494,26 @@ def zebra_step_stats(df):
 
 def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
     """The turning-angle correlation of ``study`` at each step length
-    (:data:`STEP_LENGTHS`), each table rediscretized by the study's own code
-    (:func:`data.load_steps`), with its two permutation nulls
-    (:func:`unwrap.autocorrelation.turning_angle_nulls`: ``turns_null*`` and ``headings_null*``), and for
-    the zebras :func:`zebra_step_stats`.
-    Returns a DataFrame with one row per step length."""
-    import time
-
+    (:data:`STEP_LENGTHS`), averaged over ten starting points of every track
+    (:func:`unwrap.autocorrelation.step_length_correlation`), with the null in
+    which each animal's turns are shuffled (``turns_null*``) and, for the zebras,
+    :func:`zebra_step_stats`. Returns a DataFrame with one row per step length."""
     rows = []
     for length in (STEP_LENGTHS[study] if lengths is None else lengths):
         t0 = time.time()
-        df = data.load_steps(study, data_root=data_root, step_length=length)
-        headings, steps = step_headings(study, df), data.steps(df)
-        r, lo, hi, n = turning_angle_correlation(headings, steps, n_boot=N_BOOT, prob=PROB, seed=SEED)
-        row = {"study": study, "step_length": float(length), "turning": r,
-               "turning_lo": lo, "turning_hi": hi, "turn_pairs": n,
-               "animals": int(df["animal"].nunique())}
-        nulls = turning_angle_nulls(headings, steps, n_permutations=N_PERMUTATIONS, prob=PROB, seed=SEED)
-        for name, (mean, nlo, nhi) in nulls.items():
-            row.update({f"{name}_null": mean, f"{name}_null_lo": nlo,
-                        f"{name}_null_hi": nhi})
+        paths, step_length = data.trajectories(study, length, data_root=data_root)
+        r = step_length_correlation(paths, step_length, n_draws=N_BOOT, prob=PROB,
+                                    seed=SEED).iloc[0]
+        row = {"study": study, "step_length": float(length), "turning": r["r"],
+               "turning_lo": r["lo"], "turning_hi": r["hi"], "turn_pairs": round(r["pairs"]),
+               "animals": int(r["individuals"]), "turns_null": r["null_mean"],
+               "turns_null_lo": r["null_lo"], "turns_null_hi": r["null_hi"]}
         if study == "zebra_group_escape":
-            row.update(zebra_step_stats(df))
+            row.update(zebra_step_stats(data.load_steps(study, data_root=data_root,
+                                                        step_length=length)))
         rows.append(row)
-        log(f"{study} at {length}: r = {r:.3f} [{lo:.3f}, {hi:.3f}], {n} pairs "
-            f"({time.time() - t0:.0f} s)")
+        log(f"{study} at {length}: r = {r['r']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}], "
+            f"{r['individuals']} animals ({time.time() - t0:.0f} s)")
     return pd.DataFrame(rows)
 
 
@@ -573,13 +564,14 @@ def study_table(tables):
 def metric_comparison_table(comparison):
     """:func:`metric_comparison` as text, one row per order treatment: each
     correlation with its headings-shuffled null mean (and the turns-shuffled
-    one for the turning-angle correlation)."""
+    one for the turning-angle correlation). The cells stay under 50
+    characters, the longest that pandas displays in full."""
     def cell(r):
         if r["metric"] == "resultant":
             return f"{r['value']:.2f}"
-        text = f"{r['value']:.2f} (headings shuffled {r['null_mean']:.2f}"
+        text = f"{r['value']:.2f} (shuffled headings {r['null_mean']:.2f}"
         if r["metric"] == "turning":
-            text += f", turns shuffled {r['turns_null_mean']:.2f}"
+            text += f", turns {r['turns_null_mean']:.2f}"
         return text + ")"
 
     return (comparison.assign(cell=comparison.apply(cell, axis=1))
@@ -589,7 +581,7 @@ def metric_comparison_table(comparison):
 def sweep_table(sweeps):
     """The step-length sweeps of every study, one block per study."""
     return pd.concat({data.STUDIES[k].title: t.set_index("step_length")[
-        ["turning", "turning_lo", "turning_hi", "turns_null", "headings_null", "animals"]]
+        ["turning", "turning_lo", "turning_hi", "turns_null", "turns_null_hi", "animals"]]
         for k, t in sweeps.items()})
 
 

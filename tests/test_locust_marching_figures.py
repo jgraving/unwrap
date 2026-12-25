@@ -197,11 +197,11 @@ def test_model_comparison_table(direction_agreement):
 
     table = json.loads(models.TABLE.read_text(encoding="utf-8"))
     scores = models.load_scores(table)
-    assert {len(v) for v in scores.values()} == {444}
+    assert {len(v) for v in scores.values()} == {454}
     rows = models.differences(scores)
     assert rows["full"] == (0, 0)
     d = scores["by_order"] - scores["full"]
-    np.testing.assert_allclose(rows["by_order"], (d.sum(), np.sqrt(444 * d.var(ddof=1))))
+    np.testing.assert_allclose(rows["by_order"], (d.sum(), np.sqrt(454 * d.var(ddof=1))))
     for model in table["models"].values():
         np.testing.assert_allclose(sum(model["scores"]), model["elpd"], atol=.01)
         allowed = fit.ACCEPTED_DIVERGENCES.get(model["fit"], 0)

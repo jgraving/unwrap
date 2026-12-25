@@ -47,9 +47,9 @@ class Study:
 
 
 STUDIES = {
-    "locust_marching": Study("locust_marching", "Locust density–order", 6.0,
+    "locust_marching": Study("locust_marching", "Locust density–order", 9.0,
                               "body lengths", "y"),
-    "locust_decision": Study("locust_decision", "Locust mixture", 6.0,
+    "locust_decision": Study("locust_decision", "Locust mixture", 9.0,
                              "body lengths", "direction"),
     "bat_homing": Study("bat_homing", "Bats", 20.0, "m", "HeadingRadians"),
     "zebra_group_escape": Study("zebra_group_escape", "Zebra, + neighbor alignment",
@@ -74,7 +74,7 @@ def _with_runs(df, animal, run, pos):
 
 def _locust_length(step_length):
     """A step length in body lengths, in the trajectories' units (``None``
-    keeps the study's 6 body lengths)."""
+    keeps the study's own step length)."""
     from locust_marching.data import BODY_LENGTH
 
     return None if step_length is None else float(step_length) * BODY_LENGTH
@@ -199,6 +199,51 @@ def load_steps(key, data_root=None, step_length=None):
     if key == "beetle_light_pollution":
         raise ValueError("the beetle trials have no step length")
     return LOADERS[key](data_root=data_root, step_length=step_length)
+
+
+def trajectories(key, step_length, data_root=None):
+    """The recorded track of each animal of a trajectory study, as
+    :func:`unwrap.autocorrelation.step_length_correlation` takes it, and
+    ``step_length`` (in the study's unit) in the unit of the positions. The
+    tracks are cut where the study cuts them before it takes steps: at the gaps
+    of the bats, which depend on the step length, and at the tracking glitches
+    and the approach of the zebras."""
+    if key in ("locust_marching", "locust_decision"):
+        from unwrap.datasets import load_locust_decision, load_locust_marching
+
+        load = load_locust_marching if key == "locust_marching" else load_locust_decision
+        raw = load(data_root=data_root)[["X", "Y", "fname"]].dropna()
+        return ([[g[["X", "Y"]].to_numpy(float)] for _, g in raw.groupby("fname", sort=False)],
+                _locust_length(step_length))
+    if key == "bat_homing":
+        import pyproj
+        from unwrap.datasets import load_bat_homing_tracks
+
+        from bat_homing.data import MAX_GAP_DAYS, MAX_GAP_STEPS
+
+        raw = load_bat_homing_tracks(data_root=data_root).dropna(subset=["lat", "lon", "time"])
+        project = pyproj.Transformer.from_crs(4326, BAT_METRIC_EPSG, always_xy=True).transform
+        out = []
+        for _, g in raw.groupby("tag", sort=False):
+            g = g.sort_values("time", kind="stable")
+            xy = np.column_stack(project(g["lon"].to_numpy(), g["lat"].to_numpy()))
+            gap = ((np.hypot(*np.diff(xy, axis=0).T) > MAX_GAP_STEPS * step_length)
+                   | (np.diff(g["time"].to_numpy(float)) > MAX_GAP_DAYS))
+            out.append(np.split(xy, np.flatnonzero(gap) + 1))
+        return out, float(step_length)
+    if key == "zebra_group_escape":
+        from zebra_group_escape import data as zebra_data
+
+        out = []
+        for obs in zebra_data.OBSERVATIONS:
+            _, positions, _, segments, approach = zebra_data.flight_arrays(
+                obs, None if data_root is None else Path(data_root))
+            for xy, segment in zip(positions, segments):
+                seen = np.isfinite(xy).all(1)
+                piece = (2 * segment + approach)[seen]
+                out.append([xy[seen][piece == p] for p in np.unique(piece)])
+        return out, float(step_length)
+    raise KeyError(key)
 
 
 def thin(df, every, offset=0):

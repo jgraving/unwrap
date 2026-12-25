@@ -3,11 +3,10 @@
 The raw per-animal tracking parts (``unwrap-data/density_order``) are
 resampled into steps of equal straight-line length before any modelling:
 every trajectory is densely interpolated, then walked so that each kept
-point is one **step length** of 6 body lengths from the previous one,
-measured as straight-line (Euclidean) distance, not distance along the path
-(chosen so consecutive steps are approximately independent). Each
-consecutive pair of resampled positions defines a step heading
-``atan2(dY, dX)``.
+point is where the path first gets one **step length** (:data:`STEP_LENGTH`)
+away from the previous one, measured as straight-line (Euclidean) distance,
+not distance along the path. Each consecutive pair of resampled positions
+defines a step heading ``atan2(dY, dX)``.
 
 :func:`unwrap.trajectory.rediscretize_trajectories` does the resampling. This
 module sets the step length, carries the ``order`` and ``density`` of the
@@ -22,9 +21,12 @@ import pandas as pd
 from unwrap.trajectory import rediscretize_trajectories
 
 #: Length of a locust in the units of the recorded positions (m), in both
-#: locust studies, and the step length of six body lengths.
+#: locust studies.
 BODY_LENGTH = 0.04
-STEP_LENGTH = 6 * BODY_LENGTH
+#: Step length of both locust studies, in body lengths and in the units of the
+#: recorded positions (m). The R versions set it in their own ``data.R``.
+STEP_BODY_LENGTHS = 9
+STEP_LENGTH = STEP_BODY_LENGTHS * BODY_LENGTH
 #: Spacing of the interpolated positions (m).
 TOLERANCE = 0.0001
 
@@ -44,7 +46,7 @@ def rediscretize_locust_marching(
         ``X``, ``Y``, ``fname``, ``order`` and ``density``.
     step_length:
         Target separation between consecutive rediscretized points
-        (``BODY_LENGTH * 6`` by default).
+        (:data:`STEP_LENGTH` by default).
     n_jobs:
         Parallel workers for the per-animal rediscretization (``-1`` =
         all cores).
@@ -60,7 +62,7 @@ def rediscretize_locust_marching(
     """
     steps = rediscretize_trajectories(
         df, step_length, trajectory="fname", x="X", y="Y",
-        keep=["order", "density"], tolerance=TOLERANCE, method="nearest", n_jobs=n_jobs)
+        keep=["order", "density"], tolerance=TOLERANCE, n_jobs=n_jobs)
     steps[["order", "density"]] = steps[["order", "density"]].astype(float)
     # Numbered from 0 in the order of the file. The models only use the
     # number as a category.

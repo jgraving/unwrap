@@ -1,6 +1,7 @@
-model,prior_sd,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed
-two directions,0.1,0,1.0071,607.058,652.3293,True
-two directions,0.5,2,1.53,,,False
-one direction,0.1,0,1.1168,28.9074,22.6747,False
-one direction,0.3,,1.045,,,False
-one direction,0.5,,1.084,,,False
+model,prior_sd,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed,elpd,pareto_k_max,gain_over_one,gain_se,gain_se_locusts,locusts_better
+two directions,0.1,0,1.0012,3039.7373,2634.7886,True,-3720.1425,0.5425,257.8537,21.0933,51.7849,41.0
+two directions,0.3,0,1.0026,2879.697,2752.2232,True,-3707.1992,0.5948,142.0575,17.6223,28.0007,40.0
+two directions,0.5,0,1.0353,166.6992,1620.1216,False,-3702.3303,0.4738,142.0226,17.4699,27.3018,38.0
+one direction,0.1,0,1.5372,7.0702,25.7259,False,-3977.9962,5.2178,,,,
+one direction,0.3,0,1.0054,593.4456,955.959,True,-3849.2567,0.611,,,,
+one direction,0.5,4,1.0041,483.2416,703.9759,False,-3844.3529,0.6036,,,,

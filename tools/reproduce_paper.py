@@ -63,20 +63,20 @@ DATA_REPO = "jgraving/unwrap-data"
 #: ``locust_decision/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
-#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41,
-#: then bbf3949, which only extends the panel-a pose snippet to frame
-#: 13,159) and the fit files are checked against these hashes.
+#: the whole checkout is pinned to this commit (jgraving/unwrap-data#12,
+#: which adds four missing order and density files) and the fit files are
+#: checked against these hashes.
 LOCUST_DECISION_PIN = {
-    "revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+    "revision": "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
-            "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
+            "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
         "fit_cache/locust_direction_bimodal.meta.json":
-            "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
+            "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
         "fit_cache/locust_direction_unimodal.nc":
-            "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
+            "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
         "fit_cache/locust_direction_unimodal.meta.json":
-            "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+            "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
     },
 }
 

@@ -42,8 +42,8 @@ hac_theme <- function(base_size = 8) {
 }
 
 HAC_PANEL_TITLES <- c(
-  locust_marching = "Locust density–order\n(6 BL steps)",
-  locust_decision = "Locust mixture\n(6 BL steps)",
+  locust_marching = "Locust density–order\n(9 BL steps)",
+  locust_decision = "Locust mixture\n(9 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
   zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
   beetle_light_pollution = "Beetles\n(successive trials)")
@@ -185,7 +185,7 @@ hac_plot_thinning <- function(effects, loio = NULL,
 }
 
 # ----------------------------------------------------------------------
-# The two permutation nulls of hac_turning_nulls() as grey bands: turns
+# The two permutation nulls as grey bands: turns
 # shuffled (darker, dashed), the reference for the step length, and headings
 # shuffled (lighter, dotted), what independent steps would give.
 HAC_NULL_STYLE <- data.frame(name = c("turns", "headings"), alpha = c(0.4, 0.2),
@@ -214,21 +214,19 @@ hac_sweep_layers <- function(t, colour, open = FALSE) {
                   fill = if (open) "white" else colour, shape = 21, size = 1.2, stroke = 0.4))
 }
 
-HAC_CHOSEN <- c(locust = 6, zebra_group_escape = 5, bat_homing = 20)
+HAC_CHOSEN <- c(locust = 9, zebra_group_escape = 5, bat_homing = 20)
 
 # Turning-angle correlation against step length (supp_step_length_choice):
 # `sweeps` is a named list (by study key) of hac_step_length_sweep() tables.
 hac_plot_step_length_choice <- function(sweeps) {
-  nulls <- function(t) c(
-    hac_null_layers(t$step_length, t$turns_null, t$turns_null_lo, t$turns_null_hi, "turns"),
-    hac_null_layers(t$step_length, t$headings_null, t$headings_null_lo,
-                    t$headings_null_hi, "headings"))
+  nulls <- function(t)
+    hac_null_layers(t$step_length, t$turns_null, t$turns_null_lo, t$turns_null_hi, "turns")
   chosen <- function(x, label)
     list(geom_vline(xintercept = x, colour = HAC_AMBER, linetype = "dashed", linewidth = 0.4),
          annotate("text", x = x, y = Inf, label = paste0(" chosen\n ", label), hjust = 0,
                   vjust = 1.1, colour = HAC_AMBER, size = 2.6, family = "Arial"))
   ylim <- range(unlist(lapply(sweeps, function(t)
-    c(t$turning_lo, t$turning_hi, t$turns_null_lo, t$headings_null_lo))))
+    c(t$turning_lo, t$turning_hi, t$turns_null_lo))))
   base <- function(p, title, xlab, letter)
     p + geom_hline(yintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
       scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
@@ -237,8 +235,8 @@ hac_plot_step_length_choice <- function(sweeps) {
   la <- sweeps$locust_marching
   ld <- sweeps$locust_decision
   a <- base(ggplot() + nulls(la) + nulls(ld) + hac_sweep_layers(ld, HAC_DARK, open = TRUE) +
-              hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "6 BL") +
-              scale_x_continuous(breaks = seq(2, 12, 2)),
+              hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "9 BL") +
+              scale_x_continuous(breaks = seq(3, 15, 3)),
             "Locusts (blue: density–order, open: mixture)", "Step length (body lengths)", "a") +
     labs(y = "Turning-angle correlation")
   b <- base(ggplot() + nulls(sweeps$zebra_group_escape) +
@@ -251,7 +249,8 @@ hac_plot_step_length_choice <- function(sweeps) {
   # one legend, from the bats panel
   a <- a + guides(fill = "none")
   b <- b + guides(fill = "none")
-  c <- c + hac_null_guide()
+  c <- c + guides(fill = guide_legend(override.aes = list(alpha = HAC_NULL_STYLE$alpha[
+    HAC_NULL_STYLE$name == "turns"])))
   patchwork::wrap_plots(a, b, c, nrow = 1L, guides = "collect") &
     theme(legend.position = "bottom")
 }

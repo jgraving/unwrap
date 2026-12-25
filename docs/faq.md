@@ -495,9 +495,12 @@ has the commands.
 From published studies. The notebooks download them from the
 [unwrap-data](https://github.com/jgraving/unwrap-data) repository the
 first time they run: Python keeps them in `~/.cache/unwrap-data`, and R in
-an `unwrap-data/` folder in the repository, or the folder in
-`UNWRAP_DATA_ROOT`. Later runs reuse the local copy without network
-access. [Datasets and citations](datasets.md) lists each dataset's
+an `unwrap-data/` folder in the repository. Set `UNWRAP_DATA_ROOT` to keep
+them somewhere else in both. Later runs reuse the local copy without network
+access. If a notebook says that its data differ from the data of a saved fit,
+the copy may be old. Update it in Python with
+`unwrap.datasets.ensure_clone(update=True)`, or in R by running `git pull` in
+the folder. [Datasets and citations](datasets.md) lists each dataset's
 original study, data deposit and licence. Cite those if you reanalyse the
 data.
 

@@ -5,6 +5,8 @@
 * `notebook_cells.py`: safe one-cell-at-a-time notebook editing (below).
 * `ipynb_to_qmd.py`: generates the R notebooks' `.qmd` files from the
   `.ipynb` sources.
+* `refit_locusts.py`: refits the locust models in Python and R with one command.
+  Its R fits run the notebooks' own cells through `run_notebook_cells.R`.
 * `prepare_zebra_map_data.py`: rebuilds the zebra map data files for
   unwrap-data.
 The scripts that draw the docs figures are in `website/diagrams/`, and the

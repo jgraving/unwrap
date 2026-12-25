@@ -189,12 +189,20 @@ and `interval_row()`.
 
 ## Trajectories
 
-`rediscretize_trajectory(x, y, step_length, tolerance = step_length / 1000)`
+`rediscretize_trajectory(x, y, step_length, tolerance = step_length / 1000, return_index = FALSE)`
 returns a data frame with the points `X` and `Y` of a trajectory resampled into
-steps of `step_length`. Each point is the remaining one whose distance is
-closest to `step_length`, which is `method="nearest"` of the
-[Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
-default there is the first crossing, which R does not have.
+steps of `step_length`. Each step ends where the path first gets one step length
+away from the last point, as in the
+[Python function](api.md#trajectory-rediscretization-unwraptrajectory). With
+`return_index = TRUE`, `index` is the recorded position nearest to each point.
+
+`step_length_correlation(trajectories, step_lengths, n_starts = 10, min_pairs = 10,
+block_steps = 4, n_draws = 1000, prob = 0.9, seed = 0)` returns the correlation
+between successive turns at each step length, averaged over starting points, with
+its interval and the range for shuffled turns. `trajectories` is a list with one matrix
+of positions per individual, or a list of matrices for a track with gaps.
+[Checking a step length](rediscretization.md#checking-a-step-length) explains
+how to read it.
 
 ## Segments of a trajectory
 

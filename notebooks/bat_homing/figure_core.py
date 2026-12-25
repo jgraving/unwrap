@@ -338,7 +338,7 @@ def _import_notebook_modules(data_root):
     """
     from unwrap import datasets
 
-    default_root = datasets.DEFAULT_DATA_ROOT / "unwrap-data"
+    default_root = datasets.default_data_root() / "unwrap-data"
     if not default_root.exists():
         (default_root / ".git").mkdir(parents=True)
     from . import data as pre

@@ -890,8 +890,9 @@ data = generate_circular_regression_data(
 The study datasets live in the separate
 [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data)
 repository. The first loader call clones it (shallow) into
-`~/.cache/unwrap-data/unwrap-data`. Later calls read the local files. Every
-loader takes `data_root=` to read from another location instead.
+`~/.cache/unwrap-data/unwrap-data`, or into `$UNWRAP_DATA_ROOT/unwrap-data`
+if that variable is set. Later calls read the local files. Every loader takes
+`data_root=` to read from another location instead.
 
 - `ensure_clone(repo="jgraving/unwrap-data", data_root=None, *,
   shallow=True, force=False, update=False)` makes or reuses the local
@@ -1008,7 +1009,7 @@ heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 
-`rediscretize_trajectory(x, y, step_length, tolerance=None, method="first_crossing", return_index=False)`
+`rediscretize_trajectory(x, y, step_length, tolerance=None, return_index=False)`
 returns `(new_x, new_y)`, starting at the first point. The trajectory is first
 interpolated so dense points are at most `tolerance` apart
 (`densely_interpolate`), then walked: each new point is the first dense point
@@ -1017,21 +1018,19 @@ at least `step_length` away from the previous one, so a step is at most
 trajectory stays within one step of the last point. Keep `tolerance` well
 below `step_length`. The default is a thousandth of `step_length`.
 
-`method="nearest"` takes the remaining point whose distance is closest to
-`step_length` instead. On a trajectory that comes back near itself, it can
-jump to the later pass and skip the path in between. If it ends while the
-end of the trajectory is still more than `step_length` away, a
-`RuntimeWarning` reports how far. With `return_index=True` the index of the
-recorded position used for every kept point is returned too.
+Each step ends where the path first gets one step length away, so whatever a
+step passes over happened within one step length of its start, and a larger
+loop is always walked. With `return_index=True` the index of the recorded
+position behind every kept point is returned too.
 
 ```python
 from unwrap.trajectory import rediscretize_trajectory
 
-xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.36)
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="first_crossing", n_jobs=-1)`
+`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, n_jobs=-1)`
 applies this to every trajectory of a table in parallel. `trajectory`, `x`
 and `y` name the columns, and `keep` lists the columns to carry over, such
 as the individual and its treatment. The result has one row per step: the
@@ -1043,7 +1042,7 @@ step spans one.
 ```python
 from unwrap.trajectory import rediscretize_trajectories
 
-steps = rediscretize_trajectories(positions, step_length=0.24, trajectory="recording",
+steps = rediscretize_trajectories(positions, step_length=0.36, trajectory="recording",
                                   x="x", y="y", keep=["individual", "treatment"])
 ```
 
@@ -1062,9 +1061,6 @@ step that ends there. The first point of each stretch has no step.
 The module needs joblib and numba, and the GPS function also needs pyproj:
 `pip install "unwrap-circular[trajectory]"`.
 
-`find_next_point(x, y, start_x, start_y, step_length)`
-is the single walk step.
-
 ## Correlated steps: `unwrap.autocorrelation`
 
 Most models of headings treat the steps of an individual as independent given
@@ -1075,13 +1071,14 @@ explains when to use which.
 `Steps(group, run=None, position=None)` says which steps follow each
 other: `group` is the sampling unit, such as an individual, `run`
 separates recordings of one group, and a jump in `position`
-marks a gap. All functions take it.
+marks a gap. All functions but `step_length_correlation` take it.
 
 | Function | Result |
 | --- | --- |
 | `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each group's steps are shuffled |
 | `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each group's mean, with a bootstrap over groups. Needs no model |
-| `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: correlation between successive turns, for choosing a step length |
+| `step_length_correlation(trajectories, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4, n_draws=1000, prob=0.90, seed=0)` | Correlation between successive turns at each step length, averaged over starting points, with its interval and the range for shuffled turns. Takes recorded tracks, not `Steps` ([Checking a step length](rediscretization.md#checking-a-step-length)) |
+| `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: the same correlation for one table of steps, pooled over groups |
 | `turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0)` | The same correlation for shuffled turns and for shuffled headings, as `(mean, lo, hi)` |
 | `expected_vector(mu, kappa, w=1.0)` | The mean vector of each heading under the model, as complex numbers |
 | `design_effect(rho)` | `(variance factor, width factor)` by which an interval that assumes independent steps is too narrow |

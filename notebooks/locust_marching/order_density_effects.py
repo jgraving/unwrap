@@ -115,6 +115,23 @@ def observed_agreement(means):
     return pd.Series(np.abs(g.to_numpy()), index=((g.index + 1) / 2).round(6), name="observed")
 
 
+def observed_resultant_lengths(df, min_steps=10):
+    """The two quantities that the models describe, computed from the headings
+    at each order: ``within`` is the mean resultant length of a locust's
+    headings, averaged over the locusts with at least ``min_steps`` steps
+    (with few steps it is biased upwards), and ``between`` that of the
+    locusts' mean directions (:func:`observed_agreement`)."""
+    from .step_table import mean_direction_table
+
+    g = df.assign(z=np.exp(1j * df["y"])).groupby("animal_id", observed=True).agg(
+        z=("z", "mean"), n=("z", "size"), t_order=("t_order", "first"))
+    enough = g[g["n"] >= min_steps]
+    within = enough["z"].abs().groupby(enough["t_order"].round(6)).mean()
+    between = observed_agreement(mean_direction_table(df))
+    return pd.DataFrame({"within": within.to_numpy(), "between": between.to_numpy()},
+                        index=between.index.rename("order"))
+
+
 def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=123):
     """Posterior predictive alignment of a new animal
     (:func:`new_animal_alignment`) on the order/density grids: one curve per

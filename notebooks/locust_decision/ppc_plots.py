@@ -136,7 +136,7 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
 
 
 # ---------------------------------------------------------------------------
-# 52-panel individual-level PPC polar grid.
+# Individual-level PPC polar grid, one panel per animal.
 #
 # Draws, per individual, the model posterior 90% density band + mean (red),
 # the bootstrap Von-Mises KDE band + median (gray), observed directions as
@@ -269,7 +269,7 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
 # ---------------------------------------------------------------------------
 # Replicated-heading checks under both models (the Python twin of the R
 # notebook's replicated-PPC section): population check in cartesian form
-# and a 52-disk polar grid, both overlaying the observed bootstrap
+# and a polar grid with one disk per animal, both overlaying the observed bootstrap
 # estimates in black.
 # ---------------------------------------------------------------------------
 def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
@@ -403,7 +403,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 def plot_predictive_both_models_individual(trace_bimodal, trace_unimodal, df,
                                            *, save=True,
                                            save_path="figures/locust/individual_predictive_both_models.pdf"):
-    """52-disk polar grid, one disk per animal: both models' replicated
+    """Polar grid, one disk per animal: both models' replicated
     densities (median + 90% HDI band) on the shared radius convention -
     density zero sits on the ring at r = 1 and the shared peak (largest
     model median over all animals and both models) on the ring at

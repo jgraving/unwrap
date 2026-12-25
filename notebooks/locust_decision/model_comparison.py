@@ -22,6 +22,13 @@ def loo_elpd_rows(models):
     return rows
 
 
+def elpd_comparison(models, df):
+    """Both models' PSIS-LOO ELPD and their paired difference, with standard
+    errors over headings and over locusts (:func:`unwrap.loo.compare_elpd`).
+    The headings of a locust are not independent, so use the one over locusts."""
+    return compare_elpd(models, group=df["animal_id"], reference="Unimodal")
+
+
 def elpd_by_individual(models, df):
     """Each animal's share of the ELPD of both models, and the difference
     (bimodal minus unimodal), one row per animal.

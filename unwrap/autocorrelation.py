@@ -8,11 +8,13 @@ Describe which steps follow each other with :class:`Steps`, then use
   unexplained, against steps in random order;
 * :func:`heading_autocorrelation`: the dependence of the headings themselves,
   around each group's mean;
-* :func:`turning_angle_correlation`: the correlation between successive turns,
-  a criterion for the step length of :mod:`unwrap.trajectory`. Steps that
-  oversample a smooth path turn the same way again and again.
-  :func:`turning_angle_nulls` gives its values for independent turns and for
-  independent headings.
+* :func:`step_length_correlation`: the correlation between successive turns of
+  recorded trajectories at each step length, a criterion for the step length of
+  :mod:`unwrap.trajectory`. Steps that oversample a smooth path turn the same
+  way again and again;
+* :func:`turning_angle_correlation`: the same correlation for one table of
+  steps, pooled over groups. :func:`turning_angle_nulls` gives its values for
+  independent turns and for independent headings.
 
 Intervals are central intervals of level ``prob``.
 """
@@ -24,7 +26,7 @@ from unwrap.vonmises import resultant_length_from_concentration
 
 __all__ = ["Steps", "design_effect", "expected_vector", "heading_autocorrelation",
            "residual_autocorrelation", "shuffle_headings", "shuffle_turns",
-           "turning_angle_correlation", "turning_angle_nulls"]
+           "step_length_correlation", "turning_angle_correlation", "turning_angle_nulls"]
 
 
 class Steps:
@@ -278,3 +280,217 @@ def turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0):
                       for _ in range(n_permutations)])
         out[name] = (float(r.mean()), *map(float, central_interval(r, prob)))
     return out
+
+
+# --------------------------------------------------------------------------
+# The turning-angle correlation at each step length
+# --------------------------------------------------------------------------
+def first_crossings(xy, along, start, step_length):
+    """The first-crossing walk on straight lines between the recorded positions
+    ``xy``, from ``start`` along the path. ``along`` is the path length at each
+    position. Returns the step points and their path lengths."""
+    n = len(xy)
+    i = min(int(np.searchsorted(along, start, side="right")) - 1, n - 2)
+    here, at = xy[i] + (start - along[i]) / (along[i + 1] - along[i]) * (xy[i + 1] - xy[i]), start
+    points, lengths = [here], [at]
+    while True:
+        # the first recorded position a step length away: the line that ends
+        # there leaves the circle, because every line before it stays inside
+        first, chunk, j = i + 1, 64, None
+        while first < n:
+            far = ((xy[first:first + chunk] - here) ** 2).sum(1) >= step_length ** 2
+            if far.any():
+                j = first + int(far.argmax())
+                break
+            first, chunk = first + chunk, 2 * chunk
+        if j is None:
+            return np.array(points), np.array(lengths)
+        begin, begin_at = (here, at) if j - 1 <= i else (xy[j - 1], along[j - 1])
+        line, offset = xy[j] - begin, begin - here
+        a, b, c = line @ line, 2 * offset @ line, offset @ offset - step_length ** 2
+        t = min((-b + np.sqrt(max(b * b - 4 * a * c, 0.0))) / (2 * a), 1.0)
+        here, at, i = begin + t * line, begin_at + t * np.sqrt(a), j - 1
+        points.append(here)
+        lengths.append(at)
+
+
+def turns_from_starts(pieces, step_length, n_starts):
+    """The turns of one individual, cut into steps from each starting point.
+
+    One ``(sine, position, followed)`` per start: the sine of each turn, where
+    along the path it is (the pieces end to end), and whether the next turn
+    comes from the same piece. Also returns the length of the path."""
+    starts, offset = [[] for _ in range(n_starts)], 0.0
+    for piece in pieces:
+        xy = np.asarray(piece, float)
+        xy = xy[np.r_[True, (np.diff(xy, axis=0) != 0).any(1)]]  # standing still
+        if len(xy) < 2:
+            continue
+        along = np.r_[0.0, np.hypot(*np.diff(xy, axis=0).T).cumsum()]
+        first = first_crossings(xy, along, 0.0, step_length)
+        for k, turns in enumerate(starts):
+            if len(first[1]) < 2:
+                break  # the piece never gets one step length away
+            points, at = first if k == 0 else first_crossings(
+                xy, along, first[1][1] * k / n_starts, step_length)
+            step = np.diff(points, axis=0)
+            sine = np.sin(np.diff(np.arctan2(step[:, 1], step[:, 0])))
+            if len(sine):
+                turns.append((sine, at[1:-1] + offset, np.arange(len(sine)) < len(sine) - 1))
+        offset += along[-1]
+    empty = (np.empty(0), np.empty(0), np.empty(0, bool))
+    return [tuple(map(np.concatenate, zip(*turns))) if turns else empty
+            for turns in starts], offset
+
+
+def nearest_turns(position, reference):
+    """The turn of ``reference`` nearest to each ``position`` along the path,
+    and whether it is the first one matched to that turn."""
+    right = np.clip(np.searchsorted(reference, position), 1, max(len(reference) - 1, 1))
+    left = right - 1
+    right = np.minimum(right, len(reference) - 1)
+    near = np.where(position - reference[left] < reference[right] - position, left, right)
+    return near, np.r_[True, np.diff(near) != 0]
+
+
+def pair_sums(a, b):
+    """What :func:`pearson` needs of the pairs ``(a, b)`` along the last axis."""
+    return (np.full(a.shape[:-1], a.shape[-1]), a.sum(-1), b.sum(-1), (a * a).sum(-1),
+            (b * b).sum(-1), (a * b).sum(-1))
+
+
+def individual_turn_correlation(turns, path_length, *, min_pairs, block_steps, n_draws, rng):
+    """The turning-angle correlation of one individual, averaged over its
+    starting points, with ``n_draws`` values for shuffled turns and for
+    resampled blocks of its path. ``None`` without a usable start."""
+    turns = [t for t in turns if t[2].sum() >= min_pairs]
+    if not turns:
+        return None
+    n_starts, longest = len(turns), max(len(t[0]) for t in turns)
+    observed = np.empty(n_starts)
+    shuffled, resampled = np.empty((n_starts, n_draws)), np.empty((n_starts, n_draws))
+
+    # One shuffle per draw for all starts: the turns of one start, the
+    # reference, get random ranks, and a turn of another start takes the rank of
+    # the nearest of them along the path.
+    reference = rng.integers(n_starts, size=n_draws)
+    ranks = rng.random((n_draws, longest))
+    # The same blocks of path for all starts, on a circle.
+    n_blocks = max(1, int(np.ceil(np.mean([len(t[0]) for t in turns]) / block_steps)))
+    begin = rng.random((n_draws, n_blocks)) * path_length
+    end = begin + path_length / n_blocks
+
+    for k, (sine, position, followed) in enumerate(turns):
+        i = np.flatnonzero(followed)
+        a, b = sine[i], sine[i + 1]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            observed[k] = pearson(*pair_sums(a, b))
+            for r in range(n_starts):
+                draws = np.flatnonzero(reference == r)
+                if not len(draws):
+                    continue
+                near, first = nearest_turns(position, turns[r][1])
+                key = np.where(first, ranks[draws][:, near], rng.random((len(draws), len(sine))))
+                order = sine[key.argsort(1)]
+                shuffled[k, draws] = pearson(*pair_sums(order[:, i], order[:, i + 1]))
+            middle = (position[i] + position[i + 1]) / 2
+            a, b = a - sine.mean(), b - sine.mean()  # so that the sums stay exact
+            total = np.stack([np.r_[0.0, v.cumsum()]
+                              for v in (np.ones_like(a), a, b, a * a, b * b, a * b)])
+            upto = total[:, np.searchsorted(middle, end)] - total[:, np.searchsorted(middle, begin)]
+            wrapped = total[:, np.searchsorted(middle, end - path_length)]
+            sums = (upto + wrapped).sum(-1)
+            enough = sums[0] >= 3
+            resampled[k] = np.where(enough, pearson(*np.where(enough, sums, np.nan)), np.nan)
+    return observed.mean(), finite_mean(shuffled), finite_mean(resampled)
+
+
+def finite_mean(values):
+    """Mean over the first axis of the finite values, NaN where there are none."""
+    ok = np.isfinite(values)
+    with np.errstate(invalid="ignore"):
+        return np.where(ok, values, 0.0).sum(0) / ok.sum(0)
+
+
+def step_length_correlation(trajectories, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4,
+                            n_draws=1000, prob=0.90, seed=0):
+    """Correlation between successive turns at each step length, averaged over
+    starting points.
+
+    Where a walk along a trajectory starts is arbitrary, and one start gives one of
+    many equally good sets of steps. So every trajectory is cut into steps from
+    ``n_starts`` points, spaced evenly along the path up to the first crossing
+    (:func:`unwrap.trajectory.rediscretize_trajectory` describes the walk). The
+    correlation is Pearson's, between the sines of successive turns, for each
+    individual and start. It is averaged over the starts of an individual and
+    then over individuals, which all count the same.
+
+    In the null each individual's turns are in random order. The interval comes
+    from resampling individuals and, within each, blocks of its path. The starts
+    of an individual cut the same path, so they share each shuffle and each set
+    of blocks. Shuffling them separately would make the null too narrow.
+
+    A step length passes when the correlation is not above the null: the steps
+    no longer oversample the path. On simulated trajectories whose correlation equals
+    the null, about 10% failed instead of the nominal 5%, so a narrow failure is
+    weak evidence.
+
+    Parameters
+    ----------
+    trajectories : list
+        The recorded trajectory of each individual: an array of positions,
+        ``(n, 2)``, or a list of such arrays for a trajectory with gaps. A step or a
+        pair of turns never spans two pieces.
+    step_lengths : float or sequence of float
+        In the unit of the positions.
+    n_starts : int
+        Starting points per trajectory.
+    min_pairs : int
+        Pairs of successive turns a start needs. An individual without such a
+        start is left out at that step length.
+    block_steps : float
+        Length of the resampled blocks of path, in steps.
+    n_draws : int
+        Shuffles and resamples.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per step length: the correlation ``r``, its interval ``lo`` and
+        ``hi``, the null (``null_mean``, ``null_lo``, ``null_hi``), ``passes``,
+        the number of ``individuals`` and ``pairs``, the mean number of pairs
+        per start over all individuals.
+    """
+    pieces = [[trajectory] if getattr(trajectory, "ndim", 0) == 2 else list(trajectory)
+              for trajectory in trajectories]
+    rows = []
+    for step_length in np.atleast_1d(np.asarray(step_lengths, float)):
+        if not step_length > 0:
+            raise ValueError("a step length must be positive")
+        rng = np.random.default_rng(seed)
+        kept, pairs = [], 0.0
+        for trajectory in pieces:
+            turns, path_length = turns_from_starts(trajectory, step_length, n_starts)
+            result = individual_turn_correlation(
+                turns, path_length, min_pairs=min_pairs, block_steps=block_steps,
+                n_draws=n_draws, rng=rng)
+            if result is not None and np.isfinite(result[0]):
+                kept.append(result)
+                pairs += np.mean([t[2].sum() for t in turns])
+        row = {"step_length": step_length, "individuals": len(kept), "pairs": pairs}
+        if kept:
+            r, shuffled, resampled = (np.stack(v) for v in zip(*kept))
+            # Repeated blocks lower the correlation of a short path, so each
+            # individual's draws are centred on its own correlation.
+            resampled += (r - np.nanmean(resampled, 1))[:, None]
+            individual = rng.integers(len(kept), size=(n_draws, len(kept)))
+            draw = rng.integers(n_draws, size=individual.shape)
+            lo, hi = central_interval(np.nanmean(resampled[individual, draw], 1), prob)
+            null = np.nanmean(shuffled, 0)
+            null_lo, null_hi = central_interval(null, prob)
+            row |= {"r": r.mean(), "lo": lo, "hi": hi, "null_mean": null.mean(),
+                    "null_lo": null_lo, "null_hi": null_hi, "passes": bool(r.mean() <= null_hi)}
+        rows.append(row)
+    columns = ["step_length", "r", "lo", "hi", "null_mean", "null_lo", "null_hi", "passes",
+               "individuals", "pairs"]
+    return pd.DataFrame(rows).reindex(columns=columns)

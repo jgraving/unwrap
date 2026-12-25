@@ -1,8 +1,8 @@
 """The two locust decision models of ``locust_decision.ipynb``.
 
-The notebook builds its models here and prints this source, and
-``figures.py`` rebuilds the same graphs to score the cached
-draws, so the paper figure and the notebook cannot drift apart.
+The published fits were sampled from these PyMC models, and ``figures.py``
+rebuilds them to score the saved draws. The notebook writes the same models in
+Bambi, and ``bambi_fit.py`` checks that they are the same before it loads a fit.
 
 * ``build_bimodal``: a hierarchical two-component von Mises mixture per
   animal, components sorted by the wrapped population means so the
@@ -23,11 +23,21 @@ import pytensor.tensor as pt
 from unwrap.link.pymc import circular_modulo
 
 __all__ = ["build_bimodal", "build_unimodal", "build_models",
-           "gated_parameters", "mixture_gate", "name_sorted"]
+           "convergence", "gated_parameters", "mixture_gate", "name_sorted",
+           "one_direction_gate"]
 
 #: The bimodal model's sorted quantities, without their ``_sorted`` suffix.
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
           "weights_pop", "weights")
+#: Prior SD of the log concentration of the locusts' directions around the
+#: population's. Both models converge with 0.3 at the study's seed, but the
+#: one-direction model only just (it misses R-hat 1.01 at one of four seeds).
+#: With 0.1 that model does not converge (R-hat 1.54), and with 0.5 both
+#: narrowly miss the sampling checks (``checks/direction_prior.py``).
+DIRECTION_SD = 0.3
+#: The same prior, as it is recorded with a fit.
+DIRECTION_PRIOR = f"concentration of the individual directions LogNormal(log(30), {DIRECTION_SD})"
+
 #: Parameters of the bimodal model that do not depend on the component
 #: labels: swapping the components flips the sign of the weights' logits,
 #: which leaves their between-animal SD unchanged.
@@ -50,7 +60,7 @@ def observations(df):
 
 
 def build_bimodal(df):
-    """Two von Mises components per animal (the notebook's cell 10 model)."""
+    """Two von Mises components per animal (``locust_direction_bimodal``)."""
     directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         # Population means; the sort index comes once from the wrapped means,
@@ -60,7 +70,7 @@ def build_bimodal(df):
         sort_idx = pt.argsort(circular_modulo(mu_pop_unsorted))
         pm.Deterministic("mu_pop_sorted", sort(mu_pop_unsorted, sort_idx))
         # Concentration of the individual means around each population mean.
-        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=0.1,
+        mu_kappa_unsorted = pm.LogNormal("mu_kappa_unsorted", mu=np.log(30.0), sigma=DIRECTION_SD,
                                          shape=(2,))
         pm.Deterministic("mu_kappa_sorted", sort(mu_kappa_unsorted, sort_idx))
         # Individual means (identity link: the sum needs no wrapping).
@@ -115,7 +125,24 @@ def gated_parameters(posterior):
     return [n for n in names if not n.endswith("_unsorted")]
 
 
-def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
+def convergence(idata, kind="bimodal", *, max_r_hat=1.01, min_ess=400):
+    """:func:`unwrap.diagnostics.check_convergence` of a fit of ``kind``
+    (``"bimodal"`` or ``"unimodal"``): R-hat, bulk and tail ESS and
+    divergences, with the directions measured on the circle. The mixture is
+    checked on :func:`gated_parameters`, the one-direction model on every
+    parameter."""
+    from unwrap.diagnostics import check_convergence
+
+    if kind == "bimodal":
+        angles, names = ["mu_pop_sorted", "mu_sorted"], gated_parameters(idata.posterior)
+    else:
+        angles = [v for v in ("mu_pop", "mu_raw", "mu") if v in idata.posterior]
+        names = None
+    return check_convergence(idata, angles, var_names=names, max_rhat=max_r_hat,
+                             min_ess=min_ess)
+
+
+def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess=400):
     """The convergence gate of the mixture fit, on its identified quantities.
 
     Circular R-hat and ESS for the directions. Only the ``*_sorted`` quantities and the label-free
@@ -126,11 +153,15 @@ def mixture_gate(trace_bimodal, *, max_r_hat=1.01, min_ess_bulk=400):
 
     Prints the check and returns the quantities that fail.
     """
-    from unwrap.diagnostics import check_convergence
+    check = convergence(trace_bimodal, max_r_hat=max_r_hat, min_ess=min_ess)
+    print(check)
+    return check.failed
 
-    check = check_convergence(trace_bimodal, ["mu_pop_sorted", "mu_sorted"],
-                              var_names=gated_parameters(trace_bimodal.posterior),
-                              max_rhat=max_r_hat, min_ess=min_ess_bulk, min_ess_tail=0)
+
+def one_direction_gate(trace_unimodal, *, max_r_hat=1.01, min_ess=400):
+    """The convergence gate of the one-direction fit, on every parameter.
+    Prints the check and returns the quantities that fail."""
+    check = convergence(trace_unimodal, "unimodal", max_r_hat=max_r_hat, min_ess=min_ess)
     print(check)
     return check.failed
 
@@ -159,11 +190,11 @@ def name_sorted(idata):
 
 
 def build_unimodal(df):
-    """One von Mises per animal (the notebook's cell 14 model)."""
+    """One von Mises per animal (``locust_direction_unimodal``)."""
     directions, individuals, n_ind = observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
-        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=0.1)
+        mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=DIRECTION_SD)
         mu_raw = pm.VonMises("mu_raw", mu=0.0, kappa=mu_kappa, shape=n_ind)
         eta_mu = mu_raw + mu_pop  # identity link; "mu" is wrapped for reporting
         pm.Deterministic("mu", circular_modulo(eta_mu))
