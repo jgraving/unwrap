@@ -903,8 +903,8 @@ if that variable is set. Later calls read the local files. Every loader takes
 | Loader | Data |
 | --- | --- |
 | `load_beetle_light_pollution(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
-| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
-| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
+| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus`. Copies downloaded before December 2026 have wrong conditions and give a warning: update them with `ensure_clone(update=True)` |
+| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames), with `pre_scare` true before each flight's own approach frame. Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
 | `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic drawn under the trajectories of the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
