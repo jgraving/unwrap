@@ -7,11 +7,11 @@ from unwrap.predictive import predictive_check, quantile_bins
 
 from .models import kappa_from_eta
 from .step_terms import (
-    SUMMARY_HDI_PROB, flat_draws, observation_terms, step_kappa_eta, track_draws,
+    SUMMARY_HDI_PROB, flat_draws, observation_terms, step_kappa_eta, group_draws,
 )
 
 
-def _simulate_rel_heading(idata, df, n_draws, rng):
+def simulate_rel_heading(idata, df, n_draws, rng):
     """``(n_draws, n_steps)`` posterior predictive headings relative to the group direction.
 
     Each replicate simulates a travel direction for every observed step from
@@ -20,7 +20,7 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
     offsets, and the step's speed) for one posterior draw.
     """
     b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
-    b_i, tracks = track_draws(idata, "1|Track")
+    b_i, tracks = group_draws(idata, "1|Track")
     j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     x = df["Approach"].to_numpy(float)
     g = df["GroupHeading"].to_numpy(float)
@@ -42,7 +42,7 @@ def _simulate_rel_heading(idata, df, n_draws, rng):
 PERIODS = {0: "pre-approach", 1: "post-approach"}
 
 
-def _checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, seed):
+def run_checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, seed):
     """The population and the individual :func:`unwrap.predictive.predictive_check`.
 
     Population: ``n_bins`` quantile bins of ``key`` before and after the
@@ -51,9 +51,9 @@ def _checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, see
     bootstrap of its own steps. Also returns the rows of each population group.
     """
     rng = np.random.default_rng(seed)
-    rel_pp = _simulate_rel_heading(idata, df, n_draws, rng)
+    rel_pp = simulate_rel_heading(idata, df, n_draws, rng)
     rel_obs = df["RelHeading"].to_numpy(float)
-    tracks = track_draws(idata, "1|Track")[1]
+    tracks = group_draws(idata, "1|Track")[1]
     zebra = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     period = df["Approach"].to_numpy(int)
     bins = quantile_bins(key, n_bins)
@@ -73,14 +73,14 @@ def ppc_stats(idata, df, *, n_draws=400, n_boot=1000, n_bins=8,
     """Posterior predictive check of how closely the zebras follow the group.
 
     The mean resultant length of the heading relative to the group direction,
-    observed and in ``n_draws`` replicated data sets (:func:`_simulate_rel_heading`),
+    observed and in ``n_draws`` replicated data sets (:func:`simulate_rel_heading`),
     in bins of the group alignment and for each zebra, before and after the
-    approach. Returns the two tables of :func:`_checks`; ``alignment`` is the
+    approach. Returns the two tables of :func:`run_checks`; ``alignment`` is the
     mean alignment of a bin.
     """
     alignment = df["GroupAlignment"].to_numpy(float)
-    pop, indiv, rows = _checks(idata, df, alignment, "resultant_length", n_draws=n_draws,
-                               n_boot=n_boot, n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
+    pop, indiv, rows = run_checks(idata, df, alignment, "resultant_length", n_draws=n_draws,
+                                  n_boot=n_boot, n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
     pop["alignment"] = [float(alignment[r].mean()) for r in rows]
     return pop, indiv
 
@@ -94,7 +94,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400, n_boot=1000,
     two steps are left out. Returns one row per zebra, period and bin.
     """
     rng = np.random.default_rng(seed)
-    rel_pp = _simulate_rel_heading(idata, df, n_draws, rng)
+    rel_pp = simulate_rel_heading(idata, df, n_draws, rng)
     rel_obs = df["RelHeading"].to_numpy(float)
     alignment = df["GroupAlignment"].to_numpy(float)
     groups = df.groupby([df["Track"].astype(str).to_numpy(), df["Approach"].to_numpy(int)])
@@ -136,8 +136,8 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
         key = np.angle(np.exp(1j * (heading - centre)))
     else:
         raise ValueError(f"by must be 'alignment' or 'group_direction', not {by!r}")
-    pop, indiv, rows = _checks(idata, df, key, "mean_direction", n_draws=n_draws,
-                               n_boot=n_boot, n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
+    pop, indiv, rows = run_checks(idata, df, key, "mean_direction", n_draws=n_draws,
+                                  n_boot=n_boot, n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
     angles = ["observed", *(f"{kind}_{q}" for kind in ("boot", "ppc") for q in ("mean", "low", "high"))]
     for table in (pop, indiv):
         table[angles] = np.rad2deg(table[angles])

@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[2]
 #: Modules whose source is part of every key: the summaries and what they call.
 CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
               "notebooks/zebra_group_escape/step_terms.py",
-              "notebooks/zebra_group_escape/directions.py",
               "notebooks/zebra_group_escape/model_comparison.py",
               "notebooks/zebra_group_escape/response_curves.py",
               "notebooks/zebra_group_escape/joint_density.py",
@@ -30,8 +29,11 @@ CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
               "notebooks/zebra_group_escape/decomposition.py",
               "notebooks/zebra_group_escape/data.py",
               "notebooks/zebra_group_escape/models.py",
-              "unwrap/_decomposition_jax.py", "unwrap/_group_loo_jax.py",
+              "unwrap/decomposition_jax.py", "unwrap/group_integral/adaptive_jax.py",
               "unwrap/bootstrap.py", "unwrap/cells.py", "unwrap/circular.py", "unwrap/diagnostics.py",
+              "unwrap/group_integral/adaptive.py", "unwrap/group_integral/backend.py",
+              "unwrap/group_integral/effects.py", "unwrap/group_integral/single_vonmises.py",
+              "unwrap/group_integral/normal_direction.py",
               "unwrap/intervals.py", "unwrap/loo.py", "unwrap/mediation.py",
               "unwrap/posterior.py", "unwrap/predictive.py",
               "unwrap/vonmises.py",
@@ -42,7 +44,7 @@ CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
 LIBRARIES = ("numpy", "scipy", "pandas", "arviz", "xarray", "jax", "jaxlib")
 
 
-def _version(name):
+def library_version(name):
     try:
         return importlib.metadata.version(name)
     except importlib.metadata.PackageNotFoundError:
@@ -76,7 +78,7 @@ class SummaryCache:
     def __init__(self, directory, inputs):
         self.directory = None if directory is None else Path(directory)
         self.base = {"inputs": inputs, "code": code_hash(),
-                     "versions": {n: _version(n) for n in LIBRARIES}}
+                     "versions": {n: library_version(n) for n in LIBRARIES}}
         self.hits, self.misses = [], []
 
     def path(self, func, kwargs):

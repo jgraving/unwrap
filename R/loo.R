@@ -1,6 +1,6 @@
 # R twin of unwrap.loo.group_marginal_log_likelihood /
 # loo_group_marginal / compare_group_loo. A group (individual,
-# track, recording) is scored as a new group: its own direction offset b and
+# recording) is scored as a new group: its own direction offset b and
 # concentration offset a are integrated over their population distributions,
 # and PSIS reweights the full-data posterior towards the fit without it.
 
@@ -21,6 +21,75 @@ gauss_hermite_normal <- function(n_nodes) {
 log_sum_exp_rows <- function(m) {
   mx <- apply(m, 1, max)
   mx + log(rowSums(exp(m - mx)))
+}
+
+# Log density of Normal(0, sd) wrapped onto the circle, b in [-pi, pi]. An sd
+# of 10 or more is uniform on the circle to double precision.
+wrapped_normal_logpdf <- function(b, sd) {
+  sd <- pmin(sd, 10)
+  out <- 0 * b - Inf
+  turns <- if (length(sd)) ceiling(10 * max(sd) / (2 * pi)) else 0
+  for (turn in seq(-turns, turns)) {
+    out <- log_add_exp(out, -0.5 * ((b + 2 * pi * turn) / sd)^2)
+  }
+  out - log(sd) - 0.5 * log(2 * pi)
+}
+
+# log int exp(C cos b + S sin b) Normal(b | 0, sd) db: a Normal direction
+# offset, integrated over the circle on equally spaced angles, as many as the
+# integrand needs (unwrap.group_integral.normal_direction, which explains the
+# rule). C and Sn are S x G matrices and sd one value per row; -Inf where they
+# are not finite. With `moments`, also the derivatives by C and Sn: the means
+# of cos b and sin b and their variances and covariance.
+normal_direction_integral <- function(C, Sn, sd, moments = FALSE) {
+  sd <- pmin(matrix(sd, nrow(C), ncol(C)), 10)
+  value <- C * 0 - Inf
+  value[] <- -Inf
+  m <- lapply(1:5, function(i) value * NaN)
+  R <- sqrt(C^2 + Sn^2)
+  pull <- R * sd^2
+  narrow <- which(is.finite(R) & R > 2e4 & R / (1 + pull)^4 < 2.5e-7)
+  if (length(narrow)) {
+    r <- R[narrow]
+    x <- C[narrow] / r
+    y <- Sn[narrow] / r
+    value[narrow] <- log_i0(r) + log(2 * pi) +
+      wrapped_normal_logpdf(atan2(y, x), sqrt(sd[narrow]^2 + 1 / r))
+    len <- resultant_length_from_concentration(r)
+    along <- 1 - len / r - len^2
+    across <- len / r
+    new <- list(len * x, len * y, along * x^2 + across * y^2,
+                (along - across) * x * y, along * y^2 + across * x^2)
+    for (i in 1:5) m[[i]][narrow] <- new[[i]]
+  }
+  grid <- setdiff(which(is.finite(R)), narrow)
+  half <- pmin(pi, 10 * sd + pi * pull / (1 + pull))
+  size <- pmax(5, ceiling(log2(2 * half[grid] * sqrt(R[grid] + 1 / sd[grid]^2) + 1)))
+  for (power in unique(size)) {
+    n <- 2^power
+    steps <- 2 * (seq_len(n) - 0.5) / n - 1
+    cells <- grid[size == power]
+    blocks <- split(cells, ceiling(seq_along(cells) / max(1, floor(2e6 / n))))
+    for (rows in blocks) {
+      b <- outer(half[rows], steps)
+      cos_b <- cos(b)
+      sin_b <- sin(b)
+      h <- C[rows] * cos_b + Sn[rows] * sin_b + wrapped_normal_logpdf(b, sd[rows])
+      top <- h[cbind(seq_along(rows), max.col(h, "first"))]
+      p <- exp(h - top)
+      total <- rowSums(p)
+      value[rows] <- top + log(total) + log(2 * half[rows] / n)
+      if (moments) {
+        p <- p / total
+        x <- rowSums(p * cos_b)
+        y <- rowSums(p * sin_b)
+        new <- list(x, y, rowSums(p * (cos_b - x)^2),
+                    rowSums(p * (cos_b - x) * (sin_b - y)), rowSums(p * (sin_b - y)^2))
+        for (i in 1:5) m[[i]][rows] <- new[[i]]
+      }
+    }
+  }
+  if (moments) c(list(value), m) else value
 }
 
 # k = link(x) with its first and second derivatives, analytic for softplus
@@ -399,10 +468,11 @@ KAPPA_MAX_NODE <- 1e8
 # adaptive_concentration_ll.
 adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
                                 gsum, rule, n_nodes, step, reach, max_iter = 60,
-                                n_qmc = 1024L) {
+                                n_qmc = 1024L, w = rep(1, ncol(eta)), sd_b = NULL) {
   S <- nrow(eta)
   G <- max(codes)
   d <- ncol(X)
+  W <- rep(w, each = S)
   SG <- S * G
   sl <- function(a, ...) matrix(a[, , ...], S, G)     # one S x G slice
   ld <- link_derivs(kappa_link)
@@ -418,8 +488,10 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
   }
   value <- function(theta) {
     k <- ld(lin(theta))$k
-    norm <- -gsum(log(2 * pi) + log_i0(k))
-    ll <- if (is.null(kb)) norm + gsum(k * cos_r) else {
+    norm <- -gsum(W * (log(2 * pi) + log_i0(k)))
+    ll <- if (!is.null(sd_b)) {
+      norm + normal_direction_integral(gsum(k * cos_r), gsum(k * sin_r), sd_b)
+    } else if (is.null(kb)) norm + gsum(k * cos_r) else {
       C <- gsum(k * cos_r) + kb
       norm + log_i0(sqrt(C^2 + gsum(k * sin_r)^2)) - log_i0(kb)
     }
@@ -438,34 +510,42 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
     r <- ratio(l$k)
     g <- array(0, c(S, G, d))
     H <- array(0, c(S, G, d, d))
-    if (is.null(kb)) {
-      gu <- (cos_r - r$A) * l$d1
-      hu <- (cos_r - r$A) * l$d2 - r$dA * l$d1^2
+    if (is.null(kb) && is.null(sd_b)) {
+      gu <- (cos_r - W * r$A) * l$d1
+      hu <- (cos_r - W * r$A) * l$d2 - W * r$dA * l$d1^2
       for (i in seq_len(d)) {
         g[, , i] <- gsum(gu * Xr[[i]])
         for (j in seq_len(i)) H[, , i, j] <- H[, , j, i] <- gsum(hu * XX[[i]][[j]])
       }
     } else {
-      C <- gsum(l$k * cos_r) + kb
+      C <- gsum(l$k * cos_r) + if (is.null(kb)) 0 else kb
       Sn <- gsum(l$k * sin_r)
-      R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
-      rR <- ratio(R)
-      gu <- r$A * l$d1
-      hu <- r$A * l$d2 + r$dA * l$d1^2
+      if (is.null(sd_b)) {
+        # The derivatives of log I0(R) by C and Sn, R = |(C, Sn)|
+        R <- pmax(sqrt(C^2 + Sn^2), 1e-300)
+        rR <- ratio(R)
+        x <- C / R
+        y <- Sn / R
+        across <- rR$A / R
+        m <- list(NULL, rR$A * x, rR$A * y, rR$dA * x^2 + across * y^2,
+                  (rR$dA - across) * x * y, rR$dA * y^2 + across * x^2)
+      } else {
+        m <- normal_direction_integral(C, Sn, sd_b, moments = TRUE)
+      }
+      gu <- W * r$A * l$d1
+      hu <- W * (r$A * l$d2 + r$dA * l$d1^2)
       c1 <- l$d1 * cos_r; s1 <- l$d1 * sin_r
       c2 <- l$d2 * cos_r; s2 <- l$d2 * sin_r
       dC <- lapply(seq_len(d), function(i) gsum(c1 * Xr[[i]]))
       dS <- lapply(seq_len(d), function(i) gsum(s1 * Xr[[i]]))
-      dR <- lapply(seq_len(d), function(i) (C * dC[[i]] + Sn * dS[[i]]) / R)
       for (i in seq_len(d)) {
-        g[, , i] <- -gsum(gu * Xr[[i]]) + rR$A * dR[[i]]
+        g[, , i] <- -gsum(gu * Xr[[i]]) + m[[2]] * dC[[i]] + m[[3]] * dS[[i]]
         for (j in seq_len(i)) {
           d2C <- gsum(c2 * XX[[i]][[j]])
           d2S <- gsum(s2 * XX[[i]][[j]])
-          d2R <- (dC[[i]] * dC[[j]] + C * d2C + dS[[i]] * dS[[j]] + Sn * d2S -
-                  dR[[i]] * dR[[j]]) / R
           H[, , i, j] <- H[, , j, i] <- -gsum(hu * XX[[i]][[j]]) +
-            rR$dA * dR[[i]] * dR[[j]] + rR$A * d2R
+            m[[2]] * d2C + m[[3]] * d2S + m[[4]] * dC[[i]] * dC[[j]] +
+            m[[5]] * (dC[[i]] * dS[[j]] + dS[[i]] * dC[[j]]) + m[[6]] * dS[[i]] * dS[[j]]
         }
       }
     }
@@ -610,8 +690,8 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # SDs, and with slopes adaptive Gauss-Hermite with n_nodes per dimension
 # (5 to 7 suffice). method = "gauss_hermite" is the earlier rule, n_nodes
 # Gauss-Hermite nodes per dimension spread over the prior, which needs many
-# nodes for groups with many observations. A Normal direction offset always
-# uses n_nodes-point Gauss-Hermite. Each scale is a length-S vector (or a
+# nodes for groups with many observations. A Normal direction offset is
+# integrated over the circle (normal_direction_integral). Each scale is a length-S vector (or a
 # scalar). Draws are processed `chunk` at a time, on `cores` forked
 # processes (Unix only). When mu and eta are constant within each group and
 # there are no slopes, each group is reduced to its count and its sums of
@@ -620,7 +700,7 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # groups.
 #' Leave-one-group-out cross-validation with group effects integrated out
 #'
-#' Scores each group (animal, track, recording) as a new group: its
+#' Scores each group (animal, recording) as a new group: its
 #' direction and concentration offsets are integrated over their
 #' population distributions, and Pareto smoothed importance sampling
 #' reweights the full-data posterior towards the fit without it. The R
@@ -639,11 +719,12 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 #'   re_formula = NA)`.
 #' @param eta Concentration linear predictor without the group's offsets,
 #'   S x n. For `loo_group_marginal()` give either `eta` or `kappa`.
-#' @param kappa Concentration, converted to `eta` with the inverse
-#'   softplus.
+#' @param kappa Concentration, converted to `eta` with the inverse of
+#'   `kappa_link` (`softplus` or `exp`).
 #' @param direction_kappa Concentration of a von Mises direction offset,
 #'   integrated in closed form (length S or scalar).
-#' @param direction_sigma SD of a Normal direction offset.
+#' @param direction_sigma SD of a Normal direction offset, integrated over
+#'   the circle.
 #' @param concentration_sigma SD of a Normal offset on `eta`
 #'   (brms's `sd_<group>__kappa_Intercept`).
 #' @param concentration_slopes List of group slopes on `eta`, each
@@ -768,17 +849,17 @@ group_marginal_log_likelihood <- function(y, group, mu, eta, direction_kappa = N
       sin_r <- sin(r)
     }
     kb_s <- kb[rows]
-    if (method == "adaptive" && d > 0 && is.null(sd_b)) {
+    if (method == "adaptive" && d > 0) {
       sd_s <- matrix(vapply(sds, function(v) v[rows], numeric(s)), s, d)
-      if (d == 1 && length(slopes) == 0) {
+      if (d == 1 && length(slopes) == 0 && is.null(sd_b)) {
         return(adaptive_concentration_ll(cos_r, sin_r, e, unit_codes, sd_s[, 1], kb_s,
                                          kappa_link, gsum, step, reach, w = w_u))
       }
-      return(adaptive_effects_ll(cos_r, sin_r, e, X, codes, sd_s, kb_s, kappa_link,
+      return(adaptive_effects_ll(cos_r, sin_r, e, X, unit_codes, sd_s, kb_s, kappa_link,
                                  gsum, rule = if (!is.null(rule)) rule else
                                    if (d == 1) "sinh" else "gauss_hermite",
                                  n_nodes = n_nodes, step = step, reach = reach,
-                                 n_qmc = n_qmc))
+                                 n_qmc = n_qmc, w = w_u, sd_b = sd_b[rows]))
     }
     W <- rep(w_u, each = s)
     # Tensor Gauss-Hermite grid over the concentration effects.
@@ -799,12 +880,7 @@ group_marginal_log_likelihood <- function(y, group, mu, eta, direction_kappa = N
       ll <- if (!is.null(kb)) {
         norm + log_i0(sqrt((C + kb_s)^2 + Sn^2)) - log_i0(kb_s)
       } else if (!is.null(sd_b)) {
-        inner <- matrix(-Inf, s, G)
-        for (j in seq_along(gh$z)) {
-          b <- sd_b[rows] * gh$z[j]
-          inner <- log_add_exp(inner, C * cos(b) + Sn * sin(b) + gh$logw[j])
-        }
-        norm + inner
+        norm + normal_direction_integral(C, Sn, sd_b[rows])
       } else {
         norm + C
       }
@@ -854,7 +930,11 @@ loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                cores = 1L, rule = NULL, n_qmc = 1024L) {
   method <- match.arg(method)
   if (is.null(eta) == is.null(kappa)) stop("give exactly one of eta and kappa")
-  if (is.null(eta)) eta <- kappa + log(-expm1(-kappa))   # inverse softplus
+  if (is.null(eta)) {
+    eta <- if (identical(kappa_link, softplus)) kappa + log(-expm1(-kappa)) else
+      if (identical(kappa_link, exp)) log(kappa) else
+        stop("give eta, not kappa, with a kappa_link other than softplus or exp")
+  }
   ll <- group_marginal_log_likelihood(y, group, mu, eta,
                                direction_kappa = direction_kappa,
                                direction_sigma = direction_sigma,

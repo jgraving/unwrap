@@ -40,7 +40,8 @@ class Steps:
         different runs never follow each other. By default each group is
         one run.
     position : array of int, optional
-        The position of each step along its run. A missing position is a gap.
+        The position of each step along its run. A position that no step
+        has is a gap, and every step needs one.
         By default the rows of a run are in order and have no gaps.
     """
 
@@ -52,6 +53,9 @@ class Steps:
         self.run = pd.MultiIndex.from_arrays(labels).factorize()[0]
         self.position = (pd.Series(self.run).groupby(self.run).cumcount().to_numpy()
                          if position is None else np.asarray(position))
+        if pd.isna(self.position).any():
+            raise ValueError("a step has no position; leave out the row and its position "
+                             "becomes a gap")
         self.key = pd.MultiIndex.from_arrays([self.run, self.position])
         self.known_pairs = {}
         if not self.key.is_unique:
@@ -91,6 +95,7 @@ class Steps:
 
 
 def central_interval(values, prob, axis=0):
+    """The lower and upper bounds of the central ``prob`` interval of ``values``."""
     tail = (1 - prob) / 2
     return np.quantile(values, tail, axis), np.quantile(values, 1 - tail, axis)
 
@@ -193,8 +198,8 @@ def design_effect(rho):
 
 
 def turn_products(y, steps):
-    """The sums over each group behind the Pearson correlation of the
-    sines of its successive turns, ``(6, n_groups)``."""
+    """The six sums over each group from which :func:`pearson` computes the
+    correlation of the sines of its successive turns, ``(6, n_groups)``."""
     turn = steps.turns(y)
     i, j = steps.pairs()
     both = np.isfinite(turn[i]) & np.isfinite(turn[j])

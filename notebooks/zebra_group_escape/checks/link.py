@@ -4,7 +4,7 @@ Answer: in part, and the log link is much better. Softplus predicts a new zebra
 worse (ELPD -326, SE 30, better for only 4 of 59 zebras). The total effect of
 the approach and its parts through speed, distance and alignment are positive
 with both links, but the direct effect changes sign: -0.16 [-0.28, -0.04] with
-the log link and +0.10 [0.00, 0.18] with softplus.
+the log link and +0.10 [0.00, 0.19] with softplus.
 
 The study's models use a log link on ``kappa`` (:data:`models.KAPPA_LINK`);
 the other studies use softplus. This script fits the final model once with
@@ -51,11 +51,11 @@ PRIOR_SCALE = 5.0
 CACHE_PREFIX = fit.CACHE_PREFIX + "_softplus"
 
 
-def softplus_priors(mu_rhs, kappa_rhs, _log_priors=models.model_priors):
+def softplus_priors(mu_rhs, kappa_rhs, log_priors=models.model_priors):
     """:func:`models.model_priors` with the concentration priors for softplus."""
     from unwrap.link import inverse_softplus
 
-    priors = _log_priors(mu_rhs, kappa_rhs)
+    priors = log_priors(mu_rhs, kappa_rhs)
     for term, prior in priors["kappa"].items():
         sigma = prior.args["sigma"]
         if hasattr(sigma, "args"):  # the scale of a per-zebra term

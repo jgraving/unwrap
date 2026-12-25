@@ -36,10 +36,6 @@ from .step_terms import (  # noqa: E402
     speed_to_z,
     DENSITY_HALF_WIDTH,
 )
-from .directions import (  # noqa: E402
-    posterior_directions,
-    summary_stats,
-)
 from .model_comparison import (  # noqa: E402
     loo_comparison,
     fit_gate,

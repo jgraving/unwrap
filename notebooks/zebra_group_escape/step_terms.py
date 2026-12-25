@@ -12,7 +12,7 @@ from unwrap.vonmises import vonmises_pdf
 
 from .models import KAPPA_TERMS, speed_sq_of
 
-# Interval level for the main-figure summaries in summary_stats (panels d and f).
+# Interval level of the summaries.
 SUMMARY_HDI_PROB = 0.90
 
 
@@ -53,16 +53,16 @@ def number_of_draws(idata):
     return idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
 
 
-def _term_track_slopes(idata, tracks, term):
+def term_group_slopes(idata, tracks, term):
     """``(S, len(tracks))`` draws of the per-zebra slope ``kappa_{term}|Track`` (zeros without it)."""
     var = f"kappa_{term}|Track"
     if var not in idata.posterior:
         return np.zeros((number_of_draws(idata), len(tracks)))
-    a, labels = track_draws(idata, var)
+    a, labels = group_draws(idata, var)
     return a[:, [labels.index(str(t)) for t in tracks]]
 
 
-def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
+def other_terms_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
     """Concentration contribution of the kappa terms not in ``exclude``, at each row.
 
     For every term of :data:`KAPPA_TERMS` in the fit (other than
@@ -87,7 +87,7 @@ def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
         if f"kappa_Approach:{t}" in post:
             out = out + coef(f"kappa_Approach:{t}") * (x * col)
         if track is not None and f"kappa_{t}|Track" in post:
-            sl = _term_track_slopes(idata, [track], t)[:, 0]
+            sl = term_group_slopes(idata, [track], t)[:, 0]
             out = out + (sl.mean() if mean else sl[:, None]) * col
     return out
 
@@ -105,7 +105,7 @@ def speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ
     Curves average the predicted mean resultant length over these, so they
     are standardized over the values of the other concentration predictors
     (own speed, neighbor speed, neighbor distance, with their approach
-    interactions; :func:`_adjust_eta`) actually seen together, in the
+    interactions; :func:`other_terms_eta`) actually seen together, in the
     period ``approach`` or in all of ``df``, rather than drawn at one
     value. The steps are those at evenly spaced quantiles of their
     posterior-mean adjustment term. With ``track``, the zebra's own slopes
@@ -114,10 +114,10 @@ def speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ
     sub = df if approach is None else df[df["Approach"].to_numpy() == approach]
     if not len(sub):
         return [np.zeros(number_of_draws(idata))]
-    c = _adjust_eta(idata, sub, exclude=exclude, track=track, mean=True)
+    c = other_terms_eta(idata, sub, exclude=exclude, track=track, mean=True)
     order = np.argsort(c, kind="stable")
     rows = order[np.minimum((((np.arange(n) + 0.5) / n) * c.size).astype(int), c.size - 1)]
-    full = _adjust_eta(idata, sub.iloc[rows], exclude=exclude, track=track)
+    full = other_terms_eta(idata, sub.iloc[rows], exclude=exclude, track=track)
     return [full[:, k] for k in range(full.shape[1])]
 
 
@@ -156,7 +156,7 @@ def step_kappa_eta(idata, df, draws, *, track=True, override=None):
         for name, cov in [("kappa_1|Track", 1.0), ("kappa_Approach|Track", x)] + \
                 [(f"kappa_{t}|Track", col) for t, col in cols.items()]:
             if name in post:
-                a, labels = track_draws(idata, name)
+                a, labels = group_draws(idata, name)
                 j = np.array([labels.index(t) for t in tr])
                 eta = eta + a[draws][:, j] * cov
     return eta
@@ -252,14 +252,14 @@ def window_density(mu, kappa):
     return vonmises_pdf(0.0, mu, kappa)
 
 
-def track_draws(idata, var):
+def group_draws(idata, var):
     """``(S, n_tracks)`` draws of a per-zebra term, plus the track labels."""
     da = idata.posterior[var]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
     return stack_draws(da), [str(t) for t in da[dim].to_numpy()]
 
 
-def track_kappa_slopes(idata, tracks):
+def group_kappa_slopes(idata, tracks):
     """Per-zebra concentration slopes on alignment and the approach.
 
     ``(S, n_tracks)`` draws of ``kappa_AlignmentZ|Track`` and
@@ -269,7 +269,7 @@ def track_kappa_slopes(idata, tracks):
     out = []
     for var in ("kappa_AlignmentZ|Track", "kappa_Approach|Track"):
         if var in idata.posterior:
-            a, labels = track_draws(idata, var)
+            a, labels = group_draws(idata, var)
             out.append(a[:, [labels.index(t) for t in tracks]])
         else:
             n = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]

@@ -1,5 +1,5 @@
-"""Per-step probability that a bat's heading is directed, the directional
-evidence (the same without the mixture weight) and the candidate onset steps.
+"""Per-step probability that a bat's heading is directed, and the directional
+evidence (the same without the mixture weight).
 Re-exported by :mod:`bat_homing.posthoc`. The mixture's formulas are in
 :mod:`unwrap.mixture`.
 """
@@ -8,12 +8,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.link import circular_modulo, inverse_logit, softplus
+from unwrap.link import inverse_logit, softplus
 from unwrap.mixture import summarize_directed
 
 from .numerics import (
     mixture_draws,
     stack_draws,
+    step_parameter,
 )
 
 # Two views of each step, both from unwrap.mixture.summarize_directed:
@@ -28,7 +29,7 @@ from .numerics import (
 
 
 def per_step_draws(idata, names, *, max_draws=1200, seed=123):
-    """The posterior draws of per-step variables, ``(draws, steps, ...)`` each.
+    """The posterior draws ``(draws, steps)`` of each step's ``"mu"``, ``"kappa"`` or ``"w"``.
 
     More than ``max_draws`` draws are thinned at random. The same ``seed``
     keeps the same draws, so the two views above line up."""
@@ -37,7 +38,7 @@ def per_step_draws(idata, names, *, max_draws=1200, seed=123):
     idx = None
     if (max_draws is not None) and (S > max_draws):
         idx = np.random.default_rng(seed).choice(S, size=int(max_draws), replace=False)
-    return [stack_draws(post[name], idx) for name in names]
+    return [stack_draws(step_parameter(post, name), idx) for name in names]
 
 
 def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
@@ -45,8 +46,8 @@ def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
     """``df_track`` with the probability that each step came from the directed
     component (``p_goal_post_mean``, ``_lo`` and ``_hi``), and its draws."""
     y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
-    mu, kappa, p_goal = per_step_draws(idata, ("mu", "kappa", "p_goal"), max_draws=max_draws)
-    table, draws = summarize_directed(y, mu, kappa, p_goal[..., 0], prob=hdi_prob)
+    mu, kappa, w = per_step_draws(idata, ("mu", "kappa", "w"), max_draws=max_draws)
+    table, draws = summarize_directed(y, mu, kappa, w, prob=hdi_prob)
     out = df_track.copy()
     for name in ("mean", "lo", "hi"):
         out[f"p_goal_post_{name}"] = table[name].to_numpy()
@@ -137,91 +138,3 @@ def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,
     post["kappa"] = _da(kappa, (kappa_dim,))
     post["p_goal"] = _da(p_goal, tuple(p_goal_dims))
     return idata
-
-
-def candidate_onset_steps(df, *, support_col="evi_logb_gt0",
-                          theta_col="HeadingRadians",
-                          gap_col="gap_before",
-                          tag_col="tag", step_col="_step",
-                          ref_rad=0.0,
-                          support_threshold=0.5, min_run_steps=5,
-                          goal_window_rad=np.pi / 4.0):
-    """Candidate sustained-evidence runs per tag (descriptive onset logic).
-
-    Per-step draw-wise evidence support is `support` = Pr(logB > 0) over
-    posterior draws; a step is *supported* when the support is >=
-    `support_threshold`. A maximal run of consecutive supported steps is
-    a candidate run, subject to:
-
-      * tracking gaps reset the current run (a `gap_col == 1` at a step
-        marks the gap before that step);
-      * steps without finite support also reset the run, so gaps and
-        missing values cannot create artificial continuous bouts;
-      * only runs of >= `min_run_steps` consecutive supported steps are
-        returned (both the threshold and the run length are adjustable);
-      * `at_boundary` marks runs that start at the tag's first recorded
-        step: support already present at the recording boundary, which
-        is distinct from an observed candidate onset.
-
-    `toward_goal_frac` is the share of the run's goal-relative headings
-    within `goal_window_rad` of the reference direction (0 = toward the
-    destination). Reading a run as the onset of GOAL-DIRECTED flight
-    requires that share to be high: membership of a biased component
-    alone does not guarantee the heading is toward the local goal.
-
-    This is a threshold rule on already-computed per-draw evidence -- a
-    descriptive candidate, NOT a temporal change-point or
-    switching-state model -- and must not be read as an inferred
-    decision time.
-    """
-    rows = []
-    for tg, g in df.groupby(tag_col, sort=False):
-        g = g.sort_values(step_col)
-        support = pd.to_numeric(g[support_col], errors="coerce").to_numpy(float)
-        steps = g[step_col].to_numpy()
-        if gap_col is not None and gap_col in g.columns:
-            gaps = pd.to_numeric(g[gap_col], errors="coerce").fillna(0).to_numpy()
-        else:
-            gaps = np.zeros(len(g))
-        if theta_col is not None and theta_col in g.columns:
-            theta = pd.to_numeric(g[theta_col], errors="coerce").to_numpy(float)
-        else:
-            theta = np.full(len(g), np.nan)
-
-        run = []
-
-        def _close():
-            nonlocal run
-            if len(run) >= int(min_run_steps):
-                idx = np.asarray(run)
-                theta_run = theta[idx]
-                rows.append({
-                    "tag": tg,
-                    "onset_step": steps[idx[0]],
-                    "end_step": steps[idx[-1]],
-                    "run_len": len(idx),
-                    # a run starting at the tag's first recorded step is
-                    # support already present at the recording boundary,
-                    # distinct from an observed candidate onset
-                    "at_boundary": bool(idx[0] == 0),
-                    "mean_support": float(np.nanmean(support[idx])),
-                    "toward_goal_frac": float(np.nanmean(
-                        np.abs(circular_modulo(theta_run - ref_rad))
-                        <= goal_window_rad
-                    )) if np.isfinite(theta_run).any() else np.nan,
-                })
-            run = []
-
-        for pos in range(len(support)):
-            if gaps[pos] >= 1:
-                _close()
-            supported = (np.isfinite(support[pos])
-                         and support[pos] >= support_threshold)
-            if supported:
-                run.append(pos)
-            else:
-                _close()
-        _close()
-    return pd.DataFrame(rows, columns=[
-        "tag", "onset_step", "end_step", "run_len", "at_boundary",
-        "mean_support", "toward_goal_frac"])

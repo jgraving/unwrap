@@ -246,7 +246,7 @@ def broadcast_draws(*values):
     return np.broadcast_arrays(*(np.asarray(value, float) for value in values))
 
 
-def graph_response_params(idata, model, var_names, *, progressbar=False):
+def graph_response_params(idata, model, var_names, *, chunk=None, progressbar=False):
     """Response parameters (e.g. ``["mu", "kappa"]``) of a Bambi fit.
 
     For a ``bambi.Model`` this is a thin wrapper around Bambi's own
@@ -258,9 +258,40 @@ def graph_response_params(idata, model, var_names, *, progressbar=False):
     the named deterministics are evaluated on the graph over
     :func:`graph_free_rvs`.
 
+    ``chunk`` evaluates that many posterior draws per call, one chain at a
+    time, with the same values. Bambi holds several ``(chain, draw, obs)``
+    arrays at once, which can exceed the memory for a long fit to many
+    observations. ``None`` evaluates every draw in one call.
+
     Returns ``{name: DataArray}`` with ``(chain, draw, ...obs)`` dimensions
     and asserts that every value is finite.
     """
+    if chunk is not None and int(chunk) < 1:
+        raise ValueError(f"chunk must be a positive integer or None, got {chunk!r}")
+    n_chain, n_draw = idata.posterior.sizes["chain"], idata.posterior.sizes["draw"]
+    if chunk is not None and int(chunk) < n_draw:
+        step = int(chunk)
+        post = idata.posterior.to_dataset()
+        # Written into one preallocated array per parameter, so the result is
+        # never held twice.
+        out = {}
+        for c in range(n_chain):
+            for d0 in range(0, n_draw, step):
+                part = idata.copy(deep=False)
+                part["posterior"] = post.isel(chain=[c], draw=slice(d0, d0 + step))
+                params = graph_response_params(part, model, var_names, progressbar=progressbar)
+                for name, da in params.items():
+                    da = da.transpose("chain", "draw", ...)
+                    if name not in out:
+                        coords = {k: v for k, v in da.coords.items()
+                                  if not {"chain", "draw"} & set(v.dims) and k not in ("chain", "draw")}
+                        coords.update(chain=post["chain"].values, draw=post["draw"].values)
+                        out[name] = xr.DataArray(np.empty((n_chain, n_draw) + da.shape[2:]),
+                                                 dims=da.dims, coords=coords, name=name)
+                    out[name].values[c, d0:d0 + step] = da.values[0]
+                del part, params, da
+                gc.collect()
+        return out
     if _is_bambi_model(model):
         tmp = idata.copy(deep=False)
         model.predict(tmp, kind="response_params", inplace=True)
@@ -286,8 +317,12 @@ def _to_obs_values(da, obs_ll):
     and the log-likelihood group, so a transpose lines things up when the
     order differs elsewhere; if the names differ at all (e.g. a pure PyMC
     model), the positional order is the same ``(chain, draw, *obs)`` and
-    the values need no transpose.
+    the values need no transpose. A parameter without predictors, ``(chain,
+    draw)``, is the same for every observation.
     """
+    if set(da.dims) == {"chain", "draw"}:
+        values = da.transpose("chain", "draw").values
+        return values.reshape(values.shape + (1,) * (obs_ll.ndim - 2))
     if tuple(da.dims) == tuple(obs_ll.dims):
         return da.transpose(*obs_ll.dims).values
     if set(da.dims) == set(obs_ll.dims):
@@ -300,7 +335,8 @@ def crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
     """Assert graph response parameters against bambi's stored log-likelihood.
 
     ``mu`` and ``kappa`` are ``(chain, draw, n_obs)`` parameters (e.g. from
-    :func:`graph_response_params`); ``theta`` are the observed angles in
+    :func:`graph_response_params`), or ``(chain, draw)`` for one without
+    predictors; ``theta`` are the observed angles in
     the same row order; ``response`` is the name of the observed variable
     inside ``idata.log_likelihood``. The von Mises log-density of the
     observations under the graph parameters must equal the log-likelihood
@@ -311,10 +347,7 @@ def crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
     Returns the expected log-likelihood array (post-assertion).
     """
     obs_ll = idata.log_likelihood[response]
-    expected = vonmises.logpdf(
-        np.asarray(theta, float),
-        kappa=_to_obs_values(kappa, obs_ll),
-        loc=_to_obs_values(mu, obs_ll),
-    )
+    expected = vonmises.logpdf(np.asarray(theta, float), kappa=_to_obs_values(kappa, obs_ll),
+                               loc=_to_obs_values(mu, obs_ll))
     np.testing.assert_allclose(expected, obs_ll.values, rtol=rtol, atol=atol)
     return expected

@@ -199,6 +199,39 @@ def test_float32_is_close_to_float64():
     assert info["float64_retries"] == 0
 
 
+@pytest.mark.parametrize("population", [dict(direction_kappa=0.5), dict(direction_kappa=3.0),
+                                        dict(direction_sigma=0.1), dict(direction_sigma=1.2),
+                                        dict(direction_sigma=4.0)])
+@pytest.mark.parametrize("n, kappa", [(2, 0.5), (100, 8.0)])
+def test_a_direction_intercept_counts_the_circle_once(population, n, kappa):
+    """Diffuse groups, whose direction can be anywhere, and narrow ones."""
+    rng = np.random.default_rng(10)
+    group = np.repeat(np.arange(5), n)
+    y = rng.vonmises(rng.uniform(-np.pi, np.pi, 5)[group], kappa)
+    args = y, group, np.zeros((1, 1)), np.full((1, 1), np.log(np.expm1(kappa)))
+    exact, _ = group_marginal_log_likelihood(*args, **population)
+    ((name, value),) = population.items()
+    effect = GroupEffect("mu", **{name.removeprefix("direction_"): value})
+    general, _ = group_marginal_log_likelihood(*args, effects=[effect], pair_batch=8)
+    np.testing.assert_allclose(general, exact, atol=1e-6)
+
+
+def test_diffuse_mixture_with_a_direction_intercept():
+    """Few headings in both directions leave a group's direction open."""
+    rng = np.random.default_rng(11)
+    y, group = rng.uniform(-np.pi, np.pi, 8), np.repeat([0, 1], 4)
+    mu, eta, logit = np.zeros((8, 1)), np.full((8, 1), 1.0), np.full((8, 1), 1.0)
+    eff = [("mu", 0, None, True), ("weight", 0, None, False)]
+    _compare(y, group, mu, eta, logit, True, eff, eff, [np.array([0.5, 3.0]), np.array([1.0, 0.6])])
+
+
+def test_direction_intercept_and_slope():
+    y, group, mu, eta, x = _group_data(12, n_per=12)
+    eff = [("mu", 0, None, True), ("mu", 0, x, False)]
+    _compare(y, group, mu, eta, None, False, eff, eff, [np.array([4.0, 9.0]), np.array([0.2, 0.3])],
+             tol=2e-3)
+
+
 @pytest.mark.parametrize("kw, match", [
     (dict(effects=[GroupEffect("weight", sigma=1.0)]), "weight logits"),
     (dict(effects=[GroupEffect("kappa", component=1, sigma=1.0)]), "component 1"),
@@ -216,3 +249,30 @@ def test_group_effect_validation():
         GroupEffect("mu")
     with pytest.raises(ValueError, match="target"):
         GroupEffect("rho", sigma=1.0)
+
+
+def test_no_effects_is_the_plain_likelihood():
+    from scipy.stats import vonmises
+
+    rng = np.random.default_rng(0)
+    y, g = rng.vonmises(0.0, 2.0, 20), np.repeat(np.arange(4), 5)
+    mu, eta = rng.normal(0, 0.2, (3, 20)), rng.normal(1, 0.2, (3, 20))
+    ll, _ = group_marginal_log_likelihood(y, g, mu, eta, effects=[], backend="numpy")
+    each = vonmises.logpdf(y, np.logaddexp(0, eta), loc=mu)
+    np.testing.assert_allclose(ll, each.reshape(3, 4, 5).sum(axis=2), rtol=1e-12)
+
+
+def test_qmc_in_single_precision():
+    """More than three effects with ``float32=True`` agree with double precision."""
+    pytest.importorskip("jax")
+    rng = np.random.default_rng(1)
+    y, g = rng.vonmises(0.0, 2.0, 20), np.repeat(np.arange(4), 5)
+    x = rng.normal(size=20)
+    kw = dict(effects=[GroupEffect("mu", kappa=5.0), GroupEffect("mu", x=x, sigma=0.3),
+                       GroupEffect("kappa", sigma=0.5), GroupEffect("kappa", x=x, sigma=0.3)],
+              backend="jax", n_qmc=256)
+    mu, eta = np.zeros((3, 20)), np.ones((3, 20))
+    with pytest.warns(UserWarning, match="quasi-Monte Carlo"):
+        double, _ = group_marginal_log_likelihood(y, g, mu, eta, **kw)
+        single, _ = group_marginal_log_likelihood(y, g, mu, eta, float32=True, **kw)
+    np.testing.assert_allclose(single, double, rtol=0, atol=5e-3)

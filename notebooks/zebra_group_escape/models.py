@@ -30,7 +30,7 @@ import numpy as np
 #: zebra worse, by 56.6 +/- 11.8 ELPD (better for 11 of 59 zebras), and fits
 #: the poorly aligned steps after the approach worse: at a mean alignment of
 #: 0.49 (130 of 3,271 steps) the observed mean resultant length is 0.41, the
-#: spread predicts 0.27 [0.18, 0.37] and R 0.14 [0.02, 0.22]. The approach
+#: spread predicts 0.27 [0.18, 0.38] and R 0.14 [0.03, 0.23]. The approach
 #: decomposition is nearly the same (total +0.91 and +0.90)
 #: (``checks/alignment_measure.py``, ``checks/results/alignment_measure/``; both fits seed
 #: 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95, 0 divergences).
@@ -77,16 +77,18 @@ import numpy as np
 #: and -0.12 [-0.25, 0.02] (checks/results/speed_shape.json).
 #: The comparisons above used 4 x 2,000 draws, tune 2,000, target_accept 0.95
 #: and seed 42 (jgraving/unwrap#485).
-_BASE = []
-_SELF = ["SpeedZ"]
-_NSPEED = ["SpeedZ", "NeighborSpeedZ"]
-_OTHERS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
-_ALL = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
+NO_TERMS = []
+SELF_TERMS = ["SpeedZ"]
+SPEED_TERMS = ["SpeedZ", "NeighborSpeedZ"]
+OTHERS_TERMS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ"]
+ALL_TERMS = ["SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"]
 #: Every standardized concentration predictor a model can have.
 KAPPA_TERMS = ("SpeedZ", "SpeedSq", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")
 
 
-def _kappa_rhs(terms, curved_speed=False):
+def concentration_terms(terms, curved_speed=False):
+    """The right-hand side of the ``kappa`` formula: the approach, each predictor of
+    ``terms`` with its approach interaction, and a slope per zebra for each."""
     if not terms:
         return "Approach + (1 + Approach | Track)"
     t = " + ".join(terms)
@@ -106,19 +108,19 @@ def speed_sq_of(df, z):
 
 MODELS = {
     "Approach only": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_BASE),
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(NO_TERMS),
         "How closely does a zebra follow the neighbor direction, before and after the approach?"),
     "Self": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_SELF),
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(SELF_TERMS),
         "Does a zebra's own speed set how closely it follows the neighbor direction?"),
     "+ neighbor speed": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_NSPEED),
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(SPEED_TERMS),
         "Does the neighbors' speed add to the zebra's own speed?"),
     "+ others' motion": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_OTHERS),
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(OTHERS_TERMS),
         "Does the neighbor distance add to the zebra's and its neighbors' speed?"),
     "+ neighbor alignment": (
-        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", _kappa_rhs(_ALL),
+        "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(ALL_TERMS),
         "Does the alignment of the neighbors add to their motion and distance?"),
 }
 #: The models pool every flight (``Observation``), with zebras (``Track``)
@@ -142,9 +144,9 @@ MODELS = {
 #: The other studies use softplus. Here it predicts a held-out zebra worse, by
 #: 326.0 +/- 29.6 ELPD for "+ neighbor alignment" (better for 4 of 59 zebras,
 #: worse in all four flights), and fits the poorly aligned steps after the
-#: approach worse (observed mean resultant length 0.41; log 0.27 [0.18, 0.37],
-#: softplus 0.16 [0.08, 0.26]). The direct effect depends on the link: -0.16
-#: [-0.28, -0.04] with log, +0.10 [0.00, 0.18] with softplus; the total (+0.91,
+#: approach worse (observed mean resultant length 0.41; log 0.27 [0.18, 0.38],
+#: softplus 0.16 [0.07, 0.26]). The direct effect depends on the link: -0.16
+#: [-0.28, -0.04] with log, +0.10 [0.00, 0.19] with softplus; the total (+0.91,
 #: +0.70) and the speed, distance and alignment effects are positive under
 #: both. One softplus fit, with priors matched as described in
 #: ``checks/link.py`` (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95;
@@ -164,15 +166,16 @@ def kappa_from_eta(eta):
 CACHE_CODES = {"Approach only": "M4", "Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
                "+ neighbor alignment": "M2"}
 #: The concentration predictors of each model (own speed as a straight line).
-MODEL_TERMS = {"Approach only": _BASE, "Self": _SELF, "+ neighbor speed": _NSPEED, "+ others' motion": _OTHERS,
-               "+ neighbor alignment": _ALL}
+MODEL_TERMS = {"Approach only": NO_TERMS, "Self": SELF_TERMS, "+ neighbor speed": SPEED_TERMS,
+               "+ others' motion": OTHERS_TERMS,
+               "+ neighbor alignment": ALL_TERMS}
 
 #: The same models with own speed as a quadratic (``SpeedSq`` and its
 #: approach interaction added): the sensitivity check for the straight
 #: line. Not fitted by default; pass their names to :func:`fit.fit_models`
 #: and :func:`posthoc.group_loo_comparison`.
 MODEL_VARIANTS = {
-    f"{name} (quadratic speed)": (resp, mu, _kappa_rhs(MODEL_TERMS[name], curved_speed=True),
+    f"{name} (quadratic speed)": (resp, mu, concentration_terms(MODEL_TERMS[name], curved_speed=True),
                                   question)
     for name, (resp, mu, _, question) in MODELS.items() if "SpeedZ" in MODEL_TERMS[name]}
 CACHE_CODES.update({f"{name} (quadratic speed)": "Q" + code[1:]

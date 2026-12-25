@@ -8,21 +8,25 @@ import numpy as np
 import pandas as pd
 
 from unwrap.link import circular_modulo, inverse_logit, softplus
-from unwrap.intervals import linear_hdi
+from unwrap.intervals import circ_hdi_centered, linear_hdi, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration, sector_probability, vonmises_pdf
 
 from .numerics import (
+    BAMBI_TERMS,
     GOALWARD_HALF_WIDTHS_DEG,
     KAPPA_UNIFORM,
     mixture_draws,
+    mixture_terms,
     stack_draws,
     treat_levels_and_labels,
     treatment_draws,
 )
 
 
-def _goal_density_and_alignment(p, mu, kappa, kappa_uniform):
-    """The mixture's density at the goal and its mean cosine to the goal."""
+def goal_density_and_alignment(p, mu, kappa, kappa_uniform):
+    """Predictive density at the goal direction (0 rad) of a mixture of a
+    von Mises(``mu``, ``kappa``) with weight ``p`` and a uniform component, and
+    the expected cosine of the angle between heading and goal, per draw."""
     uniform = float(vonmises_pdf(0.0, 0.0, kappa_uniform))   # ~ 1/(2π)
     density = p * vonmises_pdf(0.0, mu, kappa) + (1.0 - p) * uniform
     alignment = (p * (resultant_length_from_concentration(kappa) * np.cos(mu))
@@ -73,7 +77,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         # Directed component only (conditional on the directed state), and the
         # full mixture
         f0_dir = vonmises_pdf(0.0, mu, kappa)
-        f0_mix, align0 = _goal_density_and_alignment(p, mu, kappa, kappa_uniform)
+        f0_mix, align0 = goal_density_and_alignment(p, mu, kappa, kappa_uniform)
 
         # Goalward probability within ±d of the goal (directed component)
         goalward = {}
@@ -139,6 +143,41 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     out.attrs["uniform_goalward"] = {
         f"goal{int(round(d))}": float(d) / 180.0 for d in goalward_half_widths_deg}
     return out
+
+
+def treatment_coefficients(idata_treatment, df_track, *, hdi_prob=0.95):
+    """Population coefficients of the Bambi von Mises model, one row for the
+    intercept (the control) and one per treatment effect.
+
+    Columns ``label`` and the mean and HDI of each coefficient: ``mu_mean``,
+    ``mu_lo``, ``mu_hi`` for the mean direction (on the circle, radians) and
+    ``kappa_mean``, ``kappa_lo``, ``kappa_hi`` for the concentration (before
+    the inverse link). A coefficient that the model leaves out is NaN.
+    """
+    post = idata_treatment.posterior
+    terms = {"mu": ("Intercept", "treatment"), "kappa": ("kappa_Intercept", "kappa_treatment")}
+    if not any(name in post.data_vars for names in terms.values() for name in names):
+        raise ValueError(f"The posterior has none of the coefficients {list(terms.values())}")
+
+    def mean_and_hdi(name, draws):
+        if name == "mu":
+            return circ_hdi_centered(circular_modulo(draws), hdi_prob)
+        return linear_hdi_mean(draws, hdi_prob=hdi_prob)
+
+    levels, names = treat_levels_and_labels(df_track)
+    treatments = levels[1:]
+    if not any(effect in post.data_vars for _, effect in terms.values()):
+        treatments = []
+    table = pd.DataFrame({"label": ["Control (Intercept)", *names[1:len(treatments) + 1]]})
+    for name, (intercept, effect) in terms.items():
+        rows = np.full((len(table), 3), np.nan)
+        if intercept in post.data_vars:
+            rows[0] = mean_and_hdi(name, stack_draws(post[intercept]))
+        if effect in post.data_vars:
+            for i, level in enumerate(treatments, start=1):
+                rows[i] = mean_and_hdi(name, treatment_draws(post, effect, level, treatments))
+        table[[f"{name}_mean", f"{name}_lo", f"{name}_hi"]] = rows
+    return table
 
 
 def build_res_treat_from_vonmises_idata(
@@ -278,20 +317,15 @@ def summarize_taglevel_from_model_terms(
         mu_s, eta_k_s, logit_s = params.of_bat(t_idx, i_tag)
         kappa_s = softplus(eta_k_s)
         p_s = inverse_logit(logit_s)
-        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
-
-        # summarize helper
-        def _summ(x):
-            lo, hi = linear_hdi(x, prob=hdi_prob)
-            return float(np.mean(x)), lo, hi
+        dens0_s, align0_s = goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
 
         draws[tag_val] = {"treatment": t, "treatment_label": treat_labels[t_idx],
                           "p": p_s, "kappa": kappa_s, "dens0": dens0_s, "align0": align0_s}
 
-        p_m, p_lo, p_hi = _summ(p_s)
-        k_m, k_lo, k_hi = _summ(kappa_s)
-        d_m, d_lo, d_hi = _summ(dens0_s)
-        a_m, a_lo, a_hi = _summ(align0_s)
+        p_m, p_lo, p_hi = linear_hdi_mean(p_s, hdi_prob)
+        k_m, k_lo, k_hi = linear_hdi_mean(kappa_s, hdi_prob)
+        d_m, d_lo, d_hi = linear_hdi_mean(dens0_s, hdi_prob)
+        a_m, a_lo, a_hi = linear_hdi_mean(align0_s, hdi_prob)
 
         rows.append({
             "treatment": t,
@@ -329,8 +363,8 @@ def treatment_new_bat_average(
 
     In each posterior draw, ``n_new_bats`` bat offsets are drawn from the
     fitted between-bat distributions (direction offset von Mises with
-    concentration ``mu_tag_kappa``, concentration and weight offsets
-    Normal with SDs ``sigma_kappa_tag`` and ``sigma_p_tag``), and each
+    concentration estimated by the fit, concentration and weight offsets
+    Normal with their fitted SDs), and each
     quantity is averaged over them. The interval therefore carries the
     uncertainty about the treatment terms and the between-bat spread, the
     question a treatment comparison asks and the one leave-one-individual-out
@@ -347,9 +381,10 @@ def treatment_new_bat_average(
     rng = np.random.default_rng(seed)
     draws = mixture_draws(post, len(treat_levels), max_draws=max_draws, seed=rng)
     S = len(draws.mu)
+    terms = mixture_terms(post)
     mu_tag_kappa, sigma_kappa, sigma_p = (
-        stack_draws(post[name], draws.index).reshape(S, 1)
-        for name in ("mu_tag_kappa", "sigma_kappa_tag", "sigma_p_tag"))
+        stack_draws(post[terms[key].spread], draws.index).reshape(S, 1)
+        for key in ("mu", "eta_kappa", "logit_p"))
 
     # New-bat offsets, one set per draw (S, n_new_bats), shared by every
     # treatment so the treatments are compared on the same bats.
@@ -362,12 +397,11 @@ def treatment_new_bat_average(
         mu_s = draws.mu[:, t_idx, None] + mu_new
         kappa_s = softplus(draws.eta_kappa[:, t_idx, None] + zk * sigma_kappa)
         p_s = inverse_logit(draws.logit_p[:, t_idx, None] + zp * sigma_p)
-        dens0_s, align0_s = _goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
+        dens0_s, align0_s = goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
         row = {"treatment": t, "treatment_label": labels[t_idx]}
         for q, x in (("p", p_s), ("kappa", kappa_s), ("dens0", dens0_s), ("align0", align0_s)):
-            x = x.mean(axis=1)
-            lo, hi = linear_hdi(x, prob=hdi_prob)
-            row.update({f"{q}_mean": float(np.mean(x)), f"{q}_lo": lo, f"{q}_hi": hi})
+            mean, lo, hi = linear_hdi_mean(x.mean(axis=1), hdi_prob)
+            row.update({f"{q}_mean": mean, f"{q}_lo": lo, f"{q}_hi": hi})
         rows.append(row)
     out = pd.DataFrame(rows)
     out["treatment"] = pd.Categorical(out["treatment"], categories=treat_levels, ordered=True)
@@ -389,21 +423,17 @@ def pop_summary_by_treatment_from_model_terms(
     draws = mixture_draws(idata_mix_full.posterior, len(treat_levels),
                           max_draws=max_draws, seed=seed)
 
-    def _summ(x):
-        lo, hi = linear_hdi(x, prob=hdi_prob)
-        return float(np.mean(x)), lo, hi
-
     rows = []
     for t_idx, t in enumerate(treat_levels):
         kappa_s = softplus(draws.eta_kappa[:, t_idx])
         p_s = inverse_logit(draws.logit_p[:, t_idx])
-        dens0_s, align0_s = _goal_density_and_alignment(
+        dens0_s, align0_s = goal_density_and_alignment(
             p_s, draws.mu[:, t_idx], kappa_s, kappa_uniform)
 
-        p_m, p_lo, p_hi = _summ(p_s)
-        k_m, k_lo, k_hi = _summ(kappa_s)
-        d_m, d_lo, d_hi = _summ(dens0_s)
-        a_m, a_lo, a_hi = _summ(align0_s)
+        p_m, p_lo, p_hi = linear_hdi_mean(p_s, hdi_prob)
+        k_m, k_lo, k_hi = linear_hdi_mean(kappa_s, hdi_prob)
+        d_m, d_lo, d_hi = linear_hdi_mean(dens0_s, hdi_prob)
+        a_m, a_lo, a_hi = linear_hdi_mean(align0_s, hdi_prob)
 
         rows.append({
             "treatment": t,
@@ -426,6 +456,18 @@ VMU_CHECK_VARS = ("mu0", "mu_tag_kappa", "mu_tag", "mu_treat", "eta_kappa0",
                   "sigma_kappa_tag", "eta_kappa_tag", "kappa_treat", "logit_p0",
                   "sigma_p_tag", "logit_p_tag", "beta_treat")
 VMU_ANGULAR_VARS = ("mu0", "mu_tag", "mu_treat")
+#: The same for the fit sampled in Bambi.
+VMU_BAMBI_CHECK_VARS = tuple(f"{prefix}{term}" for prefix, spread in
+                             (("", "kappa"), ("kappa_", "sigma"), ("w_", "sigma"))
+                             for term in ("Intercept", "treatment", "1|tag", f"1|tag_{spread}"))
+VMU_BAMBI_ANGULAR_VARS = ("Intercept", "treatment", "1|tag")
+
+
+def vmu_check_vars(post):
+    """The latent parameters to check in a vMU posterior, and the angles among them."""
+    if mixture_terms(post) is BAMBI_TERMS:
+        return VMU_BAMBI_CHECK_VARS, VMU_BAMBI_ANGULAR_VARS
+    return VMU_CHECK_VARS, VMU_ANGULAR_VARS
 
 
 def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
@@ -438,8 +480,9 @@ def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
     """
     from unwrap.diagnostics import check_convergence
 
-    present = [v for v in VMU_CHECK_VARS if v in idata.posterior.data_vars]
-    check = check_convergence(idata, [v for v in VMU_ANGULAR_VARS if v in present],
+    names, angles = vmu_check_vars(idata.posterior)
+    present = [v for v in names if v in idata.posterior.data_vars]
+    check = check_convergence(idata, [v for v in angles if v in present],
                               var_names=present, max_rhat=rhat_max, min_ess=ess_min)
     print(check)
     return check.by_variable()

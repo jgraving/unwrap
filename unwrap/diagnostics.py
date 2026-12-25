@@ -44,6 +44,7 @@ class ConvergenceCheck:
 
     @property
     def failed(self):
+        """Rows of ``table`` that miss a limit of R-hat or effective sample size."""
         t, lim = self.table, self.limits
         # Written so that a NaN fails.
         good = ((t["r_hat"] <= lim["max_rhat"]) & (t["ess_bulk"] >= lim["min_ess"])
@@ -52,6 +53,7 @@ class ConvergenceCheck:
 
     @property
     def passed(self):
+        """True when no parameter failed and there are few enough divergences."""
         return bool(self.failed.empty and self.divergences <= self.limits["max_divergences"])
 
     def as_dict(self):
@@ -70,9 +72,11 @@ class ConvergenceCheck:
         """The worst values of each variable: one row for all its elements,
         with their number ``n``."""
         variable = self.table.index.str.replace(r"\[.*\]$", "", regex=True)
+        # A NaN is a failed check, so it is the worst value of its variable.
+        highest, lowest = (lambda v: v.max(skipna=False)), (lambda v: v.min(skipna=False))
         return self.table.groupby(variable, sort=False).agg(
-            n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
-            min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
+            n=("r_hat", "size"), max_r_hat=("r_hat", highest),
+            min_ess_bulk=("ess_bulk", lowest), min_ess_tail=("ess_tail", lowest))
 
     def __getattr__(self, name):
         if name.startswith(("max_", "min_")):

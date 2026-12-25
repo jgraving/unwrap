@@ -5,7 +5,7 @@
 # sets, the sampling gates, the summaries of the model of one mean direction per
 # locust, and the bootstrap and posterior predictive simulation of the full
 # model. The full model itself, its leave-one-individual-out comparison and its
-# predictions are in own_direction.R. The notebook keeps the data, the
+# predictions are in direction_agreement.R. The notebook keeps the data, the
 # preprocessing, the seeds and the printed diagnostics, and calls the figure
 # builders from plots.R (this folder).
 
@@ -76,10 +76,10 @@ draw_von_mises <- function(mu, kappa) {
 }
 
 # Headings simulated for every fitted locust from its own mean direction and
-# concentration (own_direction_fitted), with the alignment of each locust in
+# concentration (direction_agreement_fitted), with the alignment of each locust in
 # the data (bootstrap over its headings) and in the simulations.
 individual_ppc_simulation <- function(fit, data) {
-  fitted <- own_direction_fitted(fit, data,
+  fitted <- direction_agreement_fitted(fit, data,
     sample.int(posterior::ndraws(fit$draws), N_REPLICATES))
   yrep <- draw_von_mises(fitted$mu, fitted$kappa)
   animal_rows <- split(seq_len(nrow(data)), data$animal_id)

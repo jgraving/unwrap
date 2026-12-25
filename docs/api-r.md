@@ -103,8 +103,8 @@ each replicate:
 
 ```r
 yrep <- posterior_predict(fit)            # draws by observations
-rep_R <- apply(yrep, 1, resultant)        # one mean resultant length per draw
-mean(rep_R >= resultant(data$y))          # predictive p-value
+rep_R <- apply(yrep, 1, resultant_length)        # one mean resultant length per draw
+mean(rep_R >= resultant_length(data$y))          # predictive p-value
 ```
 
 `posterior_epred(fit)` returns the mean direction `mu` wrapped to
@@ -185,7 +185,38 @@ are not covered: the integral assumes independent Normal effects.
 The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `linear_hdi()`
 and `interval_row()`.
 
+## Trajectories
+
+`rediscretize_trajectory(x, y, step_length, tolerance = step_length / 1000)`
+returns a data frame with the points `X` and `Y` of a trajectory resampled into
+steps of `step_length`. Each point is the remaining one whose distance is
+closest to `step_length`, which is `method="nearest"` of the
+[Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
+default there is the first crossing, which R does not have.
+
+## Bouts
+
+`find_bouts()`, `first_bout()`, `summarize_first_bout()` and `smooth_scores()`
+find runs of steps that a model supports, and average scores over the recent
+steps. They work as the
+[Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
+in draws without a bout.
+
+## Direction to a target
+
+`direction_to_point()`, `direction_field()` and `direction_to_area()` give the
+direction and distance to a point, or to an area with an edge such as a lake or
+a coast. They work as the
+[Python functions](api.md#direction-to-a-target-unwraptargets), with the area as
+an `sf` polygon in projected coordinates. Areas need the package `sf`, and the
+harmonic field also needs `Matrix`.
+
 ## Convergence checks
+
+`trace_plot(draws, parameters, angular = character())` draws one panel per
+parameter and one line per chain. The parameters named in `angular` are drawn
+as deviations from their circular mean, so a chain at the ±π seam does not
+jump.
 
 `diagnose_fit(fit, circular_parameters = character(), parameters = NULL,
 gate = FALSE)` prints the number
@@ -300,7 +331,6 @@ Several take angles in **degrees**.
 | `PCfun(angles, col = "darkblue", shrink = 1.5, title = "", plot_rho = TRUE, side = 1, ...)` | Circular plot of angles (degrees, clockwise, zero at the top) with the mean vector |
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
-| `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
 | `inv_softplus(x)` | `log(exp(x) - 1)`, the mathematical inverse of `softplus` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`) |
 
 [`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)

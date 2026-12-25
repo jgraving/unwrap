@@ -10,7 +10,7 @@ from .step_terms import (
 
 #: Transform of each swept predictor for kernel densities over its steps:
 #: log speed and distance, logit alignment (bounded in (0, 1)).
-def _kde_space(name, v):
+def kde_space(name, v):
     v = np.asarray(v, float)
     if name == "alignment":
         v = np.clip(v, 1e-4, 1 - 1e-4)
@@ -81,17 +81,17 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
         d_y = np.array([(eta(gx[0], w) - eta_x[0])[:, 0] for w in gy])   # (H, D)
         mu = b0[draws] + p * b1[draws]
         if backend == "jax":
-            from unwrap import _decomposition_jax
-            dens = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
+            from unwrap import decomposition_jax
+            dens = decomposition_jax.window_density_grid(eta_x, d_y, mu)
         else:
             dens = np.array([window_density(mu[None, :, None],
                                              kappa_from_eta(eta_x + dy[None, :, None]))
                              .mean(axis=(1, 2)) for dy in d_y])
-        pts = np.vstack([_kde_space(x, d[col_x]), _kde_space(y, d[col_y])])
+        pts = np.vstack([kde_space(x, d[col_x]), kde_space(y, d[col_y])])
         kde = gaussian_kde(pts)
         at = pts[:, rng.choice(pts.shape[1], min(3000, pts.shape[1]), replace=False)]
         level = np.quantile(kde(at), hull_q)
-        X, Y = np.meshgrid(_kde_space(x, gx), _kde_space(y, gy))
+        X, Y = np.meshgrid(kde_space(x, gx), kde_space(y, gy))
         inside = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape) >= level
         out[k] = {"x": gx, "y": gy, "density": dens, "inside": inside}
     return out

@@ -136,13 +136,26 @@ def enable_for_refit() -> None:
 
 
 def cache_dir() -> Path:
+    """The folder of saved fits: the environment variable's, or the default."""
     override = os.environ.get(ENV_DIR, "").strip()
     return Path(override).expanduser() if override else DEFAULT_DIR
 
 
 def _snapshot_files(name: str, directory=None):
-    root = (Path(directory) if directory is not None else cache_dir()) / name
-    return root.with_suffix(".nc"), root.with_suffix(".meta.json")
+    # Not with_suffix, which would take the end of a name such as "prior_0.5" off.
+    root = Path(directory) if directory is not None else cache_dir()
+    return root / f"{name}.nc", root / f"{name}.meta.json"
+
+
+def _plain(meta):
+    """``meta`` as it reads back from JSON: NumPy values as numbers and lists,
+    and tuples as lists."""
+    def convert(value):
+        if isinstance(value, (np.generic, np.ndarray)):
+            return value.tolist()
+        raise TypeError(f"meta values need to be numbers, strings or lists, not {type(value)}")
+
+    return json.loads(json.dumps(dict(meta or {}), default=convert))
 
 
 def _rows_file(name: str, directory=None) -> Path:
@@ -600,7 +613,7 @@ def load_snapshot(name: str, *, expect: dict | None = None,
         raise CacheMismatch(f"snapshot '{name}': netCDF file sha256 does not match the metadata")
     if expect:
         stored = info.get("extra", {})
-        bad = {k: (stored.get(k), v) for k, v in expect.items() if stored.get(k) != v}
+        bad = {k: (stored.get(k), v) for k, v in _plain(expect).items() if stored.get(k) != v}
         if bad:
             raise CacheMismatch(f"snapshot '{name}': fit metadata mismatch {bad}")
     stored_data = info.get("data_sha256")
@@ -646,12 +659,13 @@ def save_snapshot(name: str, idata, *, meta: dict | None = None,
     """Write snapshot ``name``; with ``data`` (the input DataFrame) its rows
     are stored too (:func:`save_data_rows`) for :func:`load_snapshot`."""
     snap, meta_path = _snapshot_files(name)
+    extra = _plain(meta)
     snap.parent.mkdir(parents=True, exist_ok=True)
     idata.to_netcdf(snap)
     blob = snap.read_bytes()
     info = _describe(idata)
     info["sha256"] = _digest(blob)
-    info["extra"] = dict(meta or {})
+    info["extra"] = extra
     if data_sha256 is not None:
         info["data_sha256"] = data_sha256
     meta_path.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n")
@@ -774,6 +788,7 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
     if not enabled():
         return fit_fn()
 
+    _plain(meta)                       # refuse what can't be saved before the fit runs
     lbl = label or name
     pick = pick or (lambda r: r)
     data_sha256 = None if data is None else data_fingerprint(data)
@@ -784,11 +799,11 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
         obj = load_snapshot(name, expect=meta, data_sha256=data_sha256,
                             adopt=_truthy(ENV_ADOPT),
                             data=data if _is_frame(data) else None)
-        print(f"FIT-CACHE hit: {lbl} <- {(cache_dir() / name).with_suffix('.nc')}")
+        print(f"FIT-CACHE hit: {lbl} <- {_snapshot_files(name)[0]}")
         return obj
     except FileNotFoundError:
         print(f"FIT-CACHE miss: {lbl}; fitting now and saving "
-              f"{(cache_dir() / name).with_suffix('.nc')}")
+              f"{_snapshot_files(name)[0]}")
     except CacheMismatch as exc:
         print(f"FIT-CACHE mismatch ({exc}); refitting and overwriting the snapshot")
 

@@ -192,16 +192,10 @@ from unwrap.prior import CircularUniformPrior
 priors = {"Intercept": CircularUniformPrior(), "x": bmb.Prior("Normal", mu=0, sigma=1)}
 ```
 
-`SoftplusNormalPrior(mu, sigma, *, mu_is_on_positive_scale=True)` returns
-a Normal prior on the pre-softplus scale with PyMC's `LogExpM1`
-transform attached. With `mu_is_on_positive_scale=True`, `mu` is a target
-concentration and is converted with the inverse softplus. With `False` it
-is already on the pre-softplus scale. `sigma` is always on the
-pre-softplus scale. The transform changes PyMC's internal sampling
-coordinates. It does not by itself make Normal draws positive, so check
-the implied prior before using it. The worked examples use an ordinary
-Normal prior on the concentration's linear predictor and let the softplus
-link keep `kappa` positive.
+For the concentration, use an ordinary Normal prior on the linear predictor
+and let the softplus link keep `kappa` positive. `inverse_softplus` gives the
+location for a target concentration:
+`bmb.Prior("Normal", mu=inverse_softplus(3.0), sigma=1)`.
 
 See [Choosing priors](priors.md) for how to pick values.
 
@@ -222,6 +216,7 @@ unnamed distribution, for example to evaluate with `pm.logp` or draw
 from with `pm.draw`.
 
 ```python
+import numpy as np
 import pymc as pm
 from unwrap.distributions import CircularUniform, VonMisesMixture
 
@@ -229,7 +224,7 @@ with pm.Model():
     mu1 = CircularUniform("mu1")
     w = pm.Dirichlet("w", a=[1.0, 1.0])
     kappa = pm.Gamma("kappa", 2.0, 0.5, shape=2)
-    VonMisesMixture("y", w=w, mu=pm.math.stack([mu1, mu1 + pm.math.pi]),
+    VonMisesMixture("y", w=w, mu=pm.math.stack([mu1, mu1 + np.pi]),
                     kappa=kappa, observed=headings)
 ```
 
@@ -297,6 +292,84 @@ compare_directions({
     "left or right": mixture_log_density([-np.pi / 2, np.pi / 2], mu, kappa, w),
 })
 ```
+
+## Bouts: `unwrap.bouts`
+
+A trajectory often mixes stretches of directed travel with exploration. These
+functions turn a score per step, such as the probability that its heading is
+directed, into runs of supported steps. They apply a rule to scores that a model
+already gave. They do not model when an individual changes its behavior.
+
+| Function | Returns |
+| --- | --- |
+| `find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_length=5, average=None)` | One row per run of at least `min_length` consecutive steps with a support of at least `threshold`: `group`, `start`, `end`, `length`, `at_start`, `mean_support` and the values in `average`. |
+| `first_bout(supported, min_length=5)` | The step where the first bout starts in every posterior draw, and -1 in draws without one. `supported` has the shape (steps, draws). |
+| `summarize_first_bout(starts, prob=0.90)` | The share of draws with a bout, and the median and HDI of its start. |
+| `smooth_scores(scores, valid=None, gap_before=None, window=10)` | The scores averaged over the last `window` steps, with more weight on the latest ones. |
+
+The steps must be in the order they were recorded. A gap in the recording, a
+missing score or the end of a trajectory ends a bout. This finds the stretches
+where the headings are more likely directed than uniform, and how much of each
+stretch points within 45° of the reference direction. `y`, `mu` and `kappa` are
+the headings and the posterior draws of a
+[mixture](#mixtures-unwrapmixture):
+
+```python
+import numpy as np
+
+from unwrap.bouts import find_bouts, first_bout, smooth_scores, summarize_first_bout
+from unwrap.mixture import summarize_directed
+
+table, draws = summarize_directed(y, mu, kappa)   # draws: (draws, steps)
+find_bouts(table["favoured"], group=trajectory, min_length=5,
+           average={"toward": np.abs(y) < np.pi / 4})
+
+# when the first bout of one trajectory starts, with its uncertainty
+scores = smooth_scores(draws[:, trajectory == "a"].T)
+summarize_first_bout(first_bout(scores > 0.5, min_length=15))
+```
+
+## Direction to a target: `unwrap.targets`
+
+A heading becomes informative when it is measured from the direction to
+something: a nest, a roost, a shoreline. A point has one direction. An area with
+an edge, such as a lake or a coast, has several, so its definition is a choice:
+
+| Method | "Toward the area" means |
+| --- | --- |
+| `"harmonic"` | Downhill in a potential between the area and the edge of a grid around the data. Smooth, and drawn by the whole edge of the area. |
+| `"smoothed_distance"` | Downhill in the smoothed distance to the area. Close to the nearest point, without its jumps. |
+| `"average"` | The circular mean of the directions to all of the area. |
+| `"nearest"` | Straight at the nearest point. |
+
+| Function | Returns |
+| --- | --- |
+| `direction_to_point(x, y, target)` | Per position: the unit vector `dx`, `dy`, the angle as `direction` and `bearing`, and the `distance`. |
+| `direction_field(area, x, y, *, method="harmonic", resolution=None, margin=None, smoothing=None, round_to=None)` | The definition of the direction to a shapely polygon, for positions around it. |
+| `direction_to_area(x, y, target, *, distance=True)` | The same columns, measured to the area in such a field, and `distance_along`, the distance along that direction. |
+
+Positions are planar, so project latitude and longitude first. `direction` is
+counterclockwise from the x axis and `bearing` is clockwise from north, both in
+radians. Areas need shapely, which `pip install "unwrap-circular[trajectory]"`
+adds:
+
+```python
+from shapely.geometry import Polygon
+
+from unwrap.circular import wrap_pi
+from unwrap.targets import direction_field, direction_to_area, direction_to_point
+
+nest = direction_to_point(x, y, (120.0, 80.0))
+y_nest = wrap_pi(heading - nest["direction"])        # 0 is toward the nest
+
+lake = Polygon([(0, 0), (900, 0), (900, 400), (0, 400)])
+field = direction_field(lake, x, y, method="harmonic", resolution=20)
+shore = direction_to_area(x, y, field)
+y_lake = wrap_pi(heading - shore["direction"])
+```
+
+Fit the model with more than one definition when the conclusion could depend on
+it, as the [bat example](notebooks/bat_homing.ipynb) does.
 
 ## Angles: `unwrap.circular`
 
@@ -458,7 +531,7 @@ every response parameter of the `vonmises` family in
 wrapped angle
 ([bambinos/bambi#1084](https://github.com/bambinos/bambi/issues/1084)).
 
-- `graph_response_params(idata, model, var_names, *, progressbar=False)`
+- `graph_response_params(idata, model, var_names, *, chunk=None, progressbar=False)`
   takes the fitted `bmb.Model` and returns the named response parameters
   (for example `["mu", "kappa"]`) as `{name: DataArray}` with dimensions
   `(chain, draw, <observation dims>)`, through each parameter's actual
@@ -633,7 +706,7 @@ lo, hi = linear_hdi(densities, 0.9, axis=0)
 ### Comparing models
 
 `compare_elpd(scores, by=None, *, group=None, reference="best",
-threshold=0.7)` ranks models by their expected log predictive density (ELPD),
+threshold=None)` ranks models by their expected log predictive density (ELPD),
 with differences paired over the same observations. It takes fits, the results
 of `loo_group_marginal`, ArviZ LOO objects or pointwise scores, as
 `{name: result}`:
@@ -653,7 +726,8 @@ repeated measures pass `group` and read `se_delta_group`, the standard error
 over animals. `n_better` counts the animals (or scores) that a model predicts
 better. `reference` is `"best"`, the name of a model, or `"previous"` for
 a ladder in which each model extends the one before it. `n_k_over_threshold`
-counts the scores that PSIS could not estimate reliably.
+counts the scores that PSIS could not estimate reliably: a Pareto k̂ above
+`threshold`, by default the one of the `loo_group_marginal` result and otherwise 0.7.
 
 ### PSIS-LOO bookkeeping
 
@@ -680,17 +754,17 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, chunk=256, method="adaptive", backend="numpy", float32=False)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", weight_eta=None, effects=None, effect_cholesky=None, threshold=0.7, **options)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object. `options` are the other arguments of `group_marginal_log_likelihood` |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
 concentration **without** the group's own offsets, with dimensions
-`(chain, draw, observation)`. Population-level terms, and group terms of
+`(chain, draw, observation)`, or `(chain, draw)` for one without predictors. Population-level terms, and group terms of
 other grouping factors that stay in the model, remain. The offsets'
 population scales are posterior variable names or `(chain, draw)` arrays:
 
 - `direction_kappa`: von Mises direction offset, `b ~ VonMises(0, direction_kappa)`. It is integrated in closed form.
-- `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It uses Gauss–Hermite quadrature.
+- `direction_sigma`: Normal direction offset, `b ~ Normal(0, direction_sigma)`. It is integrated over the circle on equally spaced angles, as many as the group's headings need.
 - `concentration_sigma`: Normal offset on the concentration predictor, `a ~ Normal(0, concentration_sigma)`. It is integrated by adaptive quadrature around each draw's and group's mode (`method="adaptive"`, the default). `method="gauss_hermite"` keeps the earlier rule, `n_nodes` Gauss–Hermite nodes spread over the prior, which needs many nodes for groups with many observations.
 - `concentration_slopes`: a list of `(sigma, x)`, Normal group slopes on concentration covariates `x`, integrated jointly with `concentration_sigma` by adaptive Gauss–Hermite quadrature with `n_nodes` per dimension (5 to 7 suffice).
 
@@ -719,8 +793,8 @@ res.pareto_k, res.needs_refit                        # groups with k > 0.7
 
 The default of 40 nodes is accurate to about 1e-4 in each group's
 log-likelihood for concentration offsets with SD up to about 1. Wider
-offsets, or a Normal direction offset together with a concentration
-offset, need more (60 to 100).
+offsets need more (60 to 100). This concerns `method="gauss_hermite"` and
+concentration slopes. A direction offset does not depend on `n_nodes`.
 
 #### General group effects
 
@@ -755,7 +829,7 @@ res.info                                                    # rule used and its 
 The rule is chosen from the number of effects (`info["rule"]`):
 
 - a von Mises direction intercept with concentration intercept and slopes and nothing else: the closed-form direction integral of the original path, unchanged;
-- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and adaptive Gauss–Hermite quadrature (`n_b` nodes) over the direction effects at each of those nodes. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
+- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and at each of those nodes a rule over the direction effects: points around the whole circle, closest together near the group's own direction, for an intercept, and adaptive Gauss–Hermite quadrature (`n_b` nodes) for a slope. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
 - more than 3 effects: defensive importance sampling with randomized quasi-Monte Carlo points (`n_qmc`, default 4096) around the mode, on two independent point sets. It warns, and `info["qmc_max_diff"]` is the largest per-draw difference between the two sets. Raise `n_qmc` if it exceeds `qmc_tol` (default 0.01).
 
 These run in JAX (on a GPU if JAX has one) when JAX is installed, and in
@@ -810,7 +884,7 @@ loader takes `data_root=` to read from another location instead.
 | `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
 | `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
-| `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
+| `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic drawn under the trajectories of the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
 | `load_bat_homing_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bat_homing_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
@@ -902,28 +976,30 @@ heading comes from a step of the same length. [Rediscretizing
 trajectories](rediscretization.md) explains why, with figures, and how to
 choose the step length.
 
-`rediscretize_trajectory(x, y, step_length, tolerance=None)` returns
-`(new_x, new_y)`, starting at the first point. The track is first
+`rediscretize_trajectory(x, y, step_length, tolerance=None, method="first_crossing", return_index=False)`
+returns `(new_x, new_y)`, starting at the first point. The trajectory is first
 interpolated so dense points are at most `tolerance` apart
-(`densely_interpolate`), then walked: each new point is the dense point
-whose distance from the previous one is closest to `step_length`. The
-walk ends when no remaining point is at least `step_length - tolerance`
-away. If it ends while the end of the track is still more than
-`step_length` from the last point, the result is truncated and a
-`RuntimeWarning` reports how far the end remains. Keep `tolerance` well
+(`densely_interpolate`), then walked: each new point is the first dense point
+at least `step_length` away from the previous one, so a step is at most
+`tolerance` longer than `step_length`. The walk ends when the rest of the
+trajectory stays within one step of the last point. Keep `tolerance` well
 below `step_length`. The default is a thousandth of `step_length`.
 
+`method="nearest"` takes the remaining point whose distance is closest to
+`step_length` instead. On a trajectory that comes back near itself, it can
+jump to the later pass and skip the path in between. If it ends while the
+end of the trajectory is still more than `step_length` away, a
+`RuntimeWarning` reports how far. With `return_index=True` the index of the
+recorded position used for every kept point is returned too.
+
 ```python
-import warnings
 from unwrap.trajectory import rediscretize_trajectory
 
-with warnings.catch_warnings():
-    warnings.simplefilter("error", RuntimeWarning)   # fail on a truncated track
-    xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
 headings = np.arctan2(np.diff(ys), np.diff(xs))
 ```
 
-`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="nearest", n_jobs=-1)`
+`rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y", keep=(), tolerance=None, method="first_crossing", n_jobs=-1)`
 applies this to every trajectory of a table in parallel. `trajectory`, `x`
 and `y` name the columns, and `keep` lists the columns to carry over, such
 as the individual and its treatment. The result has one row per step: the
@@ -1013,7 +1089,7 @@ group = neighbor_measures(positions, steps["individual"], steps["start"], steps[
 ```
 
 `geometric_speed(distances, seconds, offset=0.0)` is the geometric mean
-speed behind the `speed` column.
+speed that `neighbor_measures` returns in its `speed` column.
 
 ## Figures: `unwrap.plots`
 
@@ -1059,7 +1135,7 @@ outer circle. These functions work on any polar axis, with angles in radians:
 | --- | --- |
 | `ring_axes(ax=None, *, zero="N", clockwise=True, base=1.0, rim=2.0, labels=("0°", "90°", "180°", "−90°"), label_size=9, ...)` | The two circles and four labels, on a given polar axis or a new one. Returns the axis |
 | `ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0, fill=True, ...)` | A density at radius `1 + scale * density`, with the band from `lo` to `hi` if given. Returns the line |
-| `ring_points(ax, angles, *, radius=2.0, color="#3a3a3a", s=30, ...)` | Headings as dots on the outer circle |
+| `ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, ...)` | Headings as dots on the outer circle, or at `radius` |
 | `ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06)` | An interval of directions as an arc with caps, also across the ±180° seam |
 
 ```python
