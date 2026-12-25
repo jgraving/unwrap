@@ -221,3 +221,18 @@ def test_ring_plot_uses_the_rings_of_its_axis():
     plots.ring_density(ax, theta, np.full(90, 9.0))
     assert ax.get_ylim()[1] > 9.5                     # a tall density is not cut off
     plt.close("all")
+
+
+def test_page_places_axes_and_text_in_points_from_the_top_left():
+    page = plots.Page(200, 100, left=100, top=50)
+    assert page.fig.get_size_inches() == pytest.approx((200 / 72, 100 / 72))
+    assert page.point(100, 50) == (0, 1) and page.point(300, 150) == (1, 0)
+    # the top left quarter of the window
+    ax = page.axes(100, 50, 100, 50, projection="polar")
+    assert ax.get_position(original=True).bounds == pytest.approx((0, 0.5, 0.5, 0.5)) and ax.name == "polar"
+    assert page.text(200, 100, "a").get_position() == pytest.approx((0.5, 0.5))
+    assert page.text(200, 100, "a", va="top").get_va() == "top"
+    canvas = page.canvas(zorder=3)
+    corner = canvas.transData.transform((300, 50))
+    assert corner == pytest.approx(page.fig.transFigure.transform((1, 1)))
+    plt.close(page.fig)

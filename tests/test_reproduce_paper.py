@@ -1,4 +1,4 @@
-"""Cheap checks of tools/reproduce_paper.py and notebooks/stable_pdf.py.
+"""Cheap checks of tools/reproduce_paper.py and unwrap.figure_export.stabilize_pdf.
 
 They read the driver's target table and never run a figure script.
 """
@@ -72,11 +72,8 @@ def test_only_rejects_unknown_names(driver):
 
 def test_stabilize_pdf_removes_write_time_bytes(tmp_path):
     pymupdf = pytest.importorskip("pymupdf")
-    sys.path.insert(0, str(ROOT / "notebooks"))
-    try:
-        from stable_pdf import stabilize_pdf
-    finally:
-        sys.path.remove(str(ROOT / "notebooks"))
+    from unwrap.figure_export import stabilize_pdf
+
     paths = []
     for i, date in enumerate(("D:20260101000000Z", "D:20261212120000Z")):
         doc = pymupdf.open()

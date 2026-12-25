@@ -40,6 +40,7 @@ from shapely.geometry.polygon import orient
 from unwrap.bouts import first_bout, smooth_scores, summarize_first_bout  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.mixture import directed_probability  # noqa: E402
+from unwrap.plots import Page  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
@@ -95,31 +96,10 @@ ONSET_MARKERS = {
 }
 
 
-class Page:
-    """A figure laid out in points, measured from its top left corner."""
-
-    def __init__(self, width, height, **kwargs):
-        self.width, self.height = width, height
-        self.fig = plt.figure(figsize=(width / 72, height / 72), **kwargs)
-
-    def axes(self, x, y, width, height, **kwargs):
-        """Axes with their top left corner at ``(x, y)``."""
-        return self.fig.add_axes((x / self.width, 1 - (y + height) / self.height,
-                                  width / self.width, height / self.height), **kwargs)
-
-    def text(self, x, y, text, **kwargs):
-        """Text centred vertically on ``y``."""
-        return self.fig.text(x / self.width, 1 - y / self.height, text, va="center", **kwargs)
-
-    def legend(self, x, y, handles, **kwargs):
-        """A frameless legend anchored at ``(x, y)`` by the point ``loc`` names."""
-        return self.fig.legend(handles=handles, frameon=False,
-                               bbox_to_anchor=(x / self.width, 1 - y / self.height), **kwargs)
-
-    def panel_title(self, y, letter, title):
-        """A panel's letter and title at the left margin."""
-        self.text(18, y, f"{letter}.", fontsize=16, weight="bold")
-        self.text(39, y, title, weight="bold", fontsize=11)
+def panel_title(page, y, letter, title):
+    """A panel's letter and title at the left margin of the page."""
+    page.text(18, y, f"{letter}.", fontsize=16, weight="bold")
+    page.text(39, y, title, weight="bold", fontsize=11)
 
 
 def map_frame(map_data, tracks, levels):
@@ -1000,7 +980,7 @@ def draw_experiment_panel(page, plots, maps, photo_path):
     with Image.open(photo_path or source.TAGGED_BAT_PHOTO) as image:
         photo.imshow(image.convert("RGB"))
     photo.axis("off")
-    page.panel_title(map_top - 9, "a", "Homing experiment")
+    panel_title(page, map_top - 9, "a", "Homing experiment")
 
     page.text(139, photo_top + 4, "Treatment groups", fontsize=10.7)
     # The part of the original artwork with the icons, in its own points.
@@ -1036,7 +1016,7 @@ def draw_model_selection_panel(page, plots, delta, group_loo, colors):
     predictions: the likelihood (LOO, one heading held out) and the treatment
     predictor (LOIO, one individual held out). The caption explains why the
     held-out units differ."""
-    page.panel_title(170, "b", "Model selection")
+    panel_title(page, 170, "b", "Model selection")
     vm_center, vmu_center, top, size = 44, 118, 197, MODEL_POLAR_SIZE
     page.text(vm_center, 190, "von Mises (vM)", fontsize=8.7, ha="center")
     page.text(vmu_center, 190, "vM–Uniform mixture", fontsize=8.7, ha="center")
@@ -1067,9 +1047,9 @@ def draw_composite(data, delta, flights, plots, *, group_loo, photo_path=None):
                      data["tracks"], data["levels"])
     draw_experiment_panel(page, plots, maps, photo_path)
     draw_model_selection_panel(page, plots, delta, group_loo, maps["colors"])
-    page.panel_title(268, "c", "Goal-relative headings")
+    panel_title(page, 268, "c", "Goal-relative headings")
     draw_predictive_panel(data, maps["colors"], page)
-    page.panel_title(483, "d", "Directedness along homing routes")
+    panel_title(page, 483, "d", "Directedness along homing routes")
     draw_directedness_panel(page, plots, flights, data["heading_evidence"], data["density_bearings"],
                             maps, left=18, top=510, map_height=152, curve_height=60, row_gap=36)
     return page.fig
