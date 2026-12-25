@@ -152,7 +152,7 @@ def simulated_headings(resultant, rho, n_animals=30, n_steps=40, seed=0):
 # Drawing helpers
 
 
-def track_axes(ax):
+def path_axes(ax):
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -210,7 +210,7 @@ def why_figure():
     fig = plt.figure(figsize=(7.8, 3.7), layout="constrained")
     gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1, 1])
     ax = fig.add_subplot(gs[0])
-    track_axes(ax)
+    path_axes(ax)
     shift = 14.0  # draw the resampled copy beside the raw fixes
     ax.plot(xt, yt, color=RULE, lw=0.8, zorder=1)
     ax.scatter(xt, yt, s=5, color=DATA, lw=0, zorder=2)
@@ -270,7 +270,7 @@ def how_figure():
     fig, axes = plt.subplots(1, 3, figsize=(7.8, 3.8), layout="constrained",
                              sharex=True, sharey=True)
     for ax in axes:
-        track_axes(ax)
+        path_axes(ax)
         ax.plot(xs, ys, color=RULE, lw=1.0, zorder=1)
         ax.scatter(xs, ys, s=16, color=DATA, lw=0, zorder=3)
     ax = axes[0]
@@ -348,7 +348,7 @@ def correlation_measures_figure():
     gs = fig.add_gridspec(2, 3, height_ratios=[1.05, 1])
     # a: one example animal of each kind, at the same directedness
     ax = fig.add_subplot(gs[0, :])
-    track_axes(ax)
+    path_axes(ax)
     R_ex = 0.8
     for off, (rho, label) in zip((0.0, 30.0), ((0.0, "independent steps"),
                                                (0.5, "correlated steps"))):

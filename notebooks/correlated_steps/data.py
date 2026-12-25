@@ -134,7 +134,7 @@ def bat_steps(data_root=None, step_length=None):
             merged,
             LAKE_GEOJSON=bat_homing_lake_outline_path(data_root=data_root),
             METRIC_EPSG=BAT_METRIC_EPSG, ROOST_LAT=BAT_ROOST[0], ROOST_LON=BAT_ROOST[1],
-            lake_grid_res_m=20.0, lake_domain_margin_m=None, lake_jacobi_tol=1e-5,
+            lake_grid_res_m=20.0, lake_domain_margin_m=None,
             lake_field="harmonic")
         df = bat_posthoc.build_modeling_table(merged.copy())
     df = df.reset_index(drop=True)

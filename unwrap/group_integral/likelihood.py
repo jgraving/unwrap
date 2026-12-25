@@ -16,9 +16,9 @@ component's mean direction, concentration linear predictor or logit.
 
 ``theta`` holds one coordinate per effect, in the order the effects are
 listed: the angle itself for a direction intercept, whose population is a von
-Mises or a wrapped Normal distribution, and a standard
-normal ``z`` for the other Normal effects, whose values are ``L z`` with ``L`` the
-Cholesky factor of their covariance (``diag(sigma)`` when uncorrelated).
+Mises or a wrapped Normal distribution, and a standard normal ``z`` for the
+other Normal effects, whose values are ``L z`` with ``L`` the Cholesky factor of
+their covariance (``diag(sigma)`` when uncorrelated).
 """
 from __future__ import annotations
 
@@ -44,20 +44,23 @@ class Structure:
 
     @property
     def n_effects(self):
+        """Number of effects (coordinates of ``theta``)."""
         return len(self.targets)
 
     @property
     def normal_index(self):
+        """Indices of the Normal effects."""
         return tuple(i for i, c in enumerate(self.circular) if not c)
 
     @property
     def circular_index(self):
+        """Indices of the von Mises effects."""
         return tuple(i for i, c in enumerate(self.circular) if c)
 
     @property
     def inner(self):
-        """Coordinates integrated by the inner rule: the direction effects, which are narrow and close to Gaussian once the
-        others are fixed."""
+        """Coordinates integrated by the inner rule: the direction effects,
+        which are narrow and close to Gaussian once the others are fixed."""
         return tuple(i for i, (t, _) in enumerate(self.targets) if t == "mu")
 
     @property
@@ -68,7 +71,8 @@ class Structure:
         return tuple(i for i, (t, _) in enumerate(self.targets) if t != "mu")
 
 
-def _link(B, name, x):
+def concentration(B, name, x):
+    """Kappa from the linear predictor ``x``, by the inverse link ``name``."""
     xp = B.xp
     if name == "softplus":
         return B.softplus(x)
@@ -87,7 +91,8 @@ def log_integrand(B, st: Structure, data, theta):
     constant within each group, which saves evaluating the inverse link and
     the Bessel function per observation; ``X``, per effect, None for an
     intercept or the (P, N) covariate; ``kb`` (P, n_circular) von Mises
-    concentrations, or the SDs of wrapped Normal ones; ``L`` (P, n_normal, n_normal) Cholesky factors.
+    concentrations, or the SDs of wrapped Normal ones; ``L``
+    (P, n_normal, n_normal) Cholesky factors.
     ``theta`` is (..., P, E): any leading node axes broadcast.
     """
     xp = B.xp
@@ -114,7 +119,7 @@ def log_integrand(B, st: Structure, data, theta):
     terms = []
     for k in range(st.n_components):
         m = shifted(data["mu"], "mu", k)
-        kappa = _link(B, st.link, shifted(data["eta"], "kappa", k))
+        kappa = concentration(B, st.link, shifted(data["eta"], "kappa", k))
         terms.append(kappa * (xp.cos(y - m) - 1.0) - xp.log(B.i0e(kappa)) - LOG_2PI)
     if st.n_components == 1 and st.uniform:
         # von Mises-uniform: w = sigmoid(logit), without stacking per observation.
@@ -153,9 +158,10 @@ def log_integrand(B, st: Structure, data, theta):
 
 def structure_from_effects(effects, n_components, uniform, has_logit, link, *,
                            independent=True, widest=0.0) -> Structure:
-    """The structure of a list of effects. An ``independent`` Normal direction
-    intercept is integrated over one turn as a wrapped Normal, whose copies are
-    summed as far as ``widest``, the largest SD, needs."""
+    """The :class:`Structure` of a list of :class:`GroupEffect`. An
+    ``independent`` Normal direction intercept is integrated over one turn as a
+    wrapped Normal, whose copies are summed as far as ``widest``, the largest
+    SD, needs."""
     wrapped = tuple(independent and e.target == "mu" and e.x is None and not e.circular
                     for e in effects)
     return Structure(n_components=int(n_components), uniform=bool(uniform),

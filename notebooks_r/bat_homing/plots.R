@@ -1441,24 +1441,20 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
   track_y <- range(track_w_treat$y_m, na.rm = TRUE)
   grid_goal <- expand.grid(x = seq(track_x[1] + spacing / 2, track_x[2], by = spacing),
                            y = seq(track_y[1] + spacing / 2, track_y[2], by = spacing))
-  lake_tx <- bilinear(lake_field$tx, grid_goal$x, grid_goal$y, lake_field)
-  lake_ty <- bilinear(lake_field$ty, grid_goal$x, grid_goal$y, lake_field)
-  lake_norm <- sqrt(lake_tx^2 + lake_ty^2)
+  to_lake <- direction_to_area(grid_goal$x, grid_goal$y, lake_field, distance = FALSE)
   lake_filled <- sf::st_buffer(sf::st_union(sf::st_sfc(lapply(
     sf::st_geometry(sf::st_cast(sf::st_sf(geometry = lake_m), "POLYGON")),
     function(p) sf::st_polygon(list(p[[1]]))), crs = 32636)), 0.2 * spacing)
   inside_lake <- lengths(sf::st_intersects(sf::st_as_sf(grid_goal, coords = c("x", "y"),
     crs = 32636), lake_filled)) > 0L
-  roost_dx <- roost_xy[1] - grid_goal$x
-  roost_dy <- roost_xy[2] - grid_goal$y
-  roost_norm <- sqrt(roost_dx^2 + roost_dy^2)
+  to_roost <- direction_to_point(grid_goal$x, grid_goal$y, roost_xy)
   half <- 0.25 * spacing
   arrows_goal <- rbind(
     data.frame(goal = "Roost", x = grid_goal$x, y = grid_goal$y,
-               u = roost_dx / roost_norm, v = roost_dy / roost_norm),
+               u = to_roost$dx, v = to_roost$dy),
     data.frame(goal = "Agamon Hula Lake", x = grid_goal$x, y = grid_goal$y,
-               u = ifelse(inside_lake, NA_real_, lake_tx / lake_norm),
-               v = ifelse(inside_lake, NA_real_, lake_ty / lake_norm)))
+               u = ifelse(inside_lake, NA_real_, to_lake$dx),
+               v = ifelse(inside_lake, NA_real_, to_lake$dy)))
   arrows_goal <- arrows_goal[is.finite(arrows_goal$u) & is.finite(arrows_goal$v), ]
   sites_goal <- as.data.frame(sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2])
   goal_panel <- function(which_goal) {

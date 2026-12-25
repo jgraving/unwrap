@@ -92,7 +92,7 @@ GROUP_LOO_INKS = {"light": "#262626", "pooled": "#505050", "additive": "#7a7a7a"
 GROUP_LOO_MARKERS = {"light": "o", "pooled": "^", "additive": "D", "baseline": "s"}
 
 
-def _group_loo_models(summary):
+def scored_models(summary):
     """The rows of panel g present in ``summary``, in :data:`GROUP_LOO_MODELS` order."""
     return [(m, label) for m, label in GROUP_LOO_MODELS if m in summary]
 INK = "#262626"
@@ -398,7 +398,7 @@ def draw_polar(fig, arrays, df, rect=None):
     ``rect`` is the axes rectangle in figure fractions (by default its place
     in the composite). Returns the figure position of the lamp label."""
     scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
-    rect = rect or [0.66, _top(0.54 + 0.375) - 0.375 * scale, 0.32, 0.375 * scale]
+    rect = rect or [0.66, top_row_y(0.54 + 0.375) - 0.375 * scale, 0.32, 0.375 * scale]
     ax = fig.add_axes(rect, projection="polar")
     ax.set_theta_zero_location("N")
     ax.set_theta_direction(-1)
@@ -616,7 +616,7 @@ def group_loo_intervals_overlap(summary):
     """Whether the models' ELPD ± 1 SE intervals overlap; only then does g
     show paired differences from the best model instead of each ELPD."""
     bounds = [(summary[m]["elpd"] - summary[m]["se"], summary[m]["elpd"] + summary[m]["se"])
-              for m, _ in _group_loo_models(summary)]
+              for m, _ in scored_models(summary)]
     return max(lo for lo, _ in bounds) <= min(hi for _, hi in bounds)
 
 
@@ -624,7 +624,7 @@ def group_loo_intervals_overlap(summary):
 FAR_ELPD = 60
 
 
-def _broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
+def broken_scale(near_lo, far_lo, far_hi, *, far_width=0.7, gap=0.22):
     """Forward and inverse maps of a broken axis: identity from ``near_lo``
     up, then a short ``gap`` (a fraction of the near span) holding
     ``[far_hi, near_lo]``, then ``[far_lo, far_hi]`` compressed into
@@ -659,7 +659,7 @@ def draw_group_loo(fig, rect, summary, drop=0.0):
     from matplotlib.transforms import blended_transform_factory
 
     ax = fig.add_axes(rect)
-    models = _group_loo_models(summary)
+    models = scored_models(summary)
     rows = [(summary[m]["delta_elpd"], summary[m]["se_delta_elpd"]) for m, _ in models]
     # The first label takes two lines, so the axes extend below the other
     # panels' rows (same scale) to keep an even, clear gap between the names.
@@ -684,7 +684,7 @@ def draw_group_loo(fig, rect, summary, drop=0.0):
         highs = [v + e for (v, e), f in zip(rows, far) if f]
         far_lo, far_hi = 25 * np.floor(min(lows) / 25), 25 * np.ceil(max(highs) / 25)
         far_hi = min(far_hi, near_lo - near_step)
-        forward, inverse = _broken_scale(near_lo, far_lo, far_hi)
+        forward, inverse = broken_scale(near_lo, far_lo, far_hi)
         ax.set_xscale("function", functions=(forward, inverse))
         far_ticks = [v for v in np.arange(50 * np.ceil(far_lo / 50), far_hi + 1, 50)]
         # The label at the near end of the break would crowd the far labels.
@@ -725,13 +725,13 @@ def draw_group_loo(fig, rect, summary, drop=0.0):
 
 
 #: Figure size (inches). The top row (a, b) was laid out on a 4.8-inch
-#: figure; :func:`_top` keeps it in place now that the bottom row of
+#: figure; :func:`top_row_y` keeps it in place now that the bottom row of
 #: horizontal panels needs less height.
 FIG_WIDTH, FIG_HEIGHT = 7.2, 4.77
 TOP_LAYOUT_HEIGHT = 4.8
 
 
-def _top(y):
+def top_row_y(y):
     """Figure fraction of a top-row position given on the 4.8-inch layout."""
     return 1 - (1 - y) * TOP_LAYOUT_HEIGHT / FIG_HEIGHT
 
@@ -751,7 +751,7 @@ HEADING_SIZE = 8.5  # the five headings of the row need a little less than a and
 LETTER_GAP = 4  # points between a panel letter and its heading
 
 
-def _heading_width(fig, renderer, letter, title):
+def heading_width(fig, renderer, letter, title):
     """Width (figure fraction) of a letter, its gap and a heading."""
     texts = [fig.text(0, 0, title, fontsize=HEADING_SIZE, weight="bold"),
              fig.text(0, 0, letter + ".", fontsize=13, weight="bold")]
@@ -816,8 +816,8 @@ def draw_five_panel_row(fig, arrays, panels, group_loo, *, left=0.012, right=0.9
         axes_extent.append((centre - tight[0, 0], tight[1, 0] - centre))
         # The letter sits left of the centred heading: half the heading
         # width to the right, the rest to the left.
-        heading = _heading_width(fig, renderer, letter, title)
-        words = _heading_width(fig, renderer, "", title) - LETTER_GAP / (72 * fig.get_figwidth())
+        heading = heading_width(fig, renderer, letter, title)
+        words = heading_width(fig, renderer, "", title) - LETTER_GAP / (72 * fig.get_figwidth())
         title_half.append((heading - words / 2, words / 2))
     pad_axes, pad_title = 0.012, 0.02
     first = max(axes_extent[0][0], title_half[0][0])
@@ -854,20 +854,20 @@ def build_svg(arrays, df, *, family="Arial", group_loo=None):
     arena_lamp_xy = schematic_lamp_position()
     with mpl.rc_context(style):
         fig = plt.figure(figsize=(FIG_WIDTH, FIG_HEIGHT), dpi=160)
-        panel_heading(fig, 0.025, _top(0.973), "a", "Repeated exit bearings",
+        panel_heading(fig, 0.025, top_row_y(0.973), "a", "Repeated exit bearings",
                       0.27)
         for centre, label in ((75 / 518.4, "Light off"), (200 / 518.4, "Light on")):
-            fig.text(centre, _top(0.845), label, ha="center", va="top",
+            fig.text(centre, top_row_y(0.845), label, ha="center", va="top",
                      fontsize=9, weight="bold", color=INK)
         fig.text(arena_lamp_xy[0] / 518.4, 1 - (arena_lamp_xy[1] + 16) / (FIG_HEIGHT * 72),
                  "Floodlight", ha="center",
                  va="top", fontsize=8, color=INK)
         if arrays is not None:
-            panel_heading(fig, 0.545, _top(0.973), "b", "Reorientation", 0.82)
+            panel_heading(fig, 0.545, top_row_y(0.973), "b", "Reorientation", 0.82)
             lamp_xy = draw_polar(fig, arrays, df)
             fig.text(lamp_xy[0], lamp_xy[1] - 0.052 * TOP_LAYOUT_HEIGHT / FIG_HEIGHT, "Floodlight", ha="center",
                      va="top", fontsize=8.5, color=INK)
-            draw_polar_legends(fig, (0.82, _top(0.918)), (0.535, _top(0.82)))
+            draw_polar_legends(fig, (0.82, top_row_y(0.918)), (0.535, top_row_y(0.82)))
             panels = (
                 ("c", "Within individuals", "Mean resultant length", "within"),
                 ("d", "Between individuals", "Mean resultant length", "between"),
@@ -917,7 +917,7 @@ SUPPLEMENT_CAPTION = (
 )
 
 
-def _nice_ticks(top, count=4):
+def nice_ticks(top, count=4):
     step = 10 ** np.floor(np.log10(top / count))
     for factor in (1, 2, 2.5, 5, 10):
         if top / (step * factor) <= count:
@@ -934,7 +934,7 @@ def draw_density_figure(arrays):
     mean."""
     density, individual = arrays["density"], arrays["density_individual"]
     top = max(individual.mean(axis=1).max(), *(linear_hdi_mean(d, HDI_PROB)[2] for d in density))
-    ticks = _nice_ticks(top)
+    ticks = nice_ticks(top)
     while ticks[-1] < top:
         ticks = (*ticks, ticks[-1] + ticks[1])
     fig = plt.figure(figsize=(4.8, 2.0), dpi=160)
@@ -981,7 +981,7 @@ def build_density_svg(arrays, *, family="Arial"):
 # figure by the same functions as the composite above, from the notebook's
 # own fit, so the two cannot drift apart.
 # ---------------------------------------------------------------------------
-def _notebook_style(family="Arial"):
+def notebook_style(family="Arial"):
     return {"font.family": family, "font.size": 8, "text.color": INK,
             "figure.facecolor": "white", "axes.facecolor": "white"}
 
@@ -991,7 +991,7 @@ def _notebook_style(family="Arial"):
 PANEL_B_REGION = (0.53, 0.405, 1.0, 1.0)
 
 
-def _in_panel_b(x, y):
+def composite_to_panel_b(x, y):
     """A composite position in figure fractions, on the panel-b figure."""
     x0, y0, x1, y1 = PANEL_B_REGION
     return (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)
@@ -1002,17 +1002,18 @@ def panel_b(idata, df, *, family="Arial"):
     each condition and each beetle's observed mean bearing on the ring."""
     arrays = posterior_arrays(idata.posterior)
     x0, y0, x1, y1 = PANEL_B_REGION
-    with mpl.rc_context(_notebook_style(family)):
+    with mpl.rc_context(notebook_style(family)):
         fig = plt.figure(figsize=(FIG_WIDTH * (x1 - x0), FIG_HEIGHT * (y1 - y0)))
         scale = TOP_LAYOUT_HEIGHT / FIG_HEIGHT
-        left, bottom = _in_panel_b(0.66, _top(0.54 + 0.375) - 0.375 * scale)
+        left, bottom = composite_to_panel_b(0.66, top_row_y(0.54 + 0.375) - 0.375 * scale)
         rect = [left, bottom, 0.32 / (x1 - x0), 0.375 * scale / (y1 - y0)]
         lamp = draw_polar(fig, arrays, df, rect=rect)
         # The composite puts the lamp's artwork between the sector and this
         # label; without it the label sits beside the lamp bearing, clear of S.
         fig.text(lamp[0], lamp[1], "Floodlight", ha="right", va="top",
                  fontsize=8.5, color=INK)
-        draw_polar_legends(fig, _in_panel_b(0.82, _top(0.918)), _in_panel_b(0.535, _top(0.82)))
+        draw_polar_legends(fig, composite_to_panel_b(0.82, top_row_y(0.918)),
+                           composite_to_panel_b(0.535, top_row_y(0.82)))
     return fig
 
 
@@ -1036,7 +1037,7 @@ def summary_panels(idata, *, group_loo_results=None, family="Arial"):
         ("e", "Floodlight attraction", "Exit probability (±45°)", "mass"),
     )
     bottom, height, title_y = (v / SUMMARY_HEIGHT for v in SUMMARY_LAYOUT)
-    with mpl.rc_context(_notebook_style(family)):
+    with mpl.rc_context(notebook_style(family)):
         fig = plt.figure(figsize=(FIG_WIDTH, SUMMARY_HEIGHT))
         draw_five_panel_row(fig, arrays, panels, group_loo, bottom=bottom, height=height,
                             title_y=title_y)
@@ -1045,7 +1046,7 @@ def summary_panels(idata, *, group_loo_results=None, family="Arial"):
 
 def density_figure(idata, *, family="Arial"):
     """The floodlight-density supplement from a fit."""
-    with mpl.rc_context(_notebook_style(family)):
+    with mpl.rc_context(notebook_style(family)):
         return draw_density_figure(posterior_arrays(idata.posterior))
 
 
@@ -1165,7 +1166,7 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
-def _fits_revision():
+def pinned_fits_revision():
     from beetle_light_pollution import fit
 
     return fit.FITS_PIN_REVISION
@@ -1174,7 +1175,7 @@ def _fits_revision():
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-root", type=Path,
-                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{_fits_revision()[:8]}")
+                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{pinned_fits_revision()[:8]}")
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
     parser.add_argument("--font-dir", type=Path, help="Directory containing licensed Arial regular/bold fonts.")
@@ -1198,7 +1199,7 @@ def main_composite(argv=None):
         raise ValueError("The pinned dataset does not match the ten-beetle figure design.")
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "fits_repository": pinned.FITS_REPO, "fits_revision": _fits_revision(),
+        "fits_repository": pinned.FITS_REPO, "fits_revision": pinned_fits_revision(),
         "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
         "loio": group_loo, "code_revision": pinned.code_revision(REPO),
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
@@ -1277,7 +1278,9 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
+                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 

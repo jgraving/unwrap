@@ -12,7 +12,7 @@ from unwrap.vonmises import vonmises_pdf
 
 from .models import KAPPA_TERMS, speed_sq_of
 
-# Interval level for the main-figure summaries in summary_stats (panels d and f).
+# Interval level of the summaries.
 SUMMARY_HDI_PROB = 0.90
 
 

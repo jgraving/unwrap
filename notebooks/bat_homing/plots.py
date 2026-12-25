@@ -11,7 +11,7 @@ in topic modules, and this module re-exports every name, so
   furniture (tiles, scale bar, compass, lake outline);
 * :mod:`.treatment_plots`: per-treatment coefficients, densities and
   PSIS-LOO deltas;
-* :mod:`.ppc_plots`: posterior predictive checks and mixture densities;
+* :mod:`.ppc_plots`: posterior predictive checks;
 * :mod:`.curve_plots`: directedness curves, alignment and per-individual
   summaries.
 
@@ -76,9 +76,6 @@ from .plot_common import (  # noqa: E402
     DPI,
     LINE_LW,
     N_COLS,
-    EDGE_RADIUS,
-    AMP,
-    OUTER_LW,
     add_compass,
     compact_destination_legend,
     lake_outer_polygon_largest,
@@ -93,7 +90,6 @@ from .treatment_plots import (  # noqa: E402
 from .ppc_plots import (  # noqa: E402
     plot_ppc_by_treatment,
     plot_individual_ppc_grid,
-    plot_mixture_polar_pdfs,
 )
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,

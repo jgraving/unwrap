@@ -72,8 +72,8 @@ def qmc_points(d, circular, n_points, df, seed):
 
 
 def circle_rule(xp, u, scale, n):
-    """Offsets from the mode for ``n`` points ``u`` evenly spaced over one turn, and the log
-    of their weights.
+    """Offsets from the mode for ``n`` points ``u`` evenly spaced over one
+    turn, and the log of their weights.
 
     ``b = 2 atan(s tan(u / 2))`` maps the circle onto itself and puts the
     points where an integrand of width ``scale`` is, and with ``s = 1``, for
@@ -87,7 +87,7 @@ def circle_rule(xp, u, scale, n):
     return 2.0 * xp.arctan2(s * xp.sin(half), xp.cos(half)), xp.log(weight)
 
 
-def _blocks(a, size, fill):
+def split_into_blocks(a, size, fill):
     """Split the leading axis of ``a`` into blocks of ``size`` (padding the
     last with ``fill``): (n_blocks, size, ...)."""
     n = a.shape[0]
@@ -101,7 +101,7 @@ def _blocks(a, size, fill):
 # ---------------------------------------------------------------------------
 # Mode
 # ---------------------------------------------------------------------------
-def _precision(B, H, floor):
+def precision_eigen(B, H, floor):
     """Eigen-decomposition of -H with eigenvalues at least ``floor``.
 
     1x1 and 2x2 matrices in closed form: batched ``eigh`` of tiny matrices
@@ -156,7 +156,7 @@ def find_mode(B, h, grid_blocks, P, D, n_newton=60, theta0=None):
 
     def step(_, theta):
         g, H = B.grad_hess(h, theta, dims)
-        lam, V = _precision(B, H, 1e-6)
+        lam, V = precision_eigen(B, H, 1e-6)
         dn = xp.einsum("pij,pj->pi", V, xp.einsum("pji,pj->pi", V, g) / lam)
         dn = dn * xp.minimum(1.0, 2.0 / xp.maximum(xp.linalg.norm(dn, axis=-1), 1e-300))[:, None]
         dg = g / xp.maximum(xp.linalg.norm(g, axis=-1), 1e-300)[:, None]
@@ -170,7 +170,7 @@ def find_mode(B, h, grid_blocks, P, D, n_newton=60, theta0=None):
 
     theta = B.fori(n_newton, step, theta)
     g, H = B.grad_hess(h, theta, dims)
-    lam, V = _precision(B, H, 1e-3)
+    lam, V = precision_eigen(B, H, 1e-3)
     return theta, g, lam, V
 
 
@@ -267,16 +267,17 @@ def nested(B, h, theta, lam, V, outer, inner, *, circular=(), n_t=61, reach=7.0,
 
         def newton(_, th):
             g, Hi = B.grad_hess(h, th, inner)
-            lam_i, V_i = _precision(B, Hi, 1.0)
+            lam_i, V_i = precision_eigen(B, Hi, 1.0)
             step = xp.einsum("...ij,...j->...i", V_i, xp.einsum("...ji,...j->...i", V_i, g) / lam_i)
             step = xp.clip(step, -0.5, 0.5)
             for a, i in enumerate(inner):
-                th = th.at[..., i].add(step[..., a]) if hasattr(th, "at") else _add(th, i, step[..., a])
+                th = (th.at[..., i].add(step[..., a]) if hasattr(th, "at")
+                      else add_to_coordinate(th, i, step[..., a]))
             return th
 
         th = B.fori(n_inner_newton, newton, th)
         _, Hi = B.grad_hess(h, th, inner)
-        lam_i, V_i = _precision(B, Hi, 1.0)
+        lam_i, V_i = precision_eigen(B, Hi, 1.0)
         if any(on_circle):
             shift, lw = circle_shift(lam_i, V_i)
         else:
@@ -286,7 +287,8 @@ def nested(B, h, theta, lam, V, outer, inner, *, circular=(), n_t=61, reach=7.0,
                   - 0.5 * xp.sum(xp.log(lam_i), axis=-1))
         full = xp.broadcast_to(th[None], (shift.shape[0],) + th.shape)
         for a, i in enumerate(inner):
-            full = full.at[..., i].add(shift[..., a]) if hasattr(full, "at") else _add(full, i, shift[..., a])
+            full = (full.at[..., i].add(shift[..., a]) if hasattr(full, "at")
+                    else add_to_coordinate(full, i, shift[..., a]))
         vals = h(full)                                          # (Kq, ..., P)
         return B.logsumexp(lw + vals, axis=0)
 
@@ -294,7 +296,8 @@ def nested(B, h, theta, lam, V, outer, inner, *, circular=(), n_t=61, reach=7.0,
         nd, lw = block                                          # (Bk, P, d_o), (Bk, P)
         th = xp.broadcast_to(theta[None], (nd.shape[0], P, D))
         for a, j in enumerate(outer):
-            th = th.at[..., j].set(nd[..., a]) if hasattr(th, "at") else _set(th, j, nd[..., a])
+            th = (th.at[..., j].set(nd[..., a]) if hasattr(th, "at")
+                  else set_coordinate(th, j, nd[..., a]))
         v = inner_value(th)
         tot = B.logsumexp(xp.where(xp.isfinite(v), lw + v, -xp.inf), axis=0)
         return xp.logaddexp(acc, tot)
@@ -302,13 +305,16 @@ def nested(B, h, theta, lam, V, outer, inner, *, circular=(), n_t=61, reach=7.0,
     return B.scan_blocks(body, xp.full((P,), -xp.inf, dtype=B.dtype), (nodes, logw))
 
 
-def _set(a, i, v):
+def set_coordinate(a, i, v):
+    """A copy of the NumPy array ``a`` with ``a[..., i] = v`` (JAX has ``.at[...].set``)."""
     a = np.array(a, copy=True)
     a[..., i] = v
     return a
 
 
-def _add(a, i, v):
+def add_to_coordinate(a, i, v):
+    """A copy of the NumPy array ``a`` with ``v`` added to ``a[..., i]`` (JAX has
+    ``.at[...].add``)."""
     a = np.array(a, copy=True)
     a[..., i] = a[..., i] + v
     return a
@@ -337,7 +343,9 @@ def importance_qmc(B, h, theta, lam, V, circular, t_pts, prior_pts, *, df=3.0, n
     log_det = -0.5 * xp.sum(xp.log(lam), axis=-1)               # log |L|
     from scipy.special import gammaln
 
-    log_t_const = (gammaln((df + D) / 2) - gammaln(df / 2) - 0.5 * D * math.log(df * math.pi))
+    # A Python float: a NumPy one would turn single precision into double.
+    log_t_const = float(gammaln((df + D) / 2) - gammaln(df / 2)
+                        - 0.5 * D * math.log(df * math.pi))
     circ = np.array(circular, bool)
     shifts = np.array(list(product(*[(-2, -1, 0, 1, 2) if c else (0,) for c in circ])), float)
     shifts = xp.asarray(shifts * 2 * math.pi, dtype=B.dtype)    # (M, D)
