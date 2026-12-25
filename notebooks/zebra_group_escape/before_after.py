@@ -237,19 +237,19 @@ def sampling_checks(idata):
     return check.as_dict()
 
 
-def _levels(post, name):
+def level_names(post, name):
     dim = [k for k in post[name].dims if k not in ("chain", "draw")][0]
     return [str(v) for v in post[name][dim].to_numpy()]
 
 
-def _integrated_quantities(post, d):
+def integrated_quantities(post, d):
     """:func:`quantities` of a fit of :func:`integrated_model`."""
     eta, km = stack_draws(post["log_kappa"]), stack_draws(post["kappa_mu"])
     if eta.shape[1] == len(PERIODS):
         eta, km = np.tile(eta, len(FLIGHTS)), np.tile(km, len(FLIGHTS))
     out = {"mu": stack_draws(post["mu"]), "kappa_mu": km, "kappa": np.exp(eta), "kappa_zebra": {}}
     u, v = stack_draws(post["u"]), stack_draws(post["v"])
-    names = _levels(post, "u")
+    names = level_names(post, "u")
     for i, c in enumerate(CELLS):
         zebras = sorted(d.loc[d["Cell"] == c, "Track"].unique())
         z = [names.index(t) for t in zebras]
@@ -265,17 +265,17 @@ def quantities(idata, d):
     ``cell -> (zebras, draws by zebra)`` for the zebras seen in that cell."""
     post = idata.posterior
     if "log_kappa" in post:
-        return _integrated_quantities(post, d)
+        return integrated_quantities(post, d)
     by_flight = "Cell" not in post
     out = {"direction": {}, "kappa_zebra": {}}
     if by_flight:
         out["mu"] = np.column_stack([stack_draws(post[f"in_{c}|zebra_{c}_mu"]) for c in CELLS])
         out["kappa_mu"] = np.column_stack(
             [stack_draws(post[f"in_{c}|zebra_{c}_kappa"]) for c in CELLS])
-        order = [_levels(post, "kappa_Cell").index(c) for c in CELLS]
+        order = [level_names(post, "kappa_Cell").index(c) for c in CELLS]
         eta = stack_draws(post["kappa_Cell"])[:, order]
     else:
-        out["mu"] = stack_draws(post["Cell"])[:, [_levels(post, "Cell").index(c) for c in CELLS]]
+        out["mu"] = stack_draws(post["Cell"])[:, [level_names(post, "Cell").index(c) for c in CELLS]]
         agree = [stack_draws(post[f"{p}|Track_kappa"]) for p in ("Before", "After")]
         out["kappa_mu"] = np.column_stack(agree * len(FLIGHTS))
         a = stack_draws(post["kappa_Intercept"])
@@ -283,11 +283,11 @@ def quantities(idata, d):
         eta = np.column_stack(out_eta * len(FLIGHTS))
     out["kappa"] = np.exp(eta)
     u, v = stack_draws(post["kappa_1|Track"]), stack_draws(post["kappa_Approach|Track"])
-    u_levels, v_levels = _levels(post, "kappa_1|Track"), _levels(post, "kappa_Approach|Track")
+    u_levels, v_levels = level_names(post, "kappa_1|Track"), level_names(post, "kappa_Approach|Track")
     for i, c in enumerate(CELLS):
         zebras = sorted(d.loc[d["Cell"] == c, "Track"].unique())
         term = f"in_{c}|zebra_{c}" if by_flight else ("After" if i % 2 else "Before") + "|Track"
-        levels = _levels(post, term)
+        levels = level_names(post, term)
         x = stack_draws(post[term])[:, [levels.index(z) for z in zebras]]
         out["direction"][c] = (zebras, wrap_pi(x if by_flight else x + out["mu"][:, [i]]))
         k = eta[:, [i]] + u[:, [u_levels.index(z) for z in zebras]]
@@ -297,13 +297,13 @@ def quantities(idata, d):
     return out
 
 
-def _angle(x):
+def summarize_angle(x):
     m = float(circular_mean(x))
     lo, hi = linear_hdi(wrap_pi(x - m), HDI_PROB)
     return {"mean": np.degrees(m), "lo": np.degrees(m + lo), "hi": np.degrees(m + hi)}
 
 
-def _linear(x):
+def summarize_linear(x):
     lo, hi = linear_hdi(x, HDI_PROB)
     return {"mean": float(np.mean(x)), "median": float(np.median(x)), "lo": float(lo), "hi": float(hi)}
 
@@ -365,10 +365,10 @@ def summary_table(idata, d):
         row = {}
         for name, label in (("kappa_mu", "between"), ("kappa", "within")):
             x = q[name][:, k]
-            r = _linear(resultant_length_from_concentration(x))
+            r = summarize_linear(resultant_length_from_concentration(x))
             row[f"{name} ({label})"] = text(np.median(x), *log_hdi(x), 1)
             row[f"resultant length ({label})"] = text(r["mean"], r["lo"], r["hi"], 2)
-        turn = _angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if period == "post" else None
+        turn = summarize_angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if period == "post" else None
         row["turn (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
         rows[flight, {"pre": "before", "post": "after"}[period]] = row
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["flight", "approach"])
@@ -388,17 +388,17 @@ def summarize(idata, d):
     out = {}
     for i, f in enumerate(FLIGHTS):
         a, b = 2 * i, 2 * i + 1
-        row = {"mu": {p: _angle(q["mu"][:, k]) for p, k in zip(PERIODS, (a, b))},
-               "shift": _angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
+        row = {"mu": {p: summarize_angle(q["mu"][:, k]) for p, k in zip(PERIODS, (a, b))},
+               "shift": summarize_angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
         for name in ("kappa", "kappa_mu"):
             k = q[name]
             r, y = resultant_length_from_concentration(k), peak_density(k)
             row[name] = {
-                **{p: _linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
-                "ratio": _linear(k[:, b] / k[:, a]),
-                "R": {p: _linear(r[:, j]) for p, j in zip(PERIODS, (a, b))},
-                "R_change": _linear(r[:, b] - r[:, a]),
-                "density": {p: _linear(y[:, j]) for p, j in zip(PERIODS, (a, b))},
+                **{p: summarize_linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
+                "ratio": summarize_linear(k[:, b] / k[:, a]),
+                "R": {p: summarize_linear(r[:, j]) for p, j in zip(PERIODS, (a, b))},
+                "R_change": summarize_linear(r[:, b] - r[:, a]),
+                "density": {p: summarize_linear(y[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "P_increase": float(np.mean(k[:, b] > k[:, a]))}
         out[f] = row
     return out

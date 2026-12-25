@@ -21,7 +21,7 @@ from .posthoc import (
 from .plot_common import DPI, _save
 
 
-def _abs_tick_formatter(val, pos=None):
+def unsigned_tick_label(val, pos=None):
     """Tick label without its sign: distances to the goal run right to left."""
     aval = abs(val)
     if np.isfinite(aval) and np.isclose(aval, np.round(aval), atol=1e-9):
@@ -94,7 +94,7 @@ def plot_population_curve_smooth_compact(
         ax.invert_xaxis()
 
     if x_tick_abs:
-        ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
+        ax.xaxis.set_major_formatter(FuncFormatter(unsigned_tick_label))
 
     ax.tick_params(axis="both", which="major", labelsize=tick_label_fs, length=2.5, pad=1)
     ax.tick_params(axis="both", which="minor", labelsize=tick_label_fs, length=2.0, pad=1)
@@ -181,7 +181,7 @@ def plot_tag_curves_faceted_4panel(
                 ax.invert_xaxis()
 
             if x_tick_abs:
-                ax.xaxis.set_major_formatter(FuncFormatter(_abs_tick_formatter))
+                ax.xaxis.set_major_formatter(FuncFormatter(unsigned_tick_label))
 
             plots.despine(ax)
             ax.grid(False)
@@ -210,7 +210,7 @@ def plot_tag_curves_faceted_4panel(
 
     return figs
 
-def _treatment_plot_df(dfp, value_col):
+def clean_treatment_table(dfp, value_col):
     """Clean ``dfp`` to finite ``value_col`` values and derive a stable
     treatment order, tab10 colors, and pretty labels."""
     dfp = dfp.copy()
@@ -235,8 +235,8 @@ def _treatment_plot_df(dfp, value_col):
     return dfp, treatments, treat_to_color, treat_label
 
 
-def _dots_median_interval(ax, dfp, value_col, treatments, treat_to_color,
-                          treat_label, lo_q=25, hi_q=75):
+def draw_dots_and_interval(ax, dfp, value_col, treatments, treat_to_color,
+                           treat_label, lo_q=25, hi_q=75):
     """Dots (individuals) + median and percentile interval per treatment."""
     med_q = 50
     xpos = np.arange(len(treatments))
@@ -265,19 +265,8 @@ def _dots_median_interval(ax, dfp, value_col, treatments, treat_to_color,
         # median + percentile interval
         qlo, qmed, qhi = np.percentile(y, [lo_q, med_q, hi_q])
 
-        ax.errorbar(
-            xpos[i], qmed,
-            yerr=[[qmed - qlo], [qhi - qmed]],
-            fmt="o",
-            markersize=5.0,
-            color=treat_to_color[t],
-            ecolor="black",
-            elinewidth=1.0,
-            capsize=3,
-            markeredgecolor="black",
-            markeredgewidth=0.6,
-            zorder=4
-        )
+        plots.plot_interval(ax, xpos[i], qmed, qlo, qhi, vertical=True, color="black", ms=5,
+                            capsize=3, capthick=0.6, zorder=4, mfc=treat_to_color[t], mew=0.6)
 
     ax.set_xticks(xpos)
     ax.set_xticklabels([treat_label[t] for t in treatments], rotation=25, ha="right")
@@ -287,12 +276,12 @@ def plot_alignment(align_df, *, save=True, save_path=None):
     r"""Alignment $\mathbb{E}[\cos(y)]$ of individual mean bearings to
     $0^\circ$ by treatment, dots + median + 25--75 percentile band."""
     value_col = "alignment0"
-    dfp, treatments, treat_to_color, treat_label = _treatment_plot_df(align_df, value_col)
+    dfp, treatments, treat_to_color, treat_label = clean_treatment_table(align_df, value_col)
     lo_q, hi_q = 25, 75   # change to (5, 95) if you prefer
 
     fig, ax = plt.subplots(figsize=(2.6, 2.2), dpi=plots.DEFAULT_DISPLAY_DPI)
-    _dots_median_interval(ax, dfp, value_col, treatments, treat_to_color,
-                          treat_label, lo_q, hi_q)
+    draw_dots_and_interval(ax, dfp, value_col, treatments, treat_to_color,
+                           treat_label, lo_q, hi_q)
     ax.set_ylabel("Alignment\n$\\mathbb{E}[\\cos(y)]$")
 
     # alignment is in [-1, 1]
@@ -336,9 +325,8 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
             if len(row):
                 mean = float(row[f"{q}_mean"].iloc[0])
                 lo, hi = float(row[f"{q}_lo"].iloc[0]), float(row[f"{q}_hi"].iloc[0])
-                ax.errorbar(mean, i - .14, xerr=[[mean - lo], [hi - mean]], fmt="o",
-                            ms=5, color=color, mec="white", mew=.5, capsize=2.5,
-                            elinewidth=1.1, capthick=1.1, zorder=3)
+                plots.plot_interval(ax, i - .14, mean, lo, hi, color=color, ms=5, lw=1.1,
+                                    capsize=2.5, mec="white", mew=.5)
         ax.set_yticks(range(len(treatment_order)), labels, fontsize=8)
         for tick, t in zip(ax.get_yticklabels(), treatment_order, strict=True):
             tick.set_color(colors[t])

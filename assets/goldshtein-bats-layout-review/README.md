@@ -107,7 +107,7 @@ the renderer falls back to live CartoDB "Positron" raster tiles at a
 pinned z16 (`CARTO_API_KEY` in the environment for clean tiles — never
 stored in the repository — otherwise the anonymous pool answers with
 watermarked "API key required" tiles), and finally to the plain map
-face with a printed notice.  The data, fits and geometry behind every
+face with a printed notice.  The data, fits and geometry drawn in every
 panel remain the pinned inputs recorded in `bat_layout_review.json`.
 
 The directedness scale runs from dark green (undirected evidence) through

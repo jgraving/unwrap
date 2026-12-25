@@ -19,7 +19,7 @@ COLORS = {"pre": PRE_COLOR, "post": POST_COLOR}
 MARKS = {"pre": PRE_MARK, "post": POST_MARK}
 
 
-def _population_curve(kappa, theta):
+def population_curve(kappa, theta):
     """Von Mises density at ``theta`` (from the mean direction), averaged over
     the draws ``kappa``."""
     z = np.cos(theta)[:, None] - 1.0
@@ -51,7 +51,7 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
     theta = np.linspace(-np.pi, np.pi, 1441)
     for j, p in enumerate(ba.PERIODS):
         center = float(circular_mean(q["mu"][:, i + j]))
-        y = _population_curve(q["kappa_mu"][:, i + j], theta)
+        y = population_curve(q["kappa_mu"][:, i + j], theta)
         r = 1 + height * np.sqrt(y)
         ax.fill_between(theta + center, 1, r, color=COLORS[p], alpha=0.3, lw=0, zorder=2)
         ax.plot(theta + center, r, color=COLORS[p], lw=0.9, zorder=3)
@@ -60,7 +60,7 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
                 mfc=COLORS[p], mec="white", mew=0.3, alpha=0.75, zorder=4)
 
 
-def _draw_periods(ax, y, *, log=False, ms=5.0, lw=1.4, gap=0.17):
+def draw_periods(ax, y, *, log=False, ms=5.0, lw=1.4, gap=0.17):
     """The draws ``y`` (draws by ``CELLS``) before and after the approach in
     each flight: posterior mean and 90% HDI, or with ``log`` the median and
     the 90% HDI of ``log(y)``."""
@@ -83,7 +83,7 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
     headings around its own mean (``kappa``). The first spans about a
     hundredfold and has a log axis. Dashed: the uniform density."""
     ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.8, ls=(0, (3, 2)), zorder=0)
-    _draw_periods(ax, ba.peak_density(q[name]), ms=ms, lw=lw, gap=gap)
+    draw_periods(ax, ba.peak_density(q[name]), ms=ms, lw=lw, gap=gap)
     if name == "kappa_mu":
         ax.set_yscale("log")
         ax.set_ylim(0.13, 25)
@@ -133,8 +133,8 @@ def plot_concentrations(idata, d, *, save=True,
             axes.T, ("kappa_mu", "kappa"), (r"Between zebras ($\kappa_\mu$)", r"Within zebras ($\kappa$)")):
         top.set_yscale("log")
         top.set_ylim(0.1, 4000)
-        _draw_periods(top, q[name], log=True)
-        _draw_periods(bottom, resultant_length_from_concentration(q[name]))
+        draw_periods(top, q[name], log=True)
+        draw_periods(bottom, resultant_length_from_concentration(q[name]))
         bottom.set_ylim(0, 1.05)
         bottom.set_xlabel("Flight")
         top.set_title(title)

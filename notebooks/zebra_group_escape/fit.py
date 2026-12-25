@@ -225,11 +225,11 @@ def fit_models(df, names=None, *, seed=SEED, cache_prefix=CACHE_PREFIX, fitted=N
             continue
         model = models.build_model(name, df)
 
-        def _fit(model=model):
+        def fit_model(model=model):
             return model.fit(random_seed=seed, progressbar=False,
                              **models.MODEL_SAMPLING)
 
-        out[name] = (model, load_model_fit(name, model, df, _fit, seed=seed,
+        out[name] = (model, load_model_fit(name, model, df, fit_model, seed=seed,
                                            cache_prefix=cache_prefix))
     return out
 

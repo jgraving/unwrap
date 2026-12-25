@@ -1,5 +1,5 @@
-# Bouts: runs of consecutive steps that a model or a rule supports (the R
-# version of unwrap/bouts.py).
+# Segmentation: runs of consecutive steps that a model or a rule supports (the R
+# version of unwrap/segmentation.py).
 
 check_min_length <- function(min_length) {
   if (!is.numeric(min_length) || length(min_length) != 1L || is.na(min_length) ||
@@ -63,26 +63,26 @@ smooth_scores <- function(scores, valid = NULL, gap_before = NULL, window = 10L)
 #'
 #' The runs of consecutive steps whose support reaches a threshold. This is a
 #' rule applied to scores that a model already gave, not a model of when an
-#' individual changes its behavior.
+#' individual changes its behavior, and it does not look for change points.
 #'
 #' @param support Support for each step, such as the posterior probability that
 #'   its heading is directed. The steps of a group must be in the order they
-#'   were recorded. A step with missing support ends a bout.
-#' @param group The trajectory of each step. A bout never spans two of them.
-#' @param gap_before `TRUE` marks a step after a gap in the recording. A bout
+#'   were recorded. A step with missing support ends a segment.
+#' @param group The trajectory of each step. A segment never spans two of them.
+#' @param gap_before `TRUE` marks a step after a gap in the recording. A segment
 #'   ends before it, and a new one can start at it.
 #' @param threshold A step is supported if its support is at least this.
-#' @param min_length The smallest number of steps in a bout.
-#' @param average A named list of other values to average over each bout,
+#' @param min_length The smallest number of steps in a segment.
+#' @param average A named list of other values to average over each segment,
 #'   ignoring missing ones.
-#' @return A data frame with one row per bout: `group` (if given), `start` and
+#' @return A data frame with one row per segment: `group` (if given), `start` and
 #'   `end` (positions of its first and last step in `support`, from 1),
 #'   `length`, `at_start` (whether it starts at the group's first step, so its
 #'   true start may lie before the recording), `mean_support` and the columns
 #'   of `average`.
 #' @export
-find_bouts <- function(support, group = NULL, gap_before = NULL, threshold = 0.5,
-                       min_length = 5L, average = NULL) {
+find_segments <- function(support, group = NULL, gap_before = NULL, threshold = 0.5,
+                          min_length = 5L, average = NULL) {
   min_length <- check_min_length(min_length)
   support <- as.numeric(support)
   n <- length(support)
@@ -121,7 +121,7 @@ find_bouts <- function(support, group = NULL, gap_before = NULL, threshold = 0.5
       at_start <- c(at_start, members[1L] == rows[1L])
     }
   }
-  over_bouts <- function(values) {
+  over_segments <- function(values) {
     vapply(seq_along(first), function(k) {
       inside <- seq.int(first[k], last[k])
       inside <- inside[groups[inside] == groups[first[k]]]
@@ -132,8 +132,8 @@ find_bouts <- function(support, group = NULL, gap_before = NULL, threshold = 0.5
     sum(groups[seq.int(first[k], last[k])] == groups[first[k]])
   }, integer(1))
   out <- data.frame(start = first, end = last, length = size, at_start = at_start,
-                    mean_support = over_bouts(support))
-  for (name in names(average)) out[[name]] <- over_bouts(average[[name]])
+                    mean_support = over_segments(support))
+  for (name in names(average)) out[[name]] <- over_segments(average[[name]])
   if (!is.null(group)) out <- cbind(group = groups[first], out)
   out
 }
@@ -143,13 +143,13 @@ find_bouts <- function(support, group = NULL, gap_before = NULL, threshold = 0.5
 #' @param supported A logical matrix with one row per step of a trajectory, in
 #'   the order they were recorded, and one column per posterior draw. Set a step
 #'   that cannot be used, such as one that spans a gap, to `FALSE`: it ends a
-#'   bout.
+#'   segment.
 #' @param min_length The smallest number of consecutive supported steps in a
-#'   bout.
-#' @return For every draw, the position of the first step of the first bout,
-#'   from 1, and `NA` in draws without a bout.
+#'   segment.
+#' @return For every draw, the position of the first step of the first segment,
+#'   from 1, and `NA` in draws without a segment.
 #' @export
-first_bout <- function(supported, min_length = 5L) {
+first_segment <- function(supported, min_length = 5L) {
   min_length <- check_min_length(min_length)
   if (!is.matrix(supported) || !is.logical(supported) || anyNA(supported)) {
     stop("supported must be a matrix of TRUE and FALSE, with a row per step and a column per draw")
@@ -163,15 +163,15 @@ first_bout <- function(supported, min_length = 5L) {
   starts
 }
 
-#' Summarize when the first bout starts
+#' Summarize when the first segment starts
 #'
-#' @param starts The result of [first_bout()].
+#' @param starts The result of [first_segment()].
 #' @param prob Probability of the highest-density interval.
-#' @return A list with `probability` (the share of draws with a bout) and, over
+#' @return A list with `probability` (the share of draws with a segment) and, over
 #'   those draws, the `median` start and its HDI (`lo`, `hi`), in steps of the
-#'   trajectory. They are `NA` if no draw has a bout.
+#'   trajectory. They are `NA` if no draw has a segment.
 #' @export
-summarize_first_bout <- function(starts, prob = 0.90) {
+summarize_first_segment <- function(starts, prob = 0.90) {
   found <- starts[!is.na(starts)]
   if (!length(found)) {
     return(list(probability = 0, median = NA_integer_, lo = NA_integer_, hi = NA_integer_))

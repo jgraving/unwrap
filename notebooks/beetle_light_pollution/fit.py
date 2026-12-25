@@ -153,8 +153,8 @@ def load_or_fit(name, fit_fn, *, meta, data, label=None):
     return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
-def _load_or_fit_model(model, name, sampler, meta, label, seed, columns,
-                       build=None, fit_fn=None):
+def load_or_fit_model(model, name, sampler, meta, label, seed, columns,
+                      build=None, fit_fn=None):
     import bambi as bmb
 
     if build is not None and isinstance(model, bmb.Model):  # not a test stand-in
@@ -177,30 +177,30 @@ def load_or_fit_treatment(model, seed=SEED, fit_fn=None):
     fit belongs to it, and a difference raises ``ValueError``. ``fit_fn``
     samples it (default: ``model.fit`` with :data:`TREATMENT_SAMPLER`); it is
     only called with ``UNWRAP_PY_FIT_CACHE=1`` and no valid snapshot."""
-    return _load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
-                              f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS,
-                              build=models.treatment_model,
-                              fit_fn=fit_fn)
+    return load_or_fit_model(model, TREATMENT, TREATMENT_SAMPLER, treatment_meta(seed),
+                             f"treatment fit ({TREATMENT})", seed, TREATMENT_COLUMNS,
+                             build=models.treatment_model,
+                             fit_fn=fit_fn)
 
 
 def load_or_fit_pooled(model, seed=SEED):
     """The pooled light-off fit of ``model`` (:func:`models.pooled_offsets_model`)."""
-    return _load_or_fit_model(model, POOLED, TREATMENT_SAMPLER, pooled_meta(seed),
-                              f"pooled light-off fit ({POOLED})", seed, TREATMENT_COLUMNS,
-                              build=models.pooled_offsets_model)
+    return load_or_fit_model(model, POOLED, TREATMENT_SAMPLER, pooled_meta(seed),
+                             f"pooled light-off fit ({POOLED})", seed, TREATMENT_COLUMNS,
+                             build=models.pooled_offsets_model)
 
 
 def load_or_fit_additive(model, seed=SEED):
     """The additive-offsets fit of ``model`` (:func:`models.additive_offsets_model`)."""
-    return _load_or_fit_model(model, ADDITIVE, TREATMENT_SAMPLER, additive_meta(seed),
-                              f"additive-offsets fit ({ADDITIVE})", seed, TREATMENT_COLUMNS,
-                              build=models.additive_offsets_model)
+    return load_or_fit_model(model, ADDITIVE, TREATMENT_SAMPLER, additive_meta(seed),
+                             f"additive-offsets fit ({ADDITIVE})", seed, TREATMENT_COLUMNS,
+                             build=models.additive_offsets_model)
 
 
 def load_or_fit_baseline(model, seed=SEED):
     """The baseline fit of ``model`` (:func:`models.baseline_model`)."""
-    return _load_or_fit_model(model, BASELINE, BASELINE_SAMPLER, baseline_meta(seed),
-                              f"baseline fit ({BASELINE})", seed, BASELINE_COLUMNS)
+    return load_or_fit_model(model, BASELINE, BASELINE_SAMPLER, baseline_meta(seed),
+                             f"baseline fit ({BASELINE})", seed, BASELINE_COLUMNS)
 
 
 def write_group_loo(out, *, data_root=None, backend=None) -> int:

@@ -53,7 +53,7 @@ def number_of_draws(idata):
     return idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
 
 
-def _term_group_slopes(idata, tracks, term):
+def term_group_slopes(idata, tracks, term):
     """``(S, len(tracks))`` draws of the per-zebra slope ``kappa_{term}|Track`` (zeros without it)."""
     var = f"kappa_{term}|Track"
     if var not in idata.posterior:
@@ -62,7 +62,7 @@ def _term_group_slopes(idata, tracks, term):
     return a[:, [labels.index(str(t)) for t in tracks]]
 
 
-def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
+def other_terms_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
     """Concentration contribution of the kappa terms not in ``exclude``, at each row.
 
     For every term of :data:`KAPPA_TERMS` in the fit (other than
@@ -87,7 +87,7 @@ def _adjust_eta(idata, df, *, exclude=("AlignmentZ",), track=None, mean=False):
         if f"kappa_Approach:{t}" in post:
             out = out + coef(f"kappa_Approach:{t}") * (x * col)
         if track is not None and f"kappa_{t}|Track" in post:
-            sl = _term_group_slopes(idata, [track], t)[:, 0]
+            sl = term_group_slopes(idata, [track], t)[:, 0]
             out = out + (sl.mean() if mean else sl[:, None]) * col
     return out
 
@@ -105,7 +105,7 @@ def speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ
     Curves average the predicted mean resultant length over these, so they
     are standardized over the values of the other concentration predictors
     (own speed, neighbor speed, neighbor distance, with their approach
-    interactions; :func:`_adjust_eta`) actually seen together, in the
+    interactions; :func:`other_terms_eta`) actually seen together, in the
     period ``approach`` or in all of ``df``, rather than drawn at one
     value. The steps are those at evenly spaced quantiles of their
     posterior-mean adjustment term. With ``track``, the zebra's own slopes
@@ -114,10 +114,10 @@ def speed_terms(idata, df, approach=None, n=SPEED_NODES, *, exclude=("AlignmentZ
     sub = df if approach is None else df[df["Approach"].to_numpy() == approach]
     if not len(sub):
         return [np.zeros(number_of_draws(idata))]
-    c = _adjust_eta(idata, sub, exclude=exclude, track=track, mean=True)
+    c = other_terms_eta(idata, sub, exclude=exclude, track=track, mean=True)
     order = np.argsort(c, kind="stable")
     rows = order[np.minimum((((np.arange(n) + 0.5) / n) * c.size).astype(int), c.size - 1)]
-    full = _adjust_eta(idata, sub.iloc[rows], exclude=exclude, track=track)
+    full = other_terms_eta(idata, sub.iloc[rows], exclude=exclude, track=track)
     return [full[:, k] for k in range(full.shape[1])]
 
 

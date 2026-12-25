@@ -182,3 +182,7 @@ the five pinned group fits, without sampling:
 The paper's workflow figure (graphical abstract) is drawn from one
 simulated experiment that the script samples itself.
 See the [reproduction instructions](GRAPHICAL_ABSTRACT.md).
+
+The paper's simulation recovery check (known parameters, simulated headings) is in
+`simulation_recovery/`: `fit.py` runs it and `figures.py` draws the figure from the saved
+results. See its [design and results](../assets/simulation-recovery/README.md).

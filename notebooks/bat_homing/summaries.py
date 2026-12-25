@@ -12,9 +12,11 @@ from unwrap.intervals import circ_hdi_centered, linear_hdi, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration, sector_probability, vonmises_pdf
 
 from .numerics import (
+    BAMBI_TERMS,
     GOALWARD_HALF_WIDTHS_DEG,
     KAPPA_UNIFORM,
     mixture_draws,
+    mixture_terms,
     stack_draws,
     treat_levels_and_labels,
     treatment_draws,
@@ -361,8 +363,8 @@ def treatment_new_bat_average(
 
     In each posterior draw, ``n_new_bats`` bat offsets are drawn from the
     fitted between-bat distributions (direction offset von Mises with
-    concentration ``mu_tag_kappa``, concentration and weight offsets
-    Normal with SDs ``sigma_kappa_tag`` and ``sigma_p_tag``), and each
+    concentration estimated by the fit, concentration and weight offsets
+    Normal with their fitted SDs), and each
     quantity is averaged over them. The interval therefore carries the
     uncertainty about the treatment terms and the between-bat spread, the
     question a treatment comparison asks and the one leave-one-individual-out
@@ -379,9 +381,10 @@ def treatment_new_bat_average(
     rng = np.random.default_rng(seed)
     draws = mixture_draws(post, len(treat_levels), max_draws=max_draws, seed=rng)
     S = len(draws.mu)
+    terms = mixture_terms(post)
     mu_tag_kappa, sigma_kappa, sigma_p = (
-        stack_draws(post[name], draws.index).reshape(S, 1)
-        for name in ("mu_tag_kappa", "sigma_kappa_tag", "sigma_p_tag"))
+        stack_draws(post[terms[key].spread], draws.index).reshape(S, 1)
+        for key in ("mu", "eta_kappa", "logit_p"))
 
     # New-bat offsets, one set per draw (S, n_new_bats), shared by every
     # treatment so the treatments are compared on the same bats.
@@ -453,6 +456,18 @@ VMU_CHECK_VARS = ("mu0", "mu_tag_kappa", "mu_tag", "mu_treat", "eta_kappa0",
                   "sigma_kappa_tag", "eta_kappa_tag", "kappa_treat", "logit_p0",
                   "sigma_p_tag", "logit_p_tag", "beta_treat")
 VMU_ANGULAR_VARS = ("mu0", "mu_tag", "mu_treat")
+#: The same for the fit sampled in Bambi.
+VMU_BAMBI_CHECK_VARS = tuple(f"{prefix}{term}" for prefix, spread in
+                             (("", "kappa"), ("kappa_", "sigma"), ("w_", "sigma"))
+                             for term in ("Intercept", "treatment", "1|tag", f"1|tag_{spread}"))
+VMU_BAMBI_ANGULAR_VARS = ("Intercept", "treatment", "1|tag")
+
+
+def vmu_check_vars(post):
+    """The latent parameters to check in a vMU posterior, and the angles among them."""
+    if mixture_terms(post) is BAMBI_TERMS:
+        return VMU_BAMBI_CHECK_VARS, VMU_BAMBI_ANGULAR_VARS
+    return VMU_CHECK_VARS, VMU_ANGULAR_VARS
 
 
 def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
@@ -465,8 +480,9 @@ def vmu_convergence(idata, *, rhat_max=1.01, ess_min=400):
     """
     from unwrap.diagnostics import check_convergence
 
-    present = [v for v in VMU_CHECK_VARS if v in idata.posterior.data_vars]
-    check = check_convergence(idata, [v for v in VMU_ANGULAR_VARS if v in present],
+    names, angles = vmu_check_vars(idata.posterior)
+    present = [v for v in names if v in idata.posterior.data_vars]
+    check = check_convergence(idata, [v for v in angles if v in present],
                               var_names=present, max_rhat=rhat_max, min_ess=ess_min)
     print(check)
     return check.by_variable()

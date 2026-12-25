@@ -166,21 +166,6 @@ def ensure_style():
 # ---------------------------------------------------------------------------
 
 
-def draw_mean_hdi(ax, y, samples, color, hdi_prob=0.89, capsize=3, lw=1, ms=6,
-                  label=None):
-    """Posterior mean and HDI as a horizontal error bar in row ``y``."""
-    m, lo, hi = linear_hdi_mean(samples, hdi_prob=hdi_prob)
-    # A mean can lie outside a shortest HDI (or a roundoff-width interval).
-    # Draw the interval independently instead of inventing negative xerr.
-    midpoint = (lo + hi) / 2
-    # Above the spines and unclipped, so a cap at an axis limit stays visible.
-    bars = ax.errorbar([midpoint], [y], xerr=[(hi - lo) / 2], fmt="none",
-                       ecolor=color, elinewidth=lw, capsize=capsize, zorder=5)
-    for artist in (*bars.lines[1], *bars.lines[2]):
-        artist.set_clip_on(False)
-    ax.plot([m], [y], "o", color=color, markersize=ms, label=label, zorder=6, clip_on=False)
-
-
 def typical_mass(mu, kappa, center, half_width):
     """Sector mass for a typical beetle (offsets at zero). ``mu=None`` is a
     population with no mean direction (circular uniform): averaged over it,
@@ -282,6 +267,13 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     return out
 
 
+def draw_mean_hdi(ax, y, samples, color, hdi_prob):
+    """Posterior mean and HDI in row ``y``, above the spines and unclipped, so
+    that a cap at an axis limit stays visible."""
+    plots.plot_interval(ax, y, *linear_hdi_mean(samples, hdi_prob=hdi_prob), color=color,
+                        ms=6, capsize=3, zorder=5, clip_on=False)
+
+
 def draw_individual_means(ax, y, draws, color, width=0.16, size=14):
     """Posterior means for each beetle, jittered at random (fixed seed) in a
     narrow strip at row ``y``; rank-ordered offsets would suggest a trend."""
@@ -344,7 +336,7 @@ def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals
             draw_individual_means(ax, row + INDIVIDUAL_OFFSET, ind, color)
         if together is not None:
             draw_population_point(ax, row + INDIVIDUAL_OFFSET, together, color, hdi_prob)
-        draw_mean_hdi(ax, row, draws, color, hdi_prob=hdi_prob, capsize=3)
+        draw_mean_hdi(ax, row, draws, color, hdi_prob)
 
 
 def plot_concentration(idata_treat, df,
@@ -466,18 +458,18 @@ def restore_ticks(ax):
     plots.tick_style(ax, width=0.6, length=3)
 
 
-def draw_ppc_point(ax, row, y, quantity, **size):
+def draw_ppc_point(ax, row, y, quantity, *, ms, mew, lw):
     """One row of ``posthoc.ppc_summary``: the direction (``"mu"``) or the
     resultant length (``"R"``), open for the data and filled for the model."""
     color, marker = {"off": (OFF, "s"), "on": (ON, "o")}[row.condition]
     mean, low, high = (getattr(row, f"{quantity}_{part}") for part in ("mean", "low", "high"))
     if quantity == "mu":
-        x, errors = to_360(mean), circ_xerr_from_interval(mean, low, high)
-    else:
-        x, errors = mean, (mean - low, high - mean)
-    ax.errorbar(x, y, xerr=np.reshape(errors, (2, 1)), fmt=marker, color=color, ecolor=color,
-                mec=color, mfc=color if row.source == "posterior" else "white", capsize=2,
-                zorder=3, **size)
+        below, above = circ_xerr_from_interval(mean, low, high)
+        mean = to_360(mean)
+        low, high = mean - below, mean + above
+    plots.plot_interval(ax, y, mean, low, high, color=color, marker=marker, capsize=2,
+                        capthick=mew, mfc=color if row.source == "posterior" else "white",
+                        ms=ms, mew=mew, lw=lw)
 
 
 def draw_ppc_group_panel(ax, summary, quantity):

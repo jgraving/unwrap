@@ -1,11 +1,11 @@
 """Supplement figure and summary of the simulation recovery check.
 
-Reads the per-replicate JSON files written by ``simulation_recovery.py`` and
+Reads the per-replicate JSON files written by ``fit.py`` and
 writes ``simulation_recovery.pdf``, ``.png`` and ``simulation_recovery.json``
 (the numbers quoted in the paper) to ``assets/simulation-recovery/``, or to
 ``--output-dir``.
 
-    python notebooks/simulation_recovery_figure.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
+    python notebooks/simulation_recovery/figures.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
 
 ``DIR`` holds the ``glmm/`` and ``mixture/`` result folders.
 """
@@ -13,16 +13,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-from simulation_recovery import GLMM_MODELS, MIX_MODELS
-from unwrap.plots import resolve_fonts
+NB = Path(__file__).resolve().parents[1]
+REPO = NB.parent
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))
 
-REPO = Path(__file__).resolve().parents[1]
+from unwrap.plots import resolve_fonts  # noqa: E402
+
+from simulation_recovery.fit import GLMM_MODELS, MIX_MODELS  # noqa: E402
+
 OUT = REPO / "assets" / "simulation-recovery"
 
 BLUE, AMBER, DARK, GREY = "#2f64ad", "#f4a300", "#3a3a3a", "#9e9e9e"

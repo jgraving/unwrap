@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
+from unwrap.plots import plot_interval
+
 from .plot_common import (
     LEGEND_MS, POST_COLOR, POST_MARK, PRE_COLOR, PRE_MARK, despine, restore_ticks,
     _save,
@@ -40,9 +42,8 @@ def draw_data_and_model(ax, x, row, color, marker, offset, size=3.2):
     the model's (filled, HDI) at ``x + offset``."""
     for source, position, face in (("boot", x - offset, "white"), ("ppc", x + offset, color)):
         mean, low, high = row[f"{source}_mean"], row[f"{source}_low"], row[f"{source}_high"]
-        ax.errorbar(position, mean, yerr=[[mean - low], [high - mean]], fmt=marker, color=color,
-                    mfc=face, ecolor=color, ms=size, mew=0.8 if source == "boot" else None,
-                    elinewidth=0.8, capsize=0, zorder=4)
+        plot_interval(ax, position, mean, low, high, vertical=True, color=color, marker=marker,
+                      ms=size, lw=0.8, zorder=4, mfc=face, mew=0.8 if source == "boot" else None)
 
 
 def draw_binned(ax, table, x_column, offset, size=3.2):
