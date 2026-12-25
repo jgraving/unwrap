@@ -18,8 +18,8 @@ beetle_light_pollution:
   - script: beetle_light_pollution/checks/exact_loio.py
     question: Do the scores for unusual beetles hold when the model is refitted without them?
     answer: >-
-      Refits the model without each beetle whose approximate score is unreliable
-      (Pareto k above 0.7) and scores that beetle again.
+      Yes. Only two of the 40 scores needed a refit (Pareto k above 0.7), and
+      they change each comparison by at most 0.1.
   - script: beetle_light_pollution/checks/link.py
     question: Do the results depend on the link for the concentration?
     answer: >-

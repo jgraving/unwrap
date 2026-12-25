@@ -55,7 +55,7 @@ python notebooks/beetle_light_pollution/figures.py --download
 The command downloads only the raw beetle table from `jgraving/unwrap-data`
 revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`, and the treatment fit,
 its metadata and the per-beetle LOIO tables from `jgraving/unwrap-fits` at
-`fit.FITS_PIN_REVISION` (about 4 MB in all). It verifies every SHA-256
+`figures.FITS_REVISION` (about 4 MB in all). It verifies every SHA-256
 checksum before reading them. It does not sample or execute the notebook.
 Subsequent runs work offline. Existing files are never replaced by a download.
 
@@ -151,20 +151,22 @@ environment replication, preserve the JSON and pin those versions.
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`fit_cache/beetles_loio_*.csv` in unwrap-fits,
-  written by `fit.py --group-loo`) of four models: the selected model ("Pooled light-on only":
+  written by `checks/exact_loio.py`) of four models: the selected model ("Pooled light-on only":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Pooled per treatment"), the
   additive-offsets model ("Pooled contrast") and a model with no light
   terms ("No treatment"). Pooled and unpooled refer to the mean directions
   only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
-  its own terms integrated out (PSIS from the pinned fits). The axis is the
+  its own terms integrated out: by PSIS from the pinned fits, and by an
+  exact refit for the two beetles with Pareto k̂ above 0.7 (beetle 3 under
+  pooled per treatment, 0.83, and beetle 6 under no treatment, 0.78). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
-  with bars of one standard error of the difference: pooled per treatment −8.6
-  (4.5), pooled contrast −22.9 (7.5), no treatment −114.1 (30.1). The axis is
+  with bars of one standard error of the difference: pooled per treatment −8.5
+  (4.4), pooled contrast −22.9 (7.5), no treatment −114.2 (30.1). The axis is
   broken so the no-treatment model fits without squashing the others
   (`broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
-  model (the largest is 0.61, beetle 3).
+  model (the largest is 0.68, beetle 3).
 - The key under c–e reads "Population" (filled point and bar) and
   "Individual" (small points).
 
@@ -258,11 +260,10 @@ import sys
 sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
-from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays
+from beetle_light_pollution.figures import DATA_REVISION, FITS_REVISION, posterior_arrays
 from unwrap.intervals import linear_hdi_mean
-from beetle_light_pollution.fit import FITS_PIN_REVISION
 
-path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
+path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
     post = ds.load()
 for degrees in (191.25, 202.5, 213.75, 225):
