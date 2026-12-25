@@ -701,7 +701,9 @@ def main():
     os.environ.update({v: "1" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                         "MKL_NUM_THREADS", "NUMBA_NUM_THREADS", "SIM_CORES")})
     os.environ["SIM_DRAWS"] = str(a.draws)
-    with ProcessPoolExecutor(a.workers, mp_context=get_context("spawn")) as pool:
+    # A worker's memory grows by about 80 MB per dataset, so it is replaced after 20.
+    with ProcessPoolExecutor(a.workers, mp_context=get_context("spawn"),
+                             max_tasks_per_child=20) as pool:
         for message in pool.map(run_one, tasks):
             if message:
                 print(message, flush=True)
