@@ -344,7 +344,7 @@ print(uni_form)
 
 ### Sampling diagnostics
 
-Both models have no divergences and pass every R-hat and ESS check. The one-direction model also passes with three other random seeds. We first wrote it with each locust's direction as an offset from the population's, like the two-direction model. In that form it did not converge with a narrower prior for how closely the locusts' directions agree (SD 0.1 instead of 0.3 on the log scale), because the direction of a locust that heads both left and right can fit either side. The advantage of two directions is about the same with a wider prior (SD 0.5).
+Both models have no divergences and pass every R-hat and ESS check. The one-direction model also passes with three other random seeds. We first wrote it with each locust's direction as an offset from the population's, like the two-direction model. In that form it did not converge: the locusts agree only loosely on one direction, so the sampler carried some offsets through many full turns of the circle. The advantage of two directions is about the same with a wider prior for how closely the locusts' directions agree (SD 0.5 instead of 0.3 on the log scale), although those Python fits narrowly missed the convergence checks.
 
 
 ```{r}
