@@ -754,7 +754,7 @@ mathematics is in
 
 | Function | Result |
 | --- | --- |
-| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, threshold=0.7, chunk=256, method="adaptive", backend="numpy", float32=False)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object |
+| `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", weight_eta=None, effects=None, effect_cholesky=None, threshold=0.7, **options)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object. `options` are the other arguments of `group_marginal_log_likelihood` |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -884,7 +884,7 @@ loader takes `data_root=` to read from another location instead.
 | `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
 | `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
-| `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic behind the zebra escape map, as `(img, extent)` for `ax.imshow` |
+| `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic drawn under the trajectories of the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
 | `load_bat_homing_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bat_homing_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
@@ -990,7 +990,7 @@ below `step_length`. The default is a thousandth of `step_length`.
 jump to the later pass and skip the path in between. If it ends while the
 end of the trajectory is still more than `step_length` away, a
 `RuntimeWarning` reports how far. With `return_index=True` the index of the
-recorded position behind every kept point is returned too.
+recorded position used for every kept point is returned too.
 
 ```python
 from unwrap.trajectory import rediscretize_trajectory
@@ -1089,7 +1089,7 @@ group = neighbor_measures(positions, steps["individual"], steps["start"], steps[
 ```
 
 `geometric_speed(distances, seconds, offset=0.0)` is the geometric mean
-speed behind the `speed` column.
+speed that `neighbor_measures` returns in its `speed` column.
 
 ## Figures: `unwrap.plots`
 
