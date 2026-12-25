@@ -232,7 +232,7 @@ population_predictive_plot <- function(population_predictive, observed_hist, obs
     facet_grid(estimate ~ model) +
     labs(x = "Heading", y = "Density (1/rad)",
       caption = "Black: observed bootstrap. Color: posterior predictive replicates.") +
-    theme(legend.position = "none")
+    theme(legend.position = "none", panel.spacing.x = grid::unit(1.5, "lines"))
 }
 
 individual_predictive_plot <- function(individual_predictive, ppc_curves) {
