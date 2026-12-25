@@ -821,7 +821,7 @@ def write_outputs(output, stats, comparison, metadata, *, family="Arial"):
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
-    from stable_pdf import stabilize_pdf
+    from unwrap.figure_export import stabilize_pdf
     stabilize_pdf(stem.with_suffix(".pdf"))
     import fitz
     with fitz.open(stem.with_suffix(".pdf")) as document:

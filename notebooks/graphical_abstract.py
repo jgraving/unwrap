@@ -27,6 +27,7 @@ from matplotlib.transforms import Affine2D  # noqa: E402
 from scipy.stats import gaussian_kde  # noqa: E402
 
 import graphical_abstract_model as model  # noqa: E402
+from unwrap import plots  # noqa: E402
 from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.vonmises import (  # noqa: E402
@@ -149,18 +150,14 @@ def vector(ax, z, color, lw, head):
         arrowstyle="-|>", color=color, lw=lw, mutation_scale=head, shrinkA=0, shrinkB=0))
 
 
-class Page:
-    """A figure addressed in points from the top left corner."""
+class Page(plots.Page):
+    """The page of the workflow figure, with the marks its panels share."""
 
     def __init__(self):
-        self.fig = plt.figure(figsize=(PAGE_W / 72, PAGE_H / 72), facecolor="white")
-
-    @staticmethod
-    def at(x, y):
-        return x / PAGE_W, 1 - y / PAGE_H
+        super().__init__(PAGE_W, PAGE_H, facecolor="white")
 
     def axes(self, x, y, w, h, spines=()):
-        ax = self.fig.add_axes([x / PAGE_W, 1 - (y + h) / PAGE_H, w / PAGE_W, h / PAGE_H])
+        ax = super().axes(x, y, w, h)
         if not spines:
             ax.set_axis_off()
         for name, spine in ax.spines.items():
@@ -178,7 +175,7 @@ class Page:
 
     def text(self, x, y, string, size=LABEL, **style):
         style = {"color": INK, "va": "baseline", **style}
-        return self.fig.text(*self.at(x, y), string, fontsize=size, **style)
+        return super().text(x, y, string, fontsize=size, **style)
 
     def heading(self, x, y, string):
         return self.text(x, y, string, ha="center", weight="bold")
@@ -192,7 +189,7 @@ class Page:
             self.text(centre, y + 11 + 13 * i, line, TITLE, ha="center")
 
     def marker(self, x, y, size, edge="none", width=0.6):
-        self.fig.add_artist(plt.Line2D(*np.transpose([self.at(x, y)]), marker="o", ms=size,
+        self.fig.add_artist(plt.Line2D(*np.transpose([self.point(x, y)]), marker="o", ms=size,
                                        color=REFERENCE, mec=edge, mew=width, lw=0))
 
     def arrow(self, x0, y0, x1, y1, shaft=3.6, head=11.5, length=9.5, rounding=1.1):
@@ -202,10 +199,10 @@ class Page:
         across = np.array([-along[1], along[0]]) * (head / 2 - rounding)
         base = end - along * (length - rounding)
         self.fig.add_artist(plt.Line2D(
-            *np.transpose([self.at(*(start + along * shaft / 2)), self.at(*(base + along * 2))]),
+            *np.transpose([self.point(*(start + along * shaft / 2)), self.point(*(base + along * 2))]),
             color=INK, lw=shaft, solid_capstyle="round"))
         corners = [end - along * rounding * 1.6, base + across, base - across]
-        self.fig.add_artist(Polygon([self.at(*c) for c in corners], closed=True,
+        self.fig.add_artist(Polygon([self.point(*c) for c in corners], closed=True,
                                     transform=self.fig.transFigure, fc=INK, ec=INK,
                                     lw=2 * rounding, joinstyle="round"))
 
@@ -220,7 +217,7 @@ class Page:
         middle, bottom = x + 0.455 * size, y - 0.80 * size
         hat = [(middle - 0.19 * size, bottom), (middle, bottom - 0.17 * size),
                (middle + 0.19 * size, bottom)]
-        self.fig.add_artist(plt.Line2D(*np.transpose([self.at(*p) for p in hat]), color=color,
+        self.fig.add_artist(plt.Line2D(*np.transpose([self.point(*p) for p in hat]), color=color,
                                        lw=0.075 * size, solid_joinstyle="miter",
                                        solid_capstyle="butt"))
         self.text(x + 0.98 * size, y, f"= {value:.2f}", color=color)
@@ -414,7 +411,7 @@ def draw_predictive_check(page, top):
                     vector(ax, np.exp(1j * y[j]).mean(), color, 0.8, 4.6)
     page.small_arrow(406, 370.5, 419, 370.5)
     page.text(424, 373.5, "Data summary", color=MUTED)
-    page.fig.add_artist(Rectangle(page.at(406, 387), 13 / PAGE_W, 7 / PAGE_H,
+    page.fig.add_artist(Rectangle(page.point(406, 387), 13 / PAGE_W, 7 / PAGE_H,
                                   transform=page.fig.transFigure, fc=REFERENCE, alpha=0.45,
                                   lw=0))
     page.text(424, 387, "Posterior predictive", color=MUTED)

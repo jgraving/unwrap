@@ -94,22 +94,20 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
         ax.set_yticks([0, 0.5, 1.0, 1.5], ["0", "0.5", "1.0", "1.5"])
 
 
-def draw_composite_row(fig, before_after, sizes, *, ring, ring_x, axes, figure_rect, style_bar):
+def draw_composite_row(page, before_after, sizes, *, ring, ring_x, axes, style_bar):
     """Panel b of the main figure: each flight's directions, and the predictive
-    densities at the mean direction between and within zebras. The layout and the two
-    functions come from ``figures.py``, which may run as a script: importing
-    it here would load a second copy with another page size."""
+    densities at the mean direction between and within zebras. The layout and
+    ``style_bar`` are passed in because ``figures.py`` imports this module."""
     _, q = before_after
     small = sizes["tick"] * 0.85
     top, side = ring
     for f, x in zip(ba.FLIGHTS, ring_x):
-        ax = fig.add_axes(figure_rect((x - side / 2, top, x + side / 2, top + side)),
-                          projection="polar", zorder=5)
+        ax = page.axes(x - side / 2, top, side, side, projection="polar", zorder=5)
         draw_flight(ax, q, f, fontsize=sizes["tick"] * 0.65)
         ax.set_title(f"Flight {f}", fontsize=small, y=0.88, pad=0)
-    for rect, name, title in zip(axes, ("kappa_mu", "kappa"),
+    for (x0, y0, x1, y1), name, title in zip(axes, ("kappa_mu", "kappa"),
                                  ("Between\nindividuals", "Within\nindividuals")):
-        ax = fig.add_axes(figure_rect(rect), zorder=5)
+        ax = page.axes(x0, y0, x1 - x0, y1 - y0, zorder=5)
         style_bar(ax, tick_color="0.22", tick_lw=1.0)
         draw_concentration(ax, q, name)
         ax.tick_params(labelsize=small)
