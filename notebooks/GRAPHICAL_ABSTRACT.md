@@ -49,7 +49,7 @@ above 0.7 are scored from a refit without them.
 | --- | ---: | ---: | ---: |
 | μ and κ differ | 0 | | 2 |
 | Only μ differs | −3.6 | 2.2 | 0 |
-| No difference | −16.3 | 2.4 | 1 |
+| No difference | −14.0 | 2.1 | 0 |
 
 ## Generate the exports
 
