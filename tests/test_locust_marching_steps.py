@@ -431,3 +431,39 @@ def test_effects_table_has_one_row_per_order():
     table = posthoc.effects_table(effects)
     assert list(table) == ["within", "between"] and list(table.index) == [0.0, 0.2, 1.0]
     assert table.loc[0.2, "within"] == "0.50 [0.40, 0.60]"
+
+
+def test_condition_resultant_lengths_separate_the_two_levels():
+    """Two conditions: consistent animals in opposite directions, and
+    inconsistent animals that agree. Animals with few headings count only
+    between animals."""
+    z = np.array([0.9, -0.9, 0.2, 0.2, 1.0])
+    n = np.array([20, 20, 20, 20, 2])
+    within, between = posthoc.condition_resultant_lengths(
+        z.astype(complex), n, np.array([0, 0, 1, 1, 1]))
+    np.testing.assert_allclose(within, [0.9, 0.2])
+    np.testing.assert_allclose(between, [0.0, 1.0], atol=1e-12)
+
+
+def test_resultant_length_ppc_covers_data_from_the_model():
+    """Data simulated with the parameters of the fit lie inside most intervals."""
+    rng = np.random.default_rng(4)
+    animals = pd.DataFrame([(d, o) for d in (1.0, 64.0) for o in (0.0, 1.0) for _ in range(12)],
+                           columns=["density", "order"])
+    animals["t_density"] = np.log2(animals["density"]) / 3 - 1
+    animals["t_order"] = 2 * animals["order"] - 1
+    direction, kappa = rng.vonmises(0.0, np.where(animals["order"] == 1, 8.0, 0.5)), 2.0
+    df = animals.loc[animals.index.repeat(25)].rename_axis("animal_id").reset_index()
+    df["y"] = rng.vonmises(direction[df["animal_id"]], kappa)
+    slope = (np.log(np.expm1(8.0)) - np.log(np.expm1(0.5))) / 2
+    middle = (np.log(np.expm1(8.0)) + np.log(np.expm1(0.5))) / 2
+    full = lambda v: np.full((1, 400), v)  # noqa: E731
+    idata = az.from_dict(
+        {"posterior": {"mu": full(0.0), "sigma": full(0.01), "kappa_intercept": full(np.log(kappa)),
+                       "kmu_intercept": full(middle), "kappa_slope": np.zeros((1, 400, 3)),
+                       "kmu_slope": np.broadcast_to([0.0, slope, 0.0], (1, 400, 3)).copy()}},
+        coords={"term": models.TERMS},
+        dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
+    check = posthoc.resultant_length_ppc(idata, df, n_draws=300)
+    assert len(check) == 8 and (check["low"] <= check["high"]).all()
+    assert check["observed"].between(check["low"], check["high"]).sum() >= 6

@@ -49,4 +49,5 @@ from .ppc_plots import (
     plot_alignment_ppc_bootstrap,
     plot_cell_ppc_dots,
     plot_individual_ppc,
+    plot_resultant_length_ppc,
 )

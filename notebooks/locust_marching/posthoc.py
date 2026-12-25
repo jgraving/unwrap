@@ -55,4 +55,6 @@ from .ppc import (
     data_cell_bootstrap,
     model_cell_ppc,
     individual_ppc,
+    condition_resultant_lengths,
+    resultant_length_ppc,
 )
