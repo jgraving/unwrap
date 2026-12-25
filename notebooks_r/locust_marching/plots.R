@@ -386,15 +386,17 @@ observed_resultant_lengths_plot <- function(observed) {
 
 # Mean resultant lengths by order with 90% HDIs: how closely the locusts' mean
 # directions agree, how concentrated a typical locust's headings are, and
-# optionally the observed agreement (open circles).
+# optionally the values in the data (observed_resultant_lengths, open markers).
 order_effects_plot <- function(effects, observed = NULL) {
   p <- ggplot(effects, aes(order, mean, colour = quantity, shape = quantity)) +
     geom_errorbar(aes(ymin = low, ymax = high), width = 0.03, linewidth = pt(0.8)) +
     geom_line(linewidth = pt(1)) + geom_point(size = 1.6) +
     order_effect_scales()
   if (!is.null(observed))
-    p <- p + geom_point(data = observed, aes(order, observed), inherit.aes = FALSE,
-      shape = 1, size = 2.4, colour = PAPER_INK)
+    for (q in unique(effects$quantity))
+      p <- p + geom_point(data = observed[observed$quantity == q, ],
+        aes(order, value, colour = quantity), inherit.aes = FALSE,
+        shape = c(agreement = 1, concentration = 0)[[q]], size = 2.4, show.legend = FALSE)
   p
 }
 

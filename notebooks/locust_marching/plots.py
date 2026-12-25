@@ -40,6 +40,7 @@ from .result_plots import (
     plot_alignment,
     plot_polar_pdfs,
     ORDER_EFFECT_STYLE,
+    plot_model_comparison,
     plot_observed_resultant_lengths,
     plot_order_effects,
 )
