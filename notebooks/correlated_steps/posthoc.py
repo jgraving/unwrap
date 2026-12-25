@@ -186,7 +186,7 @@ def effects(study, idata):
         for c, label in enumerate(BAT_LABELS):
             out[(f"κ: {label}", "kappa")] = _var("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
-            out[(f"p(oriented): {label}", "kappa")] = _var(
+            out[(f"p(directed): {label}", "kappa")] = _var(
                 "beta_treat", sel={"beta_treat_dim_0": c})(post)
         for c, label in enumerate(BAT_LABELS):
             draws = _var("mu_treat", sel={"mu_treat_dim_0": c})(post)

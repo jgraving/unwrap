@@ -183,7 +183,7 @@ hac_effects <- function(study, fit) {
   } else if (study == "bat_homing") {
     for (c in 1:3) add(paste0("κ: ", HAC_BAT_LABELS[c]), "kappa",
                        d[[paste0("b_kappa_treat", c + 1L)]])
-    for (c in 1:3) add(paste0("p(oriented): ", HAC_BAT_LABELS[c]), "kappa",
+    for (c in 1:3) add(paste0("p(directed): ", HAC_BAT_LABELS[c]), "kappa",
                        d[[paste0("b_pgoal_treat", c + 1L)]])
     for (c in 1:3) add(paste0("μ: ", HAC_BAT_LABELS[c]), "mu",
                        hac_deg(d[[paste0("b_mutreat_treat", c + 1L)]]))
