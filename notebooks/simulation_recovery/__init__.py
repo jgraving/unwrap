@@ -3,6 +3,9 @@
 
 * ``fit``:     simulates headings with known parameters, fits them with the
                paper's main model forms and scores the candidates (CLI);
+* ``scenarios``: five more studies that vary the design: individuals with their
+               own mean directions, few individuals, two directions, partly
+               directed headings and correlated steps (CLI);
 * ``figures``: the supplement figure and its numbers, from the saved results
                (CLI).
 

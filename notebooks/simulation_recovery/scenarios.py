@@ -1,0 +1,673 @@
+"""Simulations of the conditions in which the paper's models are used.
+
+``fit.py`` checks two basic model forms in one favorable design. The five
+studies here vary the design, to show where the models recover the truth and
+where they do not:
+
+* ``own_directions``: every individual has its own mean direction, and a
+  covariate changes how closely the individuals agree, how concentrated each
+  individual is, both or neither (the locust order-density model). One more
+  candidate leaves the individual directions out;
+* ``few_individuals``: 5 to 40 individuals tested with and without a
+  treatment, whose directions agree closely or loosely, under a narrow and a
+  wide prior on that agreement (the beetle and bat designs);
+* ``two_directions``: headings around two directions 60 to 180 degrees apart,
+  with equal or unequal weights, against one direction (the locust decision
+  model), and headings around one direction with correlated steps;
+* ``part_directed``: a directed and a uniform component, for a range of
+  concentrations and directed fractions (the bat model), against a von Mises,
+  and von Mises headings with and without correlated steps;
+* ``correlated_steps``: headings that depend on the previous ones, fitted as if
+  they were independent, on all steps and on every second and fourth step.
+
+Correlated headings come from a Gaussian copula (:func:`correlated_headings`),
+so their distribution at every step is exactly the one of the fitted model and
+only the assumption of independence is wrong.
+
+Usage::
+
+    python notebooks/simulation_recovery/scenarios.py --study two_directions \\
+        --reps 100 --workers 16 --out DIR
+    python notebooks/simulation_recovery/scenarios.py --list
+
+Each dataset writes one JSON file to ``DIR/<study>``, so a run can be split
+across machines (``--start``) and resumed. The fits are not saved.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+NB = Path(__file__).resolve().parents[1]
+if str(NB) not in sys.path:
+    sys.path.insert(0, str(NB))
+
+from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
+
+from simulation_recovery.fit import gates, sample_nutpie, summarise  # noqa: E402
+
+SEED = 20261225
+#: Draws per chain, by default. The other settings are ``fit.SAMPLER``.
+DRAWS = 1000
+
+
+# ----------------------------------------------------------------------
+# Simulated headings
+# ----------------------------------------------------------------------
+def vonmises_quantile(p, kappa, n_grid=721):
+    """Quantiles in [-pi, pi] of von Mises distributions around zero, one
+    concentration for each probability."""
+    p, kappa = np.broadcast_arrays(np.asarray(p, float), np.asarray(kappa, float))
+    grid = np.linspace(-np.pi, np.pi, n_grid)
+    density = np.exp(kappa.reshape(-1, 1) * (np.cos(grid) - 1.0))
+    cdf = np.zeros_like(density)
+    cdf[:, 1:] = np.cumsum((density[:, 1:] + density[:, :-1]) / 2, axis=1)
+    cdf /= cdf[:, -1:]
+    out = [np.interp(q, c, grid) for q, c in zip(p.ravel(), cdf)]
+    return np.reshape(out, p.shape)
+
+
+def autoregressive(n_series, n_steps, rho, rng):
+    """Standard normal series with correlation ``rho`` between successive steps."""
+    z = rng.normal(size=(n_series, n_steps))
+    for t in range(1, n_steps):
+        z[:, t] = rho * z[:, t - 1] + np.sqrt(1 - rho ** 2) * z[:, t]
+    return z
+
+
+def correlated_headings(mu, kappa, rho, rng):
+    """von Mises headings, ``(individuals, steps)``, whose successive deviations
+    from ``mu`` are correlated: the deviations are the von Mises quantiles of
+    an autoregressive normal series with correlation ``rho``."""
+    from scipy.stats import norm
+
+    p = norm.cdf(autoregressive(*np.shape(kappa), rho, rng))
+    return mu + vonmises_quantile(p, kappa)
+
+
+def wrap(y):
+    from unwrap.circular import wrap_pi
+
+    return wrap_pi(np.asarray(y, float))
+
+
+def long_table(y, **columns):
+    """One row per heading of ``y``, ``(individuals, steps)``."""
+    n_ind, n_steps = y.shape
+    ind = np.repeat(np.arange(n_ind), n_steps)
+    table = {"y": wrap(y).ravel(), "ind": pd.Categorical([f"i{j:03d}" for j in ind]),
+             "step": np.tile(np.arange(n_steps), n_ind)}
+    table |= {k: np.broadcast_to(v, y.shape).ravel() for k, v in columns.items()}
+    return pd.DataFrame(table)
+
+
+# ----------------------------------------------------------------------
+# Shared parts of the fits
+# ----------------------------------------------------------------------
+def direction_offsets(median=30.0, sd=0.5):
+    """Prior of the individuals' direction offsets, as in the beetle and bat models."""
+    import bambi as bmb
+
+    return bmb.Prior("VonMises", mu=0.0,
+                     kappa=bmb.Prior("LogNormal", mu=np.log(median), sigma=sd))
+
+
+def normal_offsets(sd=1.0):
+    import bambi as bmb
+
+    return bmb.Prior("Normal", mu=0.0, sigma=bmb.Prior("HalfNormal", sigma=sd),
+                     noncentered=True)
+
+
+def concentration_priors(*slopes):
+    import bambi as bmb
+
+    return {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(3.0), sigma=1.5),
+            "1|ind": normal_offsets(),
+            **{s: bmb.Prior("Normal", mu=0.0, sigma=1.0) for s in slopes}}
+
+
+def build(formulas, df, priors, family="vonmises"):
+    """A built Bambi model with a softplus link on every concentration."""
+    import bambi as bmb
+    from unwrap.link.bambi import LINKS
+
+    links = {} if family != "vonmises" else {
+        "link": {"mu": "identity", "kappa": LINKS["softplus"]}}
+    model = bmb.Model(bmb.Formula(*formulas), df, family=family, priors=priors,
+                      center_predictors=False, categorical="ind",
+                      noncentered=False,  # Bambi has no non-centred von Mises prior
+                      **links)
+    model.build()
+    return model
+
+
+def fit(model, seed, angles, transform=None):
+    """Sample a model. Returns the fit and its convergence check. ``angles``
+    names the directions, of which a candidate may lack some, and ``transform``
+    is applied to the fit before the check."""
+    t0 = time.time()
+    pm_model = model.backend.model if hasattr(model, "backend") else model
+    idata = sample_nutpie(pm_model, seed, draws=int(os.environ.get("SIM_DRAWS", DRAWS)))
+    if transform is not None:
+        idata = transform(idata)
+    check = gates(idata, circular=[a for a in angles if a in idata.posterior])
+    check["seconds"] = time.time() - t0
+    return idata, check
+
+
+def step_loo(model, idata):
+    """PSIS-LOO of every heading."""
+    from unwrap.loo import loo_pointwise
+
+    with_ll = model.compute_log_likelihood(idata, inplace=False)
+    return loo_pointwise(with_ll)[2]
+
+
+def group_loo(model, idata, df, direction="1|ind_kappa"):
+    """Leave-one-individual-out, with the individual's offsets integrated out."""
+    from unwrap.loo import loo_group_marginal
+
+    pred = model.predict(idata, kind="response_params", include_group_specific=False,
+                         inplace=False)
+    return loo_group_marginal(idata, df["ind"].astype(str).to_numpy(),
+                              mu=pred.posterior["mu"], kappa=pred.posterior["kappa"],
+                              y=df["y"].to_numpy(), direction_kappa=direction,
+                              concentration_sigma="kappa_1|ind_sigma")
+
+
+def compare(scores, ind=None):
+    """ELPD of every candidate against the best, by individual if ``ind`` gives
+    the individual of every score."""
+    from unwrap.loo import compare_elpd
+
+    out = {"by_score": compare_elpd(scores).to_dict(orient="records")}
+    if ind is not None:
+        out["by_individual"] = compare_elpd(scores, group=np.asarray(ind)).to_dict(orient="records")
+    return out
+
+
+def score_parameters(posterior, truth, angles=()):
+    """:func:`summarise` for every parameter in ``truth``, with the posterior SD."""
+    from unwrap.circular import wrap_pi
+
+    out = {}
+    for name, true in truth.items():
+        if name not in posterior:
+            continue
+        draws = np.asarray(posterior[name], float).ravel()
+        out[name] = summarise(draws, true, angular=name in angles)
+        spread = wrap_pi(draws - out[name]["mean"]) if name in angles else draws
+        out[name]["sd"] = float(np.std(spread))
+    return out
+
+
+# ----------------------------------------------------------------------
+# Individuals with their own mean directions
+# ----------------------------------------------------------------------
+OWN = {"mu": 2.8, "kappa_intercept": float(np.log(2.0)), "kappa_slope": 0.4, "sigma": 0.5,
+       "agreement_intercept": 1.5, "agreement_slope": 1.5}
+OWN_STEPS = 30
+#: Which of the two concentrations depend on the covariate.
+OWN_MODELS = {"neither": (False, False), "concentration": (True, False),
+              "agreement": (False, True), "both": (True, True)}
+NO_DIRECTIONS = "no own directions"
+
+
+def simulate_own_directions(cell, rng):
+    on_kappa, on_agreement = OWN_MODELS[cell["truth"]]
+    truth = dict(OWN)
+    truth["kappa_slope"] *= on_kappa
+    truth["agreement_slope"] *= on_agreement
+    x = np.repeat(np.linspace(-1, 1, 5), cell["n_ind"] // 5)
+    kappa = np.exp(truth["kappa_intercept"] + truth["kappa_slope"] * x
+                   + truth["sigma"] * rng.normal(size=x.size))
+    agreement = softplus(truth["agreement_intercept"] + truth["agreement_slope"] * x)
+    direction = rng.vonmises(truth["mu"], agreement)
+    y = rng.vonmises(direction[:, None], kappa[:, None], (x.size, OWN_STEPS))
+    return long_table(y, x=x[:, None]), truth
+
+
+def own_directions_model(df, on_kappa, on_agreement, own_directions=True):
+    """The locust order-density model with one covariate. The individual
+    directions are integrated out, as in
+    ``locust_marching.models.direction_agreement_model``."""
+    import pymc as pm
+    import pytensor.tensor as pt
+    from unwrap.distributions import log_i0
+
+    by = df.groupby("ind", observed=True)
+    x, n = by["x"].first().to_numpy(), by.size().to_numpy()
+    C = np.cos(df["y"]).groupby(df["ind"], observed=True).sum().to_numpy()
+    S = np.sin(df["y"]).groupby(df["ind"], observed=True).sum().to_numpy()
+    with pm.Model() as model:
+        mu = pm.VonMises("mu", 0.0, 1e-6)
+        eta = pm.Normal("kappa_intercept", np.log(2.0), 0.5)
+        if on_kappa:
+            eta = eta + pm.Normal("kappa_slope", 0.0, 1.0) * x
+        sigma = pm.HalfNormal("sigma", 1.0)
+        kappa = pt.exp(eta + sigma * pm.Normal("z", 0.0, 1.0, shape=x.size))
+        norm = n * (log_i0(kappa) + np.log(2 * np.pi))
+        if own_directions:
+            eta_mu = pm.Normal("agreement_intercept", inverse_softplus(2.0), 1.0)
+            if on_agreement:
+                eta_mu = eta_mu + pm.Normal("agreement_slope", 0.0, 2.0) * x
+            agreement = pt.softplus(eta_mu) * pt.ones(x.size)
+            length = pt.sqrt((kappa * C + agreement * pt.cos(mu)) ** 2
+                             + (kappa * S + agreement * pt.sin(mu)) ** 2 + 1e-12)
+            pm.Potential("headings", log_i0(length) - log_i0(agreement) - norm)
+        else:
+            pm.Potential("headings", kappa * (C * pt.cos(mu) + S * pt.sin(mu)) - norm)
+    return model
+
+
+def own_directions_group_loo(idata, df, own_directions):
+    """Leave-one-individual-out. The agreement differs between levels of ``x``,
+    so the individuals of each level are integrated separately."""
+    import arviz as az
+    from unwrap.loo import GroupLOO, group_marginal_log_likelihood, loo_pointwise
+
+    post = idata.posterior
+    shape = (post.sizes["chain"], post.sizes["draw"])
+
+    def value(name):
+        return post[name].to_numpy().ravel() if name in post else 0.0
+
+    parts, labels = [], []
+    for x, level in df.groupby("x"):
+        eta = value("kappa_intercept") + value("kappa_slope") * x
+        agreement = softplus(value("agreement_intercept") + value("agreement_slope") * x)
+        ll, ids = group_marginal_log_likelihood(
+            level["y"].to_numpy(), level["ind"].astype(str).to_numpy(), value("mu")[:, None],
+            eta[:, None], direction_kappa=agreement if own_directions else None,
+            concentration_sigma=value("sigma"), kappa_link="exp")
+        parts.append(ll)
+        labels.append(ids)
+    ll, labels = np.concatenate(parts, axis=1), np.concatenate(labels)
+    order = np.argsort(labels)
+    ll, labels = ll[:, order].reshape(*shape, -1), labels[order]
+    by_group = az.from_dict({"posterior": {"_": np.zeros(shape)}, "log_likelihood": {"group": ll}},
+                            dims={"group": ["group"]}, coords={"group": labels})
+    elpd_i, k, loo = loo_pointwise(by_group, var_name="group")
+    return GroupLOO(elpd_i, k, labels, None, loo, 0.7)
+
+
+def run_own_directions(cell, seeds):
+    df, truth = simulate_own_directions(cell, np.random.default_rng(seeds[0]))
+    candidates = {**{name: (*terms, True) for name, terms in OWN_MODELS.items()},
+                  NO_DIRECTIONS: (True, False, False)}
+    fits, params, scores = {}, {}, {}
+    for seed, (name, terms) in zip(seeds[1:], candidates.items()):
+        idata, fits[name] = fit(own_directions_model(df, *terms), seed, ("mu",))
+        scores[name] = own_directions_group_loo(idata, df, terms[2])
+        if name in ("both", NO_DIRECTIONS):
+            params[name] = score_parameters(idata.posterior, truth, ("mu",))
+    return {"truth": truth, "fits": fits, "params": params, "loo": {"group": compare(scores)}}
+
+
+# ----------------------------------------------------------------------
+# Few individuals
+# ----------------------------------------------------------------------
+FEW = {"Intercept": 2.8, "treated": 0.7, "kappa_Intercept": float(inverse_softplus(2.0)),
+       "kappa_treated": 1.0, "kappa_1|ind_sigma": 0.5}
+FEW_STEPS = 20              # headings per individual and condition
+#: Median and log-scale SD of the prior on the agreement between individuals.
+AGREEMENT_PRIORS = {"narrow": (30.0, 0.5), "wide": (10.0, 1.0)}
+
+
+def simulate_few_individuals(cell, rng):
+    truth = {**FEW, "1|ind_kappa": cell["agreement"]}
+    if not cell["effect"]:
+        truth["treated"] = truth["kappa_treated"] = 0.0
+    n = cell["n_ind"]
+    treated = np.repeat([0.0, 1.0], FEW_STEPS)
+    direction = rng.vonmises(0.0, cell["agreement"], n)[:, None]
+    offset = truth["kappa_1|ind_sigma"] * rng.normal(size=(n, 1))
+    mu = truth["Intercept"] + truth["treated"] * treated + direction
+    kappa = softplus(truth["kappa_Intercept"] + truth["kappa_treated"] * treated + offset)
+    return long_table(rng.vonmises(mu, kappa), treated=treated[None]), truth
+
+
+def few_individuals_model(df, treated, agreement_prior):
+    import bambi as bmb
+    from unwrap.prior import CircularUniformPrior
+
+    rhs = "1 + treated + (1 | ind)" if treated else "1 + (1 | ind)"
+    slopes = ("treated",) if treated else ()
+    priors = {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets(*agreement_prior),
+              **{s: bmb.Prior("VonMises", mu=0.0, kappa=2.0) for s in slopes},
+              "kappa": concentration_priors(*slopes)}
+    return build((f"y ~ {rhs}", f"kappa ~ {rhs}"), df, priors)
+
+
+def run_few_individuals(cell, seeds):
+    df, truth = simulate_few_individuals(cell, np.random.default_rng(seeds[0]))
+    angles = ("Intercept", "treated", "1|ind")
+    fits, params, loo = {}, {}, {}
+    k = 1
+    for prior_name, prior in AGREEMENT_PRIORS.items():
+        scores = {}
+        for name, treated in (("treatment", True), ("no treatment", False)):
+            key = f"{name}, {prior_name}"
+            model = few_individuals_model(df, treated, prior)
+            idata, fits[key] = fit(model, seeds[k], angles)
+            k += 1
+            scores[name] = group_loo(model, idata, df)
+            if treated:
+                params[prior_name] = score_parameters(idata.posterior, truth, angles)
+        loo[prior_name] = compare(scores)
+    return {"truth": truth, "fits": fits, "params": params, "loo": loo}
+
+
+# ----------------------------------------------------------------------
+# One direction, for the comparisons with a mixture
+# ----------------------------------------------------------------------
+MIX_IND, MIX_STEPS = 30, 40
+AGREEMENT, SPREAD, WEIGHT_SPREAD = 30.0, 0.5, 0.8
+
+
+def one_direction_model(df):
+    from unwrap.prior import CircularUniformPrior
+
+    return build(("y ~ 1 + (1 | ind)", "kappa ~ 1 + (1 | ind)"), df,
+                 {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets(),
+                  "kappa": concentration_priors()})
+
+
+def simulate_one_direction(cell, rng, mu=0.0):
+    truth = {"Intercept": mu, "kappa_Intercept": float(inverse_softplus(cell["kappa"])),
+             "1|ind_kappa": AGREEMENT, "kappa_1|ind_sigma": SPREAD}
+    direction = mu + rng.vonmises(0.0, AGREEMENT, (MIX_IND, 1))
+    kappa = softplus(truth["kappa_Intercept"] + SPREAD * rng.normal(size=(MIX_IND, 1)))
+    kappa = np.broadcast_to(kappa, (MIX_IND, MIX_STEPS))
+    return long_table(correlated_headings(direction, kappa, cell["rho"], rng)), truth
+
+
+def run_mixture(df, truth, single, mixture_name, mixture, seeds, angles, transform=None):
+    """Fit one von Mises per individual and a mixture, and compare them by the
+    PSIS-LOO of every heading, as the bat and locust studies do."""
+    fits, params, scores = {}, {}, {}
+    model = one_direction_model(df)
+    idata, fits["one direction"] = fit(model, seeds[1], ("Intercept", "1|ind"))
+    scores["one direction"] = step_loo(model, idata)
+    if single:
+        params["one direction"] = score_parameters(idata.posterior, truth, ("Intercept",))
+    model = mixture(df)
+    idata, fits[mixture_name] = fit(model, seeds[2], angles, transform)
+    scores[mixture_name] = step_loo(model, idata)
+    if not single:
+        params[mixture_name] = score_parameters(idata.posterior, truth, angles)
+    return {"truth": truth, "fits": fits, "params": params,
+            "loo": {"step": compare(scores, df["ind"].astype(str))}}
+
+
+# ----------------------------------------------------------------------
+# Two directions
+# ----------------------------------------------------------------------
+TWO_KAPPA = 3.0
+
+
+def logit(p):
+    return float(np.log(p / (1 - p)))
+
+
+def simulate_two_directions(cell, rng):
+    half = np.radians(cell["separation"]) / 2
+    eta = float(inverse_softplus(TWO_KAPPA))
+    truth = {"Intercept": -half, "mu2_Intercept": half, "kappa1_Intercept": eta,
+             "kappa2_Intercept": eta, "w_Intercept": logit(cell["weight"]),
+             "1|ind_kappa": AGREEMENT, "mu2_1|ind_kappa": AGREEMENT,
+             "kappa1_1|ind_sigma": SPREAD, "kappa2_1|ind_sigma": SPREAD,
+             "w_1|ind_sigma": WEIGHT_SPREAD}
+    mu = np.array([-half, half]) + rng.vonmises(0.0, AGREEMENT, (MIX_IND, 2))
+    kappa = softplus(eta + SPREAD * rng.normal(size=(MIX_IND, 2)))
+    w = 1 / (1 + np.exp(-(truth["w_Intercept"] + WEIGHT_SPREAD * rng.normal(size=(MIX_IND, 1)))))
+    second = (rng.random((MIX_IND, MIX_STEPS)) >= w).astype(int)
+    rows = np.arange(MIX_IND)[:, None]
+    return long_table(rng.vonmises(mu[rows, second], kappa[rows, second])), truth
+
+
+def two_directions_model(df):
+    import bambi as bmb
+    from unwrap.families import TwoVonMises
+    from unwrap.prior import CircularUniformPrior
+
+    rhs = "1 + (1 | ind)"
+    return build(
+        (f"y ~ {rhs}", f"mu2 ~ {rhs}", f"kappa1 ~ {rhs}", f"kappa2 ~ {rhs}", f"w ~ {rhs}"), df,
+        {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets(),
+         "mu2": {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets()},
+         "kappa1": concentration_priors(), "kappa2": concentration_priors(),
+         "w": {"Intercept": bmb.Prior("Normal", mu=0.0, sigma=1.5), "1|ind": normal_offsets()}},
+        family=TwoVonMises())
+
+
+def run_two_directions(cell, seeds):
+    from unwrap.mixture import sort_two_vonmises
+
+    rng = np.random.default_rng(seeds[0])
+    single = cell["truth"] == "one direction"
+    df, truth = (simulate_one_direction if single else simulate_two_directions)(cell, rng)
+    return run_mixture(df, truth, single, "two directions", two_directions_model, seeds,
+                       ("Intercept", "mu2_Intercept", "1|ind", "mu2_1|ind"), sort_two_vonmises)
+
+
+# ----------------------------------------------------------------------
+# Partly directed headings
+# ----------------------------------------------------------------------
+PART_MU = -2.5
+
+
+def simulate_part_directed(cell, rng):
+    eta = float(inverse_softplus(cell["kappa"]))
+    truth = {"Intercept": PART_MU, "kappa_Intercept": eta, "w_Intercept": logit(cell["weight"]),
+             "1|ind_kappa": AGREEMENT, "kappa_1|ind_sigma": SPREAD, "w_1|ind_sigma": WEIGHT_SPREAD}
+    mu = PART_MU + rng.vonmises(0.0, AGREEMENT, (MIX_IND, 1))
+    kappa = softplus(eta + SPREAD * rng.normal(size=(MIX_IND, 1)))
+    w = 1 / (1 + np.exp(-(truth["w_Intercept"] + WEIGHT_SPREAD * rng.normal(size=(MIX_IND, 1)))))
+    shape = (MIX_IND, MIX_STEPS)
+    y = np.where(rng.random(shape) < w, rng.vonmises(mu, kappa, shape),
+                 rng.uniform(-np.pi, np.pi, shape))
+    return long_table(y), truth
+
+
+def part_directed_model(df):
+    import bambi as bmb
+    from unwrap.families import VonMisesUniform
+    from unwrap.prior import CircularUniformPrior
+
+    rhs = "1 + (1 | ind)"
+    return build((f"y ~ {rhs}", f"kappa ~ {rhs}", f"w ~ {rhs}"), df,
+                 {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets(),
+                  "kappa": concentration_priors(),
+                  "w": {"Intercept": bmb.Prior("Normal", mu=0.0, sigma=1.5),
+                        "1|ind": normal_offsets()}},
+                 family=VonMisesUniform())
+
+
+def run_part_directed(cell, seeds):
+    rng = np.random.default_rng(seeds[0])
+    single = cell["truth"] == "one direction"
+    df, truth = (simulate_one_direction(cell, rng, PART_MU) if single
+                 else simulate_part_directed(cell, rng))
+    return run_mixture(df, truth, single, "part directed", part_directed_model, seeds,
+                       ("Intercept", "1|ind"))
+
+
+# ----------------------------------------------------------------------
+# Correlated steps
+# ----------------------------------------------------------------------
+#: ``x`` changes from step to step and ``treated`` between individuals.
+CORRELATED = {"Intercept": 2.8, "x": 0.15, "treated": 0.3, "kappa_Intercept":
+              float(inverse_softplus(2.0)), "kappa_x": 0.4, "kappa_treated": 0.8,
+              "1|ind_kappa": AGREEMENT, "kappa_1|ind_sigma": SPREAD}
+CORRELATED_IND, CORRELATED_STEPS = 20, 100
+THINNING = (1, 2, 4)
+
+
+def simulate_correlated_steps(cell, rng):
+    truth = dict(CORRELATED)
+    if not cell["effect"]:
+        truth["x"] = truth["kappa_x"] = 0.0
+    shape = (CORRELATED_IND, CORRELATED_STEPS)
+    x = autoregressive(*shape, cell["rho"], rng)
+    treated = (np.arange(CORRELATED_IND) % 2)[:, None]
+    direction = rng.vonmises(0.0, AGREEMENT, (CORRELATED_IND, 1))
+    mu = truth["Intercept"] + truth["x"] * x + truth["treated"] * treated + direction
+    kappa = softplus(truth["kappa_Intercept"] + truth["kappa_x"] * x
+                     + truth["kappa_treated"] * treated
+                     + SPREAD * rng.normal(size=(CORRELATED_IND, 1)))
+    return long_table(correlated_headings(mu, kappa, cell["rho"], rng), x=x, treated=treated), truth
+
+
+def correlated_steps_model(df, with_x):
+    import bambi as bmb
+    from unwrap.prior import CircularUniformPrior
+
+    slopes = ("x", "treated") if with_x else ("treated",)
+    rhs = " + ".join(("1", *slopes, "(1 | ind)"))
+    priors = {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets(),
+              "treated": bmb.Prior("VonMises", mu=0.0, kappa=2.0),
+              "kappa": concentration_priors(*slopes)}
+    if with_x:
+        priors["x"] = bmb.Prior("Normal", mu=0.0, sigma=0.5)
+    return build((f"y ~ {rhs}", f"kappa ~ {rhs}"), df, priors)
+
+
+def residual_correlation(df, model, idata):
+    """Correlation of successive residual heading vectors, as in the paper."""
+    from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
+
+    pred = model.predict(idata, kind="response_params", inplace=False).posterior
+    mu, kappa = (pred[p].stack(s=("chain", "draw")).transpose("s", ...).to_numpy()[::20]
+                 for p in ("mu", "kappa"))
+    table = residual_autocorrelation(df["y"].to_numpy(), expected_vector(mu, kappa),
+                                     Steps(df["ind"].astype(str).to_numpy()), lags=range(1, 11))
+    return json.loads(pd.DataFrame(table).to_json(orient="records"))
+
+
+def run_correlated_steps(cell, seeds):
+    data, truth = simulate_correlated_steps(cell, np.random.default_rng(seeds[0]))
+    angles = ("Intercept", "treated", "1|ind")
+    fits, params, loo = {}, {}, {}
+    residual = None
+    for j, every in enumerate(THINNING):
+        df = data[data["step"] % every == 0].reset_index(drop=True)
+        group, step = {}, {}
+        for i, (name, with_x) in enumerate((("x", True), ("no x", False))):
+            model = correlated_steps_model(df, with_x)
+            key = f"{name}, every {every}"
+            idata, fits[key] = fit(model, seeds[1 + 2 * j + i], angles)
+            group[name] = group_loo(model, idata, df)
+            step[name] = step_loo(model, idata)
+            if with_x:
+                params[f"every {every}"] = score_parameters(idata.posterior, truth, angles)
+                if every == 1:
+                    residual = residual_correlation(df, model, idata)
+        loo[f"group, every {every}"] = compare(group)
+        loo[f"step, every {every}"] = compare(step, df["ind"].astype(str))
+    return {"truth": truth, "fits": fits, "params": params, "loo": loo,
+            "residual_autocorrelation": residual}
+
+
+# ----------------------------------------------------------------------
+# The design
+# ----------------------------------------------------------------------
+def cells(**factors):
+    """Every combination of the factors, as dictionaries."""
+    names, out = list(factors), [{}]
+    for name in names:
+        out = [{**c, name: v} for c in out for v in factors[name]]
+    return out
+
+
+STUDIES = {
+    "own_directions": (run_own_directions, cells(truth=list(OWN_MODELS), n_ind=[20, 60])),
+    "few_individuals": (run_few_individuals,
+                        cells(n_ind=[5, 10, 20, 40], agreement=[3.0, 30.0], effect=[True, False])),
+    "two_directions": (run_two_directions,
+                       cells(truth=["two directions"], separation=[60, 90, 120, 180],
+                             weight=[0.5, 0.8])
+                       + cells(truth=["one direction"], kappa=[TWO_KAPPA], rho=[0.0, 0.6, 0.9])),
+    "part_directed": (run_part_directed,
+                      cells(truth=["part directed"], kappa=[1.0, 2.0, 4.0], weight=[0.3, 0.6, 0.9])
+                      + cells(truth=["one direction"], kappa=[2.0], rho=[0.0, 0.6, 0.9])),
+    "correlated_steps": (run_correlated_steps, cells(rho=[0.0, 0.3, 0.6, 0.9],
+                                                     effect=[True, False])),
+}
+
+
+def run_one(task):
+    """Simulate, fit and score one dataset, and write its JSON file."""
+    study, c, rep, out = task
+    path = Path(out) / study / f"{study}_{c:02d}_{rep:03d}.json"
+    if path.exists():
+        return None
+    run, design = STUDIES[study]
+    entropy = [SEED, list(STUDIES).index(study), c, rep]
+    seeds = [int(s) for s in np.random.SeedSequence(entropy).generate_state(10) % 2 ** 31]
+    t0 = time.time()
+    try:
+        result = run(design[c], seeds)
+    except Exception:
+        error = path.with_suffix(".error")
+        error.write_text(traceback.format_exc())
+        return f"{path.stem}: ERROR, see {error}"
+    result = {"study": study, "cell": design[c], "cell_index": c, "rep": rep,
+              "seconds": time.time() - t0,
+              "draws": int(os.environ.get("SIM_DRAWS", DRAWS)), **result}
+    partial = path.with_suffix(".partial")
+    partial.write_text(json.dumps(result, default=float))
+    partial.rename(path)
+    return f"{path.stem}: {result['seconds']:.0f} s"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--study", choices=list(STUDIES), action="append",
+                    help="only this study (may be repeated)")
+    ap.add_argument("--cell", type=int, action="append", help="only this cell of the study")
+    ap.add_argument("--reps", type=int, default=100)
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1, help="datasets fitted at a time")
+    ap.add_argument("--draws", type=int, default=DRAWS, help="draws per chain")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--list", action="store_true", help="print the design and stop")
+    a = ap.parse_args()
+    if a.list:
+        for study, (_, design) in STUDIES.items():
+            print(study)
+            for c, cell in enumerate(design):
+                print(f"  {c:2d}  " + ", ".join(f"{k}={v}" for k, v in cell.items()))
+        return
+    if a.out is None:
+        ap.error("--out is required")
+    tasks = []
+    for study in a.study or STUDIES:
+        (a.out / study).mkdir(parents=True, exist_ok=True)
+        n_cells = len(STUDIES[study][1])
+        tasks += [(study, c, rep, str(a.out)) for rep in range(a.start, a.start + a.reps)
+                  for c in (a.cell or range(n_cells))]
+    # One thread per dataset: the four chains of a fit run one after the other.
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+
+    os.environ.update({v: "1" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+                                        "MKL_NUM_THREADS", "NUMBA_NUM_THREADS", "SIM_CORES")})
+    os.environ["SIM_DRAWS"] = str(a.draws)
+    with ProcessPoolExecutor(a.workers, mp_context=get_context("spawn")) as pool:
+        for message in pool.map(run_one, tasks):
+            if message:
+                print(message, flush=True)
+
+
+if __name__ == "__main__":
+    main()

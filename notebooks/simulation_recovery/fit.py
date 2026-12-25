@@ -124,7 +124,8 @@ def glmm_model(df, name):
 SAMPLER = dict(draws=1000, tune=1000, chains=4, target_accept=0.9)
 
 
-def sample_nutpie(pm_model, seed):
+def sample_nutpie(pm_model, seed, **settings):
+    """Sample a PyMC model. ``settings`` replace those of :data:`SAMPLER`."""
     import nutpie
 
     keep = [v.name for v in pm_model.free_RVs]
@@ -133,7 +134,7 @@ def sample_nutpie(pm_model, seed):
                         for d in pm_model.named_vars_to_dims.get(v.name, ()))]
     compiled = nutpie.compile_pymc_model(pm_model, var_names=keep)
     return nutpie.sample(compiled, seed=seed, cores=int(os.environ.get("SIM_CORES", 4)),
-                         progress_bar=False, **SAMPLER)
+                         progress_bar=False, **{**SAMPLER, **settings})
 
 
 def gates(idata, circular=()):
