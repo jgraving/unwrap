@@ -52,7 +52,11 @@ from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 SEED = 42
 HDI_PROB = 0.9
 #: The sampler settings of the study's other models (``models.MODEL_SAMPLING``).
-SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95}
+#: The model is sampled with nutpie. PyMC's own sampler, the default of Bambi,
+#: did not converge at these settings (1,268 divergences, 1,251 of them in one
+#: chain, max R-hat 1.065, min bulk ESS 42).
+SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95,
+            "inference_method": "nutpie"}
 GATES = {"max_rhat": 1.01, "min_ess": 400, "max_divergences": 0}
 
 FLIGHTS = ("066", "074", "083", "088")
