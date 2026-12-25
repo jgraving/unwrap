@@ -36,7 +36,7 @@ draws, tune 2,000, target_accept 0.95). The zebras' directions are then so
 alike that ``kappa_mu`` has almost no upper limit, and sampling it together
 with the directions mixes slowly. :func:`integrated_model` is the same model
 and priors with the zebras' directions integrated out exactly, as in the
-locust marching study's ``own_direction_model(integrate=True)``;
+locust marching study's ``direction_agreement_model(integrate=True)``;
 :func:`draw_directions` draws them afterwards. ``--integrate`` fits it.
 
 Run as a script, it fits the main model and its checks and saves the fits,

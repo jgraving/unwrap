@@ -8,12 +8,12 @@ ELPD, its paired difference from the best model, its largest Pareto k and its
 between-individual SD, each individual's held-out scores, and the predictor
 means that the models subtract. Nothing is fitted or scored here.
 
-    python notebooks/locust_marching/figure_own_direction.py --fits-root <dir>
+    python notebooks/locust_marching/figure_direction_agreement.py --fits-root <dir>
 
 ``<dir>`` is a checkout of unwrap-fits at ``fit.PIN_REVISION``, or an empty
 directory: missing files are downloaded. The scores are its
 ``loio/locust_density/<fit name>.csv`` (one row per held-out individual, from
-``posthoc.own_direction_group_loo``), checked against :data:`SCORES_SHA256`.
+``posthoc.direction_agreement_group_loo``), checked against :data:`SCORES_SHA256`.
 """
 import argparse
 import json
@@ -67,7 +67,7 @@ def build(root, df):
     """The table, best model first. ``df`` is the step table."""
     results = {}
     for name, rhs in models.MODELS:
-        key = fit.own_direction_name(rhs)
+        key = fit.direction_agreement_name(rhs)
         idata = fit.load_pinned(key, meta=fit.step_meta(key), data=df[fit.FIT_COLUMNS], root=root)
         gate = posthoc.sampling_gates(idata)
         sigma = linear_hdi_mean(idata.posterior["sigma"].values.ravel(), .9)
@@ -91,13 +91,13 @@ def build(root, df):
                      "divergences": gate["divergences"], "max_rhat": gate["max_rhat"],
                      "min_ess_bulk": gate["min_ess_bulk"], "min_ess_tail": gate["min_ess_tail"]})
     product = df["t_density"] * df["t_order"]
-    sampler = fit.step_meta(fit.own_direction_name("t_density * t_order"))
+    sampler = fit.step_meta(fit.direction_agreement_name("t_density * t_order"))
     return {
         "basis": "PSIS leave-one-individual-out of the full model, in which every individual has "
                  "its own mean direction: the log predictive density of all headings of each "
                  "held-out individual, with its mean direction and concentration offset "
                  "integrated out. se is the standard error of the paired difference.",
-        "recompute": "notebooks/locust_marching/figure_own_direction.py",
+        "recompute": "notebooks/locust_marching/figure_direction_agreement.py",
         "fits_revision": fit.PIN_REVISION,
         "sampler": {k: sampler[k] for k in (*fit.SAMPLER, "seed")},
         "kappa_priors": sampler["kappa_priors"], "agreement_priors": sampler["agreement_priors"],

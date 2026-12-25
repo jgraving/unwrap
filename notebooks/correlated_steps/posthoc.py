@@ -245,10 +245,10 @@ def sd_ratios(table, full="All steps"):
 # ----------------------------------------------------------------------
 def group_loo_ranking(fits, df):
     """Leave-one-locust-out of the five density--order candidates
-    (``locust_marching.posthoc.own_direction_comparison``)."""
+    (``locust_marching.posthoc.direction_agreement_comparison``)."""
     from locust_marching import posthoc as la_posthoc
 
-    table, _ = la_posthoc.own_direction_comparison(fits, df)
+    table, _ = la_posthoc.direction_agreement_comparison(fits, df)
     return table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
                                  "se_delta": "se_delta_elpd"})
 
