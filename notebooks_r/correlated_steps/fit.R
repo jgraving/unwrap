@@ -29,7 +29,7 @@ hac_angular_parameters <- function(fit, study) {
 hac_gates <- function(fit, study, df = NULL) {
   if (study == "locust_marching") {
     # also checks the tail ESS and every locust's mean direction
-    g <- own_direction_gates(fit)
+    g <- direction_agreement_gates(fit)
     return(g[c("divergences", "max_rhat", "max_rhat_param", "min_ess_bulk",
                "min_ess_bulk_param", "passed")])
   }
@@ -68,8 +68,8 @@ hac_mixture_gate_table <- function(fit, df) {
   out
 }
 
-hac_own_direction_stan <- function()
-  file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.stan")
+hac_direction_agreement_stan <- function()
+  file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.stan")
 
 # The refit `name` on its thinned table, from the fit cache or sampled.
 hac_load_or_fit <- function(name, full) {
@@ -77,10 +77,10 @@ hac_load_or_fit <- function(name, full) {
   s <- HAC_SAMPLERS[[r$study]]
   df <- hac_thin(full, r$every, r$offset)
   if (r$study == "locust_marching") {
-    stopifnot(s$iter == OWN_DIRECTION$warmup + OWN_DIRECTION$sampling,
-              s$warmup == OWN_DIRECTION$warmup, s$seed == OWN_DIRECTION$seed)
+    stopifnot(s$iter == DIRECTION_AGREEMENT$warmup + DIRECTION_AGREEMENT$sampling,
+              s$warmup == DIRECTION_AGREEMENT$warmup, s$seed == DIRECTION_AGREEMENT$seed)
     return(unwrap_brms_fit(name, s$seed, s$iter, s$warmup, data = hac_model_columns(name, df),
-      function() fit_own_direction(own_direction_data(df, r$model), hac_own_direction_stan())))
+      function() fit_direction_agreement(direction_agreement_data(df, r$model), hac_direction_agreement_stan())))
   }
   args <- hac_model_args(name, df)
   unwrap_brms_fit(name, s$seed, s$iter, s$warmup, data = hac_model_columns(name, df),
@@ -122,7 +122,7 @@ hac_load_full <- function(key) {
 hac_load_density_order_candidates <- function() {
   s <- HAC_SAMPLERS$locust_marching
   fits <- lapply(names(HAC_CANDIDATES), function(name) {
-    hac_load_pinned(own_direction_cache_name(name), s$seed, s$iter, s$warmup)
+    hac_load_pinned(direction_agreement_cache_name(name), s$seed, s$iter, s$warmup)
   })
   setNames(fits, names(HAC_CANDIDATES))
 }
@@ -162,7 +162,7 @@ if (sys.nframe() == 0L) {
   suppressPackageStartupMessages(library(brms))
   for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
   for (f in c("notebooks_r/locust_marching/posthoc.R",
-              "notebooks_r/locust_marching/own_direction.R",
+              "notebooks_r/locust_marching/direction_agreement.R",
               "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",
               "notebooks_r/zebra_group_escape/posthoc.R",

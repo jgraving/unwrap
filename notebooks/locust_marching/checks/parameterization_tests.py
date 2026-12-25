@@ -9,7 +9,7 @@ The data, model, priors, links, seed and sampler settings are those of the
 study's fits (``fit.py``). Only the parameterization changes, so the posterior
 is the same. Nothing here is used by the notebook, and nothing is pinned.
 
-* ``centred:<rhs>``: ``models.own_direction_model(df, rhs, centred=True)``
+* ``centred:<rhs>``: ``models.direction_agreement_model(df, rhs, centred=True)``
   samples each locust's log concentration directly, not a standardized offset;
 * ``bambi-centred:shared`` / ``bambi-centred:by_order``: the two Bambi models
   with centred offsets on the concentration;
@@ -59,7 +59,7 @@ def tag(test):
 
 
 def normal_direction_model(df, rhs, centred):
-    """``own_direction_model`` with each direction as the angle of a 2-D
+    """``direction_agreement_model`` with each direction as the angle of a 2-D
     standard normal vector. That angle is uniform, whatever the length, so the
     von Mises log density added as a potential is the exact prior."""
     import pymc as pm
@@ -101,7 +101,7 @@ def run(test, directory):
         return
     df = fit.load_steps()
     kind, _, arg = test.partition(":")
-    settings = fit.sampler_settings(fit.own_direction_name("", False))
+    settings = fit.sampler_settings(fit.direction_agreement_name("", False))
     start = time.time()
     if kind == "bambi-centred":
         model = models.individual_direction_model(df, arg == "by_order", centred=True)
@@ -118,9 +118,9 @@ def run(test, directory):
     else:
         extra = {}
         if kind == "winding":
-            model, extra = models.own_direction_model(df, WINDING_RHS, integrate=False), {"store_unconstrained": True}
+            model, extra = models.direction_agreement_model(df, WINDING_RHS, integrate=False), {"store_unconstrained": True}
         elif kind == "centred":
-            model = models.own_direction_model(df, arg, integrate=False, centred=True)
+            model = models.direction_agreement_model(df, arg, integrate=False, centred=True)
         else:
             model, extra = normal_direction_model(df, arg, kind == "normal-centred"), {"draws": 1000}
         idata = fit.fit_hierarchical(model, seed=fit.SEED, sampler={**settings, **extra})
@@ -136,7 +136,7 @@ def reference(test, df):
     if kind == "bambi-centred":
         name = fit.INDIVIDUAL_DIRECTION_BY_ORDER if arg == "by_order" else fit.INDIVIDUAL_DIRECTION
     else:
-        name = fit.own_direction_name(WINDING_RHS if kind == "winding" else arg, False)
+        name = fit.direction_agreement_name(WINDING_RHS if kind == "winding" else arg, False)
     idata = fit.load_pinned(name, meta=fit.step_meta(name), data=df[fit.FIT_COLUMNS])
     if kind == "bambi-centred":
         stats = idata.sample_stats.to_dataset()
@@ -197,7 +197,7 @@ def unconstrained_direction(idata):
 def report(directory):
     df = fit.load_steps()
     out = {"fits_revision": fit.PIN_REVISION, "seed": fit.SEED,
-           "settings": fit.sampler_settings(fit.own_direction_name("", False)),
+           "settings": fit.sampler_settings(fit.direction_agreement_name("", False)),
            "note": "Tests of parameterization. Not used in the study and not pinned.",
            "tests": {}}
     for test in TESTS:
@@ -220,7 +220,7 @@ def report(directory):
             "largest_shift_in_pinned_sd": round(float(shift.abs().max()), 4)}
         if test == "winding":
             out["tests"][test]["winding"] = winding(idata, df)
-    integrated = fit.own_direction_name("t_density * t_order", True)
+    integrated = fit.direction_agreement_name("t_density * t_order", True)
     ref = fit.load_pinned(integrated, meta=fit.step_meta(integrated), data=df[fit.FIT_COLUMNS])
     out["integrated_density_x_order"] = {"step_size": step_size(ref)}
     return out
