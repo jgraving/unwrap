@@ -276,7 +276,8 @@ offsets$population
 ```{r}
 #| cell-id: "beetles-15"
 summary_frame[!is.finite(summary_frame$rhat) | summary_frame$rhat >= 1.01 |
-              !is.finite(summary_frame$ess_bulk) | summary_frame$ess_bulk <= 400, ]
+              !is.finite(summary_frame$ess_bulk) | summary_frame$ess_bulk <= 400 |
+              !is.finite(summary_frame$ess_tail) | summary_frame$ess_tail <= 400, ]
 
 ```
 
@@ -471,7 +472,8 @@ fit_base <- unwrap_brms_fit("beetles_baseline_fit", SEED, ITER, WARMUP, function
 base_summary <- diagnose_fit(fit_base, c("b_beta0_Intercept",
   grep("^b_bias0_", posterior::variables(fit_base), value = TRUE)))
 # Every parameter must pass the gates used for the light model.
-stopifnot(all(base_summary$rhat < 1.01), all(base_summary$ess_bulk > 400))
+stopifnot(all(base_summary$rhat < 1.01), all(base_summary$ess_bulk > 400),
+          all(base_summary$ess_tail > 400))
 base_summary[base_summary$parameter %in% c("b_beta0_Intercept",
   "b_kappa_Intercept", "kmu_intercept", "sd_Individual__kappa_Intercept"), ]
 ```

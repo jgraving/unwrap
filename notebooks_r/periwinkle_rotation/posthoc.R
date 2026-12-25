@@ -88,7 +88,7 @@ check_mean_direction <- function(frame, name, fit, data, tol = 1e-6) {
   err
 }
 
-# Gate: R-hat <= 1.01, bulk ESS >= 400 and no divergences on the scalar
+# Gate: R-hat <= 1.01, bulk and tail ESS >= 400 and no divergences on the scalar
 # parameters; the identity-link intercept is an angle (circular R-hat/ESS).
 convergence_gate <- function(fits) {
   rows <- list()
@@ -102,14 +102,15 @@ convergence_gate <- function(fits) {
       angular <- name == "vm_identity" && p == "b_Intercept"
       z <- if (angular) wrap_pi(x - circular_mean(x)) else x
       data.frame(param = p, rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-                 ess = posterior::ess_bulk(z))
+                 ess = posterior::ess_bulk(z), ess_tail = posterior::ess_tail(z))
     }))
     worst <- stats[which.max(stats$rhat), ]
     divs <- count_divergences(fit)
     key <- paste(frame, name, sep = "/")
     rows[[key]] <- data.frame(frame = frame, model = name, rhat = worst$rhat,
-      param = worst$param, ess = min(stats$ess), divergences = divs,
-      passed = worst$rhat <= 1.01 && min(stats$ess) >= 400 && isTRUE(divs == 0),
+      param = worst$param, ess = min(stats$ess), ess_tail = min(stats$ess_tail),
+      divergences = divs,
+      passed = worst$rhat <= 1.01 && min(stats$ess, stats$ess_tail) >= 400 && isTRUE(divs == 0),
       should_converge = !(key %in% EXPECTED_NOT_CONVERGED))
   }
   out <- do.call(rbind, rows)
@@ -122,8 +123,8 @@ check_gate <- function(gate) {
     g <- gate[i, ]
     verdict <- if (g$passed) "pass" else if (g$should_converge) "FAIL" else
       "did not converge (expected)"
-    cat(sprintf("%-8s %-12s R-hat %.3f (%s), bulk ESS %.0f, divergences %d: %s\n",
-                g$frame, g$model, g$rhat, g$param, g$ess, g$divergences, verdict))
+    cat(sprintf("%-8s %-12s R-hat %.3f (%s), bulk ESS %.0f, tail ESS %.0f, divergences %d: %s\n",
+                g$frame, g$model, g$rhat, g$param, g$ess, g$ess_tail, g$divergences, verdict))
   }
   bad <- gate$should_converge & !gate$passed
   if (any(bad)) stop("convergence gate failed for ",

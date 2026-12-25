@@ -223,7 +223,7 @@ jump.
 `diagnose_fit(fit, circular_parameters = character(), parameters = NULL,
 gate = FALSE)` prints the number
 of post-warmup divergent transitions and returns a
-data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
+data frame of `parameter`, `mean`, `sd`, `rhat`, `ess_bulk` and `ess_tail` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
 and ESS of the deviations from their circular mean, so
@@ -235,8 +235,8 @@ offsets (e.g. an animal's angular deviation from the population mean
 direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Circular diagnostics](math/diagnostics.md) explains
 why. `parameters` checks only the named parameters, and `gate = TRUE` stops
-when there is a divergence, an R-hat of 1.01 or more, or a bulk ESS of 400 or
-less. The divergence count is also kept in the result's `"divergences"`
+when there is a divergence, an R-hat of 1.01 or more, or a bulk or tail ESS of
+400 or less. The divergence count is also kept in the result's `"divergences"`
 attribute, and `count_divergences(fit)` returns it on its own (`NA` when
 the fit carries no sampler parameters).
 
