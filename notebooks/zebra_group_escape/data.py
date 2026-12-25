@@ -241,8 +241,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     approach : ndarray of bool, shape (n_frames,)
         True for frames after the approach began.
 
-    Each animal's path is rediscretized into steps of ``step_length``
-    (``method="first_crossing"``, so steps stay in time order) and every
+    Each animal's path is rediscretized into steps of ``step_length`` and every
     step keeps the first and last frame it spans. Over exactly that frame
     window, the other animals (leave-one-out) give:
 
@@ -288,8 +287,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
             continue
         x, y = positions[t, ok, 0], positions[t, ok, 1]
         xr, yr, idx = rediscretize_trajectory(
-            x, y, step_length, tolerance, method="first_crossing",
-            return_index=True)
+            x, y, step_length, tolerance, return_index=True)
         if xr.size < 2:
             continue
         frames = ok[idx]

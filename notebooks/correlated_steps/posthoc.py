@@ -352,8 +352,8 @@ def se_table(rows):
 # ----------------------------------------------------------------------
 #: Step lengths of the sweep, in each study's unit.
 STEP_LENGTHS = {
-    "locust_marching": tuple(range(1, 13)),
-    "locust_decision": tuple(range(1, 13)),
+    "locust_marching": tuple(range(1, 16)),
+    "locust_decision": tuple(range(1, 16)),
     "zebra_group_escape": (1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0),
     "bat_homing": (10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 120.0, 150.0, 200.0),
 }

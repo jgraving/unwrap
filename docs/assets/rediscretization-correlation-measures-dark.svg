@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="561.6pt" height="388.8pt" viewBox="0 0 561.6 388.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">a: two simulated animals heading up the page with directedness near 0.8, one whose steps are independent and zig-zag about a straight line, one whose successive steps are correlated and wander smoothly. b to d: three measures against directedness for 30 such animals of each kind, with grey 90% bands for each animal's headings shuffled among its own steps. b: the heading correlation of independent steps rises from near 0 to 0.91 and lies on its shuffled null, so it measures directedness; correlated steps sit only a little above it. c: the centred heading correlation stays at zero for independent steps and at 0.41 for correlated steps at directedness 0.8, with the null at zero throughout. d: the turning-angle correlation of independent steps falls to -0.48, along its headings-shuffled null, while the turns-shuffled null stays at zero.</desc>
+ <desc id="desc">a: two simulated animals heading up the page with directedness near 0.8, one whose steps are independent and zig-zag about a straight line, one whose successive steps are correlated and wander smoothly. b to d: three measures against directedness for 30 such animals of each kind, with gray 90% bands for each animal's headings shuffled among its own steps. b: the heading correlation of independent steps rises from near 0 to 0.91 and lies on its shuffled null, so it measures directedness; correlated steps sit only a little above it. c: the centered heading correlation stays at zero for independent steps and at 0.41 for correlated steps at directedness 0.8, with the null at zero throughout. d: the turning-angle correlation of independent steps falls to -0.48, along its headings-shuffled null, while the turns-shuffled null stays at zero.</desc>
  <title id="title">Which measure of correlation between steps to use</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -1518,7 +1518,7 @@ z
     </g>
    </g>
    <g id="text_19">
-    <!-- grey band: headings -->
+    <!-- gray band: headings -->
     <g style="fill: #9aa0ab" transform="translate(93.254657 340.538698) scale(0.085 -0.085)">
      <defs>
       <path id="ArialMT-5c" d="M 397 -1278
@@ -1584,7 +1584,7 @@ z
      </defs>
      <use xlink:href="#ArialMT-4a"/>
      <use xlink:href="#ArialMT-55" transform="translate(55.609375 0)"/>
-     <use xlink:href="#ArialMT-48" transform="translate(88.90625 0)"/>
+     <use xlink:href="#ArialMT-44" transform="translate(88.90625 0)"/>
      <use xlink:href="#ArialMT-5c" transform="translate(144.515625 0)"/>
      <use xlink:href="#ArialMT-3" transform="translate(194.515625 0)"/>
      <use xlink:href="#ArialMT-45" transform="translate(222.296875 0)"/>
@@ -2173,26 +2173,27 @@ z
      <use xlink:href="#ArialMT-52" transform="translate(755.90625 0)"/>
      <use xlink:href="#ArialMT-51" transform="translate(811.515625 0)"/>
     </g>
-    <!-- centred per animal -->
+    <!-- centered per animal -->
     <g style="fill: #dcdfe5" transform="translate(222.001802 204.722202) scale(0.095 -0.095)">
      <use xlink:href="#ArialMT-46"/>
      <use xlink:href="#ArialMT-48" transform="translate(50 0)"/>
      <use xlink:href="#ArialMT-51" transform="translate(105.609375 0)"/>
      <use xlink:href="#ArialMT-57" transform="translate(161.21875 0)"/>
-     <use xlink:href="#ArialMT-55" transform="translate(189 0)"/>
-     <use xlink:href="#ArialMT-48" transform="translate(222.296875 0)"/>
-     <use xlink:href="#ArialMT-47" transform="translate(277.90625 0)"/>
-     <use xlink:href="#ArialMT-3" transform="translate(333.515625 0)"/>
-     <use xlink:href="#ArialMT-53" transform="translate(361.296875 0)"/>
-     <use xlink:href="#ArialMT-48" transform="translate(416.90625 0)"/>
-     <use xlink:href="#ArialMT-55" transform="translate(472.515625 0)"/>
-     <use xlink:href="#ArialMT-3" transform="translate(505.8125 0)"/>
-     <use xlink:href="#ArialMT-44" transform="translate(533.59375 0)"/>
-     <use xlink:href="#ArialMT-51" transform="translate(589.203125 0)"/>
-     <use xlink:href="#ArialMT-4c" transform="translate(644.8125 0)"/>
-     <use xlink:href="#ArialMT-50" transform="translate(667.03125 0)"/>
-     <use xlink:href="#ArialMT-44" transform="translate(750.328125 0)"/>
-     <use xlink:href="#ArialMT-4f" transform="translate(805.9375 0)"/>
+     <use xlink:href="#ArialMT-48" transform="translate(189 0)"/>
+     <use xlink:href="#ArialMT-55" transform="translate(244.609375 0)"/>
+     <use xlink:href="#ArialMT-48" transform="translate(277.90625 0)"/>
+     <use xlink:href="#ArialMT-47" transform="translate(333.515625 0)"/>
+     <use xlink:href="#ArialMT-3" transform="translate(389.125 0)"/>
+     <use xlink:href="#ArialMT-53" transform="translate(416.90625 0)"/>
+     <use xlink:href="#ArialMT-48" transform="translate(472.515625 0)"/>
+     <use xlink:href="#ArialMT-55" transform="translate(528.125 0)"/>
+     <use xlink:href="#ArialMT-3" transform="translate(561.421875 0)"/>
+     <use xlink:href="#ArialMT-44" transform="translate(589.203125 0)"/>
+     <use xlink:href="#ArialMT-51" transform="translate(644.8125 0)"/>
+     <use xlink:href="#ArialMT-4c" transform="translate(700.421875 0)"/>
+     <use xlink:href="#ArialMT-50" transform="translate(722.640625 0)"/>
+     <use xlink:href="#ArialMT-44" transform="translate(805.9375 0)"/>
+     <use xlink:href="#ArialMT-4f" transform="translate(861.546875 0)"/>
     </g>
    </g>
    <g id="PathCollection_5">

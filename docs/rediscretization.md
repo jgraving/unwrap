@@ -85,14 +85,13 @@ length is called $L$.
    [Angle basics](angle-basics.md).
 
 The step length is always a straight-line distance between consecutive
-kept points, not a distance measured along the recorded track. The
-[locust marching](../notebooks/locust_marching.ipynb) and
-[locust decision-making](../notebooks/locust_decision.ipynb) studies use
-`method="nearest"`, which takes the remaining point whose distance is
-closest to $L$. The two agree on a path that keeps moving away, but on a path
-that comes back near itself `"nearest"` can jump ahead to a later pass and
-skip the stretch in between. The [bat homing study](../notebooks/bat_homing.ipynb)
-uses the first crossing, in latitude and longitude, with 20 m of geodesic distance between
+kept points, not a distance measured along the recorded track. Taking the
+*first* crossing matters on a path that comes back near itself. Whatever a
+step passes over happened within one step length of its start, so a larger
+loop is always walked. A rule that searches the rest of the path for the
+point closest to $L$ away can pick a later crossing and lose the whole loop.
+The [bat homing study](../notebooks/bat_homing.ipynb)
+does the same in latitude and longitude, with 20 m of geodesic distance between
 points (`rediscretize_latlon`). Every step has the same length,
 so every heading has the same precision. On a bend more of the track lies
 between two kept points than on a straight stretch, and turns much
@@ -106,8 +105,8 @@ concentrated than they would on the path itself.
 The step length is the one real decision. It trades three things against
 each other.
 
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
-![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 57° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 479 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length.svg#only-light)
+![Three curves against step length on a log scale, from forty simulated tracks with 0.15 body lengths of tracking noise. a: heading error from tracking noise falls from 56° at a quarter body length to 2° at 6 body lengths. b: the turning-angle correlation falls from 0.23 at a quarter body length into a grey band for the same turns shuffled within each track, first at 3 body lengths, and is negative beyond. c: the number of headings per track falls from 469 to 18 at 6 body lengths. A dashed line marks 6 body lengths.](assets/rediscretization-step-length-dark.svg#only-dark)
 
 - **Tracking error (a).** A heading's error from positional noise shrinks
   roughly in proportion to $1/L$. Choose $L$ several times larger than the
@@ -138,8 +137,8 @@ assumed noise and turning. For real data, a practical recipe is:
 1. Record at the highest rate the tracker allows. A coarse recording
    forces a long step, which loses detail and leaves fewer headings
    (Bovet & Benhamou 1988).
-2. Start from the animal's scale. The two locust studies use six body lengths
-   (0.24 m) and the
+2. Start from the animal's scale. The two locust studies use nine body lengths
+   (0.36 m) and the
    [bat homing study](../notebooks/bat_homing.ipynb) uses 20 m of flight
    (`STEP_LENGTH_M` in the study's `data.py`).
 3. Keep $L$ at least half the longest raw step. Shorter steps fall inside
@@ -253,7 +252,7 @@ studies. The functions for your own tracks are in
 import numpy as np
 from unwrap.trajectory import rediscretize_trajectory
 
-xs, ys = rediscretize_trajectory(x, y, step_length=0.24)
+xs, ys = rediscretize_trajectory(x, y, step_length=0.36)
 headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 ```
 

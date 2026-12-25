@@ -47,9 +47,9 @@ class Study:
 
 
 STUDIES = {
-    "locust_marching": Study("locust_marching", "Locust density–order", 6.0,
+    "locust_marching": Study("locust_marching", "Locust density–order", 9.0,
                               "body lengths", "y"),
-    "locust_decision": Study("locust_decision", "Locust mixture", 6.0,
+    "locust_decision": Study("locust_decision", "Locust mixture", 9.0,
                              "body lengths", "direction"),
     "bat_homing": Study("bat_homing", "Bats", 20.0, "m", "HeadingRadians"),
     "zebra_group_escape": Study("zebra_group_escape", "Zebra, + neighbor alignment",
@@ -74,7 +74,7 @@ def _with_runs(df, animal, run, pos):
 
 def _locust_length(step_length):
     """A step length in body lengths, in the trajectories' units (``None``
-    keeps the study's 6 body lengths)."""
+    keeps the study's own step length)."""
     from locust_marching.data import BODY_LENGTH
 
     return None if step_length is None else float(step_length) * BODY_LENGTH

@@ -63,6 +63,11 @@ PIN_SHA256 = {
         "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
 }
 
+#: Columns of the step table that the models read, and the fingerprint of the
+#: table that the pinned fits were sampled on. Another table is refused.
+FIT_COLUMNS = ["animal_id", "direction"]
+STEPS_SHA256 = "0dc77dc5ebfb28aa4be3ac74cd66c5a5566dbc56eeed21c7c2df3a4775053fc6"
+
 #: where downloaded pinned snapshots are kept when no unwrap-data checkout
 #: holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
@@ -89,7 +94,7 @@ def label(kind: str) -> str:
 
 def load_steps(data_root=None, step_length=None) -> pd.DataFrame:
     """The modelling table: the directional trajectories from unwrap-data,
-    rediscretized into fixed steps (6 body lengths unless ``step_length``,
+    rediscretized into fixed steps (``data.STEP_LENGTH`` unless ``step_length``,
     in the trajectories' units, is given), animals numbered densely from 0."""
     if data_root is None:
         data_root = os.environ.get("UNWRAP_DATA_ROOT")
@@ -114,12 +119,14 @@ def pinned_root() -> Path:
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE)
 
 
-def load_pinned(kind: str, root=None):
+def load_pinned(kind: str, root=None, df=None):
     """The pinned snapshot of ``kind`` (:func:`unwrap.pinned.load_fit`),
-    checked against :func:`meta`; never refits."""
+    checked against :func:`meta` and, with the step table ``df``, against the
+    data it was sampled on; never refits."""
+    check = {} if df is None else {"data": df[FIT_COLUMNS], "data_sha256": STEPS_SHA256}
     return models.name_sorted(pinned.load_fit(
         FITS[kind], root=root or pinned_root(), meta=meta(kind), hashes=PIN_SHA256,
-        revision=PIN_REVISION, label=label(kind)))
+        revision=PIN_REVISION, label=label(kind), **check))
 
 
 def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
@@ -128,18 +135,20 @@ def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
 
     With ``df`` (the step table), ``model`` is first checked against the
     model of :mod:`models` it stands for (:func:`unwrap.pinned.check_same_model`),
-    so the pinned fit belongs to it. ``fit_fn`` samples it (default:
+    and the table against the one the fit was sampled on, so the fit belongs
+    to both. ``fit_fn`` samples it (default:
     :func:`sample`)."""
     if df is not None:
         build = {"bimodal": models.build_bimodal, "unimodal": models.build_unimodal}[kind]
         pinned.check_same_model(model, build(df))
     if not fit_cache.enabled():
-        return load_pinned(kind)
+        return load_pinned(kind, df=df)
     if fit_fn is None:
         def fit_fn():
             return sample(model)
     return models.name_sorted(
-        fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind)))
+        fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind),
+                              data=None if df is None else df[FIT_COLUMNS]))
 
 
 def main(argv=None) -> int:
@@ -165,7 +174,7 @@ def main(argv=None) -> int:
         if args.dry_run:
             continue
         fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
-                              meta=meta(kind), label=label(kind))
+                              meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
     return 0
 
 

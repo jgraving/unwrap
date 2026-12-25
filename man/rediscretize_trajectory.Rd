@@ -2,15 +2,14 @@
 % Please edit documentation in R/trajectory.R
 \name{rediscretize_trajectory}
 \alias{rediscretize_trajectory}
-\title{Re-discretize a trajectory to fixed-length steps}
+\title{Resample a trajectory into steps of equal length}
 \usage{
 rediscretize_trajectory(
   x,
   y,
   step_length,
   tolerance = step_length/1000,
-  engine = c("auto", "cpp", "r"),
-  warn = TRUE
+  return_index = FALSE
 )
 }
 \arguments{
@@ -18,26 +17,22 @@ rediscretize_trajectory(
 
 \item{step_length}{Step length, in the units of \code{x} and \code{y}.}
 
-\item{tolerance}{Spacing of the dense points, by default a thousandth of
-\code{step_length}.}
+\item{tolerance}{Largest spacing of the filled-in points, by default a
+thousandth of \code{step_length}.}
 
-\item{engine}{\code{"auto"} (the compiled engine when Rcpp and a compiler are
-available, otherwise the R loop), \code{"cpp"} or \code{"r"}. Both engines return
-identical results.}
-
-\item{warn}{Warn when the walk stops more than \code{step_length} from the end
-of the trajectory.}
+\item{return_index}{Also return the recorded position nearest to each point.}
 }
 \value{
 A data frame with the step points \code{X}, \code{Y} (the first is the
-first point of the trajectory).
+first point of the trajectory) and, with \code{return_index}, the \code{index} of
+the nearest recorded position (from 1).
 }
 \description{
-Densifies the polyline \verb{(x, y)} to one point per \code{tolerance} along each
-segment (as \code{seq(..., length.out = )}), then walks it: from the current
-point, the next point is the dense point further along the path whose
-straight-line distance is closest to \code{step_length} (the first such point
-on ties), and the walk stops when that distance is below
-\code{step_length - tolerance}. This is \code{method = "nearest"} of the Python
-\code{unwrap.trajectory.rediscretize_trajectory}.
+Fills in the path \verb{(x, y)} with points at most \code{tolerance} apart and walks
+it from its first point. Each next point is the first crossing: the first
+remaining point at least \code{step_length} from the previous one in a straight
+line, where the path first leaves the circle of that radius. Steps follow
+the path in time order, and whatever a step passes over happened within one
+step length of its start. The walk stops when the path never leaves that
+circle again. This is \code{unwrap.trajectory.rediscretize_trajectory} in Python.
 }

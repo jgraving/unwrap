@@ -300,7 +300,7 @@ hac_se_table <- function(rows) {
 
 # Step lengths of the sweep, in each study's unit.
 HAC_STEP_LENGTHS <- list(
-  locust_marching = 1:12, locust_decision = 1:12,
+  locust_marching = 1:15, locust_decision = 1:15,
   zebra_group_escape = c(1, 2, 3, 5, 7.5, 10, 15),
   bat_homing = c(10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200))
 HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape",

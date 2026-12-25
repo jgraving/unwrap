@@ -12,9 +12,6 @@ the step as straight-line distance between kept points.
 Headings are drawn as compass bearings (zero up the page, clockwise), so a
 track that runs up the page has headings near 0°.
 """
-
-import warnings
-
 import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle
@@ -28,7 +25,7 @@ from docs_figure_style import (
 )
 from unwrap.trajectory import rediscretize_trajectory
 
-STEP = 6.0  # step length in body lengths, as in the locust studies
+STEP = 6.0  # step length in body lengths
 
 
 # --------------------------------------------------------------------------
@@ -66,9 +63,7 @@ def sample_in_time(x, y, s, speed, dt, noise, seed=0):
 
 
 def resample(x, y, step):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        return rediscretize_trajectory(x, y, step, tolerance=step / 2000, method="nearest")
+    return rediscretize_trajectory(x, y, step, tolerance=step / 2000)
 
 
 def bearings(x, y):
@@ -434,10 +429,7 @@ def step_length_figure():
         for (tx, ty), (nx, ny) in tracks:
             # Heading error: resample the true track at straight-line step L,
             # then read the true and the noisy track at the same samples.
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", RuntimeWarning)
-                _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50, method="nearest",
-                                                    return_index=True)
+            _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50, return_index=True)
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
             e_all.append(np.angle(np.exp(1j * (bn - bt))))

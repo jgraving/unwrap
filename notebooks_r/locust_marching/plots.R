@@ -720,7 +720,7 @@ cell_ppc_plot <- function(cell_ppc) {
 
 # The two data grids, one panel per (order, density) condition: every
 # trajectory, and every animal's mean displacement in step-length units
-# (r = 1 = one 0.24 m step) inside the unit circle. Panels are coloured by
+# (r = 1 = one step) inside the unit circle. Panels are coloured by
 # the shared deep-purple 2D map (black -> red along order, black -> blue
 # along density, channelwise max) with the square 2D key on the right; each
 # panel title names its condition, every trajectory panel shares one +/-8 m
