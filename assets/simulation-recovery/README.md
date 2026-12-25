@@ -74,9 +74,9 @@ a term of the true model is never ranked first. 118 of the 19,200 GLM individual
 uv pip install -e '.[test]' nutpie
 cd notebooks
 # about 1 h for the GLM and 30 min for the mixture on 4 cores; resumable
-python simulation_recovery.py run --study glmm --reps 30 --out RUNS/glmm
-python simulation_recovery.py run --study mixture --reps 100 --out RUNS/mixture
-python simulation_recovery_figure.py --runs RUNS --font-dir /path/to/arial-fonts
+python simulation_recovery/fit.py run --study glmm --reps 30 --out RUNS/glmm
+python simulation_recovery/fit.py run --study mixture --reps 100 --out RUNS/mixture
+python simulation_recovery/figures.py --runs RUNS --font-dir /path/to/arial-fonts
 ```
 
 `runs/results.tar.gz` holds the per-dataset JSON files of the run shown here, so the

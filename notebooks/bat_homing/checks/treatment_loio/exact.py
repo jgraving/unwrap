@@ -1,6 +1,6 @@
 """Score one bat from an exact refit without it (run fit.py --drop-tag first).
 
-    python exact.py --out OUT_DIR --coding full --tag TAG [--thin 4] [--K 9]
+    python exact.py --out OUT_DIR --coding full --tag TAG [--thin 4]
 
 Prints the exact LOIO ELPD of the bat (log of the posterior-mean marginal
 likelihood under the fit without it) next to its PSIS value from
@@ -15,7 +15,7 @@ import xarray as xr
 from scipy.special import logsumexp
 
 import common
-import vmu_marginal as vm
+from unwrap.loo import group_marginal_log_likelihood
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", type=Path, required=True)
@@ -30,12 +30,11 @@ df = common.build_step_table()
 d = common.design(df, args.coding)
 sel = df["tag"].astype(str).to_numpy() == str(args.tag)
 y = df["HeadingRadians"].to_numpy()[sel]
-tb = np.array([d["treat_idx"][sel][0]])
 post = xr.open_dataset(args.out / f"post_{args.coding}_drop_{args.tag}.nc")
-m, e, l, kb, sa, sc = common.population_predictors(post, tb, d["n_treat"], thin=args.thin)
-Y, M, _ = vm.pad_groups(y, np.zeros(y.size))
-ll, g, _ = vm.marginal_ll(Y, M, m, e, l, kb, sa, sc, n_t=args.n_t, float32=args.float32,
-                          pair_chunk=64)
+post = post.isel(draw=slice(None, None, args.thin))
+ll, _ = group_marginal_log_likelihood(
+    y, np.zeros(y.size), **common.group_integral_arguments(post, d["treat_idx"][sel], d["n_treat"]),
+    n_t=args.n_t, float32=args.float32, backend="jax", pair_batch=64)
 exact = float(logsumexp(ll[:, 0]) - np.log(ll.shape[0]))
 psis = pd.read_csv(args.out / f"loio_{args.coding}.csv").astype({"tag": str})
 row = psis[psis["tag"] == str(args.tag)].iloc[0]
