@@ -38,7 +38,7 @@ from scipy.special import ive  # noqa: E402
 from scipy.stats import vonmises  # noqa: E402
 
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf  # noqa: E402
-from unwrap.plots import despine, resolve_fonts  # noqa: E402
+from unwrap.plots import Page, despine, resolve_fonts  # noqa: E402
 
 KAPPAS = (0, 0.1, 0.3, 0.5, 1, 3, 5, 10, 30, 50, 100)
 SEED = 2026
@@ -115,16 +115,15 @@ def compute():
 # ---------------------------------------------------------------------------
 # drawing
 # ---------------------------------------------------------------------------
-def panel_title(fig, x, y, letter, title):
-    fig.text(x / WIDTH, 1 - y / HEIGHT, f"{letter}.", size=14.5, weight="bold", color=INK)
-    fig.text((x + 16) / WIDTH, 1 - y / HEIGHT, title, size=11, color=INK)
+def panel_title(page, x, y, letter, title):
+    page.text(x, y, f"{letter}.", va="baseline", size=14.5, weight="bold", color=INK)
+    page.text(x + 16, y, title, va="baseline", size=11, color=INK)
 
 
-def chart(fig, box, xlim, ylim, xticks, yticks, xlabel, minor=(), log=True, unit=""):
+def chart(page, box, xlim, ylim, xticks, yticks, xlabel, minor=(), log=True, unit=""):
     """Axes at ``box`` = (left, top, right, bottom) in points from the top left."""
     left, top, right, bottom = box
-    ax = fig.add_axes([left / WIDTH, 1 - bottom / HEIGHT,
-                       (right - left) / WIDTH, (bottom - top) / HEIGHT])
+    ax = page.axes(left, top, right - left, bottom - top)
     if log:
         ax.set_xscale("log")
     ax.set(xlim=xlim, ylim=ylim)
@@ -189,14 +188,14 @@ def draw_ring(ax, cx, cy, row, radius=23.7, scale=9.42):
 
 def draw(numbers):
     plt.rcParams.update({"font.family": "Arial", "pdf.fonttype": 42})
-    fig = plt.figure(figsize=(WIDTH / 72, HEIGHT / 72))
+    page = Page(WIDTH, HEIGHT)
     rows = [r for r in numbers["reference"] if r["kappa"] > 0]
     k_ref = np.array([r["kappa"] for r in rows])
     grid = np.geomspace(0.1, 100, 400)
     decades, minor = (0.1, 0.3, 1, 3, 10, 30, 100), (0.5, 5, 50)
 
-    panel_title(fig, 4, 14, "a", "Mean vector length")
-    ax = chart(fig, (29, 31, 164, 136), (0.1, 100), (0, 1), decades,
+    panel_title(page, 4, 14, "a", "Mean vector length")
+    ax = chart(page, (29, 31, 164, 136), (0.1, 100), (0, 1), decades,
                (0, 0.25, 0.5, 0.75, 1), "Concentration κ", minor)
     top = float(resultant_length_from_concentration(10))
     guide(ax, [0.1, 10, 10], [top, top, 0])
@@ -206,8 +205,8 @@ def draw(numbers):
     ax.plot(grid, resultant_length_from_concentration(grid), color=ORANGE, lw=1.85, clip_on=False)
     dots(ax, k_ref, resultant_length_from_concentration(k_ref), ORANGE)
 
-    panel_title(fig, 178, 14, "b", "Circular SD")
-    ax = chart(fig, (206, 31, 341, 136), (0.1, 100), (0, 150), decades,
+    panel_title(page, 178, 14, "b", "Circular SD")
+    ax = chart(page, (206, 31, 341, 136), (0.1, 100), (0, 150), decades,
                range(0, 151, 30), "Concentration κ", minor, unit="°")
     k90 = numbers["kappa_at_circular_sd_90"]
     guide(ax, [0.1, k90, k90], [90, 90, 0])
@@ -215,8 +214,8 @@ def draw(numbers):
     ax.plot(grid, circular_sd(grid), color=RED, lw=1.85, clip_on=False)
     dots(ax, k_ref, circular_sd(k_ref), RED)
 
-    panel_title(fig, 355, 14, "c", "Circular vs. normal SD")
-    ax = chart(fig, (383, 31, 518, 136), (0, 180), (0, 180), range(0, 181, 30),
+    panel_title(page, 355, 14, "c", "Circular vs. normal SD")
+    ax = chart(page, (383, 31, 518, 136), (0, 180), (0, 180), range(0, 181, 30),
                range(0, 181, 30), "Normal SD", log=False, unit="°")
     line = np.array([0, 180])
     ax.fill_between(line, line - SD_GAP, line + SD_GAP, color="#e1e4e6", lw=0)
@@ -230,10 +229,8 @@ def draw(numbers):
     ax.plot(normal_sd(wide), circular_sd(wide), color=RED, lw=1.85)
     dots(ax, [r["normal_sd_simulated"] for r in rows], circular_sd(k_ref), RED)
 
-    canvas = fig.add_axes([0, 0, 1, 1], facecolor="none")
-    canvas.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0))
-    canvas.axis("off")
-    panel_title(fig, 4, 191, "d", "Reference distributions")
+    canvas = page.canvas()
+    panel_title(page, 4, 191, "d", "Reference distributions")
     y = 187.5
     canvas.plot(163.5, y, "o", ms=4.2, color=BLUE, mew=0)
     canvas.annotate("", (219, y), (202, y), arrowprops=dict(
@@ -249,8 +246,8 @@ def draw(numbers):
     for (cx, cy), row in zip(centres, numbers["reference"]):
         draw_ring(canvas, cx, cy, row)
 
-    panel_title(fig, 397, 410, "e", f"Probability within ±{SECTOR}°")
-    ax = chart(fig, (419, 424, 522, 495), (0.01, 100), (0, 0.7), (0.01, 0.1, 1, 10, 100),
+    panel_title(page, 397, 410, "e", f"Probability within ±{SECTOR}°")
+    ax = chart(page, (419, 424, 522, 495), (0.01, 100), (0, 0.7), (0.01, 0.1, 1, 10, 100),
                (0, 0.2, 0.4, 0.6), "Concentration κ",
                (0.03, 0.05, 0.3, 0.5, 3, 5, 30, 50))
     ax.axhline(SECTOR / 180, color=MUTED, lw=0.8, ls=(0, (3, 2)))
@@ -263,7 +260,7 @@ def draw(numbers):
             ax.annotate(f"{r['sector_probability']:.3f}", (r["kappa"], r["sector_probability"]),
                         (-4.5, 6 if r["kappa"] == 10 else 1), textcoords="offset points", ha="right", size=8.15,
                         color=GREEN_TEXT)
-    return fig
+    return page.fig
 
 
 def main(argv=None):
