@@ -38,7 +38,7 @@ def frame_offset(frame):
     return data.ROTATION if frame == "rotated" else 0.0
 
 
-def _draws(idata, name):
+def parameter_draws(idata, name):
     return idata.posterior[name].transpose("chain", "draw").values
 
 
@@ -88,8 +88,8 @@ def mean_direction_draws(frame, name, idata, x):
     """Draws ``(n_draws, len(x))`` of the mean direction at predictor
     values ``x`` (computed from the coefficients), rotated back into the original frame. Angles are not
     wrapped (:func:`unwrap.intervals.circular_band` handles the circle)."""
-    mu = models.mean_direction(name, _draws(idata, "Intercept").ravel(),
-                               _draws(idata, models.PREDICTOR).ravel(), x)
+    mu = models.mean_direction(name, parameter_draws(idata, "Intercept").ravel(),
+                               parameter_draws(idata, models.PREDICTOR).ravel(), x)
     return mu - frame_offset(frame)
 
 
@@ -113,9 +113,9 @@ def check_mean_direction(frame, name, idata, df, atol=1e-8):
     ll = idata.log_likelihood[data.FRAMES[frame]].transpose("chain", "draw", ...).values
     ll = ll.reshape(-1, ll.shape[-1])
     if name == "gaussian":
-        expect = norm.logpdf(y, mu, _draws(idata, "sigma").reshape(-1, 1))
+        expect = norm.logpdf(y, mu, parameter_draws(idata, "sigma").reshape(-1, 1))
     else:
-        expect = vonmises.logpdf(y, _draws(idata, "kappa").reshape(-1, 1), loc=mu)
+        expect = vonmises.logpdf(y, parameter_draws(idata, "kappa").reshape(-1, 1), loc=mu)
     err = float(np.abs(expect - ll).max())
     if err > atol:
         raise AssertionError(f"{frame} {name}: mean direction does not reproduce the "

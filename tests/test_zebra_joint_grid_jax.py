@@ -14,7 +14,7 @@ sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 pytest.importorskip("jax")
 models = pytest.importorskip("zebra_group_escape.models")
 step_terms = pytest.importorskip("zebra_group_escape.step_terms")
-from unwrap import _decomposition_jax  # noqa: E402
+from unwrap import decomposition_jax  # noqa: E402
 
 
 def test_window_density_grid_matches_numpy():
@@ -23,7 +23,7 @@ def test_window_density_grid_matches_numpy():
     eta_x = rng.normal(0.5, 1.0, (G, D, N))
     d_y = rng.normal(0.0, 0.5, (H, D))
     mu = rng.normal(0.0, 0.3, D)
-    got = _decomposition_jax.window_density_grid(eta_x, d_y, mu)
+    got = decomposition_jax.window_density_grid(eta_x, d_y, mu)
     want = np.array([step_terms.window_density(mu[None, :, None],
                                         models.kappa_from_eta(eta_x + dy[None, :, None]))
                      .mean(axis=(1, 2)) for dy in d_y])

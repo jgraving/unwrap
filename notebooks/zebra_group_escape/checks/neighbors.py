@@ -269,7 +269,7 @@ def fit_one(out, k, sampler="numpyro", chain_method="vectorized"):
     print(json.dumps(gate, indent=2))
 
 
-def _load_fit(out, k):
+def load_fit(out, k):
     import xarray
     obj = xarray.open_datatree(Path(out) / f"fit_{k}.nc")
     try:
@@ -293,7 +293,7 @@ def group_loo(out, ks=None, backend=None):
         df = load_table(out, k)
         model = models.build_model(MODEL, df)
         model.build()
-        idata = _load_fit(out, k)
+        idata = load_fit(out, k)
         t0 = time.time()
         table = posthoc.group_loo_comparison({MODEL: (model, idata)}, df, backend=backend)
         e = table.attrs["elpd_i"][MODEL]

@@ -5,7 +5,7 @@ of angular variables: ``r_hat``, ESS and ``mcse_mean`` on the deviations
 from the circular mean of all chains pooled, wrapped to ``[-pi, pi)``. These tests pin the
 Python side against that contract (including agreement with the R
 implementation itself when Rscript is available) and keep the default
-arviz-0.23 verbatim behaviour behind ``circ_diag="linear"``.
+arviz-0.23 behaviour, which ``circ_diag="linear"`` selects.
 """
 from __future__ import annotations
 

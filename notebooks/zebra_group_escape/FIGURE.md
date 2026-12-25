@@ -13,7 +13,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   approach frame in `scare_frames.csv`, as the models do). The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
   `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in c
-  (`_pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
+  (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
   white with a dark edge (the focal zebra's in the period colour), and the
   focal zebra's (after the approach also its moving neighbors') poses two
   steps either way every 24 frames (`G_GHOST_N`, `G_GHOST_STEP`) as
@@ -31,7 +31,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   direction. Right, the predictive density at the mean direction between
   zebras (from κ_μ, log axis) and within a typical zebra (from κ, linear axis).
 - c: how one step's predictors come from the pose data (`load_step_panel`,
-  `_draw_step_panel`). No photograph: every tracked zebra at the upper
+  `draw_step_panel`). No photograph: every tracked zebra at the upper
   callout frame of a (frame 13,100, `G_STEP_FRAME`) is drawn as an outline
   from its keypoints (a polygon through the snout, the sides of the head
   and neck, the shoulders, hips and tail base, plus the tail). The left view shows the focal
@@ -67,7 +67,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   shaded box, which takes their common arrows, and are joined by a dashed
   double-headed edge (shared causes, not one driving the other): the data
   cannot separate them, so g moves them as one mediator. All arrows are
-  black. Each node carries a small vector icon (`design_plots._dag_icon`), and the
+  black. Each node carries a small vector icon (`design_plots.dag_icon`), and the
   response, heading concentration, is blue as in e.
 - e: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`). Every second,
@@ -210,11 +210,11 @@ The outputs default to `assets/zebra-group-publication/`:
 
 The notebook (`zebra_group_escape.ipynb`) draws every panel with this
 script's own drawing code, each on a figure of its own that shows that
-panel's window of the page (`_page`): `plot_callouts` (a's two callouts,
+panel's window of the page (`page_window`): `plot_callouts` (a's two callouts,
 from `load_frame_insets`, with the drone frame drawn under the poses),
 `plot_before_after` (b, from the pinned before/after fit),
 `plot_step_panel` (c, from `load_step_panel`, with its cartoon ground),
-and `plot_density_sweeps` (h-j, `_draw_density_sweeps`). The composite calls
+and `plot_density_sweeps` (h-j, `draw_density_sweeps`). The composite calls
 the same functions, so the two cannot drift apart. The notebook also draws the
 supplement on pairs of predictors (`plot_joint_maps`).
 

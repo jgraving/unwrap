@@ -43,7 +43,7 @@ def test_any_changed_input_computes_again(tmp_path, monkeypatch):
         m.setattr(zc, "code_hash", lambda: "edited")
         zc.SummaryCache(tmp_path, INPUTS)(f, None)                         # code
     with monkeypatch.context() as m:
-        m.setattr(zc, "_version", lambda name: "0")
+        m.setattr(zc, "library_version", lambda name: "0")
         zc.SummaryCache(tmp_path, INPUTS)(f, None)                         # libraries
     assert len(calls) == 6
     zc.SummaryCache(tmp_path, INPUTS)(f, None)

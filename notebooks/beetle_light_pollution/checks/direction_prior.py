@@ -48,8 +48,8 @@ def pooled(df):
     priors = models.pooled_offsets_priors()
     for term in ("off|Individual", "on|Individual"):
         priors[term] = models.direction_offsets(*WEAK)
-    return _model("HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
-                  priors, df)
+    return treatment_model("HeadingRadians ~ Light + (0 + off|Individual) + (0 + on|Individual)",
+                           priors, df)
 
 
 def cell_means(df):
@@ -60,11 +60,11 @@ def cell_means(df):
         "on|Individual": models.direction_offsets(*WEAK),
         "kappa": models.default_concentration_priors(),
     }
-    return _model("HeadingRadians ~ 0 + off + on + (0 + off|Individual) + (0 + on|Individual)",
-                  priors, df)
+    return treatment_model("HeadingRadians ~ 0 + off + on + (0 + off|Individual) + (0 + on|Individual)",
+                           priors, df)
 
 
-def _model(direction, priors, df):
+def treatment_model(direction, priors, df):
     return bmb.Model(
         bmb.Formula(direction, "kappa ~ Light + (1 + Light|Individual)"),
         models.with_condition_indicators(df), family="vonmises", priors=priors,

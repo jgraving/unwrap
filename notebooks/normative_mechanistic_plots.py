@@ -45,7 +45,7 @@ TICK_LEN = 2.5
 #: Study-specific rcParams on top of the house style (the house style
 #: already sets Arial, the 100/300 dpi tiers, the type-42 PDF outlines
 #: and white figures).
-_EXTRA_RC = {
+EXTRA_RC = {
     # Mathtext in Arial (the figure-font rule): no STIX or DejaVu faces.
     **plots.ARIAL_MATHTEXT,
     "mathtext.default": "it",
@@ -65,10 +65,10 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
-def _clean_axis(ax):
+def hide_axis(ax):
     ax.set_xticks([])
     ax.set_yticks([])
     for sp in ax.spines.values():
@@ -123,7 +123,7 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
             ax.plot(target_top[0], target_top[1], "^", ms=3.5, c="k", zorder=5)
         ax.set_title(rf"$\kappa$ = {float(kappa):g}", pad=2)
         ax.set_aspect("equal", adjustable="box")
-        _clean_axis(ax)
+        hide_axis(ax)
         pad = 0.30
         ax.set_xlim(x_start[0] - Rmax - pad, x_start[0] + Rmax + pad)
         ax.set_ylim(x_start[1] - Rmax - pad, x_start[1] + Rmax + pad)
@@ -142,7 +142,7 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         ax.plot(x_start[0], x_start[1], "o", ms=3.4, c="k", zorder=5)
         ax.plot(target[0], target[1], "^", ms=4.0, c="k", zorder=5)
         ax.set_aspect("equal", adjustable="box")
-        _clean_axis(ax)
+        hide_axis(ax)
         ax.set_xlim(-7.5, 7.5)
         ax.set_ylim(-3.5, 10.8)
         if i == label_column:
@@ -162,13 +162,13 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
     return fig
 
 
-def _spines(ax):
+def style_open_axis(ax):
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.tick_params(direction="out")
 
 
-def _shade_dark(ax, t, lit):
+def shade_dark_spans(ax, t, lit):
     """Grey spans where no landmark cue is available."""
     dark = ~np.asarray(lit, bool)
     edges = np.flatnonzero(np.diff(np.r_[0, dark.astype(int), 0]))
@@ -198,7 +198,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     fig, axes = plt.subplots(3, 1, figsize=(3.4, 3.9), sharex=True,
                              gridspec_kw=dict(height_ratios=[1.2, 1.0, 0.8]))
     ax = axes[0]
-    _shade_dark(ax, t, lit)
+    shade_dark_spans(ax, t, lit)
     plots.plot_wrapped_band(ax, t, centre, centre - half, centre + half,
                              color=BLUE, lw=1.0, alpha=0.22,
                              label="Filter belief", band_label=f"{int(prob * 100)}% interval")
@@ -214,7 +214,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
               loc="lower left", bbox_to_anchor=(0.0, 1.06), ncol=3,
               frameon=False, handlelength=1.4, borderaxespad=0.1,
               columnspacing=1.0, markerscale=4)
-    _spines(ax)
+    style_open_axis(ax)
 
     ax = axes[1]
     deg = np.degrees(pref)
@@ -225,17 +225,17 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     ax.set_ylim(0, 360)
     ax.set_yticks([0, 90, 180, 270, 360])
     ax.set_ylabel("Preferred\ndirection (°)")
-    _spines(ax)
+    style_open_axis(ax)
 
     ax = axes[2]
-    _shade_dark(ax, t, lit)
+    shade_dark_spans(ax, t, lit)
     ax.plot(t, kappa_filter, color=BLUE, lw=1.0, label="Filter κ")
     ax.plot(t, k_net, color=AMBER, lw=0.9, ls=(0, (3, 1.5)),
             label="Ring bump amplitude")
     ax.set_ylim(0, None)
     ax.set_ylabel("Certainty")
     ax.set_xlabel("Time")
-    _spines(ax)
+    style_open_axis(ax)
     for a, lab in zip(axes, "abc"):
         a.text(-0.16, 1.0, lab, transform=a.transAxes, fontweight="bold",
                va="top")
@@ -256,7 +256,7 @@ def plot_belief(t, phi, lit, mu_filter, kappa_filter, pref, rates, x_net, *,
     return fig
 
 
-def _subtended_angle(X, Y, targets):
+def subtended_angle(X, Y, targets):
     d0 = np.stack([targets[0, 0] - X, targets[0, 1] - Y])
     d1 = np.stack([targets[1, 0] - X, targets[1, 1] - Y])
     c = (d0 * d1).sum(0) / (np.hypot(*d0) * np.hypot(*d1))
@@ -279,7 +279,7 @@ def plot_spin_paths(targets, start, results, *, save=True,
     xs = np.linspace(-1.6, 1.6, 321)
     ys = np.linspace(start[1] - 0.3, targets[:, 1].max() + 0.3, 401)
     X, Y = np.meshgrid(xs, ys)
-    ang = _subtended_angle(X, Y, targets)
+    ang = subtended_angle(X, Y, targets)
     for ax, res, lab in zip(axes[0], results, "abcdefgh"):
         ax.text(0.0, 1.0, lab, transform=ax.transAxes, fontweight="bold",
                 va="top")
@@ -311,14 +311,14 @@ def plot_spin_paths(targets, start, results, *, save=True,
         ax.set_aspect("equal", adjustable="box")
         ax.set_xlim(xs[0], xs[-1])
         ax.set_ylim(ys[0], ys[-1])
-        _clean_axis(ax)
+        hide_axis(ax)
     fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.98,
                         wspace=0.1)
     _save(fig, save, save_path)
     return fig
 
 
-def _ring(ax, grid, density, scale, **kw):
+def draw_ring_density(ax, grid, density, scale, **kw):
     """Density drawn outward from a ring at radius 1, zero at the top and
     clockwise (house ring-plot convention)."""
     r = 1.0 + scale * density
@@ -347,9 +347,9 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
     for i, (sep, mix, (mu, kap)) in enumerate(zip(seps, mixtures, fits)):
         ax = fig.add_subplot(gs[0, i])
         ax.plot(np.sin(circle), np.cos(circle), color=GREY, lw=0.6)
-        _ring(ax, grid, mix, scale, color=DARK, lw=1.0)
+        draw_ring_density(ax, grid, mix, scale, color=DARK, lw=1.0)
         fit = np.exp(kap * (np.cos(grid - mu) - 1)) / (2 * np.pi * np.i0(kap) * np.exp(-kap))
-        _ring(ax, grid, fit, scale, color=BLUE, lw=0.9, ls=(0, (3, 1.5)))
+        draw_ring_density(ax, grid, fit, scale, color=BLUE, lw=0.9, ls=(0, (3, 1.5)))
         for g in (-sep / 2, sep / 2):
             ax.plot(2.05 * np.sin(g), 2.05 * np.cos(g), "^", ms=3.0, c="k")
         ax.text(0.0, 1.0, "abcdefgh"[i], transform=ax.transAxes,
@@ -357,7 +357,7 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
         ax.set_aspect("equal")
         ax.set_xlim(-2.2, 2.2)
         ax.set_ylim(-2.2, 2.3)
-        _clean_axis(ax)
+        hide_axis(ax)
     ax = fig.add_subplot(gs[0, n])
     ax.plot(np.degrees(sep_curve), kappa_curve, color=BLUE, lw=1.0)
     for i, (sep, (_, kap)) in enumerate(zip(seps, fits)):
@@ -374,6 +374,6 @@ def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
     ax.set_ylim(0, k * 1.15)
     ax.set_xlabel("Goal separation (°)")
     ax.set_ylabel("Fitted κ")
-    _spines(ax)
+    style_open_axis(ax)
     _save(fig, save, save_path)
     return fig

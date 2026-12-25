@@ -1,4 +1,4 @@
-"""The simulated experiment and multilevel von Mises fits behind the workflow figure.
+"""The simulated experiment and multilevel von Mises fits drawn by graphical_abstract.py.
 
 Six control and six treatment individuals each give 18 headings. The model
 is ``heading ~ condition + (1|id)`` and ``kappa ~ condition + (1|id)`` with
@@ -188,7 +188,7 @@ def diagnostics(name="both") -> dict:
     }
 
 
-def _leave_one_out(name, leave_out=None):
+def individual_loo(name, leave_out=None):
     """PSIS leave-one-individual-out scores, each individual scored as new."""
     import arviz as az
     from unwrap.loo import loo_group_marginal
@@ -219,11 +219,11 @@ def model_comparison() -> dict:
 
     scores, refits = {}, {}
     for name in MODELS:
-        loo = _leave_one_out(name)
+        loo = individual_loo(name)
         scores[name] = loo.elpd_i.copy()
         refits[name] = [int(j) for j in loo.needs_refit]
         for j in refits[name]:
-            log_lik = np.asarray(_leave_one_out(name, j).log_lik)[..., j].ravel()
+            log_lik = np.asarray(individual_loo(name, j).log_lik)[..., j].ravel()
             scores[name][j] = logsumexp(log_lik) - np.log(log_lik.size)
     table = compare_elpd(scores).set_index("model")
     return {name: {"elpd_difference": float(table.loc[name, "delta_elpd"]),

@@ -44,7 +44,7 @@ CELL_IN = 0.68          # width and height of one polar panel (inches)
 LABEL_W_IN = 0.95       # left margin holding the treatment labels
 
 
-def _format_polar(ax, ppc):
+def style_polar_axes(ax, ppc):
     """Bare polar axes: zero-density ring, half-scale ring and a goal tick."""
     edge, amp, rmax = ppc["EDGE_RADIUS"], ppc["AMP"], ppc["RMAX"]
     theta = np.linspace(0, 2 * np.pi, 361)
@@ -78,7 +78,7 @@ def draw(ppc, levels):
             ax = fig.add_axes([x0 + .04 * CELL_IN / width, y0 + .02 * CELL_IN / height,
                                .92 * CELL_IN / width, .8 * CELL_IN / height],
                               projection="polar")
-            _format_polar(ax, ppc)
+            style_polar_axes(ax, ppc)
             ax.fill_between(angles, to_r(r["obs_lo"]), to_r(r["obs_hi"]),
                             facecolor="0.25", edgecolor="none", alpha=.2, zorder=1)
             ax.fill_between(angles, to_r(r["ppc_lo"]), to_r(r["ppc_hi"]),

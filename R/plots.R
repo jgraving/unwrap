@@ -184,8 +184,8 @@ palette_png <- function(file, colors = 256L) {
 #' @rdname show_figure
 #' @export
 save_figure <- function(plot, name, width = 8, height = 4) {
-  # cairo_pdf instead of the default pdf device: the Type-1 fonts behind
-  # grDevices::pdf cannot encode Greek axis labels (mu/kappa), which both
+  # cairo_pdf instead of the default pdf device: the Type-1 fonts that
+  # grDevices::pdf uses cannot encode Greek axis labels (mu/kappa), which both
   # warns (mbcsToSbcs) and silently degrades the vector copy; cairo_pdf
   # shapes the same text the inline ragg PNG already shows, warning-free.
   # arial_pdf is cairo_pdf with Arial as the default family.
