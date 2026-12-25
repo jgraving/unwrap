@@ -1213,7 +1213,7 @@ for row, draws in enumerate(kappa_draws):            # one array per condition
 | `tick_style(ax, width=1.0, length=None)` | Outward ticks of consistent width |
 | `despine(ax)`, `tight_layout(fig)` | Hide the top and right spines. Tighten the layout without the warning about inset axes |
 | `bare_polar(ax, rings=(), ray=None)` | Remove the frame, grid and ticks of a polar axis and draw reference circles and a line at angle 0 |
-| `Page(width, height, *, left=0, top=0, ...)` | A figure laid out in points from its top left corner. `axes(x, y, width, height)`, `text(x, y, text)` and `legend(x, y, handles)` place its parts, `canvas()` returns invisible axes in the page's points for lines and arrows, and `point(x, y)` converts a point to figure fractions |
+| `Page(width, height, *, left=0, top=0, ...)` | A figure laid out in points from its top left corner. `axes(x, y, width, height)`, `text(x, y, text)` and `legend(x, y, handles)` place its parts, `canvas()` returns invisible axes in the page's points for lines and arrows, `point(x, y)` converts a point to figure fractions, and `bounds(x, y, width, height)` a box. `fig=` uses a figure of your own |
 | `save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False, transparent=False, dpi=300, pad_inches=0.01)` | Save `<name>.pdf` / `.png` / `.svg` into `figure_dir` and return the paths written |
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |

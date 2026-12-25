@@ -108,7 +108,7 @@ import unwrap  # noqa: E402
 from unwrap import pinned  # noqa: E402
 from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
-from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
+from unwrap.plots import ARIAL_MATHTEXT, Page, resolve_fonts  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc, result_plots  # noqa: E402
@@ -669,7 +669,7 @@ POLAR_TICK_LABELS = (
 )
 
 
-def page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
+def page_polar_axes(page, centre, r_out, ylim_max, tick_labels=None):
     """A polar axes on the page's grid, calibrated so that the r = 1.0 grid
     circle is a circle of ``r_out`` points about ``centre``.
 
@@ -683,16 +683,15 @@ def page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
     the reference radius) scaled with the radius, which suits a polar of a
     similar size - a smaller panel sharing its column should pass labels
     hugging its own circle instead."""
-    ax = fig.add_axes([0, 0, 1, 1], projection="polar")
+    size = 2.0 * r_out * max(ylim_max, 1.0)
+    ax = page.axes(centre[0] - size / 2, centre[1] - size / 2, size, size, projection="polar")
     ax.set_ylim(0, ylim_max)
     ax.set_xlim(-np.pi, np.pi)
-    size = 2.0 * r_out * max(ylim_max, 1.0)
-    place_axes(ax, (centre[0] - size / 2, centre[1] - size / 2, size, size))
     centre_pt = np.asarray(ax.transData.transform((0.0, 0.0)), dtype=float)
     rim = np.asarray(ax.transData.transform((0.0, 1.0)), dtype=float)
-    r_pt = np.hypot(*(rim - centre_pt)) / fig.dpi * 72.0
+    r_pt = np.hypot(*(rim - centre_pt)) / page.fig.dpi * 72.0
     size *= r_out / r_pt
-    place_axes(ax, (centre[0] - size / 2, centre[1] - size / 2, size, size))
+    ax.set_position(page.bounds(centre[0] - size / 2, centre[1] - size / 2, size, size))
 
     ax.grid(color=GRID_GREY, linewidth=GRID_LW)
     ax.add_artist(PathPatch(Path.circle((0, 0), EDGE_RADIUS),
@@ -710,13 +709,11 @@ def page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
         tick_labels = [(dx * scale, dy * scale, ha, text)
                        for dx, dy, ha, text in POLAR_TICK_LABELS]
     for dx, dy, ha, label in tick_labels:
-        fig.text((centre[0] + dx) / PAGE_W,
-                 (PAGE_H - (centre[1] + dy)) / PAGE_H, label,
-                 ha=ha, va="center", fontsize=TYPE_SZ, zorder=8)
+        page.text(centre[0] + dx, centre[1] + dy, label, ha=ha, fontsize=TYPE_SZ, zorder=8)
     return ax
 
 
-def draw_hypothesis_polar(fig, trace_bimodal, df):
+def draw_hypothesis_polar(page, trace_bimodal, df):
     """Panel d: the hypothesis test on the polar axes - the bimodal fit's
     posterior-predictive direction density (``posthoc
     .population_validation_stats``, a solid line over a tinted band, drawn
@@ -734,7 +731,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
         stats["density_median"], stats["density_lower"], stats["density_upper"])
 
     ylim_max = EDGE_RADIUS + np.max(density_upper) * 1.2
-    ax = page_polar_axes(fig, POLAR_CENTER, POLAR_R_OUT, ylim_max)
+    ax = page_polar_axes(page, POLAR_CENTER, POLAR_R_OUT, ylim_max)
 
     # the model's predictive density over the uniform reference: solid line,
     # tinted band, both drawn above the dashed circle (the band is where the
@@ -770,11 +767,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
     # like panel a.  They go on a page-point overlay rather than on the polar
     # axes: the measured triangle heads come out exact in page coordinates,
     # and nothing needs to survive a polar transform.
-    overlay = fig.add_axes([0, 0, 1, 1], zorder=7)
-    overlay.set_xlim(0, PAGE_W)
-    overlay.set_ylim(PAGE_H, 0)  # top-left origin, like the panel-a stage
-    overlay.set_axis_off()
-    overlay.patch.set_visible(False)
+    overlay = page.canvas(zorder=7)
     cx, cy = POLAR_CENTER
     for theta, tip_r in ARROW_TIP_R.items():
         color = plots.UNIMODAL if theta == 0.0 else plots.BIMODAL
@@ -826,7 +819,7 @@ def pair_tick_labels(r_out):
             (-(r_out + 3.8), 0.0, "right", "±180°"))
 
 
-def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
+def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
     Each polar carries one model's replicated posterior-predictive direction
@@ -864,7 +857,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
                                        ("Unimodal", plots.UNIMODAL)),
                                       POLAR_PAIR_CENTRES):
         model = stats[name]
-        ax = page_polar_axes(fig, centre, POLAR_PAIR_R_OUT, ylim_max,
+        ax = page_polar_axes(page, centre, POLAR_PAIR_R_OUT, ylim_max,
                              tick_labels=pair_tick_labels(POLAR_PAIR_R_OUT))
         ax.set_zorder(5)
         # the data first, then the model over it: the model's reproduction of
@@ -900,11 +893,11 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     probe = stage.text(key_x, key_y, "Data", fontsize=KEY_SZ, family=FONT_FAMILY,
                        ha="left", va="center")
     try:
-        renderer = fig.canvas.get_renderer()
+        renderer = page.fig.canvas.get_renderer()
     except AttributeError:      # a bare Figure() only grows its Agg renderer at draw
         from matplotlib.backends.backend_agg import RendererAgg
-        renderer = RendererAgg(10, 10, fig.dpi)
-    text_w = probe.get_window_extent(renderer=renderer).width * 72.0 / fig.dpi
+        renderer = RendererAgg(10, 10, page.fig.dpi)
+    text_w = probe.get_window_extent(renderer=renderer).width * 72.0 / page.fig.dpi
     probe.remove()
     x0 = key_x - 0.5 * (line_len + gap + text_w)
     stage.fill_between([x0, x0 + line_len], key_y - 0.5 * band_h,
@@ -926,14 +919,8 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
 # ---------------------------------------------------------------------------
 # composite
 # ---------------------------------------------------------------------------
-def place_axes(ax, rect):
-    """Position an axes with a PDF-point rectangle (x, y_top, w, h)."""
-    x, y, w, h = rect
-    ax.set_position([x / PAGE_W, (PAGE_H - y - h) / PAGE_H, w / PAGE_W, h / PAGE_H])
-
-
 class HousePanel:
-    """Run a house plotting function so it draws onto ``fig`` at ``rect``.
+    """Run a house plotting function so it draws onto ``page`` at ``rect``.
 
     The house panels make a figure of their own (``plt.subplots(figsize=…,
     dpi=…)``), then ``plt.tight_layout()``, and set their type and stroke
@@ -952,12 +939,12 @@ class HousePanel:
     file.
     """
 
-    def __init__(self, fig, rect, mark_scale=MARK_SCALE, dash=None):
-        self.fig, self.rect, self.mark_scale, self.dash = fig, rect, mark_scale, dash
+    def __init__(self, page, rect, mark_scale=MARK_SCALE, dash=None):
+        self.page, self.rect, self.mark_scale, self.dash = page, rect, mark_scale, dash
         self.ax = None
 
     def __enter__(self):
-        fig, rect, scale = self.fig, self.rect, self.mark_scale
+        page, rect, scale = self.page, self.rect, self.mark_scale
 
         def subplots(*args, **kwargs):
             nrows = args[0] if args else 1
@@ -966,14 +953,13 @@ class HousePanel:
                 raise NotImplementedError(
                     f"HousePanel places one axes; {nrows}x{ncols} requested")
             projection = (kwargs.get("subplot_kw") or {}).get("projection")
-            ax = fig.add_axes([0, 0, 1, 1], projection=projection)
-            place_axes(ax, rect)
+            ax = page.axes(*rect, projection=projection)
             ax.errorbar = with_scaled_style(ax.errorbar, scale,
                                             ("markersize", "capsize", "elinewidth",
                                              "markeredgewidth"))
             ax.axvline = with_scaled_vline(ax.axvline, scale, self.dash)
             self.ax = ax
-            return fig, ax
+            return page.fig, ax
 
         self._saved = plt.subplots, plt.tight_layout, result_plots.FONT_SZ
         plt.subplots = subplots
@@ -1058,21 +1044,18 @@ def set_page_style():
 
 
 def new_page():
-    """A blank page of the composite: ``(fig, stage)``, where ``stage`` is a
-    full-page axes in PDF points with a top-left origin."""
-    fig = Figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=72)
-    stage = fig.add_axes([0, 0, 1, 1], zorder=0)
-    stage.set_xlim(0, PAGE_W)
-    stage.set_ylim(PAGE_H, 0)  # top-left origin
-    stage.set_axis_off()
-    return fig, stage
+    """A blank page of the composite: ``(page, stage)``, an :class:`unwrap.plots.Page`
+    and its full-page axes in points. The figure is not one of pyplot's, so a
+    notebook does not show it a second time."""
+    page = Page(PAGE_W, PAGE_H, fig=Figure(figsize=(PAGE_W / 72, PAGE_H / 72), dpi=72))
+    return page, page.canvas()
 
 
-def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
+def draw_loo_panel(page, trace_bimodal, trace_unimodal):
     """Panel b: PSIS-LOO ELPD of the two models with standard errors, drawn
     by the house ``plots.plot_loo_elpd`` onto the page. Returns the axes and
     the (model, ELPD, SE) rows."""
-    with HousePanel(fig, PANEL_B) as panel_b:
+    with HousePanel(page, PANEL_B) as panel_b:
         models = {"Bimodal": trace_bimodal, "Unimodal": trace_unimodal}
         plots.plot_loo_elpd(models, save=False)
     rows = posthoc.loo_elpd_rows(models)
@@ -1083,12 +1066,12 @@ def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
     return panel_b.ax, rows
 
 
-def draw_density_panel(fig, trace_bimodal):
+def draw_density_panel(page, trace_bimodal):
     """Panel e: the posterior predictive density of the population mixture at
     the two hypothesised directions with 90% HDIs, against the uniform
     density, drawn by the house ``plots.plot_hypothesis_density``. Returns
     the axes and ``posthoc.hypothesis_density_stats``."""
-    with HousePanel(fig, PANEL_D, dash=UNIFORM_DASH) as panel_d:
+    with HousePanel(page, PANEL_D, dash=UNIFORM_DASH) as panel_d:
         plots.plot_hypothesis_density(trace_bimodal, save=False,
                                       uniform_text_off=PANEL_E_UNIFORM_OFF)
     stats = posthoc.hypothesis_density_stats(trace_bimodal)
@@ -1099,7 +1082,7 @@ def draw_density_panel(fig, trace_bimodal):
     return panel_d.ax, stats
 
 
-def draw_swarm_panel(fig, trace_bimodal):
+def draw_swarm_panel(page, trace_bimodal):
     """Panel f: the hypothesis test of panel e, one dot per animal, drawn by
     the house ``plots.plot_hypothesis_density_swarm``. Returns the axes.
 
@@ -1116,14 +1099,14 @@ def draw_swarm_panel(fig, trace_bimodal):
     sit level with panel c's polars. (The height cannot be predicted from
     the dot size alone: the greedy packer's stack reach is not monotonic in
     the packing distance.)"""
-    with HousePanel(fig, PANEL_F, dash=UNIFORM_DASH) as panel_f:
+    with HousePanel(page, PANEL_F, dash=UNIFORM_DASH) as panel_f:
         plots.plot_hypothesis_density_swarm(
             trace_bimodal, save=False, dot_pt=SWARM_DOT_PT,
             pack_gap=SWARM_PACK_GAP, xlim=PANEL_F_XLIM, xticks=PANEL_F_XTICKS,
             uniform_label=False)
     f_x, _, f_w, _ = PANEL_F
     f_h = abs(panel_f.ax.get_ylim()[0]) * 2
-    place_axes(panel_f.ax, (f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
+    panel_f.ax.set_position(page.bounds(f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
     return panel_f.ax
 
 
@@ -1143,32 +1126,32 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
         model_bimodal, model_unimodal = build_models(df)
         trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal, df)
 
-    fig, stage = new_page()
+    page, stage = new_page()
 
     # panel a from the reference artwork geometry
     spec = json.loads((ASSETS / "panel_a.json").read_text())
     draw_panel_a(stage, spec)
     draw_panel_titles(stage)
     if schematic_only:
-        return fig, {}
+        return page.fig, {}
 
     # panels b and e: the house functions, drawn straight onto the page
-    ax_b, rows = draw_loo_panel(fig, trace_bimodal, trace_unimodal)
-    ax_e, stats = draw_density_panel(fig, trace_bimodal)
+    ax_b, rows = draw_loo_panel(page, trace_bimodal, trace_unimodal)
+    ax_e, stats = draw_density_panel(page, trace_bimodal)
 
     # panel d: the hypothesis test on the predictive-density scale, polar,
     # with the two hypothesis densities marked at their angles
-    ax_d, polar_plotted = draw_hypothesis_polar(fig, trace_bimodal, df)
+    ax_d, polar_plotted = draw_hypothesis_polar(page, trace_bimodal, df)
     ax_d.set_zorder(5)
 
     # panel c: the predictive check, one polar per model against the data;
     # sets its own axes zorder
-    predictive_plotted = draw_predictive_pair(fig, stage, trace_bimodal,
+    predictive_plotted = draw_predictive_pair(page, stage, trace_bimodal,
                                               trace_unimodal, df)
     stage.set_zorder(0)
 
     # panel f: panel e's test, one dot per animal
-    ax_f = draw_swarm_panel(fig, trace_bimodal)
+    ax_f = draw_swarm_panel(page, trace_bimodal)
 
     hip = posthoc.hypothesis_elpd_individual_stats(trace_bimodal)
     n_ind = int(hip["n_ind"])
@@ -1220,8 +1203,8 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     }
     # panels e and f share the density/order figure's density units
     for ax in (ax_e, ax_f):
-        unit_density_xlabel(fig, ax)
-    return fig, plotted
+        unit_density_xlabel(page.fig, ax)
+    return page.fig, plotted
 
 
 
@@ -1243,7 +1226,7 @@ NOTEBOOK_DPI = 110
 
 
 def show_page(fig, region=None, dpi=NOTEBOOK_DPI):
-    """Display ``fig`` (a page from :func:`new_page`), or only the page
+    """Display ``fig`` (the figure of a page from :func:`new_page`), or only the page
     ``region`` that a panel occupies (see :data:`NOTEBOOK_REGIONS`), as a
     PNG at ``dpi``."""
     import io
@@ -1271,10 +1254,10 @@ def panel_b(trace_bimodal, trace_unimodal):
     """Panel b from the fits: PSIS-LOO ELPD of the two models."""
     with mpl.rc_context():
         set_page_style()
-        fig, stage = new_page()
+        page, stage = new_page()
         draw_panel_titles(stage, "b")
-        draw_loo_panel(fig, trace_bimodal, trace_unimodal)
-        return show_page(fig, "b")
+        draw_loo_panel(page, trace_bimodal, trace_unimodal)
+        return show_page(page.fig, "b")
 
 
 def panel_c(trace_bimodal, trace_unimodal, df):
@@ -1282,10 +1265,10 @@ def panel_c(trace_bimodal, trace_unimodal, df):
     against the data, one polar plot per model."""
     with mpl.rc_context():
         set_page_style()
-        fig, stage = new_page()
+        page, stage = new_page()
         draw_panel_titles(stage, "c")
-        draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df)
-        return show_page(fig, "c")
+        draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df)
+        return show_page(page.fig, "c")
 
 
 def panel_d(trace_bimodal, df):
@@ -1293,10 +1276,10 @@ def panel_d(trace_bimodal, df):
     the two hypotheses marked where they score."""
     with mpl.rc_context():
         set_page_style()
-        fig, stage = new_page()
+        page, stage = new_page()
         draw_panel_titles(stage, "d")
-        draw_hypothesis_polar(fig, trace_bimodal, df)
-        return show_page(fig, "d")
+        draw_hypothesis_polar(page, trace_bimodal, df)
+        return show_page(page.fig, "d")
 
 
 def panel_e(trace_bimodal):
@@ -1304,22 +1287,22 @@ def panel_e(trace_bimodal):
     hypothesised directions against the uniform density."""
     with mpl.rc_context():
         set_page_style()
-        fig, stage = new_page()
+        page, stage = new_page()
         draw_panel_titles(stage, "e")
-        ax, _ = draw_density_panel(fig, trace_bimodal)
-        unit_density_xlabel(fig, ax)
-        return show_page(fig, "e")
+        ax, _ = draw_density_panel(page, trace_bimodal)
+        unit_density_xlabel(page.fig, ax)
+        return show_page(page.fig, "e")
 
 
 def panel_f(trace_bimodal):
     """Panel f from the bimodal fit: panel e's test for each animal."""
     with mpl.rc_context():
         set_page_style()
-        fig, stage = new_page()
+        page, stage = new_page()
         draw_panel_titles(stage, "f")
-        ax = draw_swarm_panel(fig, trace_bimodal)
-        unit_density_xlabel(fig, ax)
-        return show_page(fig, "f")
+        ax = draw_swarm_panel(page, trace_bimodal)
+        unit_density_xlabel(page.fig, ax)
+        return show_page(page.fig, "f")
 
 
 def paper_figure(df, trace_bimodal, trace_unimodal):
