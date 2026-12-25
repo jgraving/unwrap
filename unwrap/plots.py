@@ -338,8 +338,7 @@ def repo_rel(path):
 def tick_style(ax, width=1.0, length=None):
     """Point every tick outward with a consistent width (and optional length).
 
-    Replaces the per-notebook ``_restore_ticks`` helpers; safe to call on any
-    axis to normalise matplotlib's default inward ticks.
+    Undoes styles that draw ticks inward or on the top and right sides.
     """
     kwargs = dict(bottom=True, top=False, left=True, right=False, width=width)
     if length is not None:

@@ -348,6 +348,9 @@ an edge, such as a lake or a coast, has several, so its definition is a choice:
 | `direction_field(area, x, y, *, method="harmonic", resolution=None, margin=None, smoothing=None, round_to=None)` | The definition of the direction to a shapely polygon, for positions around it. |
 | `direction_to_area(x, y, target, *, distance=True)` | The same columns, measured to the area in such a field, and `distance_along`, the distance along that direction. |
 
+`direction_field` returns a `DirectionField`, which holds the method, the area
+and, for the methods that need one, the grid (`x`, `y`, `values`, `dx`, `dy`).
+
 Positions are planar, so project latitude and longitude first. `direction` is
 counterclockwise from the x axis and `bearing` is clockwise from north, both in
 radians. Areas need shapely, which `pip install "unwrap-circular[trajectory]"`
@@ -467,6 +470,7 @@ print(check)            # the worst values, and every parameter that fails
 assert check.passed
 ```
 
+The result is a `ConvergenceCheck`.
 `check.table` has the values of every parameter, `check.failed` the rows
 outside the limits, `check.by_variable()` the worst values of each variable,
 and `check.as_dict()` plain numbers for a log or a JSON file.
@@ -597,7 +601,7 @@ check = predictive_check(data["heading"], y_rep, by=data[["treatment"]],
 
 `statistic` is `"resultant_length"`, `"mean_direction"` (summarized on the
 circle), `"alignment"` (the mean cosine) or your own function of
-`(headings, axis)`. For a continuous predictor, use `by=quantile_bins(x, n_bins)`.
+`(headings, axis)`. The named ones are in the dict `STATISTICS`. For a continuous predictor, use `by=quantile_bins(x, n_bins)`.
 With 90% intervals, about one cell in ten falls outside even when the model
 is right.
 
@@ -660,7 +664,7 @@ split = split_effect(
 split.table()       # mean, HDI and share of the total for each part
 ```
 
-A list of columns moves together as one mediator. `split.direct`,
+The result is an `EffectSplit`. A list of columns moves together as one mediator. `split.direct`,
 `split.indirect`, `split.total` and `split.contributions` hold the draws. The
 parts are causal Shapley values
 ([Heskes et al. 2020](https://arxiv.org/abs/2011.01625)): they add up to the
@@ -669,6 +673,14 @@ gets zero. `within="conditional"` lets correlated mediators share credit
 instead. Reading the parts as causes assumes that nothing unmeasured drives
 the treatment, the mediators and the headings together, and the order of the
 mediators is treated as unknown.
+
+`split_effect` is made of two parts that also work on their own.
+`CounterfactualPairs(data, treatment, mediators, *, levels=(0, 1), n_pairs=800,
+within="interventional", n_match=10, seed=0)` draws the pairs of control and
+treated rows, and its `table()` sets some of the factors to their treated values.
+`shapley_split(responses, mediators)` turns the response with every subset of
+factors into the parts. The treatment's own part has the name in `DIRECT`
+(`"Direct"`).
 
 ## Bootstrap: `unwrap.bootstrap`
 
@@ -844,6 +856,13 @@ unreliable PSIS score: treat that individual's estimate with caution, and
 if it matters to a conclusion, refit the model without that individual and
 score it on the held-out data. The [locust marching notebook](../notebooks/locust_marching.ipynb) uses this to compare five models.
 
+## Cells of a table: `unwrap.cells`
+
+`label_cells(by, n)` reads the `by=` argument of `predictive_check` and
+`compare_elpd`. `by` is one label per observation, or
+several in a DataFrame or a dict. It returns `(labels, rows)` for every
+combination, where `rows` are the positions of its observations.
+
 ## Synthetic data: `unwrap.simulate`
 
 `generate_circular_regression_data(num_samples, x_range, mean_intercept,
@@ -889,6 +908,7 @@ loader takes `data_root=` to read from another location instead.
 | `load_bat_homing_info(data_root=None, *, columns_only=None)` | Per-bat metadata. Join to the tracks on `tag` |
 | `load_bat_homing_lake_outline(data_root=None)` | Agamon (Hula) lake shoreline as a `geopandas.GeoDataFrame` (needs `geopandas`) |
 | `bat_homing_lake_outline_path(data_root=None)` | Path to the lake outline `.geojson` |
+| `load_black_bear_activity(data_root=None, *, md5=...)` | Black bear camera-trap records in one-hour occasions: site, hour (`Time`), `Season`, and the occasions with (`success`) and without (`failure`) a bear. Checked against its MD5 |
 | `load_locust_decision(data_root=None, *, subset=None)` | Raw locust trajectories from the virtual-reality directional experiment (`X`, `Y`, `fname`, `animal_id`, `source_table`) |
 | `load_locust_marching(data_root=None, *, columns_only=None)` | Locust density and order tracking data (`X`, `Y`, `fname`, `loss`, `order`, `density`, `groups`) |
 
@@ -921,6 +941,8 @@ earlier fit, and last at the pinned repository and revision.
   data_sha256=None, ...)` fetches and loads one pinned fit. The settings it
   was sampled with must equal `meta`, and its input data must match when
   `data_sha256` is given. It never refits.
+- `rows_relpath(data_sha256)` is the path of a table's stored rows within
+  unwrap-fits.
 - `check_same_model(model, reference, name)` raises unless a Bambi or PyMC
   model written out in a notebook is the model the pinned fit came from.
 - `code_revision(repo)` and `code_changed(repo, *paths, untracked=True)` give
@@ -936,6 +958,7 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-fits.
 - `load_or_fit(name, fit_fn, *, meta=None, data=None, pick=None, label=None)` returns
   the snapshot `<name>.nc` when its checksum, `meta` and input-data
   fingerprint all match. Otherwise it calls `fit_fn()` and saves the result.
+- `enabled()` tells whether the cache is on, and `cache_dir()` where the fits are.
 - `load_snapshot(name, *, expect=None)` and `save_snapshot(name, idata, *,
   meta=None)` read and write one snapshot directly.
 - When `data` is a DataFrame, its rows are saved beside the snapshot as
@@ -948,6 +971,13 @@ a directory of snapshots, such as the `fit_cache/` folder of unwrap-fits.
   stored keeps needing the exact fingerprint until
   `stamp_data_rows(name, data)` is run with data that has that fingerprint;
   it writes only the rows file, so nothing is refit.
+  `stamp_data_hash(name, data)` does the same for a snapshot saved without a
+  data fingerprint.
+- `save_data_rows(path, frame)` and `load_data_rows(path)` write and read such a
+  rows file, and `data_rows_path(data_sha256, directory=None)` is where the rows
+  of a table are kept.
+- A saved fit that fails a check raises `CacheMismatch`, or its subclass
+  `MissingDataHash` when it was saved without a data fingerprint.
 - `enable_for_refit()` turns the cache on for a study's refit command
   (`notebooks/<study>/fit.py`) and stops with an error when
   `UNWRAP_PY_FIT_CACHE` is set to a value that turns it off.
@@ -1160,6 +1190,8 @@ ring_points(ax, headings)
 | --- | --- |
 | `set_style(figure_dir, extra_rc=None)` | Apply the shared style (`DEFAULT_RC`: Arial, white background, TrueType PDF fonts, 100 dpi display, 300 dpi files) plus `extra_rc`, and print where figures will be saved |
 | `study_style(figure_dir, extra_rc=None)` | The `set_style()` and `_save(fig, save, save_path)` of one study's figure module, made from the two functions of this module |
+| `use_vector_display(max_svg_bytes=None, raster_scale=None)` | Show figures in a notebook as SVG, or as a sharp PNG when the SVG would be too large. `set_style` calls it |
+| `inline_figure(fig, max_svg_bytes=None, raster_scale=None)` | One figure as that SVG or PNG: `(mimetype, data, metadata)` |
 | `ARIAL_MATHTEXT` | Matplotlib settings that draw `$...$` labels in Arial |
 | `tick_style(ax, width=1.0, length=None)` | Outward ticks of consistent width |
 | `despine(ax)`, `tight_layout(fig)` | Hide the top and right spines. Tighten the layout without the warning about inset axes |

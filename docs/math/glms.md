@@ -1,4 +1,4 @@
-# 2. Circular GLMs
+# Circular GLMs
 
 A treatment might turn animals toward a cue, make their headings more
 consistent, or do both. A circular generalized linear model (GLM) describes

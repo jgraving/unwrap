@@ -24,7 +24,7 @@ def _density_at_zero(mu, kap):
 
 
 def _kappa(base, slope, x):
-    """``(D, Z, P)`` concentration: log link, capped as ``zebra_group_escape.models._kappa_of``."""
+    """``(D, Z, P)`` concentration: log link, with the linear predictor capped at 50."""
     eta = base[..., None] + jnp.einsum("cdz,cp->dzp", slope, x)
     return jnp.exp(jnp.minimum(eta, 50.0))
 

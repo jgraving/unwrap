@@ -48,7 +48,8 @@ zebra_loo_plot <- function(loo_table) {
     zebra_theme()
 }
 
-# Shades of a colour from light to dark (Python's _shades): n levels.
+# Shades of a colour from light to dark (as color_shades in
+# notebooks/zebra_group_escape/plot_common.py): n levels.
 zebra_shades <- function(color, n) {
   if (n == 1L) return(color)
   f <- seq(0.45, 1.25, length.out = n)

@@ -1,4 +1,4 @@
-# 1. The von Mises distribution
+# The von Mises distribution
 
 An animal's headings may cluster around one direction, with some variation
 from observation to observation. The von Mises distribution describes this

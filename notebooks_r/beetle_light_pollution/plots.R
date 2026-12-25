@@ -392,14 +392,14 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
   p_replicates
 }
 
-# Leave-one-beetle-out comparison (twin of beetle_light_pollution/plots.py,
-# plot_loio_comparison): (a) panel g of the paper figure, each model's
-# LOIO ELPD +/- 1 SE across beetles (or the paired differences from the
-# best model where those intervals overlap); (b) each beetle's ELPD
-# difference, treatment minus no treatment. `table` is compare_group_loo()
-# output (kept for the call signature) and `results` the named loio list
-# (treatment model first).
-loio_comparison_plot <- function(table, results) {
+# Leave-one-beetle-out comparison (as plot_group_loo_comparison in
+# notebooks/beetle_light_pollution/plots.py): (a) panel g of the paper
+# figure, each model's LOIO ELPD +/- 1 SE across beetles (or the paired
+# differences from the best model where those intervals overlap); (b) each
+# beetle's ELPD difference, treatment minus no treatment. `table` is
+# compare_group_loo() output (kept for the call signature) and `results` the
+# named list of group_loo_* results (treatment model first).
+group_loo_comparison_plot <- function(table, results) {
   treat <- results[[1]]$elpd_i; base <- results[[2]]$elpd_i
   n <- length(treat)
   se <- function(x) sqrt(n * stats::var(x))
