@@ -21,8 +21,10 @@ where they do not:
   they were independent, on all steps and on every second and fourth step.
 
 Correlated headings come from a Gaussian copula (:func:`correlated_headings`),
-so their distribution at every step is exactly the one of the fitted model and
-only the assumption of independence is wrong.
+so their marginal distribution is exactly the one of the fitted model. The
+correlation changes how much information the steps carry, not the distribution
+that the model describes, so these simulations check the uncertainty: the width of
+the intervals, the size of ELPD differences, and chance clumps in short tracks.
 
 Usage::
 
@@ -55,8 +57,15 @@ from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
 from simulation_recovery.fit import gates, sample_nutpie, summarise  # noqa: E402
 
 SEED = 20261225
-#: Draws per chain, by default. The other settings are ``fit.SAMPLER``.
-DRAWS = 1000
+#: Draws per chain, by default, and the mass matrix. The other settings are
+#: ``fit.SAMPLER``. The population direction and the individuals' offsets are
+#: correlated in the posterior: on one dataset each of three studies, the low-rank
+#: matrix raised the lowest bulk ESS from 368-537 to 573-1160 in the same time.
+DRAWS, ADAPTATION = 1500, "low_rank"
+#: Draws, over all chains, for leave-one-individual-out and for the PSIS-LOO of
+#: every heading. On one dataset each, 1,000 draws gave ELPD differences within
+#: 0.5 of those from all 6,000, whose standard errors were 0.9 and 3.5.
+GROUP_LOO_DRAWS, STEP_LOO_DRAWS = 2000, 1000
 
 
 # ----------------------------------------------------------------------
@@ -156,7 +165,8 @@ def fit(model, seed, angles, transform=None):
     is applied to the fit before the check."""
     t0 = time.time()
     pm_model = model.backend.model if hasattr(model, "backend") else model
-    idata = sample_nutpie(pm_model, seed, draws=int(os.environ.get("SIM_DRAWS", DRAWS)))
+    idata = sample_nutpie(pm_model, seed, adaptation=ADAPTATION,
+                          draws=int(os.environ.get("SIM_DRAWS", DRAWS)))
     if transform is not None:
         idata = transform(idata)
     check = gates(idata, circular=[a for a in angles if a in idata.posterior])
@@ -164,10 +174,18 @@ def fit(model, seed, angles, transform=None):
     return idata, check
 
 
+def thin(idata, n_draws):
+    """About ``n_draws`` evenly spaced draws of a fit."""
+    sizes = idata.posterior.sizes
+    every = max(1, sizes["chain"] * sizes["draw"] // n_draws)
+    return idata.isel(draw=slice(None, None, every))
+
+
 def step_loo(model, idata):
     """PSIS-LOO of every heading."""
     from unwrap.loo import loo_pointwise
 
+    idata = thin(idata, STEP_LOO_DRAWS)
     with_ll = model.compute_log_likelihood(idata, inplace=False)
     return loo_pointwise(with_ll)[2]
 
@@ -176,6 +194,7 @@ def group_loo(model, idata, df, direction="1|ind_kappa"):
     """Leave-one-individual-out, with the individual's offsets integrated out."""
     from unwrap.loo import loo_group_marginal
 
+    idata = thin(idata, GROUP_LOO_DRAWS)
     pred = model.predict(idata, kind="response_params", include_group_specific=False,
                          inplace=False)
     return loo_group_marginal(idata, df["ind"].astype(str).to_numpy(),
@@ -208,6 +227,18 @@ def score_parameters(posterior, truth, angles=()):
         spread = wrap_pi(draws - out[name]["mean"]) if name in angles else draws
         out[name]["sd"] = float(np.std(spread))
     return out
+
+
+def residual_correlation(df, model, idata):
+    """Correlation of successive residual heading vectors, as in the paper."""
+    from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
+
+    pred = model.predict(thin(idata, 200), kind="response_params", inplace=False).posterior
+    mu, kappa = (pred[p].stack(s=("chain", "draw")).transpose("s", ...).to_numpy()
+                 for p in ("mu", "kappa"))
+    table = residual_autocorrelation(df["y"].to_numpy(), expected_vector(mu, kappa),
+                                     Steps(df["ind"].astype(str).to_numpy()), lags=range(1, 11))
+    return json.loads(pd.DataFrame(table).to_json(orient="records"))
 
 
 # ----------------------------------------------------------------------
@@ -275,7 +306,7 @@ def own_directions_group_loo(idata, df, own_directions):
     import arviz as az
     from unwrap.loo import GroupLOO, group_marginal_log_likelihood, loo_pointwise
 
-    post = idata.posterior
+    post = thin(idata, GROUP_LOO_DRAWS).posterior
     shape = (post.sizes["chain"], post.sizes["draw"])
 
     def value(name):
@@ -383,30 +414,34 @@ def one_direction_model(df):
 
 
 def simulate_one_direction(cell, rng, mu=0.0):
+    agreement, spread = cell.get("agreement", AGREEMENT), cell.get("spread", SPREAD)
+    n_ind, n_steps = cell.get("n_ind", MIX_IND), cell.get("n_steps", MIX_STEPS)
     truth = {"Intercept": mu, "kappa_Intercept": float(inverse_softplus(cell["kappa"])),
-             "1|ind_kappa": AGREEMENT, "kappa_1|ind_sigma": SPREAD}
-    direction = mu + rng.vonmises(0.0, AGREEMENT, (MIX_IND, 1))
-    kappa = softplus(truth["kappa_Intercept"] + SPREAD * rng.normal(size=(MIX_IND, 1)))
-    kappa = np.broadcast_to(kappa, (MIX_IND, MIX_STEPS))
+             "1|ind_kappa": agreement, "kappa_1|ind_sigma": spread}
+    direction = mu + rng.vonmises(0.0, agreement, (n_ind, 1))
+    kappa = softplus(truth["kappa_Intercept"] + spread * rng.normal(size=(n_ind, 1)))
+    kappa = np.broadcast_to(kappa, (n_ind, n_steps))
     return long_table(correlated_headings(direction, kappa, cell["rho"], rng)), truth
 
 
 def run_mixture(df, truth, single, mixture_name, mixture, seeds, angles, transform=None):
     """Fit one von Mises per individual and a mixture, and compare them by the
     PSIS-LOO of every heading, as the bat and locust studies do."""
-    fits, params, scores = {}, {}, {}
+    fits, params, scores, residual = {}, {}, {}, None
     model = one_direction_model(df)
     idata, fits["one direction"] = fit(model, seeds[1], ("Intercept", "1|ind"))
     scores["one direction"] = step_loo(model, idata)
     if single:
         params["one direction"] = score_parameters(idata.posterior, truth, ("Intercept",))
+        residual = residual_correlation(df, model, idata)
     model = mixture(df)
     idata, fits[mixture_name] = fit(model, seeds[2], angles, transform)
     scores[mixture_name] = step_loo(model, idata)
     if not single:
         params[mixture_name] = score_parameters(idata.posterior, truth, angles)
     return {"truth": truth, "fits": fits, "params": params,
-            "loo": {"step": compare(scores, df["ind"].astype(str))}}
+            "loo": {"step": compare(scores, df["ind"].astype(str))},
+            "residual_autocorrelation": residual}
 
 
 # ----------------------------------------------------------------------
@@ -542,18 +577,6 @@ def correlated_steps_model(df, with_x):
     return build((f"y ~ {rhs}", f"kappa ~ {rhs}"), df, priors)
 
 
-def residual_correlation(df, model, idata):
-    """Correlation of successive residual heading vectors, as in the paper."""
-    from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
-
-    pred = model.predict(idata, kind="response_params", inplace=False).posterior
-    mu, kappa = (pred[p].stack(s=("chain", "draw")).transpose("s", ...).to_numpy()[::20]
-                 for p in ("mu", "kappa"))
-    table = residual_autocorrelation(df["y"].to_numpy(), expected_vector(mu, kappa),
-                                     Steps(df["ind"].astype(str).to_numpy()), lags=range(1, 11))
-    return json.loads(pd.DataFrame(table).to_json(orient="records"))
-
-
 def run_correlated_steps(cell, seeds):
     data, truth = simulate_correlated_steps(cell, np.random.default_rng(seeds[0]))
     angles = ("Intercept", "treated", "1|ind")
@@ -581,6 +604,20 @@ def run_correlated_steps(cell, seeds):
 # ----------------------------------------------------------------------
 # The design
 # ----------------------------------------------------------------------
+#: Correlation of the normal series behind the simulated headings. In headings
+#: with a concentration of 2 to 3, the correlation of successive residual
+#: vectors is about 0.4, 0.6, 0.75 and 0.87 for 0.5, 0.7, 0.8 and 0.9. At the
+#: step lengths of the examples it is 0.42 (zebras), 0.51 and 0.63 (locusts, order
+#: and density and decision) and 0.75 (bats).
+CORRELATIONS = [0.0, 0.5, 0.7, 0.8, 0.9]
+#: One direction, with about the number of animals and steps, the differences between
+#: animals and the correlation of the locust decision and the bat data.
+LOCUST_LIKE = {"truth": "one direction", "kappa": 1.5, "rho": 0.7, "agreement": 2.0,
+               "spread": 1.5, "n_ind": 51, "n_steps": 47}
+BAT_LIKE = {"truth": "one direction", "kappa": 2.0, "rho": 0.8, "agreement": 6.0,
+            "spread": 1.5, "n_ind": 67, "n_steps": 203}
+
+
 def cells(**factors):
     """Every combination of the factors, as dictionaries."""
     names, out = list(factors), [{}]
@@ -596,12 +633,13 @@ STUDIES = {
     "two_directions": (run_two_directions,
                        cells(truth=["two directions"], separation=[60, 90, 120, 180],
                              weight=[0.5, 0.8])
-                       + cells(truth=["one direction"], kappa=[TWO_KAPPA], rho=[0.0, 0.6, 0.9])),
+                       + cells(truth=["one direction"], kappa=[TWO_KAPPA], rho=CORRELATIONS)
+                       + [LOCUST_LIKE]),
     "part_directed": (run_part_directed,
                       cells(truth=["part directed"], kappa=[1.0, 2.0, 4.0], weight=[0.3, 0.6, 0.9])
-                      + cells(truth=["one direction"], kappa=[2.0], rho=[0.0, 0.6, 0.9])),
-    "correlated_steps": (run_correlated_steps, cells(rho=[0.0, 0.3, 0.6, 0.9],
-                                                     effect=[True, False])),
+                      + cells(truth=["one direction"], kappa=[2.0], rho=CORRELATIONS)
+                      + [BAT_LIKE]),
+    "correlated_steps": (run_correlated_steps, cells(rho=CORRELATIONS, effect=[True, False])),
 }
 
 
