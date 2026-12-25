@@ -4,7 +4,7 @@
 \alias{summarize_first_segment}
 \title{Summarize when the first segment starts}
 \usage{
-summarize_first_segment(starts, prob = 0.90)
+summarize_first_segment(starts, prob = 0.9)
 }
 \arguments{
 \item{starts}{The result of \code{\link[=first_segment]{first_segment()}}.}
