@@ -23,6 +23,7 @@ from unwrap.plots import bare_polar
 from .numerics import (
     KAPPA_UNIFORM,
     mixture_draws,
+    step_parameter,
     stack_draws,
     treat_levels_and_labels,
 )
@@ -228,41 +229,10 @@ def bootstrap_observed(
 
 def extract_simulation_arrays(idata, n_draws: int, seed: int = 123):
     """
-    Extract mu, kappa, p from idata.posterior for simulation.
-
-    Expects:
-      - mu: shape (S, N)
-      - kappa: shape (S, N)
-      - p_goal: shape (S, N, 2) or equivalent; we take component 0 as p(directed)
+    Draws ``(S, N)`` of each step's mu, kappa and directed share, for simulation.
     """
-    post = idata.posterior
-
-    if "mu" not in post.data_vars or "kappa" not in post.data_vars or "p_goal" not in post.data_vars:
-        raise KeyError(
-            "Need posterior vars 'mu', 'kappa', and 'p_goal' in idata. "
-            f"Available: {list(post.data_vars)[:80]} ..."
-        )
-
-    mu = stack_draws(post["mu"])
-    kappa = stack_draws(post["kappa"])
-    p_goal = stack_draws(post["p_goal"])
-
-    mu = mu.reshape(mu.shape[0], -1)
-    kappa = kappa.reshape(kappa.shape[0], -1)
-
-    if p_goal.ndim == 2:
-        p_dir = p_goal.reshape(p_goal.shape[0], -1)
-    elif p_goal.ndim == 3:
-        if p_goal.shape[-1] == 2:
-            p_dir = p_goal[..., 0].reshape(p_goal.shape[0], -1)
-        elif p_goal.shape[1] == 2:
-            p_dir = p_goal[:, 0, :].reshape(p_goal.shape[0], -1)
-        elif p_goal.shape[2] == 2:
-            p_dir = p_goal[:, :, 0].reshape(p_goal.shape[0], -1)
-        else:
-            raise ValueError(f"Unexpected p_goal shape: {p_goal.shape} (need a length-2 axis).")
-    else:
-        raise ValueError(f"Unexpected p_goal ndim={p_goal.ndim}, shape={p_goal.shape}")
+    mu, kappa, p_dir = (stack_draws(step_parameter(idata.posterior, name))
+                        for name in ("mu", "kappa", "w"))
 
     S = mu.shape[0]
     rng = np.random.default_rng(seed)

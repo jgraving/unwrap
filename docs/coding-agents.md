@@ -40,7 +40,7 @@ Before relying on the results, check that the agent
 
 The [model chooser](choose-a-model.md), the
 [visual regression guide](regression-basics.md) and
-[Choosing priors](priors.md) explain the decisions behind each step.
+[Choosing priors](priors.md) explain how to decide at each step.
 
 ## Other ways to give the agent unwrap's context
 

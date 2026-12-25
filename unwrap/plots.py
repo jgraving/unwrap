@@ -338,8 +338,7 @@ def repo_rel(path):
 def tick_style(ax, width=1.0, length=None):
     """Point every tick outward with a consistent width (and optional length).
 
-    Replaces the per-notebook ``_restore_ticks`` helpers; safe to call on any
-    axis to normalise matplotlib's default inward ticks.
+    Undoes styles that draw ticks inward or on the top and right sides.
     """
     kwargs = dict(bottom=True, top=False, left=True, right=False, width=width)
     if length is not None:
@@ -490,6 +489,38 @@ def ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06, zord
     ax.plot(arc, np.full_like(arc, radius), **style)
     for end in (lo, lo + span):
         ax.plot([end, end], [radius - cap, radius + cap], **style)
+
+
+def plot_interval(ax, position, center, lo, hi, *, vertical=False, color="#2f64ad",
+                  marker="o", ms=4, lw=1.0, capsize=0, capthick=None, zorder=3,
+                  clip_on=True, **marker_kw):
+    """Draw an estimate and its interval on ordinary axes: a marker at ``center``
+    and a bar from ``lo`` to ``hi``.
+
+    ``position`` is the row of a horizontal bar, or with ``vertical`` the x
+    position of a vertical one. ``center`` may lie outside the interval, as a
+    mean can for the HDI of a skewed posterior, which ``ax.errorbar`` refuses.
+    ``capsize`` is the half-length of the caps in points and ``capthick`` their
+    line width, ``lw`` by default. Extra keyword arguments style the marker,
+    such as ``mfc="white"`` for an open one. With ``clip_on=False`` a marker or
+    cap at the edge of the axes is drawn in full.
+
+    For directions on a linear axis, pass ``lo`` and ``hi`` as continuous
+    angles next to ``center``, not wrapped ones. On a ring plot use
+    :func:`ring_interval`.
+
+    Returns the marker, for a legend.
+    """
+    middle, half = (lo + hi) / 2, (hi - lo) / 2
+    x, y = (position, middle) if vertical else (middle, position)
+    bar = ax.errorbar(x, y, **{"yerr" if vertical else "xerr": half}, fmt="none", ecolor=color,
+                      elinewidth=lw, capsize=capsize, capthick=lw if capthick is None else capthick,
+                      zorder=zorder)
+    for artist in (*bar.lines[1], *bar.lines[2]):
+        artist.set_clip_on(clip_on)
+    x, y = (position, center) if vertical else (center, position)
+    return ax.plot(x, y, marker, color=color, ms=ms, zorder=zorder + 0.1, clip_on=clip_on,
+                   **marker_kw)[0]
 
 
 def wrap_into(y, lower=-180.0, period=360.0):

@@ -51,11 +51,11 @@ PRIOR_SCALE = 5.0
 CACHE_PREFIX = fit.CACHE_PREFIX + "_softplus"
 
 
-def softplus_priors(mu_rhs, kappa_rhs, _log_priors=models.model_priors):
+def softplus_priors(mu_rhs, kappa_rhs, log_priors=models.model_priors):
     """:func:`models.model_priors` with the concentration priors for softplus."""
     from unwrap.link import inverse_softplus
 
-    priors = _log_priors(mu_rhs, kappa_rhs)
+    priors = log_priors(mu_rhs, kappa_rhs)
     for term, prior in priors["kappa"].items():
         sigma = prior.args["sigma"]
         if hasattr(sigma, "args"):  # the scale of a per-zebra term

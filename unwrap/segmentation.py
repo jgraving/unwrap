@@ -1,17 +1,20 @@
-"""Bouts: runs of consecutive steps that a model or a rule supports.
+"""Segmentation: runs of consecutive steps that a model or a rule supports.
 
 A trajectory often mixes stretches of directed travel with exploration. A score
 per step, such as the probability that its heading is directed
 (:func:`unwrap.mixture.summarize_directed`), says which steps belong to which.
-:func:`find_bouts` finds the runs of steps with enough support,
-:func:`first_bout` finds the first one in every posterior draw,
-:func:`summarize_first_bout` reports when it starts, and :func:`smooth_scores`
+:func:`find_segments` finds the runs of steps with enough support,
+:func:`first_segment` finds the first one in every posterior draw,
+:func:`summarize_first_segment` reports when it starts, and :func:`smooth_scores`
 averages the scores over the last few steps first.
 
 These are rules applied to scores that a model already gave. They describe a
-trajectory. They are not a model of when an individual changes its behavior.
+trajectory. They are not a model of when an individual changes its behavior, and
+they do not look for change points. A segment here is also not the ``segment_id``
+of :func:`unwrap.trajectory.rediscretize_latlon`, which numbers the stretches
+between gaps in a recording.
 
-The R version is ``R/bouts.R``.
+The R version is ``R/segmentation.R``.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ import pandas as pd
 
 from .intervals import linear_hdi
 
-__all__ = ["find_bouts", "first_bout", "smooth_scores", "summarize_first_bout"]
+__all__ = ["find_segments", "first_segment", "smooth_scores", "summarize_first_segment"]
 
 
 def check_min_length(min_length):
@@ -101,8 +104,8 @@ def smooth_scores(scores, valid=None, gap_before=None, window=10):
     return out.reshape(scores.shape)
 
 
-def find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_length=5,
-               average=None):
+def find_segments(support, *, group=None, gap_before=None, threshold=0.5, min_length=5,
+                  average=None):
     """The runs of consecutive steps whose support reaches a threshold.
 
     Parameters
@@ -111,25 +114,25 @@ def find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_lengt
         Support for each step, such as the column ``favoured`` of
         :func:`unwrap.mixture.summarize_directed`. ``True`` and ``False`` also
         work. The steps of a group must be in the order they were recorded. A
-        step with missing support ends a bout.
+        step with missing support ends a segment.
     group : array (steps,), optional
-        The trajectory of each step. A bout never spans two of them.
+        The trajectory of each step. A segment never spans two of them.
     gap_before : array of bool (steps,), optional
-        ``True`` marks a step after a gap in the recording. A bout ends before
+        ``True`` marks a step after a gap in the recording. A segment ends before
         it, and a new one can start at it.
     threshold : float
         A step is supported if its support is at least this.
     min_length : int
-        The smallest number of steps in a bout.
+        The smallest number of steps in a segment.
     average : dict of str to array (steps,), optional
-        Other values to average over each bout, ignoring missing ones. For
+        Other values to average over each segment, ignoring missing ones. For
         example, ``{"toward": np.abs(y) < np.pi / 4}`` gives the share of a
-        bout's headings within 45° of the reference direction.
+        segment's headings within 45° of the reference direction.
 
     Returns
     -------
     DataFrame
-        One row per bout: ``group`` (if given), ``start`` and ``end`` (the
+        One row per segment: ``group`` (if given), ``start`` and ``end`` (the
         positions of its first and last step in ``support``, from 0),
         ``length`` (steps), ``at_start`` (whether it starts at the group's
         first step, so its true start may lie before the recording),
@@ -153,7 +156,7 @@ def find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_lengt
     if taken:
         raise ValueError(f"average has {taken}, which the result already has a column for")
 
-    bouts = []
+    segments = []
     codes, names = pd.factorize(groups)
     for code, name in enumerate(names):
         rows = np.flatnonzero(codes == code)
@@ -165,35 +168,35 @@ def find_bouts(support, *, group=None, gap_before=None, threshold=0.5, min_lengt
             members = rows[supported & (run == number)]
             if len(members) < min_length:
                 continue
-            bout = {} if group is None else {"group": name}
-            bout.update(start=members[0], end=members[-1], length=len(members),
+            segment = {} if group is None else {"group": name}
+            segment.update(start=members[0], end=members[-1], length=len(members),
                         at_start=bool(members[0] == rows[0]),
                         mean_support=support[members].mean())
             for column, values in average.items():
                 known = values[members][~np.isnan(values[members])]
-                bout[column] = known.mean() if len(known) else np.nan
-            bouts.append(bout)
-    return pd.DataFrame(bouts, columns=[*(["group"] if group is not None else []),
+                segment[column] = known.mean() if len(known) else np.nan
+            segments.append(segment)
+    return pd.DataFrame(segments, columns=[*(["group"] if group is not None else []),
                                         *columns, *average])
 
 
-def first_bout(supported, min_length=5):
-    """Where the first bout starts in every posterior draw.
+def first_segment(supported, min_length=5):
+    """Where the first segment starts in every posterior draw.
 
     Parameters
     ----------
     supported : array of bool (steps, draws)
         Whether each step is supported in each draw, for one trajectory with
         its steps in the order they were recorded. Set a step that cannot be
-        used, such as one that spans a gap, to ``False``: it ends a bout.
+        used, such as one that spans a gap, to ``False``: it ends a segment.
     min_length : int
-        The smallest number of consecutive supported steps in a bout.
+        The smallest number of consecutive supported steps in a segment.
 
     Returns
     -------
     array of int (draws,)
-        Position of the first step of the first bout, from 0, and -1 in draws
-        without a bout.
+        Position of the first step of the first segment, from 0, and -1 in draws
+        without a segment.
     """
     min_length = check_min_length(min_length)
     supported = np.asarray(supported)
@@ -208,12 +211,12 @@ def first_bout(supported, min_length=5):
     return starts
 
 
-def summarize_first_bout(starts, *, prob=0.90):
-    """When the first bout starts, over the draws of :func:`first_bout`.
+def summarize_first_segment(starts, *, prob=0.90):
+    """When the first segment starts, over the draws of :func:`first_segment`.
 
-    Returns a dictionary with ``probability`` (the share of draws with a bout)
+    Returns a dictionary with ``probability`` (the share of draws with a segment)
     and, over those draws, the ``median`` start and its HDI (``lo``, ``hi``).
-    All three are steps of the trajectory, and ``None`` if no draw has a bout.
+    All three are steps of the trajectory, and ``None`` if no draw has a segment.
     """
     starts = np.asarray(starts)
     found = starts[starts >= 0]

@@ -10,8 +10,8 @@
 
 # Predictive mass within +/- halfwidth of flood_dir, from the package's
 # sector_probability. Matrix inputs are draws x unit and the result keeps
-# that shape (twin of Python's _vonmises_interval_mass). `n` is kept for
-# callers and no longer changes the result.
+# that shape (as typical_mass in notebooks/beetle_light_pollution/plots.py).
+# `n` is kept for callers and no longer changes the result.
 sector_mass <- function(mu, kappa, flood_dir, halfwidth, n = 181L) {
   sector_probability(mu, kappa, halfwidth, center = flood_dir)
 }
@@ -103,7 +103,8 @@ replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
 }
 
 # --- Leave-one-beetle-out: light model vs baseline ---------------------------
-# R twin of the Python notebook's posthoc.loio_* functions. Each beetle is
+# As the group_loo_* functions in
+# notebooks/beetle_light_pollution/posthoc.py. Each beetle is
 # scored as a new beetle, with all of its own offsets integrated over their
 # population distributions, and PSIS reweights the full-data posterior
 # towards the fit without it (group_marginal_log_likelihood / loo_group_marginal in
@@ -120,7 +121,7 @@ beetle_chain_id <- function(fit) {
 
 # Baseline model: direction offset (von Mises, kmu_intercept) in closed form,
 # concentration offset (Normal) by adaptive quadrature.
-loio_baseline <- function(fit_base, data, cores = 1L) {
+group_loo_baseline <- function(fit_base, data, cores = 1L) {
   # S x n predictor matrices: every observation shares the population
   # intercepts, so each draw's value is repeated across the n columns.
   ones <- rep(1, nrow(data))
@@ -196,7 +197,7 @@ light_group_log_lik <- function(fit, data, n_nodes = 48L, chunk = 1000L) {
   out
 }
 
-loio_light <- function(fit, data, n_nodes = 48L, threshold = 0.7) {
+group_loo_light <- function(fit, data, n_nodes = 48L, threshold = 0.7) {
   ll <- light_group_log_lik(fit, data, n_nodes)
   r_eff <- loo::relative_eff(exp(ll), chain_id = beetle_chain_id(fit))
   res <- loo::loo(ll, r_eff = r_eff)
@@ -206,7 +207,7 @@ loio_light <- function(fit, data, n_nodes = 48L, threshold = 0.7) {
                         log_lik = ll, loo = res))
 }
 
-loio_by_beetle <- function(results) {
+group_loo_by_beetle <- function(results) {
   nm <- names(results)
   out <- data.frame(beetle = results[[1]]$groups)
   for (m in nm) {

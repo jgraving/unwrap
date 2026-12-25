@@ -830,8 +830,9 @@ elpd_individual_plot <- function(delta_individual) {
       strip.text = element_text(size = 9))
 }
 
-# Twin look: colorblind rows, hidden treatment ticks/labels, twin x label
-# and reference line. (Python plot_mean_hdi_horizontal, no-labels variant.)
+# Mean and HDI of each treatment as horizontal bars, in colorblind-safe
+# colors, without treatment labels, as plot_mean_hdi_horizontal_on_ax in
+# notebooks/bat_homing/treatment_plots.py.
 mean_hdi_plot <- function(table, quantity, label, reference = NULL, xlimits = NULL,
   flip = FALSE) {
   x <- table[table$quantity == quantity, ]
@@ -982,7 +983,7 @@ polar_ring360 <- function(r) {
 population_ppc_plot <- function(population_ppc) {
   ppc_plot <- population_ppc[population_ppc$kind == "KDE", , drop = FALSE]
   ppc_plot$key <- ifelse(ppc_plot$source == "observed bootstrap", "Data", "Model")
-  # Facet titles mirror the Python twin's format_treatment_title: comma
+  # Facet titles: comma
   # parts stay in source order, Control is dropped from mixed names, and
   # every word is initial-cased.
   treat_title_part <- function(pp) {
@@ -1319,9 +1320,9 @@ directedness_map_compact <- function(segs, bm, xlim, ylim, r_roost, r_trans) {
     theme(plot.margin = margin(1, 1, 1, 1))
 }
 
-# Full-size twin (Python plot_population_curve_smooth): colorblind bands
-# + lines, dashed 0.5 reference, boxed right legend with formatted
-# treatment names, y on [0, 1].
+# Population curves at full size: colorblind-safe bands and lines, dashed
+# 0.5 reference, boxed right legend with formatted treatment names, y on [0,
+# 1].
 curve_plot_full <- function(curves, reverse = FALSE) {
   x <- curves$population
   x$treatment <- factor(x$treatment, levels = 1:4)

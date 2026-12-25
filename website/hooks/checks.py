@@ -1,4 +1,4 @@
-"""The extra scripts behind each example, listed at the end of its page.
+"""The extra scripts of each example, listed at the end of its page.
 
 ``checks.yml`` names, for each example, the scripts that are not part of the
 notebook: comparison models, sensitivity checks and supplementary figures. This
@@ -56,7 +56,7 @@ def _section(entries, is_r):
         f'<section class="uw-checks"><h2 id="{_ID}">{_TITLE}'
         f'<a class="headerlink" href="#{_ID}" title="Permanent link">&para;</a></h2>'
         "<p>The notebook shows the main analysis. These scripts hold the comparison models, "
-        f"checks and supplementary figures behind it.{language}</p>"
+        f"checks and supplementary figures of the same study.{language}</p>"
         f"<ul>{''.join(map(_item, entries))}</ul></section>"
     )
 

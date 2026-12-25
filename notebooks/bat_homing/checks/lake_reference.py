@@ -44,6 +44,7 @@ from unwrap import datasets  # noqa: E402
 from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
+from unwrap.plots import plot_interval  # noqa: E402
 
 from bat_homing import figure_core as core  # noqa: E402
 from bat_homing.data import wrap_deg  # noqa: E402
@@ -61,7 +62,7 @@ FIELD_COLORS = {"harmonic": "#2f64ad", "smoothed_distance": "#9e9e9e",
 INK = "#222222"
 
 
-def _modules(root):
+def import_bat_modules(root):
     """The notebook helpers, imported with the pinned lake outline."""
     configured = partial(datasets.bat_homing_lake_outline_path, data_root=root)
     with patch.object(datasets, "bat_homing_lake_outline_path", configured):
@@ -70,7 +71,7 @@ def _modules(root):
     return preprocess, posthoc, plots, configured()
 
 
-def _runs(mask):
+def degree_ranges(mask):
     """Half-widths where ``mask`` holds, as ``[first, last]`` degree ranges."""
     runs, start = [], None
     for d, inside in zip(HALF_WIDTHS, mask):
@@ -141,7 +142,7 @@ def contrast_signs(path):
 
 def field_summary(root, lake_field):
     """Every compared quantity for one lake field, and its step table."""
-    preprocess, posthoc, plots, lake_path = _modules(root)
+    preprocess, posthoc, plots, lake_path = import_bat_modules(root)
     with (patch.object(core, "_import_notebook_modules",
                        return_value=(preprocess, posthoc, plots)),
           patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
@@ -160,7 +161,8 @@ def field_summary(root, lake_field):
     contrasts = {label: np.asarray(c) for label, c in curves["contrasts"].items()}
     sectors = {str(d): {label: [float(v) for v in c[d]] for label, c in contrasts.items()}
                for d in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG)}
-    excludes_zero = {label: {"below_zero": _runs(c[:, 2] < 0), "above_zero": _runs(c[:, 1] > 0)}
+    excludes_zero = {label: {"below_zero": degree_ranges(c[:, 2] < 0),
+                             "above_zero": degree_ranges(c[:, 1] > 0)}
                      for label, c in contrasts.items()}
 
     directed = posthoc.directed_component_contrasts(idata_vmu.posterior, prob=PANEL_C_HDI_PROB)
@@ -195,13 +197,7 @@ FIELD_LEGEND = {"harmonic": "Harmonic field (main analysis)",
 OFFSETS = {"harmonic": -.22, "smoothed_distance": 0, "average_direction": .22}
 
 
-def _point(ax, y, values, color):
-    mean, lo, hi = values
-    ax.errorbar(mean, y, xerr=[[mean - lo], [hi - mean]], fmt="o", ms=3.2, color=color,
-                mec=color, elinewidth=.9, capsize=0)
-
-
-def _rows(ax, labels, show_labels=True):
+def label_rows(ax, labels, show_labels=True):
     ax.set_yticks(range(len(labels)), labels if show_labels else [""] * len(labels))
     ax.set_ylim(len(labels) - .5, -.5)
     ax.axvline(0, color="0.55", ls="--", lw=.6, zorder=0)
@@ -224,10 +220,9 @@ def draw(result):
         elpd = result[field]["elpd_difference_vmu_minus_vm"]
         for i, label in enumerate(("Total",) + LABELS):
             d = elpd[label]
-            _point(ax, i + OFFSETS[field],
-                   (d["delta_elpd"], d["delta_elpd"] - d["se"], d["delta_elpd"] + d["se"]),
-                   FIELD_COLORS[field])
-    _rows(ax, labels)
+            plot_interval(ax, i + OFFSETS[field], d["delta_elpd"], d["delta_elpd"] - d["se"],
+                          d["delta_elpd"] + d["se"], color=FIELD_COLORS[field], ms=3.2, lw=.9)
+    label_rows(ax, labels)
     ax.set_xlim(-15, 230)
     ax.set_xlabel("ΔELPD, vMU − vM\n(± 1 SE)")
     ax.set_title("Model comparison", fontsize=7, loc="left")
@@ -247,8 +242,8 @@ def draw(result):
                     v = result[field]["goalward_contrasts_by_half_width_degrees"][sector][label]
                 else:
                     v = result[field]["directed_component"][kind][label]
-                _point(ax, i + OFFSETS[field], v, FIELD_COLORS[field])
-        _rows(ax, treated, show_labels=(k == 0))
+                plot_interval(ax, i + OFFSETS[field], *v, color=FIELD_COLORS[field], ms=3.2, lw=.9)
+        label_rows(ax, treated, show_labels=(k == 0))
         ax.set_xlim(*xlim)
         ax.xaxis.set_major_locator(MaxNLocator(3))
         ax.set_title(title, fontsize=7)

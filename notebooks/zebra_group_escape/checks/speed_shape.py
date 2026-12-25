@@ -82,7 +82,7 @@ def load_quadratic(name, folders):
     return az.from_netcdf(path)
 
 
-def _interval(mean, low, high):
+def interval_record(mean, low, high):
     return {"mean": float(mean), "hdi90": [float(low), float(high)]}
 
 
@@ -93,10 +93,10 @@ def decomposition_record(name, fit_name, idata, df, backend=None):
     dec = posthoc.approach_decomposition(idata, df, backend=backend)
     levels, gate = dec["R"], posthoc.fit_gate(idata)
     rec = {"model": name, "fit": fit_name,
-           "levels": {"pre": _interval(*levels["pre"]), "post": _interval(*levels["post"]),
-                      "approach_on_mediators_pre": _interval(*levels["direct"])}}
+           "levels": {"pre": interval_record(*levels["pre"]), "post": interval_record(*levels["post"]),
+                      "approach_on_mediators_pre": interval_record(*levels["direct"])}}
     for r in dec["contrib"].to_dict("records"):
-        rec[FACTORS[r["factor"]]] = {**_interval(r["mean"], r["lo"], r["hi"]),
+        rec[FACTORS[r["factor"]]] = {**interval_record(r["mean"], r["lo"], r["hi"]),
                                      "share_of_total": float(r["share"])}
     # The direct effect is the average of the two orders.
     direct, at_pre = rec["direct"], levels["direct"][0] - levels["pre"][0]

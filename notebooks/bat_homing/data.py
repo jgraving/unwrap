@@ -80,7 +80,7 @@ def merge_tag_metadata(
         print(bad.index.to_list())
 
     # Create destination label
-    def _dest_label(row):
+    def destination_label(row):
         if row["flyHome"] == 1:
             return "Roost"
         if row["flyAgamon"] == 1:
@@ -107,7 +107,7 @@ def merge_tag_metadata(
          )
     )
 
-    meta_by_tag["destination"] = meta_by_tag.apply(_dest_label, axis=1)
+    meta_by_tag["destination"] = meta_by_tag.apply(destination_label, axis=1)
 
     # If you want a combined label (handy for plotting facets/legends)
     meta_by_tag["treat_dest"] = (

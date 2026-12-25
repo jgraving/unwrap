@@ -15,7 +15,7 @@ FULL = "+ neighbor alignment"
 
 def _write(folder, window, name, elpd, k):
     tracks = [f"z{i}" for i in range(len(elpd))]
-    code = lagged._code(name)
+    code = lagged.cache_code(name)
     for key, values in (("elpd_i", elpd), ("pareto_k", k)):
         pd.Series(values, index=tracks, name=name).to_csv(
             folder / f"loio_{key}_{window}_{code}.csv", index_label="Track")
@@ -52,7 +52,7 @@ def test_collect_keeps_every_value(tmp_path):
     elpd = {"5s": [-3.123456789012345, -5.0], "5s_h": [-4.0, -6.0], "5s_same_step": [-2.0, -3.0]}
     for window, values in elpd.items():
         _write(scores, window, FULL, values, [0.1, 0.9])
-        (scores / f"gate_{window}_{lagged._code(FULL)}.json").write_text(
+        (scores / f"gate_{window}_{lagged.cache_code(FULL)}.json").write_text(
             json.dumps({"divergences": 0, "max_r_hat": 1.0012345678901234,
                         "model": FULL, "window": window}))
     for window in ("5s", "5s_h"):

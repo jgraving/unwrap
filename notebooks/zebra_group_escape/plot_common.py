@@ -20,7 +20,7 @@ TICK_W = 0.6
 AX_LW = 0.6
 FONT_SZ = 7
 
-_EXTRA_RC = {
+EXTRA_RC = {
     # Math text (e.g. rad$^{-1}$) in the figure font, not DejaVu.
     "mathtext.fontset": "custom", "mathtext.rm": "Arial",
     "mathtext.it": "Arial:italic", "mathtext.default": "regular",
@@ -42,7 +42,7 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 COLORBLIND = sns.color_palette("colorblind")
