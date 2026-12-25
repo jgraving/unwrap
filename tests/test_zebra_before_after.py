@@ -49,7 +49,7 @@ def pymc_model(zebras, kappa_mu_sd=2.0):
     zebra = [names.index(t) for t in zebras["Track"]]
     n, C, S, after = (zebras[c].to_numpy(float) for c in ("n", "C", "S", "Approach"))
     with pm.Model() as model:
-        mu = pm.VonMises("mu", 0, 1e-6, shape=8)
+        mu = pm.Normal("mu", 0, 2 * np.pi, shape=8)
         log_kappa = pm.Normal("log_kappa", np.log(2), 1, shape=8)
         log_kappa_mu = pm.Normal("log_kappa_mu", np.log(2), kappa_mu_sd, shape=8)
         u = pm.HalfNormal("sd_zebra", 2) * pm.Normal("z_u", shape=len(names))
@@ -71,6 +71,13 @@ def test_zebra_table_sums_the_headings_of_each_zebra_and_period(df_steps):
     assert row["C"] == pytest.approx(np.cos(own["Heading"]).sum())
     assert row["S"] == pytest.approx(np.sin(own["Heading"]).sum())
     assert before_after.zebra_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
+
+
+def test_the_prior_of_the_mean_directions_is_uniform_on_the_circle():
+    theta = np.linspace(-np.pi, np.pi, 50)[:, None] + 2 * np.pi * np.arange(-20, 21)
+    sd = before_after.DIRECTION_SD
+    wrapped = (np.exp(-theta ** 2 / (2 * sd ** 2)) / np.sqrt(2 * np.pi * sd ** 2)).sum(axis=1)
+    np.testing.assert_allclose(wrapped, 1 / (2 * np.pi), rtol=1e-8)
 
 
 def same_density(model, reference):

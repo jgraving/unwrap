@@ -39,7 +39,7 @@ zebra_before_after_checks <- function(fit) {
 }
 
 # Von Mises density at the mean direction, exp(kappa) / (2 pi I0(kappa)).
-zebra_peak_density <- function(kappa) 1 / (2 * pi * besselI(kappa, 0, expon.scaled = TRUE))
+zebra_peak_density <- function(kappa) exp(kappa - log_i0(kappa)) / (2 * pi)
 
 # Draws (draw x flight and period) of the mean directions, the two
 # concentrations (between zebras, kappa_mu, and within a zebra with average

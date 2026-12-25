@@ -51,12 +51,14 @@ from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 SEED = 42
 HDI_PROB = 0.9
+#: Prior SD of the mean directions, in radians. A normal distribution this wide
+#: is uniform once wrapped onto the circle (to within 1e-8). With the flat prior
+#: ``VonMises(0, 1e-6)`` a direction can drift along the line by thousands of
+#: radians: 1,268 divergences, max R-hat 1.065, min bulk ESS 42. With this one:
+#: 0, 1.0068 and 742 (both seed 42 and the settings below, PyMC's sampler).
+DIRECTION_SD = 2 * np.pi
 #: The sampler settings of the study's other models (``models.MODEL_SAMPLING``).
-#: The model is sampled with nutpie. PyMC's own sampler, the default of Bambi,
-#: did not converge at these settings (1,268 divergences, 1,251 of them in one
-#: chain, max R-hat 1.065, min bulk ESS 42).
-SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95,
-            "inference_method": "nutpie"}
+SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95}
 GATES = {"max_rhat": 1.01, "min_ess": 400, "max_divergences": 0}
 
 FLIGHTS = ("066", "074", "083", "088")
@@ -142,7 +144,7 @@ def build_model(zebras, agreement="main", by_flight=False):
         zebras,
         family=GroupedVonMises({"kappa": "log", "kappa_mu": link}),
         priors={
-            "Observation:Condition": bmb.Prior("VonMises", mu=0, kappa=1e-6),
+            "Observation:Condition": bmb.Prior("Normal", mu=0, sigma=DIRECTION_SD),
             "kappa": {
                 **kappa,
                 "1|Track": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=2),
