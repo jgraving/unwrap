@@ -311,6 +311,52 @@ def tight_layout(fig):
         fig.tight_layout()
 
 
+class Page:
+    """A figure laid out in points (1/72 inch), measured from its top left corner.
+
+    Use it to place the panels, text and legends of a figure with several
+    panels at exact positions. ``left`` and ``top`` are the coordinates of the
+    top left corner, so that a figure can show a window of a larger page and
+    keep the page's coordinates. ``figure_kw`` goes to ``plt.figure``.
+
+    >>> page = Page(400, 200)
+    >>> ax = page.axes(40, 30, 150, 140)
+    >>> label = page.text(10, 15, "a", weight="bold")
+    """
+
+    def __init__(self, width, height, *, left=0, top=0, **figure_kw):
+        import matplotlib.pyplot as plt
+
+        self.width, self.height, self.left, self.top = width, height, left, top
+        self.fig = plt.figure(figsize=(width / 72, height / 72), **figure_kw)
+
+    def point(self, x, y):
+        """The point ``(x, y)`` as fractions of the figure, for ``fig.transFigure``."""
+        return (x - self.left) / self.width, 1 - (y - self.top) / self.height
+
+    def axes(self, x, y, width, height, **kwargs):
+        """Axes with their top left corner at ``(x, y)``."""
+        return self.fig.add_axes((*self.point(x, y + height), width / self.width,
+                                  height / self.height), **kwargs)
+
+    def canvas(self, zorder=0):
+        """Invisible axes over the whole page whose data coordinates are its points,
+        for lines, arrows and patches."""
+        ax = self.fig.add_axes((0, 0, 1, 1), zorder=zorder, facecolor="none")
+        ax.set(xlim=(self.left, self.left + self.width), ylim=(self.top + self.height, self.top))
+        ax.axis("off")
+        return ax
+
+    def text(self, x, y, text, **kwargs):
+        """Text at ``(x, y)``, centred vertically unless ``va`` is given."""
+        return self.fig.text(*self.point(x, y), text, **{"va": "center", **kwargs})
+
+    def legend(self, x, y, handles, **kwargs):
+        """A frameless legend with the corner that ``loc`` names at ``(x, y)``."""
+        return self.fig.legend(handles=handles, frameon=False,
+                               bbox_to_anchor=self.point(x, y), **kwargs)
+
+
 def repo_rel(path):
     """``path`` relative to the repository root, as a plain string.
 

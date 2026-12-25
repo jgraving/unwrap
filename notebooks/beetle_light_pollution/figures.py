@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 NB = HERE.parent
 REPO = NB.parent
 if str(NB) not in sys.path:
-    sys.path.insert(0, str(NB))  # the study package and notebooks/stable_pdf.py
+    sys.path.insert(0, str(NB))
 
 from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
@@ -1109,7 +1109,7 @@ def paper_figure(idata, df, *, group_loo_results=None, family="Arial"):
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", group_loo=None):
     import cairosvg
-    from stable_pdf import stabilize_pdf
+    from unwrap.figure_export import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
