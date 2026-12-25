@@ -141,10 +141,9 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
 
 test_that("diagnose_fit checks the tail ESS, on the circle for angles", {
   set.seed(1)
-  # independent locations with a scale that changes slowly: the bulk mixes
-  # well and the tails do not
-  slow <- replicate(4, as.numeric(stats::arima.sim(list(ar = 0.99), 1000)))
-  x <- matrix(rnorm(4000), 1000) * exp(slow / 8)
+  # independent draws with a scale that changes slowly, in the same way in
+  # every chain: the bulk mixes well and the tails do not
+  x <- matrix(rnorm(4000), 1000) * exp(1.5 * sin(2 * pi * (1:1000) / 500))
   draws <- array(c(wrap_pi(pi + 0.1 * x), 0.1 * x), c(1000, 4, 2),
                  dimnames = list(NULL, NULL, c("b_angle", "b_slope")))
   draws <- posterior::as_draws_array(draws)
