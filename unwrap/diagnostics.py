@@ -156,6 +156,8 @@ def check_convergence(idata, angles=(), *, var_names=None, exclude=None, max_rha
         for column, values in statistics.items()})
     if exclude is not None:
         table = table[~table.index.str.contains(exclude)]
+    if table.empty:
+        raise ValueError("no parameter is left to check")
     return ConvergenceCheck(
         table, int(idata.sample_stats["diverging"].sum()),
         {"max_rhat": max_rhat, "min_ess": min_ess, "max_divergences": max_divergences,

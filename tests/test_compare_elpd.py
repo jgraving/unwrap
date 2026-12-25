@@ -128,6 +128,18 @@ def test_unusable_labels_and_scores_are_refused():
         compare_elpd(scores, {"model": TREATMENT})
 
 
+def test_repeated_labels_and_infinite_scores_are_refused():
+    repeated = pd.Series([-1.0, -2.0, -3.0], index=["a", "b", "b"])
+    unique = pd.Series([-1.0, -2.0, -100.0], index=["a", "b", "c"])
+    for scores in ({"A": repeated, "B": unique}, {"A": unique, "B": repeated},
+                   {"A": repeated, "B": repeated}):
+        with pytest.raises(ValueError, match="more than once, such as 'b'"):
+            compare_elpd(scores)
+    for value in (np.inf, -np.inf):
+        with pytest.raises(ValueError, match="1 infinite"):
+            compare_elpd({"A": A, "B": np.r_[value, B[1:]]})
+
+
 def test_threshold_of_a_group_score():
     def score(threshold):
         return GroupLOO(np.zeros(3), np.array([0.1, 0.6, 0.8]), list("xyz"), None, None, threshold)

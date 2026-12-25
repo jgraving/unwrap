@@ -3,11 +3,10 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import arviz as az
 
 from unwrap.diagnostics import check_convergence, circular_summary
 from unwrap.intervals import linear_hdi_mean
-from unwrap.loo import compare_elpd, loo_pointwise
+from unwrap.loo import compare_elpd, psis_group_loo
 
 from .direction_agreement import agreement_by_animal, direction_agreement_eta, individual_directions
 
@@ -92,12 +91,9 @@ def direction_agreement_group_loo(idata, df):
     """PSIS leave-one-individual-out of an direction-agreement model, one row per
     animal with ``elpd_i`` and ``pareto_k``."""
     ll = direction_agreement_log_lik(idata, df)
-    ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
-    tree = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
-                         "log_likelihood": {"animal": ll}})
-    elpd_i, k, _ = loo_pointwise(tree, var_name="animal")
     ids = df.groupby("animal_id", observed=True).size().index.astype(str)
-    return pd.DataFrame({"elpd_i": np.asarray(elpd_i), "pareto_k": np.asarray(k)}, index=ids)
+    loo = psis_group_loo(ll.reshape(idata.posterior.sizes["chain"], -1, ids.size), ids)
+    return pd.DataFrame({"elpd_i": loo.elpd_i, "pareto_k": loo.pareto_k}, index=ids)
 
 
 def direction_agreement_comparison(fits, df, hdi_prob=0.9):

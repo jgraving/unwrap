@@ -45,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from unwrap import pinned  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.vonmises import log_i0  # noqa: E402
-from unwrap.loo import loo_pointwise  # noqa: E402
+from unwrap.loo import psis_group_loo  # noqa: E402
 from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
 
 from locust_marching import fit, models, posthoc  # noqa: E402
@@ -172,11 +172,9 @@ def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
 def group_loo(idata, df, kappa_link, kmu_link):
     """Leave-one-locust-out ELPD and Pareto k of every locust."""
     ll = log_lik(idata, df, kappa_link, kmu_link)
-    ll = ll.reshape(idata.posterior.sizes["chain"], -1, ll.shape[1])
-    tree = az.from_dict({"posterior": {"_": np.zeros(ll.shape[:2])},
-                         "log_likelihood": {"locust": ll}})
-    elpd, k, _ = loo_pointwise(tree, var_name="locust")
-    return np.asarray(elpd), np.asarray(k)
+    n = ll.shape[1]
+    loo = psis_group_loo(ll.reshape(idata.posterior.sizes["chain"], -1, n), np.arange(n))
+    return loo.elpd_i, loo.pareto_k
 
 
 def paired_se(difference):

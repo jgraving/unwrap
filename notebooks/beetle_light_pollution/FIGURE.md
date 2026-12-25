@@ -309,11 +309,12 @@ they are not represented as completed checks in this PR.
 
 ## Exact LOIO tables
 
-`checks/exact_loio.py` (formerly `tools/beetle_loio.py`) writes the beetle LOIO
-tables that the paper's beetle LOIO numbers come from: PSIS LOIO of both
-pinned fits, plus an exact refit without each beetle whose Pareto k exceeds
-0.7, scored with its offsets integrated out. It refits models, so run it on
-a compute machine:
+`checks/exact_loio.py` writes the per-beetle tables
+(`beetles_loio_<model>.csv`) that panel f and the paper read: PSIS of the four
+pinned fits, with an exact refit for every beetle whose Pareto k exceeds 0.7,
+scored with its offsets integrated out. `fit.py --group-loo` writes the same
+tables from PSIS alone. The exact version refits models, so run it on a compute
+machine:
 
 ```sh
 python notebooks/beetle_light_pollution/checks/exact_loio.py --out /path/to/output
