@@ -10,10 +10,10 @@ import pandas as pd
 from unwrap.bouts import smooth_scores
 from unwrap.intervals import linear_hdi
 
-from .numerics import format_treatment_name
+from .numerics import treat_levels_and_labels
 
 
-def _finite_mean_axis1(arr):
+def finite_mean_axis1(arr):
     """Column-wise mean over finite entries; NaN for all-NaN columns.
 
     (Plain ``np.nanmean`` warns on fully unsupported grid cells, which are
@@ -27,7 +27,7 @@ def _finite_mean_axis1(arr):
     return out
 
 
-def _directedness_bin_edges(x_eligible, bin_width):
+def directedness_bin_edges(x_eligible, bin_width):
     """Equal-width bin edges (lower edges + outer right edge) covering
     ``x_eligible``. Bins are the plotting grid, labelled by their lower
     edge (bin-start labels stay inside the observed x range)."""
@@ -37,333 +37,174 @@ def _directedness_bin_edges(x_eligible, bin_width):
     return lo, n_bins
 
 
-def _directedness_curves_impl(
+def curve_positions(d, x_kind, *, dist_col, last_n_steps, steps_x_units, step_length_m):
+    """Place every step of ``d`` on the x axis chosen by ``x_kind``.
+
+    Returns the x of every step, a boolean array of the steps in the plotted
+    range, and the default bin width. The arguments are those of
+    :func:`directedness_by_bin`."""
+    if x_kind == "distance":
+        if dist_col not in d.columns:
+            raise KeyError(f"Missing distance column '{dist_col}' in df.")
+        x = pd.to_numeric(d[dist_col], errors="coerce").to_numpy(float)
+        return x, np.isfinite(x), 250.0
+    if x_kind != "steps_from_end":
+        raise ValueError("x_kind must be 'distance' or 'steps_from_end'")
+    if steps_x_units not in ("m", "steps"):
+        raise ValueError("steps_x_units must be 'm' or 'steps'")
+    unit = float(step_length_m) if steps_x_units == "m" else 1.0
+    steps_left = d.groupby("tag", observed=False).cumcount(ascending=False).to_numpy()
+    return -steps_left * unit, steps_left <= int(last_n_steps), unit
+
+
+def bin_means(scores, bins, n_bins):
+    """Average ``scores`` (steps, draws) over the steps in each bin, given the
+    bin number of every step. Returns (bins, draws), NaN in a bin without steps."""
+    totals = np.zeros((n_bins, scores.shape[1]))
+    counts = np.zeros(n_bins)
+    np.add.at(totals, bins, scores)
+    np.add.at(counts, bins, 1.0)
+    means = np.full_like(totals, np.nan)
+    means[counts > 0] = totals[counts > 0] / counts[counts > 0, None]
+    return means
+
+
+def mean_and_hdi(curve, hdi_prob):
+    """The posterior mean ``mean`` and HDI (``lo``, ``hi``) in each bin of a curve
+    given as (bins, draws)."""
+    lo, hi = linear_hdi(curve, hdi_prob, axis=1, skipna=True)
+    return {"mean": finite_mean_axis1(curve), "lo": lo, "hi": hi}
+
+
+def directedness_by_bin(
     df,
     resp_draws,
     *,
-    tag_col,
-    treat_col,
-    treat_name_col,
-    x_kind,
-    last_n_steps,
-    steps_x_units,
-    step_length_m,
-    dist_col,
-    dist_clip_q,
-    window,
-    gap_col,
-    bin_width_m,
-    hdi_prob,
-    eps,
-    min_tags_at_x,
+    x_kind="distance",
+    dist_col="dist_to_dest_m",
+    last_n_steps=150,
+    steps_x_units="m",
+    step_length_m=20.0,
+    window=10,
+    gap_col="gap_before",
+    bin_width_m=None,
+    hdi_prob=0.95,
 ):
-    """Shared engine for the two public curve functions (issue #142).
+    """Smoothed directedness of every animal in bins along the x axis (issue #142).
 
-    Pipeline (the trailing exponential filter is the ONLY smoother):
+    The trailing exponential filter is the only smoother:
 
-    1. Per animal, in recorded-step order, ``smooth_scores`` the
-       [steps x draws] score matrix (gap/missing rows reset history).
-    2. Map already-smoothed step scores onto the plotting grid by
-       equal-width binning: each joint draw's value in a bin is the
-       plain mean of that animal's smoothed steps whose x falls in the
-       bin. Binning is aggregation over repeated / nonmonotone x values
-       at the SAME x, not a decay smoother: it never fills a bin the
-       animal has no steps in, so unsupported ranges and tracking gaps
-       are not bridged, and nothing is extrapolated.
-    3. Equal-animal averaging per joint draw across the animals that
-       cover a bin, mask bins with fewer than ``min_tags_at_x`` animals,
-       then summarize means / HDIs ACROSS the joint draws (never of the
-       interval endpoints).
+    1. Each animal's scores are smoothed with :func:`unwrap.bouts.smooth_scores` in
+       recorded-step order, over its full recorded sequence, so the plotted
+       range does not shorten the history of the steps inside it.
+    2. In each joint draw, the smoothed steps that fall in a bin are averaged.
+       This only combines repeated or nonmonotone x values: a bin with no
+       steps of an animal stays empty, so gaps are not bridged and nothing is
+       extrapolated.
+    3. Each joint draw is averaged over the animals that cover a bin, every
+       animal counting equally.
+
+    Parameters
+    ----------
+    df : one row per step, in recorded order within each ``tag``, with its
+        ``treatment`` (and ``treatmentName``).
+    resp_draws : (draws, steps) posterior directedness.
+    x_kind : ``"distance"`` for the column ``dist_col``, or
+        ``"steps_from_end"`` for the last ``last_n_steps`` steps, in metres
+        (``steps_x_units="m"``, ``step_length_m`` each) or steps.
+    window : the filter's window W, 1 to 30 steps; 1 keeps the raw scores.
+    gap_col : column that flags steps across a tracking gap, which reset the
+        filter; None for no resets.
+    bin_width_m : default 250 m of distance, or one step.
+    hdi_prob : probability of the animals' intervals.
+
+    Returns
+    -------
+    The treatment levels, and per treatment a dict with its ``label``, the bin
+    starts ``x_mid``, the mean over animals ``draws`` (bins, draws), the
+    number of animals ``n_tags_by_x``, and each animal's curve in ``tags``.
     """
-    d = df.copy().reset_index(drop=True)
-    n_obs = len(d)
-
+    d = df.reset_index(drop=True)
     resp = np.asarray(resp_draws, float)
-    if resp.ndim != 2 or resp.shape[1] != n_obs:
-        raise ValueError(f"resp_draws must be (S, n_obs) matching df rows. Got {resp.shape} vs n_obs={n_obs}")
-    if isinstance(window, (bool, np.bool_)) or not isinstance(window, (int, np.integer)) or not 1 <= window <= 30:
-        raise ValueError("window must be an integer in 1..30")
-
-    d["_rowpos"] = np.arange(n_obs, dtype=int)
-
-    # treatment order + labels
-    if isinstance(d[treat_col].dtype, pd.CategoricalDtype):
-        treat_levels = list(d[treat_col].cat.categories)
-    else:
-        treat_levels = sorted(d[treat_col].dropna().unique().tolist())
-
-    if treat_name_col in d.columns:
-        name_map = d.groupby(treat_col, observed=False)[treat_name_col].first().to_dict()
-        labels = {t: format_treatment_name(name_map.get(t, t)) for t in treat_levels}
-    else:
-        labels = {t: format_treatment_name(t) for t in treat_levels}
-
-    # ---- define x (unchanged axis semantics; computed on ALL rows so the
-    # time-domain smoother always sees each animal's full recorded sequence
-    # -- plotting-range filtering happens AFTER smoothing) ----
-    if x_kind == "steps_from_end":
-        d["_step_fwd"] = d.groupby(tag_col, observed=False).cumcount()
-        d["_last_fwd"] = d.groupby(tag_col, observed=False)["_step_fwd"].transform("max")
-        d["_x_steps"] = d["_step_fwd"] - d["_last_fwd"]  # last=0; earlier negative
-
-        in_window = (d["_x_steps"] >= -int(last_n_steps)) & (d["_x_steps"] <= 0)
-
-        if str(steps_x_units).lower() in ("m", "meter", "meters"):
-            d["_x"] = d["_x_steps"].astype(float) * float(step_length_m)
-        elif str(steps_x_units).lower() in ("step", "steps"):
-            d["_x"] = d["_x_steps"].astype(float)
-        else:
-            raise ValueError("steps_x_units must be 'm' or 'steps'")
-
-    elif x_kind == "distance":
-        if dist_col not in d.columns:
-            raise KeyError(f"Missing distance column '{dist_col}' in df.")
-        xvals = pd.to_numeric(d[dist_col], errors="coerce").to_numpy(float)
-
-        if dist_clip_q is not None:
-            cap = float(np.nanquantile(xvals, float(dist_clip_q)))
-            xvals = np.clip(xvals, a_min=None, a_max=cap)
-
-        d["_x"] = xvals
-        in_window = pd.Series(True, index=d.index)
-    else:
-        raise ValueError("x_kind must be 'distance' or 'steps_from_end'")
-
-    # ---- smoothing / grid controls ----
-    if bin_width_m is None:
-        if x_kind == "steps_from_end":
-            bin_width = 1.0 if str(steps_x_units).lower() in ("step", "steps") else float(step_length_m)
-        else:
-            bin_width = 250.0
-    else:
-        bin_width = float(bin_width_m)
+    if resp.ndim != 2 or resp.shape[1] != len(d):
+        raise ValueError(f"resp_draws must be (S, n_obs) matching df rows. Got {resp.shape} vs n_obs={len(d)}")
+    if gap_col is not None and gap_col not in d.columns:
+        raise KeyError(f"Missing gap flag column '{gap_col}' in df (pass gap_col=None to skip gap resets).")
+    gaps = (np.zeros(len(d), dtype=bool) if gap_col is None
+            else pd.to_numeric(d[gap_col], errors="coerce").fillna(0).to_numpy() != 0)
+    x, plotted, default_width = curve_positions(
+        d, x_kind, dist_col=dist_col, last_n_steps=last_n_steps,
+        steps_x_units=steps_x_units, step_length_m=step_length_m)
+    bin_width = default_width if bin_width_m is None else float(bin_width_m)
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError("bin_width_m must be a positive number")
 
-    if gap_col is not None and gap_col in d.columns:
-        gap_flag = pd.to_numeric(d[gap_col], errors="coerce").fillna(0).to_numpy() != 0
-    elif gap_col is not None:
-        raise KeyError(f"Missing gap flag column '{gap_col}' in df (pass gap_col=None to skip gap resets).")
-    else:
-        gap_flag = np.zeros(len(d), dtype=bool)
-
-    x_all = d["_x"].to_numpy(float)
-    # eligible = usable x AND inside the plotting range (applied after the
-    # time-domain smoother, so kept steps still see their full history)
-    eligible = in_window.to_numpy() & np.isfinite(x_all)
-    S = resp.shape[0]
-
-    # ---- per-treatment grids (from eligible rows) ----
-    grids = {}
-    for t in treat_levels:
-        rows_t = np.flatnonzero((d[treat_col] == t).to_numpy() & eligible)
-        if rows_t.size == 0:
+    levels, labels = treat_levels_and_labels(d)
+    curves = {}
+    for level, label in zip(levels, labels):
+        in_treatment = (d["treatment"] == level).to_numpy()
+        if not (in_treatment & plotted).any():
             continue
-        lo_edge, n_bins = _directedness_bin_edges(x_all[rows_t], bin_width)
-        grids[t] = {"lo_edge": lo_edge, "n_bins": n_bins,
-                    # Bin-start labels keep the grid inside the observed
-                    # x range (no labels beyond the last covered cell).
-                    "x_mid": lo_edge + bin_width * np.arange(n_bins),
-                    "tot": np.zeros((n_bins, S), float),
-                    "cov": np.zeros(n_bins, float),
-                    "tags": {}}
-
-    # ---- one pass per animal: smooth in recorded-step order, then bin ----
-    for tag, sub in d.groupby(tag_col, observed=False, sort=False):
-        t = sub[treat_col].iloc[0]
-        g = grids.get(t)
-        if g is None:
-            continue
-        rows = sub["_rowpos"].to_numpy(int)
-        xs = x_all[rows]
-        q = resp[:, rows].T                                      # (steps, draws)
-        valid = np.isfinite(xs) & np.isfinite(q).all(axis=1)
-        # the ONLY smoother: trailing exponential filter in recorded-step
-        # order, over the animal's FULL recorded sequence (issue #142)
-        sm = smooth_scores(q, valid, gap_flag[rows], window)
-
-        use = eligible[rows] & valid
-        bidx = np.floor((xs - g["lo_edge"]) / bin_width).astype(int)
-        bidx[~use | (bidx < 0) | (bidx >= g["n_bins"])] = -1
-        ok = bidx >= 0
-        if not ok.any():
-            continue
-        n_bins = g["n_bins"]
-
-        sums = np.zeros((n_bins, S), float)
-        cnt = np.zeros(n_bins, float)
-        np.add.at(sums, bidx[ok], sm[ok])
-        np.add.at(cnt, bidx[ok], 1.0)
-        have = cnt > 0
-        tag_curve = np.full((n_bins, S), np.nan)                 # bins x draws
-        tag_curve[have] = sums[have] / cnt[have, None]
-
-        tg_mean = _finite_mean_axis1(tag_curve)
-        tg_hdi_lo, tg_hdi_hi = linear_hdi(tag_curve, hdi_prob, axis=1, skipna=True)
-        g["tags"][tag] = {
-            "mean": tg_mean,
-            "lo": tg_hdi_lo,
-            "hi": tg_hdi_hi,
-            "n_obs": int(ok.sum()),
-            "x_min": float(np.nanmin(xs[ok])),
-            "x_max": float(np.nanmax(xs[ok])),
-            "n_bins": int(have.sum()),
-        }
-
-        g["tot"][have] += tag_curve[have]
-        g["cov"][have] += 1.0
-
-    # ---- summarize ----
-    pop_out = {}
-    tag_out = {}
-    min_k = int(max(1, min_tags_at_x))
-
-    for t in treat_levels:
-        g = grids.get(t)
-        if g is None or not g["tags"]:
-            continue
-        x_mid, n_bins = g["x_mid"], g["n_bins"]
-        cov = g["cov"]
-
-        draw_curve = np.full((n_bins, S), np.nan)
-        have_any = cov > 0
-        draw_curve[have_any] = g["tot"][have_any] / cov[have_any, None]  # equal-animal mean per joint draw
-        draw_curve[cov < float(min_k)] = np.nan                   # minimum-two-animal rule
-
-        mean = _finite_mean_axis1(draw_curve)
-        hdi_lo, hdi_hi = linear_hdi(draw_curve, hdi_prob, axis=1, skipna=True)
-
-        pop_out[t] = {
-            "label": labels.get(t, str(t)),
-            "x_mid": x_mid,
-            "mean": mean,
-            "lo": hdi_lo,
-            "hi": hdi_hi,
-            "window": int(window),
-            "bin_width_m": float(bin_width),
-            "n_tags": len(g["tags"]),
-            "n_tags_by_x": cov,
-            "min_tags_at_x": min_k,
-        }
-        tag_out[t] = {"label": labels.get(t, str(t)), "x_mid": x_mid,
-                      "window": int(window), "bin_width_m": float(bin_width),
-                      "tags": g["tags"]}
-
-    return treat_levels, pop_out, tag_out
+        first_edge, n_bins = directedness_bin_edges(x[in_treatment & plotted], bin_width)
+        total = np.zeros((n_bins, len(resp)))
+        n_tags = np.zeros(n_bins)
+        tags = {}
+        for tag, rows in d[in_treatment].groupby("tag", observed=True, sort=False).indices.items():
+            rows = np.flatnonzero(in_treatment)[rows]
+            scores = resp[:, rows].T
+            valid = np.isfinite(x[rows]) & np.isfinite(scores).all(axis=1)
+            smoothed = smooth_scores(scores, valid, gaps[rows], window)
+            use = valid & plotted[rows]
+            if not use.any():
+                continue
+            used_x = x[rows][use]
+            bins = np.floor((used_x - first_edge) / bin_width).astype(int)
+            curve = bin_means(smoothed[use], bins, n_bins)
+            covered = np.isfinite(curve).all(axis=1)
+            total[covered] += curve[covered]
+            n_tags += covered
+            tags[tag] = {**mean_and_hdi(curve, hdi_prob), "n_obs": int(use.sum()),
+                         "x_min": float(used_x.min()), "x_max": float(used_x.max()),
+                         "n_bins": int(covered.sum())}
+        if tags:
+            draws = np.full_like(total, np.nan)
+            draws[n_tags > 0] = total[n_tags > 0] / n_tags[n_tags > 0, None]
+            # Bin-start labels keep the grid inside the observed x range.
+            curves[level] = {"label": label, "x_mid": first_edge + bin_width * np.arange(n_bins),
+                             "window": int(window), "bin_width_m": float(bin_width),
+                             "draws": draws, "n_tags_by_x": n_tags, "tags": tags}
+    return levels, curves
 
 
-def population_curve_kernel_per_tag(
-    df,
-    resp_draws,
-    *,
-    tag_col="tag",
-    treat_col="treatment",
-    treat_name_col="treatmentName",
+def population_curve_kernel_per_tag(df, resp_draws, *, hdi_prob=0.95, min_tags_at_x=1, **options):
+    """The mean directedness curve of each treatment, every animal counting
+    equally, with HDIs across the joint draws.
 
-    x_kind="distance",                 # "distance" or "steps_from_end"
-    last_n_steps=150,
-    steps_x_units="m",                 # "m" or "steps"
-    step_length_m=20.0,
-
-    dist_col="dist_to_dest_m",
-    dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers
-
-    # recency smoothing (issue #142)
-    window=10,                         # trailing exponential window W (1..30); 1 = raw scores
-    gap_col="gap_before",              # per-row gap-crossing flag (resets history); None disables
-    bin_width_m=None,                  # grid/bin width; None: 250 m (distance axis), 1 step (steps axis)
-
-    hdi_prob=0.95,
-    eps=1e-12,
-
-    # population support
-    min_tags_at_x=1,
-
-    return_tag_summaries=False,
-):
-    """Recency-weighted (trailing exponential) population directedness curves.
-
-    Replaces the former x-coordinate Gaussian smoothing path (issue #142):
-    scores are smoothed along RECORDED TIME per animal by
-    ``smooth_scores`` and only then mapped onto the x grid by
-    equal-width binning (documented aggregation of repeated / nonmonotone
-    x, never a second smoother; see ``_directedness_curves_impl``). Equal-
-    animal averaging happens per joint draw, bins with fewer than
-    ``min_tags_at_x`` animals are dropped, and intervals are HDIs across
-    the smoothed joint draws.
-
-    Returns:
-      treat_levels, out_by_treat  (and, if requested, per-tag summaries)
-
-    out_by_treat[t] = {label, x_mid, mean, lo, hi, window, bin_width_m,
-                       n_tags, n_tags_by_x, min_tags_at_x}
+    Bins with fewer than ``min_tags_at_x`` animals are left out. ``options``
+    are those of :func:`directedness_by_bin`. Returns the treatment levels and,
+    per treatment, ``label``, ``x_mid``, ``mean``, ``lo``, ``hi``, ``window``,
+    ``bin_width_m``, ``n_tags``, ``n_tags_by_x`` and ``min_tags_at_x``.
     """
-    treat_levels, pop_out, tag_out = _directedness_curves_impl(
-        df, resp_draws,
-        tag_col=tag_col, treat_col=treat_col, treat_name_col=treat_name_col,
-        x_kind=x_kind, last_n_steps=last_n_steps, steps_x_units=steps_x_units,
-        step_length_m=step_length_m, dist_col=dist_col, dist_clip_q=dist_clip_q,
-        window=window, gap_col=gap_col, bin_width_m=bin_width_m,
-        hdi_prob=hdi_prob, eps=eps, min_tags_at_x=min_tags_at_x,
-    )
-    if return_tag_summaries:
-        return treat_levels, pop_out, tag_out
-    return treat_levels, pop_out
+    min_tags = max(1, int(min_tags_at_x))
+    levels, curves = directedness_by_bin(df, resp_draws, hdi_prob=hdi_prob, **options)
+    out = {}
+    for level, curve in curves.items():
+        draws, tags = curve.pop("draws"), curve.pop("tags")
+        draws[curve["n_tags_by_x"] < min_tags] = np.nan
+        out[level] = {**curve, **mean_and_hdi(draws, hdi_prob),
+                      "n_tags": len(tags), "min_tags_at_x": min_tags}
+    return levels, out
 
 
-def tag_curves_kernel_by_treatment(
-    df,
-    resp_draws,
-    *,
-    tag_col="tag",
-    treat_col="treatment",
-    treat_name_col="treatmentName",
+def tag_curves_kernel_by_treatment(df, resp_draws, **options):
+    """Each animal's directedness curve on its treatment's bins, NaN outside
+    the bins that its own steps cover.
 
-    x_kind="distance",                 # "distance" or "steps_from_end"
-    last_n_steps=150,
-    steps_x_units="m",                 # "m" or "steps"
-    step_length_m=20.0,
-
-    dist_col="dist_to_dest_m",
-    dist_clip_q=None,                  # None for full range; or e.g. 0.999 to cap outliers
-
-    # recency smoothing (issue #142)
-    window=10,                         # trailing exponential window W (1..30); 1 = raw scores
-    gap_col="gap_before",              # per-row gap-crossing flag (resets history); None disables
-    bin_width_m=None,                  # grid/bin width; None: 250 m (distance axis), 1 step (steps axis)
-
-    hdi_prob=0.95,
-    eps=1e-12,
-):
-    """Per-animal recency-weighted directedness curves on the treatment grid.
-
-    Same single-smoother pipeline as ``population_curve_kernel_per_tag``:
-    ``smooth_scores`` along recorded time, then equal-width bin
-    aggregation onto the grid; each animal's curve is NaN outside the bins
-    its own steps cover (per-animal observed-range mask, no bridging).
-
-    Returns:
-      treat_levels, out_by_treat
-
-    out_by_treat[t] = {
-        "label": str,
-        "x_mid": (G,),
-        "window": int,
-        "bin_width_m": float,
-        "tags": {
-            tag_value: {
-                "mean": (G,), "lo": (G,), "hi": (G,),
-                "n_obs": int, "x_min": float, "x_max": float, "n_bins": int
-            }, ...
-        }
-      }
+    ``options`` are those of :func:`directedness_by_bin`. Returns the treatment
+    levels and, per treatment, ``label``, ``x_mid``, ``window``,
+    ``bin_width_m`` and ``tags``: per animal ``mean``, ``lo``, ``hi``,
+    ``n_obs``, ``x_min``, ``x_max`` and ``n_bins``.
     """
-    treat_levels, _pop_out, tag_out = _directedness_curves_impl(
-        df, resp_draws,
-        tag_col=tag_col, treat_col=treat_col, treat_name_col=treat_name_col,
-        x_kind=x_kind, last_n_steps=last_n_steps, steps_x_units=steps_x_units,
-        step_length_m=step_length_m, dist_col=dist_col, dist_clip_q=dist_clip_q,
-        window=window, gap_col=gap_col, bin_width_m=bin_width_m,
-        hdi_prob=hdi_prob, eps=eps, min_tags_at_x=1,
-    )
-    return treat_levels, tag_out
+    levels, curves = directedness_by_bin(df, resp_draws, **options)
+    names = ("label", "x_mid", "window", "bin_width_m", "tags")
+    return levels, {level: {name: curve[name] for name in names} for level, curve in curves.items()}
