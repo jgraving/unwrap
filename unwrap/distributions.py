@@ -1,4 +1,5 @@
 import pymc as pm
+import pytensor
 import pytensor.tensor as pt
 import numpy as np
 
@@ -178,6 +179,8 @@ class GroupedVonMisesDistribution:
     @staticmethod
     def _logp(value, mu, kappa, kappa_mu):
         n, C, S = value[..., 0], value[..., 1], value[..., 2]
+        # Older PyTensor versions store a Python number such as 2.0 in single precision.
+        mu, kappa, kappa_mu = (pt.cast(p, pytensor.config.floatX) for p in (mu, kappa, kappa_mu))
         # The small constant keeps the gradient finite when the length is 0.
         length = pt.sqrt((kappa * C + kappa_mu * pt.cos(mu)) ** 2
                          + (kappa * S + kappa_mu * pt.sin(mu)) ** 2 + 1e-12)
