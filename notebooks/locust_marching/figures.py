@@ -518,17 +518,19 @@ def draw_level_curves(page, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH
                         borderaxespad=0)
 
 
-def draw_level_panels(page, stats, *, family="Arial"):
+def draw_level_panels(page, stats, *, family="Arial", letters=True):
     """Panels h and i on the page: the predictive density in the marching
     direction of the individuals' mean directions (h) and of the headings
     within an individual (i), each against order (left, one curve per
     density) and density (right, one curve per order). All four plots share
     their vertical axis and the two keys. ``stats`` is
-    :func:`level_statistics`."""
+    :func:`level_statistics`. ``letters=False`` leaves out the
+    panel letters."""
     highest = max(curve["high"].max() for _, _, prefix, _ in LEVELS
                   for key in ("over_order", "over_density") for curve in stats[prefix][key])
     for letter, title, prefix, left in LEVELS:
-        panel_letter(page, left - (43 if letter == "h" else 26), 347, letter)
+        if letters:
+            panel_letter(page, left - (43 if letter == "h" else 26), 347, letter)
         page.text(left + (LEVEL_STEP + LEVEL_WIDTH) / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
         draw_level_curves(page, stats, prefix, left, LEVEL_TOP, max(1.2, 1.04 * highest),
@@ -765,6 +767,23 @@ def paper_figure(idata, comparison=None, *, family="Arial"):
     comparison = comparison or load_comparison()
     stats = level_statistics(idata.posterior, comparison["centres"])
     return DisplaySVG(draw_figure(stats, comparison, family=family))
+
+
+def plot_predictive_density(idata, df, *, save_path=None, family="Arial"):
+    """Panels h and i of the paper figure on their own: the predictive density
+    in the marching direction between and within individuals, from the density
+    x order fit ``idata`` of the steps ``df``. Returns the figure."""
+    centres = {"t_density": float(df["t_density"].mean()), "t_order": float(df["t_order"].mean()),
+               "t_density:t_order": float((df["t_density"] * df["t_order"]).mean())}
+    top = 342.0
+    with mpl.rc_context(page_style(family)):
+        page = Page(PAGE_WIDTH, PAGE_HEIGHT - top, top=top)
+        draw_level_panels(page, level_statistics(idata.posterior, centres), family=family,
+                          letters=False)
+        if save_path:
+            Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+            page.fig.savefig(save_path, facecolor="white")
+    return page.fig
 
 
 def notebook_artwork(region="a-c", width=900):
