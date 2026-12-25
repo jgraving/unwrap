@@ -401,7 +401,7 @@ hac_shuffle_turns <- function(df, h, animal = hac_animal_index(df)) {
 # its own seed.
 hac_step_length_sweep <- function(study, lengths = HAC_STEP_LENGTHS[[study]]) {
   rows <- hac_lapply(lengths, function(length) {
-    t <- hac_tracks(study, length)
+    t <- hac_trajectories(study, length)
     r <- step_length_correlation(t$tracks, t$step_length, n_draws = HAC_N_BOOT, prob = HAC_PROB,
                                  seed = HAC_SEED)
     data.frame(study = study, step_length = length, turning = r$r, turning_lo = r$lo,

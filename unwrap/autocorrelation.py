@@ -9,7 +9,7 @@ Describe which steps follow each other with :class:`Steps`, then use
 * :func:`heading_autocorrelation`: the dependence of the headings themselves,
   around each group's mean;
 * :func:`step_length_correlation`: the correlation between successive turns of
-  recorded tracks at each step length, a criterion for the step length of
+  recorded trajectories at each step length, a criterion for the step length of
   :mod:`unwrap.trajectory`. Steps that oversample a smooth path turn the same
   way again and again;
 * :func:`turning_angle_correlation`: the same correlation for one table of
@@ -412,13 +412,13 @@ def finite_mean(values):
         return np.where(ok, values, 0.0).sum(0) / ok.sum(0)
 
 
-def step_length_correlation(tracks, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4,
+def step_length_correlation(trajectories, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4,
                             n_draws=1000, prob=0.90, seed=0):
     """Correlation between successive turns at each step length, averaged over
     starting points.
 
-    Where a walk along a track starts is arbitrary, and one start gives one of
-    many equally good sets of steps. So every track is cut into steps from
+    Where a walk along a trajectory starts is arbitrary, and one start gives one of
+    many equally good sets of steps. So every trajectory is cut into steps from
     ``n_starts`` points, spaced evenly along the path up to the first crossing
     (:func:`unwrap.trajectory.rediscretize_trajectory` describes the walk). The
     correlation is Pearson's, between the sines of successive turns, for each
@@ -431,20 +431,20 @@ def step_length_correlation(tracks, step_lengths, *, n_starts=10, min_pairs=10, 
     of blocks. Shuffling them separately would make the null too narrow.
 
     A step length passes when the correlation is not above the null: the steps
-    no longer oversample the path. On simulated tracks whose correlation equals
+    no longer oversample the path. On simulated trajectories whose correlation equals
     the null, about 10% failed instead of the nominal 5%, so a narrow failure is
     weak evidence.
 
     Parameters
     ----------
-    tracks : list
-        The recorded track of each individual: an array of positions,
-        ``(n, 2)``, or a list of such arrays for a track with gaps. A step or a
+    trajectories : list
+        The recorded trajectory of each individual: an array of positions,
+        ``(n, 2)``, or a list of such arrays for a trajectory with gaps. A step or a
         pair of turns never spans two pieces.
     step_lengths : float or sequence of float
         In the unit of the positions.
     n_starts : int
-        Starting points per track.
+        Starting points per trajectory.
     min_pairs : int
         Pairs of successive turns a start needs. An individual without such a
         start is left out at that step length.
@@ -461,15 +461,16 @@ def step_length_correlation(tracks, step_lengths, *, n_starts=10, min_pairs=10, 
         the number of ``individuals`` and ``pairs``, the mean number of pairs
         per start over all individuals.
     """
-    pieces = [[track] if getattr(track, "ndim", 0) == 2 else list(track) for track in tracks]
+    pieces = [[trajectory] if getattr(trajectory, "ndim", 0) == 2 else list(trajectory)
+              for trajectory in trajectories]
     rows = []
     for step_length in np.atleast_1d(np.asarray(step_lengths, float)):
         if not step_length > 0:
             raise ValueError("a step length must be positive")
         rng = np.random.default_rng(seed)
         kept, pairs = [], 0.0
-        for track in pieces:
-            turns, path_length = turns_from_starts(track, step_length, n_starts)
+        for trajectory in pieces:
+            turns, path_length = turns_from_starts(trajectory, step_length, n_starts)
             result = individual_turn_correlation(
                 turns, path_length, min_pairs=min_pairs, block_steps=block_steps,
                 n_draws=n_draws, rng=rng)

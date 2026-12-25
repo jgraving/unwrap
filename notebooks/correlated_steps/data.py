@@ -201,7 +201,7 @@ def load_steps(key, data_root=None, step_length=None):
     return LOADERS[key](data_root=data_root, step_length=step_length)
 
 
-def tracks(key, step_length, data_root=None):
+def trajectories(key, step_length, data_root=None):
     """The recorded track of each animal of a trajectory study, as
     :func:`unwrap.autocorrelation.step_length_correlation` takes it, and
     ``step_length`` (in the study's unit) in the unit of the positions. The

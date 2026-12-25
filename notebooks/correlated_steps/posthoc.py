@@ -501,8 +501,8 @@ def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
     rows = []
     for length in (STEP_LENGTHS[study] if lengths is None else lengths):
         t0 = time.time()
-        tracks, step_length = data.tracks(study, length, data_root=data_root)
-        r = step_length_correlation(tracks, step_length, n_draws=N_BOOT, prob=PROB,
+        paths, step_length = data.trajectories(study, length, data_root=data_root)
+        r = step_length_correlation(paths, step_length, n_draws=N_BOOT, prob=PROB,
                                     seed=SEED).iloc[0]
         row = {"study": study, "step_length": float(length), "turning": r["r"],
                "turning_lo": r["lo"], "turning_hi": r["hi"], "turn_pairs": round(r["pairs"]),

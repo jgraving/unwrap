@@ -1045,7 +1045,7 @@ marks a gap. All functions but `step_length_correlation` take it.
 | --- | --- |
 | `residual_autocorrelation(y, expected, steps, lags=range(1, 11), *, n_draws=300, n_permutations=200, prob=0.90, seed=0)` | Autocorrelation that a fitted model leaves in the headings, per lag, with the interval of a null in which each group's steps are shuffled |
 | `heading_autocorrelation(y, steps, lags=range(1, 11), *, n_boot=1000, prob=0.90, seed=0)` | Autocorrelation of the headings around each group's mean, with a bootstrap over groups. Needs no model |
-| `step_length_correlation(tracks, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4, n_draws=1000, prob=0.90, seed=0)` | Correlation between successive turns at each step length, averaged over starting points, with its interval and the range for shuffled turns. Takes recorded tracks, not `Steps` ([Checking a step length](rediscretization.md#checking-a-step-length)) |
+| `step_length_correlation(trajectories, step_lengths, *, n_starts=10, min_pairs=10, block_steps=4, n_draws=1000, prob=0.90, seed=0)` | Correlation between successive turns at each step length, averaged over starting points, with its interval and the range for shuffled turns. Takes recorded tracks, not `Steps` ([Checking a step length](rediscretization.md#checking-a-step-length)) |
 | `turning_angle_correlation(y, steps, *, n_boot=1000, prob=0.90, seed=0)` | `(r, lo, hi, n_pairs)`: the same correlation for one table of steps, pooled over groups |
 | `turning_angle_nulls(y, steps, *, n_permutations=200, prob=0.90, seed=0)` | The same correlation for shuffled turns and for shuffled headings, as `(mean, lo, hi)` |
 | `expected_vector(mu, kappa, w=1.0)` | The mean vector of each heading under the model, as complex numbers |

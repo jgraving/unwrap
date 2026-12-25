@@ -215,8 +215,8 @@ hac_load_steps <- function(key, step_length = NULL) {
 # the unit of the positions. The tracks are cut where the study cuts them before
 # it takes steps: at the gaps of the bats, which depend on the step length, and
 # at the tracking glitches and the approach of the zebras. R version of
-# correlated_steps.data.tracks.
-hac_tracks <- function(key, step_length) {
+# correlated_steps.data.trajectories.
+hac_trajectories <- function(key, step_length) {
   if (key %in% c("locust_marching", "locust_decision")) {
     marching <- key == "locust_marching"
     files <- list.files(ensure_data(if (marching) "density_order" else "directional"),
