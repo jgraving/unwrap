@@ -4,15 +4,15 @@
     900.0,
     844.0
   ],
-  "code_revision": "190b55d10dd5864987ae9bfc53004d037c8a60ea",
+  "code_revision": "5da3c81faa1aa340ac92793ac85fe76c81026311",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+  "data_revision": "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4",
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "be2165860614681a11fa5fe6045bb39e31670d31",
+  "fits_revision": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
   "font_family": "Arial",
   "fonts": {
-    "normal": "Arial.ttf",
-    "bold": "Arial_Bold.ttf"
+    "normal": "Arial.TTF",
+    "bold": "Arialbd.TTF"
   },
   "python": "3.12.3",
   "packages": {
@@ -37,9 +37,10 @@
   "fits": {
     "locust_direction_bimodal": {
       "snapshot": "fit_cache/locust_direction_bimodal.nc",
-      "sha256": "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac",
+      "sha256": "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
       "model": "locust_direction_bimodal",
       "mean_link": "identity",
+      "direction_prior": "concentration of the individual directions LogNormal(log(30), 0.3)",
       "seed": 42,
       "tune": 4000,
       "draws": 4000,
@@ -47,9 +48,10 @@
     },
     "locust_direction_unimodal": {
       "snapshot": "fit_cache/locust_direction_unimodal.nc",
-      "sha256": "b2401b0c978964e5573c5dd3bfbe68aa4fd4c2c3f029cedad77e9541dbe092bf",
+      "sha256": "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
       "model": "locust_direction_unimodal",
       "mean_link": "identity",
+      "direction_prior": "concentration of the individual directions LogNormal(log(30), 0.3)",
       "seed": 42,
       "tune": 4000,
       "draws": 4000,
@@ -60,47 +62,47 @@
     "loo_elpd": [
       {
         "model": "Bimodal",
-        "elpd": -3720.141816895423,
-        "se": 33.926909831317666
+        "elpd": -3707.1920209960394,
+        "se": 34.24708328826113
       },
       {
         "model": "Unimodal",
-        "elpd": -3886.7613281980093,
-        "se": 31.019439066477148
+        "elpd": -3849.266101982003,
+        "se": 32.67352752048077
       }
     ],
     "hypothesis_density": [
       {
         "hypothesis": "forward",
-        "density": 0.0887903483270145,
-        "hdi_low": 0.0705645876673018,
-        "hdi_high": 0.11047623755875303
+        "density": 0.08559126393848096,
+        "hdi_low": 0.06781316111489788,
+        "hdi_high": 0.10714682289400113
       },
       {
         "hypothesis": "perpendicular",
-        "density": 0.26046346012692784,
-        "hdi_low": 0.2385824981873056,
-        "hdi_high": 0.2833019974372236
+        "density": 0.26425172246808026,
+        "hdi_low": 0.2402234717719841,
+        "hdi_high": 0.28624633901106566
       }
     ],
     "uniform_density_reference": 0.15915494309189535,
     "hypothesis_polar": {
-      "model_density_max": 0.2647818761080109,
-      "model_density_max_angle_deg": 78.7186629526462,
+      "model_density_max": 0.2718231320387214,
+      "model_density_max_angle_deg": 79.72144846796657,
       "hypothesis_densities": [
         {
           "hypothesis": "optic flow (forward)",
           "at_deg": 0.0,
-          "density": 0.0887903483270145,
-          "hdi_low": 0.0705645876673018,
-          "hdi_high": 0.11047623755875303
+          "density": 0.08559126393848096,
+          "hdi_low": 0.06781316111489788,
+          "hdi_high": 0.10714682289400113
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
           "at_deg": 90.0,
-          "density": 0.26046346012692784,
-          "hdi_low": 0.2385824981873056,
-          "hdi_high": 0.2833019974372236
+          "density": 0.26425172246808026,
+          "hdi_low": 0.2402234717719841,
+          "hdi_high": 0.28624633901106566
         }
       ],
       "uniform_density_reference": 0.15915494309189535,
@@ -108,15 +110,15 @@
     },
     "predictive_pair": {
       "bimodal": {
-        "max": 0.26644760370254517,
+        "max": 0.26441991329193115,
         "max_angle_deg": -89.74930362116991
       },
       "unimodal": {
-        "max": 0.1992740035057068,
-        "max_angle_deg": -73.70473537604458
+        "max": 0.19630016386508942,
+        "max_angle_deg": -82.72980501392759
       },
       "data": {
-        "max": 0.29173809475729406,
+        "max": 0.291738094757294,
         "max_angle_deg": -93.76044568245126
       },
       "estimate": "von Mises KDE, histogram estimate omitted",
@@ -129,23 +131,23 @@
       "by_hypothesis": [
         {
           "hypothesis": "optic flow (forward)",
-          "pooled_mean_density": 0.07370362993871274,
-          "pooled_se_elpd": 0.000641129895714807,
-          "min": 0.0065902339308024005,
-          "median": 0.0853613696571883,
-          "max": 0.2240015287080326
+          "pooled_mean_density": 0.07320829812948237,
+          "pooled_se_elpd": 0.0006404377452247401,
+          "min": 0.006167637400926882,
+          "median": 0.0813690238397097,
+          "max": 0.2841614619166593
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
-          "pooled_mean_density": 0.24839625345091743,
-          "pooled_se_elpd": 0.0001882362690547788,
-          "min": 0.17800755898949347,
-          "median": 0.23590856931555892,
-          "max": 0.4895492255258738
+          "pooled_mean_density": 0.24361455535211912,
+          "pooled_se_elpd": 0.00019114940998934385,
+          "min": 0.15037412850063053,
+          "median": 0.2295970634962074,
+          "max": 0.4828465858388986
         }
       ],
-      "p_VE_gt_OF_median": 0.98775,
-      "frac_individuals_P_VE_gt_OF_above_half": 0.9607843137254902
+      "p_VE_gt_OF_median": 0.9854375,
+      "frac_individuals_P_VE_gt_OF_above_half": 0.9215686274509803
     },
     "observations": 2383,
     "individuals": 51
@@ -164,7 +166,7 @@
   "known_differences": [
     "The page is 900 x 844 pt against the reference's 900 x 600: panels c and f are new in a third row starting 197.3 pt under the reference page's second row, and the letters follow this figure's flow of information (setup, model selection, predictive check, then hypothesis testing at three levels), so the reference page's c and d are d and e here.  Their internal geometry (radii, ticks, weights, dash rhythms) is kept exactly as measured, as is b's; what differs is where content sits inside a column - panel a's artwork shifts right and scales to 0.85, panel d's polar shifts right to centre on the panels below it, and the d, e and f titles centre over the same x - and in the two axes widths above (b 226 against 284.8, the right column 260 against 296).",
     "Text is set in Arial; the reference page uses Helvetica Neue, whose glyph widths differ by 1-4% at the same size and position.",
-    "Panel b's cached fits give ELPD unimodal -3886.76 +/- 31.02 (reference page -3502.0 +/- 38.8); bimodal -3720.14 +/- 33.93 (reference page -3403.8 +/- 39.2). The reference page was drawn from 2,435 headings on an earlier step table; this figure has 2,383 headings, so the two sets of ELPDs are not on the same data and cannot be compared."
+    "Panel b's cached fits give ELPD unimodal -3849.27 +/- 32.67 (reference page -3502.0 +/- 38.8); bimodal -3707.19 +/- 34.25 (reference page -3403.8 +/- 39.2). The reference page was drawn from 2,435 headings on an earlier step table; this figure has 2,383 headings, so the two sets of ELPDs are not on the same data and cannot be compared."
   ],
   "verification": {
     "panel_d_against_the_previous_build": {
@@ -183,8 +185,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "29e5aa481dba037a1c43d770112a0d166602e56127e2206f5d62a86c84b96525",
-    ".png": "44f41c76dd3f463e1ae530dad84289cc30f113d6f34a41b23db8cdbeb254d7b7",
-    ".svg": "567347a16dc3e7713d50d4dcdf9296ed2ffce95ac2838b4ffbf76ce9745ac1ec"
+    ".pdf": "e7ad737cb1f7d8602126f63676ca89875aa11b028af27678d6b6de1dbc612a3e",
+    ".png": "1c4ff80a3752b14c25efef666a7e786f701d712c660adf3ff36bad50452b086f",
+    ".svg": "ab2712ba7664be5e9a6521996281c377e7bd03ee830b9dca58d755fab75fd229"
   }
 }
