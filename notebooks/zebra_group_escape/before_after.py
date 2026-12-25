@@ -96,11 +96,11 @@ FITS = {
 
 
 #: The reported fit (``by_flight``, integrated; seed 42, 4 x 2,000 draws, tune
-#: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.008, min ESS 506) in
-#: unwrap-fits, and its SHA-256.
+#: 2,000, target_accept 0.95; 0 divergences, max R-hat 1.0068, min bulk ESS 742,
+#: min tail ESS 2,089) in unwrap-fits, and its SHA-256.
 PIN_FILE = "fit_cache/zebra_before_after_by_flight_integrated.nc"
-PIN_REVISION = "23a7b7732ee5659d6f9b34ce90e9a35dd41f4059"
-PIN_SHA256 = "7ffc55bd7f5fb8e86c5c5cb004e55da12f544bcd1ae33a7ce9ae8b91fdfb706c"
+PIN_REVISION = "ebe93af553e574ded85f48b0c941d979f8405346"
+PIN_SHA256 = "cf5ebe7644278be60b542c513598148a83242c705ffcdbbd39a5775acd7731d6"
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 
