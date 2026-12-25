@@ -210,6 +210,52 @@ hac_load_steps <- function(key, step_length = NULL) {
   HAC_LOADERS[[key]](step_length)
 }
 
+# The recorded track of each animal of a trajectory study, as
+# step_length_correlation() takes it, and `step_length` (in the study's unit) in
+# the unit of the positions. The tracks are cut where the study cuts them before
+# it takes steps: at the gaps of the bats, which depend on the step length, and
+# at the tracking glitches and the approach of the zebras. R version of
+# correlated_steps.data.trajectories.
+hac_trajectories <- function(key, step_length) {
+  if (key %in% c("locust_marching", "locust_decision")) {
+    marching <- key == "locust_marching"
+    files <- list.files(ensure_data(if (marching) "density_order" else "directional"),
+                        pattern = if (marching) "^XY_part_.*[.]parquet$" else "[.]parquet$",
+                        full.names = TRUE)
+    raw <- do.call(rbind, lapply(sort(files, method = "radix"), function(f)
+      as.data.frame(arrow::read_parquet(f, col_select = c("X", "Y", "fname")))))
+    raw <- raw[complete.cases(raw), ]
+    raw$fname <- as.character(raw$fname)
+    rows <- split(seq_len(nrow(raw)), factor(raw$fname, levels = unique(raw$fname)))
+    xy <- as.matrix(raw[c("X", "Y")])
+    return(list(tracks = lapply(rows, function(i) xy[i, , drop = FALSE]),
+                step_length = step_length * HAC_BODY_LENGTH))
+  }
+  if (key == "bat_homing") {
+    raw <- bat_load_raw(ensure_data("goldshtein_bats"))$raw_track_df
+    raw <- raw[is.finite(raw$lat) & is.finite(raw$lon) & is.finite(raw$time), ]
+    tracks <- lapply(split(raw, factor(raw$tag, levels = unique(raw$tag))), function(g) {
+      g <- g[order(g$time), ]
+      xy <- sf::sf_project("EPSG:4326", "EPSG:32636", as.matrix(g[c("lon", "lat")]))
+      gap <- sqrt(rowSums(diff(xy)^2)) > 10 * step_length | diff(g$time) > 120 / 86400
+      lapply(split(seq_len(nrow(xy)), cumsum(c(0L, gap))), function(i) xy[i, , drop = FALSE])
+    })
+    return(list(tracks = tracks, step_length = step_length))
+  }
+  if (key != "zebra_group_escape") stop("no tracks for ", key)
+  data_dir <- ensure_data("zebra_bearings")
+  tracks <- do.call(c, lapply(ZEBRA_OBSERVATIONS, function(obs) {
+    flight <- zebra_flight_arrays(data_dir, obs)
+    lapply(seq_along(flight$tracks), function(t) {
+      xy <- cbind(flight$pos_x[t, ], flight$pos_y[t, ])
+      seen <- which(is.finite(xy[, 1]) & is.finite(xy[, 2]))
+      piece <- 2L * flight$segments[t, seen] + flight$approach[seen]
+      lapply(split(seen, piece), function(i) xy[i, , drop = FALSE])
+    })
+  }))
+  list(tracks = tracks, step_length = step_length)
+}
+
 # The unit of the serial structure (the locust-mixture table keeps brms's
 # factor `animal` and stores the unit as `animal_unit`).
 hac_unit <- function(df) if ("animal_unit" %in% names(df)) df$animal_unit else df$animal

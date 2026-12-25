@@ -186,11 +186,14 @@ are positively correlated. Following Benhamou (2004), we use the shortest step a
 turning-angle correlation is no longer above the turns-shuffled null: the steps then no longer
 oversample the path, and the step is as short, and so keeps as many headings, as it can.
 
-The sweep rebuilds each trajectory study's step table at a range of step lengths with the
-study's own code (no model is fitted) and computes the turning-angle correlation, with a 90%
-bootstrap interval over animals and the 90% range of both nulls (200 shuffles each). The bats'
-turns use each step's compass bearing, not the goal-relative heading of their model, which would
-add the change in the goal bearing to every turn.
+The sweep cuts each animal's recorded track into steps at a range of step lengths (no model is
+fitted) and computes the turning-angle correlation. Where the first step starts is arbitrary, so
+each track is cut from ten starting points along its first step. The correlation is taken for each
+animal and start, then averaged over starts and over animals. Its 90% interval comes from
+resampling animals and blocks of their paths, and the null is the 90% range with each animal's
+turns shuffled (1,000 draws each). An animal needs at least ten pairs of successive turns, so long
+steps leave out animals with short tracks. The turns use each step's direction of travel. The
+goal-relative heading of the bat model would add the change in the goal bearing to every turn.
 
 ```{r}
 #| cell-id: "3d474102"
@@ -210,13 +213,15 @@ save_figure(hac_plot_step_length_choice(sweeps), "supp_step_length_choice", widt
             height = 2.6)
 ```
 
-For every study the turning-angle correlation falls from positive values at the shortest steps
-to the turns-shuffled null, and the steps used in the paper (6 body lengths for both locust
-datasets, 5 m for the zebras and 20 m for the bats) are at or just past that point. Beyond it the
-correlation turns negative, as later turns correct earlier ones, but it stays well above the
-headings-shuffled null at every step length: longer steps never make successive headings
-independent, which is why the rest of this notebook measures the correlation that remains and
-its effect on the estimates.
+The turning-angle correlation falls from positive values at the shortest steps to the
+turns-shuffled null and then below it, as later turns correct earlier ones. Two studies use a step
+length at which it has reached the null: 9 body lengths for the density–order locusts, which reach
+it at 8, and 20 m for the bats. The other two are just above it. The mixture locusts have a
+correlation of 0.05 at 9 body lengths, against an upper edge of the null near 0, and reach the null at 14 to 16, where a third of the animals have too few turns. We use the same step length for both
+locust studies. The zebras have a correlation of 0.02 at 5 m, against an upper edge near 0.005,
+and reach the null at about 6 m. A step length that passes does not make successive headings
+independent, so the rest of this notebook measures the correlation that remains and its effect on
+the estimates.
 
 The zebra worked example, which compares the zebra model refitted at 2 m with the 5 m fits, is
 in the Python twin of this notebook.
@@ -377,8 +382,8 @@ se
   heading correlation mostly measures directedness, the centred and residual autocorrelations
   measure correlation between steps, and the turning-angle correlation measures whether the
   steps oversample the path.
-* Each study's step length is at or just past the shortest step at which the turning-angle
-  correlation reaches the turns-shuffled null.
+* Each study's step length is close to the shortest step at which the turning-angle correlation
+  reaches the turns-shuffled null.
 * Some correlation remains between steps at the paper's step lengths, and it decays with the
   separation between steps.
 * The estimates behind the paper's conclusions have the same sign and similar size on every

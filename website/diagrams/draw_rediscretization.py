@@ -23,6 +23,7 @@ from docs_figure_style import (
     AMBER, BLUE, DARK, DATA, GREY, INK, MUTED, PAPER, RULE, THETA, figure_style, ring_axes,
     ring_curve, save,
 )
+from unwrap.autocorrelation import step_length_correlation
 from unwrap.trajectory import rediscretize_trajectory
 
 STEP = 6.0  # step length in body lengths
@@ -415,7 +416,7 @@ def step_length_figure():
     """Trade-offs when choosing the step length, from many simulated tracks."""
     steps = np.array([0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24])
     noise = 0.15
-    err, persist, count, band = [], [], [], []
+    err, count = [], []
     tracks = []
     for seed in range(40):
         x, y, s = true_path(n=6000, ds=0.02, seed=100 + seed)
@@ -425,7 +426,7 @@ def step_length_figure():
                  rng_t[1] + np.random.default_rng(2000 + seed).normal(0, noise, rng_t[1].size))
         tracks.append((rng_t, noisy))
     for L in steps:
-        e_all, p_all, c_all = [], [], []
+        e_all, c_all = [], []
         for (tx, ty), (nx, ny) in tracks:
             # Heading error: resample the true track at straight-line step L,
             # then read the true and the noisy track at the same samples.
@@ -433,19 +434,19 @@ def step_length_figure():
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
             e_all.append(np.angle(np.exp(1j * (bn - bt))))
-            # Dependence: headings of the true track, for the turning-angle
-            # correlation and its turns-shuffled null.
-            p_all.append(bt)
             c_all.append(len(bt))
         e = np.concatenate(e_all)
         err.append(np.rad2deg(np.sqrt(-2 * np.log(np.hypot(np.cos(e).mean(),
                                                             np.sin(e).mean())))))
-        persist.append(turning_correlation(p_all))
-        band.append(null_band(turning_correlation, p_all, shuffle_turns))
         count.append(np.mean(c_all))
-    err, persist, count, band = map(np.asarray, (err, persist, count, band))
-    # the shortest step whose turning-angle correlation is inside the null
-    chosen = steps[np.flatnonzero(persist <= band[:, 2])[0]]
+    err, count = np.asarray(err), np.asarray(count)
+    # The turning-angle correlation, on tracks four times as long so that every
+    # start has enough turns at the longest step.
+    turning = step_length_correlation(
+        [np.column_stack(true_path(n=24000, ds=0.02, seed=100 + seed)[:2])[::5]
+         for seed in range(40)], steps, n_draws=300)
+    persist = turning["r"].to_numpy()
+    chosen = steps[turning["passes"].to_numpy(bool)][0]
 
     fig, axes = plt.subplots(1, 3, figsize=(7.8, 2.8), layout="constrained")
     specs = (
@@ -456,8 +457,10 @@ def step_length_figure():
         (count, "Headings per track", "c", DATA, lambda v: f"{v:.0f}"),
     )
     ax = axes[1]
-    ax.fill_between(steps, band[:, 1], band[:, 2], color=GREY, alpha=0.35, lw=0, zorder=1)
-    ax.plot(steps, band[:, 0], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    ax.fill_between(steps, turning["null_lo"], turning["null_hi"], color=GREY, alpha=0.35, lw=0,
+                    zorder=1)
+    ax.plot(steps, turning["null_mean"], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    ax.fill_between(steps, turning["lo"], turning["hi"], color=BLUE, alpha=0.2, lw=0, zorder=2)
     ax.text(steps[0], -0.06, "turns shuffled", ha="left", va="top", size=8.5, color=MUTED)
     ax.annotate(f"shortest step inside\nthe null: {chosen:g}", (chosen, persist[steps == chosen][0]),
                 xytext=(0, 34), textcoords="offset points", ha="center", size=8.5,
@@ -478,7 +481,7 @@ def step_length_figure():
             ax.annotate(fmt(vals[k]), (STEP, vals[k]), xytext=(5, 5),
                         textcoords="offset points", size=8.5, color=color)
     axes[0].set_ylim(0, None)
-    axes[1].set_ylim(min(-0.2, persist.min() - 0.05), 1.02)
+    axes[1].set_ylim(persist.min() - 0.05, 0.6)
     axes[1].axhline(0, color=RULE, lw=0.6, zorder=0)
     axes[2].set_ylim(0, None)
     save(fig, "rediscretization-step-length",
@@ -492,7 +495,7 @@ def step_length_figure():
          f"{chosen:g} body lengths. "
          f"The number of headings per track falls in proportion, from {count[0]:.0f} to "
          f"{count[steps == STEP][0]:.0f}. A dashed line marks {STEP:g} body lengths.")
-    return chosen, dict(zip(steps, zip(err.round(1), persist.round(2), band[:, 2].round(2),
+    return chosen, dict(zip(steps, zip(err.round(1), persist.round(2), turning["null_hi"].round(2),
                                        count.round(0))))
 
 
