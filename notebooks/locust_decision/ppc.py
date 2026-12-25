@@ -1,18 +1,15 @@
 """Posterior predictive checks, and the check on the unimodal model's chains."""
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import os
-
 import numpy as np
 import pandas as pd
 
-from unwrap.bootstrap import bootstrap_statistic
+from unwrap.bootstrap import bootstrap_kde
 from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import vonmises_mixture_logpdf
-from unwrap.vonmises import von_mises_kde
+from unwrap.vonmises import vonmises_kde
 
 from .population_density import N_BINS, KAPPA_KDE_POP
-from .mixture_density import N_POINTS, HDI_PROB
+from .settings import N_POINTS, HDI_PROB
 
 KAPPA_KDE = 15.0      # fixed KDE kernel concentration (individual KDE)
 N_BOOT_KDE = 1000     # bootstrap reps per individual
@@ -21,39 +18,14 @@ N_ANGLES = 360        # individual PPC evaluation grid (endpoint=False)
 N_PREDICTIVE = 100    # shared posterior draws per replicated-heading check
 PRED_SEED = 42        # notebook SEED: draw pick and per-animal replication
 
-N_JOBS = max(1, (os.cpu_count() or 2) - 1)
-
-
-def _bootstrap_kde_summary(data, points, kappa, n_boot, seed):
-    """Non-hierarchical bootstrap within one individual: median and
-    pointwise 90% HDI bands for the von Mises KDE at `points`."""
-    data = wrap_pi(np.asarray(data, float))
-    if data.size == 0:
-        A = points.size
-        return (np.full(A, np.nan), np.full(A, np.nan), np.full(A, np.nan))
-
-    boot = bootstrap_statistic(
-        data, lambda y: von_mises_kde(y, points, kappa).astype(np.float32), n_boot, seed)
-
-    med = np.quantile(boot, 0.5, axis=0)
-    lo, hi = linear_hdi(boot, HDI_PROB, axis=0)
-    return med.astype(float), lo.astype(float), hi.astype(float)
-
-
-def _kde_worker(idx, data_1d, points, kappa, n_boot, base_seed):
-    """Picklable worker for the parallel per-individual bootstrap KDEs."""
-    med, lo, hi = _bootstrap_kde_summary(
-        data_1d, points, kappa, n_boot=n_boot, seed=base_seed + 10_000 + idx)
-    return idx, med, lo, hi
-
 
 def individual_ppc_stats(trace_bimodal, df):
     """52-panel individual-level PPC arrays.
 
     Model side: per-individual posterior mean mixture density plus a
     pointwise 90% HDI band across draws. Data side: per-individual
-    non-hierarchical bootstrap von Mises KDE (median + 90% band, computed
-    in parallel processes, seeds BASE_SEED + 10_000 + idx). Also returns
+    non-hierarchical bootstrap von Mises KDE (median + 90% band,
+    seeds BASE_SEED + 10_000 + idx). Also returns
     the per-individual observed directions, the posterior-mean component
     parameters (for the component arrows) and the global density scale of
     the grid. Assumes a 2-component bimodal fit with posterior arrays of
@@ -113,26 +85,15 @@ def individual_ppc_stats(trace_bimodal, df):
 
         max_pdf_global = max(max_pdf_global, float(np.nanmax(pdf_upper[idx])))
 
-    # (B) Data: bootstrap KDE per individual (parallel).
-    kde_med = np.full((n_individuals, A), np.nan, dtype=float)
-    kde_lo = np.full((n_individuals, A), np.nan, dtype=float)
-    kde_hi = np.full((n_individuals, A), np.nan, dtype=float)
-
-    todo = [idx for idx in range(n_individuals) if per_ind_data[idx].size > 0]
-    if len(todo) > 0:
-        with ProcessPoolExecutor(max_workers=min(N_JOBS, len(todo))) as ex:
-            futs = [
-                ex.submit(_kde_worker, idx, per_ind_data[idx], angles,
-                          KAPPA_KDE, N_BOOT_KDE, BASE_SEED)
-                for idx in todo
-            ]
-            for f in as_completed(futs):
-                idx, med, lo, hi = f.result()
-                kde_med[idx] = med
-                kde_lo[idx] = lo
-                kde_hi[idx] = hi
-
-        max_pdf_global = max(max_pdf_global, float(np.nanmax(kde_hi)))
+    # (B) Data: bootstrap KDE per individual.
+    kde_med, kde_lo, kde_hi = np.full((3, n_individuals, A), np.nan)
+    for idx, headings in enumerate(per_ind_data):
+        if headings.size:
+            densities = bootstrap_kde(headings, angles, KAPPA_KDE, n_boot=N_BOOT_KDE,
+                                      seed=BASE_SEED + 10_000 + idx)
+            kde_med[idx] = np.median(densities, axis=0)
+            kde_lo[idx], kde_hi[idx] = linear_hdi(densities, HDI_PROB, axis=0)
+    max_pdf_global = max(max_pdf_global, float(np.nanmax(kde_hi)))
 
     return {
         "angles": angles,
@@ -188,9 +149,9 @@ def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
             y = wrap_pi(np.asarray(y, float))
             counts, _ = np.histogram(y, bins=bins)
             hist_all[i, d] = counts / (n_i * n)
-            pop_kde_all[i, d] = von_mises_kde(
+            pop_kde_all[i, d] = vonmises_kde(
                 y, angles_pop.astype(float), KAPPA_KDE_POP)
-            ind_kde_all[i, d] = von_mises_kde(
+            ind_kde_all[i, d] = vonmises_kde(
                 y, angles_ind.astype(float), KAPPA_KDE)
     return hist_all, pop_kde_all, ind_kde_all
 

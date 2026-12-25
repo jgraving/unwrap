@@ -220,11 +220,48 @@ table, draws = summarize_directed(data["heading"], mu, kappa, w)
 The [bat homing notebook](../notebooks/bat_homing.ipynb) writes the same
 kind of model out in PyMC.
 
-For two or more von Mises components, use the
+The mixture of two von Mises components is a Bambi family too. It has a
+formula for each component's direction and concentration and for the weight
+`w` of the first component:
+
+```python
+from unwrap.diagnostics import check_convergence
+from unwrap.families import TwoVonMises
+from unwrap.mixture import sort_two_vonmises
+from unwrap.prior import CircularUniformPrior
+
+direction = {"Intercept": CircularUniformPrior(), "1|animal": animal_offsets(0.2)}
+concentration = {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(5), sigma=1)}
+
+model = bmb.Model(
+    bmb.Formula("heading ~ 1 + (1 | animal)",
+                "mu2 ~ 1 + (1 | animal)",
+                "kappa1 ~ 1",
+                "kappa2 ~ 1",
+                "w ~ 1 + (1 | animal)"),
+    data,
+    family=TwoVonMises(),
+    priors={
+        **direction,
+        "mu2": direction,
+        "kappa1": concentration,
+        "kappa2": concentration,
+        "w": {"Intercept": bmb.Prior("Normal", mu=0, sigma=1),
+              "1|animal": animal_offsets(1)},
+    },
+)
+idata = sort_two_vonmises(model.fit())
+print(check_convergence(idata, angles=["Intercept", "mu2_Intercept"]))
+```
+
+These priors are the same for both components, so chains can disagree about
+which one is first. `sort_two_vonmises` puts the components in one order in
+every draw, counterclockwise from a direction you choose. Check convergence
+after that step.
+
+For more components, or components that share parameters, use the
 [`VonMisesMixture`](../api.md#distributions-unwrapdistributions)
-distribution in PyMC. You write the rest of the model yourself: the
-regression for each component, the link for the weight, the priors, and any
-constraint that tells the components apart.
+distribution in PyMC and write the rest of the model yourself.
 
 The [locust decision-making notebook](../notebooks/locust_decision.ipynb)
 fits a two-component mixture to test optic flow against vectorial encoding in marching

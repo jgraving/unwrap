@@ -38,6 +38,10 @@ the data sit in the middle still helps readability.
 - Put observations as dots on an outer rim.
 - Show 90% HDIs as capped arcs just outside the curve.
 
+`unwrap.plots` draws all of this: `ring_axes` prepares a polar axis,
+`ring_density` draws a density with its band, `ring_points` the headings and
+`ring_interval` an HDI. Call them instead of writing your own.
+
 ## Intervals
 
 Use 90% HDIs throughout and say so in the caption. Compute them for
@@ -99,11 +103,11 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.font_manager import FontProperties
 from unwrap.intervals import circular_band
-from unwrap.plots import plot_wrapped_band, wrap_into
+from unwrap.plots import (plot_wrapped_band, ring_axes, ring_density, ring_interval,
+                          ring_points, wrap_into)
 
 GREY, AMBER, BLUE, DATA = "#9e9e9e", "#f4a300", "#2f64ad", "#3a3a3a"
-INK, MUTED, RULE = "#222222", "#6b6b6b", "#c8c8c8"
-BASE, RIM = 1.0, 2.0
+INK = "#222222"
 
 font_manager.findfont(FontProperties(family="Arial"), fallback_to_default=False)
 plt.rcParams.update({
@@ -115,34 +119,11 @@ plt.rcParams.update({
     "axes.grid": False, "legend.frameon": False, "text.color": INK,
 })
 
-def ring_axes(fig, spec):
-    ax = fig.add_subplot(spec, projection="polar")
-    ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)
-    ax.grid(False); ax.set_xticks([]); ax.set_yticks([])
-    ax.spines["polar"].set_visible(False)
-    t = np.linspace(0, 2 * np.pi, 361)
-    for r in (BASE, RIM):
-        ax.plot(t, np.full_like(t, r), color=RULE, lw=0.8, zorder=1)
-    for a, s in zip((0, 90, 180, 270), ("0°", "90°", "180°", "−90°")):
-        ax.text(np.deg2rad(a), RIM * 1.14, s, ha="center", va="center", color=MUTED, size=9)
-    ax.set_ylim(0, RIM * 1.16)
-    return ax
-
-def ring_curve(ax, theta, density, color, scale=0.8):
-    r = BASE + scale * density / density.max()
-    ax.fill_between(theta, BASE, r, color=color, alpha=0.22, lw=0)
-    ax.plot(theta, r, color=color, lw=1.8)
-
-def hdi_arc(ax, lo, hi, r, color, cap=0.06):
-    """Capped arc from lo to hi (radians, clockwise) at radius r."""
-    t = lo + np.linspace(0, (hi - lo) % (2 * np.pi), 200)
-    ax.plot(t, np.full_like(t, r), color=color, lw=1.4, solid_capstyle="butt")
-    for e in (t[0], t[-1]):
-        ax.plot([e, e], [r - cap, r + cap], color=color, lw=1.4)
-
-def rim_points(ax, angles, color=DATA):
-    ax.scatter(angles, np.full(len(angles), RIM), s=28, color=color,
-               edgecolor="white", linewidths=0.6, zorder=6, clip_on=False)
+def direction_ring(ax, theta, density, headings, lo=None, hi=None):
+    """A predicted density (with its band) and the observed headings."""
+    ring_axes(ax)
+    ring_density(ax, theta, density, lo, hi, color=BLUE)
+    ring_points(ax, headings, color=DATA)
 
 def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
     """Mean direction against a continuous predictor, 90% HDI band, data points.
@@ -158,7 +139,8 @@ def direction_vs_predictor(ax, x, mu_draws, x_obs=None, y_obs=None, lower=-180):
     ax.set_ylabel("Mean direction (°)")
 ```
 
-Densities of posterior draws on the circle: `unwrap.vonmises.von_mises_kde(draws, theta, kappa_bw)`.
+Add `ring_interval(ax, *circ_hdi(draws, prob=0.9), radius=1.9)` for the HDI of a
+mean direction. Densities of posterior draws on the circle: `unwrap.vonmises.vonmises_kde(draws, theta, kappa)`.
 
 ## R template (ggplot2)
 

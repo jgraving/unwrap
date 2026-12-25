@@ -1,43 +1,32 @@
 """Before and after the approach: a simple model of the zebras' step headings.
 
-A trial model that describes the marginal compass headings of the 5 m steps
-(``Heading`` of :func:`data.build_zebra_step_table`) before and after the
-approach, without the neighbors, for zebra i in flight f and period p::
+It describes the compass headings of the 5 m steps (``Heading`` of
+:func:`data.build_zebra_step_table`) before and after the approach, without
+the neighbors, for zebra i in flight f and period p::
 
-    direction_ip ~ vonMises(mu_fp, kappa_mu_p)
+    direction_ip ~ vonMises(mu_fp, kappa_mu_fp)
     Heading_ipt  ~ vonMises(direction_ip, kappa_ip)
-    log(kappa_ip) = a_p + u_i + v_i * Approach
+    log(kappa_ip) = a_fp + u_i + v_i * Approach
 
-* ``mu_fp``: the mean direction of the zebras of one flight in one period. It
-  is a fixed effect for each flight, because compass directions have no common
-  reference across flights;
-* ``kappa_mu_p``: how closely the zebras' mean directions agree (between
+* ``mu_fp``: the mean direction of the zebras of one flight in one period;
+* ``kappa_mu_fp``: how closely the zebras' mean directions agree (between
   zebras);
-* ``kappa_ip``: how concentrated a zebra's steps are around its own mean
-  direction (within zebras).
+* ``kappa_ip``: how closely a zebra's steps follow its own mean direction
+  (within zebras).
 
-As a Bambi formula::
+The reported fit is this model, ``by_flight`` in :data:`FITS`, with the
+zebras' directions integrated out (:func:`integrated_model`). The ``main``
+fits are the simpler version in which all flights share ``kappa_mu_p`` and
+``a_p``.
 
-    Heading ~ 0 + Cell + (0 + Before | Track) + (0 + After | Track)
-    kappa   ~ Approach + (1 + Approach | Track)
-
-with ``Cell`` the flight and period. Each zebra has a separate direction in
-each period, and the concentration of the von Mises prior on those offsets
-from ``mu_fp`` is ``kappa_mu_p``. The first zebra example had one offset for
-both periods plus a second offset for the turn, and derived the agreement
-from them; here it is a parameter of each period.
-
-``by_flight`` is the check that also gives every flight its own ``kappa_mu``
-and ``kappa`` (one group-level term per flight and period, :func:`cell_groups`).
-
-The Bambi fit missed its sampling checks: 2 divergences, R-hat 1.021 and a
-smallest ESS of 189 on the agreement after the approach (seed 42, 4 x 2,000
-draws, tune 2,000, target_accept 0.95). The zebras' directions are then so
-alike that ``kappa_mu`` has almost no upper limit, and sampling it together
-with the directions mixes slowly. :func:`integrated_model` is the same model
-and priors with the zebras' directions integrated out exactly, as in the
-locust marching study's ``own_direction_model(integrate=True)``;
-:func:`draw_directions` draws them afterwards. ``--integrate`` fits it.
+:func:`build_model` writes both versions in Bambi. Their sampling checks
+failed: the shared version had 2 divergences, R-hat 1.021 and a smallest ESS
+of 189 (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95), and the
+version by flight did not finish. After the approach the zebras' directions
+are so similar that the data set almost no upper limit on ``kappa_mu``, and
+sampling it together with the directions mixes slowly.
+:func:`integrated_model` has the same priors, integrates the directions out
+exactly and samples well. :func:`draw_directions` draws them afterwards.
 
 Run as a script, it fits the main model and its checks and saves the fits,
 the sampling checks and the summaries::
@@ -57,10 +46,10 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circ_mean, wrap_pi
+from unwrap.circular import circular_mean, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
-from unwrap.vonmises import A_of_kappa, vonmises_pdf
+from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 SEED = 42
 HDI_PROB = 0.9
@@ -309,7 +298,7 @@ def quantities(idata, d):
 
 
 def _angle(x):
-    m = float(wrap_pi(circ_mean(x)))
+    m = float(circular_mean(x))
     lo, hi = linear_hdi(wrap_pi(x - m), HDI_PROB)
     return {"mean": np.degrees(m), "lo": np.degrees(m + lo), "hi": np.degrees(m + hi)}
 
@@ -332,16 +321,20 @@ def fetch_fit(root=None) -> Path:
     return root / PIN_FILE
 
 
-def load_fit(df, root=None):
+def load_fit(df, model=None, root=None):
     """The pinned fit of the reported model (:data:`PIN_FILE`: every flight has
     its own ``kappa`` and ``kappa_mu``, the zebras' directions integrated out);
     never refits. The step table ``df`` is checked against the one the zebra
-    fits were sampled on. ``root``: see :func:`fetch_fit`."""
+    fits were sampled on, and ``model``, if given, against the model of the fit
+    (:func:`unwrap.pinned.check_same_model`). ``root``: see :func:`fetch_fit`."""
     import arviz as az
 
     from unwrap import pinned
     from zebra_group_escape import fit
 
+    if model is not None:
+        pinned.check_same_model(model, integrated_model(cell_groups(df), by_flight=True),
+                                Path(PIN_FILE).stem)
     path = fetch_fit(root)
     pinned.check_table(path.parents[1], df, fit.ZEBRA_STEP_TABLE_SHA256, rows_hashes=fit.PIN_ROWS_SHA256,
                        revision=fit.ROWS_REVISION, download=True, label=Path(PIN_FILE).stem,
@@ -350,20 +343,35 @@ def load_fit(df, root=None):
     return az.from_netcdf(path)
 
 
-def summary_table(idata, d):
-    """:func:`summarize` as a table with one row per flight: the shift in mean
-    direction (degrees, clockwise) and the density at the mean direction
-    (rad^-1) between and within zebras; posterior mean and 90% HDI."""
-    def text(x, digits):
-        return f"{x['mean']:.{digits}f} [{x['lo']:.{digits}f}, {x['hi']:.{digits}f}]"
+def log_hdi(x):
+    """90% HDI of ``log(x)``, on the scale of ``x``, for a concentration whose
+    posterior has a long upper tail."""
+    return tuple(np.exp(linear_hdi(np.log(x), HDI_PROB)))
 
+
+def summary_table(idata, d):
+    """The model's estimates with one row per flight and period: the
+    concentrations between (``kappa_mu``) and within zebras (``kappa``), each
+    with its mean resultant length, and the turn in mean direction with the
+    approach (degrees, clockwise). Posterior mean and 90% HDI, and for the
+    concentrations the median and the 90% HDI on the log scale."""
+    def text(center, low, high, digits):
+        return f"{center:.{digits}f} [{low:.{digits}f}, {high:.{digits}f}]"
+
+    q = quantities(idata, d)
     rows = {}
-    for flight, s in summarize(idata, d).items():
-        rows[flight] = {"shift (deg)": text(s["shift"], 0)}
+    for k, cell in enumerate(CELLS):
+        flight, period = cell.split("_")
+        row = {}
         for name, label in (("kappa_mu", "between"), ("kappa", "within")):
-            for p in PERIODS:
-                rows[flight][f"{label}, {p}-approach"] = text(s[name]["density"][p], 2)
-    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("flight")
+            x = q[name][:, k]
+            r = _linear(resultant_length_from_concentration(x))
+            row[f"{name} ({label})"] = text(np.median(x), *log_hdi(x), 1)
+            row[f"resultant length ({label})"] = text(r["mean"], r["lo"], r["hi"], 2)
+        turn = _angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if period == "post" else None
+        row["turn (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
+        rows[flight, {"pre": "before", "post": "after"}[period]] = row
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["flight", "approach"])
 
 
 def peak_density(kappa):
@@ -373,7 +381,8 @@ def peak_density(kappa):
 
 def summarize(idata, d):
     """The mean direction, both concentrations (also as mean resultant
-    lengths and as the density at the mean direction, in rad^-1) and their change with the approach, per flight; mean and 90% HDI.
+    lengths and as the density at the mean direction, in rad^-1) and their
+    change with the approach, per flight; mean, median and 90% HDI.
     ``P_increase`` is the posterior probability of an increase."""
     q = quantities(idata, d)
     out = {}
@@ -383,7 +392,7 @@ def summarize(idata, d):
                "shift": _angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
         for name in ("kappa", "kappa_mu"):
             k = q[name]
-            r, y = A_of_kappa(k), peak_density(k)
+            r, y = resultant_length_from_concentration(k), peak_density(k)
             row[name] = {
                 **{p: _linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
                 "ratio": _linear(k[:, b] / k[:, a]),

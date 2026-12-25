@@ -4,6 +4,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 
 import unwrap.plots as plots
@@ -176,3 +177,47 @@ def test_bare_polar_and_despine():
     plots.despine(ax)
     assert [s for s in ax.spines if ax.spines[s].get_visible()] == ["left", "bottom"]
     plt.close(fig)
+
+
+def test_ring_plot():
+    ax = plots.ring_axes()
+    assert ax.get_theta_direction() == -1 and ax.get_theta_offset() == pytest.approx(np.pi / 2)
+    theta = np.linspace(-np.pi, np.pi, 90, endpoint=False)
+    density = np.exp(np.cos(theta)) / 8
+    line = plots.ring_density(ax, theta, density, density / 2, density * 2, scale=0.5, label="a")
+    angle, radius = line.get_data()
+    # the circle closes, and the radius is one plus the scaled density
+    assert angle[-1] - angle[0] == pytest.approx(2 * np.pi) and radius[0] == radius[-1]
+    np.testing.assert_allclose(radius[:-1], 1 + 0.5 * density)
+    closed = plots.ring_density(ax, angle, np.append(density, density[0]), fill=False)
+    assert closed.get_xdata().size == angle.size
+
+    dots = plots.ring_points(ax, [[0.1, 0.2], [0.3, 4.0]])
+    np.testing.assert_allclose(dots.get_offsets(), [[a, 2.0] for a in (0.1, 0.2, 0.3, 4.0)])
+    n = len(ax.lines)
+    plots.ring_interval(ax, 3.0, -3.0, radius=1.8)       # across the seam, the short way
+    arc = ax.lines[n].get_xdata()
+    assert arc[0] == 3.0 and arc[-1] == pytest.approx(2 * np.pi - 3.0) and len(ax.lines) == n + 3
+    ax.figure.canvas.draw()
+    plt.close(ax.figure)
+
+
+def test_ring_axes_on_a_given_axis():
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    assert plots.ring_axes(ax, zero="E", clockwise=False, labels=None, cross_color="0.9") is ax
+    assert ax.get_theta_direction() == 1 and ax.get_theta_offset() == 0 and not ax.texts
+    plt.close(fig)
+
+
+def test_ring_plot_uses_the_rings_of_its_axis():
+    ax = plots.ring_axes(base=0.5, rim=3.0)
+    theta = np.linspace(-np.pi, np.pi, 90)
+    line = plots.ring_density(ax, theta, np.zeros(90))
+    assert np.allclose(line.get_ydata(), 0.5)
+    assert plots.ring_points(ax, [0.1]).get_offsets()[0, 1] == 3.0
+    before = ax.get_ylim()[1]
+    plots.ring_density(ax, theta, np.full(90, 2.0))
+    assert ax.get_ylim()[1] == before                 # it fits
+    plots.ring_density(ax, theta, np.full(90, 9.0))
+    assert ax.get_ylim()[1] > 9.5                     # a tall density is not cut off
+    plt.close("all")

@@ -100,7 +100,7 @@ Radians, in every model and helper in both packages. Convert degrees with
 back to degrees only for reporting and figures.
 
 Summaries must be taken on the circle too: the average of 179° and −179°
-is 180°, not 0°. Use `circ_mean` and the mean resultant length rather than
+is 180°, not 0°. Use `circular_mean` and the mean resultant length rather than
 an ordinary mean and standard deviation. See
 [Circular data basics](angle-basics.md).
 
@@ -340,7 +340,7 @@ same direction, and the likelihood treats them identically.
 
 Wrap draws, predictions and contrasts into $[-\pi,\pi)$ with
 `circular_modulo` before you report them, and summarize them on the
-circle with `circ_mean` or `circular_summary(..., circ_var_names=[...])`,
+circle with `circular_mean` or `circular_summary(..., circ_var_names=[...])`,
 never with an ordinary mean. On a linear plot axis, draw directions with
 `circular_band` and `plot_wrapped_band` so lines do not jump at ±180°. See
 [Wrapping for reporting](links.md#wrapping-for-reporting-the-circular-modulo).
@@ -355,9 +355,9 @@ uniform around the circle, and larger values cluster headings more tightly
 around the mean direction. It has no natural scale for most readers, so
 report it in one of these forms as well:
 
-- **Mean resultant length** (0 to 1), with `bessel_ratio(kappa)`:
+- **Mean resultant length** (0 to 1), with `resultant_length_from_concentration(kappa)`:
   $\kappa=1$ gives 0.45, $\kappa=2$ about 0.70, $\kappa=4$ about 0.86 and
-  $\kappa=8$ about 0.94. `inverse_bessel_ratio` goes the other way.
+  $\kappa=8$ about 0.94. `concentration_from_resultant_length` goes the other way.
 - **Circular standard deviation**, $\sqrt{-2\ln R}$, an angle: about 31°
   at $\kappa=4$.
 - **Probability of a heading within a sector** around a goal, which

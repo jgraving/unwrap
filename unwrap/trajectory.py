@@ -97,25 +97,24 @@ def _dense_source_index(x, y, tolerance):
 
 
 def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
-                            method="nearest", return_index=False):
+                            method="first_crossing", return_index=False):
     """Rediscretize a trajectory into points at approximately equal intervals.
 
     The trajectory is densely interpolated (spacing at most ``tolerance``,
-    by default a thousandth of ``step_length``) and walked from its first point. How each next point is chosen depends
-    on ``method``:
+    by default a thousandth of ``step_length``) and walked from its first
+    point. How each next point is chosen depends on ``method``:
 
-    ``"nearest"`` (default)
-        the remaining dense point whose distance from the previous one is
-        closest to ``step_length``. The walk stops when no remaining point
-        is at least ``step_length - tolerance`` away. On a long path that
-        comes back near itself this can jump ahead to a later pass, skipping
-        the stretch in between.
-    ``"first_crossing"``
+    ``"first_crossing"`` (default)
         the first remaining dense point at least ``step_length`` from the
         previous one, i.e. where the path first leaves the circle of radius
-        ``step_length``. Steps then follow the path in time order, which is
-        what analyses aligned in time need. The walk
+        ``step_length``. Steps then follow the path in time order. The walk
         stops when the path never leaves that circle again.
+    ``"nearest"``
+        the remaining dense point whose distance from the previous one is
+        closest to ``step_length``. The walk stops when no remaining point
+        is at least ``step_length - tolerance`` away. On a path that
+        comes back near itself this can jump ahead to a later pass, skipping
+        the stretch in between.
 
     A :class:`RuntimeWarning` is raised if the walk stops while the end of
     the trajectory is still more than ``step_length`` away from the last
@@ -188,7 +187,7 @@ def rediscretize_trajectory(x, y, step_length, tolerance=None, *,
     return np.array(new_x), np.array(new_y)
 
 
-def trajectory_steps(x, y, step_length, tolerance=None, *, method="nearest"):
+def trajectory_steps(x, y, step_length, tolerance=None, *, method="first_crossing"):
     """The steps of one trajectory, resampled by
     :func:`rediscretize_trajectory`.
 
@@ -210,7 +209,7 @@ def trajectory_steps(x, y, step_length, tolerance=None, *, method="nearest"):
 
 
 def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
-                              keep=(), tolerance=None, method="nearest",
+                              keep=(), tolerance=None, method="first_crossing",
                               n_jobs=-1):
     """Resample every trajectory of a table into steps of equal length.
 
@@ -245,6 +244,7 @@ def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
     missing = {trajectory, x, y, *keep}.difference(df.columns)
     if missing:
         raise ValueError(f"df has no column {sorted(missing)}; got {list(df.columns)}")
+    _check_keep(keep, {trajectory, x, y, f"d{x}", f"d{y}", "direction"})
     groups = df.groupby(trajectory, sort=False)
     varying = [c for c in keep if (groups[c].nunique(dropna=False) > 1).any()]
     if varying:
@@ -265,6 +265,13 @@ def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
         raise ValueError(f"no trajectory is as long as one step ({step_length:g})")
     columns = [trajectory, *keep, x, y, f"d{x}", f"d{y}", "direction"]
     return pd.concat(steps, ignore_index=True)[columns]
+
+
+def _check_keep(keep, computed):
+    taken = sorted(computed.intersection(keep))
+    if taken:
+        raise ValueError(f"keep has {taken}, which the result already has a column for; "
+                         "leave out or rename them")
 
 
 def _geodesic():
@@ -405,6 +412,11 @@ def rediscretize_latlon(df, step_length, *, trajectory, time=None, lat="lat", lo
         raise ValueError("step_length must be positive")
     if max_time is not None and time is None:
         raise ValueError("max_time needs the time column")
+    if time is not None and not pd.api.types.is_numeric_dtype(df[time]):
+        raise ValueError(f"{time!r} must be numbers: convert dates first, for example to seconds "
+                         f"with (df[{time!r}] - df[{time!r}].min()).dt.total_seconds()")
+    _check_keep(keep, {trajectory, *coordinates, "segment_id", "gap_before", "step_length",
+                       "bearing"})
     if tolerance is None:
         tolerance = step_length / 1000
 

@@ -44,6 +44,7 @@ class ConvergenceCheck:
 
     @property
     def failed(self):
+        """Rows of ``table`` that miss a limit of R-hat or effective sample size."""
         t, lim = self.table, self.limits
         # Written so that a NaN fails.
         good = ((t["r_hat"] <= lim["max_rhat"]) & (t["ess_bulk"] >= lim["min_ess"])
@@ -52,6 +53,7 @@ class ConvergenceCheck:
 
     @property
     def passed(self):
+        """True when no parameter failed and there are few enough divergences."""
         return bool(self.failed.empty and self.divergences <= self.limits["max_divergences"])
 
     def as_dict(self):
@@ -70,9 +72,11 @@ class ConvergenceCheck:
         """The worst values of each variable: one row for all its elements,
         with their number ``n``."""
         variable = self.table.index.str.replace(r"\[.*\]$", "", regex=True)
+        # A NaN is a failed check, so it is the worst value of its variable.
+        highest, lowest = (lambda v: v.max(skipna=False)), (lambda v: v.min(skipna=False))
         return self.table.groupby(variable, sort=False).agg(
-            n=("r_hat", "size"), max_r_hat=("r_hat", "max"),
-            min_ess_bulk=("ess_bulk", "min"), min_ess_tail=("ess_tail", "min"))
+            n=("r_hat", "size"), max_r_hat=("r_hat", highest),
+            min_ess_bulk=("ess_bulk", lowest), min_ess_tail=("ess_tail", lowest))
 
     def __getattr__(self, name):
         if name.startswith(("max_", "min_")):
@@ -260,7 +264,7 @@ def circular_rhat(x):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The draws are centred on the circular mean of all chains pooled and
-    wrapped, ``wrap_pi(x - circ_mean(x))``, and the rank-normalised split
+    wrapped, ``wrap_pi(x - circular_mean(x))``, and the rank-normalised split
     R-hat (ArviZ) is computed on those deviations. This is the same as
     ``Rhat_unwrap(x)`` / ``circular_rhat(x)`` in the R helpers and
     ``arviz_stats.rhat(..., circular=True)``.
@@ -294,7 +298,7 @@ def circular_ess(x, method="bulk"):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The ESS is computed on the same centred deviations as
-    :func:`circular_rhat`, ``wrap_pi(x - circ_mean(x))``, which keeps the
+    :func:`circular_rhat`, ``wrap_pi(x - circular_mean(x))``, which keeps the
     draws away from the ``+-pi`` seam and removes ``2*pi`` offsets between
     chains, the same centring the R helpers' ``diagnose_fit`` uses.
     ``method`` is ``"bulk"``, ``"tail"`` (tail ESS at the 5% and 95%
@@ -314,7 +318,7 @@ def circular_mcse(x):
 
     ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
     The circular SD of the deviations from the circular mean of all chains
-    pooled, ``wrap_pi(x - circ_mean(x))``, divided by the square root of
+    pooled, ``wrap_pi(x - circular_mean(x))``, divided by the square root of
     :func:`circular_ess` with ``method="mean"``, so ``2*pi`` offsets between
     chains and the ``+-pi`` seam do not affect it. This is the same as
     ``arviz_stats.mcse(..., circular=True)`` and ``circular_mcse(x)`` in the

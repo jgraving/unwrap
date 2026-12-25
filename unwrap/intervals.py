@@ -6,7 +6,7 @@ ArviZ computes every interval. Angles are in radians.
 import arviz as az
 import numpy as np
 
-from unwrap.circular import circ_mod, circular_mean
+from unwrap.circular import wrap_pi, circular_mean
 
 __all__ = [
     "linear_hdi",
@@ -75,8 +75,8 @@ def circ_xerr_from_interval(m, lo, hi):
     point to ``lo`` (clockwise), the upper width to ``hi`` (counter-clockwise),
     each measured as the minimal wrapped angular distance.
     """
-    w_lo = abs(float(circ_mod(np.asarray(m) - np.asarray(lo))))
-    w_hi = abs(float(circ_mod(np.asarray(hi) - np.asarray(m))))
+    w_lo = abs(float(wrap_pi(np.asarray(m) - np.asarray(lo))))
+    w_hi = abs(float(wrap_pi(np.asarray(hi) - np.asarray(m))))
     return np.degrees(w_lo), np.degrees(w_hi)
 
 
@@ -104,6 +104,6 @@ def circular_band(draws, prob=0.9):
     if a.ndim != 2:
         raise ValueError("draws must have shape (n_draws, n_points)")
     center = np.unwrap(np.angle(np.exp(1j * a).mean(axis=0)))
-    dev = circ_mod(a - center)
+    dev = wrap_pi(a - center)
     lo, hi = linear_hdi(dev, prob, axis=0)
     return center, center + lo, center + hi

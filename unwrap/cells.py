@@ -11,7 +11,8 @@ def label_cells(by, n):
     ``by`` is one label per observation (an array or Series), or several (a
     DataFrame or a dict of columns). ``labels`` is a dict of the combination
     and ``rows`` the positions of its observations, in the sorted order of the
-    labels. Without ``by`` all ``n`` observations are one cell.
+    labels. Without ``by`` all ``n`` observations are one cell. A missing label
+    is an error.
     """
     if by is None:
         return [({}, np.arange(n))]
@@ -25,6 +26,9 @@ def label_cells(by, n):
     if len(columns) != n:
         raise ValueError(f"by has {len(columns)} labels for {n} observations: it needs one label "
                          "per observation")
+    unlabelled = int(columns.isna().any(axis=1).sum())
+    if unlabelled:
+        raise ValueError(f"{unlabelled} of {n} observations have no label; leave them out first")
     grouped = columns.groupby(list(columns), observed=True, sort=True)
     code = grouped.ngroup().to_numpy()
     labels = grouped.size().index.to_frame(index=False).to_dict("records")

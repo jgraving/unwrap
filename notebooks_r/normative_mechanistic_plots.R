@@ -234,7 +234,7 @@ mixture_figure <- function(grid, k, seps, mixtures, fits, sep_curve,
   }
   panels <- lapply(seq_along(seps), function(i) {
     mu <- fits[[i]][1]; kap <- fits[[i]][2]
-    fit <- exp(vm_logpdf(grid, mu, kap))
+    fit <- exp(vonmises_logpdf(grid, mu, kap))
     goals <- data.frame(x = 2.05 * sin(c(-1, 1) * seps[i] / 2),
       y = 2.05 * cos(c(-1, 1) * seps[i] / 2))
     ggplot() +

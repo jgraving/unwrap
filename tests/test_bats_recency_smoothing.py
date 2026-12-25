@@ -1,25 +1,10 @@
-"""Recency-weighted trailing directedness smoother (issue #142).
+"""Directedness curves of the bats (issue #142): the curve builders
+``population_curve_kernel_per_tag`` and ``tag_curves_kernel_by_treatment``, and
+the Python and R agreement of the curves. The scores are smoothed by
+``unwrap.bouts.smooth_scores`` (``tests/test_bouts.py``), the only smoother:
+the grid mapping is equal-width binning.
 
-Covers ``smooth_directedness`` (the finite normalized trailing exponential
-window that replaces the former Gaussian x-domain path), the curve builders
-``population_curve_kernel_per_tag`` / ``tag_curves_kernel_by_treatment``
-(the trailing filter is the ONLY smoother; grid mapping is documented
-equal-width binning), and Python<->R agreement on shared fixtures.
-
-Acceptance checks from the issue: W=1 exact identity; constants remain
-constant; outputs stay in [0,1]; analytic short-sequence weights including
-partial windows; future observations cannot affect earlier results;
-animals and gap/missing segments cannot contaminate one another; step
-changes get smaller adjacent jumps than raw and less distortion/lag than
-equal-weight trailing means; away-facing valid steps contribute; intervals
-are summarized after filtering (anti-correlated draws); Python and R agree
-on shared fixtures including gaps, missing headings, away-facing steps and
-short tracks.
-
-The math is pure numpy; the functions live in
-``notebooks/bat_homing/directedness.py`` (re-exported by ``posthoc``),
-whose module-level imports are not guaranteed in every CI dependency set,
-so the module skips when absent.
+The module skips when the imports of ``bat_homing.posthoc`` are absent.
 """
 import subprocess
 import sys
@@ -40,281 +25,6 @@ _NOTEBOOKS = _REPO_ROOT / "notebooks"
 # as part of the bat_homing package.
 sys.path.insert(0, str(_NOTEBOOKS))
 from bat_homing import posthoc as ph  # noqa: E402
-
-
-def _alpha(window):
-    return 2.0 / (1.0 + np.sqrt(window))
-
-
-# ---------------------------------------------------------------------------
-# smooth_directedness: identity, constants, ranges, validation
-# ---------------------------------------------------------------------------
-
-def test_w1_is_exact_identity():
-    rng = np.random.default_rng(0)
-    q = rng.uniform(0.0, 1.0, (40, 7))
-    valid = np.ones(40, dtype=bool)
-    gap = rng.random(40) < 0.2
-    out = ph.smooth_directedness(q, valid, gap, 1)
-    assert out is not q          # a copy, never the input object
-    assert np.array_equal(out, q)  # exactly, bit for bit
-    # NaN rows survive untouched at W=1
-    qn = q.copy()
-    qn[[3, 11]] = np.nan
-    validn = np.ones(40, dtype=bool)
-    validn[[3, 11]] = False
-    outn = ph.smooth_directedness(qn, validn, np.zeros(40, dtype=bool), 1)
-    assert np.array_equal(outn, qn, equal_nan=True)
-
-
-def test_constants_remain_constant():
-    rng = np.random.default_rng(1)
-    for window in (1, 2, 5, 10, 20, 30):
-        q = np.full((25, 4), 0.37)
-        out = ph.smooth_directedness(q, np.ones(25, dtype=bool),
-                                     np.zeros(25, dtype=bool), window)
-        assert np.allclose(out, 0.37)
-    # constants with gaps/missing too (rows keep raw/NaN, rest stay constant)
-    q = np.full((25, 4), 0.37)
-    valid = np.ones(25, dtype=bool)
-    valid[7] = False
-    q[7] = np.nan
-    gap = np.zeros(25, dtype=bool)
-    gap[15] = True
-    out = ph.smooth_directedness(q, valid, gap, window)
-    ok = valid.copy()
-    ok[15] = False
-    assert np.allclose(out[ok], 0.37)
-    assert np.all(np.isnan(out[7]))
-    assert np.allclose(out[15], 0.37)
-
-
-def test_outputs_stay_in_unit_interval():
-    rng = np.random.default_rng(2)
-    q = rng.uniform(0.0, 1.0, (50, 9))
-    out = ph.smooth_directedness(q, np.ones(50, dtype=bool),
-                                 np.zeros(50, dtype=bool), 10)
-    assert np.nanmin(out) >= 0.0 and np.nanmax(out) <= 1.0
-
-
-@pytest.mark.parametrize("window", [True, False, 0, 31, 2.5, -1, "10", None,
-                                    np.bool_(True), np.float64(10.0)])
-def test_window_validation(window):
-    q = np.full((4, 2), 0.5)
-    with pytest.raises(ValueError):
-        ph.smooth_directedness(q, np.ones(4, dtype=bool),
-                               np.zeros(4, dtype=bool), window)
-
-
-def test_shape_and_value_validation():
-    q = np.full((4, 2), 0.5)
-    with pytest.raises(ValueError):
-        ph.smooth_directedness(q.ravel(), np.ones(4, dtype=bool),
-                               np.zeros(4, dtype=bool), 5)
-    with pytest.raises(ValueError):  # mask length mismatch
-        ph.smooth_directedness(q, np.ones(3, dtype=bool),
-                               np.zeros(4, dtype=bool), 5)
-    bad = q.copy()
-    bad[2, 0] = np.nan            # NaN on a VALID row
-    with pytest.raises(ValueError):
-        ph.smooth_directedness(bad, np.ones(4, dtype=bool),
-                               np.zeros(4, dtype=bool), 5)
-    bad2 = q.copy()
-    bad2[1, 1] = 1.2              # out of [0,1] on a VALID row
-    with pytest.raises(ValueError):
-        ph.smooth_directedness(bad2, np.ones(4, dtype=bool),
-                               np.zeros(4, dtype=bool), 5)
-
-
-# ---------------------------------------------------------------------------
-# Exact algorithm: normalized weights, partial windows, truncation
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("window", [2, 3, 5, 10, 20, 30])
-def test_analytic_weights_short_sequence(window):
-    """scores=[1,0,0,0,0]: out[i] equals the analytic normalized weights."""
-    q = np.zeros((5, 1))
-    q[0, 0] = 1.0
-    out = ph.smooth_directedness(q, np.ones(5, dtype=bool),
-                                 np.zeros(5, dtype=bool), window)
-    d = 1.0 - _alpha(window)
-    # out[i] = weight of step 0 within a trailing window ending at i:
-    # decay**i / sum(decay**k for k in 0..min(i, window-1)) once step 0 is
-    # still inside the window, and 0 once the W-step truncation drops it.
-    for i in range(5):
-        if i >= window:
-            assert np.isclose(out[i, 0], 0.0), f"W={window} step {i} truncated"
-            continue
-        m = i + 1
-        expected = d ** i / sum(d ** k for k in range(m))
-        assert np.isclose(out[i, 0], expected, rtol=0, atol=1e-12), \
-            f"W={window} step {i}"
-
-
-def test_weights_match_issue_example_w10():
-    # Issue: at W=10 the current and preceding steps get ~48%, 25%, 13%, 7%
-    d = 1.0 - _alpha(10)
-    w = np.array([d ** k for k in range(10)])[::-1]
-    w = w / w.sum()
-    assert np.isclose(w[-1], 0.48, atol=0.01)
-    assert np.isclose(w[-2], 0.25, atol=0.01)
-    assert np.isclose(w[-3], 0.13, atol=0.01)
-    assert np.isclose(w[-4], 0.07, atol=0.01)
-
-
-def test_window_truncation_at_W():
-    """With W=3 the step at index 5 must not see steps 0 or 1."""
-    q = np.zeros((6, 1))
-    q[0, 0] = 1.0
-    out = ph.smooth_directedness(q, np.ones(6, dtype=bool),
-                                 np.zeros(6, dtype=bool), 3)
-    assert out[5, 0] == 0.0
-    q[3, 0] = 1.0  # first index inside the W=3 window ending at 5
-    out2 = ph.smooth_directedness(q, np.ones(6, dtype=bool),
-                                  np.zeros(6, dtype=bool), 3)
-    assert out2[5, 0] > 0.0
-
-
-def test_short_tracks_partial_windows():
-    """Tracks shorter than W normalize over the available steps."""
-    q = np.array([[0.2], [0.8]])
-    out = ph.smooth_directedness(q, np.ones(2, dtype=bool),
-                                 np.zeros(2, dtype=bool), 10)
-    d = 1.0 - _alpha(10)
-    assert np.isclose(out[0, 0], 0.2)
-    assert np.isclose(out[1, 0], (0.8 + d * 0.2) / (1.0 + d))
-
-
-# ---------------------------------------------------------------------------
-# Chronology, gaps and missing rows
-# ---------------------------------------------------------------------------
-
-def test_future_observations_cannot_affect_the_past():
-    rng = np.random.default_rng(3)
-    q = rng.uniform(0.0, 1.0, (30, 5))
-    valid = np.ones(30, dtype=bool)
-    gap = np.zeros(30, dtype=bool)
-    base = ph.smooth_directedness(q, valid, gap, 7)
-    q2 = q.copy()
-    q2[15:] = rng.uniform(0.0, 1.0, (15, 5))
-    out2 = ph.smooth_directedness(q2, valid, gap, 7)
-    assert np.allclose(out2[:15], base[:15])
-
-
-def test_gap_crossing_rows_and_segment_isolation():
-    rng = np.random.default_rng(4)
-    n = 20
-    q = rng.uniform(0.0, 1.0, (n, 5))
-    valid = np.ones(n, dtype=bool)
-    gap = np.zeros(n, dtype=bool)
-    gap[10] = True
-    out = ph.smooth_directedness(q, valid, gap, 6)
-    # the gap-crossing heading retains its RAW score ...
-    assert np.array_equal(out[10], q[10])
-    # ... the step right after it starts fresh ...
-    assert np.array_equal(out[11], q[11])
-    # ... and history never crosses the gap: changing the pre-gap segment
-    # cannot move any post-gap result.
-    q2 = q.copy()
-    q2[:10] = rng.uniform(0.0, 1.0, (10, 5))
-    out2 = ph.smooth_directedness(q2, valid, gap, 6)
-    assert np.allclose(out2[10:], out[10:])
-    assert not np.allclose(out2[:10], out[:10])  # pre-gap itself did change
-
-
-def test_missing_rows_reset_history_and_keep_missing_values():
-    rng = np.random.default_rng(5)
-    n = 12
-    q = rng.uniform(0.0, 1.0, (n, 4))
-    valid = np.ones(n, dtype=bool)
-    valid[4] = False
-    q[4] = np.nan          # missing rows arrive as NaN
-    out = ph.smooth_directedness(q, valid, np.zeros(n, dtype=bool), 5)
-    assert np.all(np.isnan(out[4]))       # missing values retained
-    assert np.array_equal(out[5], q[5])   # next valid step starts fresh
-    # and history cannot cross the missing row backwards either
-    q2 = q.copy()
-    q2[:4] = rng.uniform(0.0, 1.0, (4, 4))
-    out2 = ph.smooth_directedness(q2, valid, np.zeros(n, dtype=bool), 5)
-    assert np.allclose(out2[5:], out[5:])
-
-
-def test_away_facing_valid_steps_contribute():
-    """Low (away-facing) valid scores pull the trailing mean down like any
-    other valid score."""
-    q = np.vstack([np.full((6, 1), 0.9), np.full((6, 1), 0.1),
-                   np.full((6, 1), 0.9)])
-    out = ph.smooth_directedness(q, np.ones(18, dtype=bool),
-                                 np.zeros(18, dtype=bool), 10)
-    # during the away stretch the recency-weighted value drops below 0.9 ...
-    assert out[9, 0] < 0.8
-    # ... and recovers while staying between the levels (never overshoots)
-    assert 0.1 < out[13, 0] < 0.9
-
-
-def test_anti_correlated_draws_filter_before_summarizing():
-    """Per-draw filtering must precede intervals.
-
-    Two perfectly anti-correlated joint draws q and 1-q have a constant
-    pointwise MEAN of 0.5. Smoothing each draw first (linearity) keeps the
-    mean at 0.5 but preserves the per-draw spread, so intervals computed
-    AFTER filtering stay wide -- whereas summarizing/intervaling the raw
-    means first would collapse them.
-    """
-    n = 12
-    t = np.linspace(0.0, 1.0, n)[:, None]
-    q = np.hstack([t, 1.0 - t])
-    out = ph.smooth_directedness(q, np.ones(n, dtype=bool),
-                                 np.zeros(n, dtype=bool), 4)
-    mid = slice(4, 8)
-    assert np.allclose(out[mid].mean(axis=1), 0.5)   # mean survives
-    spread = np.abs(out[mid, 0] - out[mid, 1])       # intervals survive
-    assert spread.max() > 0.25
-    assert spread.min() > 0.0
-
-
-# ---------------------------------------------------------------------------
-# Step-change: jump, distortion and lag versus raw and boxcar
-# ---------------------------------------------------------------------------
-
-def _boxcar_trailing(scores, window):
-    """Equal-weight trailing mean with partial windows (the reference the
-    issue asks the recency filter to beat on distortion/lag)."""
-    q = np.asarray(scores, float)
-    out = q.copy()
-    for i in range(1, len(q)):
-        lo = max(0, i - window + 1)
-        out[i] = q[lo:i + 1].mean(axis=0)
-    return out
-
-
-@pytest.mark.parametrize("window", [2, 5, 10, 20, 30])
-def test_step_change_jumps_distortion_and_lag(window):
-    n = 120
-    edge = 60
-    truth = np.where(np.arange(n) < edge, 0.2, 0.8)[:, None]
-    raw_jump = float(np.abs(np.diff(truth[:, 0])).max())
-
-    rec = ph.smooth_directedness(truth, np.ones(n, dtype=bool),
-                                 np.zeros(n, dtype=bool), window)
-    box = _boxcar_trailing(truth, window)
-
-    # (1) adjacent jumps shrink versus raw
-    jump_rec = float(np.abs(np.diff(rec[:, 0])).max())
-    assert jump_rec < raw_jump
-
-    # (2) less distortion than the equal-weight trailing mean at the same W
-    dev_rec = float(np.abs(rec[:, 0] - truth[:, 0]).mean())
-    dev_box = float(np.abs(box[:, 0] - truth[:, 0]).mean())
-    assert dev_rec < dev_box
-
-    # (3) less lag: the recency filter crosses the midpoint of the step
-    # strictly earlier than the boxcar (strict > so the boxcar's exact
-    # half-value on the jump step does not count as a crossing).
-    def crossing(x):
-        idx = np.flatnonzero(x > 0.5)
-        return idx[0] if idx.size else n
-    assert crossing(rec[:, 0]) < crossing(box[:, 0])
 
 
 # ---------------------------------------------------------------------------
@@ -536,88 +246,8 @@ def _find_rscript():
     return None
 
 
-_R_HDI = """
-hdi <- function(x, prob = 0.95) {
-  x <- sort(as.numeric(x))
-  stopifnot(length(x) > 1L, all(is.finite(x)))
-  gap <- min(length(x) - 1L, floor(prob * length(x)))
-  ii <- seq_len(length(x) - gap)
-  j <- ii[which.min(x[ii + gap] - x[ii])]
-  c(low = x[j], high = x[j + gap])
-}
-"""
-
-
-def _r_fixtures():
-    """Shared fixtures: gaps, missing headings, away-facing steps and a
-    short track (shorter than W)."""
-    rng = np.random.default_rng(42)
-    cases = []
-    # (scores [steps x draws], valid, gap_before, window)
-    q = rng.uniform(0.0, 1.0, (18, 6))
-    valid = np.ones(18, dtype=bool)
-    valid[5] = False
-    q[5] = np.nan                      # missing heading
-    gap = np.zeros(18, dtype=bool)
-    gap[11] = True                     # gap-crossing heading
-    cases.append((q, valid, gap, 10))
-    # away-facing stretch + short track + gap at the first step
-    s = np.vstack([np.full((4, 3), 0.85), np.full((4, 3), 0.1),
-                   np.full((4, 3), 0.85)])
-    gap2 = np.zeros(12, dtype=bool)
-    gap2[0] = True
-    cases.append((s, np.ones(12, dtype=bool), gap2, 20))
-    # track much shorter than W (partial window everywhere)
-    cases.append((rng.uniform(0.0, 1.0, (3, 4)), np.ones(3, dtype=bool),
-                  np.zeros(3, dtype=bool), 10))
-    return cases
-
-
-@pytest.mark.parametrize("case_index", range(3))
-def test_python_r_smoother_agreement(tmp_path, case_index):
-    rscript = _find_rscript()
-    if rscript is None:
-        pytest.skip("Rscript not available")
-
-    r_src = (_REPO_ROOT / "notebooks_r" / "bat_homing" / "posthoc.R").read_text()
-    func = _extract_r_function(r_src, "smooth_directedness")
-    func_file = tmp_path / "r_func.R"
-    func_file.write_text(func + "\n")
-
-    q, valid, gap, window = _r_fixtures()[case_index]
-    np.savetxt(tmp_path / "scores.csv", q, delimiter=",")
-    (tmp_path / "masks.txt").write_text(
-        " ".join("1" if v else "0" for v in valid) + "\n" +
-        " ".join("1" if g else "0" for g in gap) + "\n")
-
-    runner = tmp_path / "run.R"
-    runner.write_text(
-        "args <- commandArgs(trailingOnly = TRUE)\n"
-        "source(args[1])\n"
-        "scores <- as.matrix(read.csv(args[2], header = FALSE))\n"
-        "scores[is.na(scores)] <- NA_real_\n"
-        "masks <- scan(args[3], what = character(0))\n"
-        "nm <- nrow(scores)\n"
-        "valid <- masks[1:nm] == '1'\n"
-        "gap <- masks[(nm + 1):(2 * nm)] == '1'\n"
-        "out <- smooth_directedness(scores, valid, gap, as.integer(args[4]))\n"
-        "write.table(out, args[5], row.names = FALSE, col.names = FALSE, "
-        "quote = FALSE, na = 'NaN')\n"
-    )
-    proc = subprocess.run(
-        [rscript, str(runner), str(func_file), str(tmp_path / "scores.csv"),
-         str(tmp_path / "masks.txt"), str(window), str(tmp_path / "out.csv")],
-        cwd=str(tmp_path), capture_output=True, text=True,
-    )
-    if proc.returncode != 0:
-        pytest.skip(f"Rscript failed: {proc.stderr.strip()[:200]}")
-
-    r_out = np.loadtxt(tmp_path / "out.csv", ndmin=2)
-    py_out = ph.smooth_directedness(q, valid, gap, window)
-    assert r_out.shape == py_out.shape
-    both_nan = np.isnan(r_out) & np.isnan(py_out)
-    assert np.array_equal(np.isnan(r_out), np.isnan(py_out))
-    assert np.allclose(r_out[~both_nan], py_out[~both_nan], atol=1e-9)
+_R_INTERVALS = _REPO_ROOT / "R" / "intervals.R"
+_R_BOUTS = _REPO_ROOT / "R" / "bouts.R"
 
 
 def test_python_r_make_curves_agreement(tmp_path):
@@ -628,9 +258,8 @@ def test_python_r_make_curves_agreement(tmp_path):
 
     r_src = (_REPO_ROOT / "notebooks_r" / "bat_homing" / "posthoc.R").read_text()
     funcs = "\n".join(_extract_r_function(r_src, name)
-                      for name in ("smooth_directedness", "summarize_curve",
-                                   "make_curves"))
-    (tmp_path / "r_funcs.R").write_text(_R_HDI + "\n" + funcs + "\n")
+                      for name in ("summarize_curve", "make_curves"))
+    (tmp_path / "r_funcs.R").write_text(_R_INTERVALS.read_text() + "\n" + _R_BOUTS.read_text() + "\n" + funcs + "\n")
 
     rng = np.random.default_rng(9)
     rows = []
@@ -672,8 +301,7 @@ def test_python_r_make_curves_agreement(tmp_path):
          str(tmp_path / "r_pop.csv")],
         cwd=str(tmp_path), capture_output=True, text=True,
     )
-    if proc.returncode != 0:
-        pytest.skip(f"Rscript failed: {proc.stderr.strip()[:200]}")
+    assert proc.returncode == 0, proc.stderr
 
     r_pop = pd.read_csv(tmp_path / "r_pop.csv", header=None,
                         names=["x", "mean", "low", "high", "treatment"])

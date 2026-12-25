@@ -13,23 +13,9 @@ from .posthoc import (
 )
 from .plot_common import (
     ESTIMATE_COLOR, FONT_SZ, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
-    POST_MARK, PRE_COLOR, PRE_MARK, S_EMP_POLAR, S_GROUP_POLAR, _CB, _despine,
-    _restore_ticks, _save, _shades,
+    POST_MARK, PRE_COLOR, PRE_MARK, COLORBLIND, despine,
+    restore_ticks, _save, color_shades,
 )
-
-
-def _style_polar(ax, rmax, label_size):
-    """Compass axis for a density whose zero sits on the circle at radius 1."""
-    ax.set_theta_zero_location("N")
-    ax.set_theta_direction(-1)
-    ax.set_rlim(0, rmax)
-    ax.set_rticks([1.0, 2.0])
-    ax.set_yticklabels(["0", "1.0"], color="black")
-    ax.set_rlabel_position(22.5)
-    ax.grid(True, color="0.25", linewidth=0.55, alpha=0.65)
-    ax.spines["polar"].set_visible(False)
-    ax.tick_params(axis="x", which="major", labelsize=label_size, pad=-1, colors="black")
-    ax.tick_params(axis="y", which="major", labelsize=label_size - 1, pad=0, colors="black")
 
 
 def plot_loo_comparison(table, *, save=True,
@@ -75,7 +61,7 @@ def plot_loo_comparison(table, *, save=True,
     if len(g_abs):
         ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.02), frameon=False,
                   borderaxespad=0.0, handletextpad=0.4)
-    _despine(ax)
+    despine(ax)
     _save(fig, save, save_path)
     return fig
 
@@ -108,218 +94,48 @@ def plot_alignment_response(idata, df, *, save=True,
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, loc="lower right")
-    _despine(ax)
+    despine(ax)
     plots.tight_layout(fig)
     _save(fig, save, save_path)
     return fig
 
 
-def plot_group_summary(idata, df, loo_table=None, *, save=True,
-                       save_path="figures/zebra/zebra_group_summary.pdf"):
-    """Main summary of the group model, in the style of the published zebra
-    figure (panels c-f of the former published style of ``figures.py``), updated for the
-    step-level models.
+def plot_alignment_by_flight(idata, df, *, save=True,
+                             save_path="figures/zebra/zebra_alignment_by_flight.pdf"):
+    """Mean resultant length against neighbor alignment in each flight, one
+    column per flight, before (orange) and after the approach (purple).
 
-    * **a. Model selection** (if ``loo_table`` is given): ELPD difference
-      from the best model, +/- 1 by-zebra SE.
-    * **Group level** (top row): the population mean direction (posterior
-      density ring, radius 1 + density / peak, with its posterior mean on
-      the rim) as compass bearings, and the population mean resultant
-      length against neighbor alignment (posterior mean, 90% HDI band).
-    * **Individual level** (bottom row): one density ring per zebra with
-      its observed circular mean of travel direction on the rim, and one
-      posterior-mean alignment curve per zebra over the alignment range it
-      experienced.
-
-    Orange is before the approach and purple after. Directions are compass
-    bearings (0° = north, clockwise), the neighbor direction over each zebra's
-    steps plus the fitted shift and the zebra's own offset, so they can be
-    read against the map.
+    Top: a typical zebra (zebra terms at zero), posterior mean and 90% HDI.
+    Bottom: every zebra, posterior mean, over the alignments it experienced.
     """
-    prep = group_summary_stats(idata, df)
-    theta = prep["theta"]
-    r_dot, rmax = 2.25, 2.5
-    has_loo = loo_table is not None
-    fig = plt.figure(figsize=(3.6, 5.7 if has_loo else 4.3))
-    if has_loo:
-        gs = fig.add_gridspec(3, 2, height_ratios=[0.55, 1, 1], wspace=0.65,
-                              hspace=1.15, left=0.14, right=0.97, top=0.95,
-                              bottom=0.11)
-        ax_loo = fig.add_subplot(gs[0, :])
-        rows = (1, 2)
-    else:
-        gs = fig.add_gridspec(2, 2, wspace=0.65, hspace=0.75, left=0.14,
-                              right=0.97, top=0.88, bottom=0.14)
-        rows = (0, 1)
-    ax_mu_group = fig.add_subplot(gs[rows[0], 0], projection="polar")
-    ax_R_group = fig.add_subplot(gs[rows[0], 1])
-    ax_mu_ind = fig.add_subplot(gs[rows[1], 0], projection="polar")
-    ax_R_ind = fig.add_subplot(gs[rows[1], 1])
-
-    marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
-    for ax in (ax_mu_group, ax_mu_ind):
-        _style_polar(ax, rmax, 6.5)
-    for k, color, mark in marks:
-        ax_mu_group.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.4)
-        ax_mu_group.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
-                            color=color, marker=mark, zorder=5, clip_on=False)
-        for r in prep[f"r_ind_{k}"]:
-            ax_mu_ind.plot(theta, r, color=color, lw=0.6, alpha=0.5)
-        ax_mu_ind.scatter(prep[f"emp_ind_{k}"], np.full(prep[f"emp_ind_{k}"].size, r_dot),
-                          s=S_EMP_POLAR, color=color, marker=mark, zorder=5,
-                          clip_on=False)
-
-    for k, color, _ in marks:
-        g = prep[f"R_group_{k}"]
-        ax_R_group.fill_between(g["grid"], g["low"], g["high"], color=color,
-                                alpha=0.25, linewidth=0)
-        ax_R_group.plot(g["grid"], g["mean"], color=color, lw=1.4)
-        for gj, rj in prep[f"R_ind_{k}"]:
-            ax_R_ind.plot(gj, rj, color=color, lw=0.6, alpha=0.6)
-    for ax in (ax_R_group, ax_R_ind):
-        ax.set_xlim(0, 1)
-        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_ylim(0, 1)
-        ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-        ax.set_xlabel("Neighbor alignment")
-        ax.set_ylabel("Heading concentration\n(resultant length)")
-        _despine(ax)
-        _restore_ticks(ax)
-
-    # Column titles once (top row), row headings centred above each row.
-    ax_mu_group.set_title("Mean direction", pad=20)
-    ax_R_group.set_title("Alignment effect", pad=20)
-    fig.canvas.draw()
-    for label, ax in (("Group level", ax_mu_group), ("Individual level", ax_mu_ind)):
-        top = ax.get_position().y1
-        pad = 0.075 if ax is ax_mu_group else 0.045
-        fig.text(0.5, top + pad, label, ha="center", va="bottom",
-                 fontsize=FONT_SZ + 1, fontweight="bold")
-
-    letters = []
-    if has_loo:
-        res = loo_table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
-        group = res["mu"].str.contains("GroupHeading").to_numpy()
-        y = np.arange(len(res))
-        for sel, color, marker in ((group, "#3a3a3a", "o"), (~group, "#9e9e9e", "s")):
-            ax_loo.errorbar(res.loc[sel, "delta_elpd"], y[sel],
-                            xerr=res.loc[sel, "se_delta_track"].fillna(0),
-                            fmt=marker, color=color, ecolor=color, capsize=2.5,
-                            elinewidth=1, markersize=4)
-        ax_loo.axvline(0.0, linestyle="--", linewidth=0.8, color="k", zorder=0)
-        ax_loo.set_yticks(y, [MODEL_LABELS.get(str(n), str(n)) for n in res["model"]])
-        ax_loo.set_ylim(len(res) - 0.5, -0.5)
-        ax_loo.set_xlabel("ELPD difference")
-        ax_loo.set_title("Model selection", fontsize=FONT_SZ + 1,
-                         fontweight="bold", pad=6)
-        _despine(ax_loo)
-        _restore_ticks(ax_loo)
-        # Narrow the forest so its model labels sit inside the figure.
-        pos = ax_loo.get_position()
-        ax_loo.set_position([0.42, pos.y0, 0.50, pos.height])
-        letters.append(ax_loo)
-    letters += [ax_mu_group, ax_R_group, ax_mu_ind, ax_R_ind]
-    for letter, ax in zip("abcde", letters):
-        pos = ax.get_position()
-        x = 0.02 if ax in (ax_loo if has_loo else None, ax_mu_group, ax_mu_ind) else pos.x0 - 0.12
-        fig.text(x, pos.y1 + 0.01, f"{letter}.", fontsize=10,
-                 fontweight="bold", ha="left", va="bottom")
-
-    handles = [
-        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
-               markersize=LEGEND_MS, label="Pre"),
-        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
-               markersize=LEGEND_MS, label="Post"),
-    ]
-    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=True,
-               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
-    _save(fig, save, save_path)
-    return fig
-
-
-def plot_group_summary_by_flight(idata, df, *, save=True,
-                                 save_path="figures/zebra/zebra_group_summary_by_flight.pdf"):
-    """Supplement to :func:`plot_group_summary`: one row per flight.
-
-    Columns: the flight's mean direction (posterior density ring of the
-    equally weighted zebra mean, posterior mean on the rim), one ring per
-    zebra with its observed circular-mean travel direction on the rim, the
-    flight's mean resultant length against neighbor alignment (the population
-    curve plus the flight's ``kappa_1|Observation`` offset; posterior mean
-    and 90% HDI band), and one posterior-mean curve per zebra. Directions
-    are compass bearings (0° = north, clockwise) of that flight, so they
-    are comparable within a row only. Orange is before the approach and
-    purple after.
-    """
-    flights = [str(o) for o in df["Observation"].astype("category").cat.categories
-               if (df["Observation"].astype(str) == str(o)).any()]
-    n = len(flights)
-    fig = plt.figure(figsize=(7.2, 1.75 * n + 0.6))
-    gs = fig.add_gridspec(n, 4, wspace=0.55, hspace=0.75, left=0.11,
-                          right=0.98, top=1 - 0.35 / (1.75 * n + 0.6),
-                          bottom=0.8 / (1.75 * n + 0.6))
-    r_dot, rmax = 2.25, 2.5
-    marks = (("pre", PRE_COLOR, PRE_MARK), ("post", POST_COLOR, POST_MARK))
-
-    for i, obs in enumerate(flights):
-        sub = df[df["Observation"].astype(str) == obs]
-        prep = group_summary_stats(idata, sub, flight=obs)
-        theta = prep["theta"]
-        ax_g = fig.add_subplot(gs[i, 0], projection="polar")
-        ax_i = fig.add_subplot(gs[i, 1], projection="polar")
-        ax_rg = fig.add_subplot(gs[i, 2])
-        ax_ri = fig.add_subplot(gs[i, 3])
-        _style_polar(ax_g, rmax, 6)
-        _style_polar(ax_i, rmax, 6)
-        for k, color, mark in marks:
-            if f"r_group_{k}" not in prep or not np.isfinite(prep[f"r_group_{k}"]).all():
-                continue
-            ax_g.plot(theta, prep[f"r_group_{k}"], color=color, lw=1.2)
-            ax_g.scatter(prep[f"mu_group_{k}"][0], r_dot, s=S_GROUP_POLAR,
-                         color=color, marker=mark, zorder=5, clip_on=False)
-            for r in prep[f"r_ind_{k}"]:
-                ax_i.plot(theta, r, color=color, lw=0.5, alpha=0.5)
-            ax_i.scatter(prep[f"emp_ind_{k}"], np.full(prep[f"emp_ind_{k}"].size, r_dot),
-                         s=S_EMP_POLAR, color=color, marker=mark, zorder=5,
-                         clip_on=False)
+    flights = [o for o in df["Observation"].astype("category").cat.categories
+               if (df["Observation"] == o).any()]
+    fig, axes = plt.subplots(2, len(flights), figsize=(1.75 * len(flights) + 0.2, 3.6),
+                             sharex=True, sharey=True, squeeze=False)
+    for (top, bottom), flight in zip(axes.T, flights):
+        sub = df[df["Observation"] == flight]
+        prep = group_summary_stats(idata, sub, flight=str(flight))
+        for k, color in (("pre", PRE_COLOR), ("post", POST_COLOR)):
             g = prep[f"R_group_{k}"]
-            ax_rg.fill_between(g["grid"], g["low"], g["high"], color=color,
-                               alpha=0.25, linewidth=0)
-            ax_rg.plot(g["grid"], g["mean"], color=color, lw=1.2)
-            for gj, rj in prep[f"R_ind_{k}"]:
-                ax_ri.plot(gj, rj, color=color, lw=0.5, alpha=0.6)
-        for ax in (ax_rg, ax_ri):
-            ax.set_xlim(0, 1)
-            ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            ax.set_ylim(0, 1)
-            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            ax.set_ylabel("Heading concentration\n(resultant length)")
-            if i == n - 1:
-                ax.set_xlabel("Neighbor alignment")
-            _despine(ax)
-            _restore_ticks(ax)
-        n_zebras = int(sub["Track"].nunique())
-        p = ax_g.get_position()
-        fig.text(0.012, (p.y0 + p.y1) / 2,
-                 f"{chr(ord('a') + i)}. Flight {obs.removeprefix('observation')}\n"
-                 f"({n_zebras} zebras)",
-                 fontsize=FONT_SZ + 1, fontweight="bold", ha="left", va="center",
-                 rotation=90, linespacing=1.3)
-        if i == 0:
-            for ax, title in ((ax_g, "Flight mean direction"),
-                              (ax_i, "Individual directions"),
-                              (ax_rg, "Flight alignment effect"),
-                              (ax_ri, "Individual alignment effects")):
-                ax.set_title(title, pad=16 if ax in (ax_g, ax_i) else 6)
-
-    handles = [
-        Line2D([0], [0], color=PRE_COLOR, lw=1.6, marker=PRE_MARK,
-               markersize=LEGEND_MS, label="Pre-approach"),
-        Line2D([0], [0], color=POST_COLOR, lw=1.6, marker=POST_MARK,
-               markersize=LEGEND_MS, label="Post-approach"),
-    ]
-    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, 0.0), columnspacing=1.2, handletextpad=0.6)
+            top.fill_between(g["grid"], g["low"], g["high"], color=color, alpha=0.25, lw=0)
+            top.plot(g["grid"], g["mean"], color=color, lw=1.2)
+            for grid, mean in prep[f"R_ind_{k}"]:
+                bottom.plot(grid, mean, color=color, lw=0.6, alpha=0.6)
+        top.set_title(f"Flight {str(flight).removeprefix('observation')}\n"
+                      f"({sub['Track'].nunique()} zebras)")
+        bottom.set_xlabel("Neighbor alignment")
+        for ax in (top, bottom):
+            despine(ax)
+    axes[0, 0].set(xlim=(0, 1), ylim=(0, 1))
+    axes[0, 0].set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    axes[0, 0].set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
+    axes[0, 0].set_ylabel("Typical zebra\n(resultant length)")
+    axes[1, 0].set_ylabel("Each zebra\n(resultant length)")
+    handles = [Line2D([], [], color=color, lw=1.6, label=label)
+               for color, label in ((PRE_COLOR, "Before the approach"),
+                                    (POST_COLOR, "After the approach"))]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     _save(fig, save, save_path)
     return fig
 
@@ -345,7 +161,7 @@ def plot_speed_alignment(resp, *, save=True,
                 ("by_alignment", lambda v: f"{v:g}", "Alignment"))):
             ax = axes[row, col]
             curves = r[key]
-            for (lev, grid, mean, low, high), c in zip(curves, _shades(color, len(curves))):
+            for (lev, grid, mean, low, high), c in zip(curves, color_shades(color, len(curves))):
                 ax.fill_between(grid, low, high, color=c, alpha=0.25, lw=0)
                 ax.plot(grid, mean, color=c, lw=1.6, label=fmt(lev))
             if col == 1:
@@ -363,8 +179,8 @@ def plot_speed_alignment(resp, *, save=True,
             ax.legend(h[::-1], l[::-1], title=title, loc="upper left",
                       bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.4,
                       borderaxespad=0.2, labelspacing=0.25)
-            _despine(ax)
-            _restore_ticks(ax)
+            despine(ax)
+            restore_ticks(ax)
         axes[row, 0].set_ylabel("Heading concentration\n(resultant length)")
         axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
                           fontweight="bold", ha="left", va="bottom", color=color)
@@ -381,7 +197,7 @@ DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
                       "Speed (focal & neighbors)", "Neighbor distance",
                       "Neighbor alignment", "Post-approach", "Total effect")
 #: Bars that lower the predictive density (a negative contribution).
-NEGATIVE_COLOR = _CB[3]
+NEGATIVE_COLOR = COLORBLIND[3]
 #: Opacity of the single-mediator bars, which sit under "Mediators".
 MEDIATOR_ALPHA = 0.6
 #: Row labels that differ from the factor names of the decomposition: speed
@@ -526,7 +342,7 @@ def plot_approach_decomposition(dec, *, save=True,
     ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), frameon=False,
                 fontsize=plt.rcParams["font.size"] * 0.85, handlelength=1.8)
     draw_decomposition(ax_w, dec)
-    _despine(ax_w)
+    despine(ax_w)
     ax_w.spines["left"].set_visible(False)
     ax_w.tick_params(axis="y", length=0)
     for ax, x0 in ((ax_p, 0.02), (ax_w, 0.33)):
@@ -554,7 +370,7 @@ def plot_kappa_effects(effects, *, save=True,
     ax.set_yticks(ys, [r[0] for r in rows])
     ax.set_ylim(-0.6, len(rows) - 0.4)
     ax.set_xlabel("Effect on log \u03ba (per SD)")
-    _despine(ax)
+    despine(ax)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
     _save(fig, save, save_path)
@@ -601,7 +417,7 @@ def plot_density_curves_supplement(effects, individuals, speed_curves, distance_
                 ax.xaxis.set_major_locator(plt.FixedLocator([0.03, 0.1, 0.3, 1, 3, 10, 30, 100]))
                 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
                 ax.xaxis.set_minor_locator(plt.NullLocator())
-            _despine(ax)
+            despine(ax)
         ax_p.tick_params(labelbottom=False)
         ax_i.set_xlabel(xlabels[j])
     for ax, title in zip(axes[:, 0], ("Population", "Individuals")):

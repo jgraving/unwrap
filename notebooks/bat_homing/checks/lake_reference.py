@@ -41,7 +41,7 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
 from unwrap import datasets  # noqa: E402
-from unwrap.circular import circ_mean  # noqa: E402
+from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
 
@@ -50,7 +50,7 @@ from bat_homing.data import wrap_deg  # noqa: E402
 from bat_homing.goalward_sweep import HALF_WIDTHS, population_parameters, sweep  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
-    _goal_window_probability)
+    goal_window_probability)
 
 OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
 STEM = "bat_field_sensitivity"
@@ -127,14 +127,14 @@ def contrast_signs(path):
 
     for t, label in enumerate(LABELS[1:], start=1):
         shift = circular_modulo(mu[:, t] - mu[:, 0])
-        center = circular_modulo(circ_mean(shift))
+        center = circular_mean(shift)
         around = circular_modulo(shift - center)
         mean, (lo, hi) = np.degrees(center), np.degrees(linear_hdi(around, PANEL_C_HDI_PROB))
         out["direction_shift_degrees"][label] = [float(mean), float(mean + lo), float(mean + hi)]
         sign("direction", label, center + around)
         sign("kappa", label, kappa[:, t] - kappa[:, 0])
         for d in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
-            mass = _goal_window_probability(mu, kappa, d)
+            mass = goal_window_probability(mu, kappa, d)
             sign(f"goalward_{d}", label, mass[:, t] - mass[:, 0])
     return out
 

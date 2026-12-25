@@ -15,13 +15,15 @@ vMU ``w = sigmoid(logit)``). Each group effect adds ``value * x_j`` to one
 component's mean direction, concentration linear predictor or logit.
 
 ``theta`` holds one coordinate per effect, in the order the effects are
-listed: the angle itself for a von Mises direction intercept, and a standard
-normal ``z`` for the Normal effects, whose values are ``L z`` with ``L`` the
-Cholesky factor of their covariance (``diag(sigma)`` when uncorrelated).
+listed: the angle itself for a direction intercept, whose population is a von
+Mises or a wrapped Normal distribution, and a standard normal ``z`` for the
+other Normal effects, whose values are ``L z`` with ``L`` the Cholesky factor of
+their covariance (``diag(sigma)`` when uncorrelated).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Optional, Tuple
 
 from .backend import LOG_2PI
@@ -36,25 +38,29 @@ class Structure:
     has_logit: bool
     link: str
     targets: Tuple[Tuple[str, int], ...]     # (target, component) per effect
-    circular: Tuple[bool, ...]               # von Mises population per effect
+    circular: Tuple[bool, ...]               # integrated over one turn, per effect
+    turns: int = 0                           # turns summed for a wrapped Normal population
+    wrapped: Tuple[bool, ...] = ()           # wrapped Normal instead of von Mises
 
     @property
     def n_effects(self):
+        """Number of effects (coordinates of ``theta``)."""
         return len(self.targets)
 
     @property
     def normal_index(self):
+        """Indices of the Normal effects."""
         return tuple(i for i, c in enumerate(self.circular) if not c)
 
     @property
     def circular_index(self):
+        """Indices of the von Mises effects."""
         return tuple(i for i, c in enumerate(self.circular) if c)
 
     @property
     def inner(self):
-        """Coordinates integrated by the inner (Gauss-Hermite) rule: the
-        direction effects, which are narrow and close to Gaussian once the
-        others are fixed."""
+        """Coordinates integrated by the inner rule: the direction effects,
+        which are narrow and close to Gaussian once the others are fixed."""
         return tuple(i for i, (t, _) in enumerate(self.targets) if t == "mu")
 
     @property
@@ -65,7 +71,8 @@ class Structure:
         return tuple(i for i, (t, _) in enumerate(self.targets) if t != "mu")
 
 
-def _link(B, name, x):
+def concentration(B, name, x):
+    """Kappa from the linear predictor ``x``, by the inverse link ``name``."""
     xp = B.xp
     if name == "softplus":
         return B.softplus(x)
@@ -84,7 +91,8 @@ def log_integrand(B, st: Structure, data, theta):
     constant within each group, which saves evaluating the inverse link and
     the Bessel function per observation; ``X``, per effect, None for an
     intercept or the (P, N) covariate; ``kb`` (P, n_circular) von Mises
-    concentrations; ``L`` (P, n_normal, n_normal) Cholesky factors.
+    concentrations, or the SDs of wrapped Normal ones; ``L``
+    (P, n_normal, n_normal) Cholesky factors.
     ``theta`` is (..., P, E): any leading node axes broadcast.
     """
     xp = B.xp
@@ -111,7 +119,7 @@ def log_integrand(B, st: Structure, data, theta):
     terms = []
     for k in range(st.n_components):
         m = shifted(data["mu"], "mu", k)
-        kappa = _link(B, st.link, shifted(data["eta"], "kappa", k))
+        kappa = concentration(B, st.link, shifted(data["eta"], "kappa", k))
         terms.append(kappa * (xp.cos(y - m) - 1.0) - xp.log(B.i0e(kappa)) - LOG_2PI)
     if st.n_components == 1 and st.uniform:
         # von Mises-uniform: w = sigmoid(logit), without stacking per observation.
@@ -135,17 +143,32 @@ def log_integrand(B, st: Structure, data, theta):
     for a, i in enumerate(st.circular_index):
         kb = data["kb"][..., a]
         b = theta[..., i]
-        ll = ll + kb * (xp.cos(b) - 1.0) - LOG_2PI - xp.log(B.i0e(kb))
+        if st.wrapped and st.wrapped[i]:
+            b = (b + math.pi) % (2 * math.pi) - math.pi
+            copies = [-0.5 * ((b + 2 * math.pi * turn) / kb) ** 2
+                      for turn in range(-st.turns, st.turns + 1)]
+            ll = (ll + B.logsumexp(xp.stack(copies, axis=0), axis=0) - xp.log(kb)
+                  - 0.5 * LOG_2PI)
+        else:
+            ll = ll + kb * (xp.cos(b) - 1.0) - LOG_2PI - xp.log(B.i0e(kb))
     for i in st.normal_index:
         ll = ll - 0.5 * theta[..., i] ** 2 - 0.5 * LOG_2PI
     return ll
 
 
-def structure_from_effects(effects, n_components, uniform, has_logit, link) -> Structure:
+def structure_from_effects(effects, n_components, uniform, has_logit, link, *,
+                           independent=True, widest=0.0) -> Structure:
+    """The :class:`Structure` of a list of :class:`GroupEffect`. An
+    ``independent`` Normal direction intercept is integrated over one turn as a
+    wrapped Normal, whose copies are summed as far as ``widest``, the largest
+    SD, needs."""
+    wrapped = tuple(independent and e.target == "mu" and e.x is None and not e.circular
+                    for e in effects)
     return Structure(n_components=int(n_components), uniform=bool(uniform),
                      has_logit=bool(has_logit), link=str(link),
                      targets=tuple((e.target, int(e.component)) for e in effects),
-                     circular=tuple(bool(e.circular) for e in effects))
+                     circular=tuple(bool(e.circular) or w for e, w in zip(effects, wrapped)),
+                     wrapped=wrapped, turns=math.ceil(10 * widest / (2 * math.pi)))
 
 
 def check_structure(st: Structure) -> Optional[str]:

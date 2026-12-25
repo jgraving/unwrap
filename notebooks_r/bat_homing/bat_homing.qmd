@@ -97,19 +97,17 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 
 ```{r}
 #| cell-id: "goldshtein-bats-005"
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) {
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) {
   file.path("..", "..")
-} else if (file.exists(file.path("..", "R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("..", "R", "families.R"))) {
   ".."
-} else if (file.exists(file.path("R", "unwrap_family.R"))) {
+} else if (file.exists(file.path("R", "families.R"))) {
   "."
 } else {
   stop("Run from notebooks_r/bat_homing/, notebooks_r/ or the repository root.")
 }
 
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "bat_homing", "data.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "models.R"))
 source(file.path(repo_root, "notebooks_r", "bat_homing", "plots.R"))
@@ -809,8 +807,8 @@ for (start in seq.int(1L, nrow(df_track), by = 128L)) {
   # posterior summaries (the original "Directed-component probability"
   # view, kept verbatim).
   w <- pmin(1 - 1e-12, pmax(1e-12, par$p))
-  log_goal <- vm_logpdf(y, par$mu, par$kappa)
-  log_flat <- vm_logpdf(y, 0, KAPPA_UNIFORM)
+  log_goal <- vonmises_logpdf(y, par$mu, par$kappa)
+  log_flat <- vonmises_logpdf(y, 0, KAPPA_UNIFORM)
   resp[ii, ] <- plogis(qlogis(w) + log_goal - log_flat)
   # Posterior directedness E on the SAME draws (parameters of one draw
   # kept together); summaries are taken of the per-draw transformed
@@ -823,7 +821,7 @@ stopifnot(all(is.finite(resp)), all(resp >= 0 & resp <= 1),
 # The earlier unused helper has a different logit-space convention; use
 # the later effective helper that the Python notebook actually calls.
 df_track$p_goal_post_mean <- rowMeans(resp)
-resp_hdi <- t(apply(resp, 1, hdi))
+resp_hdi <- t(apply(resp, 1, linear_hdi))
 df_track$p_goal_post_lo <- resp_hdi[, 1]
 df_track$p_goal_post_hi <- resp_hdi[, 2]
 # Posterior directedness columns: posterior mean of the per-draw E plus a
@@ -832,7 +830,7 @@ df_track$p_goal_post_hi <- resp_hdi[, 2]
 # candidate-onset rule (notebooks/bat_homing/posthoc.py).
 # Not used by any figure in this twin for now.
 df_track$evi_post_mean <- rowMeans(evi)
-evi_hdi <- t(apply(evi, 1, hdi, 0.90))
+evi_hdi <- t(apply(evi, 1, linear_hdi, 0.90))
 df_track$evi_post_lo <- evi_hdi[, 1]
 df_track$evi_post_hi <- evi_hdi[, 2]
 df_track$evi_logb_gt0 <- rowMeans(logB > 0)

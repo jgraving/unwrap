@@ -38,7 +38,7 @@ def _title_first_alpha(name: str) -> str:
     return name
 
 
-def _format_treatment_name(name: str) -> str:
+def format_treatment_name(name: str) -> str:
     if name is None or (isinstance(name, float) and np.isnan(name)):
         return "Unknown"
     s = str(name).strip().lower()
@@ -52,7 +52,7 @@ def _format_treatment_name(name: str) -> str:
     return ", ".join(parts)
 
 
-def _treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="treatmentName"):
+def treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="treatmentName"):
     if isinstance(df_fit[treat_col].dtype, pd.CategoricalDtype):
         treat_levels = list(df_fit[treat_col].cat.categories)
     else:
@@ -60,9 +60,9 @@ def _treat_levels_and_labels(df_fit, treat_col="treatment", treat_name_col="trea
 
     if treat_name_col in df_fit.columns:
         name_map = df_fit.groupby(treat_col, observed=False)[treat_name_col].first().to_dict()
-        labels = [_format_treatment_name(name_map.get(t, t)) for t in treat_levels]
+        labels = [format_treatment_name(name_map.get(t, t)) for t in treat_levels]
     else:
-        labels = [_format_treatment_name(t) for t in treat_levels]
+        labels = [format_treatment_name(t) for t in treat_levels]
 
     return treat_levels, labels
 

@@ -37,7 +37,7 @@ same-step predictors on exactly the steps that window keeps. Its fits are
 the reference for the lagged ones: both predict the same headings, so their
 leave-one-zebra-out ELPDs can be compared zebra by zebra (``compare``).
 
-Neighbors are the 3 nearest over the lag window (:func:`nearest_neighbors.knn_features`).
+Neighbors are the 3 nearest over the lag window (:func:`data.neighbor_features`).
 A step is dropped when its lag window starts before the recording, leaves
 the focal zebra's tracking piece, crosses the approach onset, or has fewer
 than :data:`data.MIN_NEIGHBORS` neighbors with a body orientation.
@@ -76,7 +76,6 @@ import numpy as np
 import pandas as pd
 
 from zebra_group_escape import data, models
-from zebra_group_escape.nearest_neighbors import FEATURES, flight_arrays, knn_features
 
 #: Lag windows: seconds before the step, or "prev" for the previous step.
 WINDOWS = {"2s": 2.0, "5s": 5.0, "10s": 10.0, "prev": None}
@@ -146,12 +145,11 @@ def lagged_table(window, study, data_root=None):
     window = base
     parts = []
     for obs in data.OBSERVATIONS:
-        tracks, positions, bearings, segments, approach = flight_arrays(obs, data_root)
+        tracks, positions, bearings, segments, approach = data.flight_arrays(obs, data_root)
         steps = study[study["Observation"].astype(str) == obs]
         a, b, ok = lag_windows(steps, segments, approach, tracks, window)
         lag = steps[["Track"]].assign(FrameStart=a, FrameEnd=b)[ok]
-        feats, n_avail = knn_features(tracks, positions, bearings, lag, (K,))
-        f = feats[K].join(n_avail)
+        f = data.neighbor_features(tracks, positions, lag, bearings=bearings, k=K)
         index = {t: i for i, t in enumerate(tracks)}
         ti = np.array([index[s] for s in lag["Track"].astype(str)])
         la, lb = lag["FrameStart"].to_numpy(), lag["FrameEnd"].to_numpy()

@@ -5,12 +5,12 @@ import numpy as np
 
 from unwrap.mixture import vonmises_mixture_logpdf
 from unwrap import plots
-from unwrap.vonmises import bessel_ratio
+from unwrap.vonmises import resultant_length_from_concentration
 
 from . import posthoc
 from .plot_common import (
-    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, _density_disc,
-    _density_legend_handler, _save,
+    BIMODAL, UNIMODAL, MODEL_RED, DEGREE_TICKS, density_disc,
+    density_legend_handler, _save,
 )
 
 
@@ -66,8 +66,8 @@ def plot_directional_validation_cartesian(trace_bimodal, df, *, save=True,
     plt.legend(
         [line_plot, errorbar_plot, line_plot_kde],
         ["Model", "Histogram", "Kernel"],
-        handler_map={line_plot_kde: _density_legend_handler("black", "--"),
-                     line_plot: _density_legend_handler(MODEL_RED)},
+        handler_map={line_plot_kde: density_legend_handler("black", "--"),
+                     line_plot: density_legend_handler(MODEL_RED)},
         bbox_to_anchor=(1, 1), frameon=False, loc="center left",
     )
 
@@ -119,14 +119,14 @@ def plot_directional_validation_polar(trace_bimodal, df, *, save=True,
                           color="black", fill=False, linewidth=0.5)
     ax.add_artist(outer_circle)
 
-    _density_disc(ax, edge_radius, np.max(density_upper))
+    density_disc(ax, edge_radius, np.max(density_upper))
 
     ax.legend(
         [line_plot, errorbar_plot, line_plot_kde],
         ["Model", "Histogram", "Kernel"],
         handler_map={
-            line_plot: _density_legend_handler(MODEL_RED, "-", 0.25, 1.5),
-            line_plot_kde: _density_legend_handler("black", "--", 0.25, 1.5),
+            line_plot: density_legend_handler(MODEL_RED, "-", 0.25, 1.5),
+            line_plot_kde: density_legend_handler("black", "--", 0.25, 1.5),
         },
         bbox_to_anchor=(1, 1), loc="center left", frameon=False,
     )
@@ -230,8 +230,8 @@ def plot_individual_ppc_grid(trace_bimodal, df, *, save=True,
         weights_ind = weights_ind / weights_ind.sum()
         # Each arrow's length is the component's weight times its mean
         # resultant length A(kappa) = I1/I0 (the unscaled Bessel ratio).
-        R1 = bessel_ratio(float(kappa_ind[0]))
-        R2 = bessel_ratio(float(kappa_ind[1]))
+        R1 = resultant_length_from_concentration(float(kappa_ind[0]))
+        R2 = resultant_length_from_concentration(float(kappa_ind[1]))
         arrow_length_1 = edge_radius * float(R1) * float(weights_ind[0])
         arrow_length_2 = edge_radius * float(R2) * float(weights_ind[1])
 
@@ -286,7 +286,7 @@ def plot_predictive_both_models_population(trace_bimodal, trace_unimodal, df,
     angles = stats["population_angles"]
     bin_centers = stats["bin_centers"]
     hist_stats = posthoc.bootstrap_histogram_stats(df)
-    kde_stats = posthoc.bootstrap_von_mises_kde_stats(df)
+    kde_stats = posthoc.bootstrap_kde_stats(df)
 
     fig, axes = plt.subplots(2, 2, figsize=(2.2 * 2, 1.7 * 2),
                              dpi=plots.DEFAULT_DISPLAY_DPI)
@@ -356,7 +356,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
     figure and the notebook should read the same.  The histogram estimate of
     ``plot_predictive_both_models_population`` is left out, as before."""
     stats = posthoc.both_models_ppc_stats(trace_bimodal, trace_unimodal, df)
-    obs = posthoc.bootstrap_von_mises_kde_stats(df)
+    obs = posthoc.bootstrap_kde_stats(df)
     angles = stats["population_angles"]
 
     edge_radius = 0.5
@@ -385,7 +385,7 @@ def plot_predictive_models_polar(trace_bimodal, trace_unimodal, df, *,
 
         ax.add_artist(Circle((0, 0), edge_radius, transform=ax.transData._b,
                              color="black", fill=False, linewidth=0.5))
-        _density_disc(ax, edge_radius, ymax)
+        density_disc(ax, edge_radius, ymax)
 
         # the model name sits where the density is zero, i.e. the middle;
         # r = 0 is below the axis limit, hence clip_on=False

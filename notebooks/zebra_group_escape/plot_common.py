@@ -45,35 +45,31 @@ _EXTRA_RC = {
 set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
-_CB = sns.color_palette("colorblind")
-PRE_COLOR = _CB[1]  # orange
-POST_COLOR = _CB[4]  # purple
+COLORBLIND = sns.color_palette("colorblind")
+PRE_COLOR = COLORBLIND[1]  # orange
+POST_COLOR = COLORBLIND[4]  # purple
 
 # Marker scheme.
 PRE_MARK = "s"  # square
 POST_MARK = "o"  # circle
 
 MARKER_SHRINK = 0.70
-SCALE_S = MARKER_SHRINK**2
-
-S_GROUP_POLAR = 18 * SCALE_S
-S_EMP_POLAR = 8 * SCALE_S
 
 LEGEND_MS = 5 * MARKER_SHRINK
 
 
-def _restore_ticks(ax):
+def restore_ticks(ax):
     plots.tick_style(ax, width=TICK_W, length=TICK_LEN)
 
 
-def _despine(ax):
+def despine(ax):
     plots.despine(ax)
     for s in ("left", "bottom"):
         ax.spines[s].set_linewidth(AX_LW)
-    _restore_ticks(ax)
+    restore_ticks(ax)
 
 
-ESTIMATE_COLOR = _CB[0]       # posterior estimates (blue of the same palette)
+ESTIMATE_COLOR = COLORBLIND[0]       # posterior estimates (blue of the same palette)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
 #: Display names of the models (``posthoc.MODELS`` keys, which also
@@ -84,7 +80,7 @@ MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
                 "+ neighbor alignment": "+ Neighbor alignment"}
 
 
-def _shades(color, n, lo=0.45, hi=1.0):
+def color_shades(color, n, lo=0.45, hi=1.0):
     """``n`` shades of ``color`` from light (mixed with white) to full."""
     from matplotlib.colors import to_rgb
     c = np.array(to_rgb(color))

@@ -44,7 +44,7 @@ STUDY_SD = 0.1
 def one_direction(df, direction_sd=STUDY_SD):
     """``models.build_unimodal(df)`` with another prior SD of the log
     concentration of the locusts' directions around the population's."""
-    directions, individuals, n = models._observations(df)
+    directions, individuals, n = models.observations(df)
     with pm.Model() as model:
         mu_pop = pm.VonMises("mu_pop", mu=0.0, kappa=1e-6)
         mu_kappa = pm.LogNormal("mu_kappa", mu=np.log(30.0), sigma=direction_sd)

@@ -116,3 +116,20 @@ def test_bambi_model_with_simulated_groups():
     assert_allclose(sum(split.contributions.values()), split.total)
     table = split.table().set_index("factor")
     assert table.loc["Speed", "lo"] > 0          # the data were simulated with this effect alone
+
+
+def test_response_with_chains():
+    data = observations()
+    slopes = np.random.default_rng(1).normal(1, 0.1, (2, 5, 1))
+
+    def response(table):
+        return slopes * additive(table)[0]
+
+    split = split_effect(response, data, "treated", MEDIATORS)
+    flat = split_effect(lambda table: response(table).reshape(10, -1), data, "treated", MEDIATORS)
+    for moved, draws in split.responses.items():
+        assert_allclose(draws, flat.responses[moved])
+    with pytest.raises(ValueError, match="returned shape"):
+        split_effect(lambda table: response(table)[..., :-1], data, "treated", MEDIATORS)
+    with pytest.raises(ValueError, match="n_match"):
+        split_effect(additive, data, "treated", MEDIATORS, within="conditional", n_match=10 ** 6)

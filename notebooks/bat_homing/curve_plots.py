@@ -15,7 +15,7 @@ import seaborn as sns
 from unwrap import plots
 
 from .posthoc import (
-    _format_treatment_name,
+    format_treatment_name,
 )
 
 from .plot_common import DPI, _save
@@ -228,7 +228,7 @@ def _treatment_plot_df(dfp, value_col):
 
     if "treatmentName" in dfp.columns:
         name_map = dfp.groupby("treatment")["treatmentName"].first().to_dict()
-        treat_label = {t: _format_treatment_name(name_map.get(t, t)) for t in treatments}
+        treat_label = {t: format_treatment_name(name_map.get(t, t)) for t in treatments}
     else:
         treat_label = {t: str(t) for t in treatments}
 

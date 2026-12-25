@@ -376,6 +376,122 @@ def bare_polar(ax, rings=(), ray=None):
                              color=color, fill=False, linewidth=width))
 
 
+#: Radius of the ring where a density is zero, and of the outer rim with the
+#: observed headings, in the ring plots below.
+RING_BASE, RING_RIM = 1.0, 2.0
+
+
+def ring_axes(ax=None, *, zero="N", clockwise=True, base=RING_BASE, rim=RING_RIM,
+              labels=("0°", "90°", "180°", "−90°"), label_size=9, label_color="#6b6b6b",
+              rule_color="#c8c8c8", cross_color=None):
+    """Prepare a polar axis for a ring plot of directions.
+
+    A ring plot draws densities outward from a circle at radius ``base``
+    (:func:`ring_density`), because a density drawn from the center looks too
+    narrow near zero. The observed headings sit on the outer circle at ``rim``
+    (:func:`ring_points`), and intervals are arcs (:func:`ring_interval`).
+
+    Parameters
+    ----------
+    ax : polar axis, optional
+        A new figure with one axis by default.
+    zero : str
+        Where angle 0 is: ``"N"`` (top), ``"E"`` (right), and so on.
+    clockwise : bool
+        Angles increase clockwise, as on a compass.
+    labels : sequence of four str, or None
+        Labels at 0, 90, 180 and 270 degrees.
+    cross_color : color, optional
+        Draw lines at these four directions between the two circles.
+
+    Returns
+    -------
+    The axis. Angles in radians and radii are its data coordinates, so any
+    other matplotlib call works on it too.
+    """
+    if ax is None:
+        import matplotlib.pyplot as plt
+
+        ax = plt.figure(figsize=(3, 3)).add_subplot(projection="polar")
+    ax.set_theta_zero_location(zero)
+    ax.set_theta_direction(-1 if clockwise else 1)
+    ax.grid(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["polar"].set_visible(False)
+    ax.set_ylim(0, rim * 1.16)
+    ax._ring_base, ax._ring_rim = base, rim         # for the functions below
+    quarters = np.arange(4) * np.pi / 2
+    if cross_color is not None:
+        for angle in quarters:
+            ax.plot([angle, angle], [base, rim], color=cross_color, lw=0.8, zorder=0)
+    circle = np.linspace(0, 2 * np.pi, 361)
+    ax.plot(circle, np.full_like(circle, rim), color=rule_color, lw=0.9, zorder=1)
+    ax.plot(circle, np.full_like(circle, base), color=rule_color, lw=0.8, zorder=1)
+    if labels is not None:
+        for angle, text in zip(quarters, labels):
+            ax.text(angle, rim * 1.14, text, ha="center", va="center",
+                    size=label_size, color=label_color)
+    return ax
+
+
+def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0,
+                 base=None, fill=True, alpha=0.22, lw=1.8, zorder=3, **line_kw):
+    """Draw a density outward from the ring at ``base``: ``r = base + scale * density``.
+
+    ``theta`` is the grid of angles in radians, in order. With ``lo`` and
+    ``hi`` the shaded area is that band, such as the 90% HDI over posterior
+    draws; without them it is the area under the curve, unless ``fill`` is
+    False. Use one ``scale`` for all densities that are compared. A maximum of
+    ``1 / scale`` reaches the outer rim, and the axis grows for a taller one,
+    so choose a smaller ``scale`` for a sharp density. ``base`` is the one given
+    to :func:`ring_axes` by default.
+
+    Returns the line, for a legend.
+    """
+    theta = np.asarray(theta, float)
+    base = getattr(ax, "_ring_base", RING_BASE) if base is None else base
+    curves = [None if c is None else base + scale * np.asarray(c, float)
+              for c in (density, lo, hi)]
+    if not np.isclose(theta[-1] - theta[0], 2 * np.pi):       # close the circle
+        theta = np.append(theta, theta[0] + 2 * np.pi)
+        curves = [None if c is None else np.append(c, c[0]) for c in curves]
+    line, inner, outer = curves
+    top = max(np.nanmax(c) for c in curves if c is not None)
+    if top > ax.get_ylim()[1]:
+        ax.set_ylim(0, 1.05 * top)
+    if lo is not None and hi is not None:
+        ax.fill_between(theta, inner, outer, color=color, alpha=alpha, lw=0, zorder=zorder - 1)
+    elif fill:
+        ax.fill_between(theta, base, line, color=color, alpha=alpha, lw=0, zorder=zorder - 1)
+    return ax.plot(theta, line, color=color, lw=lw, zorder=zorder, **line_kw)[0]
+
+
+def ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, **scatter_kw):
+    """Draw headings (radians) as dots on the outer circle of a ring plot, or
+    at another ``radius``."""
+    radius = getattr(ax, "_ring_rim", RING_RIM) if radius is None else radius
+    angles = np.asarray(angles, float).ravel()
+    style = {"edgecolor": "white", "linewidths": 0.6, "zorder": 6, "clip_on": False,
+             **scatter_kw}
+    return ax.scatter(angles, np.full(angles.size, radius), s=s, color=color, **style)
+
+
+def ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06, zorder=7):
+    """Draw an interval of directions, such as an HDI, as an arc with caps.
+
+    The arc runs from ``lo`` in the direction of increasing angle to ``hi``
+    (radians), so an interval across the ±180° seam needs no special care.
+    :func:`unwrap.intervals.circ_hdi` returns the two ends in this order.
+    """
+    span = (hi - lo) % (2 * np.pi)
+    arc = lo + np.linspace(0, span, 200)
+    style = {"color": color, "lw": lw, "zorder": zorder, "solid_capstyle": "butt"}
+    ax.plot(arc, np.full_like(arc, radius), **style)
+    for end in (lo, lo + span):
+        ax.plot([end, end], [radius - cap, radius + cap], **style)
+
+
 def wrap_into(y, lower=-180.0, period=360.0):
     """Wrap values into the window ``[lower, lower + period)``.
 

@@ -91,18 +91,15 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
-repo_root <- if (file.exists(file.path("..", "..", "R", "unwrap_family.R"))) file.path("..", "..") else
-    if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
+    if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/locust_marching/, notebooks_r/ or from the repository root.")
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
-source(file.path(repo_root, "R", "unwrap_preprocess.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "locust_marching", "data.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "locust_marching", "posthoc.R"))
-source(file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.R"))
+source(file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
@@ -188,7 +185,7 @@ sort(unique(raw$density))
 ```{r}
 #| cell-id: "locust-density-order-08"
 # Steps of 6 body lengths along every track (locust_rediscretize, in
-# data.R, on the compiled rediscretize_trajectory of R/unwrap_preprocess.R).
+# data.R, on the compiled rediscretize_trajectory of R/trajectory.R).
 merged_df <- locust_rediscretize(raw)
 rm(raw)
 invisible(gc())
@@ -220,7 +217,7 @@ This synthetic $6\times6$ grid illustrates the two stimulus factors: order chang
 # Python twin: synthetic 6 x 6 order-density stimulus grid (7 x 6 figure).
 # Rows = order (0.0 top -> 1.0 bottom), columns = density (1 left -> 64
 # right); each panel shows density walks of 60 steps (length 0.04),
-# von Mises about 0 degrees with kappa = inverse_A1(order) (order 1 is
+# von Mises about 0 degrees with kappa = concentration_from_resultant_length(order) (order 1 is
 # straight). Panel colors come from the shared deep-purple 2D map
 # (black -> red along order + black -> blue along density, channelwise
 # max), with the 2D color key on the right.
@@ -327,7 +324,7 @@ $$
 
 with $x_i$ the intercept, density, order and their interaction, and $z_i\sim\mathcal N(0,1)$. Now $\kappa_i$ is how **concentrated** locust $i$'s headings are around its own mean direction, and $\kappa_{\mu,i}$ how closely the mean directions of different locusts **agree**. The population mean direction $\mu$ is one constant, because headings are measured from the march direction.
 
-A brms formula can give each locust a mean direction, but it cannot put predictors on the concentration $\kappa_\mu$ of these directions, so the model is written in Stan (`own_direction.stan`). The mean directions integrate out exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of locust $i$'s $n_i$ headings,
+A brms formula can give each locust a mean direction, but it cannot put predictors on the concentration $\kappa_\mu$ of these directions, so the model is written in Stan (`direction_agreement.stan`). The mean directions integrate out exactly. With $C_i$ and $S_i$ the sums of the cosines and sines of locust $i$'s $n_i$ headings,
 
 $$
 p(y_i\mid\mu,\kappa_i,\kappa_{\mu,i})=\frac{I_0(r_i)}{(2\pi I_0(\kappa_i))^{n_i}\,I_0(\kappa_{\mu,i})},\qquad
@@ -342,7 +339,7 @@ Priors: von Mises(0, 3) on $\mu$, Normal(log 2, 0.5) on the intercept of $\kappa
 
 ```{r}
 #| cell-id: "full-model-program"
-STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "own_direction.stan")
+STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.stan")
 cat(readLines(STAN_FILE), sep = "\n")
 ```
 
@@ -351,7 +348,7 @@ cat(readLines(STAN_FILE), sep = "\n")
 # Reads the five saved fits, or samples them (4 chains, 2,000 warmup and 4,000
 # retained draws each). Every parameter and every locust's mean direction must
 # pass: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences.
-candidates <- fit_own_direction_candidates(data, STAN_FILE)
+candidates <- fit_direction_agreement_candidates(data, STAN_FILE)
 candidates$gates
 ```
 
@@ -359,7 +356,7 @@ candidates$gates
 #| cell-id: "full-model-summary"
 # Population parameters of the density x order model (90% HDIs).
 fit <- candidates$fits[["Density x Order"]]
-own_direction_summary(fit)
+direction_agreement_summary(fit)
 ```
 
 ## Comparing models by leaving out whole locusts
@@ -374,7 +371,7 @@ The integral over $\phi$ has a closed form, and the one over $b$ is done on a gr
 
 ```{r}
 #| cell-id: "model-comparison-table"
-comparison <- own_direction_comparison(candidates$fits)
+comparison <- direction_agreement_comparison(candidates$fits)
 save_figure(selection_forest_plot(comparison$table), "order_density_model_selection", 3.4, 2.0)
 comparison$table
 ```
@@ -383,7 +380,7 @@ comparison$table
 #| cell-id: "full-model-effects"
 # The two effects of order, at the mean density: how concentrated a typical
 # locust's headings are, and how closely the locusts' mean directions agree.
-effects_own <- own_direction_order_effects(fit, data)
+effects_own <- direction_agreement_order_effects(fit, data)
 save_figure(order_effects_plot(effects_own), "order_effects_own_direction", 5.6, 2.0)
 effects_own
 ```
@@ -399,7 +396,7 @@ The curves below describe a **new locust**, whose own mean direction and concent
 #| cell-id: "new-locust-alignment"
 # Expected alignment of a new locust across order and across density
 # (posterior mean and 90% HDI).
-alignment <- own_direction_alignment(fit, data)
+alignment <- direction_agreement_alignment(fit, data)
 save_figure(patchwork::wrap_plots(alignment_order_plot(alignment$order),
   alignment_density_plot(alignment$density), ncol = 2), "order_density_alignment", 6.4, 2.2)
 ```
@@ -408,7 +405,7 @@ save_figure(patchwork::wrap_plots(alignment_order_plot(alignment$order),
 #| cell-id: "new-locust-polar"
 # Predicted heading distribution of a new locust in each condition (median and
 # 90% HDI), per order (top row) and per density (bottom row).
-polar_stats <- own_direction_polar(fit, data)
+polar_stats <- direction_agreement_polar(fit, data)
 save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
   "order_density_polar_pdfs_grid", 11, 4.6)
 ```

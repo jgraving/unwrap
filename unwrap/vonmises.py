@@ -11,19 +11,15 @@ import numpy as np
 from scipy import stats as scs
 from scipy.special import i0e, i1e
 
-from unwrap.circular import TWO_PI, circ_mod, wrap_pi
+from unwrap.circular import TWO_PI, wrap_pi
 
 __all__ = [
     "vonmises_pdf",
     "vonmises_logpdf",
-    "target_density",
     "sector_probability",
-    "vonmises_interval_mass",
-    "von_mises_kde",
-    "A_of_kappa",
-    "vonmises_kappa_from_R",
-    "bessel_ratio",
-    "inverse_bessel_ratio",
+    "vonmises_kde",
+    "resultant_length_from_concentration",
+    "concentration_from_resultant_length",
     "log_i0",
 ]
 
@@ -48,21 +44,6 @@ def vonmises_logpdf(theta, mu, kappa):
     kappa = np.asarray(kappa, float)
     return (kappa * np.cos(theta - np.asarray(mu, float))
             - np.log(TWO_PI) - log_i0(kappa))
-
-
-def target_density(mu, kappa, target=0.0, *, uniform_weight=0.0):
-    """Predictive density (per radian) of a heading at ``target``.
-
-    For a von Mises heading with mean direction ``mu`` and concentration
-    ``kappa``, mixed with a uniform component of weight ``uniform_weight``:
-    ``(1 - w) * f(target | mu, kappa) + w / (2 pi)``. Uniform headings give
-    ``1 / (2 pi)``, about 0.159. All arguments broadcast, so pass posterior
-    draws as arrays and compute the density within each draw. Stable for
-    any ``kappa >= 0``.
-    """
-    w = np.asarray(uniform_weight, float)
-    dens = np.exp(vonmises_logpdf(target, mu, kappa))
-    return (1.0 - w) * dens + w / TWO_PI
 
 
 def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0):
@@ -94,104 +75,75 @@ def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)
     return (1.0 - w) * vm + w * half / np.pi
 
 
-def vonmises_interval_mass(lo, hi, mu, kappa):
-    """Von Mises probability of the arc from ``lo`` counterclockwise to ``hi``.
-
-    :func:`sector_probability` on the arc's centre and half-width, for an arc
-    given by its ends. ``mu`` and ``kappa`` broadcast.
-    """
-    half = np.mod(np.asarray(hi, float) - lo, TWO_PI) / 2
-    return sector_probability(mu, kappa, half, center=lo + half)
-
-
-def von_mises_kde(data: np.ndarray, points: np.ndarray, kappa: float) -> np.ndarray:
+def vonmises_kde(data, points, kappa):
     """Von Mises kernel density estimate (density per radian).
 
     Each ``data`` point contributes a von Mises kernel of concentration
     ``kappa``; the returned array has the shape of ``points``.
     """
-    data = circ_mod(np.asarray(data, float))
-    points = np.asarray(points, float)
-    c = 1.0 / (TWO_PI * np.i0(kappa))
-    cos_diffs = np.cos(points[:, None] - data[None, :])
-    return c * np.exp(kappa * cos_diffs).mean(axis=1)
+    return vonmises_pdf(np.asarray(points, float)[:, None], data, kappa).mean(axis=1)
 
 
-def A_of_kappa(kappa):
-    """Mean resultant length ``A(kappa) = I1(kappa)/I0(kappa)`` (vectorised).
+def resultant_length_from_concentration(kappa):
+    """Mean resultant length of a von Mises distribution with concentration
+    ``kappa``: ``I1(kappa) / I0(kappa)``.
 
-    The array version of :func:`bessel_ratio`, with the same
-    values and checks: it uses the scaled ``i0e``/``i1e`` so large ``kappa``
-    stays finite (the naive ``scipy.special.i1/i0`` ratios saturate or
-    overflow past ~700).
+    It is 0 for uniform headings (``kappa = 0``) and approaches 1 as ``kappa``
+    grows. ``kappa`` is a number or an array of any shape, and infinity gives
+    1. A negative or missing ``kappa`` raises ``ValueError``.
     """
     kappa = np.asarray(kappa, float)
     if not np.all(kappa >= 0):          # NaN fails the comparison too
         raise ValueError("kappa must be nonnegative and not NaN.")
     infinite = np.isposinf(kappa)
     finite = np.where(infinite, 0.0, kappa)
-    return np.where(infinite, 1.0, i1e(finite) / i0e(finite))
-
-
-def vonmises_kappa_from_R(R):
-    """Invert :func:`A_of_kappa`: concentration for a given mean resultant length."""
-    return np.vectorize(inverse_bessel_ratio, otypes=[float])(np.asarray(R, float))
-
-
-def bessel_ratio(kappa: float) -> float:
-    """
-    Computes the ratio of modified Bessel functions of the first kind, I1(kappa) / I0(kappa).
-
-    This ratio is equal to the mean resultant vector length (R) for a von Mises distribution
-    with concentration parameter kappa.
-
-    Args:
-        kappa: Scalar concentration parameter of the von Mises distribution (kappa >= 0).
-
-    Returns:
-        The mean resultant vector length R. Returns 1.0 if kappa is infinite.
-    """
-    if np.isnan(kappa) or kappa < 0:
-        raise ValueError("kappa must be nonnegative and not NaN.")
-    if np.isposinf(kappa):
-        return 1.0
     # Exponential scaling cancels in the ratio and prevents inf / inf.
-    return i1e(kappa) / i0e(kappa)
+    return np.where(infinite, 1.0, i1e(finite) / i0e(finite))[()]
 
 
-def inverse_bessel_ratio(R: float, tolerance: float = 1e-10, max_iterations: int = 1000) -> float:
+def concentration_from_resultant_length(R, tolerance=1e-10, max_iterations=1000):
+    """Concentration ``kappa`` of the von Mises distribution with mean
+    resultant length ``R``.
+
+    The exact inverse of :func:`resultant_length_from_concentration`, solved
+    numerically by bisection to a relative ``tolerance``, not one of the usual
+    approximations.
+
+    Parameters
+    ----------
+    R : float or array
+        Mean resultant length, in ``[0, 1)``.
+    tolerance : float
+        Width of the final bracket relative to ``kappa``. Near ``R = 1``,
+        floating-point precision limits the accuracy.
+    max_iterations : int
+        Limit on the bisection steps.
+
+    Raises
+    ------
+    ValueError
+        If ``R`` is outside ``[0, 1)`` or a solver setting is invalid.
+    RuntimeError
+        If the solution is not reached within ``max_iterations``.
     """
-    Numerically solves for the concentration parameter kappa of a von Mises distribution,
-    given the mean resultant vector length R.  This is the inverse of the bessel_ratio function.
-
-    Uses a bisection method to find the root of the equation bessel_ratio(kappa) - R = 0.
-
-    Args:
-        R: The mean resultant vector length. Must be in the range [0, 1).
-        tolerance: Positive relative tolerance for the concentration bracket.
-            Accuracy near R=1 is ultimately limited by floating-point precision.
-        max_iterations: The maximum number of iterations for the bisection method.
-
-    Returns:
-        The estimated value of kappa.
-
-    Raises:
-        ValueError: If R is outside [0, 1) or solver controls are invalid.
-        RuntimeError: If the root cannot be bracketed or the bisection method does not converge
-                     within the maximum number of iterations.
-    """
-    if not (0 <= R < 1):
-        raise ValueError("R must be in [0, 1).")
-
     if not np.isfinite(tolerance) or tolerance <= 0:
         raise ValueError("tolerance must be finite and positive.")
     if not isinstance(max_iterations, Integral) or max_iterations < 1:
         raise ValueError("max_iterations must be a positive integer.")
+    R = np.asarray(R, float)
+    kappa = [_solve_concentration(r, tolerance, max_iterations) for r in R.flat]
+    return np.reshape(kappa, R.shape)[()]
+
+
+def _solve_concentration(R, tolerance, max_iterations):
+    """:func:`concentration_from_resultant_length` of one number."""
+    if not (0 <= R < 1):
+        raise ValueError("R must be in [0, 1).")
     if R == 0.0:
         return 0.0
 
-    def objective(kappa: float) -> float:
-        return bessel_ratio(kappa) - R
+    def objective(kappa):
+        return i1e(kappa) / i0e(kappa) - R
 
     # A scale-aware initial bracket also resolves very small positive R.
     a, b = 0.0, max(4.0 * R, 1.0 / (1.0 - R))

@@ -216,9 +216,9 @@ def test_circ_diag_matches_r_twin(tmp_path):
 
     # Extract Rhat_unwrap verbatim from the shared R helpers.
     helpers = (pathlib.Path(__file__).resolve().parents[1] / "R" /
-               "unwrap_helpers.R").read_text()
+               "diagnostics.R").read_text()
     start = helpers.find("Rhat_unwrap = function")
-    assert start != -1, "Rhat_unwrap not found in R/unwrap_helpers.R"
+    assert start != -1, "Rhat_unwrap not found in R/diagnostics.R"
     ob = helpers.find("{", start)
     depth, i = 0, ob
     while True:
@@ -231,13 +231,13 @@ def test_circ_diag_matches_r_twin(tmp_path):
         i += 1
     rhat_src = helpers[start:i + 1]
     start = helpers.find("circular_mcse <- function")
-    assert start != -1, "circular_mcse not found in R/unwrap_helpers.R"
+    assert start != -1, "circular_mcse not found in R/diagnostics.R"
     end = helpers.find("\n}\n", start)
     rhat_src += "\n" + helpers[start:end + 3]
     (tmp_path / "rhat.R").write_text(
         "library(posterior)\n"
-        "wrap <- function(x) (x + pi) %% (2 * pi) - pi\n"
-        "circ_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))\n"
+        "wrap_pi <- function(x) (x + pi) %% (2 * pi) - pi\n"
+        "circular_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))\n"
         + rhat_src + "\n")
 
     runner = tmp_path / "run.R"
@@ -247,7 +247,7 @@ def test_circ_diag_matches_r_twin(tmp_path):
         "x <- as.matrix(read.csv(args[2], header = FALSE))\n"
         "writeLines(sprintf('%.10f', Rhat_unwrap(x))[1])\n"
         "writeLines(sprintf('%.10f', "
-        "posterior::ess_bulk(wrap(x - circ_mean(x))))[1])\n"
+        "posterior::ess_bulk(wrap_pi(x - circular_mean(x))))[1])\n"
         "writeLines(sprintf('%.10f', circular_mcse(x)))\n")
     proc = subprocess.run([rscript, str(runner), str(tmp_path / "rhat.R"),
                            str(csv)], cwd=str(tmp_path), capture_output=True,

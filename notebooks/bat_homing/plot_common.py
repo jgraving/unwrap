@@ -29,14 +29,14 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
-_EXTRA_RC = plots.ARIAL_MATHTEXT
+EXTRA_RC = plots.ARIAL_MATHTEXT
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 @contextmanager
-def _cartodb_quiet():
+def cartodb_quiet():
     """Silence contextily's 'CartoDB tiles now require an API key' notice
     while tiles are fetched or their URLs built. The tiles still render
     fine (the key is not enforced for these figures), so the notice is
@@ -49,7 +49,7 @@ def _cartodb_quiet():
         yield
 
 
-def _carto_auth(source):
+def carto_auth(source):
     """Attach a CARTO basemap API key to a basemap source when one is
     configured. The key is read from the ``CARTO_API_KEY`` environment
     variable (it is never stored in the repository); requests made with
@@ -109,11 +109,6 @@ LINE_LW = 0.8
 
 
 N_COLS = 8  # grid columns of the individual PPC polar grid
-
-#: radial constants of the 2x2 mixture-polar family (plot_mixture_polar_pdfs and its _polar_format_mix helper)
-EDGE_RADIUS = 1.0
-AMP = 1.0
-OUTER_LW = 0.8
 
 def add_compass(
     ax,
@@ -183,7 +178,7 @@ def add_compass(
             units="points"
         ))
 
-def _compact_destination_legend(*, show_dropout, gap_linestyle="--", gap_color="black"):
+def compact_destination_legend(*, show_dropout, gap_linestyle="--", gap_color="black"):
     """Return the notebook's map key for the lake, roost, releases, and gaps."""
     handles = [
         Patch(facecolor=LAKE_FILL, edgecolor=LAKE_EDGE, linewidth=.7,

@@ -5,7 +5,7 @@
 # sets, the sampling gates, the summaries of the model of one mean direction per
 # locust, and the bootstrap and posterior predictive simulation of the full
 # model. The full model itself, its leave-one-individual-out comparison and its
-# predictions are in own_direction.R. The notebook keeps the data, the
+# predictions are in direction_agreement.R. The notebook keeps the data, the
 # preprocessing, the seeds and the printed diagnostics, and calls the figure
 # builders from plots.R (this folder).
 
@@ -32,7 +32,7 @@ LOIO_GATES <- list(max_rhat = 1.01, min_ess = 400, max_divergences = 0)
 gate_table <- function(draws, angular, divergences) {
   for (v in angular) {
     x <- draws[, , v]
-    draws[, , v] <- mod_circular(x - circ_mean(as.numeric(x)))
+    draws[, , v] <- wrap_pi(x - circular_mean(as.numeric(x)))
   }
   s <- posterior::summarise_draws(draws, "rhat", "ess_bulk", "ess_tail")
   data.frame(n_params = nrow(s),
@@ -72,14 +72,14 @@ draw_von_mises <- function(mu, kappa) {
     out[hit] <- mu[hit] + sample(c(-1, 1), length(hit), TRUE) * acos(f[accept])
     todo <- todo[!accept]
   }
-  mod_circular(out)
+  wrap_pi(out)
 }
 
 # Headings simulated for every fitted locust from its own mean direction and
-# concentration (own_direction_fitted), with the alignment of each locust in
+# concentration (direction_agreement_fitted), with the alignment of each locust in
 # the data (bootstrap over its headings) and in the simulations.
 individual_ppc_simulation <- function(fit, data) {
-  fitted <- own_direction_fitted(fit, data,
+  fitted <- direction_agreement_fitted(fit, data,
     sample.int(posterior::ndraws(fit$draws), N_REPLICATES))
   yrep <- draw_von_mises(fitted$mu, fitted$kappa)
   animal_rows <- split(seq_len(nrow(data)), data$animal_id)
@@ -147,11 +147,11 @@ mean_direction_order_effects <- function(fit, data) {
   k <- posterior_linpred(fit, newdata = grid, dpar = "kappa", transform = TRUE)
   do.call(rbind, lapply(seq_along(order_levels), function(j)
     data.frame(quantity = "agreement", order = order_levels[j],
-      as.list(interval_row(A1_safe(k[, j]), prob = 0.9)))))
+      as.list(interval_row(resultant_length_from_concentration(k[, j]), prob = 0.9)))))
 }
 
 # Mean resultant length of the locusts' mean directions at each order.
 observed_agreement <- function(means) {
   g <- split(means$y, factor(means$order))
-  data.frame(order = sort(unique(means$order)), observed = vapply(g, resultant, 0))
+  data.frame(order = sort(unique(means$order)), observed = vapply(g, resultant_length, 0))
 }

@@ -43,7 +43,7 @@ DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180
 set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
 
 
-def _density_disc(ax, edge_radius, density_max):
+def density_disc(ax, edge_radius, density_max):
     """Polar axis for a density drawn outward from the circle at
     ``edge_radius``, with the four directions in degrees."""
     ax.spines["polar"].set_visible(False)
@@ -56,7 +56,7 @@ def _density_disc(ax, edge_radius, density_max):
     ax.tick_params(axis="x", pad=-4)
 
 
-def _despine(ax):
+def despine(ax):
     plots.despine(ax)
     for sp in ax.spines.values():
         sp.set_linewidth(AX_LW)
@@ -65,7 +65,7 @@ def _despine(ax):
                    width=TICK_W)
 
 
-def _density_legend_handler(color, linestyle=None, alpha=0.25, linewidth=1.5):
+def density_legend_handler(color, linestyle=None, alpha=0.25, linewidth=1.5):
     """Legend handler: filled patch (alpha) + centre line, for density bands."""
     class HandlerLineInPatch(ml_handler.HandlerBase):
         def create_artists(self, legend, orig_handle, xdescent, ydescent,

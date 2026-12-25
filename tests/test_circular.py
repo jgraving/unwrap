@@ -2,10 +2,14 @@
 import math
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.integrate import simpson
 
 from unwrap.bootstrap import (
+    bootstrap_histogram,
+    bootstrap_kde,
+    bootstrap_mean,
     bootstrap_statistic,
     bootstrap_mean_vector,
     hierarchical_bootstrap,
@@ -14,11 +18,10 @@ from unwrap.bootstrap import (
 )
 from unwrap.circular import (
     circ_dist,
-    circ_mean,
-    circ_mod,
     circular_mean,
-    resultant_length_angles,
+    resultant_length,
     wrap_0_2pi,
+    wrap_pi,
 )
 from unwrap.intervals import (
     circ_hdi,
@@ -29,11 +32,10 @@ from unwrap.intervals import (
 )
 from unwrap.posterior import stack_draws, stack_posterior_1d
 from unwrap.vonmises import (
-    A_of_kappa,
+    concentration_from_resultant_length,
+    resultant_length_from_concentration,
     sector_probability,
-    von_mises_kde,
-    vonmises_interval_mass,
-    vonmises_kappa_from_R,
+    vonmises_kde,
     vonmises_logpdf,
     vonmises_pdf,
 )
@@ -45,10 +47,10 @@ from unwrap.vonmises import (
 
 def test_wrap_pi_bounds():
     x = np.array([-4 * np.pi, -np.pi, 0, 0.5, np.pi, 2 * np.pi, 3 * np.pi, 10.0])
-    w = circ_mod(x)
+    w = wrap_pi(x)
     assert (w >= -np.pi).all() and (w <= np.pi).all()
     # +pi maps to the closed -pi end
-    assert circ_mod(np.pi) == pytest.approx(-np.pi)
+    assert wrap_pi(np.pi) == pytest.approx(-np.pi)
 
 
 def test_wrap_0_2pi():
@@ -56,10 +58,9 @@ def test_wrap_0_2pi():
     assert (w >= 0).all() and (w <= 2 * np.pi).all()
 
 
-def test_circ_mod_matches_notebook_identity():
-    # The notebooks defined  (x + pi) % (2 pi) - pi  -- identical.
+def test_wrap_pi_formula():
     x = np.linspace(-10 * np.pi, 10 * np.pi, 2000)
-    assert np.allclose(circ_mod(x), (x + np.pi) % (2 * np.pi) - np.pi)
+    assert np.allclose(wrap_pi(x), (x + np.pi) % (2 * np.pi) - np.pi)
 
 
 def test_circ_dist_symmetry_and_fold():
@@ -74,17 +75,11 @@ def test_circ_dist_symmetry_and_fold():
 # Moments
 # ---------------------------------------------------------------------------
 
-def test_circ_mean_periodic_identity():
-    assert circ_mean(np.array([0.1, 0.1])) == pytest.approx(0.1)
-    # symmetric pair about 0 -> 0 (mod 2pi)
-    v = circ_mean(np.array([0.2, -0.2]))
-    assert min(v, 2 * np.pi - v) < 1e-9
-
-
-def test_circ_mean_winds_around():
-    # angles clustered across the -pi/pi seam still average correctly (no seam bias)
-    a = np.array([-3.0, -2.9, -2.8, -2.7])
-    assert circ_mod(circ_mean(a)) == pytest.approx(-2.85, abs=0.01)
+def test_circular_mean_averages_directions():
+    assert circular_mean(np.array([0.1, 0.1])) == pytest.approx(0.1)
+    assert circular_mean(np.array([0.2, -0.2])) == pytest.approx(0.0, abs=1e-12)
+    # angles on both sides of the seam
+    assert circular_mean(np.array([-3.1, -3.0, 3.0, 3.1])) == pytest.approx(-np.pi, abs=1e-12)
 
 
 def test_circular_mean_negative_pi_range():
@@ -94,8 +89,8 @@ def test_circular_mean_negative_pi_range():
 
 
 def test_resultant_length_limits():
-    assert resultant_length_angles(np.array([0.0, 0.0, 0.01])) == pytest.approx(1.0, abs=1e-3)
-    assert resultant_length_angles(np.array([0, 0, np.pi, np.pi])) == pytest.approx(0.0, abs=1e-12)
+    assert resultant_length(np.array([0.0, 0.0, 0.01])) == pytest.approx(1.0, abs=1e-3)
+    assert resultant_length(np.array([0, 0, np.pi, np.pi])) == pytest.approx(0.0, abs=1e-12)
 
 
 # ---------------------------------------------------------------------------
@@ -108,38 +103,39 @@ def test_vonmises_pdf_integrates_to_one(kappa):
     assert simpson(vonmises_pdf(t, 0.4, kappa), x=t) == pytest.approx(1.0, rel=1e-4)
 
 
-def test_von_mises_kde_positive_and_bimodal_support():
+def test_vonmises_kde_positive_and_bimodal_support():
     rng = np.random.default_rng(0)
     data = rng.normal(0.0, 0.1, 200)
     pts = np.linspace(-np.pi, np.pi, 721)
-    d = von_mises_kde(data, pts, kappa=8.0)
+    d = vonmises_kde(data, pts, kappa=8.0)
     assert (d > 0).all()
     assert d.argmin() != d.argmax()  # has a bump and a valley
 
 
-def test_A_of_kappa_equals_the_scalar_ratio():
-    from unwrap.vonmises import bessel_ratio
-
+def test_resultant_length_of_numbers_and_arrays():
     k = np.concatenate([[0.0, np.inf], np.geomspace(1e-8, 1e12, 200)]).reshape(2, -1)
-    expected = np.array([[bessel_ratio(v) for v in row] for row in k])
-    np.testing.assert_array_equal(A_of_kappa(k), expected)
-    assert float(A_of_kappa(2.0)) == bessel_ratio(2.0)
+    lengths = resultant_length_from_concentration(k)
+    np.testing.assert_array_equal(
+        lengths, [[resultant_length_from_concentration(v) for v in row] for row in k])
+    assert isinstance(resultant_length_from_concentration(2.0), float)
+    assert isinstance(concentration_from_resultant_length(0.5), float)
+    assert concentration_from_resultant_length(np.full((2, 3), 0.5)).shape == (2, 3)
     for bad in (-1.0, np.nan):
         with pytest.raises(ValueError):
-            A_of_kappa(np.array([1.0, bad]))
+            resultant_length_from_concentration(np.array([1.0, bad]))
 
 
-def test_A_of_kappa_limits_and_stability():
-    assert A_of_kappa(np.array([0.0]))[0] == pytest.approx(0.0)
-    assert A_of_kappa(np.array([1.0]))[0] == pytest.approx(0.44638996, rel=1e-6)
+def test_resultant_length_limits_and_stability():
+    assert resultant_length_from_concentration(np.array([0.0]))[0] == pytest.approx(0.0)
+    assert resultant_length_from_concentration(np.array([1.0]))[0] == pytest.approx(0.44638996, rel=1e-6)
     # scaled bessel keeps large kappa finite (naive i1/i0 would overflow)
-    assert np.isfinite(A_of_kappa(np.array([1e6]))).all()
+    assert np.isfinite(resultant_length_from_concentration(np.array([1e6]))).all()
 
 
 @pytest.mark.parametrize("R", [0.2, 0.5, 0.9, 0.99])
 def test_kappa_from_R_roundtrip(R):
-    k = vonmises_kappa_from_R(np.array([R]))[0]
-    assert A_of_kappa(np.array([k]))[0] == pytest.approx(R, rel=1e-6)
+    k = concentration_from_resultant_length(np.array([R]))[0]
+    assert resultant_length_from_concentration(np.array([k]))[0] == pytest.approx(R, rel=1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -180,8 +176,8 @@ def test_hdi_is_the_shortest_interval(n, prob):
     assert linear_hdi(x, prob) == expected
     assert linear_hdi_mean(x, prob) == (x.mean(), *expected)
     m = circular_mean(x)
-    np.testing.assert_allclose(circ_mod(np.array(circ_hdi(x, prob)) - m),
-                               shortest_interval(circ_mod(x - m), prob), atol=1e-12)
+    np.testing.assert_allclose(wrap_pi(np.array(circ_hdi(x, prob)) - m),
+                               shortest_interval(wrap_pi(x - m), prob), atol=1e-12)
 
 
 def test_linear_hdi_along_an_axis():
@@ -215,7 +211,7 @@ def test_circ_hdi_centered_contiguous():
     m, lo, hi = circ_hdi_centered(rng.normal(1.0, 0.1, 5000), 0.95)
     assert np.isfinite(m) and np.isfinite(lo) and np.isfinite(hi)
     # interval is narrow around the centre in wrapped difference
-    assert abs(circ_mod(m - lo)) < 0.5 and abs(circ_mod(hi - m)) < 0.5
+    assert abs(wrap_pi(m - lo)) < 0.5 and abs(wrap_pi(hi - m)) < 0.5
 
 
 def test_circ_xerr_from_interval():
@@ -223,8 +219,8 @@ def test_circ_xerr_from_interval():
     wlo, whi = circ_xerr_from_interval(m, lo, hi)
     assert wlo > 0 and whi > 0
     # half-widths are the wrapped angular distance, in degrees
-    assert wlo == pytest.approx(abs(np.degrees(circ_mod(m - lo))))
-    assert whi == pytest.approx(abs(np.degrees(circ_mod(hi - m))))
+    assert wlo == pytest.approx(abs(np.degrees(wrap_pi(m - lo))))
+    assert whi == pytest.approx(abs(np.degrees(wrap_pi(hi - m))))
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +263,37 @@ def test_hierarchical_bootstrap_without_conditions():
     one = hierarchical_bootstrap(y, group, np.full(60, "x"), n_boot=30)["x"]
     np.testing.assert_array_equal(direction, one[0])
     np.testing.assert_array_equal(length, one[1])
+
+
+def test_bootstrap_mean_matches_a_loop():
+    rng = np.random.default_rng(5)
+    values, group = rng.normal(size=(23, 4)), rng.integers(8, 13, 23)
+    one = bootstrap_mean(values, n_boot=130, seed=2)
+    np.testing.assert_allclose(
+        one, bootstrap_statistic(values, lambda v: v.mean(axis=0), 130, seed=2), atol=1e-14)
+    # groups first, then rows, and every drawn group counts the same
+    groups = [values[group == g] for g in np.unique(group)]
+    seeds = np.random.default_rng(2).integers(0, np.iinfo(np.int32).max, size=130)
+    loop = [np.mean([g.mean(axis=0) for g in resample_groups(groups, np.random.default_rng(s))],
+                    axis=0) for s in seeds]
+    np.testing.assert_allclose(bootstrap_mean(values, group, n_boot=130, seed=2), loop, atol=1e-14)
+    assert bootstrap_mean(np.arange(5.0), n_boot=7).shape == (7,)
+
+
+def test_bootstrap_densities_of_groups():
+    rng = np.random.default_rng(6)
+    y = np.append(rng.vonmises(3.0, 2.0, 300), np.nan)   # crosses the seam
+    group = np.append(np.repeat(np.arange(10), 30), 0)
+    centers, histograms = bootstrap_histogram(y, 12, group, n_boot=200)
+    assert histograms.shape == (200, 12)
+    np.testing.assert_allclose(histograms.sum(axis=1) * (2 * np.pi / 12), 1.0)
+    np.testing.assert_allclose(histograms.mean(axis=0),
+                               np.histogram(wrap_pi(y[:-1]), 12, (-np.pi, np.pi), density=True)[0],
+                               atol=0.02)
+    kde = bootstrap_kde(y, centers, 10.0, group, n_boot=200)
+    np.testing.assert_allclose(kde.mean(axis=0), vonmises_kde(y[:-1], centers, 10.0), atol=0.02)
+    with pytest.raises(ValueError):
+        bootstrap_kde([np.nan], centers, 10.0)
 
 
 def test_bootstrap_statistic_matches_a_loop():
@@ -383,13 +410,11 @@ def _sector_by_quadrature(mu, kappa, half, center=0.0, n=20001):
     (5 * np.pi, 6.0, 1.0, np.pi),                       # unwrapped mean
 ])
 def test_sector_probability_matches_quadrature(mu, kappa, half, center):
-    from unwrap.vonmises import sector_probability
     got = sector_probability(mu, kappa, half, center)
     assert got == pytest.approx(_sector_by_quadrature(mu, kappa, half, center), abs=1e-7)
 
 
 def test_sector_probability_uniform_and_limits():
-    from unwrap.vonmises import sector_probability
     half = np.deg2rad([0, 5, 45, 90, 180, 200])
     # Uniform headings (kappa = 0 or uniform weight 1) give the sector's share.
     np.testing.assert_allclose(sector_probability(0.3, 0.0, half), np.minimum(half, np.pi) / np.pi,
@@ -401,7 +426,6 @@ def test_sector_probability_uniform_and_limits():
 
 
 def test_sector_probability_mixture_and_broadcasting():
-    from unwrap.vonmises import sector_probability
     mu = np.array([0.0, 0.5, -2.5])[:, None]
     kappa = np.array([1.0, 4.0])[None, :]
     half = np.deg2rad(30)
@@ -412,15 +436,13 @@ def test_sector_probability_mixture_and_broadcasting():
     np.testing.assert_allclose(got, want)
 
 
-def test_target_density_values():
-    from unwrap.vonmises import target_density
+def test_density_at_a_target():
     # Values quoted on the docs page and in the paper.
-    assert target_density(0.0, 10.0) == pytest.approx(1.245019, abs=1e-6)
-    assert target_density(np.deg2rad(210), 3.0, np.deg2rad(180)) == pytest.approx(0.438187, abs=1e-6)
-    assert target_density(0.3, 0.0) == pytest.approx(1 / (2 * np.pi))
-    assert target_density(0.3, 8.0, uniform_weight=1.0) == pytest.approx(1 / (2 * np.pi))
+    assert vonmises_pdf(0.0, 0.0, 10.0) == pytest.approx(1.245019, abs=1e-6)
+    assert vonmises_pdf(np.deg2rad(180), np.deg2rad(210), 3.0) == pytest.approx(0.438187, abs=1e-6)
+    assert vonmises_pdf(0.0, 0.3, 0.0) == pytest.approx(1 / (2 * np.pi))
     # Finite where a plain I0 would overflow.
-    assert np.isfinite(target_density(0.0, 5000.0))
+    assert np.isfinite(vonmises_pdf(0.0, 0.0, 5000.0))
 
 
 def test_density_is_finite_at_high_concentration():
@@ -433,16 +455,7 @@ def test_circular_mean_along_an_axis():
     a = np.random.default_rng(3).uniform(2.5, 4.0, (4, 9))
     rows = circular_mean(a, axis=1)
     np.testing.assert_allclose(rows, [circular_mean(row) for row in a], atol=1e-14)
-    np.testing.assert_allclose(wrap_0_2pi(rows), circ_mean(a, axis=1), atol=1e-14)
     assert isinstance(circular_mean(a), float)
-
-
-def test_interval_mass_runs_counterclockwise_across_the_seam():
-    mu, kappa = np.array([np.pi, 0.3]), np.array([4.0, 1.0])
-    inside = vonmises_interval_mass(2.5, -2.5, mu, kappa)
-    np.testing.assert_allclose(
-        inside, sector_probability(mu, kappa, np.pi - 2.5, center=np.pi), atol=1e-14)
-    np.testing.assert_allclose(inside + vonmises_interval_mass(-2.5, 2.5, mu, kappa), 1.0)
 
 
 def test_stack_draws_puts_the_draws_first():
@@ -460,5 +473,31 @@ def test_mean_resultant_length_matches_the_bessel_ratio():
     from scipy.special import i0, i1
 
     kappa = np.array([0.0, 0.5, 2.0, 30.0])
-    np.testing.assert_allclose(A_of_kappa(kappa), i1(kappa) / i0(kappa))
-    assert np.isfinite(A_of_kappa(1e4))
+    np.testing.assert_allclose(resultant_length_from_concentration(kappa), i1(kappa) / i0(kappa))
+    assert np.isfinite(resultant_length_from_concentration(1e4))
+
+
+def test_bootstrap_groups_can_be_dates_or_missing():
+    y = np.array([0.1, 0.2, 1.0, 1.1, 2.0])
+    names = np.array(["a", "a", "b", "b", None], dtype=object)
+    dates = pd.to_datetime(["2020-01-01", "2020-01-01", "2020-01-02", "2020-01-02", None])
+    known = slice(None, 4)
+    for draw in (bootstrap_mean, hierarchical_bootstrap):
+        expected = draw(y[known], names[known], n_boot=50)
+        for group in (names, dates):
+            result = draw(y, group, n_boot=50)
+            assert np.array_equal(np.asarray(result), np.asarray(expected))
+
+
+@pytest.mark.parametrize("prob", [0.5, 0.95])
+def test_circular_band_is_the_shortest_interval(prob):
+    """Draws with a long tail to one side tell a shortest interval from an equal-tailed one."""
+    from unwrap.intervals import circular_band
+    draws = np.random.default_rng(0).exponential(0.2, (4000, 1))
+    _, lo, hi = circular_band(np.angle(np.exp(1j * (draws + 3.0))), prob=prob)
+    start, stop = shortest_interval(draws[:, 0], prob)
+    assert hi[0] - lo[0] == pytest.approx(stop - start, abs=0.01)
+
+
+def test_circ_hdi_centered_of_missing_draws_is_missing():
+    assert np.isnan(circ_hdi_centered([0.1, 0.2, np.nan], 0.9)).all()

@@ -113,7 +113,7 @@ def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
 def test_alignment_pins_every_fit_it_loads():
     names = {alignment_fit.MEAN_DIRECTION, alignment_fit.INDIVIDUAL_DIRECTION,
              alignment_fit.INDIVIDUAL_DIRECTION_BY_ORDER}
-    names |= {alignment_fit.own_direction_name(rhs, integrate)
+    names |= {alignment_fit.direction_agreement_name(rhs, integrate)
               for _, rhs in alignment_fit.models.MODELS for integrate in (True, False)}
     assert names <= set(alignment_fit.PIN_DATA_SHA256)
     for sha in set(alignment_fit.PIN_DATA_SHA256.values()):
@@ -176,7 +176,7 @@ def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name
     monkeypatch.setitem(beetle_fit.PIN_DATA_SHA256, name,
                         fit_cache.data_fingerprint(table[columns]))
     monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
-    monkeypatch.setattr(beetle_fit, "_pinned_root", lambda: Path("/nowhere"))
+    monkeypatch.setattr(beetle_fit, "pinned_root", lambda: Path("/nowhere"))
     monkeypatch.setattr(beetle_fit.pinned, "fetch", lambda *a, **k: None)
     monkeypatch.setattr(beetle_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
 

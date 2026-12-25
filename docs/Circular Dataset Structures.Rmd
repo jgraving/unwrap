@@ -36,7 +36,7 @@ Examination of different dataset structures that may arise in the study of anima
 
 **INPUTS**
 
-`unwrap_functions.R`
+The `unwrap` R package
 
 **OUTPUTS**
 
@@ -596,7 +596,7 @@ with(draws_delta,
                      col = adjustcolor(col_sd, alpha.f = 200/255))
 )
 #proportion of estimates suggesting a rightwards turn
-prop_right_delta = with(draws_delta, mean(mod_circular(b_x) > 0))
+prop_right_delta = with(draws_delta, mean(wrap_pi(b_x) > 0))
 paste0(prop_right_delta*100, '%')
 
 median_turn_delta = with(draws_delta,
@@ -744,7 +744,7 @@ model_conc = brm(formula = form_conc,
                   silent = 2, backend = 'cmdstan' )
 summary(model_conc)
 #proportion of estimates for change in mu to the left of 0°
-prop_left_conc = mean(mod_circular(as_draws_df(model_conc)$b_x) < 0)
+prop_left_conc = mean(wrap_pi(as_draws_df(model_conc)$b_x) < 0)
 paste0(prop_left_conc*100, '%')
 ```
 
@@ -1137,7 +1137,7 @@ for(i in 1:length(id_highcorr) )
   with(draws_highcorr,
        arrows.circular(x = median.circular(
                              circular(x = 
-                             mod_circular(b_beta0_Intercept + get(mu_name)),
+                             wrap_pi(b_beta0_Intercept + get(mu_name)),
                                                     units = 'radians',
                                                     rotation = 'clock',
                                                     zero = pi/2)
@@ -1375,7 +1375,7 @@ for(i in 1:length(id_lowcorr) )
   with(draws_lowcorr,
        arrows.circular(x = median.circular(
                              circular(x = 
-                             mod_circular(b_beta0_Intercept + get(mu_name)),
+                             wrap_pi(b_beta0_Intercept + get(mu_name)),
                                                     units = 'radians',
                                                     rotation = 'clock',
                                                     zero = pi/2)
@@ -1693,7 +1693,7 @@ for(i in 1:length(id_var) ) {
              y_string = 'cos(b_beta0_Intercept + get(mu_name))* A1(softplus(Intercept_kappa+get(kappa_name)))' ) 
   with(draws_var, 
        arrows.circular(x = median.circular( 
-         circular(x = mod_circular(b_beta0_Intercept + get(mu_name)), 
+         circular(x = wrap_pi(b_beta0_Intercept + get(mu_name)), 
                   units = 'radians', 
                   rotation = 'clock', 
                   zero = pi/2) )[1], 
@@ -2288,7 +2288,7 @@ for(i in 1:length(mu_hd) )
   with(draws_treat,
        arrows.circular(x = median.circular(
          circular(x = 
-                    mod_circular(b_beta0_Intercept + get(mu_name)),
+                    wrap_pi(b_beta0_Intercept + get(mu_name)),
                   units = 'radians',
                   rotation = 'clock',
                   zero = pi/2)
@@ -2328,7 +2328,7 @@ for(i in 1:length(mu_delta) )
   with(draws_treat,
        arrows.circular(x = median.circular(
          circular(x = 
-                    mod_circular(b_beta0_Intercept+ b_beta0_x + get(mu_name)  + get(mu_delta_name)),
+                    wrap_pi(b_beta0_Intercept+ b_beta0_x + get(mu_name)  + get(mu_delta_name)),
                   units = 'radians',
                   rotation = 'clock',
                   zero = pi/2)

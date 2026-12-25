@@ -18,7 +18,7 @@ cmdstanr::install_cmdstan()
 - In the analysis script:
 
 ```r
-library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circ_mean, mod_circular, diagnose_fit, ...; attaches brms
+library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circular_mean, wrap_pi, diagnose_fit, ...; attaches brms
 ```
 
 - To reproduce the example notebooks exactly, clone the repository
@@ -27,8 +27,7 @@ library(unwrap)  # unwrap_von_mises, stan_unwrap_fun, circ_mean, mod_circular, d
   https://circularstats.org/unwrap/getting-started-r/ for the system libraries,
   `renv` restore, and CmdStan (R 4.5.3 is the recorded version). Do not
   install unpinned packages into that environment. The notebooks
-  `source()` `R/unwrap_family.R`, `R/unwrap_functions.R` and
-  `R/unwrap_helpers.R` from the clone after `library(brms)` and
+  `source()` the files in `R/` from the clone after `library(brms)` and
   `library(circular)`.
 
 ## Angles
@@ -104,19 +103,19 @@ divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 - `posterior_linpred(fit, dpar = "mu")` and
   `posterior_linpred(fit, dpar = "kappa")` give linear-predictor draws
   per observation (draws by observations). Wrap the mean with
-  `mod_circular` and pass the concentration through `softplus`
+  `wrap_pi` and pass the concentration through `softplus`
   yourself, then check a few values against the Stan fit. brms
   handles the centring of design columns here. Do not rebuild
   predictions from the coefficients by hand.
 - `posterior_predict(fit)` draws replicate headings (draws by
   observations, wrapped to `[-pi, pi)`) for predictive checks of
-  `circ_mean` and `resultant`, and `pp_check(fit)` works.
+  `circular_mean` and `resultant_length`, and `pp_check(fit)` works.
   `posterior_epred(fit)` is the wrapped mean direction. Summarise both
   on the circle: `predict(fit)` and `fitted(fit)` average linearly.
-  `simulate_angles(mu, kappa)` in `unwrap_helpers.R` draws replicates
+  `simulate_angles(mu, kappa)` draws replicates
   from `mu` and `kappa` matrices you built yourself.
 - `loo(fit)` for PSIS-LOO. The custom family's `log_lik` is defined in
-  `unwrap_functions.R`.
+  `R/families.R`.
 
 ## Saved fits
 

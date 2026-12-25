@@ -317,8 +317,12 @@ def _to_obs_values(da, obs_ll):
     and the log-likelihood group, so a transpose lines things up when the
     order differs elsewhere; if the names differ at all (e.g. a pure PyMC
     model), the positional order is the same ``(chain, draw, *obs)`` and
-    the values need no transpose.
+    the values need no transpose. A parameter without predictors, ``(chain,
+    draw)``, is the same for every observation.
     """
+    if set(da.dims) == {"chain", "draw"}:
+        values = da.transpose("chain", "draw").values
+        return values.reshape(values.shape + (1,) * (obs_ll.ndim - 2))
     if tuple(da.dims) == tuple(obs_ll.dims):
         return da.transpose(*obs_ll.dims).values
     if set(da.dims) == set(obs_ll.dims):
@@ -331,7 +335,8 @@ def crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
     """Assert graph response parameters against bambi's stored log-likelihood.
 
     ``mu`` and ``kappa`` are ``(chain, draw, n_obs)`` parameters (e.g. from
-    :func:`graph_response_params`); ``theta`` are the observed angles in
+    :func:`graph_response_params`), or ``(chain, draw)`` for one without
+    predictors; ``theta`` are the observed angles in
     the same row order; ``response`` is the name of the observed variable
     inside ``idata.log_likelihood``. The von Mises log-density of the
     observations under the graph parameters must equal the log-likelihood
@@ -342,10 +347,7 @@ def crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
     Returns the expected log-likelihood array (post-assertion).
     """
     obs_ll = idata.log_likelihood[response]
-    expected = vonmises.logpdf(
-        np.asarray(theta, float),
-        kappa=_to_obs_values(kappa, obs_ll),
-        loc=_to_obs_values(mu, obs_ll),
-    )
+    expected = vonmises.logpdf(np.asarray(theta, float), kappa=_to_obs_values(kappa, obs_ll),
+                               loc=_to_obs_values(mu, obs_ll))
     np.testing.assert_allclose(expected, obs_ll.values, rtol=rtol, atol=atol)
     return expected

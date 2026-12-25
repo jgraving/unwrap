@@ -13,13 +13,13 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
-from unwrap._group_loo_jax import enable_x64
+from unwrap.group_integral.adaptive_jax import enable_x64
 
 _TWO_PI = 2.0 * np.pi
 
 
 def _density_at_zero(mu, kap):
-    """Von Mises density at heading 0 (``unwrap.vonmises.target_density``)."""
+    """Von Mises density at heading 0 (``unwrap.vonmises.vonmises_pdf``)."""
     return jnp.exp(kap * (jnp.cos(mu) - 1.0)) / (_TWO_PI * i0e(kap))
 
 

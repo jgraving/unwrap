@@ -31,7 +31,7 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
 from bat_homing import figure_core as core  # noqa: E402
-from bat_homing.layout_data import _read_context  # noqa: E402
+from bat_homing.layout_data import read_context  # noqa: E402
 from unwrap.plots import bare_polar  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-individual-ppc"
@@ -123,7 +123,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = core.prepare_inputs(args.data_root, download=args.download)
     fonts = core.resolve_fonts(args.font_dir, args.font_family)
-    ctx, posthoc, _plots, _lake = _read_context(root)
+    ctx, posthoc, _plots, _lake = read_context(root)
     ppc = posthoc.individual_ppc(ctx["idata_vmu"], ctx["df_track"])
     levels = list(ppc["treat_levels"])
     if len(levels) != len(LABELS):

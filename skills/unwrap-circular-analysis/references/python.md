@@ -154,7 +154,7 @@ Values above the null mean that the intervals are too narrow.
 
 - Wrapped difference per draw: `circular_modulo(mu_b - mu_a)`. Summarise
   with `unwrap.intervals.circ_hdi`.
-- Mean resultant length from `kappa`: `unwrap.vonmises.bessel_ratio`.
+- Mean resultant length from `kappa`: `unwrap.vonmises.resultant_length_from_concentration`.
 - Predictions for a new animal: `groups = unwrap.population.SimulatedGroups(model, idata)`,
   with `density`, `resultant_length` and `alignment` at the rows of a table
   of conditions.
@@ -173,7 +173,14 @@ direction, `kappa` and the directed fraction `w`. `docs/math/mixtures.md` has
 a full example. `unwrap.mixture.summarize_directed` gives each heading's
 probability of being directed. Do not write this mixture out by hand.
 
-For two or more directions, write the model in PyMC with
+For headings around two directions, use the Bambi family
+`unwrap.families.TwoVonMises()`, with formulas for `mu1`, `mu2`, `kappa1`,
+`kappa2` and `w`. The components can swap between chains, so call
+`unwrap.mixture.sort_two_vonmises(fit)` before `check_convergence` and before
+summarizing either component.
+
+For more directions, or components that share parameters, write the model in
+PyMC with
 `unwrap.distributions.VonMisesMixture` (weights sum to one, means in
 radians, concentrations positive), and use `unwrap.link.pymc` for links
 inside the graph. Follow

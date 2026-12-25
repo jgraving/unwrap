@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 
 from unwrap.intervals import linear_hdi, linear_hdi_mean
-from unwrap.vonmises import A_of_kappa
+from unwrap.vonmises import resultant_length_from_concentration
 
-from .step_table import _make_X, _levels
+from .step_table import design_matrix, factor_levels
 
 
 def _population(idata, df, X):
@@ -42,8 +42,8 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     the concentration offset, times that of the mean direction with the
     march."""
     x, w = _offset_nodes()
-    within = sum(wi * A_of_kappa(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
-    return within * A_of_kappa(kmu) * np.cos(mu)
+    within = sum(wi * resultant_length_from_concentration(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
+    return within * resultant_length_from_concentration(kmu) * np.cos(mu)
 
 
 def new_animal_pdf(theta, mu, eta, kmu, sigma):
@@ -65,7 +65,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
     the mean-direction model (``agreement`` between animals) or an
-    own-direction model, the PyMC one or the :func:`standard_names` of a Bambi
+    direction-agreement model, the PyMC one or the :func:`standard_names` of a Bambi
     one (``agreement``, and the ``concentration`` of a typical animal's
     headings). The agreement of a Bambi one does not depend on density. One row per quantity and order level: ``mean``, ``low``,
     ``high``."""
@@ -120,7 +120,7 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
     (:func:`new_animal_alignment`) on the order/density grids: one curve per
     density level (over order) and one per order level (over density), with
     posterior mean and HDI over ``max_draws`` draws."""
-    dens_levels, order_levels = _levels(df)
+    dens_levels, order_levels = factor_levels(df)
 
     order_grid = np.linspace(order_levels.min(), order_levels.max(), grid_size)
     density_grid = np.geomspace(max(dens_levels.min(), 1e-6), dens_levels.max(), grid_size)
@@ -135,12 +135,12 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
 
     pred_i = {}
     for d in dens_levels:
-        X = _make_X(order_grid, np.full_like(order_grid, d, dtype=float))
+        X = design_matrix(order_grid, np.full_like(order_grid, d, dtype=float))
         pred_i[d] = _at(X)
 
     pred_ii = {}
     for o in order_levels:
-        X = _make_X(np.full_like(density_grid, o, dtype=float), density_grid)
+        X = design_matrix(np.full_like(density_grid, o, dtype=float), density_grid)
         pred_ii[o] = _at(X)
 
     return {
@@ -158,7 +158,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
     """Per order-density cell: the posterior predictive density of a heading
     of a new animal (:func:`new_animal_pdf`) on a 900-point circle, as the
     median and HDI band over ``max_draws`` posterior draws."""
-    dens_levels, order_levels = _levels(df)
+    dens_levels, order_levels = factor_levels(df)
     if theta is None:
         theta = np.linspace(-np.pi, np.pi, 900, endpoint=False)
 
@@ -168,7 +168,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
     peak_max = 0.0
     for o in order_levels:
         for d in dens_levels:
-            X = _make_X(np.array([o], dtype=float), np.array([d], dtype=float))
+            X = design_matrix(np.array([o], dtype=float), np.array([d], dtype=float))
             pdfs = new_animal_pdf(theta[None, :],
                                   *(v[rows] for v in _population(idata, df, X)))
             lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)

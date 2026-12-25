@@ -6,6 +6,7 @@ import arviz as az
 from scipy.special import i0e, logsumexp
 from scipy.stats import vonmises
 
+from unwrap.group_integral.normal_direction import normal_direction_integral
 from unwrap.loo import (
     GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal,
 )
@@ -60,10 +61,7 @@ def one_group():
 def test_marginal_matches_dense_grid(one_group, case):
     y, mu, eta = one_group
     ll, labels = group_marginal_log_likelihood(
-        # a Normal direction offset next to a wide concentration offset is the
-        # sharpest integrand and needs more nodes for 1e-6
         y, np.zeros(y.size, int), mu, eta,
-        n_nodes=100 if ("sd_b" in case and "sd_a" in case) else 60,
         direction_kappa=case.get("kb"), direction_sigma=case.get("sd_b"),
         concentration_sigma=case.get("sd_a"))
     assert ll.shape == (2, 1) and labels.tolist() == [0]
@@ -400,3 +398,64 @@ def test_qmc_rule_matches_adaptive_gauss_hermite():
     gh, _ = group_marginal_log_likelihood(y, group, mu, eta, rule="gauss_hermite", n_nodes=11, **kw)
     q, _ = group_marginal_log_likelihood(y, group, mu, eta, rule="qmc", n_qmc=4096, **kw)
     np.testing.assert_allclose(q, gh, rtol=0, atol=2e-3)
+
+
+@pytest.mark.parametrize("n, kappa, sd_b", [(20, 2.0, 0.5), (100, 8.0, 1.2), (300, 2.0, 0.5),
+                                            (100, 8.0, 0.05), (5, 0.5, 4.0)])
+@pytest.mark.parametrize("sd_a", [None, 0.7])
+def test_normal_direction_offset_with_many_headings(n, kappa, sd_b, sd_a):
+    """A narrow likelihood far from the middle of a wide population."""
+    rng = np.random.default_rng(n)
+    group = np.repeat(np.arange(6), n)
+    y = rng.vonmises(rng.normal(0, sd_b, 6)[group], kappa)
+    eta = np.log(np.expm1(kappa))
+    ll, _ = group_marginal_log_likelihood(y, group, np.zeros((1, 1)), np.full((1, 1), eta),
+                                          direction_sigma=sd_b, concentration_sigma=sd_a)
+    for g in range(6):
+        mine = np.exp(1j * y[group == g]).sum()
+        a = np.linspace(-9, 9, 1201) * sd_a if sd_a else np.zeros(1)
+        log_a = -0.5 * (a / (sd_a or 1)) ** 2
+        log_a -= logsumexp(log_a)
+        b = np.linspace(-np.pi, np.pi, 3000, endpoint=False)
+        log_b = logsumexp([-0.5 * ((b + 2 * np.pi * t) / sd_b) ** 2 for t in range(-8, 9)], axis=0)
+        log_b -= logsumexp(log_b)
+        k = _softplus(eta + a)[:, None]
+        grid = (k * (mine.real * np.cos(b) + mine.imag * np.sin(b))
+                - n * (np.log(2 * np.pi * i0e(k)) + k))
+        assert ll[0, g] == pytest.approx(logsumexp(grid + log_a[:, None] + log_b), abs=1e-6)
+
+
+def test_normal_direction_integral_and_its_derivatives():
+    rng = np.random.default_rng(0)
+    R, sd = 10 ** rng.uniform(-3, 7, 300), 10 ** rng.uniform(-2, 1, 300)
+    peak = rng.uniform(-np.pi, np.pi, 300)
+    C, S = R * np.cos(peak), R * np.sin(peak)
+    value, *moments = normal_direction_integral(C, S, sd, moments=True)
+    for i in range(300):
+        width = 10 * sd[i] + np.pi
+        b = np.arange(-width, width, 0.4 / np.sqrt(R[i] + 1 / sd[i] ** 2))
+        h = C[i] * np.cos(b) + S[i] * np.sin(b) - 0.5 * (b / sd[i]) ** 2
+        total = logsumexp(h)
+        expected = total + np.log((b[1] - b[0]) / (sd[i] * np.sqrt(2 * np.pi)))
+        assert value[i] == pytest.approx(expected, abs=1e-5)
+        p = np.exp(h - total)
+        assert moments[0][i] == pytest.approx(p @ np.cos(b), abs=1e-3)
+        assert moments[1][i] == pytest.approx(p @ np.sin(b), abs=1e-3)
+    assert normal_direction_integral(np.inf, 0.0, 1.0) == -np.inf
+
+
+@pytest.mark.parametrize("as_xarray", [False, True])
+def test_a_constant_parameter_with_as_many_draws_as_headings(as_xarray):
+    """Bambi gives a kappa without predictors as (chain, draw)."""
+    rng = np.random.default_rng(3)
+    n = 60                                            # headings, and draws
+    group, y = np.repeat(np.arange(6), 10), rng.vonmises(0, 3, n)
+    mu = np.repeat(rng.normal(0, 0.1, (1, n, 1)), n, axis=2)
+    kappa = np.linspace(1, 6, n)[None]
+    idata = az.from_dict({"posterior": {"kappa": kappa, "sd": np.full((1, n), 0.4)}})
+    full = loo_group_marginal(idata, group, y=y, mu=mu, kappa=np.repeat(kappa[..., None], n, 2),
+                              direction_sigma="sd")
+    given = [idata.posterior["kappa"], "kappa"] if as_xarray else [kappa]
+    for value in given:
+        short = loo_group_marginal(idata, group, y=y, mu=mu, kappa=value, direction_sigma="sd")
+        np.testing.assert_allclose(short.log_lik, full.log_lik)

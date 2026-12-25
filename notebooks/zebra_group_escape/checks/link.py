@@ -4,7 +4,7 @@ Answer: in part, and the log link is much better. Softplus predicts a new zebra
 worse (ELPD -326, SE 30, better for only 4 of 59 zebras). The total effect of
 the approach and its parts through speed, distance and alignment are positive
 with both links, but the direct effect changes sign: -0.16 [-0.28, -0.04] with
-the log link and +0.10 [0.00, 0.18] with softplus.
+the log link and +0.10 [0.00, 0.19] with softplus.
 
 The study's models use a log link on ``kappa`` (:data:`models.KAPPA_LINK`);
 the other studies use softplus. This script fits the final model once with
@@ -72,7 +72,7 @@ def softplus_link():
     """Build and evaluate the study's models with a softplus concentration link."""
     from unwrap.link.bambi import LINKS
 
-    new = {"KAPPA_LINK": SOFTPLUS, "_kappa_of": softplus, "model_priors": softplus_priors}
+    new = {"KAPPA_LINK": SOFTPLUS, "kappa_from_eta": softplus, "model_priors": softplus_priors}
     modules = (models, posthoc, decomposition, joint_density, model_comparison, ppc,
                response_curves)
     saved = [(m, name, getattr(m, name)) for m in modules for name in new if hasattr(m, name)]

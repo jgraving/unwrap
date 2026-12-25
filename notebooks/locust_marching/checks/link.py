@@ -101,12 +101,12 @@ def locust_table(df):
 
 
 def build(df, kappa_link, kmu_link, log_sd):
-    """``models.own_direction_model(df)`` with the links and priors of one of
+    """``models.direction_agreement_model(df)`` with the links and priors of one of
     :data:`SPECS`."""
     import pymc as pm
     import pytensor.tensor as pt
 
-    X, t = models.animal_predictors(df, models._terms(RHS)), locust_table(df)
+    X, t = models.animal_predictors(df, models.formula_terms(RHS)), locust_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     sd = {"softplus": SOFTPLUS_SD, "log": log_sd}
     centre = {"softplus": float(inverse_softplus(2.0)), "log": np.log(2.0)}
@@ -141,9 +141,9 @@ def predictor(idata, name, X):
 
 
 def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
-    """``posthoc.own_direction_log_lik`` for either link: the log likelihood of
+    """``posthoc.direction_agreement_log_lik`` for either link: the log likelihood of
     each locust's headings as a new locust, (draw, locust)."""
-    X, t = models.animal_predictors(df, models._terms(RHS)), locust_table(df)
+    X, t = models.animal_predictors(df, models.formula_terms(RHS)), locust_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     grid = GRID[kappa_link]
     k, step = INVERSE[kappa_link](grid), grid[1] - grid[0]
@@ -178,7 +178,7 @@ def effects(idata, df, kappa_link, kmu_link):
     (at each order, and at the mean order) and of order (at each density, and
     at the mean density), and their difference: ``(quantity, predictor, at)``
     -> draws. ``kappa`` is that of a typical locust."""
-    terms = models._terms(RHS)
+    terms = models.formula_terms(RHS)
     steps = df.assign(**{"t_density:t_order": df["t_density"] * df["t_order"]})
     mean = steps[terms].mean()
     levels = {c: np.unique(df[c].round(9)) for c in ("t_density", "t_order")}

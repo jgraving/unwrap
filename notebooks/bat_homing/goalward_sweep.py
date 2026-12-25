@@ -30,7 +30,7 @@ if str(NB) not in sys.path:
 from bat_homing import figure_core as core  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
-    _goal_window_probability)
+    goal_window_probability)
 from bat_homing.numerics import mixture_draws  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-goalward-sweep"
@@ -46,7 +46,7 @@ def population_parameters(path):
 
 def sweep(mu, kappa):
     out = {"half_width_degrees": HALF_WIDTHS.tolist(), "groups": {}, "contrasts": {}}
-    mass = np.stack([_goal_window_probability(mu, kappa, d) for d in HALF_WIDTHS])
+    mass = np.stack([goal_window_probability(mu, kappa, d) for d in HALF_WIDTHS])
     summary = lambda a: [[float(v.mean()), *linear_hdi(v, PANEL_C_HDI_PROB)] for v in a]
     for i, label in enumerate(LABELS):
         out["groups"][label] = summary(mass[:, :, i])

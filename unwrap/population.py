@@ -10,7 +10,7 @@ are ``mu`` and ``kappa``, with or without a mixture weight ``w``.
 import numpy as np
 import xarray as xr
 
-from unwrap.vonmises import A_of_kappa, log_i0
+from unwrap.vonmises import resultant_length_from_concentration, log_i0
 
 __all__ = ["SimulatedGroups"]
 
@@ -113,7 +113,7 @@ class SimulatedGroups:
         number ``(draws, rows)``: its angle is their mean direction and its
         length their agreement, within and between groups together."""
         mu, kappa, w = self._mixture(data)
-        return np.mean(w * A_of_kappa(kappa) * np.exp(1j * mu), axis=1)
+        return np.mean(w * resultant_length_from_concentration(kappa) * np.exp(1j * mu), axis=1)
 
     def resultant_length(self, data):
         """Length of :meth:`resultant`: 1 when all headings of all groups

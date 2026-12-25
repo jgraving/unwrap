@@ -993,7 +993,7 @@ def load_step_panel(root):
     Rebuilds flight 088's smoothed centres and per-frame bearings as
     ``data.build_zebra_step_table`` does, takes the focal zebra's 5 m step
     that spans :data:`G_STEP_FRAME`, and ranks the other zebras by mean log
-    distance over the step (``nearest_neighbors.knn_features``). The values drawn
+    distance over the step (``data.neighbor_features``). The values drawn
     are the step table's; the recomputed neighbor direction, alignment and
     distance must match them.
     """
@@ -1006,7 +1006,7 @@ def load_step_panel(root):
     from zebra_group_escape import data
 
     root = Path(root)
-    tracks = data.grevys_tracks(OBS, root)
+    tracks = data.grevys_individuals(OBS, root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
     pos = load_zebra_group_escape_postures(root, observation=OBS, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
@@ -1014,13 +1014,13 @@ def load_step_panel(root):
     last = min(int(pos["frame"].max()), int(data.FRAME_MAX))
     pos, glitches = data.mask_glitches(pos[pos["frame"] <= last])
     pos = data.smooth_positions(pos, data.SMOOTH_FRAMES)
-    xy = data._frame_grid(pos, ["kp0_x", "kp0_y"], tracks, last + 1)
+    xy = data.frame_grid(pos, ["kp0_x", "kp0_y"], tracks, last + 1)
     raw = load_zebra_group_escape_raw(root, sort=False, tracks=tracks)
     bad = pd.MultiIndex.from_frame(glitches[["track_number", "frame"]])
     raw = raw[~pd.MultiIndex.from_arrays(
         [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
-    bearings = data._frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
+    bearings = data.frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
 
     steps = data.build_zebra_step_table(observations=(OBS,), data_root=root)
     step = steps[(steps["Track"] == FOCAL_TRACK) & (steps["FrameStart"] <= G_STEP_FRAME)
@@ -1068,7 +1068,7 @@ def load_step_panel(root):
                 [[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")] for k in range(10)], float))
     # Neighbor speed: the shifted geometric mean of the net displacements of
     # the 3 nearest over the step's frames (data.shifted_geometric_speed,
-    # nearest_neighbors.knn_features).
+    # data.neighbor_features).
     move = {tracks[j]: xy[j, b] - xy[j, a] for j in nb
             if np.isfinite(xy[j, [a, b]]).all()}
     nspeed = data.shifted_geometric_speed([np.hypot(*v) for v in move.values()],
@@ -1796,7 +1796,7 @@ def _draw_density_sweeps(fig, g, sizes):
 
     uniform = 1.0 / (2.0 * np.pi)
     colors = {k: c for k, c, *_ in marks}
-    light = {k: plots._shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
+    light = {k: plots.color_shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
     # In the order of panels e and g: speed, neighbor distance, alignment.
     panels = _gi_panels(g)
     theta = rel["theta"]
@@ -2406,7 +2406,7 @@ def draw_figure(ctx, *, family="Arial"):
             other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
             decimate_m=MAP_VERTEX_SPACING_M)
         map_ax.images[0].set_interpolation("none")
-        plots._finish_escape_map(
+        plots.finish_escape_map(
             map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
             "black", G_MAP["focal_lw"], "white", pre, post,
             tight_layout=False, legend_loc="center",
@@ -2577,7 +2577,7 @@ def restore_pdf_source_images(pdf_path, svg):
     pdf_path.write_bytes(_stabilize_pdf_id(data))
 
 
-def _html_page(svg, *, caption):
+def html_page(svg, *, caption):
     return f'''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Zebra escape response</title>
 <style>body{{margin:0;background:#f5f5f4;color:#262626;font:15px/1.65 Arial,sans-serif}}
@@ -2605,7 +2605,7 @@ def write_outputs(output_dir, ctx, svg, metadata, *, family):
     with fitz.open(stem.with_suffix(".pdf")) as document:
         document[0].get_pixmap(matrix=fitz.Matrix(PREVIEW_SCALE, PREVIEW_SCALE)).save(
             str(stem.with_suffix(".png")))
-    stem.with_suffix(".html").write_text(_html_page(svg, caption=metadata["caption"]))
+    stem.with_suffix(".html").write_text(html_page(svg, caption=metadata["caption"]))
     metadata["outputs_sha256"] = {s: sha256(stem.with_suffix(s))
                                   for s in (".svg", ".pdf", ".png",
                                             ".html")}
@@ -3037,7 +3037,7 @@ def zebra_files_read(root):
 
     files = ["zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"]
     for obs in preprocess.OBSERVATIONS:
-        for track in preprocess.grevys_tracks(obs, Path(root)):
+        for track in preprocess.grevys_individuals(obs, Path(root)):
             n = track.rsplit("-", 1)[1]
             files += [f"zebra_bearings/postures/{obs}-{n}.parquet",
                       f"zebra_bearings/raw/{track}.parquet"]
@@ -3149,14 +3149,15 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/result_plots.py",
                 "notebooks/zebra_group_escape/posthoc.py",
                 "notebooks/zebra_group_escape/step_terms.py",
-                "notebooks/zebra_group_escape/directions.py",
                 "notebooks/zebra_group_escape/model_comparison.py",
                 "notebooks/zebra_group_escape/response_curves.py",
                 "notebooks/zebra_group_escape/joint_density.py",
                 "notebooks/zebra_group_escape/ppc.py",
                 "notebooks/zebra_group_escape/decomposition.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/loo.py", "unwrap/posterior.py", "unwrap/circular.py", "unwrap/intervals.py",
+                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
+                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/circular.py", "unwrap/intervals.py",
                 "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
                 "unwrap/pinned.py", "unwrap/figure_export.py")
 
@@ -3241,9 +3242,9 @@ def main(argv=None):
 def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
     """Panel d on its own, at its size in the main figure.
 
-    The causal diagram behind the concentration models: the approach acts on
-    heading concentration directly and through speed, neighbor distance and
-    neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
+    The causal diagram assumed by the concentration models
+    (``models.MODELS``): the approach acts on heading concentration directly
+    and through speed, neighbor distance and neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
     at :data:`G_DAG_RECT` (points) with a margin for the nodes at the edge, an
     icon on each node, the two speeds stacked in one shaded box and the
     response in blue. Saved to ``save_path`` (None: not saved). Returns the

@@ -5,7 +5,7 @@
 #
 # question: what the script asks. answer: what it found, in a sentence or two.
 # results (optional): files with the numbers. fits (optional): link to the
-# saved fits. The scripts are Python only, on the R pages too.
+# saved fits. The same list is on the Python and R pages. New scripts are Python only.
 
 beetle_light_pollution:
   - script: beetle_light_pollution/fit.py
@@ -190,6 +190,14 @@ locust_marching:
       effective sample size.
     results:
       - locust_marching/checks/results/parameterization_tests.json
+  - script: locust_marching/checks/stan_vs_pymc/
+    question: Do the Stan and PyMC versions of the models give the same results?
+    answer: >-
+      Yes. In the full model, the posterior means differ by less than 0.05 posterior SD
+      and the leave-one-locust-out scores (ELPD) by 0.05. The scripts (Python and R) are kept as they
+      were run, a record rather than a maintained tool.
+    results:
+      - locust_marching/checks/stan_vs_pymc/comparison_log_kappa.txt
 
 locust_decision:
   - script: locust_decision/fit.py

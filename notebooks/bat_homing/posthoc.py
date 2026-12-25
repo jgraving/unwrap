@@ -42,12 +42,9 @@ from .numerics import (  # noqa: E402
     KAPPA_UNIFORM,
     GOALWARD_HALF_WIDTHS_DEG,
     mixture_draws,
-    mixture_terms,
     stack_draws,
     treatment_draws,
-    _title_first_alpha,
-    _format_treatment_name,
-    _treat_levels_and_labels,
+    format_treatment_name,
     sigmoid_normal_percentiles,
 )
 from .modeling_table import (  # noqa: E402
@@ -61,6 +58,7 @@ from .loo import (  # noqa: E402
 from .summaries import (  # noqa: E402
     summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment,
     build_res_treat_from_vonmises_idata,
+    treatment_coefficients,
     summarize_taglevel_from_model_terms,
     treatment_new_bat_average,
     pop_summary_by_treatment_from_model_terms,
@@ -95,7 +93,6 @@ from .ppc import (  # noqa: E402
     N_JOBS,
     PREFER,
     individual_ppc,
-    _QuietBar,
     quiet_progress,
     ppc_grid,
 )
@@ -103,13 +100,8 @@ from .evidence import (  # noqa: E402
     append_pgoal_post_to_df,
     append_evidence_to_df,
     restore_per_obs_deterministics,
-    candidate_onset_steps,
 )
 from .directedness import (  # noqa: E402
-    smooth_directedness,
-    _finite_mean_axis1,
-    _directedness_bin_edges,
-    _directedness_curves_impl,
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
 )

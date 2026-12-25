@@ -1,6 +1,6 @@
 # Post-hoc of the periwinkle rotation example (R twin of
 # notebooks/periwinkle_rotation/{models,posthoc}.py). Sourced by
-# periwinkle_rotation.ipynb after R/unwrap_family.R and R/unwrap_helpers.R.
+# periwinkle_rotation.ipynb after the package (R/).
 
 PERIWINKLE_MODELS <- c("vm_identity", "vm_tan2", "gaussian")
 PERIWINKLE_LABELS <- c(vm_identity = "von Mises\n(identity)",
@@ -80,7 +80,7 @@ check_mean_direction <- function(frame, name, fit, data, tol = 1e-6) {
   expect <- if (name == "gaussian") {
     dnorm(matrix(y, nrow(mu), length(y), byrow = TRUE), mu, cf$sigma, log = TRUE)
   } else {
-    vm_logpdf(matrix(y, nrow(mu), length(y), byrow = TRUE), mu, cf$kappa)
+    vonmises_logpdf(matrix(y, nrow(mu), length(y), byrow = TRUE), mu, cf$kappa)
   }
   err <- max(abs(expect - ll))
   if (err > tol) stop(frame, " ", name, ": mean direction does not reproduce the ",
@@ -100,7 +100,7 @@ convergence_gate <- function(fits) {
     stats <- do.call(rbind, lapply(pars, function(p) {
       x <- posterior::extract_variable_matrix(arr, p)
       angular <- name == "vm_identity" && p == "b_Intercept"
-      z <- if (angular) mod_circular(x - circ_mean(x)) else x
+      z <- if (angular) wrap_pi(x - circular_mean(x)) else x
       data.frame(param = p, rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
                  ess = posterior::ess_bulk(z))
     }))
@@ -172,8 +172,8 @@ periwinkle_table <- function(data_file) {
             "50da9791b7a66fbcc9ea4dd828dc7a3a66d5e067faf10f3bfd143af6c590923a")
   data <- read.csv(data_file)
   data$log_distance <- log1p(data$distance)
-  data$direction_unshifted <- wrap(data$direction)
-  data$direction_shifted <- wrap(data$direction + PERIWINKLE_ROTATION)
+  data$direction_unshifted <- wrap_pi(data$direction)
+  data$direction_shifted <- wrap_pi(data$direction + PERIWINKLE_ROTATION)
   data
 }
 

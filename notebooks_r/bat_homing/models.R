@@ -168,9 +168,9 @@ bat_check_mix_stancode <- function(form, prior, df_track, stanvars = mix_stanvar
 # vM: b_beta0 only; Gaussian tagshift effects and all kappa parameters
 # keep CmdStan defaults.
 bat_vm_inits <- function(df_track, base_standata, chains, seed) {
-  base_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circ_mean)
+  base_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circular_mean)
   mu_anchor <- as.numeric(base_treat_mean[levels(df_track$treatment)[1]])
-  treat_anchor <- as.numeric(mod_circular(
+  treat_anchor <- as.numeric(wrap_pi(
     base_treat_mean[levels(df_track$treatment)[-1]] - mu_anchor))
   stopifnot(length(base_treat_mean) == nlevels(df_track$treatment),
     length(treat_anchor) == 3L,
@@ -188,17 +188,17 @@ bat_vm_inits <- function(df_track, base_standata, chains, seed) {
 # LogNormal(log(30), 0.5) hyperprior); Gaussian random effects and all
 # kappa/pgoal parameters keep CmdStan defaults.
 bat_mix_inits <- function(df_track, mix_standata, chains, seed) {
-  mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circ_mean)
+  mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circular_mean)
   mu0_anchor <- as.numeric(mix_treat_mean[levels(df_track$treatment)[1]])
-  mutreat_anchor <- as.numeric(mod_circular(
+  mutreat_anchor <- as.numeric(wrap_pi(
     mix_treat_mean[levels(df_track$treatment)[-1]] - mu0_anchor))
-  tag_mean <- tapply(df_track$HeadingRadians, df_track$tag, circ_mean)
+  tag_mean <- tapply(df_track$HeadingRadians, df_track$tag, circular_mean)
   tag_treatment <- vapply(levels(df_track$tag), function(tag_id) {
     treatment <- unique(as.character(df_track$treatment[df_track$tag == tag_id]))
     stopifnot(length(treatment) == 1L)
     treatment
   }, character(1))
-  mutag_anchor <- as.numeric(mod_circular(tag_mean[levels(df_track$tag)] -
+  mutag_anchor <- as.numeric(wrap_pi(tag_mean[levels(df_track$tag)] -
     mu0_anchor - c(0, mutreat_anchor)[match(tag_treatment, levels(df_track$treatment))]))
   stopifnot(length(mix_treat_mean) == nlevels(df_track$treatment),
     length(mu0_anchor) == mix_standata$K_mu0,

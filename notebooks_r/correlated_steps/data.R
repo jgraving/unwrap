@@ -15,8 +15,8 @@
 # posthoc.R) rebuilds each table with the study's own code; the default is
 # the study's step, whose table is checked against the study notebook's.
 # hac_thin() keeps every k-th step of each run and hac_lag_pairs() finds the
-# pairs of steps k apart along a run. Sourcing needs R/unwrap_helpers.R
-# (ensure_data, wrap, mod_circular), R/unwrap_preprocess.R
+# pairs of steps k apart along a run. Sourcing needs the package (R/)
+# (ensure_data, wrap_pi), R/trajectory.R
 # (rediscretize_trajectory) and the step tables of two studies,
 # notebooks_r/bat_homing/data.R and notebooks_r/zebra_group_escape/data.R.
 
@@ -64,7 +64,7 @@ hac_lapply <- function(X, FUN, cores = hac_cores(), preschedule = TRUE) {
 
 # Fixed-length re-discretisation of a locust trajectory (the locust R
 # notebooks' cell 8 / cell 13): rediscretize_trajectory() in
-# R/unwrap_preprocess.R, the same algorithm as the Python twin.
+# R/trajectory.R, the same algorithm as the Python twin.
 hac_rediscretize <- function(x, y, step_length = 6 * 0.04, tolerance = 0.0001) {
   rediscretize_trajectory(x, y, step_length, tolerance, warn = FALSE)
 }
@@ -99,7 +99,8 @@ hac_locust_marching_steps <- function(step_length = 6) {
   })
   df <- do.call(rbind, Filter(Negate(is.null), tables))
   df$animal_id <- factor(match(df$fname, unique(df$fname)) - 1L)
-  df$y <- mod_circular(df$direction)
+  # The saved fits store a heading of 180 degrees as +pi, and wrap_pi() gives -pi.
+  df$y <- atan2(sin(df$direction), cos(df$direction))
   df$t_order <- 2 * df$order - 1
   df$t_density <- 2 * log2(df$density) / log2(64) - 1
   if (step_length == 6) stopifnot(nlevels(df$animal_id) == 444L, nrow(df) == 23740L)
@@ -188,7 +189,8 @@ hac_beetle_steps <- function() {
   heading <- suppressWarnings(as.numeric(raw$Heading))
   df <- data.frame(Light = as.integer(grepl("ON", raw$Experiment, fixed = TRUE)),
     Individual = raw$Beetle, Trial = raw$Trial,
-    HeadingRadians = mod_circular(heading * pi / 180))
+    # The saved fits store a heading of 180 degrees as +pi, and wrap_pi() gives -pi.
+    HeadingRadians = atan2(sin(heading * pi / 180), cos(heading * pi / 180)))
   df <- df[complete.cases(df), ]
   df$Individual <- factor(df$Individual)
   rownames(df) <- NULL

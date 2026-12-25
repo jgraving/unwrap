@@ -16,7 +16,7 @@ import arviz as az
 import numpy as np
 from matplotlib.gridspec import GridSpec
 
-from unwrap.circular import circ_mean, wrap_pi
+from unwrap.circular import circular_mean, wrap_pi
 from unwrap.diagnostics import circular_rhat
 
 import matplotlib.pyplot as plt
@@ -43,7 +43,7 @@ def chains(seed=7):
 
 def diagnostics_rhat():
     raw = chains()
-    centred = wrap_pi(raw - circ_mean(raw))
+    centred = wrap_pi(raw - circular_mean(raw))
     linear = float(az.rhat(raw))
     circular = circular_rhat(raw)
     colours = (BLUE, BLUE, AMBER, AMBER)

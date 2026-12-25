@@ -138,186 +138,19 @@ bat_merge_metadata <- function(rediscretized, meta_df) {
   track_w_treat
 }
 
-cg_solve <- function(A, b, rtol = 1e-8, maxiter = 3000L) {
-  x <- numeric(length(b))
-  residual <- b
-  direction <- residual
-  rr <- sum(residual^2)
-  threshold <- rtol^2 * sum(b^2)
-  if (rr <= threshold) return(x)
-  for (iter in seq_len(maxiter)) {
-    product <- as.numeric(A %*% direction)
-    step <- rr / sum(direction * product)
-    x <- x + step * direction
-    residual <- residual - step * product
-    next_rr <- sum(residual^2)
-    if (next_rr <= threshold) return(x)
-    direction <- residual + (next_rr / rr) * direction
-    rr <- next_rr
-  }
-  stop("Harmonic-field conjugate gradient did not converge; inspect the grid.")
-}
-grid_geometry <- function(x, y, resolution, round_km = FALSE, lake_m) {
-  bb <- sf::st_bbox(lake_m)
-  xr <- range(c(x, bb[c("xmin", "xmax")]))
-  yr <- range(c(y, bb[c("ymin", "ymax")]))
-  margin <- max(1000, 0.1 * max(diff(xr), diff(yr)))
-  if (round_km) {
-    # The smoothed-distance grid is rounded outward to whole kilometres (as
-    # in its Python twin), so it and its lake mask do not move with
-    # sub-metre differences in the extreme resampled points.
-    x0 <- floor((xr[1] - margin) / 1000) * 1000
-    x1 <- ceiling((xr[2] + margin) / 1000) * 1000
-    y0 <- floor((yr[1] - margin) / 1000) * 1000
-    y1 <- ceiling((yr[2] + margin) / 1000) * 1000
-    xs <- x0 + (0:round((x1 - x0) / resolution)) * resolution
-    ys <- y0 + (0:round((y1 - y0) / resolution)) * resolution
-  } else {
-    xs <- xr[1] - margin + (0:ceiling((diff(xr) + 2 * margin) / resolution)) * resolution
-    ys <- yr[1] - margin + (0:ceiling((diff(yr) + 2 * margin) / resolution)) * resolution
-  }
-  g <- expand.grid(x = xs, y = ys)
-  pts <- sf::st_as_sf(g, coords = c("x", "y"), crs = 32636)
-  # Grid matrices use [y x x]; map from expand.grid's x-fast order.
-  inside <- lengths(sf::st_within(pts, lake_m)) > 0L
-  mask <- t(matrix(inside, nrow = length(xs), ncol = length(ys)))
-  list(xs = xs, ys = ys, mask = mask, resolution = resolution,
-       ray_max = sqrt(diff(range(xs))^2 + diff(range(ys))^2))
-}
-solve_harmonic <- function(mask) {
-  nr <- nrow(mask)
-  nc <- ncol(mask)
-  u <- matrix(1, nr, nc)
-  u[mask] <- 0
-  u[c(1L, nr), ] <- 1
-  u[, c(1L, nc)] <- 1
-  free <- !mask
-  free[c(1L, nr), ] <- FALSE
-  free[, c(1L, nc)] <- FALSE
-  where <- which(free)
-  if (!length(where)) return(u)
-  index <- matrix(0L, nr, nc)
-  index[where] <- seq_along(where)
-  neighbors <- lapply(c(-1L, 1L, -nr, nr), function(delta) where + delta)
-  row_i <- rep(seq_along(where), 4)
-  neighbor_index <- unlist(lapply(neighbors, function(j) index[j]), use.names = FALSE)
-  neighbor_values <- unlist(lapply(neighbors, function(j) u[j]), use.names = FALSE)
-  unknown <- neighbor_index > 0L
-  A <- Matrix::sparseMatrix(i = c(seq_along(where), row_i[unknown]),
-    j = c(seq_along(where), neighbor_index[unknown]),
-    x = c(rep(4, length(where)), rep(-1, sum(unknown))),
-    dims = c(length(where), length(where)))
-  b <- numeric(length(where))
-  for (j in neighbors) b <- b + ifelse(index[j] == 0L, u[j], 0)
-  u[where] <- cg_solve(A, b)
-  u
-}
-edt_1d <- function(f) {
-  # Squared distance transform of one line (Felzenszwalb & Huttenlocher).
-  n <- length(f)
-  d <- numeric(n)
-  v <- integer(n)
-  z <- numeric(n + 1L)
-  k <- 1L
-  v[1] <- 1L
-  z[1] <- -Inf
-  z[2] <- Inf
-  if (n > 1L) for (q in 2:n) {
-    repeat {
-      p <- v[k]
-      s <- ((f[q] + q * q) - (f[p] + p * p)) / (2 * (q - p))
-      if (s <= z[k] && k > 1L) k <- k - 1L else break
-    }
-    if (s <= z[k]) {
-      v[k] <- q
-      z[k] <- -Inf
-      z[k + 1L] <- Inf
-    } else {
-      k <- k + 1L
-      v[k] <- q
-      z[k] <- s
-      z[k + 1L] <- Inf
-    }
-  }
-  k <- 1L
-  for (q in seq_len(n)) {
-    while (z[k + 1L] < q) k <- k + 1L
-    d[q] <- (q - v[k])^2 + f[v[k]]
-  }
-  d
-}
-distance_to_lake <- function(mask, resolution) {
-  big <- (nrow(mask) + ncol(mask))^2
-  f <- ifelse(mask, 0, big)
-  for (j in seq_len(ncol(f))) f[, j] <- edt_1d(f[, j])
-  for (i in seq_len(nrow(f))) f[i, ] <- edt_1d(f[i, ])
-  dist <- sqrt(f) * resolution
-  dist[mask] <- 0
-  dist
-}
-gaussian_1d <- function(values, sigma, along_rows) {
-  radius <- as.integer(4 * sigma + 0.5)
-  w <- exp(-0.5 * ((-radius):radius)^2 / sigma^2)
-  w <- w / sum(w)
-  n <- if (along_rows) nrow(values) else ncol(values)
-  index <- seq_len(n)
-  out <- matrix(0, nrow(values), ncol(values))
-  for (o in (-radius):radius) {
-    shifted <- pmin(n, pmax(1L, index + o))
-    out <- out + w[o + radius + 1L] *
-      (if (along_rows) values[shifted, , drop = FALSE] else values[, shifted, drop = FALSE])
-  }
-  out
-}
-smoothed_distance <- function(g, sigma = 3) {
-  # scipy filters axis 0 (y, the rows here) first, then axis 1 (x).
-  gaussian_1d(gaussian_1d(distance_to_lake(g$mask, g$resolution), sigma, TRUE),
-              sigma, FALSE)
-}
-field_vectors <- function(g, values) {
-  nr <- nrow(values)
-  nc <- ncol(values)
-  dx <- dy <- matrix(0, nr, nc)
-  dx[, 2:(nc - 1L)] <- (values[, 3:nc] - values[, 1:(nc - 2L)]) / (2 * g$resolution)
-  dy[2:(nr - 1L), ] <- (values[3:nr, ] - values[1:(nr - 2L), ]) / (2 * g$resolution)
-  dx[, 1] <- (values[, 2] - values[, 1]) / g$resolution
-  dx[, nc] <- (values[, nc] - values[, nc - 1L]) / g$resolution
-  dy[1, ] <- (values[2, ] - values[1, ]) / g$resolution
-  dy[nr, ] <- (values[nr, ] - values[nr - 1L, ]) / g$resolution
-  norm <- sqrt(dx^2 + dy^2)
-  g$tx <- -dx / norm
-  g$ty <- -dy / norm
-  g$tx[norm <= 0] <- NA_real_
-  g$ty[norm <= 0] <- NA_real_
-  g$values <- values
-  g
-}
-bilinear <- function(F, x, y, g) {
-  fx <- (x - g$xs[1]) / g$resolution
-  fy <- (y - g$ys[1]) / g$resolution
-  ix <- floor(fx) + 1L
-  iy <- floor(fy) + 1L
-  wx <- fx - floor(fx)
-  wy <- fy - floor(fy)
-  ix1 <- pmin(ix + 1L, ncol(F))
-  iy1 <- pmin(iy + 1L, nrow(F))
-  (1 - wx) * (1 - wy) * F[cbind(iy, ix)] +
-    wx * (1 - wy) * F[cbind(iy, ix1)] +
-    (1 - wx) * wy * F[cbind(iy1, ix)] + wx * wy * F[cbind(iy1, ix1)]
-}
-# The lake's target field: "harmonic" (the main analysis) or
-# "smoothed_distance" (steepest descent of the distance to the shore,
-# smoothed with a 3-cell Gaussian; the sensitivity analysis).
-lake_target_field <- function(kind, x, y, lake_m, resolution = 20) {
-  if (identical(kind, "harmonic")) {
-    g <- grid_geometry(x, y, resolution, lake_m = lake_m)
-    return(field_vectors(g, solve_harmonic(g$mask)))
-  }
-  if (identical(kind, "smoothed_distance")) {
-    g <- grid_geometry(x, y, resolution, round_km = TRUE, lake_m = lake_m)
-    return(field_vectors(g, smoothed_distance(g, sigma = 3)))
-  }
-  stop("lake field must be 'harmonic' or 'smoothed_distance'")
+# The direction to the lake (direction_field in R/targets.R) on the grid of the
+# analysis: "harmonic" (the main analysis) or "smoothed_distance" (the
+# sensitivity analysis).
+lake_direction_field <- function(lake_m, x, y, lake_field = c("harmonic", "smoothed_distance"),
+                                 resolution = 20) {
+  lake_field <- match.arg(lake_field)
+  box <- sf::st_bbox(lake_m)
+  span <- max(diff(range(x, box[c("xmin", "xmax")])), diff(range(y, box[c("ymin", "ymax")])))
+  # Rounded outward to whole kilometres, the grid of the smoothed distance
+  # does not move with sub-metre differences in the outermost steps.
+  direction_field(lake_m, x, y, method = lake_field, resolution = resolution,
+                  margin = max(1000, 0.1 * span), smoothing = 3 * resolution,
+                  round_to = if (lake_field == "smoothed_distance") 1000)
 }
 
 # Distances and bearings to each step's destination: straight at the roost,
@@ -328,7 +161,6 @@ lake_target_field <- function(kind, x, y, lake_m, resolution = 20) {
 bat_goal_bearings <- function(track_w_treat, data_dir, field = "harmonic") {
   lake <- sf::st_read(file.path(data_dir, "agamon_hula_lake_outline.geojson"), quiet = TRUE)
   lake_m <- sf::st_union(sf::st_transform(lake, 32636))
-  lake_boundary <- sf::st_boundary(lake_m)
   roost <- sf::st_sfc(sf::st_point(c(35.584135, 33.112373)), crs = 4326)
   roost_m <- sf::st_transform(roost, 32636)
   points_m <- sf::st_transform(sf::st_as_sf(track_w_treat, coords = c("lon", "lat"),
@@ -336,29 +168,13 @@ bat_goal_bearings <- function(track_w_treat, data_dir, field = "harmonic") {
   xy <- sf::st_coordinates(points_m)
   track_w_treat$x_m <- xy[, 1]
   track_w_treat$y_m <- xy[, 2]
-  lake_field <- lake_target_field(field, track_w_treat$x_m, track_w_treat$y_m, lake_m)
-  tx <- bilinear(lake_field$tx, track_w_treat$x_m, track_w_treat$y_m, lake_field)
-  ty <- bilinear(lake_field$ty, track_w_treat$x_m, track_w_treat$y_m, lake_field)
-  norm <- sqrt(tx^2 + ty^2)
-  tx <- tx / norm
-  ty <- ty / norm
-  lake_direction <- atan2(tx, ty)
-  ray_distance <- function(i) {
-    if (!is.finite(tx[i]) || !is.finite(ty[i])) return(NA_real_)
-    origin <- sf::st_sfc(sf::st_point(xy[i, ]), crs = 32636)
-    if (lengths(sf::st_intersects(origin, lake_m)) > 0L) return(0)
-    end <- xy[i, ] + lake_field$ray_max * c(tx[i], ty[i])
-    ray <- sf::st_sfc(sf::st_linestring(rbind(xy[i, ], end)), crs = 32636)
-    hit <- sf::st_intersection(ray, lake_m)
-    if (!length(hit) || all(sf::st_is_empty(hit))) return(NA_real_)
-    min(as.numeric(sf::st_distance(origin, hit)))
-  }
-  track_w_treat$dist_to_lake_grad_m <- vapply(seq_len(nrow(track_w_treat)), ray_distance, numeric(1))
+  lake_field <- lake_direction_field(lake_m, track_w_treat$x_m, track_w_treat$y_m, field)
+  to_lake <- direction_to_area(track_w_treat$x_m, track_w_treat$y_m, lake_field)
   roost_xy <- as.numeric(sf::st_coordinates(roost_m)[1, ])
-  dx_roost <- roost_xy[1] - xy[, 1]
-  dy_roost <- roost_xy[2] - xy[, 2]
-  track_w_treat$dist_to_roost_m <- sqrt(dx_roost^2 + dy_roost^2)
-  track_w_treat$dist_to_lake_m <- as.numeric(sf::st_distance(sf::st_geometry(points_m), lake_boundary))
+  to_roost <- direction_to_point(track_w_treat$x_m, track_w_treat$y_m, roost_xy)
+  track_w_treat$dist_to_lake_grad_m <- to_lake$distance_along
+  track_w_treat$dist_to_roost_m <- to_roost$distance
+  track_w_treat$dist_to_lake_m <- to_lake$distance
   track_w_treat$dist_to_dest_grad_m <- ifelse(track_w_treat$dest == "Home",
     track_w_treat$dist_to_roost_m, ifelse(track_w_treat$dest == "Agamon",
     track_w_treat$dist_to_lake_grad_m, NA_real_))
@@ -372,10 +188,10 @@ bat_goal_bearings <- function(track_w_treat, data_dir, field = "harmonic") {
   track_w_treat$step_len_m <- sqrt(track_w_treat$dx_step_m^2 + track_w_treat$dy_step_m^2)
   step_direction <- atan2(track_w_treat$dx_step_m, track_w_treat$dy_step_m)
   step_direction[!is.finite(track_w_treat$step_len_m) | track_w_treat$step_len_m <= 0] <- NA_real_
-  target_direction <- ifelse(track_w_treat$dest == "Home", atan2(dx_roost, dy_roost),
-    ifelse(track_w_treat$dest == "Agamon", lake_direction, NA_real_))
+  target_direction <- ifelse(track_w_treat$dest == "Home", to_roost$bearing,
+    ifelse(track_w_treat$dest == "Agamon", to_lake$bearing, NA_real_))
   track_w_treat$step_bearing <- step_direction
-  track_w_treat$flightAngDiffDest_deg <- wrap(step_direction - target_direction) * 180 / pi
+  track_w_treat$flightAngDiffDest_deg <- wrap_pi(step_direction - target_direction) * 180 / pi
   # Match Python's per-tag backward step differences, including its gap rows.
   # The map layers distinguish gap connectors from ordinary trajectory steps.
   list(tracks = track_w_treat, lake = lake, lake_m = lake_m, roost = roost,
@@ -391,7 +207,7 @@ bat_model_table <- function(track_w_treat) {
   # although the target bearing there is defined, and no model uses it.
   need <- c("tag", "flightAngDiffDest_deg", "treatment")
   df_track <- track_w_treat[complete.cases(track_w_treat[need]), ]
-  df_track$HeadingRadians <- wrap(df_track$flightAngDiffDest_deg * pi / 180)
+  df_track$HeadingRadians <- wrap_pi(df_track$flightAngDiffDest_deg * pi / 180)
   df_track$tag <- factor(df_track$tag, levels = sort(unique(df_track$tag)))
   df_track$treatment <- factor(df_track$treatment, levels = sort(unique(df_track$treatment)))
   df_track$log_dist <- log1p(df_track$dist_to_dest_grad_m)

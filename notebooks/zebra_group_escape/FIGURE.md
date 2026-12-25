@@ -38,7 +38,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   zebra's 5 m step through that frame (frames 13,073 to 13,159 of
   `observation088-5`; blue arrow, with the smoothed track) and its 3 nearest
   neighbors in dark grey (`G_STEP_NEIGHBOR_COLOR`; orange means pre-approach), ranked by mean log distance over the step as in
-  `nearest_neighbors.knn_features`. Under the callout frame's poses, the focal
+  `data.neighbor_features`. Under the callout frame's poses, the focal
   zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
   from the step's first frame to its last are drawn faint.
   Four tiles show only these four animals, in
@@ -67,7 +67,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   shaded box, which takes their common arrows, and are joined by a dashed
   double-headed edge (shared causes, not one driving the other): the data
   cannot separate them, so g moves them as one mediator. All arrows are
-  black. Each node carries a small vector icon (`plots._dag_icon`), and the
+  black. Each node carries a small vector icon (`design_plots._dag_icon`), and the
   response, heading concentration, is blue as in e.
 - e: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`). Every second,
@@ -78,7 +78,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   Each step is measured with the step-table code: speed is 5 m over its
   duration, and the neighbor direction, alignment and distance come from
   its 3 nearest neighbors by mean log distance over the step
-  (`nearest_neighbors.knn_features`). Rows: speed, neighbor distance and neighbor
+  (`data.neighbor_features`). Rows: speed, neighbor distance and neighbor
   alignment of each individual (thin; thick, the median) in 5 s bins,
   averaged on the model scale and converted back (geometric means of
   speed and distance; the plain mean of the alignment score), and heading alignment in blue: the mean cosine of
@@ -125,11 +125,11 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (`plots.plot_density_curves_supplement`,
   `assets/zebra-group/zebra_density_curves.png`); the density
   over each pair of predictors (`posthoc.joint_density_grid`,
-  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the compass-bearing
-  directions and per-zebra curves, the LOIO table, the posterior predictive
-  checks and the same summary for every flight
-  (`plots.plot_group_summary`, `plot_loo_comparison`, `plot_ppc`,
-  `plot_group_summary_by_flight`).
+  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the alignment
+  curves of every flight and zebra, the concentrations before and after the
+  approach, the LOIO table and the posterior predictive checks
+  (`plots.plot_alignment_by_flight`, `plot_concentrations`,
+  `plot_loo_comparison`, `plot_ppc`).
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
 desaturated and darkened slightly so the tracks read first, non-focal

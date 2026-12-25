@@ -4,7 +4,7 @@
 # before_after_plots.py.
 #
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb after
-# R/unwrap_helpers.R and plots.R.
+# the package (R/) and plots.R.
 
 # Seed and sampling settings of the Python version.
 ZEBRA_BA <- list(seed = 42L, chains = 4L, warmup = 2000L, sampling = 2000L,
@@ -62,7 +62,7 @@ zebra_before_after_checks <- function(fit) {
   d <- fit$draws
   for (v in grep("^(mu|direction)\\[", posterior::variables(d), value = TRUE)) {
     x <- d[, , v]
-    d[, , v] <- mod_circular(x - circ_mean(as.numeric(x)))
+    d[, , v] <- wrap_pi(x - circular_mean(as.numeric(x)))
   }
   s <- posterior::summarise_draws(d, "rhat", "ess_bulk", "ess_tail")
   ess <- pmin(s$ess_bulk, s$ess_tail)
@@ -77,37 +77,90 @@ zebra_before_after_checks <- function(fit) {
 # Von Mises density at the mean direction, exp(kappa) / (2 pi I0(kappa)).
 zebra_peak_density <- function(kappa) 1 / (2 * pi * besselI(kappa, 0, expon.scaled = TRUE))
 
-# Draws (draw x cell) of the mean directions and of the two densities: between
-# zebras (from kappa_mu) and within a zebra with average effects (from kappa).
+# Draws (draw x cell) of the mean directions, the two concentrations (between
+# zebras, kappa_mu, and within a zebra with average effects, kappa) and the
+# density at the mean direction for each.
 zebra_before_after_quantities <- function(fit) {
   m <- unclass(posterior::as_draws_matrix(fit$draws))
   pick <- function(name, n) m[, sprintf("%s[%d]", name, seq_len(n)), drop = FALSE]
   J <- fit$data$J
-  list(mu = pick("mu", J), kappa_mu = pick("kappa_mu", J),
-       between = zebra_peak_density(pick("kappa_mu", J)),
-       within = zebra_peak_density(exp(pick("log_kappa", J))),
+  kappa_mu <- pick("kappa_mu", J)
+  kappa <- exp(pick("log_kappa", J))
+  list(mu = pick("mu", J), kappa_mu = kappa_mu, kappa = kappa,
+       between = zebra_peak_density(kappa_mu), within = zebra_peak_density(kappa),
        direction = pick("direction", fit$data$N))
 }
 
-# One row per flight, posterior mean and 90% HDI: the shift in mean direction
-# (degrees, clockwise) and the two densities (per radian; uniform is 0.16).
+# 90% HDI of log(x), on the scale of x, for a concentration whose posterior has
+# a long upper tail.
+zebra_log_hdi <- function(x) exp(linear_hdi(log(x), 0.9))
+
+# One row per flight and period: the concentrations between (kappa_mu) and
+# within zebras (kappa), each with its mean resultant length, and the turn in
+# mean direction with the approach (degrees, clockwise). Posterior mean and 90%
+# HDI, and for the concentrations the median and the 90% HDI on the log scale.
 zebra_before_after_table <- function(fit) {
   q <- zebra_before_after_quantities(fit)
-  cell_text <- function(x, digits, angular = FALSE, scale = 1) {
-    v <- scale * interval_row(as.numeric(x), angular, 0.9)
+  cell_text <- function(v, digits) {
     f <- formatC(round(v, digits) + 0, format = "f", digits = digits)  # + 0: no "-0"
     sprintf("%s [%s, %s]", f[1], f[2], f[3])
   }
-  do.call(rbind, lapply(seq_along(ZEBRA_BA_FLIGHTS), function(i) {
-    pre <- 2 * i - 1; post <- 2 * i
-    data.frame(flight = ZEBRA_BA_FLIGHTS[i],
-      "shift (deg)" = cell_text(wrap(q$mu[, post] - q$mu[, pre]), 0, TRUE, 180 / pi),
-      "between, pre-approach" = cell_text(q$between[, pre], 2),
-      "between, post-approach" = cell_text(q$between[, post], 2),
-      "within, pre-approach" = cell_text(q$within[, pre], 2),
-      "within, post-approach" = cell_text(q$within[, post], 2),
+  concentration <- function(x) cell_text(c(median(x), zebra_log_hdi(x)), 1)
+  resultant <- function(x)
+    cell_text(interval_row(resultant_length_from_concentration(x), prob = 0.9), 2)
+  do.call(rbind, lapply(seq_along(ZEBRA_BA_CELLS), function(k) {
+    post <- k %% 2 == 0
+    data.frame(flight = ZEBRA_BA_FLIGHTS[(k + 1) %/% 2],
+      approach = if (post) "after" else "before",
+      "kappa_mu (between)" = concentration(q$kappa_mu[, k]),
+      "resultant length (between)" = resultant(q$kappa_mu[, k]),
+      "kappa (within)" = concentration(q$kappa[, k]),
+      "resultant length (within)" = resultant(q$kappa[, k]),
+      "turn (deg)" = if (post) cell_text(180 / pi *
+        interval_row(wrap_pi(q$mu[, k] - q$mu[, k - 1]), TRUE, 0.9), 0) else "",
       check.names = FALSE)
   }))
+}
+
+# kappa_mu (between zebras, left) and kappa (within a typical zebra, right)
+# before and after the approach in each flight, on log axes (posterior median,
+# 90% HDI on the log scale), and below them their mean resultant lengths
+# (posterior mean, 90% HDI). Intervals are cut at 0.1.
+zebra_concentrations_plot <- function(fit) {
+  q <- zebra_before_after_quantities(fit)
+  labels <- c(pre = "Before the approach", post = "After the approach")
+  panel <- function(x, log, title = NULL, xlab = NULL, ylab = NULL) {
+    d <- do.call(rbind, lapply(seq_len(ncol(x)), function(k) {
+      v <- if (log) c(mean = median(x[, k]), zebra_log_hdi(x[, k])) else
+        interval_row(resultant_length_from_concentration(x[, k]), prob = 0.9)
+      data.frame(flight = (k + 1) %/% 2, period = c("pre", "post")[(k - 1) %% 2 + 1],
+                 value = v[[1]], low = v[[2]], high = v[[3]])
+    }))
+    d$period <- factor(d$period, levels = c("pre", "post"))
+    d$x <- d$flight + ifelse(d$period == "pre", -0.17, 0.17)
+    if (log) d$low <- pmax(d$low, 0.1)
+    ggplot(d, aes(x, value)) +
+      geom_line(aes(group = flight), colour = "grey60", linewidth = 0.3) +
+      geom_linerange(aes(ymin = low, ymax = high, colour = period), linewidth = 0.6) +
+      geom_point(aes(colour = period, shape = period), size = 1.7) +
+      scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
+                          labels = labels, name = NULL) +
+      scale_shape_manual(values = zebra_condition_shapes, breaks = names(labels),
+                         labels = labels, name = NULL) +
+      scale_x_continuous(breaks = 1:4, labels = ZEBRA_BA_FLIGHTS, limits = c(0.5, 4.5)) +
+      (if (log) scale_y_log10(breaks = 10^(-1:3), labels = c("0.1", "1", "10", "100", "1000"),
+                              limits = c(0.1, 4000), expand = c(0, 0)) else
+        scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0"),
+                           limits = c(0, 1.05), expand = c(0, 0))) +
+      labs(x = xlab, y = ylab, title = title) + zebra_theme()
+  }
+  patchwork::wrap_plots(
+    panel(q$kappa_mu, TRUE, title = expression("Between zebras (" * kappa[mu] * ")"),
+          ylab = "Concentration"),
+    panel(q$kappa, TRUE, title = expression("Within zebras (" * kappa * ")")),
+    panel(q$kappa_mu, FALSE, xlab = "Flight", ylab = "Mean resultant length"),
+    panel(q$kappa, FALSE, xlab = "Flight"),
+    ncol = 2, guides = "collect") & theme(legend.position = "bottom")
 }
 
 # Each flight in compass directions (north at the top, clockwise). Outside the
@@ -126,7 +179,7 @@ zebra_before_after_plot <- function(fit) {
       # exp(kappa (cos t - 1)) times the density at the mean, averaged over draws
       p <- vapply(t, function(a) mean(exp(q$kappa_mu[, k] * (cos(a) - 1)) * q$between[, k]),
                   numeric(1))
-      cbind(at(t + circ_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), period = period(j))
+      cbind(at(t + circular_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), period = period(j))
     }))
     # The band between the curve and the ring: the curve, then the ring back.
     bands <- do.call(rbind, lapply(split(curves, curves$period), function(d) {
@@ -135,7 +188,7 @@ zebra_before_after_plot <- function(fit) {
     }))
     dots <- do.call(rbind, lapply(1:2, function(j) {
       rows <- which(fit$data$cell == 2 * (i - 1) + j)
-      theta <- vapply(rows, function(r) circ_mean(q$direction[, r]), numeric(1))
+      theta <- vapply(rows, function(r) circular_mean(q$direction[, r]), numeric(1))
       cbind(at(theta, 0.87 - 0.13 * (j - 1)), period = period(j))
     }))
     ticks <- data.frame(at((0:3) * pi / 2, 0.93), end = at((0:3) * pi / 2, 1))

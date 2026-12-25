@@ -61,7 +61,7 @@ KAPPA_UNIFORM <- 1e-6
 # exact uniform-circle density, as in Python c53 and the responsibility helper.
 
 kde_vm <- function(y, theta = theta_grid, kappa = 30) {
-  # Matrix form of the grid-point averages: exp(vm_logpdf(t, y, kappa))
+  # Matrix form of the grid-point averages: exp(vonmises_logpdf(t, y, kappa))
   # = exp(kappa*cos(t - y)) / (2*pi*I0(kappa)); rowMeans takes the mean
   # over the observations at each grid point, as the vapply did.
   rowMeans(exp(kappa * cos(outer(theta, y, `-`))) /
@@ -106,7 +106,7 @@ response_parameters <- function(fit, newdata, mixture = FALSE,
   p <- if (mixture) get_lp(dpar = "pgoal", transform = TRUE) else matrix(1, nrow(mu), ncol(mu))
   stopifnot(nrow(mu) == nrow(newdata), identical(dim(mu), dim(kappa)),
             identical(dim(mu), dim(p)), all(kappa > 0), all(p >= 0 & p <= 1))
-  list(mu = wrap(mu), kappa = kappa, p = p)
+  list(mu = wrap_pi(mu), kappa = kappa, p = p)
 }
 
 explicit_loo <- function(fit, mixture = FALSE) {
@@ -117,7 +117,7 @@ explicit_loo <- function(fit, mixture = FALSE) {
     block <- df_track[ii, , drop = FALSE]
     par <- response_parameters(fit, block, mixture = mixture)
     y <- matrix(rep(block$HeadingRadians, ncol(par$mu)), nrow = length(ii))
-    log_goal <- vm_logpdf(y, par$mu, par$kappa)
+    log_goal <- vonmises_logpdf(y, par$mu, par$kappa)
     if (mixture) {
       a <- log(par$p) + log_goal
       b <- log1p(-par$p) - log(2 * pi)
@@ -142,7 +142,7 @@ delta_row <- function(ii, label) {
 }
 
 # Directed-component probability within +/- half_width of the goal (0):
-# the shared sector_probability() from R/unwrap_helpers.R.
+# the shared sector_probability() from R/vonmises.R.
 mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
 # Response quantities of grid row j, one value per posterior draw.
@@ -150,15 +150,15 @@ parameter_values <- function(par, j) {
   mu <- par$mu[j, ]
   k <- par$kappa[j, ]
   p <- par$p[j, ]
-  f_dir <- exp(vm_logpdf(0, mu, k))
-  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
-  list(mu = mu, p = p, kappa = k, mrl = A1_safe(k),
+  f_dir <- exp(vonmises_logpdf(0, mu, k))
+  f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
+  list(mu = mu, p = p, kappa = k, mrl = resultant_length_from_concentration(k),
     dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
     # Goalward probability: the directed component's mass within
     # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
     goal30 = mass_vm(mu, k, half_width = pi / 6),
     goal90 = mass_vm(mu, k, half_width = pi / 2),
-    align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+    align0 = p * resultant_length_from_concentration(k) * cos(mu) + (1 - p) * resultant_length_from_concentration(KAPPA_UNIFORM))
 }
 
 parameter_summary <- function(par, grid) {
@@ -221,15 +221,15 @@ new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
   mu_new <- t(vapply(hyper$kmu_tag, function(k) rvm0(n_new, k), numeric(n_new)))
   zk <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__kappa_Intercept
   zp <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__pgoal_Intercept
-  f_unif <- exp(vm_logpdf(0, 0, KAPPA_UNIFORM))
+  f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
   do.call(rbind, lapply(seq_len(nrow(grid)), function(j) {
     mu <- mu_pop[j, ] + mu_new
     k <- softplus(eta_k[j, ] + zk)
     p <- plogis(eta_p[j, ] + zp)
-    f_dir <- exp(vm_logpdf(0, mu, k))
-    values <- list(p = p, kappa = k, mrl = A1_safe(k),
+    f_dir <- exp(vonmises_logpdf(0, mu, k))
+    values <- list(p = p, kappa = k, mrl = resultant_length_from_concentration(k),
       dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-      align0 = p * A1_safe(k) * cos(mu) + (1 - p) * A1_safe(KAPPA_UNIFORM))
+      align0 = p * resultant_length_from_concentration(k) * cos(mu) + (1 - p) * resultant_length_from_concentration(KAPPA_UNIFORM))
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(treatment = grid$treatment[j], quantity = q,
         as.list(interval_row(rowMeans(values[[q]]), prob = prob)))
@@ -240,13 +240,13 @@ new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
 # Posterior directedness with the EXACT uniform-circle background: its
 # -log(2*pi) cancels the von Mises density constant, so
 # logB = kappa*(cos(y - mu) - 1) - log(besselI(kappa, 0,
-# expon.scaled = TRUE)), the same stable log-I0 form as vm_logpdf
+# expon.scaled = TRUE)), the same stable log-I0 form as vonmises_logpdf
 # (finite at any kappa).
 log_evid_ratio <- function(y, mu, kappa) {
   kappa * (cos(y - mu) - 1) - log(besselI(kappa, 0, expon.scaled = TRUE))
 }
 
-hist_pdf <- function(y) hist(wrap(y), breaks = bins, plot = FALSE)$density
+hist_pdf <- function(y) hist(wrap_pi(y), breaks = bins, plot = FALSE)$density
 
 sim_one_tag <- function(j, d) {
   n <- length(tag_rows[[j]])
@@ -260,7 +260,7 @@ sim_one_tag <- function(j, d) {
     ppc_par$kappa[j, d], control.circular = vm_ctrl))
   fd <- as.numeric(circular::rvonmises(n, vmu(0), KAPPA_UNIFORM,
     control.circular = vm_ctrl))
-  wrap(ifelse(goal, gd, fd))
+  wrap_pi(ifelse(goal, gd, fd))
 }
 
 hier_y <- function(ys) {
@@ -275,7 +275,7 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   # draws are [grid x draws]; summarize each grid row independently.
   # Pointwise 90% HDI bands, matching the paper. equal_tail is kept for the
   # notebook's existing calls and no longer switches to quantile bands.
-  bounds <- t(apply(draws, 1, hdi, prob = 0.90))
+  bounds <- t(apply(draws, 1, linear_hdi, prob = 0.90))
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
@@ -284,66 +284,11 @@ STEP_LENGTH_M <- 20
 LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
 RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
 
-# Recency-weighted trailing directedness smoother (issue #142).
-# R twin of smooth_directedness() in notebooks/bat_homing/posthoc.py.
-#
-# scores: [steps x draws] matrix for ONE animal in recorded-step order.
-# valid: per-step logical, FALSE = missing/unusable heading (the row keeps
-#   its values and resets the trailing history).
-# gap_before: per-step logical, TRUE = heading crosses a tracking gap (the
-#   row keeps its raw score but never enters the history, and history
-#   restarts at the following step).
-#
-# alpha = 2 / (1 + sqrt(W)); decay = 1 - alpha; a finite trailing
-# exponential window with normalized partial weights at segment starts --
-# NOT an infinite recursive EMA. window = 1L returns the input exactly.
-# Never apply this in order of a plotted coordinate (distance to the
-# destination is not monotone in time) and never backward.
-smooth_directedness <- function(scores, valid, gap_before, window = RECENT_WINDOW) {
-  if (is.logical(window)) stop("window must be an integer in 1..30")
-  window <- as.integer(window)
-  if (length(window) != 1L || is.na(window) || window < 1L || window > 30L) {
-    stop("window must be an integer in 1..30")
-  }
-  if (!is.matrix(scores)) stop("scores must be a [steps x draws] matrix")
-  if (length(valid) != nrow(scores) || length(gap_before) != nrow(scores)) {
-    stop("expected scores[steps, draws] and aligned step masks")
-  }
-  valid <- as.logical(valid)
-  gap_before <- as.logical(gap_before)
-  vs <- scores[valid, , drop = FALSE]
-  if (nrow(vs) > 0L && (any(!is.finite(vs)) || any(vs < 0) || any(vs > 1))) {
-    stop("valid steps must have finite scores in [0, 1]")
-  }
-
-  out <- scores
-  if (window == 1L) return(out)
-
-  alpha <- 2 / (1 + sqrt(window))
-  decay <- 1 - alpha
-  history <- integer(0)
-  for (i in seq_len(nrow(scores))) {
-    if (!valid[i] || gap_before[i]) {
-      # Missing rows retain their missing values; valid gap-crossing rows
-      # retain their raw scores, but never enter the history.
-      history <- integer(0)
-      next
-    }
-    history <- c(history, i)
-    if (length(history) > window) {
-      history <- history[seq.int(length(history) - window + 1L, length(history))]
-    }
-    w <- decay ^ rev(seq_along(history) - 1L)
-    out[i, ] <- colSums(scores[history, , drop = FALSE] * (w / sum(w)))
-  }
-  out
-}
-
 summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_prob = 0.95) {
   valid <- rowSums(is.finite(curve)) == ncol(curve)
   if (!any(valid)) return(NULL)
   z <- curve[valid, , drop = FALSE]
-  bounds <- t(apply(z, 1, hdi, hdi_prob))
+  bounds <- t(apply(z, 1, linear_hdi, hdi_prob))
   data.frame(x = grid[valid], mean = rowMeans(z), low = bounds[, 1], high = bounds[, 2],
     treatment = treatment, tag = tag)
 }
@@ -351,7 +296,7 @@ summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_pro
 # Curves for one view (issue #142). draws is [nrow(df_track) x draws]: the
 # per-step posterior directedness, one row per recorded step.
 #
-# The trailing exponential filter smooth_directedness() is the ONLY smoother:
+# The trailing exponential filter smooth_scores() is the ONLY smoother:
 # it runs per animal along RECORDED steps over the animal's full sequence
 # (missing rows and tracking gaps reset the history; gap-crossing headings
 # keep their raw score but never enter a window). Only then are the
@@ -404,7 +349,7 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bi
     if (is.null(g)) next
     xs <- x[ii]
     valid <- is.finite(xs) & rowSums(is.finite(draws[ii, , drop = FALSE])) == ncol(draws)
-    sm <- smooth_directedness(draws[ii, , drop = FALSE], valid, gap[ii], window)
+    sm <- smooth_scores(draws[ii, , drop = FALSE], valid, gap[ii], window)
     b <- floor((xs - g$lo) / bin_width) + 1L
     keep <- which(eligible[ii] & valid & b >= 1L & b <= g$n)
     if (!length(keep)) next
@@ -460,10 +405,10 @@ bat_polar_pdf <- function(pop_mix, population_grid) {
   theta <- seq(0, 2 * pi, length.out = 361)
   do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
     do.call(rbind, lapply(theta, function(t) {
-      pdf <- pop_mix$p[j, ] * exp(vm_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
-        (1 - pop_mix$p[j, ]) * exp(vm_logpdf(t, 0, KAPPA_UNIFORM))
+      pdf <- pop_mix$p[j, ] * exp(vonmises_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
+        (1 - pop_mix$p[j, ]) * exp(vonmises_logpdf(t, 0, KAPPA_UNIFORM))
       data.frame(treatment = population_grid$treatment[j], theta = t,
-        median = median(pdf), as.list(hdi(pdf)))
+        median = median(pdf), as.list(linear_hdi(pdf)))
     }))
   }))
 }

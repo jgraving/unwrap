@@ -10,7 +10,7 @@ the pinned snapshots in ``jgraving/unwrap-fits`` (:data:`PIN_REVISION`,
 * the individual-direction models (``locust_density_individual_direction``
   and ``..._by_order``), density x order in Bambi with a mean direction for
   each animal;
-* the own-direction models (``locust_density_own_direction_<terms>``), the
+* the direction-agreement models (``locust_density_own_direction_<terms>``), the
   five candidates in PyMC, in which the agreement between animals depends on
   the stimulus too. The study reports the fits with the animals' directions
   integrated out (``..._integrated``) and checks them against the same models
@@ -24,7 +24,7 @@ against its SHA-256 and its fit metadata, never refit). With
 
 Run as a script, it refits every model and saves the snapshots::
 
-    python notebooks/locust_marching/fit.py [--dry-run] [--only mean-direction own-direction]
+    python notebooks/locust_marching/fit.py [--dry-run] [--only mean-direction direction-agreement]
 
 ``--dry-run`` builds the models and prints the cache keys and metadata
 without sampling.
@@ -135,7 +135,7 @@ PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / f"locust-marching-{PIN_REVI
 #: The first look at one mean direction per animal, and the model with a
 #: direction of its own for each animal.
 MEAN_DIRECTION = "locust_density_mean_direction"
-OWN_DIRECTION = "locust_density_own_direction"
+DIRECTION_AGREEMENT = "locust_density_own_direction"
 
 
 #: The Bambi models with a mean direction for each animal
@@ -146,13 +146,13 @@ INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
 
 #: Divergent transitions that are allowed, per fit: two of the five sampled
-#: own-direction fits and one individual-direction fit. The gate itself is
+#: direction-agreement fits and one individual-direction fit. The gate itself is
 #: unchanged and still reports such a fit as not passed. Each of these fits has
 #: one in 12,000 draws, away from the edges of the posterior, and passes every
 #: R-hat and ESS check. With target_accept 0.95 the intercept-only model has
 #: none and the density model five, with nearly the same estimates.
 #: The study's author accepted these three (jgraving/unwrap#578).
-ACCEPTED_DIVERGENCES = {f"{OWN_DIRECTION}_t_density": 1, f"{OWN_DIRECTION}_intercept": 1,
+ACCEPTED_DIVERGENCES = {f"{DIRECTION_AGREEMENT}_t_density": 1, f"{DIRECTION_AGREEMENT}_intercept": 1,
                         INDIVIDUAL_DIRECTION: 1}
 
 
@@ -164,22 +164,22 @@ def check_gate(name, gate):
         raise RuntimeError(f"{name} failed the sampling gates: {gate['failed'] or gate}")
 
 
-def own_direction_name(rhs, integrate=True):
-    """Fit-cache name of the own-direction model with right-hand side ``rhs``,
+def direction_agreement_name(rhs, integrate=True):
+    """Fit-cache name of the direction-agreement model with right-hand side ``rhs``,
     with the animals' directions integrated out or sampled."""
     tag = rhs.replace(" ", "").replace("*", "x").replace("+", "p") or "intercept"
-    name = f"{OWN_DIRECTION}_{tag}"
+    name = f"{DIRECTION_AGREEMENT}_{tag}"
     return f"{name}_integrated" if integrate else name
 
 
 def step_meta(name, seed=SEED):
     """Fit metadata of :data:`MEAN_DIRECTION`, the
-    :data:`INDIVIDUAL_DIRECTION` fits and the own-direction fits."""
-    intercepts = "centred" if name.startswith(OWN_DIRECTION) else "uncentred"
+    :data:`INDIVIDUAL_DIRECTION` fits and the direction-agreement fits."""
+    intercepts = "centred" if name.startswith(DIRECTION_AGREEMENT) else "uncentred"
     priors = models.MEAN_DIRECTION_PRIORS if name == MEAN_DIRECTION else models.KAPPA_PRIORS
-    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **_sampler(name),
+    meta = {"model": name, "seed": int(seed), "sampler": "nutpie", **sampler_settings(name),
             "kappa_priors": priors, "intercepts": intercepts}
-    if name.startswith(OWN_DIRECTION):
+    if name.startswith(DIRECTION_AGREEMENT):
         meta["agreement_priors"] = models.AGREEMENT_PRIORS
     elif name.startswith(INDIVIDUAL_DIRECTION):
         meta["agreement_priors"] = f"HalfNormal({models.AGREEMENT_SCALE:g})"
@@ -191,7 +191,7 @@ PIN_DATA_SHA256 = {
     MEAN_DIRECTION: STEPS_SHA256,
     INDIVIDUAL_DIRECTION: STEPS_SHA256,
     INDIVIDUAL_DIRECTION_BY_ORDER: STEPS_SHA256,
-    **{own_direction_name(rhs, integrate): STEPS_SHA256
+    **{direction_agreement_name(rhs, integrate): STEPS_SHA256
        for _, rhs in models.MODELS for integrate in (False, True)},
 }
 
@@ -201,20 +201,20 @@ SAMPLER = dict(draws=1000, tune=2000, chains=4, target_accept=0.9,
                adaptation="low_rank")
 
 #: Draws per chain of the fits that sample every animal's mean direction, the
-#: own-direction ones and the two Bambi ones.
+#: direction-agreement ones and the two Bambi ones.
 #: With 1000 the kappa intercept and slopes mixed too slowly: density + order
 #: failed the gates (R-hat 1.020, bulk ESS 316, 0 divergences), as did order
 #: (R-hat 1.019, bulk ESS 370) and intercept-only (bulk ESS 345). With 3000
 #: density + order passes (max R-hat 1.007, min bulk ESS 898, min tail ESS
 #: 1709, 0 divergences). The integrated version keeps ``SAMPLER``.
-OWN_DIRECTION_DRAWS = 3000
+DIRECTION_AGREEMENT_DRAWS = 3000
 
 
-def _sampler(name):
+def sampler_settings(name):
     """The sampler settings of the fit ``name``."""
-    if (name.startswith((OWN_DIRECTION, INDIVIDUAL_DIRECTION))
+    if (name.startswith((DIRECTION_AGREEMENT, INDIVIDUAL_DIRECTION))
             and not name.endswith("_integrated")):
-        return {**SAMPLER, "draws": OWN_DIRECTION_DRAWS}
+        return {**SAMPLER, "draws": DIRECTION_AGREEMENT_DRAWS}
     return SAMPLER
 
 
@@ -237,7 +237,7 @@ def fit_hierarchical(model, seed=123, cores=4, sampler=None):
     return idata
 
 
-def _pinned_root() -> Path:
+def pinned_root() -> Path:
     """A checkout that already holds the pinned snapshots, or
     :data:`PIN_CACHE`, where they are downloaded."""
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE, repo=pinned.FITS_REPO)
@@ -247,7 +247,7 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
     """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
     against ``meta`` and :data:`PIN_DATA_SHA256`; never refits."""
     return pinned.load_fit(
-        name, root=root or _pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
+        name, root=root or pinned_root(), meta=meta, hashes=PIN_SHA256, revision=PIN_REVISION,
         repo=pinned.FITS_REPO, data=data, data_sha256=PIN_DATA_SHA256.get(name),
         rows_hashes=PIN_ROWS_SHA256, rows_revision=ROWS_REVISION, rows_repo=pinned.DATA_REPO,
         label=label)
@@ -280,35 +280,35 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
     pinned.check_same_model(model, reference, name)  # the notebook writes this model out
     return load_or_fit(
         name, lambda: uncentre_intercepts(
-            model, fit_hierarchical(model, seed=seed, sampler=_sampler(name))),
+            model, fit_hierarchical(model, seed=seed, sampler=sampler_settings(name))),
         meta=step_meta(name, seed), data=df[FIT_COLUMNS],
         label="a mean direction for each locust, one agreement "
               + ("per order level" if by_order else "for all stimuli"))
 
 
-def load_or_fit_own_direction(model, df, rhs="t_density * t_order", seed=SEED,
+def load_or_fit_direction_agreement(model, df, rhs="t_density * t_order", seed=SEED,
                               integrate=True):
-    """The fit of ``models.own_direction_model(df, rhs, integrate)``. The
+    """The fit of ``models.direction_agreement_model(df, rhs, integrate)``. The
     study reports the integrated version; the one that samples every animal's
     direction is the same model and checks it."""
-    name = own_direction_name(rhs, integrate)
-    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=_sampler(name)),
+    name = direction_agreement_name(rhs, integrate)
+    return load_or_fit(name, lambda: fit_hierarchical(model, seed=seed, sampler=sampler_settings(name)),
                        meta=step_meta(name, seed), data=df[FIT_COLUMNS],
                        label=f"a direction for each locust, {rhs or 'intercept only'}")
 
 
-def fit_own_direction(df, seed=SEED, integrate=True):
-    """Fit the five own-direction candidates and check each against ``GATES``
+def fit_direction_agreement(df, seed=SEED, integrate=True):
+    """Fit the five direction-agreement candidates and check each against ``GATES``
     (``posthoc.sampling_gates``). Raises if a fit misses the gate, except
     for the divergences that :data:`ACCEPTED_DIVERGENCES` allows the sampled
     version (``integrate=False``).
     Returns ``(fits, gates)``; ``fits`` maps a name to its posterior."""
     fits, rows = {}, []
     for name, rhs in models.MODELS:
-        model = models.own_direction_model(df, rhs, integrate)
-        idata = load_or_fit_own_direction(model, df, rhs, seed, integrate)
+        model = models.direction_agreement_model(df, rhs, integrate)
+        idata = load_or_fit_direction_agreement(model, df, rhs, seed, integrate)
         g = posthoc.sampling_gates(idata)
-        check_gate(own_direction_name(rhs, integrate), g)
+        check_gate(direction_agreement_name(rhs, integrate), g)
         rows.append({"model": name, **{k: v for k, v in g.items() if k != "failed"}})
         fits[name] = idata
     return fits, pd.DataFrame(rows)
@@ -354,7 +354,7 @@ def load_steps(data_root=None, step_length=None):
 
 #: What ``--only`` selects.
 KINDS = ("mean-direction", "individual-direction",
-         "own-direction", "own-direction-sampled")
+         "direction-agreement", "direction-agreement-sampled")
 
 
 def main(argv=None) -> int:
@@ -380,13 +380,13 @@ def main(argv=None) -> int:
         plan += [(name, models.individual_direction_model(df, by_order), step_meta(name))
                  for name, by_order in ((INDIVIDUAL_DIRECTION, False),
                                         (INDIVIDUAL_DIRECTION_BY_ORDER, True))]
-    own_direction = [integrate for kind, integrate in (("own-direction", True),
-                                                       ("own-direction-sampled", False))
+    direction_agreement = [integrate for kind, integrate in (("direction-agreement", True),
+                                                       ("direction-agreement-sampled", False))
                      if kind in args.only]
-    for integrate in own_direction:
+    for integrate in direction_agreement:
         for _, rhs in models.MODELS:
-            name = own_direction_name(rhs, integrate)
-            plan.append((name, models.own_direction_model(df, rhs, integrate), step_meta(name)))
+            name = direction_agreement_name(rhs, integrate)
+            plan.append((name, models.direction_agreement_model(df, rhs, integrate), step_meta(name)))
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
@@ -399,8 +399,8 @@ def main(argv=None) -> int:
     if "individual-direction" in args.only:
         load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION], df)
         load_or_fit_individual_direction(built[INDIVIDUAL_DIRECTION_BY_ORDER], df, by_order=True)
-    for integrate in own_direction:
-        fit_own_direction(df, integrate=integrate)
+    for integrate in direction_agreement:
+        fit_direction_agreement(df, integrate=integrate)
     return 0
 
 

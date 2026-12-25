@@ -30,7 +30,7 @@ import numpy as np
 #: zebra worse, by 56.6 +/- 11.8 ELPD (better for 11 of 59 zebras), and fits
 #: the poorly aligned steps after the approach worse: at a mean alignment of
 #: 0.49 (130 of 3,271 steps) the observed mean resultant length is 0.41, the
-#: spread predicts 0.27 [0.18, 0.37] and R 0.14 [0.02, 0.22]. The approach
+#: spread predicts 0.27 [0.18, 0.38] and R 0.14 [0.03, 0.23]. The approach
 #: decomposition is nearly the same (total +0.91 and +0.90)
 #: (``checks/alignment_measure.py``, ``checks/results/alignment_measure/``; both fits seed
 #: 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95, 0 divergences).
@@ -142,9 +142,9 @@ MODELS = {
 #: The other studies use softplus. Here it predicts a held-out zebra worse, by
 #: 326.0 +/- 29.6 ELPD for "+ neighbor alignment" (better for 4 of 59 zebras,
 #: worse in all four flights), and fits the poorly aligned steps after the
-#: approach worse (observed mean resultant length 0.41; log 0.27 [0.18, 0.37],
-#: softplus 0.16 [0.08, 0.26]). The direct effect depends on the link: -0.16
-#: [-0.28, -0.04] with log, +0.10 [0.00, 0.18] with softplus; the total (+0.91,
+#: approach worse (observed mean resultant length 0.41; log 0.27 [0.18, 0.38],
+#: softplus 0.16 [0.07, 0.26]). The direct effect depends on the link: -0.16
+#: [-0.28, -0.04] with log, +0.10 [0.00, 0.19] with softplus; the total (+0.91,
 #: +0.70) and the speed, distance and alignment effects are positive under
 #: both. One softplus fit, with priors matched as described in
 #: ``checks/link.py`` (seed 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95;
@@ -153,7 +153,7 @@ MODELS = {
 KAPPA_LINK = "log"
 
 
-def _kappa_of(eta):
+def kappa_from_eta(eta):
     """Concentration from its linear predictor (inverse of :data:`KAPPA_LINK`)."""
     return np.exp(np.minimum(eta, 50.0))
 

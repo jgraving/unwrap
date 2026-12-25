@@ -26,7 +26,7 @@ locust_load_raw <- function(data_dir) {
 }
 
 # Steps of 6 body lengths along every track. rediscretize_trajectory()
-# (R/unwrap_preprocess.R) densifies each track to one point per tolerance
+# (R/trajectory.R) densifies each track to one point per tolerance
 # (0.1 mm) and walks it: from the current point, the next is the dense point
 # further along whose distance is closest to the step length. It runs
 # compiled (Rcpp). One row per step with its condition, end point,
@@ -39,7 +39,7 @@ locust_rediscretize <- function(raw) {
     g <- g[complete.cases(g[c("X", "Y")]), ]
     if (nrow(g) < 2L) return(NULL)
     stopifnot(length(unique(g$order)) == 1L, length(unique(g$density)) == 1L)
-    path <- rediscretize_trajectory(g$X, g$Y)
+    path <- rediscretize_trajectory(g$X, g$Y, step_length = 6 * 0.04, tolerance = 0.0001)
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -57,7 +57,8 @@ locust_rediscretize <- function(raw) {
 # on the log2 scale).
 locust_fit_table <- function(merged_df) {
   data <- merged_df
-  data$y <- mod_circular(data$direction)
+  # The saved fits store a heading of 180 degrees as +pi, and wrap_pi() gives -pi.
+  data$y <- atan2(sin(data$direction), cos(data$direction))
   data$t_order <- 2 * data$order - 1
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data

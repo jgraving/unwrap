@@ -14,8 +14,8 @@
 #   headings centred on each animal's mean resultant vector, with a
 #   bootstrap over animals;
 # * the estimates on all and on thinned steps (hac_effect_table), the
-#   density-order ranking (own_direction_comparison of
-#   locust_marching/own_direction.R)
+#   density-order ranking (direction_agreement_comparison of
+#   locust_marching/direction_agreement.R)
 #   and the step-level PSIS-LOO SE recomputed with the animal as the unit;
 # * turning-angle correlation (hac_turning_angle_correlation): the Pearson
 #   correlation between the sines of successive turns, against two
@@ -46,16 +46,16 @@ hac_expected_vectors <- function(study, fit, df, n_draws = HAC_N_DRAWS) {
   ids <- hac_draw_ids(fit, n_draws)
   if (study == "locust_marching") {
     # each locust's own mean direction and concentration
-    p <- own_direction_fitted(fit, df, ids)
-    return(A1_safe(p$kappa) * exp(1i * p$mu))
+    p <- direction_agreement_fitted(fit, df, ids)
+    return(resultant_length_from_concentration(p$kappa) * exp(1i * p$mu))
   }
   g <- function(dpar) hac_dpar(fit, df, dpar, ids)
   if (study == "locust_decision") {
     w <- plogis(g("eta"))
-    return(w * A1_safe(g("kappa")) * exp(1i * g("mu")) +
-             (1 - w) * A1_safe(g("kappatwo")) * exp(1i * g("mutwo")))
+    return(w * resultant_length_from_concentration(g("kappa")) * exp(1i * g("mu")) +
+             (1 - w) * resultant_length_from_concentration(g("kappatwo")) * exp(1i * g("mutwo")))
   }
-  e <- A1_safe(g("kappa")) * exp(1i * g("mu"))
+  e <- resultant_length_from_concentration(g("kappa")) * exp(1i * g("mu"))
   if (study == "bat_homing") e <- g("pgoal") * e
   e
 }
@@ -150,7 +150,7 @@ HAC_ZEBRA_KAPPA_TERMS <- c(Approach = "approach", SpeedZ = "speed",
   "Approach:DistanceZ" = "appr. × distance",
   "Approach:AlignmentZ" = "appr. × alignment")
 
-hac_deg <- function(x) wrap(x) * 180 / pi
+hac_deg <- function(x) wrap_pi(x) * 180 / pi
 
 # The effects of the thinning figure: a list of (label, kind, draws); kind
 # is "kappa" (link scale), "mu" (degrees) or "sd".
@@ -172,8 +172,8 @@ hac_effects <- function(study, fit) {
   } else if (study == "locust_decision") {
     # mode 1 is the component whose population direction is smaller (the
     # model's own ordering, first_component)
-    m1 <- wrap(d$b_popone_Intercept)
-    m2 <- wrap(d$b_poptwo_Intercept)
+    m1 <- wrap_pi(d$b_popone_Intercept)
+    m2 <- wrap_pi(d$b_poptwo_Intercept)
     first <- m1 <= m2
     pick <- function(a, b, mode) if (mode == 1) ifelse(first, a, b) else ifelse(first, b, a)
     for (m in 1:2) add(sprintf("κ, mode %d", m), "kappa",
@@ -204,7 +204,7 @@ hac_summary <- function(draws, kind, prob = HAC_PROB) {
   a <- (1 - prob) / 2
   if (kind == "mu") {
     centre <- atan2(mean(sin(draws * pi / 180)), mean(cos(draws * pi / 180))) * 180 / pi
-    rel <- wrap((draws - centre) * pi / 180) * 180 / pi
+    rel <- wrap_pi((draws - centre) * pi / 180) * 180 / pi
     q <- quantile(rel, c(a, 1 - a), names = FALSE)
     return(c(mean = centre, lo = centre + q[1], hi = centre + q[2], sd = sqrt(mean((rel - mean(rel))^2))))
   }
@@ -335,7 +335,7 @@ hac_animal_index <- function(df) {
 hac_turn_pairs <- function(df, h) {
   p <- hac_lag_pairs(df, 1)
   turn <- rep(NA_real_, nrow(df))
-  turn[p$j] <- wrap(h[p$j] - h[p$i])
+  turn[p$j] <- wrap_pi(h[p$j] - h[p$i])
   keep <- is.finite(turn[p$i]) & is.finite(turn[p$j])
   list(a = p$i[keep], b = p$j[keep], turn = turn)
 }
@@ -398,7 +398,7 @@ hac_shuffle_turns <- function(df, h, animal = hac_animal_index(df)) {
   p <- hac_lag_pairs(df, 1)
   turn <- numeric(n)
   has <- logical(n)
-  turn[p$j] <- wrap(h[p$j] - h[p$i])
+  turn[p$j] <- wrap_pi(h[p$j] - h[p$i])
   has[p$j] <- TRUE
   idx <- which(has)
   turn[idx[order(animal[idx])]] <- turn[idx[order(animal[idx], stats::runif(length(idx)))]]
@@ -407,7 +407,7 @@ hac_shuffle_turns <- function(df, h, animal = hac_animal_index(df)) {
   start <- h[seq_rows][!has[seq_rows]]
   steps <- ifelse(has[seq_rows], turn[seq_rows], 0)
   out <- numeric(n)
-  out[seq_rows] <- wrap(start[chain] + ave(steps, chain, FUN = cumsum))
+  out[seq_rows] <- wrap_pi(start[chain] + ave(steps, chain, FUN = cumsum))
   out
 }
 

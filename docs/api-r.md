@@ -52,7 +52,7 @@ models, because the von Mises likelihood is periodic. Concentration coefficients
 as in Python.
 Raw draws of a mean-direction intercept can sit $2\pi$ apart between chains
 that agree on the direction. `Rhat_unwrap` treats them as the same
-direction, and wrapping the draws with `wrap()` puts them back in
+direction, and wrapping the draws with `wrap_pi()` puts them back in
 `[-pi, pi)` for reporting.
 
 ```r
@@ -90,7 +90,7 @@ softplus applied:
 ```r
 mu_draws <- posterior_linpred(fit, newdata = grid, dpar = "mu", transform = FALSE)
 kappa_draws <- posterior_linpred(fit, newdata = grid, dpar = "kappa", transform = TRUE)
-mu_wrapped <- mod_circular(mu_draws)
+mu_wrapped <- wrap_pi(mu_draws)
 ```
 
 ### Posterior predictions
@@ -103,8 +103,8 @@ each replicate:
 
 ```r
 yrep <- posterior_predict(fit)            # draws by observations
-rep_R <- apply(yrep, 1, resultant)        # one mean resultant length per draw
-mean(rep_R >= resultant(data$y))          # predictive p-value
+rep_R <- apply(yrep, 1, resultant_length)        # one mean resultant length per draw
+mean(rep_R >= resultant_length(data$y))          # predictive p-value
 ```
 
 `posterior_epred(fit)` returns the mean direction `mu` wrapped to
@@ -112,7 +112,7 @@ mean(rep_R >= resultant(data$y))          # predictive p-value
 `posterior_epred_unwrap_von_mises()` supply both to brms, which calls them
 for you. `predict(fit)` and `fitted(fit)` summarise the same draws with a
 linear mean, which is wrong for angles, so summarise the draws yourself
-with `circ_mean` or `interval_row(x, angular = TRUE)`.
+with `circular_mean` or `interval_row(x, angular = TRUE)`.
 
 ### LOO
 
@@ -130,7 +130,7 @@ functions and give the same numbers (see the
 | Function | Result |
 | --- | --- |
 | `loo_group_marginal(y, group, mu, eta = NULL, kappa = NULL, chain_id = NULL, direction_kappa = NULL, direction_sigma = NULL, concentration_sigma = NULL, concentration_slopes = NULL, kappa_link = softplus, n_nodes = 40, threshold = 0.7, method = "adaptive", step = 0.25, reach = 10, chunk = 256)` | List with `elpd`, `se`, `elpd_i`, `pareto_k`, `groups`, `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (draws by groups) and `loo` |
-| `group_marginal_log_lik(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
+| `group_marginal_log_likelihood(y, group, mu, eta, ...)` | Draws by groups log-likelihood with each group's offsets integrated out |
 | `compare_group_loo(list(name = res, ...))` | Models ranked by ELPD with differences and SEs across groups |
 
 `mu` and `eta` are draws by observations matrices without the group's own
@@ -164,29 +164,59 @@ are not covered: the integral assumes independent Normal effects.
 
 | Function | Result |
 | --- | --- |
-| `wrap(x)` | Wrap to `[-pi, pi)` with the modulo |
-| `mod_circular(x)` | Wrap to `[-pi, pi]` with `atan2(sin(x), cos(x))` |
-| `circ_mean(a)` | Circular mean, in `[-pi, pi]` |
-| `circ_sd(a, m = circ_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
-| `resultant(a)` | Mean resultant length `R` |
-| `A1_safe(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
-| `inverse_A1(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
-| `vm_logpdf(y, mu, kappa)` | Von Mises log density, stable for large `kappa` |
-| `target_density(mu, kappa, target = 0, uniform_weight = 0)` | Predictive density (per radian) of a heading at `target`, with an optional uniform component. Keeps the dimensions of `mu` |
+| `wrap_pi(x)` | Wrap to `[-pi, pi)` |
+| `circular_mean(a)` | Circular mean, in `[-pi, pi]` |
+| `circular_sd(a, m = circular_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
+| `resultant_length(a)` | Mean resultant length `R` |
+| `resultant_length_from_concentration(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
+| `concentration_from_resultant_length(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
+| `vonmises_pdf(theta, mu, kappa)` | Von Mises density per radian. Keeps the dimensions of `mu` |
+| `vonmises_logpdf(theta, mu, kappa)` | Its logarithm, stable for large `kappa` |
 | `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-windows.md) |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
-| `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi]`. For posterior predictive checks |
-| `hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
+| `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi)`. For posterior predictive checks |
+| `linear_hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
 | `interval_row(x, angular = FALSE, prob = 0.95)` | `c(mean, low, high)`. With `angular = TRUE`, the circular mean and the shortest interval of the draws unwrapped around it |
 | `unwrap_circular(x)`, `unwrap_circular_median(x)` | Draws re-centred on their circular mean (or median) so they have no jump at ±pi |
 | `circular_rhat(x)` | R-hat for an angular parameter: `posterior::rhat` of the draws centred on the circular mean of all chains pooled, on an iteration by chain matrix. Same as `Rhat_unwrap(x)` and Python's `circular_rhat` |
 | `Rhat_unwrap(x, method = "mean")` | R-hat for an angular parameter: `"mean"` (default) as `circular_rhat`; `"median"` centres on the circular median |
 | `circular_mcse(x)` | Monte Carlo standard error of the circular mean, on an iteration by chain matrix: circular SD of the deviations from the pooled circular mean over the square root of their `posterior::ess_mean`. Same as Python's `circular_mcse` |
 
-The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `hdi()`
+The docs and examples report **90% HDIs**, so pass `prob = 0.9` to `linear_hdi()`
 and `interval_row()`.
 
+## Trajectories
+
+`rediscretize_trajectory(x, y, step_length, tolerance = step_length / 1000)`
+returns a data frame with the points `X` and `Y` of a trajectory resampled into
+steps of `step_length`. Each point is the remaining one whose distance is
+closest to `step_length`, which is `method="nearest"` of the
+[Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
+default there is the first crossing, which R does not have.
+
+## Bouts
+
+`find_bouts()`, `first_bout()`, `summarize_first_bout()` and `smooth_scores()`
+find runs of steps that a model supports, and average scores over the recent
+steps. They work as the
+[Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
+in draws without a bout.
+
+## Direction to a target
+
+`direction_to_point()`, `direction_field()` and `direction_to_area()` give the
+direction and distance to a point, or to an area with an edge such as a lake or
+a coast. They work as the
+[Python functions](api.md#direction-to-a-target-unwraptargets), with the area as
+an `sf` polygon in projected coordinates. Areas need the package `sf`, and the
+harmonic field also needs `Matrix`.
+
 ## Convergence checks
+
+`trace_plot(draws, parameters, angular = character())` draws one panel per
+parameter and one line per chain. The parameters named in `angular` are drawn
+as deviations from their circular mean, so a chain at the ±π seam does not
+jump.
 
 `diagnose_fit(fit, circular_parameters = character(), parameters = NULL,
 gate = FALSE)` prints the number
@@ -301,7 +331,6 @@ Several take angles in **degrees**.
 | `PCfun(angles, col = "darkblue", shrink = 1.5, title = "", plot_rho = TRUE, side = 1, ...)` | Circular plot of angles (degrees, clockwise, zero at the top) with the mean vector |
 | `VertHist(data, breaks = 1e2, ...)` | Histogram on a vertical axis |
 | `Draws2Cont(draws, ...)` | Filled 2-D density contours of posterior mean vectors |
-| `CI_unwrap(data, formula = bf(y ~ 1), ...)` | Fit the family with default priors and return circular quantiles of the intercept and slope (older interface, kept for the `.Rmd`) |
 | `inv_softplus(x)` | `log(exp(x) - 1)`, the mathematical inverse of `softplus` (Python: `unwrap.link.inverse_softplus`, alias `inv_softplus`) |
 
 [`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
@@ -330,13 +359,10 @@ reinstalling:
 repo_root <- "path/to/unwrap"
 library(brms)
 library(circular)
-source(file.path(repo_root, "R", "unwrap_family.R"))     # brms family and Stan functions
-source(file.path(repo_root, "R", "unwrap_functions.R"))  # base-R circular plots and R-hat helpers
-source(file.path(repo_root, "R", "unwrap_helpers.R"))    # statistics, priors, fit cache, diagnostics
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 ```
 
-Load **brms** and **circular** first, as above, and source the files in
-this order.
+Load **brms** and **circular** first, as above.
 
 ## Checking that two implementations agree
 

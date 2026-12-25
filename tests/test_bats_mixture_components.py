@@ -34,9 +34,9 @@ def predictions(monkeypatch):
     mu = np.deg2rad(np.array([[178, -179, -3, 178], [-178, -173, 3, -178]])[state])
     kappa = np.array([[1, 3, 9, 1], [9, 11, 1, 9]])[state]
     omega = np.array([[0.2, 0.3, 0.8, 0.2], [0.8, 0.9, 0.2, 0.8]])[state]
-    monkeypatch.setattr(layout, "_population_parameters", lambda *_: (mu, kappa))
+    monkeypatch.setattr(layout, "population_parameters", lambda *_: (mu, kappa))
     levels = [1, 2, 3, 4]
-    data = layout._mixture_predictions(None, levels, dict.fromkeys(levels, 1), posthoc)
+    data = layout.mixture_predictions(None, levels, dict.fromkeys(levels, 1), posthoc)
     return data, mu[[0, -1]], kappa[[0, -1]]
 
 

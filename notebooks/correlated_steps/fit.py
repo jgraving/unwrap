@@ -261,7 +261,7 @@ def _checkouts():
     return candidates + [Path.home() / ".cache" / "unwrap-data" / "unwrap-data"]
 
 
-def _pinned_root():
+def pinned_root():
     # keyed by the fits commit, because a refit keeps its file names
     return pinned.find_root(PIN_SHA256, PIN_REVISION, PIN_CACHE_ROOT / (
         f"correlated-steps-{pinned.FITS_REVISION[:8]}-{LOCUST_PIN_REVISION[:8]}"))
@@ -294,7 +294,7 @@ def load_pinned(name, *, columns, root=None):
     against :func:`meta` and the fingerprint of the thinned table that the
     snapshot records; never refits. The zebra and density--order refits come
     from unwrap-fits (:func:`_pin`)."""
-    root = root or _pinned_root()
+    root = root or pinned_root()
     hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
     return pinned.load_fit(
         name, root=root, meta=meta(name), hashes=hashes, revision=revision, repo=repo,
@@ -346,8 +346,8 @@ def load_full(study, df):
         from locust_marching import fit as la_fit
         from locust_marching import models as la_models
 
-        model = la_models.own_direction_model(df)
-        return model, la_fit.load_or_fit_own_direction(model, df)
+        model = la_models.direction_agreement_model(df)
+        return model, la_fit.load_or_fit_direction_agreement(model, df)
     if study == "locust_decision":
         from locust_decision import fit as ld_fit
         from locust_decision import models as ld_models
@@ -389,7 +389,7 @@ def load_density_order_candidates(df):
     ``{name: idata}``."""
     from locust_marching import fit as la_fit
 
-    return la_fit.fit_own_direction(df)[0]
+    return la_fit.fit_direction_agreement(df)[0]
 
 
 def thinned_candidates(df3):

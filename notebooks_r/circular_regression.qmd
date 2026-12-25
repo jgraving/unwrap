@@ -79,12 +79,10 @@ invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRU
 # The repository's R helpers (custom brms family + circular statistics)
 # live next to the notebook; make them reachable regardless of the
 # current working directory.
-repo_root <- if (file.exists(file.path("..", "R", "unwrap_family.R"))) ".." else
-    if (file.exists(file.path("R", "unwrap_family.R"))) "." else
+repo_root <- if (file.exists(file.path("..", "R", "families.R"))) ".." else
+    if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/ or from the repository root.")
-source(file.path(repo_root, "R", "unwrap_family.R"))
-source(file.path(repo_root, "R", "unwrap_functions.R"))
-source(file.path(repo_root, "R", "unwrap_helpers.R"))
+for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "circular_regression_plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
@@ -136,12 +134,12 @@ beta1 <- 2
 alpha0 <- 2
 alpha1 <- 2
 
-generating_mu <- function(x) mod_circular(beta0 + beta1 * x)
+generating_mu <- function(x) wrap_pi(beta0 + beta1 * x)
 generating_kappa <- function(x) softplus(alpha0 + alpha1 * x)
 # circular::rvonmises accepts a scalar location and concentration.
 # Draw each group's headings together, then wrap to the signed angle scale.
 sample_headings <- function(mu, kappa) {
-    mod_circular(as.numeric(circular::rvonmises(n_per_level, vmu(mu), kappa)))
+    wrap_pi(as.numeric(circular::rvonmises(n_per_level, vmu(mu), kappa)))
 }
 y <- unlist(lapply(levels_x, function(z)
     sample_headings(generating_mu(z), generating_kappa(z))))
@@ -227,10 +225,10 @@ chain_draws <- posterior::as_draws_array(draws)
 summary_frame <- do.call(rbind, lapply(parameters, function(name) {
     a <- posterior::extract_variable_matrix(chain_draws, name)
     angular <- name == "b_Intercept"
-    center <- if (angular) circ_mean(a) else mean(a)
-    centered <- if (angular) mod_circular(a - center) else a
+    center <- if (angular) circular_mean(a) else mean(a)
+    centered <- if (angular) wrap_pi(a - center) else a
     data.frame(parameter = name, mean = center,
-        sd = if (angular) circ_sd(a) else sd(a),
+        sd = if (angular) circular_sd(a) else sd(a),
         rhat = if (angular) circular_rhat(a) else posterior::rhat(a),
         ess_bulk = posterior::ess_bulk(centered), ess_tail = posterior::ess_tail(centered))
 }))
@@ -259,7 +257,7 @@ grid_x <- seq(-1, 1, length.out = 101)
 
 # Rows are joint posterior draws, columns are predictor values.
 predict_parameters <- function(x) {
-    list(mu = mod_circular(draws$b_Intercept + outer(draws$b_x, x)),
+    list(mu = wrap_pi(draws$b_Intercept + outer(draws$b_x, x)),
          kappa = softplus(draws$b_kappa_Intercept + outer(draws$b_kappa_x, x)))
 }
 pred <- predict_parameters(grid_x)
@@ -320,7 +318,7 @@ alpha2 <- -1   # treated: concentration predictor, before softplus
 alpha3 <- 0
 
 generating_group_mu <- function(x, treated)
-    mod_circular(beta0 + beta2 * treated + (beta1 + beta3 * treated) * x)
+    wrap_pi(beta0 + beta2 * treated + (beta1 + beta3 * treated) * x)
 generating_group_kappa <- function(x, treated)
     softplus(alpha0 + alpha2 * treated + (alpha1 + alpha3 * treated) * x)
 
@@ -380,10 +378,10 @@ chain_draws_t <- posterior::as_draws_array(draws_t)
 summary_treatment <- do.call(rbind, lapply(parameters_treatment, function(name) {
     a <- posterior::extract_variable_matrix(chain_draws_t, name)
     angular <- name %in% angular_treatment
-    center <- if (angular) circ_mean(a) else mean(a)
-    centered <- if (angular) mod_circular(a - center) else a
+    center <- if (angular) circular_mean(a) else mean(a)
+    centered <- if (angular) wrap_pi(a - center) else a
     data.frame(parameter = name, mean = center,
-        sd = if (angular) circ_sd(a) else sd(a),
+        sd = if (angular) circular_sd(a) else sd(a),
         rhat = if (angular) circular_rhat(a) else posterior::rhat(a),
         ess_bulk = posterior::ess_bulk(centered), ess_tail = posterior::ess_tail(centered))
 }))
@@ -401,7 +399,7 @@ coefficient <- function(name) draws_t[[name]]
 
 # Rows are joint posterior draws, columns are predictor values; treated is 0 or 1.
 predict_group_parameters <- function(x, treated) {
-    list(mu = mod_circular(coefficient("b_Intercept") + coefficient("b_grouptreated") * treated +
+    list(mu = wrap_pi(coefficient("b_Intercept") + coefficient("b_grouptreated") * treated +
              outer(coefficient("b_x") + coefficient("b_x:grouptreated") * treated, x)),
          kappa = softplus(coefficient("b_kappa_Intercept") +
              coefficient("b_kappa_grouptreated") * treated +
@@ -409,20 +407,20 @@ predict_group_parameters <- function(x, treated) {
 }
 group_pred <- list(control = predict_group_parameters(grid_x, 0),
                    treated = predict_group_parameters(grid_x, 1))
-turn_draws <- mod_circular(group_pred$treated$mu - group_pred$control$mu)
+turn_draws <- wrap_pi(group_pred$treated$mu - group_pred$control$mu)
 kappa_difference <- group_pred$treated$kappa - group_pred$control$kappa
 
 contrast_table <- do.call(rbind, lapply(c(-1, 0, 1), function(value) {
     j <- which.min(abs(grid_x - value))
     turn <- turn_draws[, j]
     center <- Arg(mean(exp(1i * turn)))
-    interval <- center + quantile(mod_circular(turn - center), c(0.05, 0.95))
-    k_hdi <- as.numeric(hdi(kappa_difference[, j], prob = 0.90))
+    interval <- center + quantile(wrap_pi(turn - center), c(0.05, 0.95))
+    k_hdi <- as.numeric(linear_hdi(kappa_difference[, j], prob = 0.90))
     data.frame(cue_x = value,
         turn_deg = round(center * 180 / pi, 2),
         turn_90_interval_deg = sprintf("%.0f to %.0f", interval[1] * 180 / pi,
                                        interval[2] * 180 / pi),
-        true_turn_deg = round(mod_circular(beta2 + beta3 * value) * 180 / pi, 2),
+        true_turn_deg = round(wrap_pi(beta2 + beta3 * value) * 180 / pi, 2),
         kappa_difference = round(mean(kappa_difference[, j]), 2),
         kappa_90_hdi = sprintf("%.2f to %.2f", k_hdi[1], k_hdi[2]),
         true_kappa_difference = round(generating_group_kappa(value, 1) -
@@ -437,7 +435,7 @@ p_treatment <- treatment_plot(
     list(control = generating_group_mu(grid_x, 0), treated = generating_group_mu(grid_x, 1)),
     list(control = generating_group_kappa(grid_x, 0),
          treated = generating_group_kappa(grid_x, 1)),
-    mod_circular(beta2 + beta3 * grid_x))
+    wrap_pi(beta2 + beta3 * grid_x))
 save_figure(p_treatment, "treatment", 12, 4.3)
 ```
 
