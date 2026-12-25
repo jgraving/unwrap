@@ -1,5 +1,5 @@
-"""Runs of supported steps and smoothed scores (``unwrap.bouts``), and their
-agreement with ``R/bouts.R``."""
+"""Runs of supported steps and smoothed scores (``unwrap.segmentation``), and their
+agreement with ``R/segmentation.R``."""
 import shutil
 import subprocess
 from pathlib import Path
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from unwrap.bouts import find_bouts, first_bout, smooth_scores, summarize_first_bout
+from unwrap.segmentation import find_segments, first_segment, smooth_scores, summarize_first_segment
 
 ROOT = Path(__file__).resolve().parents[1]
 RSCRIPT = shutil.which("Rscript")
@@ -18,94 +18,94 @@ SUPPORT = np.array([1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1]) * 0.9
 
 
 # ---------------------------------------------------------------------------
-# find_bouts
+# find_segments
 # ---------------------------------------------------------------------------
 
-def _runs(bouts):
-    return list(zip(bouts["start"], bouts["end"], bouts["length"], bouts["at_start"]))
+def _runs(segments):
+    return list(zip(segments["start"], segments["end"], segments["length"], segments["at_start"]))
 
 
-def test_bouts_need_the_minimum_length():
-    assert _runs(find_bouts(SUPPORT, min_length=3)) == [
+def test_segments_need_the_minimum_length():
+    assert _runs(find_segments(SUPPORT, min_length=3)) == [
         (0, 2, 3, True), (4, 7, 4, False), (10, 15, 6, False)]
-    assert _runs(find_bouts(SUPPORT, min_length=5)) == [(10, 15, 6, False)]
-    assert find_bouts(SUPPORT, min_length=7).empty
-    assert find_bouts([]).empty
+    assert _runs(find_segments(SUPPORT, min_length=5)) == [(10, 15, 6, False)]
+    assert find_segments(SUPPORT, min_length=7).empty
+    assert find_segments([]).empty
 
 
 def test_the_threshold_is_included():
-    assert len(find_bouts(np.full(6, 0.5))) == 1
-    assert find_bouts(np.full(6, 0.5), threshold=0.51).empty
-    assert len(find_bouts(np.ones(6, bool))) == 1
+    assert len(find_segments(np.full(6, 0.5))) == 1
+    assert find_segments(np.full(6, 0.5), threshold=0.51).empty
+    assert len(find_segments(np.ones(6, bool))) == 1
 
 
-def test_a_gap_and_missing_support_end_a_bout():
+def test_a_gap_and_missing_support_end_a_segment():
     gap = np.zeros(16, bool)
     gap[3] = True
-    assert _runs(find_bouts(np.ones(16), gap_before=gap, min_length=2)) == [
+    assert _runs(find_segments(np.ones(16), gap_before=gap, min_length=2)) == [
         (0, 2, 3, True), (3, 15, 13, False)]
     support = np.ones(16)
     support[3] = np.nan
-    assert _runs(find_bouts(support, min_length=2)) == [
+    assert _runs(find_segments(support, min_length=2)) == [
         (0, 2, 3, True), (4, 15, 12, False)]
 
 
 def test_a_bout_stays_in_its_group():
     group = np.repeat(["b", "a"], [4, 12])
-    bouts = find_bouts(np.ones(16), group=group, min_length=3)
-    assert list(bouts["group"]) == ["b", "a"]
-    assert _runs(bouts) == [(0, 3, 4, True), (4, 15, 12, True)]
+    segments = find_segments(np.ones(16), group=group, min_length=3)
+    assert list(segments["group"]) == ["b", "a"]
+    assert _runs(segments) == [(0, 3, 4, True), (4, 15, 12, True)]
     # rows of two groups in turn
-    bouts = find_bouts(np.ones(8), group=np.tile([1, 2], 4), min_length=4)
-    assert _runs(bouts) == [(0, 6, 4, True), (1, 7, 4, True)]
+    segments = find_segments(np.ones(8), group=np.tile([1, 2], 4), min_length=4)
+    assert _runs(segments) == [(0, 6, 4, True), (1, 7, 4, True)]
 
 
 def test_averages_over_a_bout_ignore_missing_values():
     y = np.where(np.arange(16) < 13, 0.1, np.pi)
     y[10] = np.nan
     toward = np.where(np.isnan(y), np.nan, np.abs(y) < np.pi / 4)
-    bouts = find_bouts(SUPPORT, min_length=5, average={"toward": toward})
-    assert bouts.loc[0, "toward"] == pytest.approx(2 / 5)
-    assert bouts.loc[0, "mean_support"] == pytest.approx(0.9)
+    segments = find_segments(SUPPORT, min_length=5, average={"toward": toward})
+    assert segments.loc[0, "toward"] == pytest.approx(2 / 5)
+    assert segments.loc[0, "mean_support"] == pytest.approx(0.9)
 
 
 @pytest.mark.parametrize("bad", [
     {"min_length": 0}, {"min_length": 2.5}, {"group": np.zeros(3)}, {"gap_before": np.zeros(3)},
     {"group": np.full(16, np.nan)}, {"gap_before": np.full(16, np.nan)},
     {"average": {"length": np.zeros(16)}}, {"average": {"toward": np.zeros(3)}}])
-def test_find_bouts_rejects(bad):
+def test_find_segments_rejects(bad):
     with pytest.raises(ValueError):
-        find_bouts(SUPPORT, **bad)
+        find_segments(SUPPORT, **bad)
 
 
 # ---------------------------------------------------------------------------
-# first_bout
+# first_segment
 # ---------------------------------------------------------------------------
 
-def test_first_bout_is_the_first_row_of_find_bouts():
+def test_first_segment_is_the_first_row_of_find_segments():
     supported = np.random.default_rng(4).random((60, 200)) < 0.6
-    starts = first_bout(supported, min_length=5)
+    starts = first_segment(supported, min_length=5)
     expected = []
     for draw in supported.T:
-        bouts = find_bouts(draw, min_length=5)
-        expected.append(bouts["start"].iloc[0] if len(bouts) else -1)
+        segments = find_segments(draw, min_length=5)
+        expected.append(segments["start"].iloc[0] if len(segments) else -1)
     np.testing.assert_array_equal(starts, expected)
     assert (starts == -1).any() and (starts >= 0).any()
 
 
-def test_summarize_first_bout():
-    found = summarize_first_bout(np.array([4] * 5 + [6] * 85 + [9] * 5 + [-1] * 5))
+def test_summarize_first_segment():
+    found = summarize_first_segment(np.array([4] * 5 + [6] * 85 + [9] * 5 + [-1] * 5))
     assert found == {"probability": 0.95, "median": 6, "lo": 6, "hi": 9} or \
         found == {"probability": 0.95, "median": 6, "lo": 4, "hi": 6}
-    assert summarize_first_bout(np.full(5, -1))["median"] is None
-    assert summarize_first_bout(np.array([-1, 3]))["hi"] == 3
+    assert summarize_first_segment(np.full(5, -1))["median"] is None
+    assert summarize_first_segment(np.array([-1, 3]))["hi"] == 3
 
 
-def test_first_bout_rejects_scores():
+def test_first_segment_rejects_scores():
     with pytest.raises(ValueError, match="True or False"):
-        first_bout(np.full((5, 2), 0.7))
+        first_segment(np.full((5, 2), 0.7))
     with pytest.raises(ValueError, match="shape"):
-        first_bout(np.ones(5, bool))
+        first_segment(np.ones(5, bool))
 
 
 # ---------------------------------------------------------------------------
@@ -422,7 +422,7 @@ def _r_fixtures():
 
 def _run_r(tmp_path, code):
     source = "".join(f"source('{(ROOT / 'R' / name).as_posix()}')\n"
-                     for name in ("intervals.R", "bouts.R"))
+                     for name in ("intervals.R", "segmentation.R"))
     (tmp_path / "run.R").write_text(source + code)
     result = subprocess.run([RSCRIPT, "run.R"], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -446,7 +446,7 @@ write.table(format(out, digits = 17), 'out.txt', row.names = FALSE, col.names = 
 
 
 @pytest.mark.skipif(RSCRIPT is None, reason="Rscript not installed")
-def test_r_bouts_agree(tmp_path):
+def test_r_segments_agree(tmp_path):
     rng = np.random.default_rng(8)
     support = np.repeat(rng.random(60), rng.integers(1, 9, 60))
     support[rng.random(len(support)) < 0.03] = np.nan
@@ -459,24 +459,24 @@ def test_r_bouts_agree(tmp_path):
     np.savetxt(tmp_path / "supported.txt", supported.astype(int), fmt="%d")
     _run_r(tmp_path, """
 d <- read.csv('steps.csv')
-bouts <- find_bouts(d$support, group = d$group, gap_before = d$gap, min_length = 3,
+segments <- find_segments(d$support, group = d$group, gap_before = d$gap, min_length = 3,
                     average = list(toward = d$toward))
-write.csv(bouts, 'bouts.csv', row.names = FALSE)
-starts <- first_bout(unname(as.matrix(read.table('supported.txt'))) == 1, 5)
+write.csv(segments, 'segments.csv', row.names = FALSE)
+starts <- first_segment(unname(as.matrix(read.table('supported.txt'))) == 1, 5)
 writeLines(as.character(starts), 'starts.txt')
-write.csv(as.data.frame(summarize_first_bout(starts)), 'summary.csv', row.names = FALSE)
+write.csv(as.data.frame(summarize_first_segment(starts)), 'summary.csv', row.names = FALSE)
 """)
-    r_bouts = pd.read_csv(tmp_path / "bouts.csv")
-    r_bouts[["start", "end"]] -= 1
-    bouts = find_bouts(support, group=table["group"], gap_before=table["gap"], min_length=3,
+    r_segments = pd.read_csv(tmp_path / "segments.csv")
+    r_segments[["start", "end"]] -= 1
+    segments = find_segments(support, group=table["group"], gap_before=table["gap"], min_length=3,
                        average={"toward": table["toward"]})
-    assert len(bouts) > 10
-    pd.testing.assert_frame_equal(r_bouts, bouts, check_dtype=False)
-    starts = first_bout(supported, 5)
+    assert len(segments) > 10
+    pd.testing.assert_frame_equal(r_segments, segments, check_dtype=False)
+    starts = first_segment(supported, 5)
     r_starts = np.genfromtxt(tmp_path / "starts.txt", missing_values="NA", filling_values=0) - 1
     np.testing.assert_array_equal(np.nan_to_num(r_starts, nan=-1), starts)
     r_summary = pd.read_csv(tmp_path / "summary.csv").iloc[0]
-    summary = summarize_first_bout(starts)
+    summary = summarize_first_segment(starts)
     assert r_summary["probability"] == pytest.approx(summary["probability"])
     for name in ("median", "lo", "hi"):
         assert r_summary[name] - 1 == summary[name]

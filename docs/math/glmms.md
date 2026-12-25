@@ -1,4 +1,4 @@
-# 3. Multilevel circular GLMs
+# Multilevel circular GLMs
 
 Repeated observations can reveal whether each animal keeps a consistent
 heading and whether different animals agree. A multilevel GLM (also called a

@@ -109,7 +109,7 @@ ITER <- 4000L
 ADAPT_DELTA <- 0.95
 # Forked processes for the leave-one-zebra-out integrals (Unix only; set
 # UNWRAP_R_CORES to use more).
-LOIO_CORES <- as.integer(Sys.getenv("UNWRAP_R_CORES", "1"))
+GROUP_LOO_CORES <- as.integer(Sys.getenv("UNWRAP_R_CORES", "1"))
 
 c(R = as.character(getRversion()),
   brms = as.character(packageVersion("brms")),
@@ -372,7 +372,7 @@ Every added predictor improves the predictions by more than four standard errors
 #| cell-id: "2ae19bd3"
 # PSIS leave-one-zebra-out, averaged over the effects of a new zebra. With
 # UNWRAP_R_FIT_CACHE=1 a saved result is used again.
-loo_table <- zebra_loio_comparison_cached(fits, df_steps, cores = LOIO_CORES)
+loo_table <- zebra_group_loo_comparison_cached(fits, df_steps, cores = GROUP_LOO_CORES)
 loo_table[, c("label", "elpd", "se", "delta_elpd", "se_delta",
               "pareto_k_max", "n_k_over_0.7", "zebras_k_over_0.7")]
 ```
@@ -389,7 +389,7 @@ The table shows the difference in ELPD between each model and the one with one p
 
 ```{r}
 #| cell-id: "zebra-ladder"
-steps <- zebra_loio_steps(loo_table)
+steps <- zebra_group_loo_steps(loo_table)
 steps
 ```
 
@@ -402,7 +402,7 @@ The PSIS approximation is unreliable for a zebra with a Pareto $k$ above 0.7. We
 k <- zebra_pareto_k_table(loo_table)
 print(k$table)
 cat("left out:", if (length(k$high_k)) paste(k$high_k, collapse = ", ") else "none", "\n")
-zebra_loio_steps(loo_table, exclude = k$high_k)
+zebra_group_loo_steps(loo_table, exclude = k$high_k)
 ```
 
 One zebra has a $k$ above 0.7: observation083-8, in "Approach only" (0.90) and "+ Focal speed" (0.70). In the larger models every $k$ is below 0.5. Without this zebra, every predictor still improves the predictions by more than four standard errors. The smallest gain is that of neighbor distance (164 ELPD, SE 37).

@@ -1,4 +1,4 @@
-# 4. Mixture extensions
+# Mixture extensions
 
 A single von Mises distribution has one preferred direction. Some data
 instead combine directed and undirected headings, or contain competing

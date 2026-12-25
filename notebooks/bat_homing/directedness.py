@@ -1,5 +1,5 @@
 """Population and per-tag directedness curves over distance to destination, from
-scores smoothed along each flight (:func:`unwrap.bouts.smooth_scores`).
+scores smoothed along each flight (:func:`unwrap.segmentation.smooth_scores`).
 Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from unwrap.bouts import smooth_scores
+from unwrap.segmentation import smooth_scores
 from unwrap.intervals import linear_hdi
 
 from .numerics import treat_levels_and_labels
@@ -94,7 +94,7 @@ def directedness_by_bin(
 
     The trailing exponential filter is the only smoother:
 
-    1. Each animal's scores are smoothed with :func:`unwrap.bouts.smooth_scores` in
+    1. Each animal's scores are smoothed with :func:`unwrap.segmentation.smooth_scores` in
        recorded-step order, over its full recorded sequence, so the plotted
        range does not shorten the history of the steps inside it.
     2. In each joint draw, the smoothed steps that fall in a bin are averaged.

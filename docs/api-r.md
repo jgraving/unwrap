@@ -165,6 +165,7 @@ are not covered: the integral assumes independent Normal effects.
 | Function | Result |
 | --- | --- |
 | `wrap_pi(x)` | Wrap to `[-pi, pi)` |
+| `unwrap_angles(theta)` | A sequence of angles without jumps at ±π: every step is the shorter way around |
 | `circular_mean(a)` | Circular mean, in `[-pi, pi]` |
 | `circular_sd(a, m = circular_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
 | `resultant_length(a)` | Mean resultant length `R` |
@@ -172,6 +173,7 @@ are not covered: the integral assumes independent Normal effects.
 | `concentration_from_resultant_length(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density per radian. Keeps the dimensions of `mu` |
 | `vonmises_logpdf(theta, mu, kappa)` | Its logarithm, stable for large `kappa` |
+| `vmu(m)`, `vm_ctrl` | A mean direction as the `circular` package takes it (radians, `[0, 2pi)`), and the matching `control.circular` list, for calls to that package |
 | `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-windows.md) |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
 | `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi)`. For posterior predictive checks |
@@ -194,13 +196,13 @@ closest to `step_length`, which is `method="nearest"` of the
 [Python function](api.md#trajectory-rediscretization-unwraptrajectory). The
 default there is the first crossing, which R does not have.
 
-## Bouts
+## Segments of a trajectory
 
-`find_bouts()`, `first_bout()`, `summarize_first_bout()` and `smooth_scores()`
+`find_segments()`, `first_segment()`, `summarize_first_segment()` and `smooth_scores()`
 find runs of steps that a model supports, and average scores over the recent
 steps. They work as the
-[Python functions](api.md#bouts-unwrapbouts), with positions from 1, and `NA`
-in draws without a bout.
+[Python functions](api.md#segments-of-a-trajectory-unwrapsegmentation), with positions from 1, and `NA`
+in draws without a segment.
 
 ## Direction to a target
 
@@ -293,6 +295,8 @@ ggplot(curve, aes(x, value, group = piece)) +
 | `unwrap_fit_cache_enabled()`, `unwrap_fit_cache_path(name)` | Whether the cache is on, and where a fit is stored |
 | `ensure_data(subdir)` | Sparse-clone `jgraving/unwrap-data` into `data_root` and return the path of `subdir` |
 | `show_figure(plot, name, width, height, res = 110)` | Render a plot to `FIG_DIR/<name>.png` and display it inline in Jupyter |
+| `use_arial()` | Set the figures of the session in Arial. Stops if Arial is not installed |
+| `arial_pdf(filename, ...)` | `cairo_pdf` in Arial, as the `device` of `ggsave()` |
 | `save_figure(plot, name, width = 8, height = 4)` | Save `FIG_DIR/<name>.pdf` (with `cairo_pdf`) and show the PNG |
 
 The cache is off unless the environment variable `UNWRAP_R_FIT_CACHE=1`
