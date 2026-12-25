@@ -210,7 +210,7 @@ rest of that animal's headings stay in, so the score measures prediction
 for an animal the model has already seen. To compare models by how well
 they predict a **new** animal, leave out all of animal $i$'s headings
 $\mathbf{y}_i$ and score them with the animal's offsets drawn from the
-population:
+population ([Merkle et al., 2019](https://doi.org/10.1007/s11336-019-09679-0)):
 
 $$
 p(\mathbf{y}_i\mid\boldsymbol\theta)=\iint\prod_{j}
@@ -249,7 +249,9 @@ circle on equally spaced angles, close enough together for the group's
 headings.
 
 These integrals give each animal's score under every posterior draw from
-one fit to all the data. Pareto smoothed importance sampling (PSIS)
+one fit to all the data. Pareto smoothed importance sampling (PSIS;
+[Vehtari et al., 2017](https://doi.org/10.1007/s11222-016-9696-4),
+[2024](https://arxiv.org/abs/1507.02646))
 reweights those draws to approximate the fit that would result without that
 animal, which avoids refitting the model once per animal. The
 approximation is unreliable for an animal that strongly influences the
