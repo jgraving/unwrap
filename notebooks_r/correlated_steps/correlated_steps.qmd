@@ -325,8 +325,8 @@ aggregate(ratio ~ study + kind, ratios, function(x) round(c(min = min(x), median
 
 Effects estimated from differences between animals (the bat treatments and the locust mixture's
 population concentrations) keep almost the same posterior standard deviation, because their
-precision is set by the number of animals. The density–order effects and the mixture's mode
-directions widen by at most about a fifth. Effects estimated from variation between the steps of an
+precision is set by the number of animals. The density–order effects, the mixture's mode
+directions and its SDs of concentration between locusts widen by at most about a fifth. Effects estimated from variation between the steps of an
 animal (the zebra's step-level predictors) widen by up to about $\sqrt 2$, so their stated
 intervals assume more independent information than the steps hold. The figure below shows that the estimates themselves keep their sign and size.
 
