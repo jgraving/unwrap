@@ -56,11 +56,13 @@ mix_order <- stanvar(scode = "
   real first_component = modulo_circular(b_popone[1]) <= modulo_circular(b_poptwo[1]) ? 1 : 2;
 ", block = "tparameters")
 
-# The concentrations of the animals' direction offsets around each
-# population mean, `n` of them (two for the mixture, one for the baseline).
+# The concentrations of the animals' directions around each population mean
+# direction (`n` = 2 for the mixture, 1 for the baseline). The baseline's
+# population mean direction mu_pop is declared here too; the mixture's two are
+# brms coefficients.
 direction_hyper <- function(n = 2L) {
   stanvar(scode = if (n == 2L) "real<lower=0> kmu_one; real<lower=0> kmu_two;"
-          else "real<lower=0> kmu_one;", block = "parameters")
+          else "real mu_pop; real<lower=0> kmu_one;", block = "parameters")
 }
 
 # Every Stan piece of the mixture and of the baseline.
@@ -85,34 +87,43 @@ check_angle_design <- function(stan, design, coefficients) {
 
 # Checks the generated Stan program of a model before sampling: the direction
 # coefficients are unconstrained reals (the Python twin's identity-link
-# geometry) with one column per animal for the offsets, they carry only their
-# von Mises target priors (no uniform box, no default normal), and the
-# likelihood and the component order are the ones above. `bimodal = FALSE`
-# checks the one-component baseline. Returns the Stan code invisibly.
+# geometry) with one column per animal, they carry only their von Mises target
+# priors (no uniform box, no default normal), and the likelihood and the
+# component order are the ones above. `bimodal = FALSE` checks the
+# one-component baseline, whose coefficients are the animals' directions
+# themselves: their prior is centered on mu_pop, and the terms that keep mu_pop
+# and the directions within about seven turns must be there. Returns the Stan
+# code invisibly.
 check_direction_stancode <- function(formula, prior, stanvars, df, bimodal = TRUE) {
   stan <- make_stancode(formula, data = df, prior = prior, stanvars = stanvars)
   design <- make_standata(formula, data = df, prior = prior, stanvars = stanvars)
   animal_design <- model.matrix(~ 0 + animal, data = df)
-  vectors <- if (bimodal) c("popone", "poptwo", "devone", "devtwo") else c("popone", "devone")
+  vectors <- if (bimodal) c("popone", "poptwo", "devone", "devtwo") else "animaldirection"
   check_angle_design(stan, design, setNames(lapply(vectors, function(v)
     if (startsWith(v, "pop")) "Intercept" else colnames(animal_design)), vectors))
-  for (v in grep("^dev", vectors, value = TRUE))
+  for (v in grep("^pop", vectors, value = TRUE, invert = TRUE))
     stopifnot(isTRUE(all.equal(design[[paste0("X_", v)]], animal_design,
                                check.attributes = FALSE)))
   compact <- gsub("[[:space:]]", "", stan)
   stopifnot(!grepl("uniform_lpdf", stan, fixed = TRUE),
             !any(vapply(vectors, function(v)
-              grepl(paste0("normal_lpdf(b_", v), compact, fixed = TRUE), logical(1))),
-            grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact, fixed = TRUE))
+              grepl(paste0("normal_lpdf(b_", v), compact, fixed = TRUE), logical(1))))
   if (bimodal) {
     stopifnot(
       grepl("first_component=modulo_circular(b_popone[1])<=modulo_circular(b_poptwo[1])?1:2;",
             compact, fixed = TRUE),
       grepl("target\\+=locust_mix_lpdf\\([^;]+,first_component\\);", compact),
+      grepl("unwrap_von_mises_vect_lpdf(b_devone|0,kmu_one)", compact, fixed = TRUE),
       grepl("unwrap_von_mises_vect_lpdf(b_devtwo|0,kmu_two)", compact, fixed = TRUE))
   } else {
-    stopifnot(grepl("target+=locust_vm_lpdf", compact, fixed = TRUE),
-              grepl("lognormal_lpdf(kmu_one|log(30),0.3)", compact, fixed = TRUE))
+    expected <- c("realmu_pop;", "target+=locust_vm_lpdf",
+      "unwrap_von_mises_lpdf(mu_pop|0,1e-6)",
+      "unwrap_von_mises_vect_lpdf(b_animaldirection|mu_pop,kmu_one)",
+      "lognormal_lpdf(kmu_one|log(30),0.3)",
+      "target+=log_inv_logit(mu_pop+7*pi())+log_inv_logit(7*pi()-mu_pop);",
+      paste0("target+=sum(log_inv_logit(b_animaldirection+7*pi()))",
+             "+sum(log_inv_logit(7*pi()-b_animaldirection));"))
+    stopifnot(all(vapply(expected, grepl, logical(1), x = compact, fixed = TRUE)))
   }
   invisible(stan)
 }

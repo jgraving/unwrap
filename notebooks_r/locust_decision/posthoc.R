@@ -90,7 +90,8 @@ extract_state <- function(fit, bimodal = TRUE) {
   }
   m1 <- wrap_pi(predict_matrix("mu"))
   k1 <- predict_matrix("kappa", transform = TRUE)
-  p1 <- get("b_popone_Intercept")
+  # The one-direction model's population direction is the parameter mu_pop.
+  p1 <- get(if (bimodal) "b_popone_Intercept" else "mu_pop")
   kp1 <- softplus(get("b_kappa_Intercept"))
   if (!bimodal) {
     return(list(draws = draw_index, muone = m1, kone = k1,

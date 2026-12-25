@@ -311,27 +311,40 @@ save_figure(state_trace_plot(state_bimodal,
 
 We compare the mixture with a model that has one direction per locust, $f_i(y)=\mathcal M(y\mid\mu_i,\kappa_i)$, and the same priors. The simpler model can still produce two peaks in the population if some locusts go left and others go right. The comparison therefore tests whether **the same locust** uses two directions.
 
+In the one-direction model, each locust's direction is sampled directly, around the population's direction, with an added term that keeps the sampled angles within a few full turns and favors no direction on the circle.
+
 ```{r}
 #| cell-id: "locust-r-023"
 # The one-component baseline: one mean direction and concentration per
 # animal around population values, with the mixture's priors on them.
+# Each animal's direction is itself a coefficient (animaldirection), centered
+# on the population direction mu_pop.
 uni_form <- bf(direction ~ mu,
-  nlf(mu ~ popone + devone),
-  popone ~ 1, devone ~ 0 + animal,
+  nlf(mu ~ animaldirection), animaldirection ~ 0 + animal,
   kappa ~ 0 + Intercept + (1 | animal), family = locust_vm)
+# The directions are unbounded numbers whose density repeats every full turn.
+# The animals agree only loosely (kmu_one is about 1.9), so without a limit
+# the directions drift through many turns and the step size collapses. The two
+# log_inv_logit terms below prevent that. Summed over all full turns, each
+# adds the same constant at every angle, so the model on the circle does not
+# change. They are flat over about seven turns, because a narrower range
+# tilts the density within a turn.
 uni_priors <-
-  set_prior("target += unwrap_von_mises_lpdf(b_popone[1] | 0, 1e-6)", check = FALSE) +
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_devone | 0, kmu_one)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_lpdf(mu_pop | 0, 1e-6)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_animaldirection | mu_pop, kmu_one)", check = FALSE) +
   set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.3)", check = FALSE) +
   prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappa") +
-  prior("normal(0, 1.5)", class = "sd", dpar = "kappa")
+  prior("normal(0, 1.5)", class = "sd", dpar = "kappa") +
+  set_prior("target += log_inv_logit(mu_pop + 7*pi()) + log_inv_logit(7*pi() - mu_pop)", check = FALSE) +
+  set_prior(paste("target += sum(log_inv_logit(b_animaldirection + 7*pi()))",
+                  "+ sum(log_inv_logit(7*pi() - b_animaldirection))"), check = FALSE)
 uni_stan <- check_direction_stancode(uni_form, uni_priors, uni_stanvars, df, bimodal = FALSE)
 print(uni_form)
 ```
 
 ### Sampling diagnostics
 
-Both models have no divergences and pass every R-hat and ESS check. That depends on the prior for how closely the locusts' directions agree. With a narrower prior (SD 0.1 instead of 0.3 on the log scale) the one-direction model does not converge, because the direction of a locust that heads both left and right can fit either side. The advantage of two directions is about the same with a wider prior (SD 0.5).
+Both models have no divergences and pass every R-hat and ESS check. The one-direction model also passes with three other random seeds. We first wrote it with each locust's direction as an offset from the population's, like the two-direction model. In that form it did not converge with a narrower prior for how closely the locusts' directions agree (SD 0.1 instead of 0.3 on the log scale), because the direction of a locust that heads both left and right can fit either side. The advantage of two directions is about the same with a wider prior (SD 0.5).
 
 
 ```{r}
