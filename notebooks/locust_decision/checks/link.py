@@ -2,13 +2,19 @@
 
 The study puts the concentration of both directions on a softplus scale. This
 check fits the two-direction model with a log link instead, with priors that
-cover a similar range of concentrations.
+cover a similar range of concentrations. Both fits have the SD of 0.1 that the
+study first used for the prior on how closely the locusts' directions agree
+(``DIRECTION_SD``).
 
 Answer: no. Both fits pass the sampling checks, and the directions, their
 concentrations and their weights agree well within the 90% intervals. The two
 links also predict the headings equally well. The log link's ELPD is higher by
 8.9 (SE 8.4 over locusts), but one locust with a very concentrated heading
 contributes 8.2 of that.
+
+The study now has an SD of 0.3. The log-link model sampled with it once misses
+the checks (R-hat 1.013, bulk ESS 407, tail ESS 112, no divergences), so that
+fit is not used.
 
 Read the saved fits and rewrite ``results/link_*.csv``::
 
@@ -43,10 +49,18 @@ RESULTS = Path(__file__).parent / "results"
 MAIN = "softplus"
 ANGLES = ("mu_pop_sorted", "mu_sorted", "mu_pop", "mu")
 
-#: The saved log-link fit (jgraving/unwrap-fits) and its SHA-256.
+#: Prior SD of the log concentration of the locusts' directions around the
+#: population's, in both fits.
+DIRECTION_SD = 0.1
+
+#: The saved fits (jgraving/unwrap-fits) and their SHA-256. The softplus fit is
+#: the study's, from the last commit at which its prior SD was 0.1.
 REVISION = "73b542f65a184afe41d610f9b6bdfbfe8aef76e5"
 LOG_FIT = "checks/link/locust_decision_log.nc"
-SHA256 = {LOG_FIT: "2da061b6443e30049023cabb4397e5ef427b3215937c60b96f5dbd90f51aae6f"}
+SOFTPLUS_FIT = "fit_cache/locust_direction_bimodal.nc"
+SHA256 = {LOG_FIT: "2da061b6443e30049023cabb4397e5ef427b3215937c60b96f5dbd90f51aae6f",
+          SOFTPLUS_FIT: "b6c7b687ffcb26986b0a8f85339a61d38fafcce7d1ad38301271b584b51f5cac"}
+SOFTPLUS_REVISION = "be2165860614681a11fa5fe6045bb39e31670d31"
 
 
 def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5,
@@ -152,15 +166,17 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     df = fit.load_steps(args.data_root)
+    root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
+                        download=True, repo=pinned.FITS_REPO,
+                        revisions={SOFTPLUS_FIT: SOFTPLUS_REVISION})
+    fits = {MAIN: models.name_sorted(az.from_netcdf(root / SOFTPLUS_FIT))}
     if args.refit:
         root = args.refit
-        idata = sample(two_directions(df, "log", concentration_sd=0.25, between_sd=0.75))
+        idata = sample(two_directions(df, "log", concentration_sd=0.25, between_sd=0.75,
+                                      direction_sd=DIRECTION_SD))
         (root / LOG_FIT).parent.mkdir(parents=True, exist_ok=True)
         idata.to_netcdf(root / LOG_FIT)
-    else:
-        root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / REVISION, SHA256, REVISION,
-                            download=True, repo=pinned.FITS_REPO)
-    fits = {MAIN: fit.load_pinned("bimodal"), "log": az.from_netcdf(root / LOG_FIT)}
+    fits["log"] = az.from_netcdf(root / LOG_FIT)
 
     scores = {name: heading_loo(idata, df) for name, idata in fits.items()}
     locust = df["animal_id"].to_numpy()

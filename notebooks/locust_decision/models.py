@@ -30,9 +30,10 @@ __all__ = ["build_bimodal", "build_unimodal", "build_models",
 SORTED = ("mu_pop", "mu_kappa", "mu", "kappa_pop", "kappa_sigma", "kappa",
           "weights_pop", "weights")
 #: Prior SD of the log concentration of the locusts' directions around the
-#: population's. Both models converge with 0.3. With 0.1 the one-direction model
-#: does not (R-hat 1.54), and with 0.5 both narrowly miss the sampling checks
-#: (``checks/direction_prior.py``).
+#: population's. Both models converge with 0.3 at the study's seed, but the
+#: one-direction model only just (it misses R-hat 1.01 at one of four seeds).
+#: With 0.1 that model does not converge (R-hat 1.54), and with 0.5 both
+#: narrowly miss the sampling checks (``checks/direction_prior.py``).
 DIRECTION_SD = 0.3
 #: The same prior, as it is recorded with a fit.
 DIRECTION_PRIOR = f"concentration of the individual directions LogNormal(log(30), {DIRECTION_SD})"

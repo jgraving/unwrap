@@ -195,7 +195,9 @@ locust_decision:
     answer: >-
       No. With a log link the directions, their concentrations and their weights are
       nearly the same as with softplus, and the two links predict the headings
-      equally well.
+      equally well. Both fits here have the narrower prior that the study used
+      first, because the log-link model misses the sampling checks with the
+      study's prior.
     results:
       - locust_decision/checks/results/link_fits.csv
       - locust_decision/checks/results/link_estimates.csv
@@ -205,8 +207,10 @@ locust_decision:
     question: How wide can the prior on the agreement between locusts' directions be?
     answer: >-
       The study's SD of 0.3 is the only one of the three tested with which both
-      models pass the sampling checks. The two directions are the same with 0.1 and
-      0.5, and with 0.5 the advantage of two directions over one is the same.
+      models pass the sampling checks, though the model with one direction only
+      narrowly: it misses one limit with one of four seeds. The two directions are
+      the same with 0.1 and 0.5, and with 0.5 the advantage of two directions over
+      one is the same.
     results:
       - locust_decision/checks/results/direction_prior.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors

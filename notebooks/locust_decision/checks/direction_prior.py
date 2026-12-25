@@ -17,6 +17,12 @@ better for 40 of 51), and the difference is the same with 0.5. The directions
 are the same with all three, and 0.3 also predicts better than 0.1 (ELPD +12.9,
 SE 6.2 over locusts).
 
+The one-direction model with 0.3 stays close to the limits. Sampled again with
+seeds 1, 2 and 3, it passes with the first two (R-hat 1.008 and 1.006, bulk ESS
+420 and 443) and misses the R-hat limit of 1.01 with the third (1.013). The
+two-direction model passes with every seed (R-hat of at most 1.002), and the
+advantage of two directions is 142 ELPD with all of them.
+
 Read the saved fits and rewrite ``results/direction_prior.csv``::
 
     python notebooks/locust_decision/checks/direction_prior.py
