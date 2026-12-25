@@ -174,8 +174,8 @@ lengths, in [Python](api.md#correlated-steps-unwrapautocorrelation) and
 ```python
 from unwrap.autocorrelation import step_length_correlation
 
-tracks = [track[["x", "y"]].to_numpy() for _, track in data.groupby("animal")]
-step_length_correlation(tracks, step_lengths=[0.12, 0.24, 0.36, 0.48])
+trajectories = [track[["x", "y"]].to_numpy() for _, track in data.groupby("animal")]
+step_length_correlation(trajectories, step_lengths=[0.12, 0.24, 0.36, 0.48])
 ```
 
 Each row gives the correlation `r` at one step length, its 90% interval, and the

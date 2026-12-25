@@ -5,7 +5,7 @@
 \title{Correlation between successive turns at each step length}
 \usage{
 step_length_correlation(
-  tracks,
+  trajectories,
   step_lengths,
   n_starts = 10L,
   min_pairs = 10L,
@@ -16,13 +16,13 @@ step_length_correlation(
 )
 }
 \arguments{
-\item{tracks}{A list with the recorded track of each individual: a matrix or
+\item{trajectories}{A list with the recorded trajectory of each individual: a matrix or
 data frame whose first two columns are the coordinates, or a list of these
-for a track with gaps. A step or a pair of turns never spans two pieces.}
+for a trajectory with gaps. A step or a pair of turns never spans two pieces.}
 
 \item{step_lengths}{Step lengths, in the unit of the positions.}
 
-\item{n_starts}{Starting points per track.}
+\item{n_starts}{Starting points per trajectory.}
 
 \item{min_pairs}{Pairs of successive turns a start needs. An individual
 without such a start is left out at that step length.}
@@ -42,8 +42,8 @@ interval \code{lo} and \code{hi}, the null (\code{null_mean}, \code{null_lo}, \c
 per start over all individuals.
 }
 \description{
-Where a walk along a track starts is arbitrary, and one start gives one of
-many equally good sets of steps. So every track is cut into steps from
+Where a walk along a trajectory starts is arbitrary, and one start gives one of
+many equally good sets of steps. So every trajectory is cut into steps from
 \code{n_starts} points, spaced evenly along the path up to the first crossing
 (\code{\link[=rediscretize_trajectory]{rediscretize_trajectory()}} describes the walk). The correlation is
 Pearson's, between the sines of successive turns, for each individual and
@@ -57,7 +57,7 @@ of an individual cut the same path, so they share each shuffle and each set
 of blocks. Shuffling them separately would make the null too narrow.
 
 A step length passes when the correlation is not above the null: the steps no
-longer oversample the path. On simulated tracks whose correlation equals the
+longer oversample the path. On simulated trajectories whose correlation equals the
 null, about 10\% failed instead of the nominal 5\%, so a narrow failure is weak
 evidence. This is \code{unwrap.autocorrelation.step_length_correlation} in Python.
 }

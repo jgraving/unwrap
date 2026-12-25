@@ -1,10 +1,10 @@
-# The turning-angle correlation of recorded tracks at each step length (the R
+# The turning-angle correlation of recorded trajectories at each step length (the R
 # version of step_length_correlation in unwrap/autocorrelation.py).
 
 #' Correlation between successive turns at each step length
 #'
-#' Where a walk along a track starts is arbitrary, and one start gives one of
-#' many equally good sets of steps. So every track is cut into steps from
+#' Where a walk along a trajectory starts is arbitrary, and one start gives one of
+#' many equally good sets of steps. So every trajectory is cut into steps from
 #' `n_starts` points, spaced evenly along the path up to the first crossing
 #' ([rediscretize_trajectory()] describes the walk). The correlation is
 #' Pearson's, between the sines of successive turns, for each individual and
@@ -17,15 +17,15 @@
 #' of blocks. Shuffling them separately would make the null too narrow.
 #'
 #' A step length passes when the correlation is not above the null: the steps no
-#' longer oversample the path. On simulated tracks whose correlation equals the
+#' longer oversample the path. On simulated trajectories whose correlation equals the
 #' null, about 10% failed instead of the nominal 5%, so a narrow failure is weak
 #' evidence. This is `unwrap.autocorrelation.step_length_correlation` in Python.
 #'
-#' @param tracks A list with the recorded track of each individual: a matrix or
+#' @param trajectories A list with the recorded trajectory of each individual: a matrix or
 #'   data frame whose first two columns are the coordinates, or a list of these
-#'   for a track with gaps. A step or a pair of turns never spans two pieces.
+#'   for a trajectory with gaps. A step or a pair of turns never spans two pieces.
 #' @param step_lengths Step lengths, in the unit of the positions.
-#' @param n_starts Starting points per track.
+#' @param n_starts Starting points per trajectory.
 #' @param min_pairs Pairs of successive turns a start needs. An individual
 #'   without such a start is left out at that step length.
 #' @param block_steps Length of the resampled blocks of path, in steps.
@@ -37,19 +37,19 @@
 #'   `passes`, the number of `individuals` and `pairs`, the mean number of pairs
 #'   per start over all individuals.
 #' @export
-step_length_correlation <- function(tracks, step_lengths, n_starts = 10L, min_pairs = 10L,
+step_length_correlation <- function(trajectories, step_lengths, n_starts = 10L, min_pairs = 10L,
                                     block_steps = 4, n_draws = 1000L, prob = 0.9, seed = 0) {
   stopifnot(all(step_lengths > 0))
-  pieces <- lapply(tracks, function(track) {
-    if (is.data.frame(track) || is.matrix(track)) track <- list(track)
-    lapply(track, function(p) cbind(as.double(p[, 1]), as.double(p[, 2])))
+  pieces <- lapply(trajectories, function(trajectory) {
+    if (is.data.frame(trajectory) || is.matrix(trajectory)) trajectory <- list(trajectory)
+    lapply(trajectory, function(p) cbind(as.double(p[, 1]), as.double(p[, 2])))
   })
   tail <- (1 - prob) / 2
   edges <- function(v) stats::quantile(v, c(tail, 1 - tail), names = FALSE)
   rows <- lapply(step_lengths, function(step_length) {
     set.seed(seed)
-    kept <- Filter(Negate(is.null), lapply(pieces, function(track) {
-      cut <- turns_from_starts(track, step_length, n_starts)
+    kept <- Filter(Negate(is.null), lapply(pieces, function(trajectory) {
+      cut <- turns_from_starts(trajectory, step_length, n_starts)
       out <- individual_turn_correlation(cut$turns, cut$path_length, min_pairs, block_steps,
                                          n_draws)
       if (is.null(out) || !is.finite(out$r)) return(NULL)
