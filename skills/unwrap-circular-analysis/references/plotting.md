@@ -40,7 +40,8 @@ the data sit in the middle still helps readability.
 
 `unwrap.plots` draws all of this: `ring_axes` prepares a polar axis,
 `ring_density` draws a density with its band, `ring_points` the headings and
-`ring_interval` an HDI. Call them instead of writing your own.
+`ring_interval` an HDI. On ordinary axes, `plot_interval` draws an estimate
+with its interval. Call them instead of writing your own.
 
 ## Intervals
 

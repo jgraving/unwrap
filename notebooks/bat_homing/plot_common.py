@@ -1,6 +1,6 @@
 """Shared pieces of the bat homing figures: the house style and saver, the
-colours and map constants, the basemap tiles, scale bar, compass and lake
-outline. Re-exported by :mod:`bat_homing.plots`.
+colours and map constants, the basemap tiles, scale bar and lake outline.
+Re-exported by :mod:`bat_homing.plots`.
 """
 from pathlib import Path
 
@@ -10,10 +10,7 @@ from contextlib import contextmanager
 
 from shapely.geometry import Polygon, MultiPolygon
 from matplotlib.lines import Line2D
-from matplotlib.transforms import offset_copy
 from matplotlib.patches import (
-    ArrowStyle,
-    FancyArrowPatch,
     Patch,
 )
 
@@ -110,73 +107,6 @@ LINE_LW = 0.8
 
 N_COLS = 8  # grid columns of the individual PPC polar grid
 
-def add_compass(
-    ax,
-    ax_xy=(0.92, 0.18),
-    offset_pt=(0, -95),
-    arrow_len_pt=36,
-    head_width_pt=10,
-    head_length_pt=12,
-    tail_width_pt=2.1,
-    color="#f2f2f2",
-    edgecolor="#f2f2f2",
-    edgewidth=1.0,
-    alpha=1.0,
-    draw_N=True,
-    N_fontsize=10,
-    N_offset_pt=(0, 3)
-):
-    """
-    North arrow drawn in AXES coordinates so it stays upright and consistent size.
-    """
-    fig = ax.figure
-    if fig.canvas is not None:
-        fig.canvas.draw()
-
-    base = offset_copy(ax.transAxes, fig=fig, x=offset_pt[0], y=offset_pt[1], units="points")
-
-    bbox = ax.get_window_extent()
-    axpix_h = bbox.height
-    dy_axes = (arrow_len_pt * fig.dpi / 72.0) / axpix_h
-
-    x_axes, y_axes = ax_xy
-    start = (x_axes, y_axes)
-    end = (x_axes, y_axes + dy_axes)
-
-    style = ArrowStyle.Simple(head_length=head_length_pt, head_width=head_width_pt, tail_width=tail_width_pt)
-    patch = FancyArrowPatch(
-        start, end,
-        transform=ax.transAxes,
-        arrowstyle=style,
-        mutation_scale=1.0,
-        linewidth=edgewidth,
-        edgecolor=edgecolor,
-        facecolor=color,
-        alpha=alpha,
-        joinstyle="miter",
-        capstyle="butt",
-        zorder=6
-    )
-    patch.set_transform(base)
-    ax.add_patch(patch)
-
-    if draw_N:
-        tx = ax.text(
-            x_axes, y_axes + dy_axes, "N",
-            transform=ax.transAxes,
-            ha="center",
-            va="bottom",
-            fontsize=N_fontsize,
-            color=color,
-            zorder=6,
-            fontname="Arial"
-        )
-        tx.set_transform(offset_copy(
-            ax.transAxes, fig=fig,
-            x=N_offset_pt[0] + offset_pt[0],
-            y=N_offset_pt[1] + offset_pt[1],
-            units="points"
-        ))
 
 def compact_destination_legend(*, show_dropout, gap_linestyle="--", gap_color="black"):
     """Return the notebook's map key for the lake, roost, releases, and gaps."""

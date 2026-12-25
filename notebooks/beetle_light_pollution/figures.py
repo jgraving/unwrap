@@ -55,7 +55,7 @@ from unwrap.intervals import linear_hdi_mean
 from unwrap import pinned
 from unwrap.figure_export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
-from unwrap.plots import register_pinned_fonts, resolve_fonts
+from unwrap.plots import register_pinned_fonts, resolve_fonts, ring_density
 
 ASSET = NB / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
@@ -420,10 +420,8 @@ def draw_polar(fig, arrays, df, rect=None):
         ax.plot([angle, angle], [0, ring], lw=0.5, color=RULE, zorder=0)
     ax.plot(theta, np.full_like(theta, ring), lw=0.7, color="#c9c9c9", zorder=1)
     for condition, color in enumerate((OFF, ON)):
-        low, high = (base + amplitude * b / scale for b in bands[condition])
-        ax.fill_between(theta, low, high, color=color, alpha=0.25, linewidth=0)
-        radius = base + amplitude * density[condition] / scale
-        ax.plot(theta, radius, color=color, lw=1.7, solid_capstyle="round")
+        ring_density(ax, theta, density[condition], *bands[condition], color=color, base=base,
+                     scale=amplitude / scale, alpha=0.25, lw=1.7, zorder=2, solid_capstyle="round")
         for _, group in df[df.Light == condition].groupby("Individual", observed=True):
             bearing = circular_mean(group.HeadingRadians.to_numpy())
             ax.scatter([bearing], [ring], s=26, color=color, edgecolor="white", linewidth=0.45, zorder=5)

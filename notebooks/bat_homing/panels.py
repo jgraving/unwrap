@@ -16,7 +16,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Patch
 
 from bat_homing import figures as review
-from unwrap.plots import despine
+from unwrap.plots import despine, plot_interval
 
 #: Typography and ink of the published composite (see its main()).
 REVIEW_RC = {"font.family": "Arial", "font.size": 9, "pdf.fonttype": 42,
@@ -118,8 +118,8 @@ def predictive_density_figure(density_data, levels, colors):
     contrast.plot(0, 0, "o", color=colors[levels[0]], ms=4.1, zorder=3)
     for index, level in enumerate(levels[1:], start=1):
         mean, lo, hi = density_data["full_contrasts"][level]
-        contrast.errorbar(index, mean, yerr=[[mean - lo], [hi - mean]], color=colors[level],
-                          fmt="o", ms=4.1, elinewidth=1, capsize=2.2, capthick=1)
+        plot_interval(contrast, index, mean, lo, hi, vertical=True, color=colors[level],
+                      ms=4.1, capsize=2.2)
     contrast.set(xlim=(-.5, len(levels) - .5), xticks=range(len(levels)),
                  xticklabels=review.LABELS)
     contrast.tick_params(length=3, width=.65, pad=3)

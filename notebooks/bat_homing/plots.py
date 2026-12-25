@@ -8,7 +8,7 @@ in topic modules, and this module re-exports every name, so
 ``plots.<name>`` works as before:
 
 * :mod:`.plot_common`: style, saving, colours, map constants and map
-  furniture (tiles, scale bar, compass, lake outline);
+  furniture (tiles, scale bar, lake outline);
 * :mod:`.treatment_plots`: per-treatment coefficients, densities and
   PSIS-LOO deltas;
 * :mod:`.ppc_plots`: posterior predictive checks;
@@ -36,10 +36,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from shapely.geometry import Polygon, MultiPolygon
 from matplotlib.lines import Line2D
-from matplotlib.transforms import offset_copy
 from matplotlib.patches import (
-    ArrowStyle,
-    FancyArrowPatch,
     Patch,
     Rectangle,
 )
@@ -76,7 +73,6 @@ from .plot_common import (  # noqa: E402
     DPI,
     LINE_LW,
     N_COLS,
-    add_compass,
     compact_destination_legend,
     lake_outer_polygon_largest,
 )
