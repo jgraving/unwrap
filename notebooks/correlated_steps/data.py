@@ -63,7 +63,7 @@ BAT_METRIC_EPSG = 32636
 BAT_ROOST = (33.112373, 35.584135)
 
 
-def _with_runs(df, animal, run, pos):
+def with_runs(df, animal, run, pos):
     out = df.copy()
     out["animal"] = np.asarray(animal)
     out["run"] = pd.factorize(pd.Series(list(zip(out["animal"], np.asarray(run)))))[0]
@@ -72,7 +72,7 @@ def _with_runs(df, animal, run, pos):
     return out
 
 
-def _locust_length(step_length):
+def locust_length(step_length):
     """A step length in body lengths, in the trajectories' units (``None``
     keeps the study's own step length)."""
     from locust_marching.data import BODY_LENGTH
@@ -87,10 +87,10 @@ def locust_marching_steps(data_root=None, step_length=None):
     row's order within it."""
     from locust_marching import fit as la_fit
 
-    df = la_fit.load_steps(data_root=data_root, step_length=_locust_length(step_length))
+    df = la_fit.load_steps(data_root=data_root, step_length=locust_length(step_length))
     animal = df["animal_id"].to_numpy()
-    return _with_runs(df, animal, np.zeros(len(df), int),
-                      df.groupby("animal_id", sort=False).cumcount())
+    return with_runs(df, animal, np.zeros(len(df), int),
+                     df.groupby("animal_id", sort=False).cumcount())
 
 
 def locust_decision_steps(data_root=None, step_length=None):
@@ -101,10 +101,10 @@ def locust_decision_steps(data_root=None, step_length=None):
     # ``locust_decision.fit.load_steps`` takes the directory holding the
     # checkout (the ``UNWRAP_DATA_ROOT`` layout), the other loaders the checkout
     df = ld_fit.load_steps(data_root=None if data_root is None else Path(data_root).parent,
-                           step_length=_locust_length(step_length))
+                           step_length=locust_length(step_length))
     animal = df["animal_id"].to_numpy()
-    return _with_runs(df, animal, np.zeros(len(df), int),
-                      df.groupby("animal_id", sort=False).cumcount())
+    return with_runs(df, animal, np.zeros(len(df), int),
+                     df.groupby("animal_id", sort=False).cumcount())
 
 
 def bat_steps(data_root=None, step_length=None):
@@ -139,8 +139,8 @@ def bat_steps(data_root=None, step_length=None):
         df = bat_posthoc.build_modeling_table(merged.copy())
     df = df.reset_index(drop=True)
     animal = df["tag"].astype(str).to_numpy()
-    return _with_runs(df, animal, df["segment_id"].to_numpy(),
-                      df["resampled_row"].to_numpy())
+    return with_runs(df, animal, df["segment_id"].to_numpy(),
+                     df["resampled_row"].to_numpy())
 
 
 def zebra_steps(data_root=None, step_length=None):
@@ -163,7 +163,7 @@ def zebra_steps(data_root=None, step_length=None):
         df["FrameStart"].to_numpy()[1:] != df["FrameEnd"].to_numpy()[:-1])
     run = np.cumsum(new_run)
     pos = pd.Series(np.ones(len(df), int)).groupby(run).cumsum().to_numpy() - 1
-    return _with_runs(df, track, run, pos)
+    return with_runs(df, track, run, pos)
 
 
 def beetle_steps(data_root=None):
@@ -178,7 +178,7 @@ def beetle_steps(data_root=None):
     df = df.reset_index(drop=True)
     animal = (df["Individual"].astype(str) + "|" + df["Light"].astype(str)).to_numpy()
     trial = pd.to_numeric(df["Trial"]).to_numpy().astype(int)
-    return _with_runs(df, animal, df["Light"].to_numpy(), trial)
+    return with_runs(df, animal, df["Light"].to_numpy(), trial)
 
 
 LOADERS = {
@@ -214,7 +214,7 @@ def trajectories(key, step_length, data_root=None):
         load = load_locust_marching if key == "locust_marching" else load_locust_decision
         raw = load(data_root=data_root)[["X", "Y", "fname"]].dropna()
         return ([[g[["X", "Y"]].to_numpy(float)] for _, g in raw.groupby("fname", sort=False)],
-                _locust_length(step_length))
+                locust_length(step_length))
     if key == "bat_homing":
         import pyproj
         from unwrap.datasets import load_bat_homing_tracks

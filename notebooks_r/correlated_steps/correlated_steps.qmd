@@ -390,7 +390,7 @@ se
   and the mixture locusts reach it only at about 14 body lengths.
 * Some correlation remains between steps at the paper's step lengths, and it decays with the
   separation between steps.
-* The estimates behind the paper's conclusions have the same sign and similar size on every
+* The estimates that support the paper's conclusions have the same sign and similar size on every
   second step, and effects estimated from differences between animals keep their precision.
 * Effects estimated from variation within an animal have intervals that are too narrow by up to
   the square root of the design effect; models that represent the dependence directly

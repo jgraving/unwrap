@@ -31,7 +31,7 @@ def model():
         "direction": rng.uniform(-np.pi, np.pi, 15)}))
 
 
-def _posterior(names=None, swap_chain=True, seed=0):
+def posterior_dataset(names=None, swap_chain=True, seed=0):
     """Four chains of a two-component posterior, one with the components in
     the opposite order in every unsorted parameter."""
     rng = np.random.default_rng(seed)
@@ -82,14 +82,14 @@ def test_gate_ignores_the_order_a_chain_picked(monkeypatch):
         return check
 
     monkeypatch.setattr(diagnostics, "check_convergence", spy)
-    assert models.mixture_gate(_posterior()).empty
+    assert models.mixture_gate(posterior_dataset()).empty
     assert seen
     assert not [n for n in seen if "_unsorted" in n or n.startswith("weights_logit_pop")]
     assert {n.split("[")[0] for n in seen} == SORTED | {"logit_sigma"}
 
 
 def test_gate_fails_on_a_sorted_parameter_that_does_not_mix():
-    idata = _posterior()
+    idata = posterior_dataset()
     idata.posterior["mu_sorted"].values[3, :, 1] = idata.posterior["mu_sorted"].values[3, :, 1, ::-1]
     failed = models.mixture_gate(idata)
     assert len(failed) and all(n.startswith("mu_sorted[1") for n in failed.index.astype(str))
@@ -98,14 +98,14 @@ def test_gate_fails_on_a_sorted_parameter_that_does_not_mix():
 @pytest.mark.parametrize("old, new", [("mu_sorted", "mu"), ("weights_logit_pop_unsorted",
                                                           "weights_logit_pop")])
 def test_a_parameter_without_its_suffix_stops_the_gate(old, new):
-    data = {k: v.values for k, v in _posterior().posterior.data_vars.items()}
+    data = {k: v.values for k, v in posterior_dataset().posterior.data_vars.items()}
     data[new] = data.pop(old)
     with pytest.raises(ValueError, match="suffix"):
         models.mixture_gate(az.from_dict({"posterior": data}))
 
 
 def test_saved_fits_get_the_sorted_names():
-    new = _posterior()
+    new = posterior_dataset()
     old = {}
     for name, value in new.posterior.data_vars.items():
         name = name.removesuffix("_sorted") if name.endswith("_sorted") else name

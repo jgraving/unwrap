@@ -175,13 +175,13 @@ def meta(name):
     refit = models.REFITS[name]
     return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
-            **({"neighbor_k": _zebra_neighbor_k()} if refit.study == "zebra_group_escape"
+            **({"neighbor_k": zebra_neighbor_k()} if refit.study == "zebra_group_escape"
                else {}),
-            **_prior_meta(refit), "every": refit.every, "offset": refit.offset,
+            **prior_meta(refit), "every": refit.every, "offset": refit.offset,
             "seed": seed_of(refit.study), **sampler_of(refit)}
 
 
-def _prior_meta(refit):
+def prior_meta(refit):
     """The priors that the locust and bat fits record."""
     if refit.study == "bat_homing":
         from bat_homing import models as bat_models
@@ -199,7 +199,7 @@ def _prior_meta(refit):
             "agreement_priors": la_models.AGREEMENT_PRIORS, "directions": "integrated"}
 
 
-def _zebra_neighbor_k():
+def zebra_neighbor_k():
     """The zebra group predictors' neighbor setting (``zebra_group_escape.data.NEIGHBOR_K``):
     the number of nearest neighbors, or "all"."""
     from zebra_group_escape import data as zebra_data
@@ -225,7 +225,8 @@ def thinned_table(name, full=None, data_root=None):
     return data.thin(full, refit.every, refit.offset)
 
 
-def _sample(refit, model):
+def sample_model(refit, model):
+    """Sample ``model`` with the sampler settings of its study."""
     import pymc as pm
 
     seed = seed_of(refit.study)
@@ -249,7 +250,9 @@ def _sample(refit, model):
                      **{k: v for k, v in s.items() if k != "sampler"})
 
 
-def _pick(refit):
+def snapshot_filter(refit):
+    """The function that drops recomputable variables from a fit before it is
+    stored, or None to store all (only the bat fits are reduced)."""
     if refit.study == "bat_homing":
         return lambda idata: fit_cache.slim_snapshot(idata, drop_posterior=VMU_STRIPPED)
     return None
@@ -260,7 +263,7 @@ def _pick(refit):
 DOWNLOAD = True
 
 
-def _checkouts():
+def data_checkouts():
     """unwrap-data checkouts to look in: ``$UNWRAP_DATA_ROOT/unwrap-data``,
     then the default clone of :mod:`unwrap.datasets`."""
     data_root = os.environ.get("UNWRAP_DATA_ROOT")
@@ -274,7 +277,7 @@ def pinned_root():
         f"correlated-steps-{pinned.FITS_REVISION[:8]}-{LOCUST_PIN_REVISION[:8]}"))
 
 
-def _pin(name):
+def pin_of(name):
     """``(hashes, revision, repo, rows hashes, rows revision, rows repo)`` of
     the pinned refit ``name``: :data:`FITS_PIN_SHA256` or
     :data:`LOCUST_PIN_SHA256` in unwrap-fits, or :data:`PIN_SHA256` in
@@ -289,9 +292,9 @@ def _pin(name):
     return PIN_SHA256, PIN_REVISION, pinned.DATA_REPO, *data_rows
 
 
-def _pinned_data_sha256(root, name):
+def pinned_data_sha256(root, name):
     """The input-data fingerprint recorded by the pinned refit ``name``."""
-    hashes, revision, repo, *_ = _pin(name)
+    hashes, revision, repo, *_ = pin_of(name)
     relative = f"fit_cache/{name}.meta.json"
     pinned.fetch(root, {relative: hashes[relative]}, revision, download=DOWNLOAD, repo=repo)
     return json.loads((Path(root) / relative).read_text())["data_sha256"]
@@ -301,12 +304,12 @@ def load_pinned(name, *, columns, root=None):
     """The pinned snapshot ``name`` (:func:`unwrap.pinned.load_fit`), checked
     against :func:`meta` and the fingerprint of the thinned table that the
     snapshot records; never refits. The zebra and locust refits come
-    from unwrap-fits (:func:`_pin`)."""
+    from unwrap-fits (:func:`pin_of`)."""
     root = root or pinned_root()
-    hashes, revision, repo, rows_hashes, rows_revision, rows_repo = _pin(name)
+    hashes, revision, repo, rows_hashes, rows_revision, rows_repo = pin_of(name)
     return pinned.load_fit(
         name, root=root, meta=meta(name), hashes=hashes, revision=revision, repo=repo,
-        data=columns, data_sha256=_pinned_data_sha256(root, name), rows_hashes=rows_hashes,
+        data=columns, data_sha256=pinned_data_sha256(root, name), rows_hashes=rows_hashes,
         rows_revision=rows_revision, rows_repo=rows_repo, download=DOWNLOAD)
 
 
@@ -318,8 +321,8 @@ def load_or_fit(name, df):
     model = models.build(refit, df)
     columns = model_columns(refit, df)
     if fit_cache.enabled():
-        idata = fit_cache.load_or_fit(name, lambda: _sample(refit, model), meta=meta(name),
-                                      data=columns, pick=_pick(refit), label=name)
+        idata = fit_cache.load_or_fit(name, lambda: sample_model(refit, model), meta=meta(name),
+                                      data=columns, pick=snapshot_filter(refit), label=name)
     else:
         idata = load_pinned(name, columns=columns)
     if refit.study == "locust_decision":
@@ -366,9 +369,9 @@ def load_full(study, df):
         from bat_homing import figure_core
         from bat_homing import posthoc as bat_posthoc
 
-        root = _bat_root()
-        idata = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
-                                           figure_core.VMU_SNAPSHOT_META)
+        root = bat_root()
+        idata = figure_core.load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
+                                          figure_core.VMU_SNAPSHOT_META)
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
         return models.bat_vmu_model(df), idata
     if study == "zebra_group_escape":
@@ -413,13 +416,13 @@ def thinned_candidates(df3):
     return fits
 
 
-def _bat_root():
+def bat_root():
     """A root holding the bat inputs of ``bat_homing.figure_core`` (checked
     against its ``INPUT_HASHES``): a checkout that has them, or a cache
     where they are downloaded."""
     from bat_homing import figure_core
 
-    for root in _checkouts():
+    for root in data_checkouts():
         try:
             return Path(figure_core.prepare_inputs(root))
         except (FileNotFoundError, ValueError):
@@ -486,12 +489,12 @@ def load_bat_pair(df):
     from bat_homing import plots as bat_plots
     from bat_homing import posthoc as bat_posthoc
 
-    root = _bat_root()
-    vm = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vm"],
-                                    figure_core.VM_SNAPSHOT_META)
-    vm = figure_core._restore_vm_log_likelihood(vm, df, plotmod=bat_plots, posthoc=bat_posthoc)
-    vmu = figure_core._load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
-                                     figure_core.VMU_SNAPSHOT_META)
+    root = bat_root()
+    vm = figure_core.load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vm"],
+                                   figure_core.VM_SNAPSHOT_META)
+    vm = figure_core.restore_vm_log_likelihood(vm, df, plotmod=bat_plots, posthoc=bat_posthoc)
+    vmu = figure_core.load_snapshot(root, figure_core.FIELD_FITS["harmonic"]["vmu"],
+                                    figure_core.VMU_SNAPSHOT_META)
     vmu = bat_posthoc.restore_per_obs_deterministics(vmu, *bat_indices(df))
     vmu = pm.compute_log_likelihood(vmu, model=models.bat_vmu_model(df), progressbar=False)
     return vmu, vm

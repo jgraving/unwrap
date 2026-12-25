@@ -10,7 +10,7 @@ from unwrap.vonmises import resultant_length_from_concentration
 from .step_table import design_matrix, factor_levels
 
 
-def _population(idata, df, X):
+def population_draws(idata, df, X):
     """Draws of the full model for a new animal at the rows of ``X`` (raw
     scaled predictors): ``mu`` (draw, 1), the linear predictor of the
     concentration without an offset and the agreement ``kappa_mu``, both
@@ -30,7 +30,7 @@ def _population(idata, df, X):
             post["sigma"].values.reshape(-1, 1))
 
 
-def _offset_nodes(n=21):
+def offset_nodes(n=21):
     """Gauss-Hermite nodes and weights of a standard normal."""
     x, w = np.polynomial.hermite_e.hermegauss(n)
     return x, w / w.sum()
@@ -41,7 +41,7 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     alignment of the headings with the animal's mean direction, averaged over
     the concentration offset, times that of the mean direction with the
     march."""
-    x, w = _offset_nodes()
+    x, w = offset_nodes()
     within = sum(wi * resultant_length_from_concentration(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
     return within * resultant_length_from_concentration(kmu) * np.cos(mu)
 
@@ -53,7 +53,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
     ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
     from unwrap.vonmises import log_i0
 
-    x, w = _offset_nodes()
+    x, w = offset_nodes()
     out = 0.0
     for xi, wi in zip(x, w):
         k = np.exp(eta + sigma * xi)
@@ -146,7 +146,7 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
     rows = rng.choice(total, size=min(max_draws, total), replace=False)
 
     def _at(X):
-        align = new_animal_alignment(*(v[rows] for v in _population(idata, df, X)))
+        align = new_animal_alignment(*(v[rows] for v in population_draws(idata, df, X)))
         low, high = linear_hdi(align, hdi_prob, axis=0)
         return {"mean": align.mean(axis=0), "low": low, "high": high}
 
@@ -187,7 +187,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
         for d in dens_levels:
             X = design_matrix(np.array([o], dtype=float), np.array([d], dtype=float))
             pdfs = new_animal_pdf(theta[None, :],
-                                  *(v[rows] for v in _population(idata, df, X)))
+                                  *(v[rows] for v in population_draws(idata, df, X)))
             lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)
             summ[(float(o), float(d))] = dict(med=np.median(pdfs, axis=0), lo=lo, hi=hi)
             peak_max = max(peak_max, hi.max())

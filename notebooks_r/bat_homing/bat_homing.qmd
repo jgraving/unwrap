@@ -916,7 +916,7 @@ save_figure(p_curve_end, "posterior_directedness_pop_recencyW30_distFromEndM_TRU
 
 ### Individual bats along the track
 
-Each bat's own directedness curve, smoothed the same way and shown only over the range its own steps cover. Some bats stay directed for most of the flight, others fluctuate or have long low-evidence stretches, so read each curve with its uncertainty and the number of headings behind it.
+Each bat's own directedness curve, smoothed the same way and shown only over the range its own steps cover. Some bats stay directed for most of the flight, others fluctuate or have long low-evidence stretches, so read each curve with its uncertainty and the number of headings it is estimated from.
 
 ```{r}
 #| cell-id: "goldshtein-bats-096"

@@ -32,7 +32,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
 
     u_by_animal = dict(zip(animal_tbl["animal_id"], animal_tbl["u"]))
 
-    def _bootstrap_one_cell(cell_key, animals, cell_seed):
+    def bootstrap_one_cell(cell_key, animals, cell_seed):
         rng = np.random.default_rng(cell_seed)
         steps = [u_by_animal[aid] for aid in animals]
         boots = np.array([np.mean([u.mean() for u in resample_groups(steps, rng)]).real
@@ -55,7 +55,7 @@ def data_cell_bootstrap(df, B=1000, ci=0.95, seed=123, n_jobs=-1, verbose=0):
     from joblib import Parallel, delayed
 
     out = Parallel(n_jobs=n_jobs, prefer="threads", verbose=verbose)(
-        delayed(_bootstrap_one_cell)(cell_key, animals, int(cell_seeds[i]))
+        delayed(bootstrap_one_cell)(cell_key, animals, int(cell_seeds[i]))
         for i, (cell_key, animals) in enumerate(cells)
     )
 
@@ -80,7 +80,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
         key = (float(dens_arr[i]), float(order_arr[i]))
         cell_to_rows.setdefault(key, []).append(i)
 
-    def _one_cell(cell_key, row_idx_list, cell_seed):
+    def one_cell(cell_key, row_idx_list, cell_seed):
         rng = np.random.default_rng(cell_seed)
         rows = np.asarray(row_idx_list, dtype=int)
         nA = len(rows)
@@ -122,7 +122,7 @@ def model_cell_ppc(df, idata, B=600, ci=0.95, seed=2025, n_jobs=-1,
     from joblib import Parallel, delayed
 
     out = Parallel(n_jobs=n_jobs, prefer="threads", verbose=0)(
-        delayed(_one_cell)(cell_key, row_idx_list, int(cell_seeds[i]))
+        delayed(one_cell)(cell_key, row_idx_list, int(cell_seeds[i]))
         for i, (cell_key, row_idx_list) in enumerate(cells)
     )
 

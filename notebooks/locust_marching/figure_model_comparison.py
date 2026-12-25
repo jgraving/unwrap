@@ -15,7 +15,7 @@ The figure shows a, the PSIS leave-one-individual-out ELPD of the models; b,
 individual between one model and the next.
 
 ``--fits-root <dir>``, a checkout of unwrap-fits or an empty directory, first
-rewrites the checked-in table behind the figure (``model_comparison.json``)
+rewrites the checked-in table that the figure draws (``model_comparison.json``)
 from the two individual-direction fits and their held-out scores. The full model's scores are in
 ``own_direction.json`` (``figure_direction_agreement.py``), and its ``kappa_mu`` is
 computed from the pinned fit that the main figure uses.
@@ -136,7 +136,7 @@ def agreement_curves(post, centres):
     return order, curves
 
 
-def _title(fig, letter, x, y, center, text):
+def draw_panel_title(fig, letter, x, y, center, text):
     F.panel_letter(fig, x, y, letter)
     F.page_text(fig, center, y + 3, text, ha="center", va="top", fontsize=11, weight="bold")
 
@@ -147,7 +147,7 @@ def draw(scores, kappa_mu, curves):
     label = {key: text for key, text, _ in MODELS}
     color = {key: c for key, _, c in MODELS}
 
-    _title(fig, "a", 8, 14, 174, "Model comparison")
+    draw_panel_title(fig, "a", 8, 14, 174, "Model comparison")
     ax = F.axes_at(fig, 108, 44, 132, 116)
     F.style_axis(ax)
     rows = differences(scores)
@@ -163,7 +163,7 @@ def draw(scores, kappa_mu, curves):
     ax.set_xlim(1.06 * low, max(-.06 * low, 1.3 * max(d + s for d, s in rows.values())))
     ax.set_xlabel("ELPD difference", labelpad=4)
 
-    _title(fig, "b", 262, 14, 382, "Agreement between individuals")
+    draw_panel_title(fig, "b", 262, 14, 382, "Agreement between individuals")
     ax = F.axes_at(fig, 304, 44, 156, 116)
     F.style_axis(ax)
     mean, lo, hi = kappa_mu["one_level"][0]
@@ -188,7 +188,7 @@ def draw(scores, kappa_mu, curves):
                frameon=False, fontsize=9, title_fontsize=9, handlelength=1.4, handletextpad=.5,
                labelspacing=.1, borderpad=0, borderaxespad=0)
 
-    _title(fig, "c", 8, 214, 287, "Individual-level prediction")
+    draw_panel_title(fig, "c", 8, 214, 287, "Individual-level prediction")
     pairs = (("by_order", "one_level"), ("full", "by_order"))
     ranked = [np.sort(scores[a] - scores[b])[::-1] for a, b in pairs]
     lowest, highest = min(v[-1] for v in ranked), max(v[0] for v in ranked)

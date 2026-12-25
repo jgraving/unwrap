@@ -108,14 +108,14 @@ def individual_ppc_stats(trace_bimodal, df):
     }
 
 
-def _reps_summary(reps, axis):
+def replicate_summary(reps, axis):
     """Median and pointwise 90% HDI band across a replicate axis."""
     lo, hi = linear_hdi(reps, HDI_PROB, axis=axis)
     return lo, np.median(reps, axis=axis), hi
 
 
-def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
-                     angles_ind, bins, draw_ids, seed_tag):
+def replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
+                    angles_ind, bins, draw_ids, seed_tag):
     """Per-animal replicated headings for one model.
 
     ``mu``/``kappa``/``weights`` are flattened (draws, individuals[, 2])
@@ -197,7 +197,7 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
     bins = np.linspace(-np.pi, np.pi, N_BINS + 1)
     bin_centers = (bins[:-1] + bins[1:]) / 2
 
-    def _run(mu, kappa, weights, model_tag):
+    def run(mu, kappa, weights, model_tag):
         rng_pick = np.random.default_rng(seed + model_tag)
         n_rows = mu.shape[0] * mu.shape[1]
         n_comp = 2 if weights is not None else 1
@@ -206,20 +206,20 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         mu_r = mu.reshape(-1, n_ind, n_comp)
         kappa_r = kappa.reshape(-1, n_ind, n_comp)
         weights_r = None if weights is None else weights.reshape(-1, n_ind, 2)
-        return _replicate_model(
+        return replicate_model(
             mu_r, kappa_r, weights_r, n_steps_per_ind, angles_pop,
             angles_ind, bins, draw_ids,
             seed + 90_000 + 1000 * model_tag)
 
-    hist_b, pop_b, ind_b = _run(mu_b, kappa_b, weights_b, model_tag=1)
-    hist_u, pop_u, ind_u = _run(mu_u, kappa_u, None, model_tag=2)
+    hist_b, pop_b, ind_b = run(mu_b, kappa_b, weights_b, model_tag=1)
+    hist_u, pop_u, ind_u = run(mu_u, kappa_u, None, model_tag=2)
 
-    def _bundle(hist, pop, ind):
+    def bundle(hist, pop, ind):
         pop_hist = hist.mean(axis=0)                   # (reps, bins)
         pop_kde = pop.mean(axis=0)                     # (reps, angles)
-        hi_lo, hi_med, hi_hi = _reps_summary(pop_hist, axis=0)
-        pd_lo, pd_med, pd_hi = _reps_summary(pop_kde, axis=0)
-        lo, med, hi = _reps_summary(ind, axis=1)       # (I, angles)
+        hi_lo, hi_med, hi_hi = replicate_summary(pop_hist, axis=0)
+        pd_lo, pd_med, pd_hi = replicate_summary(pop_kde, axis=0)
+        lo, med, hi = replicate_summary(ind, axis=1)       # (I, angles)
         return {
             "hist_median": hi_med, "hist_lower": hi_lo, "hist_upper": hi_hi,
             "kde_median": pd_med, "kde_lower": pd_lo, "kde_upper": pd_hi,
@@ -232,6 +232,6 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         "individual_angles": angles_ind,
         "bin_centers": bin_centers,
         "bins": bins,
-        "Bimodal": _bundle(hist_b, pop_b, ind_b),
-        "Unimodal": _bundle(hist_u, pop_u, ind_u),
+        "Bimodal": bundle(hist_b, pop_b, ind_b),
+        "Unimodal": bundle(hist_u, pop_u, ind_u),
     }

@@ -34,11 +34,11 @@ GREY = "#9e9e9e"
 
 FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "correlated_steps"
 
-_EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-             "xtick.major.size": 3, "ytick.major.size": 3, "axes.spines.top": False,
-             "axes.spines.right": False, "font.size": 8, "axes.titlesize": 8,
-             "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
-             "legend.fontsize": 7}
+EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
+            "xtick.major.size": 3, "ytick.major.size": 3, "axes.spines.top": False,
+            "axes.spines.right": False, "font.size": 8, "axes.titlesize": 8,
+            "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
+            "legend.fontsize": 7}
 
 #: Panel titles (with the step that each lag is a multiple of).
 PANEL_TITLES = {
@@ -52,7 +52,7 @@ X_LABELS = {"body lengths": "Separation (body lengths)", "m": "Separation (m)",
             "trials": "Trials apart"}
 
 
-set_style, _ = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _ = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
@@ -100,7 +100,9 @@ KAPPA_XLABEL = {"locust_marching": f"κ and {KAPPA_MU} (link scale)",
                 "zebra_group_escape": "Concentration (log link, per SD)"}
 
 
-def _forest(ax, rows, fits, colors, *, zero=0.0):
+def draw_forest(ax, rows, fits, colors, *, zero=0.0):
+    """One row per effect of ``rows`` (:func:`posthoc.effect_table`), with a point at
+    the mean and a bar over the interval of each fit."""
     effects = list(dict.fromkeys(rows["effect"]))
     n = len(fits)
     for i, effect in enumerate(effects):
@@ -137,10 +139,10 @@ def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step"))
         cell = outer[idx // 2, idx % 2].subgridspec(2, 1, height_ratios=[n_k + 1.6, n_m + 1.6],
                                                      hspace=0.55)
         ax_k, ax_m = fig.add_subplot(cell[0]), fig.add_subplot(cell[1])
-        _forest(ax_k, kap, fits, colors)
+        draw_forest(ax_k, kap, fits, colors)
         ax_k.set_xlabel(KAPPA_XLABEL[key])
         ax_k.set_title(title)
-        _forest(ax_m, mu, fits, colors)
+        draw_forest(ax_m, mu, fits, colors)
         ax_m.set_xlabel("Mean direction (°)")
         ax_k.text(-0.55, 1.08, f"{letter}.", transform=ax_k.transAxes, fontweight="bold",
                   fontsize=10, va="bottom")
@@ -176,15 +178,18 @@ LIGHT_BLUE = "#8fb0de"
 CHOSEN = {"locust": 9.0, "zebra_group_escape": 5.0, "bat_homing": 20.0}
 
 
-def _chosen_line(ax, x, label, *, text=True):
+def draw_chosen_step_length(ax, x, label, *, text=True):
+    """A dashed line at the step length that the study uses."""
     ax.axvline(x, color=AMBER, ls="--", lw=1.0, zorder=1)
     if text:
         ax.text(x, 0.97, f" chosen\n {label}", transform=ax.get_xaxis_transform(),
                 color=AMBER, va="top", ha="left", fontsize=8)
 
 
-def _series(ax, t, color, *, open_marker=False, label=None, band=None, x="step_length",
-            y="turning", lo="turning_lo", hi="turning_hi"):
+def draw_series(ax, t, color, *, open_marker=False, label=None, band=None, x="step_length",
+                y="turning", lo="turning_lo", hi="turning_hi"):
+    """One curve with its band: by default the turning-angle correlation against
+    the step length."""
     ax.fill_between(t[x], t[lo], t[hi], color=band or color, alpha=0.3 if band else 0.18, lw=0)
     ax.plot(t[x], t[y], color=color, lw=1.2, marker="o", ms=3.5,
             mfc="white" if open_marker else color, mew=0.9, label=label)
@@ -195,17 +200,18 @@ NULL_STYLE = {"turns": (0.4, "--", "Turns shuffled"),
               "headings": (0.2, ":", "Headings shuffled")}
 
 
-def _null_band(ax, x, mean, lo, hi, name, *, label=True):
+def draw_null_band(ax, x, mean, lo, hi, name, *, label=True):
+    """The mean and band of one permutation null, in its :data:`NULL_STYLE`."""
     alpha, ls, text = NULL_STYLE[name]
     ax.fill_between(x, lo, hi, color=GREY, alpha=alpha, lw=0, zorder=0,
                     label=text if label else None)
     ax.plot(x, mean, color=GREY, ls=ls, lw=0.9, zorder=0)
 
 
-def _turns_null(ax, t, *, label=True):
+def draw_turns_null(ax, t, *, label=True):
     """The null of a step-length sweep: the turns of each animal shuffled."""
-    _null_band(ax, t["step_length"], t["turns_null"], t["turns_null_lo"], t["turns_null_hi"],
-               "turns", label=label)
+    draw_null_band(ax, t["step_length"], t["turns_null"], t["turns_null_lo"], t["turns_null_hi"],
+                   "turns", label=label)
 
 
 def plot_step_length_choice(sweeps):
@@ -215,11 +221,11 @@ def plot_step_length_choice(sweeps):
     reference for the step length."""
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.15), constrained_layout=True)
     ax = axes[0]
-    _turns_null(ax, sweeps["locust_marching"], label=False)
-    _turns_null(ax, sweeps["locust_decision"], label=False)
-    _series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
-    _series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
-    _chosen_line(ax, CHOSEN["locust"], f"{CHOSEN['locust']:g} BL")
+    draw_turns_null(ax, sweeps["locust_marching"], label=False)
+    draw_turns_null(ax, sweeps["locust_decision"], label=False)
+    draw_series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
+    draw_series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
+    draw_chosen_step_length(ax, CHOSEN["locust"], f"{CHOSEN['locust']:g} BL")
     ax.set_xlabel("Step length (body lengths)")
     ax.set_xticks(range(3, 16, 3))
     ax.set_title("Locusts")
@@ -228,9 +234,9 @@ def plot_step_length_choice(sweeps):
               handlelength=1.4, handletextpad=0.4, borderpad=0)
     for ax, key, label, title in ((axes[1], "zebra_group_escape", "5 m", "Zebras"),
                                   (axes[2], "bat_homing", "20 m", "Bats")):
-        _turns_null(ax, sweeps[key], label=key == "bat_homing")
-        _series(ax, sweeps[key], BLUE)
-        _chosen_line(ax, CHOSEN[key], label)
+        draw_turns_null(ax, sweeps[key], label=key == "bat_homing")
+        draw_series(ax, sweeps[key], BLUE)
+        draw_chosen_step_length(ax, CHOSEN[key], label)
         ax.set_xlabel("Step length (m)")
         ax.set_title(title)
         ax.set_xlim(0, None)
@@ -252,7 +258,9 @@ def plot_step_length_choice(sweeps):
 ZEBRA_FIT_COLORS = (AMBER, BLUE, LIGHT_BLUE)
 
 
-def _dodged(ax, table, fits, effects):
+def draw_dodged_effects(ax, table, fits, effects):
+    """The effects of ``table`` side by side, one color per fit: a point at the mean
+    and a bar over the interval."""
     colors = dict(zip(fits, ZEBRA_FIT_COLORS))
     n = len(fits)
     for i, effect in enumerate(effects):
@@ -288,10 +296,10 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     x = sweep["step_length"]
     # a. lag-1 autocorrelation
     ax = fig.add_subplot(top[0])
-    _series(ax, sweep, DARK, open_marker=True, band=GREY, y="heading_lag1",
-            lo="heading_lag1_lo", hi="heading_lag1_hi")
-    _series(ax, sweep, AMBER, y="relative_heading_lag1", lo="relative_heading_lag1_lo",
-            hi="relative_heading_lag1_hi")
+    draw_series(ax, sweep, DARK, open_marker=True, band=GREY, y="heading_lag1",
+                lo="heading_lag1_lo", hi="heading_lag1_hi")
+    draw_series(ax, sweep, AMBER, y="relative_heading_lag1", lo="relative_heading_lag1_lo",
+                hi="relative_heading_lag1_hi")
     for length, r in sorted(residual_lag1.items()):
         ax.plot(length, r["mean"], "D", color=BLUE, ms=6, zorder=5)
         ax.plot([length, length], [r["lo"], r["hi"]], color=BLUE, lw=1.2, zorder=5)
@@ -307,7 +315,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     ax.set_title("Lag-1 autocorrelation")
     # b. turning-angle correlation
     bx = fig.add_subplot(top[1])
-    _series(bx, sweep, DARK, band=GREY)
+    draw_series(bx, sweep, DARK, band=GREY)
     bx.axhline(0, color=GREY, lw=0.6, zorder=0)
     bx.set_ylabel("Turning-angle correlation")
     bx.set_title("Turning-angle correlation")
@@ -335,7 +343,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     fits = list(fits)
     dx = fig.add_subplot(bottom[0])
     kap = effects[effects["kind"] == "kappa"]
-    _dodged(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
+    draw_dodged_effects(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
     dx.set_ylabel("Concentration\n(log link, per SD)")
     dx.set_title("Concentration effects by step length (posterior mean, 90% interval)")
     # one row of keys in headroom above the data
@@ -344,7 +352,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     dx.legend(frameon=False, loc="upper right", ncols=len(fits), handletextpad=0.2,
               columnspacing=1.2, borderaxespad=0.2)
     ex = fig.add_subplot(bottom[1])
-    _dodged(ex, effects[effects["kind"] == "mu"], fits, ["Approach"])
+    draw_dodged_effects(ex, effects[effects["kind"] == "mu"], fits, ["Approach"])
     ex.set_ylabel("Mean direction (°)")
     ex.set_title("Mean direction")
     for letter, a in (("d", dx), ("e", ex)):
@@ -375,11 +383,11 @@ def plot_metric_comparison(table, by="order", xlabel="Order"):
         t = table[table["metric"] == key].sort_values(by)
         x = t[by].to_numpy(float)
         if key != "resultant":
-            _null_band(ax, x, t["null_mean"], t["null_lo"], t["null_hi"], "headings")
+            draw_null_band(ax, x, t["null_mean"], t["null_lo"], t["null_hi"], "headings")
             ax.axhline(0, color=GREY, lw=0.6, zorder=0)
         if key == "turning":
-            _null_band(ax, x, t["turns_null_mean"], t["turns_null_lo"], t["turns_null_hi"],
-                       "turns")
+            draw_null_band(ax, x, t["turns_null_mean"], t["turns_null_lo"], t["turns_null_hi"],
+                           "turns")
             handles, labels = ax.get_legend_handles_labels()
             ax.legend(handles[::-1], labels[::-1], frameon=False, loc="upper right",
                       fontsize=6)

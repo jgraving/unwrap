@@ -143,7 +143,7 @@ def frame_grid(df, value_cols, tracks, n_frames):
     return out
 
 
-def _window_sums(cum, f0, f1):
+def window_sums(cum, f0, f1):
     """Sums over inclusive frame windows ``[f0, f1]`` from a cumulative array.
 
     ``cum`` has a leading zero along the frame axis (axis 1), so the sum over
@@ -296,9 +296,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         others = np.array([j for j in range(n_tracks) if j != t])
 
         # Per-neighbor mean orientation over each step window.
-        c = _window_sums(cum_c[others], f0, f1)
-        s = _window_sums(cum_s[others], f0, f1)
-        n = _window_sums(cum_n[others], f0, f1)
+        c = window_sums(cum_c[others], f0, f1)
+        s = window_sums(cum_s[others], f0, f1)
+        n = window_sums(cum_n[others], f0, f1)
         has = n > 0
         norm = np.hypot(c, s)
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -597,8 +597,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     over its duration (as in :func:`build_zebra_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
-    step's frames (``neighbor_features``, the code behind the step
-    table's predictors). The relative heading is the step's direction minus
+    step's frames (:func:`neighbor_features`, which also computes the
+    step table's predictors). The relative heading is the step's direction minus
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
 

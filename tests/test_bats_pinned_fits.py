@@ -22,16 +22,16 @@ def _no_sampling():
 def test_pinned_fit_is_the_default(fit, monkeypatch):
     monkeypatch.delenv("UNWRAP_PY_FIT_CACHE", raising=False)
     monkeypatch.setattr(fit, "load_pinned", lambda name, *, meta, data, label: (name, meta, data))
-    assert fit._load_or_fit("bats_vm_h2", _no_sampling, meta={"seed": 1}, data="rows",
-                            pick=None, label="fit") == ("bats_vm_h2", {"seed": 1}, "rows")
+    assert fit.load_or_fit("bats_vm_h2", _no_sampling, meta={"seed": 1}, data="rows",
+                           pick=None, label="fit") == ("bats_vm_h2", {"seed": 1}, "rows")
 
 
 def test_fit_cache_replaces_the_pinned_fit(fit, monkeypatch):
     monkeypatch.setenv("UNWRAP_PY_FIT_CACHE", "1")
     monkeypatch.setattr(fit, "load_pinned", lambda *args, **kwargs: _no_sampling())
     monkeypatch.setattr(fit.fit_cache, "load_or_fit", lambda name, fit_fn, **kwargs: fit_fn())
-    assert fit._load_or_fit("bats_vm_h2", lambda: "sampled", meta={}, data=None,
-                            pick=None, label="fit") == "sampled"
+    assert fit.load_or_fit("bats_vm_h2", lambda: "sampled", meta={}, data=None,
+                           pick=None, label="fit") == "sampled"
 
 
 def test_both_fits_are_pinned_with_their_input_rows(fit):

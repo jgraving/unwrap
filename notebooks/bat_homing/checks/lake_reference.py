@@ -143,7 +143,7 @@ def contrast_signs(path):
 def field_summary(root, lake_field):
     """Every compared quantity for one lake field, and its step table."""
     preprocess, posthoc, plots, lake_path = import_bat_modules(root)
-    with (patch.object(core, "_import_notebook_modules",
+    with (patch.object(core, "import_notebook_modules",
                        return_value=(preprocess, posthoc, plots)),
           patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
         track, df_track, _ = core.model_table(root, lake_field)

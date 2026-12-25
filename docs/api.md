@@ -1021,7 +1021,7 @@ below `step_length`. The default is a thousandth of `step_length`.
 Each step ends where the path first gets one step length away, so whatever a
 step passes over happened within one step length of its start, and a larger
 loop is always walked. With `return_index=True` the index of the recorded
-position behind every kept point is returned too.
+position that each kept point comes from is returned too.
 
 ```python
 from unwrap.trajectory import rediscretize_trajectory
