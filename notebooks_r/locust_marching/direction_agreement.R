@@ -192,23 +192,16 @@ direction_agreement_comparison <- function(fits, ...) {
   list(table = table, results = results)
 }
 
-# Mean and 90% HDI, R-hat and ESS of the population parameters.
-direction_agreement_summary <- function(fit) {
+# Population parameters of the full model (population_table, in posthoc.R).
+direction_agreement_table <- function(fit) {
   d <- posterior::subset_draws(fit$draws, variable = setdiff(
-    c("mu", "kappa_intercept", "kappa_slope", "sigma", "kmu_intercept", "kmu_slope"),
+    c("mu", "kmu_intercept", "kmu_slope", "kappa_intercept", "kappa_slope", "sigma"),
     if (!fit$data$K) c("kappa_slope", "kmu_slope")))
-  out <- do.call(rbind, lapply(posterior::variables(d), function(v) {
-    x <- posterior::extract_variable_matrix(d, v)
-    angular <- v == "mu"
-    z <- if (angular) wrap_pi(x - circular_mean(x)) else x
-    data.frame(parameter = v, as.list(interval_row(as.numeric(x), angular, 0.9)),
-      rhat = posterior::rhat(z), ess_bulk = posterior::ess_bulk(z),
-      ess_tail = posterior::ess_tail(z))
-  }))
-  i <- match(sub(".*\\[(\\d+)\\]", "\\1", out$parameter), seq_len(fit$data$K))
-  out$parameter <- ifelse(is.na(i), out$parameter,
-    paste0(sub("_slope.*", "", out$parameter), " ", fit$data$terms[i]))
-  out
+  names <- posterior::variables(d)
+  slope <- grepl("[", names, fixed = TRUE)
+  names[slope] <- paste0(sub("\\[.*", "", names[slope]), "[", fit$data$terms, "]")
+  posterior::variables(d) <- names
+  population_table(d, FULL_MODEL_PARAMETERS)
 }
 
 # ---------------------------------------------------------------------
@@ -233,16 +226,6 @@ direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
        inverse_kappa = function(eta) inverse(eta, fit$priors$kappa_log))
 }
 
-# E[cos y] of a new locust (draw x row): the mean resultant length of its
-# headings, averaged over the concentration offset, times that of the
-# locusts' mean directions, times cos(mu).
-new_locust_alignment <- function(pop, nodes = gauss_hermite_normal(21L)) {
-  within <- 0
-  for (j in seq_along(nodes$z))
-    within <- within + exp(nodes$logw[j]) * resultant_length_from_concentration(pop$inverse_kappa(pop$eta + pop$sigma * nodes$z[j]))
-  within * resultant_length_from_concentration(pop$kappa_mu) * cos(pop$mu)
-}
-
 # Density of a heading of a new locust at the angles theta, for one row of the
 # grid (draw x angle). The mean direction integrates out exactly.
 new_locust_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
@@ -257,13 +240,20 @@ new_locust_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
   out / (2 * pi)
 }
 
-# Mean and 90% HDI of a new locust's alignment along order at each density, and
-# along density at each order.
-direction_agreement_alignment <- function(fit, df, n_grid = 50L) {
+# Posterior predictive density in the marching direction (mean and 90% HDI)
+# along order at each density and along density at each order: of the locusts'
+# mean directions (`between`) and of the headings of a locust with a typical
+# concentration whose mean direction is the population's (`within`).
+direction_agreement_predictive_density <- function(fit, df, n_grid = 50L) {
   summary_of <- function(grid) {
-    a <- new_locust_alignment(direction_agreement_population(fit, df, grid))
-    cbind(grid, do.call(rbind, lapply(seq_len(nrow(grid)), function(j)
-      as.data.frame(as.list(interval_row(a[, j], prob = 0.9))))))
+    pop <- direction_agreement_population(fit, df, grid, Inf)
+    kappas <- list(between = pop$kappa_mu, within = pop$inverse_kappa(pop$eta))
+    do.call(rbind, lapply(names(kappas), function(level) {
+      k <- kappas[[level]]
+      p <- exp(k * cos(pop$mu) - log_i0(k)) / (2 * pi)
+      data.frame(level = level, grid, do.call(rbind, lapply(seq_len(nrow(grid)), function(j)
+        as.data.frame(as.list(interval_row(p[, j], prob = 0.9))))))
+    }))
   }
   list(order = summary_of(expand.grid(order = seq(0, 1, length.out = n_grid),
                                       density = density_levels)),
@@ -286,17 +276,24 @@ direction_agreement_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) 
 }
 
 # Mean resultant lengths by order, at the mean density over the headings: of a
-# typical locust's headings (concentration) and of the locusts' mean
-# directions (agreement). Mean and 90% HDI.
+# typical locust's headings (within) and of the locusts' mean directions
+# (between). Mean and 90% HDI.
 direction_agreement_order_effects <- function(fit, df) {
   # The mean of t_density, written back as a density.
   grid <- data.frame(order = order_levels, density = 2^(3 * (mean(df$t_density) + 1)))
   pop <- direction_agreement_population(fit, df, grid, Inf)
-  parts <- list(concentration = resultant_length_from_concentration(pop$inverse_kappa(pop$eta)),
-                agreement = resultant_length_from_concentration(pop$kappa_mu))
+  parts <- list(within = resultant_length_from_concentration(pop$inverse_kappa(pop$eta)),
+                between = resultant_length_from_concentration(pop$kappa_mu))
   do.call(rbind, lapply(names(parts), function(q) do.call(rbind, lapply(seq_along(order_levels),
-    function(j) data.frame(quantity = q, order = order_levels[j],
+    function(j) data.frame(level = q, order = order_levels[j],
       as.list(interval_row(parts[[q]][, j], prob = 0.9)))))))
+}
+
+# Linear predictor of "kappa" (without the locusts' offsets) or "kmu" for every
+# fitted locust, at the draws `m` (draw x locust).
+fitted_predictor <- function(m, name, data) {
+  as.vector(m[, paste0(name, "_intercept")]) +
+    unclass(m[, sprintf("%s_slope[%d]", name, seq_len(data$K)), drop = FALSE]) %*% t(data$X)
 }
 
 # Each fitted locust's mean direction and concentration (draw x heading), for
@@ -304,11 +301,29 @@ direction_agreement_order_effects <- function(fit, df) {
 direction_agreement_fitted <- function(fit, df, rows) {
   m <- posterior::as_draws_matrix(fit$draws)[rows, ]
   data <- fit$data
-  eta <- as.vector(m[, "kappa_intercept"]) +
-    m[, sprintf("kappa_slope[%d]", seq_len(data$K)), drop = FALSE] %*% t(data$X) +
+  eta <- fitted_predictor(m, "kappa", data) +
     as.vector(m[, "sigma"]) * m[, sprintf("z[%d]", seq_len(data$I))]
   locust <- match(as.character(df$animal_id), data$ids)
   kappa <- if (fit$priors$kappa_log) exp(eta) else log1p(exp(eta))
   list(mu = matrix(m[, sprintf("direction[%d]", locust)], length(rows)),
        kappa = matrix(kappa[, locust], length(rows)))
+}
+
+# A new experiment for each of the draws `rows`: as many locusts and headings
+# as in the data, every locust with a new mean direction and concentration.
+# Returns the mean vector of each locust's headings (complex, draw x locust).
+simulate_new_locusts <- function(fit, rows) {
+  data <- fit$data
+  m <- posterior::as_draws_matrix(fit$draws)[rows, ]
+  noise <- matrix(stats::rnorm(length(rows) * data$I), length(rows))
+  eta <- fitted_predictor(m, "kappa", data) + as.vector(m[, "sigma"]) * noise
+  kappa <- if (fit$priors$kappa_log) exp(eta) else log1p(exp(eta))
+  eta_mu <- fitted_predictor(m, "kmu", data)
+  kappa_mu <- if (fit$priors$kmu_log) exp(eta_mu) else log1p(exp(eta_mu))
+  direction <- draw_von_mises(matrix(m[, "mu"], length(rows), data$I), kappa_mu)
+  locust <- rep(seq_len(data$I), data$n)
+  t(vapply(seq_along(rows), function(s) {
+    y <- draw_von_mises(direction[s, locust], kappa[s, locust])
+    complex(real = rowsum(cos(y), locust), imaginary = rowsum(sin(y), locust)) / data$n
+  }, complex(data$I)))
 }
