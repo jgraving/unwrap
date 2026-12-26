@@ -226,7 +226,8 @@ individual_curve_plot <- function(curves) {
   panels <- lapply(1:4, function(t) {
     ggplot(curves[curves$treatment == t, ], aes(distance, mean, group = tag)) +
       geom_hline(yintercept = 0.5, colour = "grey90", linetype = "dashed", linewidth = 0.3) +
-      geom_ribbon(aes(ymin = low, ymax = high), fill = treatment_colors[[t]], alpha = 0.10) +
+      geom_ribbon(aes(ymin = low, ymax = high), fill = treatment_colors[[t]], alpha = 0.10,
+        na.rm = TRUE) +
       geom_line(colour = treatment_colors[[t]], alpha = 0.75, linewidth = 0.35) +
       scale_x_reverse() +
       scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2), expand = c(0, 0)) +
