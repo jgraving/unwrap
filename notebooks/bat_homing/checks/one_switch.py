@@ -26,10 +26,9 @@ import pandas as pd
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent))
 
-from unwrap.mixture import directed_log_ratio  # noqa: E402
-
-from bat_homing import figure_core, posthoc  # noqa: E402
-from bat_homing.numerics import step_parameter  # noqa: E402
+from bat_homing import posthoc  # noqa: E402
+from bat_homing.figure_core import STEP_LENGTH_M  # noqa: E402
+from bat_homing.layout_data import flight_log_ratios  # noqa: E402
 
 MIN_EVIDENCE = 5.0
 MIN_STEPS = 15
@@ -54,22 +53,8 @@ def main(argv=None):
     parser.add_argument("--output", type=Path,
                         default=Path(__file__).parent / "results" / "one_switch.csv")
     args = parser.parse_args(argv)
-    tracks, observed, _ = figure_core.model_table(args.data_root)
-    idata = figure_core.load_snapshot(args.data_root, figure_core.FIELD_FITS["harmonic"]["vmu"],
-                                      figure_core.VMU_SNAPSHOT_META, figure_core.fit_data(observed))
-    # The direction and concentration of each bat, in the order of the fit.
-    tags, first = np.unique(observed["tag"].to_numpy(), return_index=True)
-    treatments = pd.Categorical(observed["treatment"]).codes[first]
-    idata = posthoc.restore_per_obs_deterministics(idata, np.arange(len(tags)), treatments)
-    mu, kappa = (posthoc.stack_draws(step_parameter(idata.posterior, name)) for name in ("mu", "kappa"))
-
     rows = []
-    for i, tag in enumerate(tags):
-        flight = tracks[tracks["tag"] == tag]
-        heading = observed["HeadingRadians"].reindex(flight.index).to_numpy()
-        flight, heading = flight[np.isfinite(heading)], heading[np.isfinite(heading)]
-        usable = flight["gap_before"].to_numpy() != 1
-        log_ratio = directed_log_ratio(heading[:, None], mu[:, i], kappa[:, i])
+    for tag, flight, usable, log_ratio in flight_log_ratios(args.data_root):
         low, onset, high = posthoc.summarize_onset(posthoc.onset_probability(log_ratio, usable))
         evidence = np.where(usable, log_ratio.mean(axis=1), 0.0)
         before, steps_before = strongest_stretch(evidence[:onset])
@@ -83,7 +68,7 @@ def main(argv=None):
                                      or (after >= MIN_EVIDENCE and steps_after >= MIN_STEPS))})
     table = pd.DataFrame(rows).sort_values(["treatment", "tag"])
     table.to_csv(args.output, index=False, float_format="%.2f", lineterminator="\n")
-    width = (table["onset_high"] - table["onset_low"]).median() * figure_core.STEP_LENGTH_M
+    width = (table["onset_high"] - table["onset_low"]).median() * STEP_LENGTH_M
     print(table["more_than_one_switch"].sum(), "of", len(table),
           f"flights have more than one switch; median width of the 90% HDI {width:.0f} m")
 

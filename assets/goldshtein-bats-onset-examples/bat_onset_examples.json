@@ -1,0 +1,40 @@
+{
+ "onset_km_before_end": {
+  "7599": {
+   "hdi_start": 3.16,
+   "median": 3.06,
+   "hdi_end": 2.34
+  },
+  "7551": {
+   "hdi_start": 3.54,
+   "median": 3.46,
+   "hdi_end": 3.42
+  },
+  "7547": {
+   "hdi_start": 2.44,
+   "median": 2.42,
+   "hdi_end": 2.38
+  },
+  "7541": {
+   "hdi_start": 3.92,
+   "median": 3.64,
+   "hdi_end": 3.54
+  },
+  "7738": {
+   "hdi_start": 5.66,
+   "median": 5.62,
+   "hdi_end": 5.5
+  },
+  "7736": {
+   "hdi_start": 5.9,
+   "median": 5.82,
+   "hdi_end": 5.7
+  }
+ },
+ "provenance": {
+  "fit": "fit_cache/bats_vmu_h2.nc",
+  "sha256": "da09b33f21ef2e5285a6f1d54827507d4ab8f2482788775c45c76a792c884999",
+  "data_revision": "9a216041d403e04ec4861bde0093e31792e9e6e1",
+  "hdi_prob": 0.9
+ }
+}
