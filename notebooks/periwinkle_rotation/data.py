@@ -7,7 +7,7 @@ transplanted downshore (Fisher 1993, Appendix B.20). The file is Bambi's
 against :data:`DATA_SHA256`, so the analysis no longer depends on an
 unpinned download.
 
-:func:`load_periwinkle_table` adds the model's predictor and the two
+:func:`load_model_table` adds the model's predictor and the two
 angular frames: the original headings, and the same headings rotated by
 :data:`ROTATION` (pi/2), both wrapped to [-pi, pi) with
 :func:`unwrap.link.numpy.circular_modulo`.
@@ -56,7 +56,7 @@ def data_path(data_root=None, *, download=True) -> Path:
     return root / DATA_FILE
 
 
-def load_periwinkle_table(data_root=None):
+def load_model_table(data_root=None):
     """The modelling table.
 
     Returns

@@ -54,13 +54,13 @@ def run_checks(idata, df, key, statistic, *, n_draws, n_boot, n_bins, hdi_prob, 
     rel_pp = simulate_rel_heading(idata, df, n_draws, rng)
     rel_obs = df["RelHeading"].to_numpy(float)
     tracks = group_draws(idata, "1|Track")[1]
-    zebra = np.array([tracks.index(t) for t in df["Track"].astype(str)])
+    individual = np.array([tracks.index(t) for t in df["Track"].astype(str)])
     period = df["Approach"].to_numpy(int)
     bins = quantile_bins(key, n_bins)
     settings = dict(statistic=statistic, n_boot=n_boot, prob=hdi_prob, seed=rng)
     pop = predictive_check(rel_obs, rel_pp, {"Condition": period, "bin": bins},
-                           group=zebra, **settings)
-    indiv = predictive_check(rel_obs, rel_pp, {"Track": zebra, "Condition": period}, **settings)
+                           group=individual, **settings)
+    indiv = predictive_check(rel_obs, rel_pp, {"Track": individual, "Condition": period}, **settings)
     rows = [np.flatnonzero((period == c) & (bins == k)) for c, k in zip(pop["Condition"], pop["bin"])]
     indiv["Track"] = [tracks[t] for t in indiv["Track"]]
     for table in (pop, indiv):

@@ -1,7 +1,7 @@
 """Preprocessing for notebooks/bat_homing/bat_homing.ipynb.
 
 Raw GPS tracks (lat/lon) from the echolocating-bat homing study are
-resampled into steps of 20 m (:func:`bat_steps`), with per-tag metadata
+resampled into steps of 20 m (:func:`homing_steps`), with per-tag metadata
 (treatment and destination) attached and goal-relative bearings (distance along the
 heading and angle error to the destination) computed: for the point
 goal (roost) and the polygon goal (Agamon Hula Lake, via a
@@ -31,7 +31,7 @@ MAX_GAP_DAYS = 120 / 86400
 TOLERANCE_M = 0.25
 
 
-def bat_steps(tracks, step_length=STEP_LENGTH_M, n_jobs=-1):
+def homing_steps(tracks, step_length=STEP_LENGTH_M, n_jobs=-1):
     """The GPS tracks (:func:`unwrap.datasets.load_bat_homing_tracks`)
     resampled into steps of ``step_length`` metres. One row per point, in
     order of tag and time (:func:`unwrap.trajectory.rediscretize_latlon`)."""

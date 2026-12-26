@@ -68,7 +68,7 @@ def main(argv=None) -> int:
         raise SystemExit("UNWRAP_PY_FIT_CACHE is set: the figure reads only the pinned fits")
     fonts = resolve_fonts(args.font_dir)
     root = prepare_inputs(args.data_root, download=args.download)
-    df = data.load_periwinkle_table(data_root=root)
+    df = data.load_model_table(data_root=root)
     fits = fit.load_all(df, root=root)
     gate = posthoc.convergence_gate(fits)
     posthoc.check_gate(gate)

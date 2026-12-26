@@ -76,7 +76,7 @@ from .design_plots import (  # noqa: E402
 )
 from .before_after_plots import plot_concentrations  # noqa: E402
 from .ppc_plots import (  # noqa: E402
-    zebra_label,
+    individual_label,
     plot_ppc,
 )
 from .result_plots import (  # noqa: E402

@@ -3,7 +3,7 @@
 
 The study fits von Mises hierarchy models to beetle heading angles from the
 2019 security-light experiment. The raw per-trial table lives in the
-``jgraving/unwrap-data`` repository; :func:`load_beetle_model_table` pulls
+``jgraving/unwrap-data`` repository; :func:`load_model_table` pulls
 it via :func:`unwrap.datasets.load_beetle_light_pollution` (first use
 shallow-clones the data repo to ``~/.cache/unwrap-data``) and applies the
 notebook's original transforms: a binary light indicator, a
@@ -19,7 +19,7 @@ from unwrap.datasets import load_beetle_light_pollution
 from unwrap.link.numpy import circular_modulo
 
 
-def load_beetle_model_table(data_root=None):
+def load_model_table(data_root=None):
     """Load the security-light trials and build the modelling table.
 
     ``data_root`` optionally selects an existing unwrap-data directory, avoiding

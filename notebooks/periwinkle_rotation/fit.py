@@ -78,7 +78,7 @@ PIN_SHA256 = {
 }
 #: Input-data fingerprints (:func:`unwrap.cache.data_fingerprint`) of
 #: the pinned fits: the model's response and predictor columns of
-#: :func:`data.load_periwinkle_table`.
+#: :func:`data.load_model_table`.
 PIN_DATA_SHA256 = {
     "periwinkles_original_vm_identity":
         "782e8ccff3a7196990c4929932d50006266c7e47b2d43be3237719774dd2cac4",
@@ -187,7 +187,7 @@ def main(argv=None) -> int:
 
     if not args.dry_run:
         cache.enable_for_refit()  # before any work
-    df = data.load_periwinkle_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     for frame in data.FRAMES:
         for name in models.MODELS:
             key = fit_name(frame, name)

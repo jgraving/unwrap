@@ -454,13 +454,13 @@ def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
 
     angles = np.linspace(0.0, 2.0 * np.pi, THETA_N, endpoint=False)
     params = mixture_draws(idata_mix_full.posterior, len(treat_levels), max_draws=MAX_DRAWS,
-                           seed=RNG_SEED, bats=True)
+                           seed=RNG_SEED, individuals=True)
     # The model numbers the tags in sorted order.
     tag_to_model_idx = {tag: i for i, tag in enumerate(np.unique(df_track["tag"].to_numpy()))}
 
     def one_tag(tag, seed):
         treat = tag_to_treat[tag]
-        draws = params.of_bat(treat_levels.index(treat), tag_to_model_idx[tag])
+        draws = params.of_individual(treat_levels.index(treat), tag_to_model_idx[tag])
         headings = wrap_0_2pi(df_track.loc[tag_to_rows[tag], "HeadingRadians"].to_numpy(dtype=float))
         return {"tag": tag, "treat": treat,
                 **tag_bands(headings, draws, angles, np.random.default_rng(seed))}

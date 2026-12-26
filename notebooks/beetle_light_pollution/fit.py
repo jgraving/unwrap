@@ -72,7 +72,7 @@ FITS_PIN_SHA256 = {
 }
 #: Input-data fingerprints (:func:`unwrap.cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
-#: (:func:`data.load_beetle_model_table`, 196 rows) built from
+#: (:func:`data.load_model_table`, 196 rows) built from
 #: ``beetle_security_light/SecurityLightBergsig.txt`` at :data:`PIN_REVISION`
 #: (SHA-256 5a3acd57...), restricted to each model's columns.
 PIN_DATA_SHA256 = {
@@ -210,7 +210,7 @@ def write_group_loo(out, *, data_root=None, backend=None) -> int:
     (``method`` psis)."""
     from beetle_light_pollution import posthoc
 
-    df = data.load_beetle_model_table(data_root=data_root)
+    df = data.load_model_table(data_root=data_root)
     treatment = load_or_fit_treatment(models.treatment_model(df))
     columns = df[TREATMENT_COLUMNS]
     pooled = load_pinned(POOLED, meta=pooled_meta(), data=columns)
@@ -248,7 +248,7 @@ def main(argv=None) -> int:
 
     if not args.dry_run:
         cache.enable_for_refit()  # before any work
-    df = data.load_beetle_model_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     plan = []
     if "treatment" in args.only:
         plan.append((TREATMENT, models.treatment_model(df), treatment_meta(),

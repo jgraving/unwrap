@@ -299,7 +299,7 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
     concentration, predictive density at the goal, alignment): each bat's
     posterior mean as a small dot in its treatment's row (light jitter), and
     the treatment's expected value for a new bat
-    (``posthoc.treatment_new_bat_average``) as the large point with its
+    (``posthoc.treatment_new_individual_average``) as the large point with its
     HDI as a capped bar. Dashed lines mark an even mixture (0.5) and the
     uniform density 1/(2*pi). ``colors`` maps each treatment to its colour."""
     rng = np.random.default_rng(0)

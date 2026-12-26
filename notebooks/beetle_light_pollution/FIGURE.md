@@ -127,7 +127,7 @@ environment replication, preserve the JSON and pin those versions.
   Each beetle has ten trials per condition; four light-on bearings are missing.
 - **b:** The population's predictive heading density in each condition:
   the exits of a new beetle, with its direction and concentration offsets
-  drawn from their fitted population distributions (`posthoc.new_beetle_density`;
+  drawn from their fitted population distributions (`posthoc.new_individual_density`;
   posterior mean line and pointwise 90% band). The selected model has no
   light-off population direction, so the light-off density is uniform, a flat
   ring; panel f is the evidence for that. Dots are **observed circular mean

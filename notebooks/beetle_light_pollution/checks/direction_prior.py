@@ -89,7 +89,7 @@ def main(argv=None):
     parser.add_argument("--refit", type=Path, metavar="DIR", help="sample the two models")
     parser.add_argument("--data-root")
     args = parser.parse_args(argv)
-    df = data.load_beetle_model_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     rows = []
     for name, build in MODELS.items():
         model = build(df)

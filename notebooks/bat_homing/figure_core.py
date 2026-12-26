@@ -371,7 +371,7 @@ def model_table(data_root, lake_field="harmonic"):
     from . import data as pre
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
-    rediscretized = pre.bat_steps(raw_track_df)
+    rediscretized = pre.homing_steps(raw_track_df)
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
     track_w_treat = pre.add_dist_and_angle_to_destination(
         merged,

@@ -165,21 +165,21 @@ def component_parameters(idata):
     def draws(name):
         return post[name].transpose("chain", "draw", ...).values
 
-    def per_locust(prefix):
+    def per_individual(prefix):
         return draws(f"{prefix}Intercept")[..., None] + draws(f"{prefix}1|animal_id")
 
     def pair(function):
         return np.stack([function("", "kappa1_"), function("mu2_", "kappa2_")], axis=-1)
 
     if mixture:
-        logit, logit_pop = per_locust("w_"), draws("w_Intercept")
+        logit, logit_pop = per_individual("w_"), draws("w_Intercept")
         values = {
             "mu_pop_sorted": pair(lambda mu, kappa: wrap_pi(draws(f"{mu}Intercept"))),
             "mu_kappa_sorted": pair(lambda mu, kappa: draws(f"{mu}1|animal_id_kappa")),
-            "mu_sorted": pair(lambda mu, kappa: wrap_pi(per_locust(mu))),
+            "mu_sorted": pair(lambda mu, kappa: wrap_pi(per_individual(mu))),
             "kappa_pop_sorted": pair(lambda mu, kappa: softplus(draws(f"{kappa}Intercept"))),
             "kappa_sigma_sorted": pair(lambda mu, kappa: draws(f"{kappa}1|animal_id_sigma")),
-            "kappa_sorted": pair(lambda mu, kappa: softplus(per_locust(kappa))),
+            "kappa_sorted": pair(lambda mu, kappa: softplus(per_individual(kappa))),
             "weights_pop_sorted": component_weights(logit_pop),
             "weights_sorted": component_weights(logit),
             "logit_sigma": draws("w_1|animal_id_sigma"),
@@ -188,10 +188,10 @@ def component_parameters(idata):
         values = {
             "mu_pop": wrap_pi(draws("Intercept")),
             "mu_kappa": draws("1|animal_id_kappa"),
-            "mu": wrap_pi(per_locust("")),
+            "mu": wrap_pi(per_individual("")),
             "kappa_log_pop": draws("kappa_Intercept"),
             "kappa_sigma": draws("kappa_1|animal_id_sigma"),
-            "kappa": softplus(per_locust("kappa_")),
+            "kappa": softplus(per_individual("kappa_")),
         }
     coords = {"chain": post["chain"].values, "draw": post["draw"].values}
     parameters = xr.Dataset(

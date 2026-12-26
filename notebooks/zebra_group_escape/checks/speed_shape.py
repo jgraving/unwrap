@@ -138,7 +138,7 @@ def main(argv=None):
     p.add_argument("--data-root", default=None)
     p.add_argument("--backend", default=None, help="approach_decomposition backend")
     a = p.parse_args(argv)
-    df = data.build_zebra_step_table(data_root=None if a.data_root is None else Path(a.data_root))
+    df = data.build_step_table(data_root=None if a.data_root is None else Path(a.data_root))
     text = json.dumps(compare(a.fits, df, a.backend), indent=2) + "\n"
     Path(a.out).write_text(text)
     print(text)

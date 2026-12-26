@@ -206,7 +206,7 @@ def test_beetle_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
 
 def test_beetle_refit_cli_rejects_disabled_cache(monkeypatch):
     monkeypatch.setenv(cache.ENV_ENABLE, "0")
-    monkeypatch.setattr(beetle_fit.data, "load_beetle_model_table",
+    monkeypatch.setattr(beetle_fit.data, "load_model_table",
                         lambda data_root=None: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         beetle_fit.main(["--only", "baseline"])
@@ -245,7 +245,7 @@ def test_zebra_composite_rejects_a_changed_066_track_before_summaries(monkeypatc
     zebra_figures = pytest.importorskip("zebra_group_escape.figures")
 
     hashes = _zebra_fixture(tmp_path)
-    monkeypatch.setattr(zebra_figures, "ZEBRA_DATA_INPUTS", hashes)
+    monkeypatch.setattr(zebra_figures, "DATA_INPUTS", hashes)
     monkeypatch.setattr(zebra_figures, "resolve_fonts", lambda *a: {})
     monkeypatch.setattr(zebra_figures, "prepare_inputs", lambda root, download=False: Path(root))
     monkeypatch.setattr(zebra_figures, "check_assets", lambda: {})
@@ -263,7 +263,7 @@ def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
 
     hashes = _zebra_fixture(tmp_path)
     del hashes["zebra_bearings/raw/observation066-0.parquet"]
-    monkeypatch.setattr(zebra_figures, "ZEBRA_DATA_INPUTS", hashes)
+    monkeypatch.setattr(zebra_figures, "DATA_INPUTS", hashes)
     with pytest.raises(ValueError, match="unpinned files"):
         zebra_figures.prepare_step_inputs(tmp_path)
 
@@ -272,7 +272,7 @@ def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     zebra_fit = pytest.importorskip("zebra_group_escape.fit")
 
     monkeypatch.setenv(cache.ENV_ENABLE, "0")
-    monkeypatch.setattr(zebra_fit.data, "build_zebra_step_table",
+    monkeypatch.setattr(zebra_fit.data, "build_step_table",
                         lambda **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         zebra_fit.main([])
@@ -293,7 +293,7 @@ def test_zebra_pinned_fit_checks_the_step_table_rows(monkeypatch, tmp_path):
     table = pd.DataFrame({"Track": ["a-1", "a-1", "b-2"],
                           "Step": np.array([0, 1, 0]),
                           "RelHeading": [0.3, -1.2, 2.9]})
-    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SHA256", cache.data_fingerprint(table))
+    monkeypatch.setattr(zebra_fit, "STEP_TABLE_SHA256", cache.data_fingerprint(table))
     _pin_rows(zebra_fit, table, tmp_path, monkeypatch)
     reached = _record_snapshot_fetches(zebra_fit, monkeypatch)
     monkeypatch.setattr(zebra_fit.cache, "load_snapshot",

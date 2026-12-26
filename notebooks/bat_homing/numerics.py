@@ -73,7 +73,7 @@ class MixtureTerm(NamedTuple):
 
     control: str
     treatment: str
-    bat: str
+    individual: str
     #: concentration (direction) or SD of the bats' offsets
     spread: str
     #: whether the stored bat offsets are in units of ``spread``
@@ -118,7 +118,7 @@ class MixtureDraws:
     """Posterior draws of the vMU mixture's parameters before the inverse links.
 
     ``mu``, ``eta_kappa`` and ``logit_p`` are ``(S, n_treat)``, the control in
-    the first column, for a bat with its own offsets at zero. The ``bat_*``
+    the first column, for a bat with its own offsets at zero. The ``individual_*``
     arrays ``(S, n_tag)`` are each bat's offsets from them, or None when they
     were not asked for. ``index`` holds the draws that were kept (None for
     all of them), for ``stack_draws(post[name], index)``.
@@ -127,32 +127,32 @@ class MixtureDraws:
     mu: np.ndarray
     eta_kappa: np.ndarray
     logit_p: np.ndarray
-    bat_mu: Optional[np.ndarray] = None
-    bat_eta_kappa: Optional[np.ndarray] = None
-    bat_logit_p: Optional[np.ndarray] = None
+    individual_mu: Optional[np.ndarray] = None
+    individual_eta_kappa: Optional[np.ndarray] = None
+    individual_logit_p: Optional[np.ndarray] = None
     index: Optional[np.ndarray] = None
 
-    def of_bat(self, treatment, bat):
-        """``(mu, eta_kappa, logit_p)`` of the bats at positions ``bat`` under
+    def of_individual(self, treatment, individual):
+        """``(mu, eta_kappa, logit_p)`` of the bats at positions ``individual`` under
         the treatments at positions ``treatment``: two integers, or two arrays
         with one entry per step."""
-        return (circular_modulo(self.mu[:, treatment] + self.bat_mu[:, bat]),
-                self.eta_kappa[:, treatment] + self.bat_eta_kappa[:, bat],
-                self.logit_p[:, treatment] + self.bat_logit_p[:, bat])
+        return (circular_modulo(self.mu[:, treatment] + self.individual_mu[:, individual]),
+                self.eta_kappa[:, treatment] + self.individual_eta_kappa[:, individual],
+                self.logit_p[:, treatment] + self.individual_logit_p[:, individual])
 
 
-def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
+def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, individuals=False):
     """Read :class:`MixtureDraws` from the posterior of a vMU fit.
 
     A treatment effect that the fit leaves out is zero. ``n_treat`` checks the
     number of treatments, or sets it for a fit with no treatment effects.
     ``max_draws`` keeps that many random draws; ``seed`` is a seed or a
-    ``numpy.random.Generator``. ``bats=True`` also reads the bats' offsets.
+    ``numpy.random.Generator``. ``individuals=True`` also reads the bats' offsets.
     """
     terms = mixture_terms(post)
     needed = [name for term in terms.values()
-              for name in ((term.control, term.bat) if bats else (term.control,))]
-    if bats:
+              for name in ((term.control, term.individual) if individuals else (term.control,))]
+    if individuals:
         needed += [term.spread for term in terms.values() if term.standardized]
     missing = [name for name in needed if name not in post.data_vars]
     if missing:
@@ -183,8 +183,8 @@ def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, bats=False):
                                  f"besides the control, expected {n_treat - 1}")
             contrasts[:, 1:] = effects
         out[key] = read(term.control) + contrasts
-        if bats:
-            out[f"bat_{key}"] = read(term.bat) * (read(term.spread) if term.standardized else 1.0)
+        if individuals:
+            out[f"individual_{key}"] = read(term.individual) * (read(term.spread) if term.standardized else 1.0)
     out["mu"] = circular_modulo(out["mu"])
     return MixtureDraws(**out, index=index)
 

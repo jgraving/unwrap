@@ -2,7 +2,7 @@
 
 :func:`approach_decomposition` runs these steps:
 
-1. draw new zebras from the population (:func:`draw_zebras`);
+1. draw new zebras from the population (:func:`draw_new_individuals`);
 2. split the approach's effect on their following among the factors
    (:func:`unwrap.mediation.split_effect`), with :func:`mean_response` as the
    model's prediction for a table of steps.
@@ -32,13 +32,13 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 
 
 @dataclass
-class ZebraDraws:
-    """Posterior draws of the model for new zebras, ``n_zebras`` per draw.
+class IndividualDraws:
+    """Posterior draws of the model for new zebras, ``n_individuals`` per draw.
 
     ``b_mu``, ``b_mu_approach``, ``k0`` and ``k_approach`` have shape (draw,);
     ``slope`` and ``slope_approach`` hold one such array per term. The
     zebras' offsets ``u0``, ``u_approach``, ``u_slope[term]`` and
-    ``direction`` have shape (draw, zebra)."""
+    ``direction`` have shape (draw, individual)."""
     b_mu: np.ndarray
     b_mu_approach: np.ndarray
     k0: np.ndarray
@@ -73,8 +73,8 @@ def model_factors(post, factors):
     return [(n, c) for n, c in factors if c is None or f"kappa_{c[0]}" in post]
 
 
-def draw_zebras(post, terms, n_draws, n_zebras, rng):
-    """New zebras (:class:`ZebraDraws`) for ``n_draws`` random posterior draws."""
+def draw_new_individuals(post, terms, n_draws, n_individuals, rng):
+    """New zebras (:class:`IndividualDraws`) for ``n_draws`` random posterior draws."""
     S = post.sizes["chain"] * post.sizes["draw"]
     d = np.sort(rng.choice(S, min(n_draws, S), replace=False))
 
@@ -83,8 +83,8 @@ def draw_zebras(post, terms, n_draws, n_zebras, rng):
             return np.zeros(d.size)
         return post[name].stack(sample=("chain", "draw")).to_numpy()[..., d].reshape(-1)
 
-    z = rng.standard_normal((2 + len(terms), d.size, n_zebras))
-    return ZebraDraws(
+    z = rng.standard_normal((2 + len(terms), d.size, n_individuals))
+    return IndividualDraws(
         b_mu=draws("Intercept"), b_mu_approach=draws("Approach"),
         k0=draws("kappa_Intercept"), k_approach=draws("kappa_Approach"),
         slope={t: draws(f"kappa_{t}") for t in terms},
@@ -93,63 +93,63 @@ def draw_zebras(post, terms, n_draws, n_zebras, rng):
         u_approach=draws("kappa_Approach|Track_sigma")[:, None] * z[1],
         u_slope={t: draws(f"kappa_{t}|Track_sigma")[:, None] * z[2 + q]
                  for q, t in enumerate(terms)},
-        direction=rng.vonmises(0.0, draws("1|Track_kappa")[:, None], (d.size, n_zebras)))
+        direction=rng.vonmises(0.0, draws("1|Track_kappa")[:, None], (d.size, n_individuals)))
 
 
-def step_state(zebras, steps):
+def step_state(individuals, steps):
     """The approach indicator of a table of steps, and each term's values."""
-    return float(steps["Approach"].iloc[0]), {t: steps[t].to_numpy(float) for t in zebras.slope}
+    return float(steps["Approach"].iloc[0]), {t: steps[t].to_numpy(float) for t in individuals.slope}
 
 
-def kappa_and_mu(zebras, state):
-    """Concentration and mean direction, (draw, zebra, pair) and (draw, zebra, 1)."""
+def kappa_and_mu(individuals, state):
+    """Concentration and mean direction, (draw, individual, pair) and (draw, individual, 1)."""
     a, x = state
-    eta = ((zebras.k0 + zebras.k_approach * a)[:, None, None]
-           + zebras.u0[..., None] + zebras.u_approach[..., None] * a)
-    for t in zebras.slope:
+    eta = ((individuals.k0 + individuals.k_approach * a)[:, None, None]
+           + individuals.u0[..., None] + individuals.u_approach[..., None] * a)
+    for t in individuals.slope:
         xt = x[t][None, None, :]
-        slope = (zebras.slope[t] + zebras.slope_approach[t] * a)[:, None, None]
-        eta = eta + slope * xt + zebras.u_slope[t][..., None] * xt
-    mu = (zebras.b_mu + zebras.b_mu_approach * a)[:, None, None] + zebras.direction[..., None]
+        slope = (individuals.slope[t] + individuals.slope_approach[t] * a)[:, None, None]
+        eta = eta + slope * xt + individuals.u_slope[t][..., None] * xt
+    mu = (individuals.b_mu + individuals.b_mu_approach * a)[:, None, None] + individuals.direction[..., None]
     return kappa_from_eta(eta), mu
 
 
-def jax_arguments(zebras, state):
+def jax_arguments(individuals, state):
     """The terms of :func:`kappa_and_mu` before they are expanded over the
     step pairs, as ``decomposition.jax`` takes them."""
     a, x = state
-    terms = list(zebras.slope)
-    base = (zebras.k0 + zebras.k_approach * a)[:, None] + zebras.u0 + zebras.u_approach * a
-    slope = np.array([(zebras.slope[t] + zebras.slope_approach[t] * a)[:, None]
-                      + zebras.u_slope[t] for t in terms])
-    return (base, slope.reshape(len(terms), *zebras.u0.shape),
+    terms = list(individuals.slope)
+    base = (individuals.k0 + individuals.k_approach * a)[:, None] + individuals.u0 + individuals.u_approach * a
+    slope = np.array([(individuals.slope[t] + individuals.slope_approach[t] * a)[:, None]
+                      + individuals.u_slope[t] for t in terms])
+    return (base, slope.reshape(len(terms), *individuals.u0.shape),
             np.array([x[t] for t in terms]).reshape(len(terms), -1),
-            (zebras.b_mu + zebras.b_mu_approach * a)[:, None] + zebras.direction)
+            (individuals.b_mu + individuals.b_mu_approach * a)[:, None] + individuals.direction)
 
 
-def mean_response(zebras, state, stat, backend):
+def mean_response(individuals, state, stat, backend):
     """The response ``stat`` in one state, averaged over zebras and pairs, (draw,)."""
     if backend == "jax":
         from . import jax as decomposition_jax
-        return decomposition_jax.level(*jax_arguments(zebras, state), stat)
-    kappa, mu = kappa_and_mu(zebras, state)
+        return decomposition_jax.level(*jax_arguments(individuals, state), stat)
+    kappa, mu = kappa_and_mu(individuals, state)
     if stat == "density":
         return window_density(mu, kappa).mean(axis=(1, 2))
     return (resultant_length_from_concentration(kappa) * np.cos(mu)).mean(axis=(1, 2))
 
 
-def heading_density(zebras, state, theta, backend):
+def heading_density(individuals, state, theta, backend):
     """The predictive density of headings at ``theta`` in one state."""
     if backend == "jax":
         from . import jax as decomposition_jax
-        return decomposition_jax.density(*jax_arguments(zebras, state), theta)
-    kappa, mu = kappa_and_mu(zebras, state)
+        return decomposition_jax.density(*jax_arguments(individuals, state), theta)
+    kappa, mu = kappa_and_mu(individuals, state)
     return np.array([np.mean(np.exp(kappa * (np.cos(t - mu) - 1.0))
                              / (2 * np.pi * i0e(kappa))) for t in theta])
 
 
 def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=800,
-                           n_zebras=8, n_match=10, within="interventional",
+                           n_individuals=8, n_match=10, within="interventional",
                            hdi_prob=SUMMARY_HDI_PROB, n_theta=181,
                            seed=0, backend=None, factors=None):
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
@@ -221,9 +221,9 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     terms = [t for t in KAPPA_TERMS if t in used]
 
     rng = np.random.default_rng(seed)
-    zebras = draw_zebras(post, terms, n_draws, n_zebras, rng)
+    individuals = draw_new_individuals(post, terms, n_draws, n_individuals, rng)
     split = split_effect(
-        lambda steps: mean_response(zebras, step_state(zebras, steps), stat, backend),
+        lambda steps: mean_response(individuals, step_state(individuals, steps), stat, backend),
         df[["Approach", *terms]], "Approach",
         {n: [t for t in c if t in used] for n, c in column_of.items()},
         n_pairs=n_pairs, within=within, n_match=n_match, seed=rng)
@@ -233,7 +233,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     return {"R": {k: (float(split.responses[c].mean()),
                       *linear_hdi(split.responses[c], hdi_prob)) for k, c in states.items()},
             "contrib": split.table(hdi_prob), "theta": theta,
-            "density": {k: heading_density(zebras, step_state(zebras, split.pairs.table(c)),
+            "density": {k: heading_density(individuals, step_state(individuals, split.pairs.table(c)),
                                            theta, backend)
                         for k, c in states.items()},
             "stat": stat}

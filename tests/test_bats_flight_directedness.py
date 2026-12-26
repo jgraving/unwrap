@@ -26,12 +26,12 @@ def test_onset_is_the_start_of_the_first_goalward_bout():
 
 
 def test_population_curve_weights_steps_and_drops_thin_bins():
-    n_bats = figures.POPULATION_MIN_TAGS
-    counts = np.tile([10.0, 10.0], (n_bats, 1))
+    n_individuals = figures.POPULATION_MIN_TAGS
+    counts = np.tile([10.0, 10.0], (n_individuals, 1))
     counts[0, 1] = 0                                     # one bat too few in the second bin
     sums = np.repeat(0.7 * counts[..., None], 20, axis=2)
     curve = figures.population_directedness(sums, counts, 200.0)
     np.testing.assert_allclose(curve["x_mid"], [-300, -100])
     assert np.isnan(curve["mean"][0])
     np.testing.assert_allclose([curve[k][1] for k in ("mean", "lo", "hi")], 0.7)
-    assert list(curve["n_tags_by_x"]) == [n_bats - 1, n_bats]
+    assert list(curve["n_tags_by_x"]) == [n_individuals - 1, n_individuals]

@@ -19,12 +19,12 @@ The neighbors are chosen, and the predictors measured, by
 :func:`data.neighbor_features`. A step with fewer than ``k`` neighbors
 uses all of them, so every ``k`` is fitted to the same 5,862 steps as the
 paper's model and the ELPDs are directly comparable. With ``k = "all"`` the
-all-neighbor table (:func:`data.build_zebra_step_table` with
+all-neighbor table (:func:`data.build_step_table` with
 ``neighbor_k="all"``) is used unchanged.
 
 The derived columns (``AlignmentZ``, ``DistanceZ``,
 ``NeighborSpeedZ``, and the unchanged speed terms) are standardized exactly
-as in :func:`data.build_zebra_step_table`.
+as in :func:`data.build_step_table`.
 
 Stages::
 
@@ -59,7 +59,7 @@ SEED = 42
 # Tables
 # ----------------------------------------------------------------------
 def derive_columns(df, step_length=data.STEP_LENGTH_M):
-    """The standardized columns of :func:`data.build_zebra_step_table`,
+    """The standardized columns of :func:`data.build_step_table`,
     recomputed from ``data.NEIGHBOR_FEATURES`` (and the unchanged speed)."""
     df = df.copy()
     df["RelHeading"] = data.wrap_pi(df["Heading"] - df["GroupHeading"])
@@ -83,9 +83,9 @@ def build_tables(out, data_root=None, ks=K_GRID):
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    paper = data.build_zebra_step_table(data_root=data_root, neighbor_k="all")
+    paper = data.build_step_table(data_root=data_root, neighbor_k="all")
     try:
-        pinned.check_table(zfit.pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
+        pinned.check_table(zfit.pinned_root(), paper, zfit.STEP_TABLE_SHA256_ALL,
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
                            download=True, label="paper step table", repo=pinned.FITS_REPO)
     except cache.CacheMismatch as exc:
@@ -114,9 +114,9 @@ def build_tables(out, data_root=None, ks=K_GRID):
         avail.append(n_avail)
     n_avail = pd.concat(avail).reindex(paper.index)
     # Self-check: the k = 3 features are the study's own 3-nearest-neighbor
-    # predictors (data.build_zebra_step_table's default).
+    # predictors (data.build_step_table's default).
     if 3 in ks:
-        study = data.build_zebra_step_table(data_root=data_root, neighbor_k=3)
+        study = data.build_step_table(data_root=data_root, neighbor_k=3)
         k3 = pd.concat(pieces[3]).reindex(paper.index)
         dh = np.abs(data.wrap_pi(k3["GroupHeading"].to_numpy()
                                  - study["GroupHeading"].to_numpy())).max()

@@ -2,7 +2,7 @@
 
 ``zebra_group_escape.ipynb``, ``fit.py``, ``posthoc.py`` and ``figures.py``
 build the models from here, so they cannot drift apart. They model the step
-table from :func:`data.build_zebra_step_table`; every model has the same
+table from :func:`data.build_step_table`; every model has the same
 response (the step's travel direction), so PSIS-LOO compares them directly.
 
 * :data:`MODELS`: the five nested concentration models, ``name -> (response,

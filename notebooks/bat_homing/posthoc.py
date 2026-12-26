@@ -56,7 +56,7 @@ from .summaries import (  # noqa: E402
     build_res_treat_from_vonmises_idata,
     treatment_coefficients,
     summarize_taglevel_from_model_terms,
-    treatment_new_bat_average,
+    treatment_new_individual_average,
     pop_summary_by_treatment_from_model_terms,
     VMU_CHECK_VARS,
     VMU_ANGULAR_VARS,

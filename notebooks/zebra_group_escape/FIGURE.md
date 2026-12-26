@@ -55,7 +55,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   (excess green 2G − R − B above `G_STEP_GREEN`) and bare ground, one pale
   colour each, with small patches merged by a mode filter.
 
-  The values are the step table's (`data.build_zebra_step_table`). The
+  The values are the step table's (`data.build_step_table`). The
   loader recomputes the neighbor direction, alignment, distance and speed, and
   stops if they differ. Marks sit on each body's midpoint (shoulders and
   hips) in the frame. The tracked centre that the values use is within

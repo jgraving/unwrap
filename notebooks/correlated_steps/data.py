@@ -125,7 +125,7 @@ def bat_steps(data_root=None, step_length=None):
     with contextlib.redirect_stdout(quiet):
         meta = load_bat_homing_info(data_root=data_root)
         raw = load_bat_homing_tracks(data_root=data_root)
-        steps = bat_data.bat_steps(raw, **({} if step_length is None
+        steps = bat_data.homing_steps(raw, **({} if step_length is None
                                            else {"step_length": float(step_length)}))
         steps["resampled_row"] = np.arange(len(steps))
         merged = bat_data.merge_tag_metadata(steps, meta)
@@ -143,7 +143,7 @@ def bat_steps(data_root=None, step_length=None):
 
 
 def zebra_steps(data_root=None, step_length=None):
-    """The zebra step table (``zebra_group_escape.data.build_zebra_step_table``),
+    """The zebra step table (``zebra_group_escape.data.build_step_table``),
     at the study's 5 m steps unless ``step_length`` (m) is given. A step
     continues the previous one when it starts at the frame where the
     previous one ended; tracking breaks and the dropped steps across the
@@ -153,7 +153,7 @@ def zebra_steps(data_root=None, step_length=None):
     from zebra_group_escape import data as zebra_data
 
     kw = {} if step_length is None else {"step_length": float(step_length)}
-    df = zebra_data.build_zebra_step_table(
+    df = zebra_data.build_step_table(
         data_root=None if data_root is None else Path(data_root), **kw)
     df = df.reset_index(drop=True)
     track = df["Track"].astype(str).to_numpy()
@@ -166,14 +166,14 @@ def zebra_steps(data_root=None, step_length=None):
 
 
 def beetle_steps(data_root=None):
-    """The beetle trials (``beetle_light_pollution.data.load_beetle_model_table``).
+    """The beetle trials (``beetle_light_pollution.data.load_model_table``).
     A beetle's trials under one light condition form a run, in trial order;
     a trial without a heading leaves a gap. The light changes a beetle's
     direction, so the unit of the null and the centring (``animal``) is a
     beetle under one condition."""
     from beetle_light_pollution import data as beetle_data
 
-    df = beetle_data.load_beetle_model_table(data_root=data_root)
+    df = beetle_data.load_model_table(data_root=data_root)
     df = df.reset_index(drop=True)
     animal = (df["Individual"].astype(str) + "|" + df["Light"].astype(str)).to_numpy()
     trial = pd.to_numeric(df["Trial"]).to_numpy().astype(int)
