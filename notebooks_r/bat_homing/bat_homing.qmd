@@ -749,7 +749,15 @@ It is 0.5 when the bearing is equally likely under both components, and close to
 
 The figure below shows it for each 20 m step of the flights. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment in bins of 200 m, with 90% HDIs.
 
-Black points mark where the first longer stretch of directed flight toward the goal starts (300 m), and open circles mark bats that fly toward the goal from the first step. Only these points use smoothed values, a weighted average over up to 600 m of the latest steps, so that a single step in another direction does not end a stretch.
+Black points mark the **onset** of directed flight with its 90% HDI, and open circles mark bats that are directed from the first step. The onset is a **change point**: it splits the flight into undirected steps, then directed steps. For a flight of $n$ steps, the posterior probability that directed flight starts at step $t$ is
+
+$$
+p(t\mid\boldsymbol\theta_i,\mu_i,\kappa_i)\propto\prod_{j=t}^{n}\frac{\mathrm{VonMises}(\theta_{ij}\mid\mu_i,\kappa_i)}{\frac{1}{2\pi}}.
+$$
+
+Every step has the same prior probability, and a flight that is never directed is one more option. We calculate this exactly in each posterior draw and average over the draws. The factors are the odds of the directedness above, so the most likely onset follows the lowest point of their running sum on the log scale, the cumulative directedness.
+
+The onset is computed from the posterior of the mixture after the fit. It is not a change-point model that is fitted together with $\mu_i$ and $\kappa_i$. It is the best single split of a flight, but 17 of the 67 bats clearly switch more than once ([script](#more-scripts)). The intervals are also too narrow, because the calculation treats neighboring steps as independent.
 
 ```{r}
 #| cell-id: "directedness-routes"

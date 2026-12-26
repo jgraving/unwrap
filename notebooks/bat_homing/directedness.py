@@ -1,10 +1,12 @@
-"""Population and per-tag directedness curves over distance to destination.
+"""Population and per-tag directedness curves over distance to destination, and
+the change point of a flight from undirected to directed.
 Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.special import softmax
 
 from unwrap.segmentation import smooth_scores
 from unwrap.intervals import linear_hdi
@@ -206,3 +208,56 @@ def tag_curves_kernel_by_treatment(df, resp_draws, **options):
     levels, curves = directedness_by_bin(df, resp_draws, **options)
     names = ("label", "x_mid", "window", "bin_width_m", "tags")
     return levels, {level: {name: curve[name] for name in names} for level, curve in curves.items()}
+
+
+def onset_probability(log_ratio, usable):
+    """Posterior probability that directed flight starts at each step of a flight.
+
+    One change point splits the flight into undirected steps and, from the onset
+    on, directed steps (Smith 1975). Every step is a possible onset with the same
+    prior probability, and "never directed" is one more option. In each posterior
+    draw, the log likelihood of an onset, relative to "never directed", is the sum
+    of ``log_ratio`` from that step to the end of the flight. Normalizing over all
+    options gives the exact probability of each in that draw, without sampling.
+    The most likely onset follows the lowest point of the running sum of
+    ``log_ratio``, the cumulative directedness.
+
+    This is computed from the posterior of the mixture after the fit. It is not a
+    change-point model fitted together with the bat's direction and concentration.
+    It also allows one switch only, and treats steps as independent, so the
+    probabilities are too concentrated when neighboring steps are similar.
+
+    Parameters
+    ----------
+    log_ratio : array (steps, draws)
+        :func:`unwrap.mixture.directed_log_ratio` of each step in recorded order.
+    usable : array of bool (steps,)
+        False for a step without a usable heading. It is ignored, and cannot be
+        an onset.
+
+    Returns
+    -------
+    array (steps + 1,)
+        The probabilities averaged over the draws. The last one is "never directed".
+    """
+    evidence = np.where(usable[:, None], log_ratio, 0.0)
+    from_step = np.cumsum(evidence[::-1], axis=0)[::-1]
+    from_step = np.where(usable[:, None], from_step, -np.inf)
+    options = np.vstack([from_step, np.zeros(log_ratio.shape[1])])
+    return softmax(options, axis=0).mean(axis=1)
+
+
+def summarize_onset(probability, prob=0.90):
+    """The low end, median and high end (HDI) of the onset step, given that the
+    flight becomes directed, from :func:`onset_probability`. None if "never
+    directed" has a probability above 0.5."""
+    if probability[-1] > 0.5:
+        return None
+    total = np.cumsum(probability[:-1])
+    total /= total[-1]
+    # The shortest run of steps, from start to end, that holds the probability.
+    before = np.concatenate([[0.0], total[:-1]])
+    end = np.searchsorted(total, before + prob - 1e-12)
+    start = np.flatnonzero(end < len(total))
+    shortest = start[np.argmin(end[start] - start)]
+    return int(shortest), int(np.searchsorted(total, 0.5)), int(end[shortest])

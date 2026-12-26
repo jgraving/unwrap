@@ -52,6 +52,17 @@ bat_homing:
     answer: >-
       Draws the difference between each treatment and the control for every sector
       around the goal, from 0° to 90° on each side.
+  - script: bat_homing/checks/one_switch.py
+    drawing: lag
+    question: Is one switch from undirected to directed flight enough?
+    short: >-
+      Not for every bat. 17 of the 67 flights switch more than once.
+    answer: >-
+      Not for every bat. In 17 of the 67 flights, a stretch of at least 300 m
+      clearly contradicts a single switch. The onset still marks the best single
+      split of these flights.
+    results:
+      - bat_homing/checks/results/one_switch.csv
   - script: bat_homing/checks/treatment_loio/
     drawing: leave_out
     question: How are the scores for a new bat calculated?

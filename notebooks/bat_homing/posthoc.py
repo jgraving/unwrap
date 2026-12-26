@@ -17,7 +17,8 @@ works as before:
 * :mod:`.evidence`: the posterior component probability of each step, the same
   with equal prior odds (directedness) and the candidate onset steps;
 * :mod:`.directedness`: the directedness of each bat averaged in bins, and
-  its curves over the distance to the destination.
+  its curves over the distance to the destination, and the change point from
+  undirected to directed flight.
 
 The heavy implementations are the annotated notebook cells moved here
 verbatim. The statistical odd choices of the annotated study (e.g. the
@@ -97,6 +98,8 @@ from .evidence import (  # noqa: E402
 from .directedness import (  # noqa: E402
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
+    onset_probability,
+    summarize_onset,
 )
 from .predictions import (  # noqa: E402
     population_table,
