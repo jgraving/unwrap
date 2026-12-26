@@ -66,7 +66,7 @@ Check the fit before reading any result from it.
 - Compare headings simulated from the fitted model with the observed
   headings. [Bayesian basics](bayes-basics.md#check-what-the-model-can-reproduce)
   shows such a predictive check, and
-  [`predictive_check`](api.md#posterior-predictive-checks-unwrappredictive)
+  [`predictive_check`](reference/python/predictive.md#unwrap.predictive.predictive_check)
   runs one for your own data.
 - Compare candidate models by how well each predicts the headings of
   animals left out of the fit, as described under

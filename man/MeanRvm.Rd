@@ -7,21 +7,26 @@
 MeanRvm(n, mu = circular(0), kappa, au = "degrees", ar = "clock")
 }
 \arguments{
-\item{n}{Sample size.}
+\item{n}{Size of the sample.}
 
-\item{mu}{Mean direction, in units \code{au}.}
+\item{mu}{Mean direction, in the unit \code{au}.}
 
 \item{kappa}{Concentration.}
 
-\item{au}{Angle units passed to \code{\link[circular:circular]{circular::circular()}}, \code{"degrees"} by
-default.}
+\item{au}{Unit of the angles, \code{"degrees"} or \code{"radians"}.}
 
-\item{ar}{Rotation, \code{"clock"} by default.}
+\item{ar}{Rotation, \code{"clock"} or \code{"counter"}.}
 }
 \value{
-The circular mean of \code{n} von Mises draws, as a \code{circular}
-object.
+The circular mean of the sample, as a \code{circular} object.
 }
 \description{
 Circular mean of a simulated von Mises sample
+}
+\examples{
+set.seed(1)
+MeanRvm(n = 20, mu = 90, kappa = 2)
+}
+\seealso{
+\code{\link[=CI_vM]{CI_vM()}}
 }

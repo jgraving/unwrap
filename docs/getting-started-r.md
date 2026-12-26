@@ -16,7 +16,7 @@ library(unwrap)  # also attaches brms
 ```
 
 On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
-first. The [R API guide](api-r.md) documents every function.
+first. The [R reference](api-r.md) documents every function.
 
 ## The pinned environment for the examples
 
@@ -151,7 +151,7 @@ $\kappa=\log(1+\exp(\eta))$. Both the direction and the concentration
 depend on a predictor.
 The [visual regression guide](regression-basics.md) shows what GLMs and
 multilevel GLMs for repeated observations of animals or groups estimate,
-and the [R API guide](api-r.md) shows how to write them with brms.
+and the [R reference](api-r.md#model-formulas-with-brms) shows how to write them with brms.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions. Steps 4 and 5 run once per machine.

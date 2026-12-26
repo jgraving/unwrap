@@ -1,9 +1,15 @@
 """Convergence checks and posterior summaries with angles on the circle.
 
-:func:`check_convergence` is the check to run on every fit: R-hat, effective
-sample size and divergences over all parameters. :func:`circular_summary` is ``az.summary`` with the angles summarised on the
-circle. :func:`circular_rhat`, :func:`circular_ess` and
-:func:`circular_mcse` measure one angle.
+Run :func:`check_convergence` on every fit. It checks the R-hat, the effective
+sample size (ESS) and the divergent transitions of all parameters.
+:func:`circular_summary` is ``az.summary`` with circular statistics for the
+parameters that are angles. :func:`circular_rhat`, :func:`circular_ess` and
+:func:`circular_mcse` compute one diagnostic for one angle.
+
+A parameter is an angle when adding a full turn to it leaves the model
+unchanged: mean-direction intercepts, contrasts between categories, direction
+offsets of groups, and the component means of a mixture. Slopes of continuous
+predictors and concentration coefficients are not angles.
 """
 
 from dataclasses import dataclass
@@ -30,13 +36,30 @@ __all__ = [
 
 @dataclass
 class ConvergenceCheck:
-    """The result of :func:`check_convergence`. Printing it gives a report.
+    """The result of :func:`check_convergence`.
 
-    ``table`` has the R-hat and the bulk and tail ESS of every parameter, and
-    ``failed`` the rows outside the limits. The worst values and the
-    parameters that hold them are in ``max_rhat``, ``max_rhat_param``,
-    ``min_ess_bulk``, ``min_ess_bulk_param``, ``min_ess_tail`` and
-    ``min_ess_tail_param``.
+    Printing it gives a short report: the worst value of each diagnostic, and
+    every parameter outside the limits.
+
+    Attributes
+    ----------
+    passed : bool
+        Whether every limit holds, including the one on divergences.
+    failed : pandas.DataFrame
+        The rows of ``table`` outside a limit of R-hat or ESS. A diagnostic
+        that is NaN counts as outside.
+    table : pandas.DataFrame
+        One row per parameter, with the columns ``r_hat``, ``ess_bulk`` and
+        ``ess_tail``.
+    divergences : int
+        Number of divergent transitions after warmup.
+    limits : dict
+        The limits that were applied: ``max_rhat``, ``min_ess``,
+        ``min_ess_tail`` and ``max_divergences``.
+    max_rhat, min_ess_bulk, min_ess_tail : float
+        The worst value of each diagnostic over all parameters.
+    max_rhat_param, min_ess_bulk_param, min_ess_tail_param : str
+        The parameters with those values.
     """
     table: pd.DataFrame
     divergences: int
@@ -44,7 +67,7 @@ class ConvergenceCheck:
 
     @property
     def failed(self):
-        """Rows of ``table`` that miss a limit of R-hat or effective sample size."""
+        """Rows of ``table`` outside a limit of R-hat or ESS."""
         t, lim = self.table, self.limits
         # Written so that a NaN fails.
         good = ((t["r_hat"] <= lim["max_rhat"]) & (t["ess_bulk"] >= lim["min_ess"])
@@ -53,12 +76,18 @@ class ConvergenceCheck:
 
     @property
     def passed(self):
-        """True when no parameter failed and there are few enough divergences."""
+        """Whether every limit holds, including the one on divergences."""
         return bool(self.failed.empty and self.divergences <= self.limits["max_divergences"])
 
     def as_dict(self):
-        """The number of parameters, the worst values, the divergences and
-        ``passed``, as plain numbers for a log or a JSON file."""
+        """Summarize the check as plain numbers, for a log or a JSON file.
+
+        Returns
+        -------
+        dict
+            The number of parameters ``n_params``, the worst value of each
+            diagnostic with its parameter, ``divergences`` and ``passed``.
+        """
         out = {"n_params": len(self.table)}
         for name, column, worst in (("max_rhat", "r_hat", "max"), ("min_ess_bulk", "ess_bulk", "min"),
                                     ("min_ess_tail", "ess_tail", "min")):
@@ -69,8 +98,14 @@ class ConvergenceCheck:
         return {**out, "divergences": self.divergences, "passed": self.passed}
 
     def by_variable(self):
-        """The worst values of each variable: one row for all its elements,
-        with their number ``n``."""
+        """Summarize the check per variable, over all elements of the variable.
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per variable, with its number of elements ``n`` and the
+            columns ``max_r_hat``, ``min_ess_bulk`` and ``min_ess_tail``.
+        """
         variable = self.table.index.str.replace(r"\[.*\]$", "", regex=True)
         # A NaN is a failed check, so it is the worst value of its variable.
         highest, lowest = (lambda v: v.max(skipna=False)), (lambda v: v.min(skipna=False))
@@ -99,38 +134,76 @@ class ConvergenceCheck:
 
 def check_convergence(idata, angles=(), *, var_names=None, exclude=None, max_rhat=1.01,
                       min_ess=400, min_ess_tail=None, max_divergences=0):
-    """R-hat, effective sample size and divergences of a fit.
+    """Check the R-hat, effective sample size and divergences of a fit.
+
+    Values per observation, such as the fitted mean direction of every
+    heading, are left out unless ``var_names`` includes them.
 
     Parameters
     ----------
-    idata
-        The fit, with ``posterior`` and ``sample_stats`` groups.
-    angles : sequence of str
-        Variables that are directions or turns: mean-direction intercepts,
-        categorical contrasts, direction offsets and component means. They are
-        measured on the circle (see :func:`circular_rhat`). Continuous slopes
-        and concentration coefficients are not angles.
+    idata : xarray.DataTree
+        The fit, with the groups ``posterior`` and ``sample_stats``.
+    angles : sequence of str, default ()
+        Variables that are angles. Their diagnostics are computed on the
+        circle, as in :func:`circular_rhat` and :func:`circular_ess`.
     var_names : sequence of str, optional
-        Variables to check. The default is every variable that has no value
-        per observation.
+        Variables to check. The default is every variable without values per
+        observation.
     exclude : str, optional
-        Regular expression of parameter labels to leave out, for example a
-        level that no observation has.
-    max_rhat, min_ess, max_divergences
-        The limits. ``min_ess`` holds for bulk and tail ESS unless
-        ``min_ess_tail`` is given (0 leaves the tail out).
+        Regular expression for parameter labels to leave out, for example a
+        level without observations.
+    max_rhat : float, default 1.01
+        Highest R-hat allowed.
+    min_ess : float, default 400
+        Lowest ESS allowed, for the bulk and the tail.
+    min_ess_tail : float, optional
+        Lowest tail ESS allowed, if it differs from ``min_ess``. Zero turns
+        the check of the tail off.
+    max_divergences : int, default 0
+        Highest number of divergent transitions allowed.
 
     Returns
     -------
     ConvergenceCheck
-        Its ``passed`` says whether every limit holds, and ``failed`` lists
+        ``passed`` is ``True`` when every limit holds, and ``failed`` lists
         the parameters outside them.
 
-    Example
-    -------
-    >>> check = check_convergence(idata, angles=["Intercept"])   # doctest: +SKIP
-    >>> print(check)
-    >>> assert check.passed
+    Raises
+    ------
+    KeyError
+        If a name in ``angles`` or ``var_names`` is not in the posterior.
+    ValueError
+        If the fit has no ``sample_stats``, or no parameter is left to check.
+
+    See Also
+    --------
+    circular_summary : A table of estimates, with the same diagnostics.
+
+    Examples
+    --------
+    Two of these four chains are a full turn (2π) away from the others. That
+    is the same direction, so the check passes:
+
+    >>> import arviz as az
+    >>> import numpy as np
+    >>> from unwrap.diagnostics import check_convergence
+    >>> rng = np.random.default_rng(1)
+    >>> direction = rng.vonmises(3.0, 20.0, size=(4, 1000))
+    >>> direction[2:] += 2 * np.pi
+    >>> idata = az.from_dict({
+    ...     "posterior": {"Intercept": direction},
+    ...     "sample_stats": {"diverging": np.zeros((4, 1000), dtype=bool)},
+    ... })
+    >>> print(check_convergence(idata, angles=["Intercept"]))
+    passed: 1 parameters, 0 divergences
+      highest R-hat   0.9996  Intercept
+      lowest bulk ESS 4255  Intercept
+      lowest tail ESS 4060  Intercept
+
+    Without ``angles``, the chains look as if they disagree:
+
+    >>> check_convergence(idata).passed
+    False
     """
     posterior = idata.posterior
     if var_names is None:
@@ -166,44 +239,73 @@ def check_convergence(idata, angles=(), *, var_names=None, exclude=None, max_rha
 
 def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
                      skipna=False, group="posterior", circ_diag="circular"):
-    """``az.summary`` with the circular columns arviz 1.x dropped.
+    """Summarize a posterior, with circular statistics for the angles.
 
-    arviz 0.23's ``az.summary(..., circ_var_names=[...])`` replaced the
-    first five statistics of the named variables - mean, sd, HDI
-    lower/upper, ``mcse_mean`` - with their circular equivalents (scipy
-    ``circmean``/``circstd`` on ``(-pi, pi]``, the circular HDI, and the
-    batched circular MCSE) while ``mcse_sd``, the effective sample sizes
-    and ``r_hat`` stayed linear. arviz 1.x removed both the kwarg and the
-    top-level ``circular_hdi``. This reproduces that behaviour exactly,
-    including the 0.23 frame: the base comes from
-    ``az.summary(kind="all", ci_kind="hdi")`` (``hdi_prob`` was renamed
-    ``ci_prob`` and 1.x's default CI is the ETI, not the HDI) with the
-    columns renamed to the 0.23 layout
-    (``mean, sd, hdi_<p>%/hdi_<100-p>%/mcse_mean, mcse_sd, ess_bulk,
-    ess_tail, r_hat``) and the circular columns recomputed for the named
-    rows (rounded the way 0.23's auto rounding did).
+    ArviZ 1.x removed the argument ``circ_var_names`` of ``az.summary``. This
+    function adds it back. Parameters that are not angles have the same
+    values as in ``az.summary``.
 
-    ``circ_diag`` selects the ``r_hat``/ESS/``mcse_mean`` treatment for
-    the rows named in ``circ_var_names``. The default, ``"circular"``,
-    measures them on the circle: the draws are centred on the circular
-    mean of all chains pooled and wrapped, and ``r_hat``
-    (:func:`circular_rhat`), both ESS columns (:func:`circular_ess`, tail
-    ESS at 0.05/0.95) and ``mcse_mean`` (:func:`circular_mcse`) are
-    computed on those deviations. This matches the R twins'
-    ``diagnose_fit`` and ``circular_rhat`` and
-    ``arviz_stats.summary(..., circ_var_names=...)``. Chains that agree on
-    a direction while their values differ by a multiple of ``2*pi``, which
-    the periodic von Mises likelihood allows, are not misread as
-    unconverged, and the results do not depend on the origin.
-    ``"linear"`` reproduces arviz 0.23 exactly: ``r_hat`` and ESS on the
-    raw angles and the batched circular MCSE, which can report R-hat well
-    above 1.01 for a well-mixed angle. Use it only to compare with arviz
-    0.23.
+    Parameters
+    ----------
+    idata : xarray.DataTree
+        The fit.
+    var_names : sequence of str, optional
+        Variables to summarize. The default is all of them.
+    circ_var_names : sequence of str, default ()
+        Variables that are angles, in radians. They get the circular mean,
+        SD, HDI and Monte Carlo standard error, and the R-hat and ESS that
+        ``circ_diag`` selects.
+    hdi_prob : float, default 0.94
+        Probability of the highest density interval (HDI).
+    skipna : bool, default False
+        Whether to ignore NaN draws.
+    group : str, default "posterior"
+        Group of ``idata`` to summarize.
+    circ_diag : {"circular", "linear"}, default "circular"
+        How to compute the diagnostics of the angles. ``"circular"`` uses
+        :func:`circular_rhat`, :func:`circular_ess` and :func:`circular_mcse`.
+        ``"linear"`` computes R-hat and ESS from the raw angles, as ArviZ 0.23
+        did, and can report an R-hat well above 1.01 for chains that agree.
+        Use it only to compare with ArviZ 0.23.
 
-    Name every angular quantity in ``circ_var_names``: mean-direction
-    intercepts, categorical contrasts, group-level direction offsets and
-    mixture component means. Continuous slopes and concentration
-    coefficients are not angles and keep the ordinary diagnostics.
+    Returns
+    -------
+    pandas.DataFrame
+        One row per parameter, with the columns ``mean``, ``sd``, the two
+        limits of the HDI (``hdi_3%`` and ``hdi_97%`` by default),
+        ``mcse_mean``, ``mcse_sd``, ``ess_bulk``, ``ess_tail`` and ``r_hat``.
+        For an angle, ``hdi_3%`` is larger than ``hdi_97%`` when the interval
+        crosses ±π. Without ``circ_var_names``, the result is the table of
+        ``az.summary`` with its own column names.
+
+    See Also
+    --------
+    check_convergence : Check all parameters against limits.
+
+    Notes
+    -----
+    ``mcse_sd`` is the ordinary, linear value in every row.
+
+    The statistics of the angles are rounded to three decimals, except for
+    R-hat and ESS, so that an R-hat of 1.0101 still exceeds a limit of 1.01.
+
+    Examples
+    --------
+    A direction near ±π, where the ordinary mean of the draws would point the
+    opposite way:
+
+    >>> import arviz as az
+    >>> import numpy as np
+    >>> from unwrap.circular import wrap_pi
+    >>> from unwrap.diagnostics import circular_summary
+    >>> rng = np.random.default_rng(1)
+    >>> draws = wrap_pi(rng.vonmises(np.pi, 20.0, size=(4, 1000)))
+    >>> idata = az.from_dict({"posterior": {"Intercept": draws}})
+    >>> summary = circular_summary(
+    ...     idata, circ_var_names=["Intercept"], hdi_prob=0.9)
+    >>> summary[["mean", "sd", "hdi_5%", "hdi_95%"]]
+               mean     sd  hdi_5%  hdi_95%
+    Intercept -3.14  0.224   2.761   -2.789
     """
     if circ_diag not in ("linear", "circular"):
         raise ValueError("circ_diag must be 'linear' or 'circular'")
@@ -262,33 +364,48 @@ def circular_summary(idata, var_names=None, circ_var_names=(), *, hdi_prob=0.94,
 
 
 def circular_rhat(x):
-    """R-hat for an angle that ignores 2*pi shifts between chains.
+    """R-hat of an angle.
 
-    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
-    The draws are centred on the circular mean of all chains pooled and
-    wrapped, ``wrap_pi(x - circular_mean(x))``, and the rank-normalised split
-    R-hat (ArviZ) is computed on those deviations. This is the same as
-    ``Rhat_unwrap(x)`` / ``circular_rhat(x)`` in the R helpers and
-    ``arviz_stats.rhat(..., circular=True)``.
+    The draws of all chains are centered on their common circular mean and
+    wrapped to ``[-π, π)``. The result is the rank-normalized split R-hat of
+    those deviations. Chains that agree on a direction get an R-hat near 1,
+    even when their values differ by full turns or lie on both sides of ±π.
+    Chains with different directions still get a high R-hat.
 
-    Use it for every angle in a model: mean-direction intercepts,
-    contrasts on the mean direction (e.g. angular differences between
-    treatment groups), group-level direction offsets (e.g. an animal's
-    angular deviation from the population mean direction), mixture
-    component means, and wrapped predictions. The von Mises likelihood is
-    periodic in ``mu``, so chains can agree on a direction while their
-    values differ by a multiple of ``2*pi``, and a posterior near ``+-pi``
-    is split at the seam. Linear R-hat on the raw draws reads both as
-    non-convergence (we have seen 1.5 to 2.4 on well-mixed intercepts and
-    contrasts). Centring maps draws that differ by ``2*pi`` to the same
-    value and moves the seam opposite the posterior mass. Chains that
-    settle on different directions, including opposite ones, are still
-    flagged.
+    Parameters
+    ----------
+    x : array_like
+        Draws of one angle, in radians, with the shape (chain, draw).
 
-    Continuous slopes of the mean direction are not angles (a unit change
-    in the predictor can turn by more than a full circle), and
-    concentration coefficients are not angles either: use the ordinary
-    R-hat for those.
+    Returns
+    -------
+    float
+        The R-hat. Values up to 1.01 indicate convergence.
+
+    See Also
+    --------
+    check_convergence : Check all parameters of a fit.
+    circular_ess : Effective sample size of an angle.
+
+    Notes
+    -----
+    Use the ordinary R-hat for slopes of continuous predictors and for
+    concentration coefficients, because they are not angles.
+
+    ``arviz_stats.rhat(..., circular=True)`` computes the same value.
+    `Circular diagnostics <https://circularstats.org/unwrap/math/diagnostics/>`_
+    derives it and compares it with the ordinary R-hat.
+
+    Examples
+    --------
+    >>> import arviz as az
+    >>> import numpy as np
+    >>> from unwrap.diagnostics import circular_rhat
+    >>> rng = np.random.default_rng(1)
+    >>> draws = rng.vonmises(3.0, 20.0, size=(4, 1000))
+    >>> draws[2:] += 2 * np.pi          # the same direction, a full turn away
+    >>> print(f"{circular_rhat(draws):.2f}, ordinary {float(az.rhat(draws)):.2f}")
+    1.00, ordinary 1.73
     """
     # float() raises rather than silently picking one chain if a
     # diagnostic ever stops returning a single scalar.
@@ -296,16 +413,37 @@ def circular_rhat(x):
 
 
 def circular_ess(x, method="bulk"):
-    """Effective sample size for an angle that ignores 2*pi shifts.
+    """Effective sample size (ESS) of an angle.
 
-    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
-    The ESS is computed on the same centred deviations as
-    :func:`circular_rhat`, ``wrap_pi(x - circular_mean(x))``, which keeps the
-    draws away from the ``+-pi`` seam and removes ``2*pi`` offsets between
-    chains, the same centring the R helpers' ``diagnose_fit`` uses.
-    ``method`` is ``"bulk"``, ``"tail"`` (tail ESS at the 5% and 95%
-    quantiles) or ``"mean"``. See :func:`circular_rhat` for which
-    parameters are angles.
+    The ESS of the same centered and wrapped deviations as in
+    :func:`circular_rhat`.
+
+    Parameters
+    ----------
+    x : array_like
+        Draws of one angle, in radians, with the shape (chain, draw).
+    method : {"bulk", "tail", "mean"}, default "bulk"
+        ``"bulk"`` for the center of the posterior, ``"tail"`` for its 5% and
+        95% quantiles, or ``"mean"`` for the ESS of the mean.
+
+    Returns
+    -------
+    float
+        The number of independent draws that would be as precise.
+
+    See Also
+    --------
+    circular_rhat : R-hat of an angle.
+    circular_mcse : Monte Carlo standard error of the circular mean.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.diagnostics import circular_ess
+    >>> rng = np.random.default_rng(1)
+    >>> draws = rng.vonmises(3.0, 20.0, size=(4, 1000))
+    >>> print(f"{circular_ess(draws):.0f} of {draws.size} draws")
+    4255 of 4000 draws
     """
     if method not in ("bulk", "tail", "mean"):
         raise ValueError("method must be 'bulk', 'tail' or 'mean'")
@@ -316,15 +454,38 @@ def circular_ess(x, method="bulk"):
 
 
 def circular_mcse(x):
-    """Monte Carlo standard error of the circular mean of an angle.
+    """Monte Carlo standard error (MCSE) of the circular mean of an angle.
 
-    ``x`` holds the draws of one angular quantity, shaped ``[chain, draw]``.
-    The circular SD of the deviations from the circular mean of all chains
-    pooled, ``wrap_pi(x - circular_mean(x))``, divided by the square root of
-    :func:`circular_ess` with ``method="mean"``, so ``2*pi`` offsets between
-    chains and the ``+-pi`` seam do not affect it. This is the same as
-    ``arviz_stats.mcse(..., circular=True)`` and ``circular_mcse(x)`` in the
-    R helpers.
+    The error in the posterior mean direction that comes from the finite
+    number of draws. It is the circular SD of the centered deviations in
+    :func:`circular_rhat`, divided by the square root of their ESS.
+
+    Parameters
+    ----------
+    x : array_like
+        Draws of one angle, in radians, with the shape (chain, draw).
+
+    Returns
+    -------
+    float
+        The standard error, in radians.
+
+    See Also
+    --------
+    circular_ess : Effective sample size of an angle.
+
+    Notes
+    -----
+    ``arviz_stats.mcse(..., circular=True)`` computes the same value.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.diagnostics import circular_mcse
+    >>> rng = np.random.default_rng(1)
+    >>> draws = rng.vonmises(3.0, 20.0, size=(4, 1000))
+    >>> print(f"{circular_mcse(draws):.4f}")
+    0.0034
     """
     dev = _centre(_chain_draw(x))
     sd = float(scs.circstd(dev, high=np.pi, low=-np.pi))

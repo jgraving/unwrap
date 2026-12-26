@@ -1,10 +1,9 @@
-"""Bambi adapters combining numerical and symbolic link implementations.
+"""Links for Bambi models.
 
-``LINKS[name]`` is a ``bambi.Link``. Each registry key is also exported as a
-module attribute (for example ``circular_modulo``); these attributes are Link
-objects, not the functions with the same names in the other backends.
-
-Alias keys keep their own Bambi ``name`` while sharing transform behaviour.
+``LINKS[name]`` is the ``bambi.Link`` of that name, with the NumPy functions of
+:mod:`unwrap.link` and the PyTensor functions of ``unwrap.link.pymc``. Every link
+is also a variable of this module. These variables are ``bambi.Link`` objects, not
+functions.
 """
 import bambi as bmb
 from unwrap.link.numpy import LINKS as NP_LINKS

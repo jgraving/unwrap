@@ -14,39 +14,40 @@ sector_probability(
 )
 }
 \arguments{
-\item{mu, kappa}{Mean direction (radians) and concentration.}
+\item{mu}{Mean direction in radians.}
 
-\item{half_width}{Half-width of the sector, in radians.}
+\item{kappa}{Concentration.}
 
-\item{center}{Direction of the sector's centre.}
+\item{half_width}{Half the width of the sector, in radians. The sector can
+cross \code{pi}. A value of \code{pi} or more gives 1.}
 
-\item{uniform_weight}{Mixture weight of the uniform component, between 0 and 1.}
+\item{center}{Direction of the middle of the sector, in radians.}
 
-\item{n}{Minimum number of quadrature nodes.}
+\item{uniform_weight}{Weight of the uniform component, from 0 to 1.}
+
+\item{n}{Smallest number of nodes of the integral.}
 }
 \value{
-Numeric values with the dimensions of \code{mu}.
+Probabilities, with the dimensions of \code{mu}, such as a matrix of draws by
+individuals. Uniform headings give \code{half_width / pi}.
 }
 \description{
-The probability that a heading falls within \code{half_width} of \code{center},
-for a von Mises heading with mean direction \code{mu} and concentration
-\code{kappa}, mixed with a uniform component whose mixture weight is
-\code{uniform_weight}.
-Angles are in radians, and a sector that crosses \code{+-pi} needs no special
-handling. Uniform headings give \code{half_width / pi}, and a \code{half_width} of
-\code{pi} or more gives 1.
+The probability that a heading lies within \code{half_width} of the direction
+\code{center}, for a von Mises distribution or a mixture of a von Mises and a uniform
+distribution.
 }
 \details{
-Arguments are recycled to a common length, and the result keeps the
-dimensions of \code{mu} (for example a draws x individuals matrix), so pass
-posterior draws and take treatment contrasts within draws before
-summarizing. The density is integrated with composite Simpson's rule on
-a grid fine enough for the largest \code{kappa} (at least \code{n} nodes and at
-least 16 per standard deviation of the heading), so the error is far
-below Monte Carlo error.
+The arguments are recycled to a common length. For posterior draws, pass them all
+and compute differences between treatments within each draw before you summarize
+them. The density is integrated with Simpson's rule on a grid that is fine enough
+for the largest \code{kappa}: at least 16 nodes per standard deviation of the headings.
 }
 \examples{
-sector_probability(0, 10, 5 * pi / 180)     # 0.2146
-sector_probability(210 * pi / 180, 3, 5 * pi / 180,
-                   center = pi)             # 0.0764
+sector_probability(mu = 0, kappa = 10, half_width = 5 * pi / 180)
+# the direction 180 degrees, for a mean direction of 210 degrees
+sector_probability(210 * pi / 180, 3, 5 * pi / 180, center = pi)
+}
+\seealso{
+\href{https://circularstats.org/unwrap/heading-toward-a-goal/}{Heading toward a goal}
+explains the analysis.
 }

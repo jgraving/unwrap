@@ -107,12 +107,12 @@ def test_other_code_in_the_text_stays_as_it_is(text):
 
 
 def test_a_page_loads_each_source_from_its_own_file(tmp_path):
-    page = types.SimpleNamespace(url="math/glmms/", file=types.SimpleNamespace(src_uri="math/glmms.md"))
+    page = types.SimpleNamespace(url="math/multilevel-circular-glms/", file=types.SimpleNamespace(src_uri="math/multilevel-circular-glms.md"))
     config = {"site_dir": str(tmp_path), "repo_url": "https://github.com/a/b"}
     out = docs_source.on_page_content("<p><code>circular_band</code></p>", page, config)
     assert "def circular_band" not in out
     files = tmp_path / "assets" / "source"
-    assert (tmp_path / "math" / "glmms" / re.search(r'data-uw-files="([^"]+)"', out)[1]).resolve() == files
+    assert (tmp_path / "math" / "multilevel-circular-glms" / re.search(r'data-uw-files="([^"]+)"', out)[1]).resolve() == files
     assert 'data-uw-blob="https://github.com/a/b/blob/main/"' in out
     assert re.search(r'data-uw-at="unwrap/intervals.py#L\d+-L\d+"', out)
     # The functions that a source calls have files too.

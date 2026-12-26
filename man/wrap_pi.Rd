@@ -2,30 +2,23 @@
 % Please edit documentation in R/circular.R
 \name{wrap_pi}
 \alias{wrap_pi}
-\alias{unwrap_circular}
-\alias{unwrap_circular_median}
 \title{Wrap angles to the circle}
 \usage{
 wrap_pi(x)
-
-unwrap_circular(x)
-
-unwrap_circular_median(x)
 }
 \arguments{
 \item{x}{Angles in radians.}
 }
 \value{
-Angles in radians.
+The same directions in \verb{[-pi, pi)}. Both \code{-pi} and \code{pi} become \code{-pi}.
 }
 \description{
-\code{wrap_pi()} wraps radians to \verb{[-pi, pi)}. Use it to report
-mean-direction draws, predictions and contrasts.
-\code{unwrap_circular()} and \code{unwrap_circular_median()} instead return each
-angle within \code{pi} of the circular mean (or median) of all of them, so a
-cluster that straddles the \code{+-pi} seam stays continuous.
+Use it to report mean directions, predictions and contrasts from a model whose
+mean direction has an identity link.
 }
 \examples{
 wrap_pi(c(-4, 0, 4))
-unwrap_circular(c(3.1, -3.1))
+}
+\seealso{
+\code{\link[=unwrap_circular]{unwrap_circular()}} keeps a cluster of angles together instead.
 }

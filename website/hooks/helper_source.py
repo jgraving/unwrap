@@ -50,6 +50,7 @@ import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from mkdocs.plugins import event_priority
 from pygments import highlight
@@ -526,8 +527,16 @@ def linkify(code_html: str, links: dict, lang: str) -> str:
 _FORMATTER = HtmlFormatter(nowrap=True)
 
 
-def render_helper(helper: Helper, blob: str) -> str:
-    """What the popover shows for ``helper``."""
+def _reference_link(helper: Helper, site: str) -> str:
+    """A link to the entry of ``helper`` in the reference, if it has one."""
+    import reference_index  # which reads the packages with the classes above
+
+    entry = reference_index.entry(helper)
+    return f'<a class="uw-src-doc" href="{site}{entry.url}">Reference</a>' if entry else ""
+
+
+def render_helper(helper: Helper, blob: str, site: str = "/") -> str:
+    """What the popover shows for ``helper``. ``site`` is the path of the home page."""
     lexer = {"python": PythonLexer, "r": SLexer, "stan": StanLexer, "matlab": MatlabLexer}[helper.lang]()
     code_html = linkify(highlight(helper.code, lexer, _FORMATTER), helper.links, helper.lang)
     url = f"{blob}/{helper.at}"
@@ -536,6 +545,7 @@ def render_helper(helper: Helper, blob: str) -> str:
     return (
         f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}{'' if helper.lang == 'stan' else '()'}">'
         f'<div class="uw-src-head"><code class="uw-src-name">{html.escape(helper.name)}</code>'
+        f'{_reference_link(helper, site)}'
         f'<a class="uw-src-file" href="{url}" target="_blank" rel="noopener" '
         f'title="Open these lines on GitHub">{helper.rel}, {lines}</a></div>'
         f'<div class="highlight-ipynb {lang_class} uw-src-code"><pre>{code_html}</pre></div>'
@@ -593,13 +603,13 @@ def publish_helpers(helpers, resolve, page, config) -> str:
     """Write the source of ``helpers``, and of every helper they call, to one
     file each in the built site. Returns the element that tells the page's
     script where the files are, to append to the page."""
-    blob = _blob_url(config)
+    blob, site = _blob_url(config), urlsplit(config.get("site_url") or "/").path
     folder = Path(config["site_dir"], SOURCE_DIR)
     folder.mkdir(parents=True, exist_ok=True)
     for helper in reachable_helpers(helpers, resolve).values():
         path = folder / f"{helper.key}.html"
         if not path.exists():  # a helper is the same on every page
-            path.write_text(render_helper(helper, blob), encoding="utf-8")
+            path.write_text(render_helper(helper, blob, site), encoding="utf-8")
     sources = posixpath.relpath(SOURCE_DIR, posixpath.dirname(page.url) or ".") + "/"
     return f'\n<div class="uw-src-store" hidden data-uw-files="{sources}" data-uw-blob="{blob}/"></div>\n'
 

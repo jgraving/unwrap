@@ -7,19 +7,22 @@
 MardiaSD(k, method = "analytical", n = 10000)
 }
 \arguments{
-\item{k}{Concentration (kappa).}
+\item{k}{Concentration.}
 
-\item{method}{\code{"analytical"} (default) or \code{"simulation"}, which
-estimates it from \code{n} von Mises draws.}
+\item{method}{\code{"analytical"}, or \code{"simulation"} to estimate it from \code{n} simulated angles.}
 
-\item{n}{Number of draws for \code{method = "simulation"}.}
+\item{n}{Number of angles for \code{method = "simulation"}.}
 }
 \value{
-The circular SD in radians.
+The standard deviation in radians.
 }
 \description{
-Mardia's circular SD, \code{sqrt(-2 * log(A1(k)))}, in radians.
+Mardia's circular standard deviation, \code{sqrt(-2 * log(R))}, where \code{R} is the mean resultant
+length of the distribution.
 }
 \examples{
 MardiaSD(2)
+}
+\seealso{
+\code{\link[=circular_sd]{circular_sd()}} for a sample of angles
 }

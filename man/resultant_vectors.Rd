@@ -22,7 +22,7 @@ A missing angle or label is an error.
 }
 \description{
 Makes a table with one row per group of angles. A group is all angles that
-share a mean direction, such as one individual in one condition.
+share a mean direction, such as those of one individual in one condition.
 \code{\link[=marginal_von_mises]{marginal_von_mises()}} is fitted to this table. Every predictor of that model
 has to be in \code{by}, because it needs one value per group.
 }

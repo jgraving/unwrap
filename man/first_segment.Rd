@@ -2,23 +2,29 @@
 % Please edit documentation in R/segmentation.R
 \name{first_segment}
 \alias{first_segment}
-\title{Find the first run of supported steps in every draw}
+\title{Find where the first segment starts in every posterior draw}
 \usage{
 first_segment(supported, min_length = 5L)
 }
 \arguments{
-\item{supported}{A logical matrix with one row per step of a trajectory, in
-the order they were recorded, and one column per posterior draw. Set a step
-that cannot be used, such as one that spans a gap, to \code{FALSE}: it ends a
-segment.}
+\item{supported}{A logical matrix with one row per step of a trajectory, in the order they
+were recorded, and one column per posterior draw. Set a step that cannot be used, such as
+one that spans a gap, to \code{FALSE}. It ends a segment.}
 
-\item{min_length}{The smallest number of consecutive supported steps in a
-segment.}
+\item{min_length}{The smallest number of consecutive supported steps in a segment.}
 }
 \value{
-For every draw, the position of the first step of the first segment,
-from 1, and \code{NA} in draws without a segment.
+For every draw, the position of the first step of the first segment, from 1, or \code{NA}
+if there is no segment.
 }
 \description{
-Find the first run of supported steps in every draw
+Find where the first segment starts in every posterior draw
+}
+\examples{
+supported <- cbind(c(FALSE, TRUE, TRUE, TRUE), c(TRUE, TRUE, TRUE, FALSE),
+                   c(FALSE, FALSE, TRUE, FALSE))
+first_segment(supported, min_length = 3)
+}
+\seealso{
+\code{\link[=summarize_first_segment]{summarize_first_segment()}}, \code{\link[=find_segments]{find_segments()}}
 }

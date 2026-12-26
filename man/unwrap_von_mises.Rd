@@ -3,7 +3,7 @@
 \docType{data}
 \name{unwrap_von_mises}
 \alias{unwrap_von_mises}
-\title{The unwrap von Mises family for brms}
+\title{Von Mises family for brms}
 \format{
 A \code{customfamily} object.
 }
@@ -11,21 +11,27 @@ A \code{customfamily} object.
 unwrap_von_mises
 }
 \description{
-A \code{\link[brms:custom_family]{brms::custom_family()}} with distributional parameters \code{mu} (mean
-direction, \code{identity} link, unbounded) and \code{kappa} (concentration,
-\code{softplus} link, positive). Use it with \code{stanvars = stan_unwrap_fun}.
-Concentration coefficients are on the pre-softplus scale. Wrap reported
-mean directions to \verb{[-pi, pi)} with \code{\link[=wrap_pi]{wrap_pi()}}.
-\code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}} gives brms the pointwise log-likelihood, so
-\code{loo()} works on a fit, and \code{\link[=posterior_predict_unwrap_von_mises]{posterior_predict_unwrap_von_mises()}} and
-\code{\link[=posterior_epred_unwrap_von_mises]{posterior_epred_unwrap_von_mises()}} give it predictions, so
-\code{posterior_predict()}, \code{pp_check()} and \code{posterior_epred()} work.
+A \code{\link[brms:custom_family]{brms::custom_family()}} for headings in radians. It has a formula for the mean direction
+\code{mu}, with the identity link, and one for the concentration \code{kappa}, with the softplus link.
+Pass \link{stan_unwrap_fun} as \code{stanvars}.
+}
+\details{
+The von Mises distribution is periodic, so \code{mu} needs no link that wraps it, and it can take
+any value. Wrap mean directions with \code{\link[=wrap_pi]{wrap_pi()}} before you report them. The coefficients of
+\code{kappa} are on the scale before \code{\link[=softplus]{softplus()}}.
+
+A brms fit with this family works with \code{posterior_predict()}, \code{pp_check()},
+\code{posterior_epred()}, \code{log_lik()} and \code{loo()}.
 }
 \examples{
-form <- brms::bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
+form <- brms::bf(heading ~ treatment, kappa ~ treatment, family = unwrap_von_mises)
+\dontrun{
+fit <- brms::brm(form, data = data, stanvars = stan_unwrap_fun)
+}
 }
 \seealso{
-\link{stan_unwrap_fun}, \code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}},
-\code{\link[=posterior_predict_unwrap_von_mises]{posterior_predict_unwrap_von_mises()}}, \code{\link[=diagnose_fit]{diagnose_fit()}}
+\code{\link[=vm_target_prior]{vm_target_prior()}} for a prior on a direction, \code{\link[=diagnose_fit]{diagnose_fit()}},
+\code{\link[=marginal_von_mises]{marginal_von_mises()}} for groups of headings,
+\href{https://circularstats.org/unwrap/links/}{Links and wrapping}
 }
 \keyword{datasets}

@@ -3,59 +3,27 @@
 \name{unwrap_fit_cache_enabled}
 \alias{unwrap_fit_cache_enabled}
 \alias{unwrap_fit_cache_path}
-\alias{unwrap_load_fit_cache}
-\alias{unwrap_save_fit_cache}
-\alias{unwrap_stamp_fit_cache_data_hash}
-\alias{unwrap_brms_fit}
-\title{Development fit cache}
+\title{Whether the cache of fits is on, and where a fit is saved}
 \usage{
 unwrap_fit_cache_enabled()
 
 unwrap_fit_cache_path(name)
-
-unwrap_load_fit_cache(name, seed, iter, warmup, data = NULL)
-
-unwrap_save_fit_cache(name, fit, seed, iter, warmup, data = NULL)
-
-unwrap_stamp_fit_cache_data_hash(name, data)
-
-unwrap_brms_fit(name, seed, iter, warmup, fit_call, data = NULL)
 }
 \arguments{
-\item{name}{Snapshot name; identifies the model and its settings.}
-
-\item{seed, iter, warmup}{Sampler settings the snapshot must match.}
-
-\item{data}{The model's input data, hashed to detect changes.}
-
-\item{fit}{A brms fit.}
-
-\item{fit_call}{A function with no arguments that runs the fit.}
+\item{name}{Name of the saved fit.}
 }
 \value{
-\code{unwrap_brms_fit()} and \code{unwrap_load_fit_cache()} return a fit
-(or \code{NULL} on a miss); \code{unwrap_fit_cache_path()} a file path or
-\code{NULL}; \code{unwrap_fit_cache_enabled()} a logical.
+\code{unwrap_fit_cache_enabled()} returns \code{TRUE} if the environment variable
+\code{UNWRAP_R_FIT_CACHE} is \code{1}. \code{unwrap_fit_cache_path()} returns the path of the file, or \code{NULL}
+if the cache is off.
 }
 \description{
-With the environment variable \code{UNWRAP_R_FIT_CACHE=1}, brms fits are
-saved to and reused from \code{UNWRAP_R_FIT_CACHE_DIR} (default
-\verb{~/.unwrap_fit_cache}) across sessions. A snapshot is reused only when
-\code{name}, \code{seed}, \code{iter}, \code{warmup} and the number of fixed effects match
-and, when \code{data} is given, the hash of the input data
-(\code{\link[=unwrap_data_hash]{unwrap_data_hash()}}) is unchanged. Bump \code{name} whenever the model
-changes. With the variable unset these functions do nothing.
+Whether the cache of fits is on, and where a fit is saved
 }
-\details{
-If the hash differs, \code{data} is compared with the data stored in the brms
-fit, and the snapshot is still reused when the two differ only by
-rounding: non-integer numbers may differ by up to 1e-9 of their column's
-range, and everything else must be identical. That includes the columns
-of \code{data} that the model does not use. Fits without stored data need the
-same hash.
-
-\code{unwrap_brms_fit()} is the usual entry point: it loads a valid snapshot
-or calls \code{fit_call()} and saves the result.
-\code{unwrap_stamp_fit_cache_data_hash()} backfills the data hash of a
-snapshot saved before data hashing.
+\examples{
+unwrap_fit_cache_enabled()
+unwrap_fit_cache_path("heading_by_treatment")
+}
+\seealso{
+\code{\link[=unwrap_brms_fit]{unwrap_brms_fit()}}
 }

@@ -1,10 +1,9 @@
 """Posterior predictive checks of headings.
 
-:func:`predictive_check` compares a summary of the observed headings with the
-same summary of headings that the fitted model simulates, in any cells of the
-data: per condition, per individual, or in bins of a predictor.
-:func:`simulate_headings` simulates the headings from posterior draws of the
-parameters, for models that do not simulate their own.
+A posterior predictive check compares the observed headings with headings that
+the fitted model simulates. :func:`predictive_check` does so for one summary,
+such as the mean resultant length, in any cells of the data: per condition, per
+individual, or in bins of a predictor.
 """
 import numpy as np
 import pandas as pd
@@ -15,28 +14,81 @@ from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import broadcast_draws
 
-__all__ = ["STATISTICS", "alignment", "predictive_check", "quantile_bins",
-           "simulate_headings"]
+__all__ = ["predictive_check", "simulate_headings", "quantile_bins", "alignment",
+           "STATISTICS"]
 
 
 def alignment(theta, axis=-1):
-    """Mean cosine of the headings: their alignment with direction 0."""
+    """Mean cosine of headings: their alignment with direction 0.
+
+    Parameters
+    ----------
+    theta : array_like
+        Headings in radians, measured from the direction of interest.
+    axis : int
+        Axis to average along.
+
+    Returns
+    -------
+    numpy.ndarray
+        The mean cosine: 1 when all headings point at 0, 0 when they have no common
+        direction along that axis, and -1 when all point the opposite way.
+
+    See Also
+    --------
+    unwrap.circular.resultant_length : Agreement in any common direction.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.predictive import alignment
+    >>> round(float(alignment(np.radians([-30, 0, 30]))), 3)
+    0.911
+    """
     return np.cos(theta).mean(axis=axis)
 
 
-#: The summaries :func:`predictive_check` knows by name.
 STATISTICS = {"resultant_length": resultant_length, "alignment": alignment,
               "mean_direction": circular_mean}
+"""The summaries that :func:`predictive_check` accepts by name."""
 
 
 def simulate_headings(mu, kappa, w=1.0, *, seed=0):
-    """Simulated headings in ``[-pi, pi)``, one per element of ``mu``.
+    """Simulate headings from posterior draws of the parameters.
 
-    ``mu`` and ``kappa`` are the parameters of each observation in each
-    posterior draw, with the observations in the last dimension. ``w`` is the
-    mixture weight of the von Mises component in a von Mises-uniform mixture,
-    and 1 means no uniform component. A fitted Bambi model simulates its own:
+    For models that do not simulate their own headings. A fitted Bambi model does:
     ``model.predict(idata, kind="response")``.
+
+    Parameters
+    ----------
+    mu : array_like or xarray.DataArray
+        Mean direction of each observation in each draw, in radians, with the
+        observations along the last axis.
+    kappa : array_like or xarray.DataArray
+        Concentration, in a shape that can be broadcast to that of ``mu``.
+    w : array_like or xarray.DataArray
+        Mixture weight of the von Mises component. Below 1, headings are drawn from a
+        von Mises-uniform mixture.
+    seed : int
+        Seed of the random numbers.
+
+    Returns
+    -------
+    numpy.ndarray
+        One heading per element of ``mu``, in ``[-π, π)``.
+
+    See Also
+    --------
+    predictive_check : Compare the simulated headings with the observed ones.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.predictive import simulate_headings
+    >>> mu = np.zeros((1000, 3))                       # 1000 draws, 3 observations
+    >>> y_rep = simulate_headings(mu, kappa=2.0, w=0.9)
+    >>> y_rep.shape
+    (1000, 3)
     """
     rng = np.random.default_rng(seed)
     mu, kappa, w = broadcast_draws(mu, kappa, w)
@@ -47,8 +99,32 @@ def simulate_headings(mu, kappa, w=1.0, *, seed=0):
 
 
 def quantile_bins(x, n_bins):
-    """The bin of each value of ``x`` (0 to ``n_bins - 1``) between its
-    quantiles, so that the bins hold about the same number of values."""
+    """Put values into bins that hold about the same number of values.
+
+    Parameters
+    ----------
+    x : array_like
+        The values, without missing ones.
+    n_bins : int
+        Number of bins.
+
+    Returns
+    -------
+    numpy.ndarray
+        The bin of each value, from 0 to ``n_bins - 1``. The edges of the bins are
+        quantiles of ``x``.
+
+    Raises
+    ------
+    ValueError
+        If a value is missing.
+
+    Examples
+    --------
+    >>> from unwrap.predictive import quantile_bins
+    >>> quantile_bins([1, 2, 3, 10, 20, 300], n_bins=3)
+    array([0, 0, 1, 1, 2, 2])
+    """
     x = np.asarray(x, float)
     if np.isnan(x).any():
         raise ValueError(f"{int(np.isnan(x).sum())} of {x.size} values are missing; leave them "
@@ -74,42 +150,85 @@ def summarize_replicates(values, prob, circular):
 
 def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_length",
                      circular=None, n_boot=1000, prob=0.90, seed=0):
-    """Observed headings against headings simulated from the fitted model.
+    """Compare observed headings with headings simulated from the fitted model.
+
+    One summary of the headings, such as the mean resultant length, is computed for
+    the observed data and for one simulated data set per posterior draw, in every
+    cell of ``by``.
 
     Parameters
     ----------
-    y : array
+    y : array_like
         The observed headings, in radians.
-    y_rep : array
-        Simulated headings, ``(draws, len(y))``, one data set per posterior
-        draw. A Bambi or PyMC posterior predictive with chains and draws in
-        separate dimensions, ``(chains, draws, len(y))``, works too.
-    by : array, Series, DataFrame or dict, optional
-        The cell of each heading, such as its condition: one label, or one
-        column per label. Without it, all headings are one cell.
-    group : array, optional
-        The group of each heading: the sampling unit, such as an individual.
-        The uncertainty of the observed summary then comes from resampling
-        groups and the headings within them. Without it, headings are resampled within each cell.
+    y_rep : array_like
+        The simulated headings, with one data set per draw: ``(draws, len(y))``, or
+        ``(chains, draws, len(y))`` as in the ``posterior_predictive`` group of a
+        Bambi or PyMC fit.
+    by : array_like, pandas.Series, pandas.DataFrame or dict, optional
+        The cell of each heading, such as its condition: one label per heading, or
+        several as columns. By default all headings are one cell.
+    group : array_like, optional
+        The group of each heading: the sampling unit, such as an individual. The
+        bootstrap of the observed summary then resamples groups and the headings
+        within them. Without it, the headings of each cell are resampled.
     statistic : str or callable
-        ``"resultant_length"`` (how closely the headings agree),
-        ``"mean_direction"`` or ``"alignment"`` (their mean cosine, so
-        measure the headings from the direction of interest), or a function
-        of ``(headings, axis)``.
+        The summary: ``"resultant_length"`` for how closely the headings agree,
+        ``"mean_direction"``, or ``"alignment"`` for their mean cosine (measure the
+        headings from the direction of interest for this one). A function takes
+        ``(headings, axis)``.
     circular : bool, optional
-        Whether the statistic is an angle. Known for the named ones.
+        Whether the summary is an angle. Only needed if ``statistic`` is a function
+        that returns one.
     n_boot : int
-        Bootstrap replicates of the observed data (0 for none).
+        Number of bootstrap samples of the observed headings, or 0 for none.
+    prob : float
+        Probability mass of the highest density intervals (HDI).
+    seed : int
+        Seed of the bootstrap.
 
     Returns
     -------
     pandas.DataFrame
-        One row per cell: its labels, the number of headings ``n``, the
-        ``observed`` summary, the mean and ``prob`` HDI of its bootstrap
-        (``boot_mean``, ``boot_low``, ``boot_high``) and of the simulated
-        data (``ppc_mean``, ``ppc_low``, ``ppc_high``), and whether the
-        observed value is ``inside`` the simulated interval. The interval of
-        an angle is unwrapped around its mean, so it can pass ``pi``.
+        One row per cell, with the labels of ``by`` as columns and
+
+        - ``n``: number of headings;
+        - ``observed``: the summary of the observed headings;
+        - ``boot_mean``, ``boot_low``, ``boot_high``: mean and HDI of its bootstrap;
+        - ``ppc_mean``, ``ppc_low``, ``ppc_high``: mean and HDI of the summary of
+          the simulated headings;
+        - ``inside``: whether the observed value lies in the interval of the
+          simulated ones.
+
+        The interval of an angle is unwrapped around its mean, so a bound can lie
+        outside ``[-π, π)``.
+
+    Raises
+    ------
+    ValueError
+        If ``y`` and ``y_rep`` do not match, or a heading or label is missing.
+
+    See Also
+    --------
+    simulate_headings : Simulate headings from draws of the parameters.
+    quantile_bins : Bins of a predictor, for ``by``.
+
+    Examples
+    --------
+    Headings from a von Mises, checked against a model with the right concentration:
+
+    >>> import numpy as np
+    >>> from unwrap.predictive import predictive_check, simulate_headings
+    >>> rng = np.random.default_rng(1)
+    >>> condition = np.repeat(["control", "treated"], 50)
+    >>> kappa = np.where(condition == "control", 1.0, 4.0)
+    >>> y = rng.vonmises(0.0, kappa)
+    >>> y_rep = simulate_headings(np.zeros((500, 100)), kappa)
+    >>> table = predictive_check(y, y_rep, by={"condition": condition}, n_boot=200)
+    >>> print(table[["condition", "observed", "ppc_low", "ppc_high", "inside"]]
+    ...       .round(2).to_string(index=False))
+    condition  observed  ppc_low  ppc_high  inside
+      control      0.38     0.34      0.60    True
+      treated      0.85     0.82      0.91    True
     """
     y = np.asarray(y, float)
     y_rep = np.asarray(y_rep, float)

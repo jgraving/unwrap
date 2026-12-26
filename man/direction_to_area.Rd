@@ -2,33 +2,33 @@
 % Please edit documentation in R/targets.R
 \name{direction_to_area}
 \alias{direction_to_area}
-\title{Direction and distance to an area}
+\title{Direction and distance from each position to an area}
 \usage{
 direction_to_area(x, y, target, distance = TRUE)
 }
 \arguments{
-\item{x, y}{Positions.}
+\item{x, y}{Positions, in the coordinates of the area.}
 
 \item{target}{The definition of the direction, from \code{\link[=direction_field]{direction_field()}}.}
 
 \item{distance}{Also measure the distances.}
 }
 \value{
-A data frame with a row per position: the unit vector (\code{dx}, \code{dy}),
-its angle in radians as \code{direction} (counterclockwise from the x axis) and
-\code{bearing} (clockwise from the y axis, north), and with \code{distance = TRUE}
+A data frame with one row per position:
 \itemize{
-\item \code{distance}, the shortest distance to the edge of the area;
-\item \code{distance_along}, the distance to the area along the direction, 0 in the
-area and missing where the straight line misses it.
+\item \code{dx}, \code{dy}: the unit vector to the area;
+\item \code{direction}: its angle in radians, counterclockwise from the x axis;
+\item \code{bearing}: its angle in radians, clockwise from the y axis (north);
+\item \code{distance}: the shortest distance to the edge of the area;
+\item \code{distance_along}: the distance to the area along the direction. It is 0 in the area and
+missing if the straight line misses it.
 }
 
-The direction is missing outside the grid of the field. In the area, only
-\code{"average"} has a direction everywhere, and the methods with a grid only
-next to the edge. A grid is only as precise as its resolution there.
+The direction is missing outside the grid of the field. Inside the area, only \code{"average"} has
+a direction everywhere, and the methods with a grid only next to the edge.
 }
 \description{
-Direction and distance to an area
+Direction and distance from each position to an area
 }
 \examples{
 \dontshow{if (requireNamespace("sf", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
@@ -38,5 +38,5 @@ direction_to_area(x = c(2, 7), y = c(-5, 6), target)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=direction_to_point]{direction_to_point()}}
+\code{\link[=direction_field]{direction_field()}}
 }

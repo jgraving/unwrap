@@ -447,6 +447,11 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
   border-radius: var(--uw-shape-l) var(--uw-shape-l) 0 0;
 }
 .md-search__output { border-radius: 0 0 var(--uw-shape-l) var(--uw-shape-l); }
+/* On narrow screens the search fills the window. A blurred header would confine
+   the results to the header, as it is then their containing block. */
+@media screen and (max-width: 59.9844em) {
+  [data-md-toggle="search"]:checked ~ .md-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 
 /* ---------- Navigation: active item as a tonal pill ---------- */
 .md-nav__link {

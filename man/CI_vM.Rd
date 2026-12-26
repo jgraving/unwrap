@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{CI_vM}
 \alias{CI_vM}
-\title{Simulated interval for the mean of a von Mises sample}
+\title{Simulated interval for the mean direction of a sample}
 \usage{
 CI_vM(
   angles,
@@ -22,36 +22,40 @@ CI_vM(
 )
 }
 \arguments{
-\item{angles}{Vector of observed angles (only its length is used).}
+\item{angles}{The observed angles. Only their number is used.}
 
-\item{m1, k1}{Primary mean (in \code{au}) and concentration.}
+\item{m1, k1}{Mean direction, in the unit \code{au}, and concentration.}
 
-\item{m2, k2}{Secondary mean and concentration (ignored when \code{m2} is
-\code{NA}).}
+\item{m2, k2}{Mean direction and concentration of the second distribution. \code{NA} for none.}
 
-\item{w1}{Proportion of the sample at the primary mean.}
+\item{w1}{Share of the sample that comes from the first distribution.}
 
-\item{force_mu}{If \code{TRUE}, centre the quantiles on the true mean.}
+\item{force_mu}{Center the quantiles on the true mean direction.}
 
-\item{n}{Number of simulations.}
+\item{n}{Number of simulated samples.}
 
-\item{au, ar}{Angle units and rotation, as in \code{\link[=MeanRvm]{MeanRvm()}}.}
+\item{au, ar}{Unit of the angles and rotation, as in \code{\link[=MeanRvm]{MeanRvm()}}.}
 
-\item{calc_q}{If \code{FALSE}, return the simulated means instead of
-quantiles.}
+\item{calc_q}{With \code{FALSE}, return the simulated means instead of their quantiles.}
 
-\item{alternative}{\code{"one.sided"} (default) or \code{"two.sided"}.}
+\item{alternative}{\code{"one.sided"} or \code{"two.sided"}.}
 
-\item{interval}{Interval width.}
+\item{interval}{Probability mass of the interval.}
 
-\item{speedup_parallel}{Simulate on a local PSOCK cluster.}
+\item{speedup_parallel}{Simulate in parallel, on all cores but one.}
 }
 \value{
-Lower, median and upper quantiles (a list with \code{m1} and \code{m2}
-for a bimodal sample).
+The lower, middle and upper quantile, or for two distributions a list of them, \code{m1} and
+\code{m2}.
 }
 \description{
-Simulates the sampling distribution of the circular mean for a unimodal
-or bimodal von Mises sample the size of \code{angles} and returns its
-quantiles.
+Simulates many von Mises samples of the size of \code{angles} and gives the quantiles of their
+circular means. With \code{m2} and \code{k2}, the samples come from two von Mises distributions.
+}
+\examples{
+set.seed(1)
+CI_vM(angles = 1:20, m1 = 45, k1 = 2, n = 500, speedup_parallel = FALSE)
+}
+\seealso{
+\code{\link[=PlotCI_vM]{PlotCI_vM()}} to draw it
 }
