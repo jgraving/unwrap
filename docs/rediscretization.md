@@ -203,13 +203,13 @@ because the shuffles keep the same animals and leave out how animals differ.
 
 ## Measuring the correlation between steps
 
-"How correlated are successive steps?" sounds like one question, but the
-usual measures answer different ones, and directed animals make the
-difference matter. The figure below simulates two kinds of animal that both
-head up the page. One takes every step independently of the last, so it
-zig-zags about a straight line. The other's steps are correlated, so it
-drifts smoothly from side to side (a). Then it asks three measures about
-each, over a range of how directed the animals are.
+"How correlated are successive steps?" sounds like one question, but the usual
+measures answer different ones, and directed animals make the difference
+matter. The figure below simulates two kinds of animal that both head up the
+page. One takes every step independently of the last, so it zig-zags about a
+straight line. The other's steps are correlated, so it drifts smoothly from
+side to side (a). Then it calculates three measures for each kind, over a
+range of how directed the animals are.
 
 ![a: two simulated animals heading up the page with directedness near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against directedness. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as directedness grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures.svg#only-light)
 ![a: two simulated animals heading up the page with directedness near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against directedness. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as directedness grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures-dark.svg#only-dark)
@@ -222,9 +222,10 @@ its band has found nothing beyond directedness.
 - **Heading correlation (b)**, the average agreement (cosine) between
   successive headings, mostly measures directedness. An animal that always
   heads north has successive headings that agree even when each step is
-  independent, so the blue curve climbs to 0.9 while staying on its null.
-  The correlated animals sit higher, but the gap closes as the animals
-  become more directed, so on its own the number cannot tell them apart.
+  independent, so the blue curve climbs to 0.9 while staying on its null. The
+  correlated animals sit higher, but the gap closes as the animals become more
+  directed, so a high value of this measure alone is not evidence that the
+  steps are correlated.
 - **Heading correlation centred per animal (c)** first subtracts each
   animal's mean direction. Its null is zero at every level of directedness,
   so it separates the two kinds of animal cleanly. Use it (or the

@@ -23,8 +23,8 @@ bearing per trial, such as the direction in which a beetle leaves an
 arena, or one of many headings taken from a tracked path.
 
 - Record which animal and which condition each heading belongs to. Most
-  experiments measure each animal several times, and the models need to
-  know which headings belong together.
+  experiments measure each animal several times, and the models describe this
+  grouping with separate parameters for each animal.
 - Store angles in radians with one convention for zero and for the
   direction of rotation. [Circular data basics](circular-data-basics.md) explains the
   conventions and why angles cannot be averaged like ordinary numbers.

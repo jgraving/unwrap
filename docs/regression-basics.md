@@ -199,7 +199,7 @@ of $\kappa$. The zebra group escape study ([Python](../notebooks/zebra_group_esc
 interaction on concentration: how strongly zebras align with the group
 changes after a simulated predator approach.
 
-## What a Bayesian fit learns
+## What a Bayesian fit estimates
 
 The [Bayesian basics example](bayes-basics.md) updates a prior on one mean
 direction and one concentration. A regression does the same thing for all
@@ -277,11 +277,11 @@ times keep estimates close to their own data.
 ![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage-dark.svg#only-dark)
 
 This is **shrinkage**. An animal's raw mean from two headings is a noisy
-estimate, and pooling with the population makes it more accurate on
-average. In a fitted model the population mean and spread are
-uncertain too and are learned along with everything else. The
-[multilevel GLM guide](math/multilevel-circular-glms.md) covers both circular offsets and
-offsets on the linear predictor scale.
+estimate, and pooling with the population makes it more accurate on average.
+In a fitted model the population mean and spread are uncertain too and are
+estimated together with all other parameters. The [multilevel GLM
+guide](math/multilevel-circular-glms.md) covers both circular offsets and offsets on the linear
+predictor scale.
 
 ### A cue can act within individuals, between them, or both
 
@@ -298,12 +298,14 @@ either one.
 ![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)
 ![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between-dark.svg#only-dark)
 
-The two effects have different explanations. A cue that each animal reads
-in its own way can make every animal more consistent without giving the
-group a shared direction. A cue that all animals read in the same way
-brings their mean directions together. Pooling everyone's headings hides
-the difference, because either effect makes the pooled headings more
-concentrated. A model with both concentrations tells them apart.
+The two effects have different explanations. A cue that each animal reads in
+its own way can make every animal more consistent without giving the group a
+shared direction. A cue that all animals read in the same way brings their
+mean directions together. Pooling everyone's headings hides the difference,
+because either effect makes the pooled headings more concentrated. A model
+with both concentrations decomposes the variation: it estimates the
+concentration within animals and the concentration between animals as separate
+parameters.
 
 The floodlight in the [beetle example](notebooks/beetle_light_pollution.ipynb)
 changes the agreement between beetles, and the multilevel GLM guide shows

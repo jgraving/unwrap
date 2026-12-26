@@ -20,10 +20,10 @@ that information. Its concentration describes your uncertainty about the
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg#only-light)
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles-dark.svg#only-dark)
 
-*The cue-centered prior has concentration 4. The two slopes for the
-predictor differ by a full turn per unit, so data from only the ends of the predictor
-range cannot tell them apart, because both predict a 90° shift. Halfway, they
-predict 45° and −135°.*
+*The cue-centered prior has concentration 4. The two slopes for the predictor
+differ by a full turn per unit, so data from only the ends of the predictor
+range do not identify which one is correct: both predict a 90° shift. Halfway,
+they predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
 the contrast. A zero-centered von Mises slope prior favors small turns as
@@ -36,14 +36,14 @@ for example, is a quarter turn per predictor standard deviation.
 
 ## Concentration on the scale of observed headings
 
-The model draws its concentration intercept $\alpha_0$ and slope $\alpha_1$
-on the real line, then maps them to positive values through
-$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. Center the intercept prior
-on the softplus inverse of the concentration you expect. A symmetric Normal
-prior centered at 1 gives a median baseline concentration of 1.31, and one
-centered at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there
-almost every heading is equally likely, and the data say little about mean
-direction.
+The model draws its concentration intercept $\alpha_0$ and slope $\alpha_1$ on
+the real line, then maps them to positive values through
+$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. Center the intercept prior on
+the softplus inverse of the concentration you expect. A symmetric Normal prior
+centered at 1 gives a median baseline concentration of 1.31, and one centered
+at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there almost every
+heading is equally likely, and the data contain little information about the
+mean direction.
 
 ![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg#only-light)
 ![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration-dark.svg#only-dark)

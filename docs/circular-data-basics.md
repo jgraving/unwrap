@@ -137,9 +137,9 @@ corresponds to a longer expected mean resultant, as the
 [concentration guide](math/von-mises.md#concentration-and-circular-variation)
 shows.
 
-Next, see how [Bayesian inference](bayes-basics.md) estimates a mean
-direction from a few headings, and how a
-[circular regression](regression-basics.md) lets a predictor rotate and
-concentrate the heading distribution. To fit one yourself, work through the
-regression tutorial in [Python](../notebooks/circular_regression.ipynb) or
+Next, see how [Bayesian inference](bayes-basics.md) estimates a mean direction
+from a few headings, and how a [circular regression](regression-basics.md)
+describes how a predictor rotates and concentrates the heading distribution.
+To fit one yourself, work through the regression tutorial in
+[Python](../notebooks/circular_regression.ipynb) or
 [R](../notebooks_r/circular_regression.ipynb).

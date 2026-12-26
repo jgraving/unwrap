@@ -241,7 +241,7 @@ save_figure(predictive_density_plot(
   "density_constant", 7.5, 3.1)
 ```
 
-The densities point in the right directions, but they have the same width at every cue strength. At the weakest cue, the predicted density is too narrow: the model expects more similar headings than we observe. At the strongest cue, it is too wide. The next model allows the concentration to change with the cue.
+The densities point in the right directions, but they have the same width at every cue strength. At the weakest cue, the predicted density is too narrow: the predicted headings vary less than the observed ones. At the strongest cue, it is too wide. The next model allows the concentration to change with the cue.
 
 ## Do the headings also become more similar?
 

@@ -152,13 +152,15 @@ Data deposit: [doi:10.17632/fr48bmnhxj.1](https://doi.org/10.17632/fr48bmnhxj.1)
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/locust_decision.ipynb">R</a>
 </p>
 
-In a second experiment from the same study, two groups of virtual locusts
-move on either side of the focal locust, 8 or 50 cm away. Optic flow
-predicts headings near the forward march direction, as the locust aligns
-with wide-field motion. Vectorial encoding predicts a choice: the locust
-commits to one swarm or the other and turns left or right. A hierarchical
-two-component von Mises mixture fitted to all the headings tells these
-accounts apart.
+In a second experiment from the same study, two groups of virtual locusts move
+on either side of the focal locust, 8 or 50 cm away. Optic flow predicts
+headings near the forward march direction, as the locust aligns with
+wide-field motion. Vectorial encoding predicts a choice: the locust commits to
+one swarm or the other and turns left or right. A hierarchical two-component
+von Mises mixture fitted to all the headings represents both: each locust has
+two mean directions, and a weight for each. If optic flow dominates, the
+headings concentrate near the forward direction. If the locusts commit to a
+swarm, the two mean directions are to the left and to the right.
 
 Data: S. Sayin et al. (2025), as above. Data deposit:
 [doi:10.5281/zenodo.14354634](https://doi.org/10.5281/zenodo.14354634).
