@@ -187,8 +187,7 @@ def flight_log_ratios(data_root):
     """
     from unwrap.mixture import directed_log_ratio
 
-    from . import figure_core as core, posthoc
-    from .numerics import step_parameter
+    from . import posthoc
 
     tracks, observed, _ = core.model_table(data_root)
     idata = core.load_snapshot(data_root, core.FIELD_FITS["harmonic"]["vmu"],
