@@ -23,7 +23,7 @@ from .numerics import (
 #   bat's fitted mixture weight (``p_goal_post_*``);
 # * the directional evidence, which leaves the weight out, so 0.5 means that
 #   both components explain the step equally well (``evi_*``). It is NOT the
-#   fitted probability of a directed flight: orientation, precision and their
+#   fitted probability of a directed flight: mean direction, concentration and their
 #   uncertainty still differ across bats, and only the explicit baseline odds
 #   are standardized away.
 

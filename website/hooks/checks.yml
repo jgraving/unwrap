@@ -61,7 +61,7 @@ bat_homing:
     answer: >-
       Fits the mixtures with one effect of covered eyes and with no effect of the
       treatments. It scores each mixture by leaving out one bat at a time and
-      integrating over the direction, precision and share of a new bat.
+      integrating over the direction, concentration and mixture weight of a new bat.
   - script: bat_homing/checks/lake_reference.py
     drawing: area
     question: Does the way the lake's direction is measured change the results?
