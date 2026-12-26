@@ -1019,8 +1019,8 @@ def draw_model_selection_panel(page, plots, delta, group_loo, colors):
         page.axes(vmu_center - size / 2, top, size, size, projection="polar"),
     )
     page.legend((vm_center + vmu_center) / 2, top + size + 9,
-                [Patch(facecolor=DIRECTED_FILL, label="von Mises (directed)"),
-                 Patch(facecolor=UNDIRECTED_FILL, label="Uniform (undirected)")],
+                [Patch(facecolor=DIRECTED_FILL, label="Directed"),
+                 Patch(facecolor=UNDIRECTED_FILL, label="Undirected")],
                 loc="center", ncols=2, fontsize=8.2, handlelength=1.2, handletextpad=.4,
                 columnspacing=1.2, borderaxespad=0)
 
