@@ -1,7 +1,7 @@
-"""Regression tests for directed-component heading densities and goal-sector probabilities.
+"""Regression tests for the von Mises component's heading densities and goal-sector probabilities.
 
 Panel c drops the uniform component and the mixture weight. The fixtures keep a
-fitted directed weight so the tests confirm it has no effect on the outputs.
+fitted mixture weight so the tests confirm it has no effect on the outputs.
 """
 import sys
 from pathlib import Path
@@ -28,7 +28,7 @@ def expected_summary(draws):
 
 @pytest.fixture
 def predictions(monkeypatch):
-    # Two joint states with positively correlated directed weight and concentration.
+    # Two joint states with positively correlated mixture weight and concentration.
     # The control mean bearing straddles the ±180° seam.
     state = np.repeat([0, 1], STATE_COUNTS)
     mu = np.deg2rad(np.array([[178, -179, -3, 178], [-178, -173, 3, -178]])[state])
@@ -61,7 +61,7 @@ def test_draw_weighted_component_densities_and_intervals(predictions):
 
 
 def sector_integral(mu, kappa, half_width=90):
-    """Independent quadrature of the directed component over a goal sector."""
+    """Independent quadrature of the von Mises component over a goal sector."""
     bound = half_width * np.pi / 180
     return quad(lambda x: vonmises.pdf(x, kappa, loc=mu), -bound, bound)[0]
 
@@ -122,8 +122,8 @@ def test_each_fitted_bat_is_counted_once_in_its_observed_treatment():
         draws = np.array([sector_integral(m, k)
                           for m, k in zip(mu[:, i], kappa[:, i], strict=True)])
         np.testing.assert_allclose([row["mean"], row["lo"], row["hi"]], expected_summary(draws))
-    # Bat c has no directed weight, but panel c reads only its directed
-    # component, which points away from the goal.
+    # Bat c has a mixture weight of zero, but panel c reads only its
+    # von Mises component, which points away from the goal.
     assert rows[2]["mean"] < 0.01
     observed.loc[7, "treatment"] = 4
     with pytest.raises(ValueError, match="more than one treatment"):

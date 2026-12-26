@@ -61,7 +61,7 @@ def map_inputs(track_w_treat, lake_path, plots):
 
 
 def model_selection_figure(delta_df, colors, plots):
-    """Panel b: the two likelihoods as directed and undirected components,
+    """Panel b: the two likelihoods as von Mises and uniform components,
     and below them the vMU-minus-vM ELPD difference, total then per
     treatment (whiskers: SE)."""
     fig = plt.figure(figsize=(3.8, 3.5))
@@ -70,8 +70,8 @@ def model_selection_figure(delta_df, colors, plots):
     review.draw_likelihood_diagrams(ax_vm, ax_vmu)
     fig.text(.16, .93, "von Mises (vM)", fontsize=8, ha="center")
     fig.text(.48, .93, "von Mises–Uniform\nMixture (vMU)", fontsize=7.6, ha="center")
-    fig.legend(handles=[Patch(facecolor=review.DIRECTED_FILL, label="Directed"),
-                        Patch(facecolor=review.UNDIRECTED_FILL, label="Undirected")],
+    fig.legend(handles=[Patch(facecolor=review.DIRECTED_FILL, label="von Mises\n(directed)"),
+                        Patch(facecolor=review.UNDIRECTED_FILL, label="Uniform\n(undirected)")],
                loc="center right", bbox_to_anchor=(.99, .73), frameon=False,
                fontsize=7.2, handlelength=1.2, handletextpad=.45)
     delta_ax = fig.add_axes((.22, .10, .72, .30))
@@ -134,15 +134,15 @@ def predictive_density_figure(density_data, levels, colors):
 def population_summary_figure(res_full, dens_xlim, colors, plots):
     """The population-level vMU summaries by treatment (dot: posterior
     mean, whisker: HDI): mixture weight, concentration, density at the
-    goal, the goalward probabilities within ±30 and ±90 deg, and alignment."""
+    goal, the goalward probabilities within ±30 and ±90 deg, and the mean cosine to the goal."""
     specs = [
-        ("p_mean", "p_lo", "p_hi", "Mixture weight", (0, 1), 0.5),
+        ("p_mean", "p_lo", "p_hi", "Mixture weight, p(directed)", (0, 1), 0.5),
         ("kappa_mean", "kappa_lo", "kappa_hi", "Concentration (κ)", None, None),
         ("dens0_dir_mean", "dens0_dir_lo", "dens0_dir_hi",
-         "Predictive density (directed component)", dens_xlim, 1.0 / (2.0 * np.pi)),
+         "Density at the goal (von Mises)", dens_xlim, 1.0 / (2.0 * np.pi)),
         ("goal30_mean", "goal30_lo", "goal30_hi", "Goalward probability (±30°)", (0, 1), 30 / 180),
         ("goal90_mean", "goal90_lo", "goal90_hi", "Goalward probability (±90°)", (0, 1), 90 / 180),
-        ("align0_mean", "align0_lo", "align0_hi", "Alignment", (0, 1), None),
+        ("align0_mean", "align0_lo", "align0_hi", "Mean cosine to the goal", (0, 1), None),
     ]
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.8))
     axes = axes.ravel()

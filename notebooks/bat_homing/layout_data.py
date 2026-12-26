@@ -24,7 +24,7 @@ def read_context(data_root):
 
 
 def population_parameters(posterior, levels):
-    """Return the pinned vMU directed-component draws with individual offsets set to zero."""
+    """Return the pinned draws of the vMU's von Mises component with individual offsets set to zero."""
     if levels != [1, 2, 3, 4]:
         raise ValueError(f"Unexpected treatment order for the bat fit: {levels}")
 
@@ -33,11 +33,11 @@ def population_parameters(posterior, levels):
     return mu, kappa
 
 
-# Panel c shows the directed von Mises component only. The uniform component
+# Panel c shows the von Mises component only. The uniform component
 # and the mixture weight are left out, so each density integrates to one over
 # the circle and each sector probability is conditional on the directed state.
 def goal_window_probability(mu, kappa, half_width_degrees):
-    """Integrate the directed component over the goal sector in each draw."""
+    """Integrate the von Mises component over the goal sector in each draw."""
     return sector_probability(mu, kappa, np.deg2rad(half_width_degrees))
 
 
@@ -84,7 +84,7 @@ def individual_predictions(posterior, observed, posthoc, bearings):
 
 
 def mixture_predictions(posterior, levels, counts, posthoc):
-    """Summarize the pinned population-level directed-component densities."""
+    """Summarize the pinned population-level densities of the von Mises component."""
     mu, kappa = population_parameters(posterior, levels)
 
     def summary(draws):

@@ -108,7 +108,7 @@ elpd_difference_by <- function(loo_a, loo_b, by) {
                    Map(row, groups, names(groups)))) |> `rownames<-`(NULL)
 }
 
-# Directed-component probability within +/- half_width of the goal (0):
+# Probability of the von Mises component within +/- half_width of the goal (0):
 # the shared sector_probability() from R/vonmises.R.
 mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
@@ -121,7 +121,7 @@ parameter_values <- function(par, j) {
   f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
   list(mu = mu, p = p, kappa = k, mrl = resultant_length_from_concentration(k),
     dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-    # Goalward probability: the directed component's mass within
+    # Goalward probability: the von Mises component's mass within
     # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
     goal30 = mass_vm(mu, k, half_width = pi / 6),
     goal90 = mass_vm(mu, k, half_width = pi / 2),
@@ -406,12 +406,12 @@ bat_population_table <- function(fit, prob = 0.90) {
     row("Direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
     row("Concentration within a bat, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
         draws$names$kappa),
-    if (!is.null(draws$logit_w)) row("Share of directed bearings, \u03c9",
+    if (!is.null(draws$logit_w)) row("Mixture weight, p(directed), \u03c9",
         apply(plogis(draws$logit_w), 2, linear, digits = 2), draws$names$w),
     if (!is.null(draws$direction_sd)) shared("Between bats: SD of the mean directions (\u00b0)",
         linear(draws$direction_sd * 180 / pi, 0), "sd_tag__tagshift_Intercept"),
     if (!is.null(draws$direction_kappa)) shared(
-        "Between bats: concentration of the mean directions, \u03ba_\u03bc",
+        "Concentration between bats, \u03ba_\u03bc",
         linear(draws$direction_kappa), "kmu_tag"),
     shared("Between bats: SD of \u03ba, before softplus", linear(draws$kappa_sd),
            "sd_tag__kappa_Intercept"),
@@ -434,8 +434,8 @@ bat_sampling_checks <- function(fit) {
 # The posterior predictive density of a new bat at the angles `theta`: of its
 # bearings (kind 1) and of its mean direction (kind 2), as the posterior mean
 # and pointwise 90% HDI. In each posterior draw, the first is the average over
-# n_individuals simulated bats, whose directions, concentrations and shares of
-# directed bearings are drawn from the fitted differences between bats.
+# n_individuals simulated bats, whose directions, concentrations and mixture
+# weights are drawn from the fitted differences between bats.
 bat_new_individual_density <- function(fit, theta, n_draws = 500L, n_individuals = 200L,
                                        prob = 0.90, seed = 123) {
   set.seed(seed)
@@ -468,7 +468,7 @@ bat_new_individual_density <- function(fit, theta, n_draws = 500L, n_individuals
 }
 
 # The density of the bearings of the observed bats `tags` at the angles `theta`,
-# from their own direction, concentration and share of directed bearings.
+# from their own direction, concentration and mixture weight.
 bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, prob = 0.90) {
   draws <- bat_population_draws(fit, n_draws)
   offset <- function(name) bat_draw(fit, name)[draws$idx]
@@ -501,7 +501,7 @@ bat_observed_density <- function(df_track, edges) {
   }))
 }
 
-# The density of directed bearings of a typical bat in each treatment, and the
+# The von Mises component of a typical bat in each treatment, and the
 # difference from the control in the density at the goal, calculated within
 # each posterior draw.
 bat_directed_density <- function(fit, theta = seq(-pi, pi, length.out = 361), n_draws = 2000L) {

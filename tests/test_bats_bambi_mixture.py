@@ -155,7 +155,7 @@ def test_pymc_draws_are_a_fit_of_the_bambi_model(notebook_model, df_track):
 
 
 def test_directed_share_of_either_fit():
-    """PyMC stores the shares of both components, Bambi that of the directed one."""
+    """PyMC stores the weights of both components, Bambi that of the von Mises one."""
     from bat_homing.numerics import step_parameter
 
     w = np.random.default_rng(0).random((2, 3, 5))

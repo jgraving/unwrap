@@ -99,14 +99,14 @@ def population_table(idata, hdi_prob=0.90):
             "Concentration within a bat, κ":
             ([linear(softplus(c)) for c in draws.eta_kappa.T], names("kappa_"))}
     if draws.logit_w is not None:
-        rows["Share of directed bearings, ω"] = (
+        rows["Mixture weight, p(directed), ω"] = (
             [linear(inverse_logit(c), 2) for c in draws.logit_w.T], names("w_"))
     shared = {}
     if draws.direction_sd is not None:
         shared["Between bats: SD of the mean directions (°)"] = (
             linear(np.rad2deg(draws.direction_sd), 0), "1|tag_sigma")
     else:
-        shared["Between bats: concentration of the mean directions, κ_μ"] = (
+        shared["Concentration between bats, κ_μ"] = (
             linear(draws.direction_kappa), "1|tag_kappa")
     shared["Between bats: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
     if draws.w_sd is not None:
@@ -123,7 +123,7 @@ def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed
     Returns two arrays ``(4, n_draws, len(theta))``: the density of its
     bearings, and the density of its mean direction. In each posterior draw, the
     first is the average over ``n_individuals`` simulated bats, whose
-    directions, concentrations and shares of directed bearings are drawn from
+    directions, concentrations and mixture weights are drawn from
     the fitted differences between bats."""
     rng = np.random.default_rng(seed)
     draws = population_draws(post, n_draws)
@@ -156,7 +156,7 @@ def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed
 
 def individual_density(post, df_track, theta, *, n_draws=500):
     """The density of the bearings of each observed bat at the angles ``theta``,
-    from its own direction, concentration and share of directed bearings.
+    from its own direction, concentration and mixture weight.
     Returns ``{tag: (n_draws, len(theta))}``."""
     draws = population_draws(post, n_draws)
     S = post.sizes["chain"] * post.sizes["draw"]

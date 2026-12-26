@@ -469,7 +469,7 @@ elpd_difference_plot <- function(rows, xlab) {
 }
 
 # --- the mixture with all treatments ------------------------------------
-# The density of directed bearings of a typical bat (top, with the control as a
+# The von Mises component of a typical bat (top, with the control as a
 # dashed line), and the difference from the control in the density at the goal
 # (bottom). `directed` is bat_directed_density().
 directed_density_plot <- function(directed) {
@@ -539,12 +539,12 @@ treatment_row_panel <- function(table, quantity, label, reference = NULL, limits
 typical_individual_plot <- function(table, density_limits) {
   panel <- function(...) treatment_row_panel(table, ...)
   panels <- list(
-    panel("p", "Mixture weight", 0.5, c(0, 1)),
+    panel("p", "Mixture weight, p(directed)", 0.5, c(0, 1)),
     panel("kappa", "Concentration (\u03ba)"),
-    panel("dens0_dir", "Predictive density (directed component)", 1 / (2 * pi), density_limits),
+    panel("dens0_dir", "Density at the goal (von Mises)", 1 / (2 * pi), density_limits),
     panel("goal30", "Goalward probability (\u00b130\u00b0)", 30 / 180, c(0, 1)),
     panel("goal90", "Goalward probability (\u00b190\u00b0)", 90 / 180, c(0, 1)),
-    panel("align0", "Alignment", NULL, c(0, 1)))
+    panel("align0", "Mean cosine to the goal", NULL, c(0, 1)))
   for (i in c(2, 3, 5, 6)) panels[[i]] <- panels[[i]] + theme(axis.text.y = element_blank())
   patchwork::wrap_plots(panels, ncol = 3)
 }
@@ -554,8 +554,8 @@ typical_individual_plot <- function(table, density_limits) {
 individual_summary_plot <- function(new_individuals, individuals, density_limits) {
   panel <- function(...) treatment_row_panel(new_individuals, ..., individuals = individuals)
   patchwork::wrap_plots(
-    panel("p", "Mixture weight", 0.5, c(0, 1)),
+    panel("p", "Mixture weight, p(directed)", 0.5, c(0, 1)),
     panel("kappa", "Concentration (\u03ba)"),
     panel("dens0_mix", "Predictive density (1/rad)", 1 / (2 * pi), density_limits),
-    panel("align0", "Alignment", NULL, c(0, 1)), ncol = 1)
+    panel("align0", "Mean cosine to the goal", NULL, c(0, 1)), ncol = 1)
 }

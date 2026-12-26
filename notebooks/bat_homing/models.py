@@ -3,7 +3,7 @@
 * :func:`vm_model`: the von Mises GLMM in Bambi (treatment and a per-bat
   intercept in both the mean direction and the concentration).
 * :func:`vmu_model`: the von Mises–uniform mixture in PyMC (treatment and
-  per-bat effects on the directed component's direction and concentration
+  per-bat effects on the von Mises component's direction and concentration
   and on the mixture weight). It can also share one effect among the three
   treatments with covered eyes, or leave the treatments out.
 
@@ -100,7 +100,7 @@ def indices(df_track):
 
 
 def uniform_circle():
-    """The mixture's undirected component: the uniform circle, density 1 / (2 pi)."""
+    """The mixture's uniform component, with density 1 / (2 pi)."""
     import pymc as pm
     import pytensor.tensor as pt
 

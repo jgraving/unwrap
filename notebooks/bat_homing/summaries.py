@@ -52,12 +52,12 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
     Summarize treatment-level posterior quantities for the full mixture model.
 
     Returns a DataFrame with:
-      - p_*           : mixture weight (directed-component probability)
-      - kappa_*       : directed-component concentration
+      - p_*           : mixture weight of the von Mises component
+      - kappa_*       : concentration of the von Mises component
       - dens0_mix_*   : full mixture predictive density at theta=0
-      - dens0_dir_*   : directed-component-only predictive density at theta=0
+      - dens0_dir_*   : predictive density of the von Mises component at theta=0
       - dens0_*       : backward-compatible alias to dens0_mix_*
-      - goal<d>_*     : goalward probability, the directed component's
+      - goal<d>_*     : goalward probability, the von Mises component's
                         probability of a bearing within ±d degrees of the
                         goal, for each d in goalward_half_widths_deg
                         (no mixture weight, no uniform component)
@@ -72,12 +72,12 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
         kappa = softplus(draws.eta_kappa[:, i])
         mu = draws.mu[:, i]
 
-        # Directed component only (conditional on the directed state), and the
+        # The von Mises component alone, and the
         # full mixture
         f0_dir = vonmises_pdf(0.0, mu, kappa)
         f0_mix, align0 = goal_density_and_alignment(p, mu, kappa, kappa_uniform)
 
-        # Goalward probability within ±d of the goal (directed component)
+        # Goalward probability within ±d of the goal (von Mises component)
         goalward = {}
         for d in goalward_half_widths_deg:
             half = np.deg2rad(float(d))
@@ -117,7 +117,7 @@ def summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment(
             "dens0_mix_lo": f_mix_lo,
             "dens0_mix_hi": f_mix_hi,
 
-            # Directed-component-only predictive density at theta=0
+            # Predictive density of the von Mises component at theta=0
             "dens0_dir_mean": float(np.mean(f0_dir)),
             "dens0_dir_lo": f_dir_lo,
             "dens0_dir_hi": f_dir_hi,

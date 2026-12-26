@@ -19,7 +19,7 @@ crosses mark release sites, and dashed segments indicate tracking gaps.
 Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
-of a directed von Mises component and an undirected uniform component.
+of a von Mises component and a uniform component.
 Likelihood: the vMU against a
 single von Mises model (vM), compared by PSIS leave-one-out (LOO)
 expected log predictive density (ELPD), which holds out one step at a time.
@@ -39,7 +39,7 @@ filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
 [`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md).
-Panel c shows the directed von Mises component only: the uniform component and the
+Panel c shows the von Mises component only: the uniform component and the
 mixture weight are dropped, so each density and probability is conditional on the
 directed state.
 The contrasts pair draws with individual offsets set to zero. The individual

@@ -50,8 +50,8 @@ def population(idata):
     draws = mixture_draws(idata.posterior)
     shape = (idata.posterior.sizes["draw"], idata.posterior.sizes["chain"])
     quantities = {"direction (degrees)": np.degrees(draws.mu),
-                  "concentration of directed steps": softplus(draws.eta_kappa),
-                  "share of directed steps": expit(draws.logit_p)}
+                  "concentration": softplus(draws.eta_kappa),
+                  "mixture weight p(directed)": expit(draws.logit_p)}
     # stack_draws runs through the draws of one chain after another
     return {(q, name): x[:, t].reshape(shape[::-1])
             for q, x in quantities.items() for t, name in enumerate(TREATMENTS)}

@@ -296,7 +296,7 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
                               dens_xmax, save=True,
                               save_path="figures/bats/bats_individual_mixture_summaries_by_treatment.pdf"):
     """Per-bat vMU summaries, one row per quantity (mixture weight,
-    concentration, predictive density at the goal, alignment): each bat's
+    concentration, predictive density at the goal, mean cosine to the goal): each bat's
     posterior mean as a small dot in its treatment's row (light jitter), and
     the treatment's expected value for a new bat
     (``posthoc.treatment_new_individual_average``) as the large point with its
@@ -304,10 +304,10 @@ def plot_individual_summaries(res_ind, treat_df, treatment_order, colors, *,
     uniform density 1/(2*pi). ``colors`` maps each treatment to its colour."""
     rng = np.random.default_rng(0)
     rows = [
-        ("p", "Mixture weight", (0, 1), 0.5),
+        ("p", "Mixture weight, p(directed)", (0, 1), 0.5),
         ("kappa", "Concentration (κ)", None, None),
         ("dens0", "Predictive density (rad$^{-1}$)", (0.0, dens_xmax), 1.0 / (2.0 * np.pi)),
-        ("align0", "Alignment", (0, 1), None),
+        ("align0", "Mean cosine to the goal", (0, 1), None),
     ]
     labels = (treat_df.set_index("treatment")["treatment_label"]
               .reindex(treatment_order).tolist())

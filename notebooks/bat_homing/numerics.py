@@ -22,7 +22,7 @@ from unwrap.link import circular_modulo
 #: von Mises concentration proxying a flat uniform circle (1/(2*pi) density).
 KAPPA_UNIFORM = 1e-6
 #: half-width of the "predictive mass around the destination" statistic, deg.
-# Goalward sectors reported in the paper: the directed component's probability
+# Goalward sectors reported in the paper: the von Mises component's probability
 # of a bearing within +/-30 deg and +/-90 deg of the goal.
 GOALWARD_HALF_WIDTHS_DEG = (30.0, 90.0)
 
@@ -106,7 +106,7 @@ def mixture_terms(post):
 
 
 def step_parameter(post, name):
-    """Posterior of each step's ``"mu"``, ``"kappa"`` or directed share ``"w"``,
+    """Posterior of each step's ``"mu"``, ``"kappa"`` or mixture weight ``"w"``,
     with the steps along the dimension ``"step"``."""
     if name == "w" and "w" not in post.data_vars:  # PyMC stores both components' shares
         both = post["p_goal"]

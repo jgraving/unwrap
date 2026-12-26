@@ -304,7 +304,7 @@ def draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
 def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg, *,
                        close_half_width_deg=None, zero_radius=1.0, line_scale=1.0,
                        control=None):
-    """Draw the directed component around a common zero-density reference ring.
+    """Draw the von Mises component around a common zero-density reference ring.
 
     ``control`` is a ``(mean, color)`` pair: the control group's mean density,
     drawn as a dashed outline over a treatment's curve for comparison."""
@@ -1026,8 +1026,8 @@ def draw_model_selection_panel(page, plots, delta, group_loo, colors):
         page.axes(vmu_center - size / 2, top, size, size, projection="polar"),
     )
     page.legend((vm_center + vmu_center) / 2, top + size + 9,
-                [Patch(facecolor=DIRECTED_FILL, label="Directed"),
-                 Patch(facecolor=UNDIRECTED_FILL, label="Undirected")],
+                [Patch(facecolor=DIRECTED_FILL, label="von Mises (directed)"),
+                 Patch(facecolor=UNDIRECTED_FILL, label="Uniform (undirected)")],
                 loc="center", ncols=2, fontsize=8.2, handlelength=1.2, handletextpad=.4,
                 columnspacing=1.2, borderaxespad=0)
 

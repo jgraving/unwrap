@@ -84,9 +84,9 @@ def carto_auth(source):
 
 
 # ------------------------------------------------------------------
-#: colorbar/axis name of the posterior-directedness view (per step, the
-#: directed component's share of the combined directed + undirected
-#: component densities, baseline weight removed; 0.5 = equal)
+#: colorbar/axis name of the posterior-directedness view: per step, the
+#: responsibility of the von Mises component with equal mixture weights
+#: (0.5 = the step is equally likely under both components)
 EVIDENCE_LABEL = "Posterior directedness"
 
 
