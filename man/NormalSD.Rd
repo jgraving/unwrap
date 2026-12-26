@@ -2,19 +2,27 @@
 % Please edit documentation in R/base_plots.R
 \name{NormalSD}
 \alias{NormalSD}
-\title{Linear standard deviation of simulated von Mises angles}
+\title{Standard deviation of simulated von Mises angles as ordinary numbers}
 \usage{
 NormalSD(k, n = 10000)
 }
 \arguments{
-\item{k}{Concentration (kappa).}
+\item{k}{Concentration.}
 
 \item{n}{Number of simulated angles.}
 }
 \value{
-The SD in radians.
+The standard deviation in radians.
 }
 \description{
-Simulates \code{n} von Mises angles centred on \code{pi} (the middle of
-\verb{[0, 2*pi)}) and returns their ordinary SD in radians.
+Simulates angles around \code{pi}, the middle of \verb{[0, 2 * pi)}, and computes their ordinary standard
+deviation. For a small concentration it differs from the circular one, \code{\link[=MardiaSD]{MardiaSD()}}.
+}
+\examples{
+set.seed(1)
+NormalSD(2)
+MardiaSD(2)
+}
+\seealso{
+\code{\link[=MardiaSD]{MardiaSD()}}
 }

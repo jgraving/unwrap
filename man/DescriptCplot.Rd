@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{DescriptCplot}
 \alias{DescriptCplot}
-\title{Simulate and plot a von Mises sample with its summaries}
+\title{Simulate a von Mises sample and plot it with its summaries}
 \usage{
 DescriptCplot(
   k,
@@ -31,33 +31,39 @@ DescriptCplot(
 
 \item{m}{Mean direction in degrees.}
 
-\item{ndata}{Sample size.}
+\item{ndata}{Size of the sample.}
 
-\item{lw}{Line width.}
+\item{lw}{Width of the lines.}
 
-\item{calc_ci}{Add a simulated interval for the mean (\code{\link[=CI_vM]{CI_vM()}}).}
+\item{calc_ci}{Add a simulated interval for the mean direction (\code{\link[=CI_vM]{CI_vM()}}).}
 
-\item{pcol, mvcol, sdcol, cicol, denscol}{Colours of the points, mean
-vector, SD, interval and density. The defaults read \code{col_obs},
-\code{col_rho}, \code{col_sd} and \code{col_pdf} from the calling session.}
+\item{pcol, mvcol, sdcol, cicol, denscol}{Colors of the points, the mean vector, the standard
+deviation, the interval and the density. The defaults are the variables \code{col_obs}, \code{col_rho},
+\code{col_sd} and \code{col_pdf} of the calling session.}
 
-\item{bins, stack, sep, shrink}{Passed to \code{\link[circular:plot.circular]{circular::plot.circular()}}.}
+\item{bins, stack, sep, shrink}{Arguments of \code{\link[circular:plot.circular]{circular::plot.circular()}}.}
 
-\item{refline}{Optional reference direction in degrees.}
+\item{refline}{A reference direction in degrees. \code{NA} for none.}
 
 \item{save_sample}{Return the simulated sample.}
 
-\item{seed}{Random seed.}
+\item{seed}{Seed of the random numbers.}
 
-\item{titleline}{Margin line of the title.}
+\item{titleline}{Line of the margin for the title.}
 
-\item{...}{Passed to \code{\link[circular:points.circular]{circular::points.circular()}}.}
+\item{...}{Other arguments of \code{\link[circular:points.circular]{circular::points.circular()}}.}
 }
 \value{
-The simulated sample if \code{save_sample = TRUE}.
+The simulated sample if \code{save_sample = TRUE}, otherwise nothing.
 }
 \description{
-Draws a sample on a circular plot with its density, mean vector,
-circular SD and (optionally) a simulated interval for the mean. Used by
-the \verb{Circular Dataset Structures} R Markdown document.
+Draws the sample on a circle with its density, its mean vector, its circular standard deviation
+and, if you ask for it, a simulated interval for the mean direction.
+}
+\examples{
+DescriptCplot(k = 3, m = 45, pcol = "gray30", mvcol = "darkblue", sdcol = "orange",
+              denscol = "gray60")
+}
+\seealso{
+\code{\link[=PCfun]{PCfun()}} for observed angles
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{unwrap_circular_deg}
 \alias{unwrap_circular_deg}
-\title{Unwrap angles around their circular mean, in degrees}
+\title{Move angles next to their circular mean, in degrees}
 \usage{
 unwrap_circular_deg(x)
 }
@@ -10,8 +10,14 @@ unwrap_circular_deg(x)
 \item{x}{Angles in radians.}
 }
 \value{
-Angles in degrees within 180 of their circular mean.
+Angles in degrees, each within 180 of the circular mean of all of them.
 }
 \description{
-Like \code{\link[=unwrap_circular]{unwrap_circular()}}, but returns the result in degrees.
+\code{\link[=unwrap_circular]{unwrap_circular()}} with the result in degrees.
+}
+\examples{
+unwrap_circular_deg(c(3.1, -3.1))
+}
+\seealso{
+\code{\link[=unwrap_circular]{unwrap_circular()}}
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/cache.R
 \name{unwrap_data_hash}
 \alias{unwrap_data_hash}
-\title{SHA-256 hash of a model's input data}
+\title{Hash of the data that a model is fitted to}
 \usage{
 unwrap_data_hash(data)
 }
@@ -10,12 +10,15 @@ unwrap_data_hash(data)
 \item{data}{A data frame, or a list of vectors.}
 }
 \value{
-A hex string.
+The SHA-256 of the column names, types, values and their order, as a string. Row names
+do not count, and the version of R does not matter.
 }
 \description{
-Column names, types, row order and values count; row names do not. The
-encoding is canonical, so the hash does not depend on the R version.
+Hash of the data that a model is fitted to
 }
 \examples{
 unwrap_data_hash(data.frame(y = c(0.1, 0.2)))
+}
+\seealso{
+\code{\link[=unwrap_brms_fit]{unwrap_brms_fit()}}
 }

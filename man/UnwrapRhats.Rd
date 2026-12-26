@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{UnwrapRhats}
 \alias{UnwrapRhats}
-\title{Circular R-hat for every matching variable of a fit}
+\title{R-hat of several angles of a fit}
 \usage{
 UnwrapRhats(
   uwmod,
@@ -14,22 +14,30 @@ UnwrapRhats(
 )
 }
 \arguments{
-\item{uwmod}{A brms fit or anything \code{\link[posterior:draws_array]{posterior::as_draws_array()}}
-accepts.}
+\item{uwmod}{A brms fit, or any object that \code{\link[posterior:draws_array]{posterior::as_draws_array()}} reads.}
 
-\item{method}{\code{"mean"} or \code{"median"}, as in \code{\link[=Rhat_unwrap]{Rhat_unwrap()}}.}
+\item{method}{Center of the deviations, as in \code{\link[=Rhat_unwrap]{Rhat_unwrap()}}.}
 
-\item{variable, regex}{Variable selection passed to
-\code{\link[posterior:subset_draws]{posterior::subset_draws()}}.}
+\item{variable}{Names of the variables, or a regular expression.}
 
-\item{digits}{Rounding.}
+\item{regex}{Whether \code{variable} is a regular expression.}
 
-\item{...}{Passed to \code{\link[posterior:draws_array]{posterior::as_draws_array()}}.}
+\item{digits}{Number of digits to round to.}
+
+\item{...}{Other arguments of \code{\link[posterior:draws_array]{posterior::as_draws_array()}}.}
 }
 \value{
-A named numeric vector of R-hat values.
+A named vector of R-hat values.
 }
 \description{
-Applies \code{\link[=Rhat_unwrap]{Rhat_unwrap()}} to each variable matching \code{variable}, keeping
-the chains.
+\code{\link[=Rhat_unwrap]{Rhat_unwrap()}} of every variable whose name matches \code{variable}.
+}
+\examples{
+set.seed(1)
+draws <- array(rnorm(2000, pi, 0.1), dim = c(500, 2, 2),
+               dimnames = list(NULL, NULL, c("b_betai1", "b_betai2")))
+UnwrapRhats(draws)
+}
+\seealso{
+\code{\link[=diagnose_fit]{diagnose_fit()}} for the complete table
 }

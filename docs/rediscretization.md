@@ -168,8 +168,8 @@ assumed noise and turning. For real data, a practical recipe is:
 ### Checking a step length
 
 `step_length_correlation` takes the recorded tracks and a list of step
-lengths, in [Python](api.md#correlated-steps-unwrapautocorrelation) and
-[R](api-r.md#trajectories):
+lengths, in [Python](reference/python/autocorrelation.md#unwrap.autocorrelation.step_length_correlation) and
+[R](reference/r/autocorrelation.md#step_length_correlation):
 
 ```python
 from unwrap.autocorrelation import step_length_correlation
@@ -252,7 +252,7 @@ lowers it but does not remove it. The
 same comparison on real tracks: locusts at the highest density across the
 order treatments, and the step-length sweep for the locust, zebra and bat
 studies. The functions for your own tracks are in
-[`unwrap.autocorrelation`](api.md#correlated-steps-unwrapautocorrelation).
+[`unwrap.autocorrelation`](reference/python/autocorrelation.md).
 
 ## What it does not do
 
@@ -300,8 +300,8 @@ headings = np.arctan2(np.diff(ys), np.diff(xs))      # radians, one per step
 Keep `tolerance` well below the step length. The default is a thousandth
 of it. For a whole table of tracks, `rediscretize_trajectories` applies this to
 every trajectory in parallel and returns one row per step with its heading. See
-[Trajectory rediscretization](api.md#trajectory-rediscretization-unwraptrajectory)
-in the Python API guide for its arguments and outputs. GPS tracks
+[its entry](reference/python/trajectory.md#unwrap.trajectory.rediscretize_trajectories)
+in the reference for its arguments and the returned table. GPS tracks
 in latitude and longitude need distances on the ellipsoid:
 
 ```python

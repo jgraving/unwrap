@@ -2,20 +2,22 @@
 % Please edit documentation in R/families.R
 \name{log_lik_unwrap_von_mises}
 \alias{log_lik_unwrap_von_mises}
-\title{Pointwise log-likelihood of the unwrap von Mises family}
+\title{Pointwise log-likelihood of the von Mises family}
 \usage{
 log_lik_unwrap_von_mises(i, prep)
 }
 \arguments{
-\item{i}{Observation index.}
+\item{i}{Number of the observation.}
 
-\item{prep}{A \code{brmsprep} object.}
+\item{prep}{The object that brms makes with \code{brms::prepare_predictions()}.}
 }
 \value{
-Log-likelihood draws for observation \code{i}.
+One log-likelihood per posterior draw.
 }
 \description{
-brms calls this for \link{unwrap_von_mises} fits, so \code{loo(fit)} and
-\code{log_lik(fit)} work. Censoring, truncation and weights are handled as
-for brms's own von Mises family. You do not call it yourself.
+brms calls it for \code{log_lik(fit)} and \code{loo(fit)} of a fit with \link{unwrap_von_mises}. You do not
+call it yourself. Censoring, truncation and weights work as in the von Mises family of brms.
+}
+\seealso{
+\link{unwrap_von_mises}
 }

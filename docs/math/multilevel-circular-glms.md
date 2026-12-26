@@ -208,7 +208,7 @@ Posterior predictive checks at both levels help distinguish these patterns.
 ![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a within-animal concentration of 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg#only-light)
 ![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a within-animal concentration of 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels-dark.svg#only-dark)
 
-[`SimulatedGroups`](../api.md#simulated-groups-unwrappopulation) makes the
+[`SimulatedGroups`](../reference/python/population.md#unwrap.population.SimulatedGroups) makes the
 predictions for a new animal from a fitted Bambi model.
 
 ## Leave-one-individual-out

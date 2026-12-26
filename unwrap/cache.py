@@ -1,74 +1,29 @@
-"""Load-or-save fit cache for model fits (issue #130, bats part).
+"""Save model fits to disk, and reuse them while the model and the data are the same.
 
-Used by the example notebooks and the paper figure scripts:
-``from unwrap import cache``.
+:func:`load_or_fit` runs a fit once and loads it from then on. The cache is off by
+default, so that a notebook always samples unless you ask it not to. These
+environment variables control it:
 
-Environment control
--------------------
-``UNWRAP_PY_FIT_CACHE``
-    When unset or not a truthy value (``1``/``true``/``yes``/``on``), this
-    module is a complete no-op: :func:`load_or_fit` just calls ``fit_fn``
-    and performs no file I/O. This is the default, so every existing
-    notebook run behaves exactly as before.
+- ``UNWRAP_PY_FIT_CACHE``: set it to ``1`` to turn the cache on.
+- ``UNWRAP_PY_FIT_CACHE_DIR``: the folder of the saved fits. The default is
+  ``fit_cache`` in a checkout of the repository.
+- ``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH``: set it to ``1`` to reuse fits that were
+  saved without a fingerprint of their data, and to add the current one to them. Do
+  this only if you know that they were fitted to the data you have now.
 
-``UNWRAP_PY_FIT_CACHE_DIR``
-    Directory holding the snapshots (default: ``<repo>/fit_cache``,
-    mirroring the R fit caches in the unwrap-fits repo).
+A fit called ``name`` is saved in up to three files:
 
-``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH``
-    Migration switch for snapshots saved before input-data hashing
-    existed. When truthy, a snapshot that has no stored data hash but
-    passes every other check is reused once and the current data hash is
-    written into its metadata (loudly). Only set it when you know the
-    snapshot was fit to the data you have now. A snapshot whose stored
-    hash differs from the current data is never adopted.
+- ``name.nc``: the complete fit, in netCDF format.
+- ``name.meta.json``: the checksum of that file, the settings in ``meta``, the shapes
+  of the posterior and the fingerprint of the data.
+- ``name.rows.json.gz``: the rows of the data, if they are a DataFrame.
 
-Snapshots
----------
-A fit named ``name`` is stored as two files:
-
-* ``<name>.nc``         the xarray ``DataTree`` in the netCDF format the
-                        array package natively saves and loads
-                        (``DataTree.to_netcdf`` / ``xarray.open_datatree``,
-                        a netCDF-4 file): the whole object, including
-                        ``log_likelihood`` when it was requested; in slim
-                        snapshots the variables listed under
-                        ``extra["stripped"]`` are absent and recomputed
-                        from the stored draws on load
-* ``<name>.meta.json``  sha256 of the netCDF file plus validation
-                       metadata: the posterior variable list and shapes,
-                       the caller-supplied fit parameters (seed, tune,
-                       draws, model id, library versions) and
-                       ``data_sha256``, a fingerprint of the model's input
-                       data (see :func:`data_fingerprint`).
-
-A snapshot is reused only when the sha256 matches, every caller-supplied
-metadata value equals the stored one and, when the caller passes
-``data=``, the stored data fingerprint equals the fingerprint of the
-current data. Any mismatch refits and overwrites the snapshot (loudly, on
-the console). The data check is what catches a stale or changed
-unwrap-data checkout: name, seed and settings alone cannot.
-
-When ``data`` is a DataFrame its rows are stored too, as a third file:
-
-* ``<name>.rows.json.gz`` the input table itself (column names, dtypes and
-                         every value; see :func:`save_data_rows`)
-
-The exact fingerprint can differ between machines by last-bit
-floating-point drift in derived columns. Only then, and only when the
-stored rows reproduce the snapshot's ``data_sha256`` exactly, is the
-current table compared with them row by row: same columns, dtypes and row
-count, non-float values equal in every row, float values equal to within
-:data:`DATA_ROW_ATOL` + :data:`DATA_ROW_RTOL` times their size in every
-row. A snapshot that passes is reused with a printed note; anything else
-(no stored rows, a reordered or edited table) is a mismatch. Snapshots fit
-before rows were stored can get them with :func:`stamp_data_rows`, run on
-data that has the exact stored fingerprint; no refit is needed.
-
-Snapshots saved before data hashing have no ``data_sha256``. With
-``data=`` they count as a mismatch and are refit, unless
-``UNWRAP_PY_FIT_CACHE_ADOPT_DATA_HASH`` is set or
-:func:`stamp_data_hash` is run on them first.
+A saved fit is reused only if the checksum, the settings and the fingerprint of the
+data all match. Otherwise the model is fitted again, with a message. The same
+preprocessing can give values that differ in the last digit on another computer, and
+then a different fingerprint. In that case the current data are compared with the
+saved rows, and the fit is reused if every number agrees to about nine digits and
+everything else is identical.
 """
 
 from __future__ import annotations
@@ -84,11 +39,11 @@ from pathlib import Path
 import numpy as np
 import xarray
 
-__all__ = ["CacheMismatch", "MissingDataHash", "enabled", "enable_for_refit", "cache_dir",
-           "data_fingerprint", "data_summary", "compare_data_summary",
-           "compare_data_rows", "save_data_rows", "load_data_rows",
-           "data_rows_path", "check_data", "write_data_rows",
-           "stamp_data_hash", "stamp_data_rows", "load_or_fit"]
+# What the API reference lists. The other functions check the pinned fits of the
+# examples (docs/development.md).
+__all__ = ["load_or_fit", "load_snapshot", "save_snapshot", "slim_snapshot", "enabled",
+           "cache_dir", "data_fingerprint", "stamp_data_hash", "CacheMismatch",
+           "MissingDataHash"]
 
 ENV_ENABLE = "UNWRAP_PY_FIT_CACHE"
 ENV_DIR = "UNWRAP_PY_FIT_CACHE_DIR"
@@ -106,11 +61,11 @@ _TRUTHY = {"1", "true", "yes", "on"}
 
 
 class CacheMismatch(RuntimeError):
-    """A snapshot exists but fails sha256 or metadata validation."""
+    """A saved fit exists, but its checksum, settings or data do not match."""
 
 
 class MissingDataHash(CacheMismatch):
-    """A snapshot predates input-data hashing, so its data can't be checked."""
+    """A saved fit has no fingerprint of its data, so the data cannot be checked."""
 
 
 def _truthy(var: str) -> bool:
@@ -118,7 +73,21 @@ def _truthy(var: str) -> bool:
 
 
 def enabled() -> bool:
-    """True when the caller opted into the cache via the environment."""
+    """Whether the cache is turned on.
+
+    Returns
+    -------
+    bool
+        True if the environment variable ``UNWRAP_PY_FIT_CACHE`` is ``1``, ``true``,
+        ``yes`` or ``on``.
+
+    Examples
+    --------
+    >>> import os
+    >>> from unwrap import cache
+    >>> os.environ["UNWRAP_PY_FIT_CACHE"] = "1"  # doctest: +SKIP
+    >>> cache.enabled()                          # doctest: +SKIP
+    """
     return _truthy(ENV_ENABLE)
 
 
@@ -136,7 +105,19 @@ def enable_for_refit() -> None:
 
 
 def cache_dir() -> Path:
-    """The folder of saved fits: the environment variable's, or the default."""
+    """The folder of the saved fits.
+
+    Returns
+    -------
+    pathlib.Path
+        The folder in ``UNWRAP_PY_FIT_CACHE_DIR``, or ``fit_cache`` in the repository.
+
+    Examples
+    --------
+    >>> from unwrap.cache import cache_dir
+    >>> cache_dir()  # doctest: +SKIP
+    PosixPath('/home/me/fits')
+    """
     override = os.environ.get(ENV_DIR, "").strip()
     return Path(override).expanduser() if override else DEFAULT_DIR
 
@@ -227,14 +208,27 @@ def _feed(h, obj) -> None:
 
 
 def data_fingerprint(data) -> str:
-    """sha256 fingerprint of a model's input data.
+    """Compute a fingerprint of the data that a model is fitted to.
 
-    ``data`` is whatever the model is fit to: a pandas DataFrame or
-    Series, a NumPy array, or a dict / list / tuple of those (for PyMC
-    models built from several arrays). Column names, dtypes, row order and
-    values all count; the DataFrame index does not, because the models
-    never see it. The encoding is canonical rather than pickled, so the
-    fingerprint is stable across library versions for the same values.
+    Parameters
+    ----------
+    data : pandas.DataFrame, pandas.Series, numpy.ndarray, dict, list or tuple
+        The data. A dict or list may hold any of the others, for a model that is built
+        from several arrays.
+
+    Returns
+    -------
+    str
+        The SHA-256 of the column names, data types, values and their order. The index of
+        a DataFrame does not count.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from unwrap.cache import data_fingerprint
+    >>> table = pd.DataFrame({"heading": [0.1, 0.2]})
+    >>> data_fingerprint(table) == data_fingerprint(table.iloc[::-1])
+    False
     """
     h = hashlib.sha256()
     _feed(h, data)
@@ -581,26 +575,49 @@ def _describe(idata) -> dict:
 def load_snapshot(name: str, *, expect: dict | None = None,
                   data_sha256: str | None = None, adopt: bool = False,
                   directory=None, data=None):
-    """Load the cached fit ``name``, validating sha256 and metadata.
+    """Load a saved fit, and check it.
 
-    With ``data_sha256`` (from :func:`data_fingerprint`), the stored input
-    data fingerprint must match too. A snapshot saved before data hashing
-    raises :class:`MissingDataHash`, unless ``adopt`` is true, in which
-    case the current fingerprint is written into its metadata.
+    :func:`load_or_fit` calls it. Use it directly to load a fit without fitting the model
+    if that fails. It works whether or not the cache is turned on.
 
-    The exact fingerprint changes with last-bit floating-point drift
-    between machines. When it differs and ``data`` (the current input
-    DataFrame) is given, it is compared row by row
-    (:func:`compare_data_rows`) with the input rows stored beside the
-    snapshot, which must themselves reproduce the stored fingerprint. The
-    snapshot is reused, with a printed note, only when every row agrees.
+    Parameters
+    ----------
+    name : str
+        Name of the fit.
+    expect : dict, optional
+        Settings that the fit must have been saved with.
+    data_sha256 : str, optional
+        The :func:`data_fingerprint` of the current data, which must match.
+    adopt : bool
+        Accept a fit without a fingerprint, and add the current one to it.
+    directory : str or pathlib.Path, optional
+        The folder of the fit. The default is :func:`cache_dir`.
+    data : pandas.DataFrame, optional
+        The current data. If the fingerprint differs, they are compared with the saved
+        rows.
 
-    ``directory`` reads the snapshot from there instead of
-    :func:`cache_dir` (e.g. the ``fit_cache/`` folder of a pinned
-    unwrap-data checkout); it works whether or not the cache is enabled.
+    Returns
+    -------
+    DataTree
+        The fit.
 
-    Raises ``FileNotFoundError`` (nothing saved) or ``CacheMismatch``
-    (corrupted or stale snapshot).
+    Raises
+    ------
+    FileNotFoundError
+        If there is no fit of that name.
+    CacheMismatch
+        If the checksum, the settings or the data do not match.
+    MissingDataHash
+        If the fit has no fingerprint and ``adopt`` is false.
+
+    See Also
+    --------
+    save_snapshot : Save a fit.
+
+    Examples
+    --------
+    >>> from unwrap.cache import load_snapshot
+    >>> idata = load_snapshot("heading_by_cue", expect={"seed": 1})  # doctest: +SKIP
     """
     snap, meta_path = _snapshot_files(name, directory)
     if not (snap.exists() and meta_path.exists()):
@@ -656,8 +673,32 @@ def load_snapshot(name: str, *, expect: dict | None = None,
 
 def save_snapshot(name: str, idata, *, meta: dict | None = None,
                   data_sha256: str | None = None, data=None) -> None:
-    """Write snapshot ``name``; with ``data`` (the input DataFrame) its rows
-    are stored too (:func:`save_data_rows`) for :func:`load_snapshot`."""
+    """Save a fit.
+
+    Parameters
+    ----------
+    name : str
+        Name of the fit. An existing fit of that name is overwritten.
+    idata : DataTree
+        The fit.
+    meta : dict, optional
+        Settings to save with it, as numbers, strings or lists.
+    data_sha256 : str, optional
+        The :func:`data_fingerprint` of the data.
+    data : pandas.DataFrame, optional
+        The data, to save their rows too.
+
+    See Also
+    --------
+    load_snapshot : Load it.
+    slim_snapshot : Leave out large parts first.
+
+    Examples
+    --------
+    >>> from unwrap.cache import load_snapshot, save_snapshot
+    >>> save_snapshot("heading_by_cue", idata, meta={"seed": 1})  # doctest: +SKIP
+    >>> idata = load_snapshot("heading_by_cue", expect={"seed": 1})  # doctest: +SKIP
+    """
     snap, meta_path = _snapshot_files(name)
     extra = _plain(meta)
     snap.parent.mkdir(parents=True, exist_ok=True)
@@ -714,13 +755,31 @@ def stamp_data_rows(name: str, data, *, directory=None) -> Path:
 
 
 def stamp_data_hash(name: str, data) -> str:
-    """Backfill the input-data fingerprint of an existing snapshot.
+    """Add the fingerprint of the data to a fit that was saved without one.
 
-    For snapshots saved before data hashing: run it once with the data the
-    snapshot was fit to, and later ``load_or_fit(..., data=data)`` calls
-    reuse it instead of refitting. Only the metadata file changes. Refuses
-    to overwrite a different fingerprint that is already stored, since that
-    means the data really did change. Returns the fingerprint.
+    Parameters
+    ----------
+    name : str
+        Name of the fit.
+    data : pandas.DataFrame, pandas.Series, numpy.ndarray, dict, list or tuple
+        The data that the model was fitted to.
+
+    Returns
+    -------
+    str
+        The fingerprint.
+
+    Raises
+    ------
+    FileNotFoundError
+        If there is no fit of that name.
+    CacheMismatch
+        If the fit has a different fingerprint already.
+
+    Examples
+    --------
+    >>> from unwrap.cache import stamp_data_hash
+    >>> stamp_data_hash("heading_by_cue", data)  # doctest: +SKIP
     """
     _, meta_path = _snapshot_files(name)
     if not meta_path.exists():
@@ -741,15 +800,32 @@ def stamp_data_hash(name: str, data) -> str:
 
 
 def slim_snapshot(idata, *, drop_groups=(), drop_posterior=()):
-    """Return a copy of ``idata`` without the named large groups and/or
-    posterior variables, for small fit snapshots (issue #130): the bats
-    vMU snapshot strips the per-observation deterministics (``mu``, ``kappa``,
-    ``p_goal``) and the ``log_likelihood`` group, which are cheaply
-    recomputed from the stored latent draws when a snapshot is loaded
-    (notebook cell 53 / posthoc.restore_per_obs_deterministics).
+    """Leave large groups or variables out of a fit before it is saved.
 
-    Only strips what is actually present; other groups and variables pass
-    through untouched.
+    The log-likelihood and the predicted parameters of every observation are often much
+    larger than the rest of a fit, and can be computed again from the posterior draws
+    (:mod:`unwrap.posterior`).
+
+    Parameters
+    ----------
+    idata : DataTree
+        The fit.
+    drop_groups : iterable of str
+        Groups to leave out, such as ``log_likelihood``. Names that the fit does not have
+        are ignored.
+    drop_posterior : iterable of str
+        Variables of the posterior to leave out, such as ``mu``.
+
+    Returns
+    -------
+    DataTree
+        The fit without them.
+
+    Examples
+    --------
+    >>> from unwrap import cache
+    >>> small = cache.slim_snapshot(idata, drop_groups=["log_likelihood"],  # doctest: +SKIP
+    ...                             drop_posterior=["mu", "kappa"])
     """
     drop_groups = {g for g in drop_groups if g in idata.children}
     drop_posterior = set(drop_posterior)
@@ -767,23 +843,47 @@ def slim_snapshot(idata, *, drop_groups=(), drop_posterior=()):
 
 def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
                 data=None, pick=None, label: str | None = None):
-    """Reuse a saved fit, or run ``fit_fn()`` and save its snapshot.
+    """Load a saved fit, or run the fit and save it.
 
-    With the cache disabled (the default) this returns ``fit_fn()``
-    unchanged and touches no files. With it enabled:
+    If the cache is off, which is the default, this only calls ``fit_fn()``. See the top
+    of this page for how to turn it on and when a fit is reused.
 
-    * a valid snapshot is loaded and returned (``fit_fn`` is not called);
-    * a missing or mismatched snapshot refits via ``fit_fn`` and overwrites
-      the snapshot, printing exactly what happened.
+    Parameters
+    ----------
+    name : str
+        Name of the fit. It has to identify the model: if you change the formula or the
+        priors, change the name or ``meta``.
+    fit_fn : callable
+        A function without arguments that runs the fit and returns it.
+    meta : dict, optional
+        Settings to save and to compare, such as the seed, the number of draws and a
+        version of the model.
+    data : pandas.DataFrame, numpy.ndarray, dict or list, optional
+        The data that the model is fitted to. Without them, a change in the data is not
+        noticed.
+    pick : callable, optional
+        Takes the result of ``fit_fn`` and returns the fit to save, if ``fit_fn`` returns
+        more than the fit.
+    label : str, optional
+        Name for the messages. The default is ``name``.
 
-    ``meta`` (fit parameters such as seed/tune/draws/model id) is validated
-    on load and stored on save. ``data`` is the model's input data (any
-    object :func:`data_fingerprint` accepts); its fingerprint is validated
-    on load and stored on save, so a fit to different data is a miss.
-    Without ``data`` a data change goes unnoticed, and a warning says so.
-    ``pick`` maps ``fit_fn``'s return value to
-    the ``az.InferenceData`` that gets snapshotted (identity by default);
-    the full ``fit_fn`` return value is returned to the caller on refits.
+    Returns
+    -------
+    object
+        The saved fit, or the result of ``fit_fn``.
+
+    See Also
+    --------
+    load_snapshot : Load a fit without the option to run it.
+
+    Examples
+    --------
+    >>> from unwrap import cache
+    >>> idata = cache.load_or_fit(  # doctest: +SKIP
+    ...     "heading_by_treatment",
+    ...     lambda: model.fit(draws=1000, random_seed=1),
+    ...     meta={"draws": 1000, "seed": 1, "version": 1},
+    ...     data=table)
     """
     if not enabled():
         return fit_fn()

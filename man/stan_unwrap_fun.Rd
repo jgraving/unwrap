@@ -3,7 +3,7 @@
 \docType{data}
 \name{stan_unwrap_fun}
 \alias{stan_unwrap_fun}
-\title{Stan functions for the unwrap von Mises family}
+\title{Stan functions of the von Mises family}
 \format{
 A \code{stanvars} object for the \code{functions} block.
 }
@@ -11,13 +11,14 @@ A \code{stanvars} object for the \code{functions} block.
 stan_unwrap_fun
 }
 \description{
-A \code{\link[brms:stanvar]{brms::stanvar()}} that defines \code{unwrap_von_mises_lpdf(y | mu, kappa)}
-and \code{unwrap_von_mises_rng(mu, kappa)}: the von Mises density and sampler
-with the identity link for \code{mu}. The von Mises density depends on \code{mu}
-only through \code{cos(y - mu)}, so \code{mu} needs no wrapping. Pass it to every
-\code{\link[brms:brm]{brms::brm()}} call that uses \link{unwrap_von_mises}.
+A \code{\link[brms:stanvar]{brms::stanvar()}} that defines \code{unwrap_von_mises_lpdf(y | mu, kappa)} and
+\code{unwrap_von_mises_rng(mu, kappa)}. Pass it as \code{stanvars} to every \code{\link[brms:brm]{brms::brm()}} call that
+uses \link{unwrap_von_mises}.
+}
+\examples{
+stan_unwrap_fun
 }
 \seealso{
-\link{unwrap_von_mises}, \link{modulo_circular_fun}
+\link{unwrap_von_mises}
 }
 \keyword{datasets}

@@ -1,11 +1,13 @@
 """Groups simulated from the population that a fitted model describes.
 
-A multilevel model gives each group (the sampling unit, such as an individual)
-its own offsets and estimates how they vary. :class:`SimulatedGroups` draws
-the offsets of groups that were not in the data from those distributions and
-predicts their headings, so the differences between groups and the parameters'
-uncertainty both carry through. It works with any Bambi model whose parameters
-are ``mu`` and ``kappa``, with or without a mixture weight ``w``.
+A multilevel model estimates an offset for each group (the sampling unit, such
+as an individual) and how much the offsets vary between groups.
+:class:`SimulatedGroups` draws the offsets of new groups from these
+distributions and predicts their headings. The predictions then include both the
+differences between groups and the uncertainty of the parameters.
+
+It works with any Bambi model whose parameters are ``mu`` and ``kappa``, with or
+without a mixture weight ``w``.
 """
 import numpy as np
 import xarray as xr
@@ -16,23 +18,53 @@ __all__ = ["SimulatedGroups"]
 
 
 class SimulatedGroups:
-    """``n`` groups simulated from a fitted Bambi model, for every posterior draw.
+    """Groups simulated from a fitted Bambi model, for every posterior draw.
 
-    ``model`` is the ``bambi.Model`` and ``idata`` its fit. ``n_draws``
-    posterior draws are used (all of them if there are fewer, or with
-    ``None``), and ``seed`` fixes the draws and the groups. The same
-    groups are used for every prediction of one object, so predictions
-    under different conditions can be compared draw by draw.
+    Every grouping factor of the model gets new levels, and their offsets are drawn
+    from the fitted Normal or von Mises distributions. All predictions of one object
+    use the same groups, so predictions under different conditions can be compared
+    draw by draw.
 
-    Every grouping factor of the model gets a new level, and its offsets come
-    from their fitted Normal or von Mises distributions.
+    Parameters
+    ----------
+    model : bambi.Model
+        The model.
+    idata : DataTree
+        Its fit.
+    n : int
+        Number of groups to simulate per posterior draw.
+    n_draws : int, optional
+        Number of posterior draws to use, chosen at random. ``None`` uses all.
+    seed : int
+        Seed for the choice of the draws and for the groups.
 
-    Example
-    -------
-    >>> groups = SimulatedGroups(model, idata)                    # doctest: +SKIP
+    Attributes
+    ----------
+    n : int
+        Number of simulated groups.
+    posterior : xarray.Dataset
+        The posterior draws that are used, as one chain.
+    offsets : dict
+        The simulated offsets, per parameter of the model.
+
+    Raises
+    ------
+    NotImplementedError
+        If the offsets of a term have a prior other than a Normal with a fitted
+        ``sigma`` or a von Mises with a fitted ``kappa``.
+
+    See Also
+    --------
+    unwrap.mediation.split_effect : Uses the predictions to split an effect.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from unwrap.population import SimulatedGroups
+    >>> groups = SimulatedGroups(model, idata)  # doctest: +SKIP
     >>> table = pd.DataFrame({"treatment": ["control", "treated"]})
-    >>> groups.resultant_length(table)   # (draws, 2): R of all headings
-    >>> groups.density(table, theta)     # (draws, 2, len(theta))
+    >>> control, treated = groups.resultant_length(table).T  # doctest: +SKIP
+    >>> difference = treated - control                       # doctest: +SKIP
     """
 
     def __init__(self, model, idata, n=50, *, n_draws=1000, seed=0):
@@ -73,11 +105,19 @@ class SimulatedGroups:
         return rng.vonmises(0.0, np.broadcast_to(values, size))
 
     def parameters(self, data):
-        """Each group's parameters at the rows of ``data``.
+        """Predict the parameters of each simulated group.
 
-        A dictionary with ``mu``, ``kappa`` and, for a mixture, ``w``, each of
-        shape ``(draws, groups, rows)``. ``data`` needs the model's
-        predictors, but no column for the groups.
+        Parameters
+        ----------
+        data : pandas.DataFrame
+            The predictors of the model, one row per condition. The columns of the
+            grouping factors are not needed.
+
+        Returns
+        -------
+        dict of str to numpy.ndarray
+            ``mu``, ``kappa`` and, for a mixture, ``w``, each with the shape
+            ``(draws, groups, rows)``.
         """
         fit = xr.DataTree.from_dict({"posterior": self.posterior})
         common = self.model.predict(fit, kind="response_params", data=data,
@@ -100,8 +140,20 @@ class SimulatedGroups:
         return out
 
     def density(self, data, theta):
-        """Predictive density of a simulated group's headings at ``theta``,
-        ``(draws, rows, len(theta))``, averaged over the groups."""
+        """Predictive density of the headings of a new group.
+
+        Parameters
+        ----------
+        data : pandas.DataFrame
+            The predictors, one row per condition.
+        theta : array_like
+            Directions at which to compute the density, in radians.
+
+        Returns
+        -------
+        numpy.ndarray
+            The density averaged over the groups, ``(draws, rows, len(theta))``.
+        """
         mu, kappa, w = self._mixture(data)
         log_norm = log_i0(kappa)
         directed = [np.mean(w * np.exp(kappa * np.cos(t - mu) - log_norm) + 1 - w, axis=1)
@@ -109,19 +161,56 @@ class SimulatedGroups:
         return np.stack(directed, axis=-1) / (2 * np.pi)
 
     def resultant(self, data):
-        """Mean resultant vector of the simulated headings, as a complex
-        number ``(draws, rows)``: its angle is their mean direction and its
-        length their agreement, within and between groups together."""
+        """Mean resultant vector of the simulated headings.
+
+        It covers the scatter of the headings within groups and the differences between
+        groups.
+
+        Parameters
+        ----------
+        data : pandas.DataFrame
+            The predictors, one row per condition.
+
+        Returns
+        -------
+        numpy.ndarray
+            Complex numbers, ``(draws, rows)``. The angle is the mean direction and the
+            absolute value the mean resultant length.
+        """
         mu, kappa, w = self._mixture(data)
         return np.mean(w * resultant_length_from_concentration(kappa) * np.exp(1j * mu), axis=1)
 
     def resultant_length(self, data):
-        """Length of :meth:`resultant`: 1 when all headings of all groups
-        agree, 0 when they have no common direction."""
+        """Mean resultant length of the simulated headings of all groups together.
+
+        Parameters
+        ----------
+        data : pandas.DataFrame
+            The predictors, one row per condition.
+
+        Returns
+        -------
+        numpy.ndarray
+            The length of :meth:`resultant`, ``(draws, rows)``: 1 when all headings of
+            all groups agree and 0 when they have no common direction.
+        """
         return np.abs(self.resultant(data))
 
     def alignment(self, data, direction=0.0):
-        """Expected cosine between the simulated headings and ``direction``."""
+        """Expected cosine between the simulated headings and a direction.
+
+        Parameters
+        ----------
+        data : pandas.DataFrame
+            The predictors, one row per condition.
+        direction : float or array_like
+            The direction in radians, or one per row of ``data``.
+
+        Returns
+        -------
+        numpy.ndarray
+            The expected cosine, ``(draws, rows)``.
+        """
         return np.real(self.resultant(data) * np.exp(-1j * np.asarray(direction, float)))
 
     def _mixture(self, data):

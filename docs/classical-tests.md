@@ -60,8 +60,8 @@ With brms defaults in particular, treatment effects get a flat prior over
 all real numbers. That does not work for a mean-direction effect: the von
 Mises likelihood repeats every full turn, so with a flat prior the posterior
 repeats forever too and cannot be normalized to a probability distribution. [Choosing priors](priors.md) gives priors for each term. The
-[Python API guide](api.md#model-formulas-with-bambi) and the
-[R API guide](api-r.md#the-von-mises-family) show complete calls.
+[Python](api.md#model-formulas-with-bambi) and
+[R](api-r.md#model-formulas-with-brms) references show complete calls.
 
 ## When a classical test is enough
 

@@ -2,7 +2,7 @@
 % Please edit documentation in R/diagnostics.R
 \name{diagnose_fit}
 \alias{diagnose_fit}
-\title{Convergence diagnostics for a brms fit}
+\title{Convergence table of a brms fit}
 \usage{
 diagnose_fit(
   fit,
@@ -14,23 +14,31 @@ diagnose_fit(
 \arguments{
 \item{fit}{A brms fit.}
 
-\item{circular_parameters}{Names of angular parameters, such as
-\code{"b_Intercept"}.}
+\item{circular_parameters}{Names of the parameters that are angles, such as
+\code{"b_Intercept"}. They are summarized on the circle, with \code{\link[=circular_rhat]{circular_rhat()}}.}
 
-\item{parameters}{Names of the parameters to check, instead of all of
-the ones above.}
+\item{parameters}{Names of the parameters to check. The default is every parameter that
+starts with \code{b_}, \code{sd_}, \code{r_} or \code{kmu_}.}
 
-\item{gate}{Stop when the fit has not converged.}
+\item{gate}{Stop if there is a divergent transition, an R-hat of 1.01 or more, or an ESS of
+400 or less.}
 }
 \value{
-A data frame with one row per parameter, with the divergence
-count from \code{\link[=count_divergences]{count_divergences()}} in its \code{"divergences"} attribute.
+A data frame with one row per parameter and the columns \code{parameter}, \code{mean}, \code{sd},
+\code{rhat}, \code{ess_bulk} and \code{ess_tail}. The attribute \code{"divergences"} has the number of
+divergent transitions.
 }
 \description{
-Prints the number of NUTS divergences and returns mean, SD, R-hat, and
-bulk and tail ESS for every \code{b_}, \code{sd_}, \code{r_} and \code{kmu_} parameter. Parameters
-named in \code{circular_parameters} are summarised on the circle, with
-\code{\link[=circular_rhat]{circular_rhat()}} and the ESS of the deviations from their circular mean.
-With \code{gate = TRUE} it stops when there is a divergence, an R-hat of 1.01
-or more, or a bulk or tail ESS of 400 or less.
+Computes R-hat and the bulk and tail effective sample size (ESS) of the parameters, prints
+the number of divergent transitions and, with \code{gate = TRUE}, stops if the fit has not
+converged.
+}
+\examples{
+\dontrun{
+diagnose_fit(fit, circular_parameters = "b_Intercept", gate = TRUE)
+}
+}
+\seealso{
+\code{\link[=count_divergences]{count_divergences()}}, \code{\link[=trace_plot]{trace_plot()}},
+\href{https://circularstats.org/unwrap/math/diagnostics/}{Circular diagnostics}
 }

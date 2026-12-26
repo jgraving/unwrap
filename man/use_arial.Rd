@@ -10,18 +10,22 @@ use_arial()
 arial_pdf(filename, ...)
 }
 \arguments{
-\item{filename, ...}{Passed to \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}}.}
+\item{filename}{File to write.}
+
+\item{...}{Other arguments of \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}}.}
 }
 \value{
-\code{use_arial()} returns the paths of the regular, bold, italic
-and bold italic Arial files, invisibly.
+\code{use_arial()} returns the paths of the font files, invisibly.
 }
 \description{
-\code{use_arial()} makes Arial the default typeface of the ragg devices (the
-notebook PNGs), of plots that IRkernel renders itself, and of text
-that names no font family. It stops if Arial is not installed rather
-than fall back to another typeface. It is safe to call more than once;
-\code{show_figure()} and \code{save_figure()} call it themselves.
-\code{arial_pdf()} is \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}} with Arial as its default
-family, for \code{ggplot2::ggsave(device = arial_pdf)}.
+\code{use_arial()} makes Arial the default font of the ragg devices, of the plots that a Jupyter
+kernel draws and of all text without a font family. It stops if Arial is not installed.
+\code{arial_pdf()} is \code{\link[grDevices:cairo]{grDevices::cairo_pdf()}} with Arial as its default font.
+\code{\link[=show_figure]{show_figure()}} and \code{\link[=save_figure]{save_figure()}} use both.
+}
+\examples{
+\dontrun{
+use_arial()
+ggplot2::ggsave("figure.pdf", device = arial_pdf)
+}
 }

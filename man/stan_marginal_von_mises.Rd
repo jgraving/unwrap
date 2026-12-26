@@ -3,7 +3,7 @@
 \docType{data}
 \name{stan_marginal_von_mises}
 \alias{stan_marginal_von_mises}
-\title{Stan function for the marginal von Mises family}
+\title{Stan function of the marginal von Mises family}
 \format{
 A \code{stanvars} object for the \code{functions} block.
 }
@@ -11,10 +11,12 @@ A \code{stanvars} object for the \code{functions} block.
 stan_marginal_von_mises
 }
 \description{
-A \code{\link[brms:stanvar]{brms::stanvar()}} that defines
-\code{marginal_von_mises_lpmf(n | mu, kappa, kappamu, C, S)}, the log density of
-the \code{n} headings of a group with its mean direction integrated out. Pass it
-to every \code{\link[brms:brm]{brms::brm()}} call that uses \code{\link[=marginal_von_mises]{marginal_von_mises()}}.
+A \code{\link[brms:stanvar]{brms::stanvar()}} that defines \code{marginal_von_mises_lpmf(n | mu, kappa, kappamu, C, S)}, the
+log density of the \code{n} headings of a group with its mean direction integrated out. Pass it as
+\code{stanvars} to every \code{\link[brms:brm]{brms::brm()}} call that uses \code{\link[=marginal_von_mises]{marginal_von_mises()}}.
+}
+\examples{
+stan_marginal_von_mises
 }
 \seealso{
 \code{\link[=marginal_von_mises]{marginal_von_mises()}}
