@@ -280,7 +280,7 @@ EXAMPLES = [
      (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "bear_activity", "periodic-predictors-activity-rhythms", True, None),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
-     (10, 0, "Policy densities and sampled trajectories toward a target at four concentrations.")),
+     (8, 0, "Densities of the first heading and simulated paths to a goal at four concentrations.")),
 ]
 
 # What each example's model contains, shown as tags on its card and used by

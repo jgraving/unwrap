@@ -167,8 +167,8 @@ Data: S. Sayin et al. (2025), as above. Data deposit:
 ## Method examples
 
 Two further notebooks round out the framework: one shows when a circular
-model is *not* the right tool, and one works the von Mises distribution
-backwards from likelihood to behavior.
+model is *not* the right tool, and one shows what a mean direction and
+a concentration can mean for an animal.
 
 ### Periodic predictors: activity rhythms
 
@@ -200,30 +200,30 @@ Data deposit: [doi:10.13020/w1x9-3650](https://doi.org/10.13020/w1x9-3650).
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/normative_mechanistic.ipynb">R</a>
 </p>
 
-This example gives two readings of the mean direction and concentration of a
-von Mises model of headings. The normative reading defines a *navigation
-policy*: with utility defined as the negated distance to a goal, the heading
-distribution that maximizes utility in constant-length steps is exactly a von
-Mises distribution centered on the goal direction, with the concentration
-setting how strongly each step concentrates toward it. The notebook samples
-trajectories under this policy: at zero concentration the walk is a
-constant-step random walk with no net progress, while rising concentration
-progressively aligns the trajectories with the goal.
+This example asks what a mean direction and a concentration can mean for an
+animal. It simulates five small models and fits none to data.
 
-The mechanistic reading asks which circuit could hold and update the
-distribution. The notebook treats the animal's sense of its own heading as a
-von Mises belief updated by the circular Kalman filter of Kutschireiter et
-al. (2023), in which cues combine by vector addition and certainty decays
-without them, and builds a small ring attractor whose bump position is the
-mean direction and whose bump amplitude is the certainty. It then simulates
-the spin model of Sridhar et al. (2021), which compromises between two
-targets and then commits to one at an angle set jointly by its coupling
-kernel and noise, and shows why a single von Mises fitted to headings toward
-two possible goals reports a low concentration where a mixture is the right
-model. It shows the behavior that the fitted parameters describe in the
-[beetle](../notebooks/beetle_light_pollution.ipynb),
-[zebra](../notebooks/zebra_group_escape.ipynb) and
-[locust decision-making](../notebooks/locust_decision.ipynb) analyses.
+The normative interpretation is a navigation policy. If an animal prefers
+headings that bring it closer to its goal, its headings follow a von Mises
+distribution: the mean direction is the direction of the goal, and the
+concentration is the strength of the preference.
+
+The mechanistic interpretation asks what limits the concentration, and which
+neural circuit could represent it. A circular Kalman filter
+([Kutschireiter et al. 2023](https://doi.org/10.1073/pnas.2210622120)) combines
+angular velocity and a landmark into a von Mises belief about the current
+heading, and its certainty decays when the landmark disappears. A ring
+attractor can implement this filter. It is a recurrent network of
+heading-direction cells with local excitation and long-range inhibition, which
+stabilize a single bump of activity. The position of the bump encodes the mean
+direction, and its amplitude encodes the concentration.
+
+The last two models have two goals. In the Ising-type spin model of
+[Sridhar et al. (2021)](https://doi.org/10.1073/pnas.2102157118), the animal
+first compromises between the goals and then commits to one of them at a
+bifurcation. If the data do not say which goal each heading is aimed at, the
+headings follow a mixture, and a single von Mises distribution gives a low
+concentration even though every heading is precise.
 
 ## Before running one of these notebooks
 
