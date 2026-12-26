@@ -179,6 +179,8 @@ The table lists the priors, with central 90% ranges.
 | Change of direction, $\beta_1$ | Normal(0, π/2) | −148° to 148° | Allows a turn of up to about 300° over the whole range of the cue, in both directions. | `b_x` |
 | Concentration, $\kappa$ | softplus of Normal(2, 0.5) | 1.4 to 2.9 (mean resultant length 0.58 to 0.80) | Headings that are clearly directed, but not identical. | `b_kappa_Intercept` |
 
+We start every chain at the circular mean of all headings, with no change of direction (`start`). When we used random starting values instead, some chains got stuck at a slope of about −113°, which turns the wrong way. That solution fits far worse than the one below (its log posterior density is about 350 lower), but a chain cannot leave it, because the slopes in between fit even worse. The $\hat R$ of 1.53 showed the problem. The next two models do not need this.
+
 ```{r}
 #| cell-id: "constant-fit"
 prior_constant <-
@@ -189,15 +191,18 @@ prior_constant <-
 
 # Sample a model, or read the fit that an earlier run saved
 # (UNWRAP_R_FIT_CACHE=1): 4 chains of 500 draws after 500 warmup steps.
-fit_model <- function(name, formula, prior, data) {
+fit_model <- function(name, formula, prior, data, init = NULL) {
   unwrap_brms_fit(paste0("circular_regression_", name, "_fit"), SEED, ITER, WARMUP, function()
     brm(formula, data = data, prior = prior, stanvars = stan_unwrap_fun + modulo_circular_fun,
         chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
-        control = list(adapt_delta = 0.9), backend = "cmdstanr", refresh = 0, silent = 2))
+        init = init, control = list(adapt_delta = 0.9), backend = "cmdstanr", refresh = 0, silent = 2))
 }
 
+# brms names: Intercept is the mean direction at the average cue (here x = 0), and
+# b holds the slope.
+start <- list(Intercept = circular_mean(data$y), b = array(0, dim = 1))
 fit_constant <- fit_model("constant", bf(y ~ x, kappa ~ 1, family = unwrap_von_mises),
-                          prior_constant, data)
+                          prior_constant, data, init = rep(list(start), CHAINS))
 diagnose_fit(fit_constant, circular_parameters = "b_Intercept", gate = TRUE)
 ```
 
