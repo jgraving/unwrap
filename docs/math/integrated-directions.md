@@ -22,10 +22,13 @@ the group. The `unwrap` packages have the model as a family for Bambi
 (`MarginalVonMises`) and brms (`marginal_von_mises`), with one formula for each
 of the three.
 
-"Marginal" means that the mean direction of each animal is not a parameter that
-the sampler has to estimate. The likelihood averages over all directions that
-the animal could have. For von Mises distributions this average has an exact
-formula, so nothing is approximated: the
+"Marginal" means that the mean direction of each animal is integrated out of the
+likelihood (marginalized): the likelihood averages over all directions that the
+animal could have, weighted by how likely they are in the population. The mean
+direction is a latent variable of the model, but not a parameter that the
+sampler has to estimate. The von Mises distribution is conjugate to itself for
+the mean direction, so this integral has a closed form, an exact formula, and
+nothing is approximated: the
 [multilevel model](glmms.md#circular-offsets-between-animal-alignment) that
 samples every mean direction has the same posterior. The marginal model has
 fewer parameters and usually samples more efficiently. The mean direction of
@@ -116,8 +119,8 @@ only $n_i$, $C_i$ and $S_i$, which are calculated once before sampling.
 
 ## The mean direction of each animal
 
-The mean directions are not lost. Given the other parameters, each one has a
-von Mises distribution:
+The mean directions are not lost. The conditional posterior of each one, given
+the other parameters, is a von Mises distribution:
 
 $$
 \phi_i\mid\mathbf y_i,\mu,\kappa_i,\kappa_\mu
