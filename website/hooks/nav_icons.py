@@ -40,20 +40,20 @@ PAGES = {
     "coding-agents.md": "material/robot-outline",
     # Foundations
     "sections/foundations.md": "material/view-grid-outline",
-    "angle-basics.md": "material/angle-acute",
+    "circular-data-basics.md": "material/angle-acute",
     "rediscretization.md": "material/vector-polyline",
     "bayes-basics.md": "material/chart-bell-curve-cumulative",
     "regression-basics.md": "material/chart-scatter-plot",
-    "heading-windows.md": "material/target",
+    "heading-toward-a-goal.md": "material/target",
     "priors.md": "material/tune-variant",
     "mcmc.md": "material/dice-5-outline",
     "glossary.md": "material/book-open-variant-outline",
     # Mathematical guide
     "sections/math.md": "material/view-grid-outline",
     "math/von-mises.md": "material/chart-bell-curve",
-    "math/glms.md": "material/function-variant",
-    "math/glmms.md": "material/account-group-outline",
-    "math/integrated-directions.md": "material/math-integral",
+    "math/circular-glms.md": "material/function-variant",
+    "math/multilevel-circular-glms.md": "material/account-group-outline",
+    "math/marginal-von-mises.md": "material/math-integral",
     "math/mixtures.md": "unwrap/mixture",
     "math/diagnostics.md": "material/stethoscope",
     "links.md": "material/link-variant",
@@ -65,7 +65,6 @@ PAGES = {
     "api.md": "material/language-python",
     "api-r.md": "material/language-r",
     "api-matlab.md": "material/code-braces",
-    "renamed.md": "material/rename-outline",
     "development.md": "material/wrench-outline",
 }
 

@@ -56,5 +56,5 @@ to tune its step size, then retains 1,000 draws.
 **Restart chains** replays the same simulated experiment. **New data**
 generates another sample under the selected settings. For the derivation
 of the likelihood and guidance on fitting these models, see the
-[Bayesian primer](bayes-basics.md), [circular GLMs](math/glms.md) and
-[multilevel GLMs](math/glmms.md).
+[Bayesian primer](bayes-basics.md), [circular GLMs](math/circular-glms.md) and
+[multilevel GLMs](math/multilevel-circular-glms.md).

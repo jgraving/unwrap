@@ -223,7 +223,7 @@ the light experiment:
 
 To **check the fit**, simulate a new heading for every trial from each
 draw and check that the replicated headings match the circular mean and
-the [MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
+the [MRL](circular-data-basics.md#mean-direction-and-mean-resultant-length)
 of the data in each condition.
 The [MCMC explorer](mcmc.md) shows how a sampler produces the draws.
 
@@ -280,7 +280,7 @@ This is **shrinkage**. An animal's raw mean from two headings is a noisy
 estimate, and pooling with the population makes it more accurate on
 average. In a fitted model the population mean and spread are
 uncertain too and are learned along with everything else. The
-[multilevel GLM guide](math/glmms.md) covers both circular offsets and
+[multilevel GLM guide](math/multilevel-circular-glms.md) covers both circular offsets and
 offsets on the linear predictor scale.
 
 ### A cue can act within individuals, between them, or both
@@ -307,7 +307,7 @@ concentrated. A model with both concentrations tells them apart.
 
 The floodlight in the [beetle example](notebooks/beetle_light_pollution.ipynb)
 changes the agreement between beetles, and the multilevel GLM guide shows
-[how to put predictors on both concentrations](math/glmms.md#predictors-on-both-concentrations).
+[how to put predictors on both concentrations](math/multilevel-circular-glms.md#predictors-on-both-concentrations).
 
 ### Predicting for known and new animals
 
@@ -325,7 +325,7 @@ across beetles.
 ## Next steps
 
 See how direction, concentration and individual differences combine to
-change the [probability of heading toward a goal](heading-windows.md).
+change the [probability of heading toward a goal](heading-toward-a-goal.md).
 
 Fit the simulated GLM in [Python](../notebooks/circular_regression.ipynb)
 or [R](../notebooks_r/circular_regression.ipynb). For repeated

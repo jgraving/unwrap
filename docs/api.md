@@ -55,7 +55,7 @@ among animals, and `(1 | animal)` lets baseline concentration vary. This
 design assumes the cue varies within animals, so that each animal's
 response can be estimated. Choose the grouping to match the experiment.
 These group effects act on the predictor scale. The
-[multilevel GLM chapter](math/glmms.md#circular-offsets-between-animal-alignment)
+[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
 explains how they differ from circular offsets, which you specify
 explicitly in PyMC.
 
@@ -438,7 +438,7 @@ Use `wrap_0_2pi` on a mean that goes on an axis from 0 to `2*pi`.
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density, for any concentration |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
 | `vonmises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
-| `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
+| `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-toward-a-goal.md) |
 
 The two conversions are exact inverses, not approximations. The first uses
 exponentially scaled Bessel functions, so large values stay finite, and
@@ -798,7 +798,7 @@ draw it integrates the group's direction and concentration offsets out of
 the group's joint log-likelihood, and Pareto smoothed importance sampling
 then reweights the posterior towards the fit without that group. The
 mathematics is in
-[Multilevel circular GLMs](math/glmms.md#leave-one-individual-out).
+[Multilevel circular GLMs](math/multilevel-circular-glms.md#leave-one-individual-out).
 
 | Function | Result |
 | --- | --- |

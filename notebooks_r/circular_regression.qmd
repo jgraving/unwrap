@@ -33,7 +33,7 @@ This page shows the whole analysis, from the data to the result. We simulate an 
 | Do the headings also become more similar? | Changing concentration (heteroscedastic) | The mean direction and the concentration |
 | Does a treatment change the effect of the cue? | Two groups, with an interaction between cue and treatment | The mean direction and the concentration, separately for control and treated animals |
 
-If you are new to circular data, first read about [angles and mean directions](https://circularstats.org/unwrap/angle-basics/) and [how to read a circular regression](https://circularstats.org/unwrap/regression-basics/).
+If you are new to circular data, first read about [angles and mean directions](https://circularstats.org/unwrap/circular-data-basics/) and [how to read a circular regression](https://circularstats.org/unwrap/regression-basics/).
 
 ## Setup
 
@@ -143,7 +143,7 @@ data <- data.frame(x = x, y = y)
 head(data)
 ```
 
-The table and the figure below show the headings at each cue strength. The [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length) is 0 if the headings are spread evenly around the circle, and 1 if all animals head in the same direction. The vertical axis for the direction goes from −90° to 270°, so its lower and upper end are the same direction.
+The table and the figure below show the headings at each cue strength. The [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length) is 0 if the headings are spread evenly around the circle, and 1 if all animals head in the same direction. The vertical axis for the direction goes from −90° to 270°, so its lower and upper end are the same direction.
 
 ```{r}
 #| cell-id: "observed"
@@ -482,7 +482,7 @@ Most intervals contain the true value, but not all of them. The estimated differ
 - **Model the concentration too.** A stronger cue can make headings more similar without changing the mean direction, or change both. A model with a constant concentration describes the direction well in this example, but it predicts the wrong spread for weak and for strong cues.
 - **Report effects at stated values of the predictor.** With an interaction, the difference between treatments depends on the predictor. The coefficient of the treatment describes the difference only at $x=0$, so choose the zero of your predictor with care, for example its mean.
 - **Report the concentration after softplus.** The treatment lowers the concentration before softplus by the same amount at every cue strength. After softplus, the true difference in $\kappa$ is 0.4 at the weakest cue and 1.0 at the strongest cue.
-- **Translate the estimates into behavior.** A mean direction and a concentration together determine, for example, [how likely an animal is to head toward a goal](https://circularstats.org/unwrap/heading-windows/).
+- **Translate the estimates into behavior.** A mean direction and a concentration together determine, for example, [how likely an animal is to head toward a goal](https://circularstats.org/unwrap/heading-toward-a-goal/).
 - **Check that your headings are independent.** Here, each animal is tested once. If you record several headings of the same animal, the model needs [parameters for each animal](https://circularstats.org/unwrap/regression-basics/#how-repeated-headings-share-information).
 
 ## Next steps
