@@ -99,9 +99,10 @@ count_divergences <- function(fit) {
 #' Convergence diagnostics for a brms fit
 #'
 #' Prints the number of NUTS divergences and returns mean, SD, R-hat, and
-#' bulk and tail ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
-#' named in `circular_parameters` are summarised on the circle, with
-#' [circular_rhat()] and the ESS of the deviations from their circular mean.
+#' bulk and tail ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter, and for
+#' every parameter named in `circular_parameters`. The latter are summarised on
+#' the circle, with [circular_rhat()] and the ESS of the deviations from their
+#' circular mean.
 #' With `gate = TRUE` it stops when there is a divergence, an R-hat of 1.01
 #' or more, or a bulk or tail ESS of 400 or less.
 #'
@@ -125,7 +126,7 @@ diagnose_fit <- function(fit, circular_parameters = character(), parameters = NU
   draws_array <- posterior::as_draws_array(fit)
   if (is.null(parameters)) {
     available <- posterior::variables(draws_array)
-    parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
+    parameters <- union(available[grepl("^(b_|sd_|r_|kmu_)", available)], circular_parameters)
   }
   stopifnot(length(parameters) > 0L)
   # Preserve iteration x chain shape: flattening loses between-chain
