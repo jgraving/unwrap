@@ -343,7 +343,7 @@ HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape
                        "bat_homing")
 # Density (animals per m^2) of the comparison across the order treatments.
 HAC_COMPARISON_DENSITY <- 64
-HAC_METRICS <- c(resultant = "Directedness (mean resultant length)",
+HAC_METRICS <- c(resultant = "Mean resultant length",
                  plain = "Heading correlation",
                  centred = "Heading autocorrelation (centered per animal)",
                  turning = "Turning-angle correlation")
@@ -472,7 +472,7 @@ hac_metrics_from <- function(s, pick = seq_along(s$count)) {
     turning = do.call(hac_pearson, as.list(colSums(s$turning[pick, , drop = FALSE]))))
 }
 
-# Directedness and three measures of the correlation between successive
+# Concentration within animals and three measures of the correlation between successive
 # steps (HAC_METRICS, lag 1) for each group of `df` by `by`, with a HAC_PROB
 # bootstrap interval over animals and the mean and HAC_PROB range of a null
 # in which each animal's headings are permuted among its steps (and, for

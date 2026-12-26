@@ -187,10 +187,10 @@ def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed
 #: The rows of :func:`population_table`: what a parameter describes, its name
 #: in the four models, and how its draws are put on a readable scale.
 POPULATION_ROWS = (
-    ("Mean direction between beetles, both conditions", ("Intercept",), "direction"),
-    ("Mean direction between beetles, light off", ("Intercept",), "direction"),
-    ("Mean direction between beetles, light on", ("Intercept", "Light"), "direction"),
-    ("Mean direction between beetles, light on", ("on",), "direction"),
+    ("Mean direction of the population, both conditions", ("Intercept",), "direction"),
+    ("Mean direction of the population, light off", ("Intercept",), "direction"),
+    ("Mean direction of the population, light on", ("Intercept", "Light"), "direction"),
+    ("Mean direction of the population, light on", ("on",), "direction"),
     ("Concentration between beetles, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
     ("Concentration between beetles, κ_μ: light off", ("1|Individual_kappa",), "value"),
     ("Concentration of the beetles' turns, κ_turn", ("Light|Individual_kappa",), "value"),

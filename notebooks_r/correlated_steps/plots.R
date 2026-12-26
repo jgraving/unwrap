@@ -11,8 +11,8 @@
 #   second step (amber), concentration terms above and mean-direction terms
 #   below, and the density-order ranking by leave-one-locust-out on all steps
 #   and every third step (supp_thinning_robustness);
-# * hac_plot_metric_comparison(): directedness, heading correlation, centred
-#   heading autocorrelation and turning-angle correlation against their
+# * hac_plot_metric_comparison(): concentration within animals, heading correlation,
+#   centred heading autocorrelation and turning-angle correlation against their
 #   within-animal permutation nulls, by treatment;
 # * hac_plot_step_length_choice(): the turning-angle correlation against
 #   step length with its two permutation nulls (supp_step_length_choice).
@@ -282,12 +282,12 @@ hac_plot_step_length_choice <- function(sweeps) {
     theme(legend.position = "bottom")
 }
 
-# Directedness and three measures of the correlation between successive
+# Concentration within animals and three measures of the correlation between successive
 # steps against `by` (hac_metric_comparison()): observed (blue, 90%
 # bootstrap interval over animals) against the headings-shuffled null and,
 # for the turning-angle correlation, the turns-shuffled null.
 hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
-  titles <- c(resultant = "Directedness\n", plain = "Heading correlation\n",
+  titles <- c(resultant = "Concentration\nwithin animals", plain = "Heading correlation\n",
               centred = "Heading autocorrelation,\ncentered per animal",
               turning = "Turning-angle\ncorrelation")
   ylabs <- c(resultant = "Mean resultant length", plain = "Lag-1 correlation",

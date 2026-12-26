@@ -217,8 +217,8 @@ to360 <- function(rad) (rad * 180 / pi + 360) %% 360
     scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
     scale_x_continuous(limits = c(0, 360), breaks = c(0, 90, 180, 270, 360)) +
     top_y +
-    labs(x = "Group mean direction (deg)", y = "",
-      title = "Group mean direction") +
+    labs(x = "Mean direction (deg)", y = "",
+      title = "Population mean direction") +
     panel_label("a.", 4, 1.32) +
     theme_classic(base_size = 10) +
     theme(plot.title = element_text(hjust = 0.5, size = 11.5),

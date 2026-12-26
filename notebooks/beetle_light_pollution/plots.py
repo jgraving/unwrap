@@ -598,7 +598,7 @@ def draw_ppc_panels(summary, individuals):
 
     draw_ppc_group_panel(group_mu, summary, "mu")
     group_mu.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360], xlabel="Mean direction (deg)",
-                 title="Population-level mean direction")
+                 title="Population mean direction")
     draw_ppc_group_panel(group_R, summary, "R")
     group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
                 title="Between-individual concentration")

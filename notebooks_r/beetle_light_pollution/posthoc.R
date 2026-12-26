@@ -286,10 +286,10 @@ beetle_population_table <- function(fit, prob = 0.9) {
   between <- "Concentration between beetles, \u03ba_\u03bc: "
   within <- "Concentration within a typical beetle, \u03ba: "
   rows <- list(
-    row(paste0("Mean direction between beetles, ", condition), "b_beta0_Intercept", "direction"),
-    row("Mean direction between beetles, light on",
+    row(paste0("Mean direction of the population, ", condition), "b_beta0_Intercept", "direction"),
+    row("Mean direction of the population, light on",
         c("b_beta0_Intercept", "b_beta1_Intercept"), "direction"),
-    row("Mean direction between beetles, light on", "b_betaon_Intercept", "direction"),
+    row("Mean direction of the population, light on", "b_betaon_Intercept", "direction"),
     row(paste0(between, condition), "kmu_intercept"),
     row("Concentration of the beetles' turns, \u03ba_turn", "kmu_turn"),
     row(paste0(between, "light off"), "kmu_off"),

@@ -14,7 +14,7 @@ They are defined in :mod:`unwrap.autocorrelation`; this module applies them
 to the five studies.
 
 :func:`metric_comparison` sets the three measures side by side against a
-within-animal permutation null, to show which of them read directedness as
+within-animal permutation null, to show which of them read a high concentration as
 dependence (the locusts at the highest density, across the order
 treatments).
 
@@ -424,10 +424,10 @@ def step_headings(study, df):
 
 
 # ----------------------------------------------------------------------
-# Which metric: directedness against dependence between steps
+# Which metric: concentration against dependence between steps
 # ----------------------------------------------------------------------
 #: The metrics compared by :func:`metric_comparison`, with their labels.
-METRICS = {"resultant": "Directedness (mean resultant length)",
+METRICS = {"resultant": "Mean resultant length",
            "plain": "Heading correlation",
            "centred": "Heading autocorrelation (centered per animal)",
            "turning": "Turning-angle correlation"}
@@ -466,8 +466,8 @@ def metrics_from_sums(s, pick=None):
 
 def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATIONS,
                       n_boot=N_BOOT, seed=SEED):
-    """Directedness and three measures of dependence between successive
-    steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
+    """Concentration within animals (mean resultant length) and three measures of
+    dependence between successive steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
     ``by``, with a :data:`PROB` bootstrap interval over animals and the mean
     and :data:`PROB` range of a null in which each animal's steps are
     permuted.
@@ -475,7 +475,7 @@ def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATI
     The permutation keeps each animal's headings, and so how directed it
     is, but removes any order among its steps, so the null shows what a
     metric reads for animals that are exactly as directed and have no
-    dependence between steps. ``directedness`` is the mean over animals of
+    dependence between steps. ``resultant`` is the mean over animals of
     each animal's mean resultant length; the heading correlation is the mean
     cosine of the difference between successive headings; the heading
     autocorrelation centres the headings on each animal's mean resultant
