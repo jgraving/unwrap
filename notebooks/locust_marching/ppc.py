@@ -185,3 +185,59 @@ def individual_ppc(df, idata, b_boot=800, s_ppc=400, boot_seed=123,
         })
 
     return pd.DataFrame(out_rows)
+
+
+def condition_resultant_lengths(z, n, condition, min_steps=10):
+    """Mean resultant length within and between animals in each condition.
+
+    ``z`` is the mean vector of each animal's headings, (..., animal), ``n``
+    its number of headings and ``condition`` its condition, numbered from 0.
+    ``within`` is the mean length of the vectors of the animals with at least
+    ``min_steps`` headings, and ``between`` the resultant length of all animals'
+    mean directions. Returns both, (..., condition)."""
+    within, between = [], []
+    for c in range(condition.max() + 1):
+        here = condition == c
+        within.append(np.abs(z[..., here & (n >= min_steps)]).mean(-1))
+        between.append(np.abs((z[..., here] / np.abs(z[..., here])).mean(-1)))
+    return np.stack(within, -1), np.stack(between, -1)
+
+
+def resultant_length_ppc(idata, df, n_draws=1000, min_steps=10, ci=0.9, seed=2025):
+    """Posterior predictive check of the variation within and between animals.
+
+    For each of ``n_draws`` posterior draws, simulates a new experiment from
+    the density x order fit ``idata``: as many animals in each condition and as
+    many headings for each as in ``df``, every animal with a new mean direction
+    and a new concentration from the population. The mean resultant lengths
+    (:func:`condition_resultant_lengths`) of the simulated headings are then
+    comparable with those of the data. One row per level (``within`` or
+    ``between``) and condition, with the ``observed`` value and the ``mean``,
+    ``low`` and ``high`` of the simulations."""
+    from .direction_agreement import direction_agreement_eta
+
+    rng = np.random.default_rng(seed)
+    post = idata.posterior
+    animals = df.assign(z=np.exp(1j * df["y"])).groupby("animal_id", observed=True).agg(
+        z=("z", "mean"), n=("z", "size"), density=("density", "first"), order=("order", "first"))
+    conditions = animals.groupby(["density", "order"])
+    condition, n = conditions.ngroup().to_numpy(), animals["n"].to_numpy()
+    draws = rng.choice(post.sizes["chain"] * post.sizes["draw"], n_draws, replace=False)
+    sigma, mu = (post[name].values.reshape(-1, 1)[draws] for name in ("sigma", "mu"))
+    kappa = np.exp(direction_agreement_eta(idata, df, "kappa")[draws]
+                   + sigma * rng.normal(size=(n_draws, len(n))))
+    kappa_mu = np.logaddexp(0.0, direction_agreement_eta(idata, df, "kmu")[draws])
+    direction = rng.vonmises(mu, kappa_mu)
+    animal, first = np.repeat(np.arange(len(n)), n), np.r_[0, np.cumsum(n)[:-1]]
+    z = np.empty(direction.shape, complex)
+    for s in range(n_draws):
+        z[s] = np.add.reduceat(
+            np.exp(1j * rng.vonmises(direction[s, animal], kappa[s, animal])), first) / n
+    observed = condition_resultant_lengths(animals["z"].to_numpy(), n, condition, min_steps)
+    simulated = condition_resultant_lengths(z, n, condition, min_steps)
+    keys = conditions.size().index.to_frame(index=False)
+    tables = []
+    for level, seen, reps in zip(("within", "between"), observed, simulated, strict=True):
+        low, high = linear_hdi(reps, ci, axis=0)
+        tables.append(keys.assign(level=level, observed=seen, mean=reps.mean(0), low=low, high=high))
+    return pd.concat(tables, ignore_index=True)
