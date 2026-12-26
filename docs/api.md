@@ -270,6 +270,19 @@ the headings of one group. The links are identity, softplus and softplus.
 Without a formula, `kappa` and `kappa_mu` have `HalfNormal(10)` priors. The
 [zebra example](notebooks/zebra_group_escape.ipynb) uses it.
 
+`resultant_vectors(data, angle, by)` makes that table from a table with one row
+per angle in radians. `by` names the columns that define a group, and every
+predictor of the model has to be among them:
+
+```python
+groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
+model = bmb.Model(
+    bmb.Formula("c(n, C, S) ~ treatment",
+                "kappa ~ treatment + (1 | animal)",
+                "kappa_mu ~ treatment"),
+    groups, family=MarginalVonMises())
+```
+
 `draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None)` draws the mean
 direction of each group after sampling, from posterior draws with the groups
 on the last axis.
