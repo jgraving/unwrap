@@ -3,7 +3,7 @@
 Many experiments record several headings from each animal. Two questions then
 matter: how consistently does each animal keep to its own direction, and how
 closely do the animals agree on a direction? A treatment can change one without
-the other. If all headings are pooled, the answer is hidden, because either
+the other. If all headings are pooled, the two cannot be separated, because either
 change makes the pooled headings more or less concentrated.
 
 A [multilevel model](multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
@@ -39,7 +39,7 @@ population. This has three consequences:
   for the mean direction, so the integral has an exact formula. The two
   concentrations have the same posterior as in the model that samples every
   mean direction.
-- **Sampling is more efficient.** The model has one parameter less for each
+- **Sampling is more efficient.** The model has one fewer parameter for each
   animal. In the locust example, this gave 23 to 41 times as many effective
   samples for the same number of gradient evaluations
   ([comparison](https://github.com/jgraving/unwrap/blob/main/notebooks/locust_marching/checks/integrated_directions.py)).
