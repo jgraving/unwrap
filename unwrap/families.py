@@ -3,15 +3,21 @@
 :func:`VonMisesUniform` is the von Mises–uniform mixture (vMU): some headings
 are directed and the rest are uniform around the circle.
 :func:`TwoVonMises` is the mixture of two von Mises components: headings
-around two directions.
+around two directions. :func:`GroupedVonMises` is the von Mises distribution
+of a whole group of headings (all headings of one individual, for example),
+with the group's mean direction integrated out.
 """
 import bambi as bmb
+import numpy as np
+import xarray as xr
 
-from unwrap.distributions import TwoVonMisesMixture, VonMisesUniformMixture
+from unwrap.circular import wrap_pi
+from unwrap.distributions import (
+    GroupedVonMisesDistribution, TwoVonMisesMixture, VonMisesUniformMixture)
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior
 
-__all__ = ["VonMisesUniform", "TwoVonMises"]
+__all__ = ["VonMisesUniform", "TwoVonMises", "GroupedVonMises", "draw_group_directions"]
 
 
 def VonMisesUniform(link=None):
@@ -76,12 +82,96 @@ def TwoVonMises(link=None):
     return family
 
 
-def _family(name, likelihood, dist, links, link):
+def GroupedVonMises(link=None):
+    """Bambi family of the headings of a group, such as all headings of one
+    individual in one condition, with the group's mean direction integrated out.
+
+    The headings of a group are von Mises around the group's own mean
+    direction, and the mean directions of the groups are von Mises around
+    ``mu``::
+
+        direction ~ VonMises(mu, kappa_mu)
+        heading   ~ VonMises(direction, kappa)
+
+    Each row of the data is one group. The response has three columns: the
+    number of headings ``n`` and the sums ``C`` and ``S`` of their cosines and
+    sines::
+
+        groups = (data.assign(C=np.cos(data["heading"]), S=np.sin(data["heading"]))
+                  .groupby(["animal", "treatment"], observed=True)
+                  .agg(n=("C", "size"), C=("C", "sum"), S=("S", "sum")).reset_index())
+        model = bmb.Model(
+            bmb.Formula("c(n, C, S) ~ treatment",
+                        "kappa ~ treatment + (1 | animal)",
+                        "kappa_mu ~ treatment"),
+            groups, family=GroupedVonMises(), priors=priors)
+
+    ``mu`` (the response formula) is the mean direction of the population,
+    ``kappa`` the concentration of the headings within a group, and
+    ``kappa_mu`` the concentration of the mean directions between groups. The
+    predictors can differ between groups, but not between the headings of one
+    group.
+
+    The links are identity for ``mu`` and softplus for both concentrations;
+    ``link`` replaces any of them. Without a formula of their own, ``kappa``
+    and ``kappa_mu`` are single parameters with the prior ``HalfNormal(10)``.
+
+    The sampler does not draw the mean directions, so a large or uncertain
+    ``kappa_mu`` does not slow it down. :func:`draw_group_directions` draws
+    them afterwards.
+    """
+    family = _family("grouped_vonmises", "GroupedVonMises", GroupedVonMisesDistribution,
+                     {"mu": "identity", "kappa": LINKS["softplus"],
+                      "kappa_mu": LINKS["softplus"]}, link, _GroupedFamily)
+    family.set_default_priors({"kappa": bmb.Prior("HalfNormal", sigma=10.0),
+                               "kappa_mu": bmb.Prior("HalfNormal", sigma=10.0)})
+    return family
+
+
+def draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None):
+    """Mean direction of each group, drawn given the parameters of a
+    :func:`GroupedVonMises` model.
+
+    ``mu``, ``kappa`` and ``kappa_mu`` are posterior draws with the groups on
+    the last axis, and ``C`` and ``S`` the sums of the cosines and sines of
+    each group's headings. Returns radians in ``[-pi, pi)``, in the shape of
+    the draws.
+    """
+    x = kappa * np.asarray(C, float) + kappa_mu * np.cos(mu)
+    y = kappa * np.asarray(S, float) + kappa_mu * np.sin(mu)
+    return wrap_pi(np.random.default_rng(seed).vonmises(np.arctan2(y, x), np.hypot(x, y)))
+
+
+class _GroupedFamily(bmb.Family):
+    def posterior_predictive(self, model, posterior, random_seed=None, **kwargs):
+        """The sums of ``n`` simulated headings for each group, from a new mean
+        direction in every draw. ``n`` is the observed number."""
+        data = kwargs.get("data")
+        term = model.response_term
+        n = np.asarray(term.data if data is None else term.evaluate_new_data(data))[:, 0].astype(int)
+        params, coords = self._make_dist_kwargs_and_coords(model, posterior)
+        rng = np.random.default_rng(random_seed)
+        shape = np.broadcast_shapes(*(np.shape(v) for v in params.values()), (len(n),))
+        mu, kappa, kappa_mu = (np.broadcast_to(params[k], shape) for k in ("mu", "kappa", "kappa_mu"))
+        direction = rng.vonmises(mu, kappa_mu)
+        out = np.empty(shape + (3,))
+        out[..., 0] = n
+        for i, size in enumerate(n):
+            heading = rng.vonmises(direction[..., i, None], kappa[..., i, None],
+                                   shape[:-1] + (size,))
+            out[..., i, 1] = np.cos(heading).sum(axis=-1)
+            out[..., i, 2] = np.sin(heading).sum(axis=-1)
+        name = term.alias or term.name
+        dim = f"{name}_extra_dim_0"
+        return xr.DataArray(out, dims=[*coords, dim], coords={**coords, dim: np.arange(3)})
+
+
+def _family(name, likelihood, dist, links, link, family=bmb.Family):
     """A Bambi family whose first parameter takes the response formula."""
     unknown = set(link or {}) - set(links)
     if unknown:
         raise ValueError(f"unknown parameters in link: {sorted(unknown)}; "
                          f"this family has {sorted(links)}")
-    return bmb.Family(name, bmb.Likelihood(likelihood, params=list(links),
-                                           parent=next(iter(links)), dist=dist),
-                      {**links, **(link or {})})
+    return family(name, bmb.Likelihood(likelihood, params=list(links),
+                                       parent=next(iter(links)), dist=dist),
+                  {**links, **(link or {})})
