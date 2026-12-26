@@ -139,7 +139,7 @@ zebra_ppc_plot <- function(ppc) {
   p_a <- ggplot() + layer(pop) +
     scale_x_continuous(limits = c(0, 1.02), breaks = c(0, 0.5, 1),
                        labels = c("0", "0.5", "1.0")) +
-    labs(x = "Group alignment", y = "Mean resultant length",
+    labs(x = "Neighbor alignment", y = "Mean resultant length",
          title = "Population", tag = "a.")
   ind <- ppc$individual
   pre <- ind[ind$condition == "pre-approach", ]

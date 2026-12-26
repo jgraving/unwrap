@@ -398,7 +398,10 @@ The table below shows the population estimates of the full model (mean and 90% H
 
 ```{r}
 #| cell-id: "full-model-estimates"
-print(zebra_population_table(fit_best), digits = 2)
+estimates <- zebra_population_table(fit_best)
+columns <- c("mean", "low", "high")
+estimates[columns] <- round(estimates[columns], 2)
+print(estimates, row.names = FALSE)
 ```
 
 The mean direction of the zebras is that of their neighbors: the shift is within about 1° of zero before the approach, and it changes by less than 2° with the approach.
@@ -505,7 +508,7 @@ save_figure(zebra_decomposition_plot(decomposition), "zebra_approach_decompositi
             3.6, 2.4)
 ```
 
-The density at the neighbor direction rises from 0.76 to 1.73 per radian, a total effect of +0.97 [0.74, 1.20]. The indirect effect is larger than the total (+1.14 [0.93, 1.35]), and the direct effect is small and negative (−0.17 [−0.30, −0.06]). Zebras follow their neighbors more closely after the approach because the group moves faster, closer together and in more similar directions. Speed contributes the most (+0.67 [0.53, 0.81]), followed by neighbor alignment (+0.28 [0.20, 0.33]) and neighbor distance (+0.20 [0.12, 0.27]).
+The density at the neighbor direction rises from 0.76 to 1.73 per radian, a total effect of +0.97 [0.74, 1.20]. The indirect effect is larger than the total (+1.14 [0.93, 1.35]), and the direct effect is small and negative (−0.17 [−0.30, −0.06]). Zebras follow their neighbors more closely after the approach because the group moves faster, closer together and in more similar directions. Speed contributes the most (+0.67 [0.53, 0.81]), followed by neighbor alignment (+0.28 [0.20, 0.33]) and neighbor distance (+0.20 [0.12, 0.27]). The Python page gives a total effect of +0.91, because each page averages over its own random sample of 800 pairs of steps.
 
 The three nearest neighbors are a choice. The Python notebook repeats this with predictors from all tracked neighbors.
 
