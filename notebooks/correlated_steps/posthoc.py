@@ -289,8 +289,10 @@ def group_loo_ranking(fits, df):
     from locust_marching import posthoc as la_posthoc
 
     table, _ = la_posthoc.direction_agreement_comparison(fits, df)
-    return table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
-                                 "se_delta": "se_delta_elpd"})
+    table = table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
+                                  "se_delta": "se_delta_elpd"})
+    table["pretty_name"] = table["pretty_name"].replace("Intercept-only", "No predictors")
+    return table
 
 
 def se_by_animal(elpd_a, elpd_b, animal):
