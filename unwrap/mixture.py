@@ -1,4 +1,4 @@
-"""Densities and responsibilities of von Mises mixtures, from posterior draws.
+"""Densities and component probabilities of von Mises mixtures, from posterior draws.
 
 :func:`vonmises_uniform_logpdf` and :func:`vonmises_mixture_logpdf` are the
 two mixtures' densities.
@@ -13,9 +13,9 @@ hypotheses in one table.
 For the von Mises–uniform mixture,
 :func:`directed_log_ratio` compares how well its two components explain a
 heading, :func:`directed_probability` adds the mixture weight and gives the
-responsibility of the von Mises component (the probability that the heading came
-from it), and :func:`summarize_directed` summarizes both over the draws of any
-fit.
+posterior component probability of the von Mises component (the probability that
+the heading came from it, given its angle), and :func:`summarize_directed`
+summarizes both over the draws of any fit.
 
 The matching distributions for a model are in :mod:`unwrap.distributions`,
 and the Bambi family in :mod:`unwrap.families`.
@@ -286,9 +286,11 @@ def directed_probability(y, mu, kappa, w=0.5):
     """Probability that heading ``y`` came from the von Mises component of a
     von Mises–uniform mixture, whose mixture weight is ``w``.
 
-    This is the responsibility of the von Mises component. The default ``w=0.5``
-    gives both components equal weight, which makes headings of animals or groups
-    with different mixture weights comparable.
+    This is the posterior component probability, also called the responsibility,
+    when ``w`` is the fitted mixture weight. The default ``w=0.5`` gives the
+    components equal prior odds. The result then compares only how well they
+    explain the heading, so animals or groups with different mixture weights can
+    be compared.
     """
     w = np.asarray(w, float)
     with np.errstate(divide="ignore"):

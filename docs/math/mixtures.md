@@ -61,22 +61,45 @@ P(z_n=1\mid y_n,\Theta)
 {\omega_n\mathcal{M}(y_n\mid\mu_n,\kappa_n)+(1-\omega_n)/(2\pi)}.
 $$
 
-This is the **responsibility** of the von Mises component for heading $y_n$: the
-probability that this one heading came from it. The mixture weight $\omega_n$ is
-the same probability before the heading is known. Evaluate the responsibility for
-each posterior draw and summarize across draws to include parameter uncertainty.
-What a component means biologically depends on the experiment: a high
-responsibility alone does not establish a behavioral mechanism. If $\kappa_n$ is near zero, the
-von Mises component also becomes nearly uniform, so the data cannot distinguish a
-low mixture weight from a low concentration.
+This is the **posterior component probability** of the von Mises component for
+heading $y_n$: the probability that this one heading came from it, given its
+angle. It is also called the **responsibility**. The mixture weight $\omega_n$ is
+the same probability before the angle is known. For example, with $\omega_n=0.7$
+and $\kappa_n=2$, a heading at the mean direction came from the von Mises component
+with a probability of 0.88, and a heading in the opposite direction with a
+probability of 0.12.
 
-![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
-![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
+Evaluate this probability for each posterior draw and summarize across draws to
+include parameter uncertainty. What a component means biologically depends on the
+experiment: a high probability alone does not establish a behavioral mechanism.
+If $\kappa_n$ is near zero, the von Mises component also becomes nearly uniform, so
+the data cannot distinguish a low mixture weight from a low concentration.
+
+![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the posterior component probability of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
+![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the posterior component probability of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
 
 Headings near the mean direction are most likely, but never certain, to come
 from the von Mises component, because the uniform component has density in
 every direction. Headings far from the mean direction almost certainly come
 from the uniform component.
+
+### Directedness: equal prior odds
+
+Animals with different mixture weights get different posterior component
+probabilities for the same heading. To compare how directed single headings are
+across animals, give the two components equal prior odds: use $\omega=0.5$
+instead of the fitted weight,
+
+$$
+\frac{\mathcal{M}(y_n\mid\mu_n,\kappa_n)}
+{\mathcal{M}(y_n\mid\mu_n,\kappa_n)+1/(2\pi)}.
+$$
+
+This **directedness** is 0.5 when both components explain the heading equally
+well. It still depends on the animal's mean direction and concentration, but not
+on how often the animal is directed. The
+[bat homing notebook](../notebooks/bat_homing.ipynb) uses it to show where along
+a flight the bats are directed.
 
 ## Two competing directions: a two-component von Mises mixture
 
@@ -219,7 +242,7 @@ idata = model.fit()
 ```
 
 [`summarize_directed`](../api.md#mixtures-unwrapmixture) then gives the
-responsibility of the von Mises component for each heading:
+posterior component probability of the von Mises component for each heading:
 
 ```python
 from unwrap.mixture import summarize_directed
@@ -229,6 +252,8 @@ model.predict(idata, kind="response_params")
 mu, kappa, w = (stack_draws(idata.posterior[name]) for name in ("mu", "kappa", "w"))
 table, draws = summarize_directed(data["heading"], mu, kappa, w)
 ```
+
+Without `w`, it uses equal prior odds and gives the directedness of each heading.
 
 The [bat homing notebook](../notebooks/bat_homing.ipynb) writes the same
 kind of model out in PyMC.

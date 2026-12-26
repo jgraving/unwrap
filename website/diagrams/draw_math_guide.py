@@ -363,7 +363,7 @@ def mixture_vmu():
     ax.set(xlim=(-180, 180), ylim=(0, 1.02), xlabel="Heading",
            ylabel="P(von Mises | heading)")
     degree_axis(ax, axis="x")
-    ax.set_title("Responsibility of the von Mises component", loc="left", size=10)
+    ax.set_title("Posterior component probability", loc="left", size=10)
     ax.set_position([ax.get_position().x0 + 0.03, 0.3, ax.get_position().width - 0.03, 0.5])
     ring_legend(fig, [
         Patch(facecolor=BLUE, alpha=0.5, edgecolor=BLUE, label=f"von Mises component, ω = {omega:g}"),
@@ -371,14 +371,14 @@ def mixture_vmu():
         Line2D([], [], color=INK, lw=1.2, label="Mixture"),
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4, label="Simulated heading"),
     ], y=0.0)
-    save(fig, "mixture-vmu", "A von Mises–uniform mixture and its responsibilities",
+    save(fig, "mixture-vmu", "A von Mises–uniform mixture and its posterior component probability",
          f"Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has "
          f"mixture weight {omega:g}, mean direction {mu_deg}° and concentration {kappa:g}, stacked on the gray "
          f"uniform component, a constant band with mixture weight {1 - omega:g}; the "
          f"{'light' if DARK else 'black'} outline is "
          "the mixture density. "
-         "Forty simulated headings sit on the rim. Right: the responsibility "
-         "of the von Mises component, plotted against heading. It is near 0.9 around "
+         "Forty simulated headings sit on the rim. Right: the posterior "
+         "component probability of the von Mises component, plotted against heading. It is near 0.9 around "
          "30° and falls to almost zero beyond about 90° away.")
 
 

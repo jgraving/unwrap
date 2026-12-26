@@ -633,7 +633,7 @@
       ]
     },
     "mixture-vmu": {
-      "title": "A von Mises–uniform mixture and its responsibilities",
+      "title": "A von Mises–uniform mixture and its posterior component probability",
       "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/mixture-vmu.svg",

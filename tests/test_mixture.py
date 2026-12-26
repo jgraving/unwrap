@@ -1,4 +1,4 @@
-"""The von Mises-uniform mixture: densities, responsibility, and the Bambi family."""
+"""The von Mises-uniform mixture: densities, component probabilities, and the Bambi family."""
 import sys
 from pathlib import Path
 

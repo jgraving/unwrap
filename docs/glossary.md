@@ -383,8 +383,9 @@ describes the directed headings and the uniform component the undirected ones.
 A mixture of two von Mises components describes headings around two directions.
 Predictors can change the mixture weights.
 
-The **responsibility** of a component is the probability that one particular
-heading came from it, given that heading and the model.
+The **posterior component probability**, also called the **responsibility**, is
+the probability that one particular heading came from a component, given its
+angle. The mixture weight is the same probability before the angle is known.
 
 [Mixture extensions](math/mixtures.md) ·
 [Mixture weight priors](priors.md#mixture-weights-for-individual-animals)

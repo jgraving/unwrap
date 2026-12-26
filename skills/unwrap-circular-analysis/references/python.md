@@ -182,9 +182,11 @@ directions afterwards.
 When some headings are directed and the rest are uniform, use the Bambi
 family `unwrap.families.VonMisesUniform()`, with formulas for the mean
 direction, `kappa` and the mixture weight `w` of the von Mises component.
-`docs/math/mixtures.md` has a full example. `unwrap.mixture.summarize_directed`
-gives the responsibility of the von Mises component for each heading (the
-probability that the heading came from it). Do not write this mixture out by hand.
+`docs/math/mixtures.md` has a full example.
+`unwrap.mixture.summarize_directed` gives the posterior component probability
+of the von Mises component for each heading (the probability that the heading
+came from it, also called the responsibility). Without `w` it uses equal prior
+odds. Do not write this mixture out by hand.
 
 For headings around two directions, use the Bambi family
 `unwrap.families.VonMisesMixture()`, with formulas for `mu1`, `mu2`, `kappa1`,

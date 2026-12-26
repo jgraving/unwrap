@@ -31,7 +31,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/prior.py` | Bambi prior: `CircularUniformPrior()` (von Mises with machine-epsilon concentration). |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`, `MarginalVonMises`. |
 | `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the mixture weight `w` of the von Mises component, `VonMisesMixture` (two directions), with formulas for `mu1`, `mu2`, `kappa1`, `kappa2` and `w`, and `MarginalVonMises` (one row per group of headings, with its mean direction integrated out), with formulas for `mu`, `kappa` and `kappa_mu`. |
-| `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `VonMisesMixture` fit, `sort_vonmises_mixture` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the responsibility of the von Mises component for each heading (`directed_probability`, `summarize_directed`). |
+| `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `VonMisesMixture` fit, `sort_vonmises_mixture` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the posterior component probability of each heading (`directed_probability`, `summarize_directed`). |
 | `unwrap/segmentation.py` | Runs of consecutive steps that a model supports: `find_segments` for a table, `first_segment` and `summarize_first_segment` for posterior draws, `smooth_scores` along a trajectory. |
 | `unwrap/targets.py` | Direction and distance to a point (`direction_to_point`) or to an area with an edge such as a lake (`direction_field`, with four definitions, and `direction_to_area`). |
 | `unwrap/circular.py` | Angles: wrapping (`wrap_pi`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length, and `resultant_vectors`, one row per group of angles with its count and resultant vector (the table for `MarginalVonMises`). |
@@ -125,7 +125,8 @@ by hand.
   use it. Functions of the examples have plain names.
 - Every model component and parameter has one standard name for definitions,
   tables, figure labels and docstrings: "mixture weight" (of a named
-  component), "von Mises component", "uniform component", "responsibility",
+  component), "von Mises component", "uniform component", "posterior component
+  probability" (of one heading, also called the responsibility),
   "within-individual concentration", "between-individual concentration" and
   "individual-level effect" (not "random effect"). Prose can use natural
   alternatives when it is clear what they refer to. The table is in

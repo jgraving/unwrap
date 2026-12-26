@@ -303,9 +303,9 @@ These functions take posterior draws or numbers as arrays.
 | `mixture_log_density(directions, mu, kappa, w)` | Log density of the mixture at one direction, or its average density over several. |
 | `mixture_alignment(direction, mu, w, kappa=None, *, axial=False)` | Expected cosine between a direction (or an axis) and the headings, or the component means without `kappa`. |
 | `compare_directions(log_densities, *, prob=0.90)` | A table that compares the directions which several hypotheses predict: density with its HDI, and the probability that it is above uniform and that it is the highest. |
-| `directed_probability(y, mu, kappa, w=0.5)` | Responsibility of the von Mises component: the probability that a heading came from it. The default `w` gives both components equal weight instead of the fitted mixture weight. |
+| `directed_probability(y, mu, kappa, w=0.5)` | Posterior component probability of the von Mises component (its responsibility): the probability that a heading came from it, given its angle. Pass the fitted mixture weight as `w`. The default, `w=0.5`, gives the components equal prior odds. |
 | `directed_log_ratio(y, mu, kappa)` | Log density of the von Mises component minus that of the uniform component. |
-| `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with the posterior mean and HDI of this responsibility for each heading, and the posterior probability that the von Mises component explains it better than the uniform component, and the draws. |
+| `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with the posterior mean and HDI of this probability for each heading, and the posterior probability that the von Mises component explains it better than the uniform component, and the draws. |
 
 A mixture of several von Mises components has the same likelihood when two of
 them swap, so chains can have the components in a different order (label
