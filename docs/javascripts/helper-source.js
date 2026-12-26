@@ -1,4 +1,5 @@
-/* Helper source on notebook pages (see website/hooks/helper_source.py).
+/* Helper source in code (see website/hooks/helper_source.py for the notebook
+ * pages and website/hooks/docs_source.py for the others).
  *
  * The build attaches the source of every function a page uses as a
  * <template id="uw-src-..."> at the end of the page. This script opens a
@@ -58,7 +59,7 @@
   function place() {
     if (!pop || !anchor) return;
     var r = anchor.getBoundingClientRect();
-    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var vw = document.body.clientWidth, vh = window.innerHeight;
     pop.style.maxHeight = "";
     var w = pop.offsetWidth, h = pop.offsetHeight, gap = 6;
     var left = Math.min(Math.max(8, r.left), vw - w - 8);

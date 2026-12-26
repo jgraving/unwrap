@@ -144,7 +144,7 @@ is the newest release and still contains it. To drop the hook, bump
 `mkdocs.yml`, rebuild, and check that no footer text appears at the
 bottom of a notebook page.
 
-### Helper source on notebook pages
+### Function source in code
 
 The example notebooks keep their plotting and data-prep code in helper
 modules next to them, and `website/hooks/helper_source.py` lets a reader see
@@ -164,6 +164,15 @@ file name of a study's Stan program opens the program.
 `tests/test_helper_source.py` checks that every call to one of our functions
 has a pop-up. Nothing needs updating when a helper changes: the next build
 picks it up.
+
+`website/hooks/docs_source.py` does the same for the pages written in Markdown,
+in their code blocks (Python, R and MATLAB) and for function names in the text,
+such as `` `circular_mean` ``. Write the page as usual. A name that is also an
+ordinary word, such as `softplus`, opens its source in the text only when it is
+written as a call or with its module, and names in headings and links stay
+plain. Where Python and R share a name, the last "In R" or "In Python" of the
+section decides, then the heading, then the language of the page's code blocks.
+`tests/test_docs_source.py` checks the code blocks of every page.
 
 ### Link previews
 

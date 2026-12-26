@@ -102,6 +102,7 @@ hooks:
   - website/hooks/nav_icons.py
   - website/hooks/dataset_citations.py
   - website/hooks/helper_source.py
+  - website/hooks/docs_source.py
   - website/hooks/notebook_opening.py
   - website/hooks/checks.py
   - website/hooks/social_cards.py
@@ -159,6 +160,8 @@ markdown_extensions:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
+      # The language of a code block, for website/hooks/docs_source.py.
+      pygments_lang_class: true
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true

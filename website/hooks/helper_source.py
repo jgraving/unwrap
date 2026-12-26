@@ -35,6 +35,8 @@ helper files, without importing or running either:
 Each function's source is rendered once per page, inside ``<template>``
 elements at the end of the page, so it is neither shown nor searched until
 a reader asks for it.
+
+``docs_source.py`` does the same for the code on the other pages of the site.
 """
 
 from __future__ import annotations
@@ -50,7 +52,7 @@ from pathlib import Path
 from mkdocs.plugins import event_priority
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
-from pygments.lexers import PythonLexer, SLexer, StanLexer
+from pygments.lexers import MatlabLexer, PythonLexer, SLexer, StanLexer
 from pygments.token import Name, String
 
 _LOG = logging.getLogger("mkdocs.hooks.helper_source")
@@ -59,6 +61,7 @@ PY_ROOT = ROOT / "notebooks"
 R_ROOT = ROOT / "notebooks_r"
 PY_PACKAGE = ROOT / "unwrap"
 R_PACKAGE = ROOT / "R"
+MATLAB_ROOT = ROOT / "Matlab"
 
 # Most helpers a page may carry (direct ones plus the ones they call).
 MAX_HELPERS = 600
@@ -103,6 +106,7 @@ class PyModule:
         self.lines = self.source.splitlines()
         self.tree = ast.parse(self.source, filename=str(path))
         self.defs = {}
+        self.aliases = {}  # ``inv_softplus = inverse_softplus``
         for node in self.tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 self.defs[node.name] = node
@@ -112,6 +116,8 @@ class PyModule:
                     for name in getattr(target, "elts", [target]):
                         if isinstance(name, ast.Name) and name.id.islower():
                             self.defs[name.id] = node
+            elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Name):
+                self.aliases.update({t.id: node.value.id for t in node.targets if isinstance(t, ast.Name)})
         self.package = path.parent
         self._namespace = None
 
@@ -130,6 +136,8 @@ class PyModule:
         if (self.path, name) in seen:
             return None
         seen.add((self.path, name))
+        if name in self.aliases:
+            return self.helper(self.aliases[name], seen)
         target = self.namespace.get(name)
         if target and target[0] == "func":
             return target[1].helper(target[2], seen)
@@ -416,6 +424,62 @@ def _r_cells(notebook, index: RIndex):
     return cells
 
 
+# ---------------------------------------------------------------- MATLAB
+
+_MATLAB_DEF = re.compile(r"^function\b[ \t]*(?:[^=\n(]*=[ \t]*)?(\w+)", re.MULTILINE)
+
+
+class MatlabIndex:
+    """The functions in ``Matlab/unwrap_functions/`` (one per file) and the
+    local functions of the scripts in ``Matlab/``."""
+
+    def __init__(self):
+        self.files: dict[str, dict[str, Helper]] = {}  # {file name: {function name: helper}}
+        self.helpers: dict[str, Helper] = {}  # the shared functions
+        for path in sorted(MATLAB_ROOT.glob("*.m")):
+            self.files[path.name] = self._definitions(path)
+        for path in sorted((MATLAB_ROOT / "unwrap_functions").glob("*.m")):
+            self.helpers.update(self._definitions(path))
+
+    @staticmethod
+    def _definitions(path: Path) -> dict[str, Helper]:
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        starts = [(text.count("\n", 0, m.start()) + 1, m.group(1)) for m in _MATLAB_DEF.finditer(text)]
+        out = {}
+        for i, (first, name) in enumerate(starts):
+            end = starts[i + 1][0] - 1 if i + 1 < len(starts) else len(lines)
+            # The comments before the next function belong to that function.
+            while end > first and (not lines[end - 1].strip() or lines[end - 1].startswith("%")):
+                end -= 1
+            start = first
+            while start > 1 and lines[start - 2].startswith("%"):
+                start -= 1
+            out[name] = Helper(_key(path, name), name, path, start, end, "matlab",
+                               "\n".join(lines[start - 1:end]))
+        return out
+
+    def references(self, code, skip=None, local=None):
+        """Helpers named in ``code``. ``local`` holds the functions of the
+        same script, which win over the shared ones."""
+        known = {**self.helpers, **(local or {})}
+        found, links = [], {}
+        for token, value in MatlabLexer().get_tokens(code):
+            helper = known.get(value) if token is Name else None
+            if helper is None or helper is skip:
+                continue
+            links[("name", value)] = helper.key
+            if helper not in found:
+                found.append(helper)
+        return found, links
+
+    def resolve(self, helper: Helper):
+        if not helper.resolved:
+            helper.resolved = True
+            helper.refs, helper.links = self.references(
+                helper.code, skip=helper, local=self.files.get(helper.path.name))
+
+
 # ---------------------------------------------------------------- HTML
 
 _SPAN = r'<span class="{cls}">{name}</span>'
@@ -455,11 +519,11 @@ _FORMATTER = HtmlFormatter(nowrap=True)
 
 
 def render_helper(helper: Helper, blob: str) -> str:
-    lexer = {"python": PythonLexer, "r": SLexer, "stan": StanLexer}[helper.lang]()
+    lexer = {"python": PythonLexer, "r": SLexer, "stan": StanLexer, "matlab": MatlabLexer}[helper.lang]()
     code_html = linkify(highlight(helper.code, lexer, _FORMATTER), helper.links, helper.lang)
     url = f"{blob}/{helper.rel}#L{helper.start}-L{helper.end}"
     lines = f"line {helper.start}" if helper.start == helper.end else f"lines {helper.start}\u2013{helper.end}"
-    lang_class = "hl-python" if helper.lang == "python" else "hl-R"
+    lang_class = {"python": "hl-python", "matlab": "hl-matlab"}.get(helper.lang, "hl-R")
     return (
         f'<template id="{helper.key}">'
         f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}{'' if helper.lang == 'stan' else '()'}">'
@@ -503,6 +567,29 @@ def _blob_url(config) -> str:
     return f"{repo}/blob/{branch}"
 
 
+def reachable_helpers(helpers, resolve) -> dict[str, Helper]:
+    """``helpers`` and every helper they call, directly or not, by key.
+    ``resolve(helper)`` fills in the references of one helper."""
+    reachable, queue = {}, list(helpers)
+    while queue and len(reachable) < MAX_HELPERS:
+        helper = queue.pop(0)
+        if helper.key in reachable:
+            continue
+        reachable[helper.key] = helper
+        resolve(helper)
+        queue.extend(h for h in helper.refs if h.key not in reachable)
+    for helper in reachable.values():  # links only to helpers on the page
+        helper.links = {t: k for t, k in helper.links.items() if k in reachable}
+    return reachable
+
+
+def helper_store(helpers, config) -> str:
+    """The hidden sources that the popovers of a page show."""
+    blob = _blob_url(config)
+    store = "".join(render_helper(h, blob) for h in helpers)
+    return f'\n<div class="uw-src-store" hidden>{store}</div>\n'
+
+
 @event_priority(-20)  # after mkdocs-jupyter and the other notebook hooks
 def on_page_content(html_text, page, config, **kwargs):
     if not page.file.src_uri.endswith(".ipynb"):
@@ -522,16 +609,7 @@ def on_page_content(html_text, page, config, **kwargs):
         return html_text
 
     # Every helper reachable from the cells, for the popovers.
-    reachable, queue = {}, [h for found, _ in cells.values() for h in found]
-    while queue and len(reachable) < MAX_HELPERS:
-        helper = queue.pop(0)
-        if helper.key in reachable:
-            continue
-        reachable[helper.key] = helper
-        index.resolve(helper)
-        queue.extend(h for h in helper.refs if h.key not in reachable)
-    for helper in reachable.values():  # links only to helpers on the page
-        helper.links = {t: k for t, k in helper.links.items() if k in reachable}
+    reachable = reachable_helpers([h for found, _ in cells.values() for h in found], index.resolve)
 
     spans = _cell_spans(html_text)
     edits = []
@@ -544,6 +622,4 @@ def on_page_content(html_text, page, config, **kwargs):
     for start, end, text in sorted(edits, key=lambda e: e[0], reverse=True):
         html_text = html_text[:start] + text + html_text[end:]
 
-    blob = _blob_url(config)
-    store = "".join(render_helper(h, blob) for h in reachable.values())
-    return html_text + f'\n<div class="uw-src-store" hidden>{store}</div>\n'
+    return html_text + helper_store(reachable.values(), config)

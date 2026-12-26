@@ -1,6 +1,5 @@
-/* Helper source on notebook pages: the clickable helper names in code
-   and the source popover.
-   See website/hooks/helper_source.py and docs/javascripts/helper-source.js. */
+/* Helper source: the clickable helper names in code and the source popover.
+   See website/hooks/helper_source.py, website/hooks/docs_source.py and docs/javascripts/helper-source.js. */
 
 /* Helper names in the code: plain text with a dotted underline. */
 .uw-src-ref {
@@ -46,6 +45,19 @@
   line-height: 1.45;
   background: none;
 }
+
+/* Syntax colours, as in the code blocks of the guide pages. Notebook pages
+   bring their own (.highlight-ipynb), which win over these. */
+:where(.uw-src-code) :is(.o, .ow) { color: var(--md-code-hl-operator-color); }
+:where(.uw-src-code) .p { color: var(--md-code-hl-punctuation-color); }
+:where(.uw-src-code) :is(.s, .s1, .s2, .sa, .sb, .sc, .si, .ss) { color: var(--md-code-hl-string-color); }
+:where(.uw-src-code) :is(.cp, .se, .sh, .sr, .sx) { color: var(--md-code-hl-special-color); }
+:where(.uw-src-code) :is(.il, .m, .mb, .mf, .mh, .mi, .mo) { color: var(--md-code-hl-number-color); }
+:where(.uw-src-code) :is(.k, .kd, .kn, .kp, .kr, .kt, .nd, .nl) { color: var(--md-code-hl-keyword-color); }
+:where(.uw-src-code) :is(.bp, .nb, .no) { color: var(--md-code-hl-constant-color); }
+:where(.uw-src-code) :is(.nc, .ne, .nf, .nn) { color: var(--md-code-hl-function-color); }
+:where(.uw-src-code) :is(.c, .c1, .ch, .cm, .cs, .sd) { color: var(--md-code-hl-comment-color); }
+:where(.uw-src-code) :is(.na, .nv, .vc, .vg, .vi) { color: var(--md-code-hl-variable-color); }
 
 /* The popover. */
 .uw-src-pop {
