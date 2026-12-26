@@ -43,8 +43,8 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circular_mean, resultant_length, wrap_pi
-from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
+from unwrap.circular import circular_mean, resultant_length, resultant_vectors, wrap_pi
+from unwrap.families import MarginalVonMises, draw_group_directions
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf

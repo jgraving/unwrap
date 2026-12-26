@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.distributions import log_i0  # noqa: E402
-from unwrap.families import MarginalVonMises, resultant_vectors  # noqa: E402
+from unwrap.circular import resultant_vectors  # noqa: E402
+from unwrap.families import MarginalVonMises  # noqa: E402
 from zebra_group_escape import before_after  # noqa: E402
 
 #: ``{Bambi name: PyMC name}`` of the reported model.

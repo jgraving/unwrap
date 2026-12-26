@@ -9,7 +9,8 @@ from scipy.integrate import quad
 bmb = pytest.importorskip("bambi")
 
 from unwrap import distributions  # noqa: E402
-from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors  # noqa: E402
+from unwrap.circular import resultant_vectors  # noqa: E402
+from unwrap.families import MarginalVonMises, draw_group_directions  # noqa: E402
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_logpdf  # noqa: E402
 
 
