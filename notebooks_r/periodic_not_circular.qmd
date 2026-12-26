@@ -27,8 +27,6 @@ At what time of day are black bears active, and does this differ between spring 
 
 Time of day is **periodic**: 23:59 is next to 0:00. The outcome is not. A detection rate is an ordinary number, and a rate of 0 is as far from the highest rate as it can be. We therefore put the cycle into the predictors, as sine and cosine terms, and choose the likelihood that fits the outcome. Here, this is a binomial distribution, because we count detections.
 
-**What we found.** In spring, bears are active in the morning and in the evening, with peaks at about 8:00 and 19:00. In fall, there is a single clear peak at about 20:00.
-
 We fit three different models of increasing complexity:
 
 | Model | Question |
@@ -180,9 +178,9 @@ curves_hour <- bear_activity_curves(fit_hour, occasions)
 save_figure(bear_activity_plot(observed, curves_hour), "hour_as_a_number", 6.4, 2.6)
 ```
 
-The curve jumps at midnight. In fall, the model predicts @@A detections per 1,000 camera-hours just before midnight and @@B just after it, although the two moments are only minutes apart. For the model, they are the two ends of a line, as far apart as possible.
+The curve jumps at midnight. In fall, the model predicts 3.2 detections per 1,000 camera-hours just before midnight and 0.9 just after it, although the two moments are only minutes apart. For the model, they are the two ends of a line, as far apart as possible.
 
-A parabola also has only one peak, so in spring the curve is highest in the @@C, when few bears were recorded. We therefore need a predictor that repeats every day.
+A parabola also has only one peak, so it cannot describe the two peaks in spring. It is highest at about 17:00, between them. We therefore need a predictor that repeats every day.
 
 ## Does the rate rise and fall once a day?
 
@@ -218,9 +216,9 @@ save_figure(bear_activity_plot(observed, curves_one, curves_hour, "Hour as a num
 bear_estimate_table(fit_one)
 ```
 
-The curves now join at midnight. In fall, the wave follows the observed rates well, with a peak at @@D.
+The curves now join at midnight. In fall, the wave follows the observed rates well, with a peak at 20:22 [19:37, 21:07].
 
-In spring, the model fails: it is almost flat, with an amplitude of only @@E, because one wave cannot have two peaks. It predicts too few detections in the morning and the evening, and too many at night.
+In spring, the model fails: it is almost flat, with an amplitude of only 0.24 [0.15, 0.32], because one wave cannot have two peaks. It predicts too few detections in the morning and the evening, and too many at night.
 
 ## Are there two peaks?
 
@@ -251,9 +249,9 @@ save_figure(bear_activity_plot(observed, curves_two, curves_one, "One daily cycl
 bear_estimate_table(fit_two)
 ```
 
-In spring, the 12-hour wave is the larger one, with an amplitude of 0.87 [0.77, 0.97] compared with 0.33 [0.23, 0.43] for the 24-hour wave. The model now has the two peaks of the observed rates. In fall, it is the other way around (0.31 [0.16, 0.47] and 0.73 [0.55, 0.88]), and there is one clear peak.
+In spring, the 12-hour wave is the larger one, with an amplitude of 0.87 [0.77, 0.96] compared with 0.33 [0.22, 0.43] for the 24-hour wave. The model now has the two peaks of the observed rates. In fall, it is the other way around (0.31 [0.15, 0.46] and 0.74 [0.57, 0.90]), and there is one clear peak.
 
-The standard deviation between sites is 0.92 [0.79, 1.06]. A site one standard deviation above the average therefore has 2.5 times the odds of a detection ($e^{0.92}$).
+The standard deviation between sites is 0.92 [0.77, 1.05]. A site one standard deviation above the average therefore has 2.5 times the odds of a detection ($e^{0.92}$).
 
 ## Which model predicts best?
 
@@ -273,7 +271,9 @@ setNames(comparison, c("model", "ELPD", "difference from the best model", "SE ac
                        "highest Pareto k"))
 ```
 
-The model with two cycles predicts best. The model with one daily cycle is @@F ELPD lower (standard error @@G), and the model with the hour as a number @@H lower (standard error @@I).
+The model with two cycles predicts best. The ELPD of the model with the hour as a number is 100 lower (standard error 17), and that of the model with one daily cycle is 130 lower (standard error 19).
+
+One daily cycle therefore predicts worse than the hour as a number, although only its curve joins at midnight. The reason is the spring. After midnight, few bears were recorded, and the first model predicts lower rates there than the nearly flat daily wave. Sine and cosine terms remove the jump, but the model also needs enough of them to follow the pattern in the data.
 
 ## When are bears most active?
 
@@ -284,7 +284,7 @@ We now use the model with two cycles to answer the first question. For each post
 bear_peak_table(fit_two, occasions)
 ```
 
-In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [18:54, 19:18], and about four to five times as high as at midday. In fall, the evening peak is about 40 minutes later, at 19:47 [19:12, 20:30], and only about half as high as in spring (2.5 and 4.8 detections per 1,000 camera-hours). There is no clear peak in the morning in fall: the interval of the ratio, 1.80 [0.98, 2.48], includes 1.
+In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [19:00, 19:24], and about four to five times as high as at midday. In fall, the evening peak is about 40 minutes later, at 19:47 [19:12, 20:24], and only about half as high as in spring (2.5 and 4.8 detections per 1,000 camera-hours). There is no clear peak in the morning in fall: the interval of the ratio, 1.81 [0.98, 2.48], includes 1.
 
 ## Do simulated detections look like the observed ones?
 
