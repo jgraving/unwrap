@@ -216,8 +216,8 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=Non
     elpd, pareto_k, limit, reordered = {}, {}, {}, False
     for name in names:
         elpd[name], pareto_k[name] = pointwise_scores(scores[name])
-        own = scores[name].threshold if isinstance(scores[name], GroupLOO) else 0.7
-        limit[name] = own if threshold is None else threshold
+        fit_threshold = scores[name].threshold if isinstance(scores[name], GroupLOO) else 0.7
+        limit[name] = fit_threshold if threshold is None else threshold
         if elpd[name].isna().any():
             raise ValueError(f"{name!r} has {int(elpd[name].isna().sum())} missing scores")
         if not np.isfinite(elpd[name]).all():

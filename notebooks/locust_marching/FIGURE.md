@@ -153,7 +153,7 @@ Panels f–i come from the direction-agreement model
 (`models.direction_agreement_model`), in which each individual has its own mean
 direction: `direction_i ~ vonMises(mu, kappa_mu)` and `y_it ~
 vonMises(direction_i, kappa_i)`. Panels f and g read
-`assets/locust_density_order/own_direction.json`; h and i are computed from
+`assets/locust_density_order/direction_agreement.json`; h and i are computed from
 the posterior of the density × order fit.
 
 **f — Model comparison.** ELPD difference from the best of five models by

@@ -30,7 +30,7 @@ resize policy, the manuscript payload hashes, and each stored image hash.
 `reference.pdf` remains the checksum-pinned original for typography and crop
 comparison; `notebooks/locust_marching/figure_refresh.py` re-extracts the artwork
 from it and deterministically re-applies the high-resolution payloads.
-`own_direction.json` holds the scores drawn in panels f and g: the
+`direction_agreement.json` holds the scores drawn in panels f and g: the
 leave-one-individual-out scores of the five full-model fits, in which every
 individual has its own mean direction, with each fit's sampling checks. It is
 written by `notebooks/locust_marching/figure_direction_agreement.py`.

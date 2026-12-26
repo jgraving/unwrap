@@ -279,9 +279,9 @@ def load_fit(name: str, *, root, meta: Mapping, hashes: Mapping[str, str], revis
                 f"sampled on ({exc}). Restore the pinned data, or refit with "
                 "UNWRAP_PY_FIT_CACHE=1.") from None
     fetch(root, files, revision, download=download, repo=repo)
-    own = {"data": data, "data_sha256": cache.data_fingerprint(data)} if saved_rows else {}
+    data_check = {"data": data, "data_sha256": cache.data_fingerprint(data)} if saved_rows else {}
     idata = cache.load_snapshot(name, expect=dict(meta), directory=Path(root) / "fit_cache",
-                                    **own)
+                                    **data_check)
     print(f"Pinned fit: {label or name} <- {repo.split('/')[-1]} {revision[:8]}")
     return idata
 

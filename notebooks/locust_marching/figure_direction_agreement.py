@@ -3,7 +3,7 @@
 
 Collects the leave-one-individual-out results of the five full-model fits
 (every individual has its own mean direction) into
-``notebooks/assets/locust_density_order/own_direction.json``: each model's
+``notebooks/assets/locust_density_order/direction_agreement.json``: each model's
 ELPD, its paired difference from the best model, its largest Pareto k and its
 between-individual SD, each individual's held-out scores, and the predictor
 means that the models subtract. Nothing is fitted or scored here.
@@ -31,7 +31,7 @@ from unwrap import pinned  # noqa: E402
 from unwrap.intervals import linear_hdi_mean  # noqa: E402
 
 OUT = (Path(__file__).resolve().parents[2]
-       / "notebooks/assets/locust_density_order/own_direction.json")
+       / "notebooks/assets/locust_density_order/direction_agreement.json")
 BEST = "Density × Order"
 #: The held-out scores in unwrap-fits, by fit name.
 SCORES_SHA256 = {
