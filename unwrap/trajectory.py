@@ -1,14 +1,13 @@
 """Resample recorded trajectories into steps of equal length.
 
 A heading measured between two recorded positions depends on how often the
-position was recorded. Resampling every trajectory to the same straight-line
-step length makes headings comparable.
+position was recorded. Steps of the same straight-line length make headings
+comparable between recordings.
 
-:func:`rediscretize_trajectory` resamples one trajectory, and
-:func:`rediscretize_trajectories` a table of them, giving one row per step
-with its heading. The step length has the unit of the coordinates.
-:func:`rediscretize_latlon` does the same for a table of positions in latitude
-and longitude, with steps in metres, and splits recordings at gaps.
+:func:`rediscretize_trajectories` takes a table of planar positions and
+:func:`rediscretize_latlon` one of positions in latitude and longitude. The step
+length is a choice of the analysis.
+:func:`unwrap.autocorrelation.step_length_correlation` helps to make it.
 """
 
 from __future__ import annotations
@@ -18,14 +17,42 @@ import pandas as pd
 from joblib import Parallel, delayed
 from numba import njit
 
+__all__ = ["rediscretize_trajectories", "rediscretize_latlon", "rediscretize_trajectory",
+           "trajectory_steps", "densely_interpolate"]
+
 
 @njit
 def densely_interpolate(x, y, tolerance):
-    """Linearly interpolate points between given trajectory points.
+    """Fill in points on the straight lines between the points of a trajectory.
 
-    Each raw segment of length ``L`` gets ``ceil(L / tolerance) + 1``
-    evenly spaced points, endpoints included, so consecutive dense points
-    are never more than ``tolerance`` apart.
+    Parameters
+    ----------
+    x, y : numpy.ndarray of float
+        Coordinates of the trajectory.
+    tolerance : float
+        Largest distance between two successive points, in the unit of the
+        coordinates.
+
+    Returns
+    -------
+    x, y : numpy.ndarray
+        Coordinates of the filled-in trajectory. It contains every original point.
+
+    See Also
+    --------
+    rediscretize_trajectory : Uses it before it cuts a trajectory into steps.
+
+    Notes
+    -----
+    A line of the length ``L`` gets ``ceil(L / tolerance) + 1`` evenly spaced points,
+    including its ends.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.trajectory import densely_interpolate
+    >>> densely_interpolate(np.array([0.0, 1.0, 1.0]), np.array([0.0, 0.0, 0.5]), 0.5)
+    (array([0. , 0.5, 1. , 1. ]), array([0. , 0. , 0. , 0.5]))
     """
     n = len(x)
     counts = np.zeros(n - 1, dtype=np.int64)
@@ -86,20 +113,54 @@ def _dense_source_index(x, y, tolerance):
 
 
 def rediscretize_trajectory(x, y, step_length, tolerance=None, *, return_index=False):
-    """Rediscretize a trajectory into points at approximately equal intervals.
+    """Resample one trajectory into points at equal straight-line distances.
 
-    The trajectory is densely interpolated (spacing at most ``tolerance``,
-    by default a thousandth of ``step_length``) and walked from its first
-    point. Each next point is the first crossing: the first remaining dense
-    point at least ``step_length`` from the previous one, where the path
-    first leaves the circle of that radius. Steps follow the path in time
-    order, and whatever a step passes over happened within one step length
-    of its start. The walk stops when the path never leaves that circle
-    again.
+    The walk starts at the first point and goes along the path. The next point is
+    where the path first leaves the circle with the radius ``step_length`` around the
+    current point. It ends when the path does not leave that circle again.
 
-    With ``return_index=True`` a third array is returned: for every output
-    point, the index of the nearest input sample, so steps can be mapped
-    back to the frames (times) of the input.
+    Parameters
+    ----------
+    x, y : array_like
+        Coordinates of the trajectory, in time order.
+    step_length : float
+        Straight-line length of a step, in the unit of the coordinates.
+    tolerance : float, optional
+        Spacing of the points that are filled in between the recorded positions. The
+        steps are longer than ``step_length`` by at most this. The default is a
+        thousandth of ``step_length``.
+    return_index : bool
+        Also return the recorded position nearest to each new point.
+
+    Returns
+    -------
+    x, y : numpy.ndarray
+        Coordinates of the new points.
+    index : numpy.ndarray of int
+        Index of the nearest recorded position, only with ``return_index=True``. It
+        gives the time of each step.
+
+    See Also
+    --------
+    trajectory_steps : The steps as a table with headings.
+    rediscretize_trajectories : The same for a table of trajectories.
+
+    Notes
+    -----
+    Whatever a step passes over, such as a small loop, happened within one step length
+    of its start.
+
+    Examples
+    --------
+    A path with a right angle, cut into steps of the length 2:
+
+    >>> import numpy as np
+    >>> from unwrap.trajectory import rediscretize_trajectory
+    >>> x, y = rediscretize_trajectory([0, 1, 2, 3, 3, 3, 3], [0, 0, 0, 0, 1, 2, 3], 2.0)
+    >>> x.round(2)
+    array([0., 2., 3.])
+    >>> y.round(2)
+    array([0.  , 0.  , 1.73])
     """
     if tolerance is None:
         tolerance = step_length / 1000
@@ -136,14 +197,37 @@ def rediscretize_trajectory(x, y, step_length, tolerance=None, *, return_index=F
 
 
 def trajectory_steps(x, y, step_length, tolerance=None):
-    """The steps of one trajectory, resampled by
-    :func:`rediscretize_trajectory`.
+    """Cut one trajectory into steps of equal length, as a table.
 
-    Returns a DataFrame with one row per step: the position where the step
-    ends (``x``, ``y``), the displacement (``dx``, ``dy``) and the heading
-    (``direction = atan2(dy, dx)``, in radians). It has no rows when the
-    trajectory is shorter than one step. Positions with a missing
-    coordinate are dropped first.
+    Parameters
+    ----------
+    x, y : array_like
+        Coordinates of the trajectory, in time order. Positions with a missing
+        coordinate are left out.
+    step_length : float
+        Straight-line length of a step, in the unit of the coordinates.
+    tolerance : float, optional
+        Precision of the step length, as in :func:`rediscretize_trajectory`.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per step: the position where it ends (``x``, ``y``), the displacement
+        (``dx``, ``dy``) and the heading ``direction``, in radians, counterclockwise
+        from the x axis. The table is empty if the trajectory is shorter than one step.
+
+    See Also
+    --------
+    rediscretize_trajectories : The same for a table of trajectories.
+
+    Examples
+    --------
+    >>> from unwrap.trajectory import trajectory_steps
+    >>> steps = trajectory_steps([0, 1, 2, 3, 3, 3, 3], [0, 0, 0, 0, 1, 2, 3], 2.0)
+    >>> print(steps.round(2).to_string(index=False))
+      x    y  dx   dy  direction
+    2.0 0.00 2.0 0.00       0.00
+    3.0 1.73 1.0 1.73       1.05
     """
     x = np.asarray(x, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
@@ -158,34 +242,61 @@ def trajectory_steps(x, y, step_length, tolerance=None):
 
 def rediscretize_trajectories(df, step_length, *, trajectory, x="x", y="y",
                               keep=(), tolerance=None, n_jobs=-1):
-    """Resample every trajectory of a table into steps of equal length.
+    """Cut every trajectory of a table into steps of equal length.
 
     Parameters
     ----------
-    df : DataFrame
+    df : pandas.DataFrame
         One row per recorded position, in time order within a trajectory.
     step_length : float
         Straight-line length of a step, in the unit of the coordinates.
     trajectory : str
-        Column that names the trajectory of each row. Give every unbroken
-        stretch its own name if a recording has gaps, so no step spans one.
+        Column that names the trajectory of each row. If a recording has gaps, give
+        every unbroken stretch its own name, so that no step spans a gap.
     x, y : str
         Columns with the coordinates.
     keep : sequence of str
-        Columns to carry over, such as the individual or its treatment. Each
-        must be constant within a trajectory.
-    tolerance : float
-        See :func:`rediscretize_trajectory`.
+        Columns to carry over, such as the individual or its treatment. They must be
+        constant within a trajectory.
+    tolerance : float, optional
+        Precision of the step length, as in :func:`rediscretize_trajectory`.
     n_jobs : int
-        Parallel workers (``-1`` uses all cores).
+        Number of parallel workers. ``-1`` uses all cores.
 
     Returns
     -------
-    DataFrame
-        One row per step: ``trajectory``, the ``keep`` columns and the
-        columns of :func:`trajectory_steps`, with the coordinates and
-        displacements named after ``x`` and ``y`` (``X`` gives ``X`` and
-        ``dX``). Trajectories shorter than one step have no rows.
+    pandas.DataFrame
+        One row per step: ``trajectory``, the columns of ``keep``, the position where the
+        step ends, the displacement (``dx`` and ``dy``, or ``dX`` for a column ``X``) and
+        the heading ``direction``, in radians, counterclockwise from the x axis.
+        Trajectories shorter than one step have no rows.
+
+    Raises
+    ------
+    ValueError
+        If a column is missing, a column of ``keep`` varies within a trajectory, or no
+        trajectory is as long as one step.
+
+    See Also
+    --------
+    rediscretize_latlon : For positions in latitude and longitude.
+    unwrap.autocorrelation.step_length_correlation : Choose the step length.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from unwrap.trajectory import rediscretize_trajectories
+    >>> table = pd.DataFrame({"bird": ["a"] * 4 + ["b"] * 3,
+    ...                       "x": [0, 1, 2, 3, 0, 0, 0],
+    ...                       "y": [0, 0, 0, 0, 0, 1, 2]})
+    >>> steps = rediscretize_trajectories(table, 1.0, trajectory="bird", n_jobs=1)
+    >>> print(steps.round(2).to_string(index=False))
+    bird   x   y  dx  dy  direction
+       a 1.0 0.0 1.0 0.0       0.00
+       a 2.0 0.0 1.0 0.0       0.00
+       a 3.0 0.0 1.0 0.0       0.00
+       b 0.0 1.0 0.0 1.0       1.57
+       b 0.0 2.0 0.0 1.0       1.57
     """
     keep = list(keep)
     missing = {trajectory, x, y, *keep}.difference(df.columns)
@@ -301,54 +412,78 @@ def _latlon_points(lat, lon, time, step_length, tolerance, max_distance, max_tim
 def rediscretize_latlon(df, step_length, *, trajectory, time=None, lat="lat", lon="lon",
                         keep=(), max_distance=None, max_time=None, tolerance=None,
                         n_jobs=-1):
-    """Resample every trajectory of a table of GPS positions into steps of
-    equal length.
+    """Cut every trajectory of a table of GPS positions into steps of equal length.
 
-    Each leg between two recorded positions is a geodesic of the WGS84
-    ellipsoid, filled with points every ``tolerance`` metres. The walk starts
-    at the first position and goes on to the first point at least
-    ``step_length`` from the last kept one, as in
-    :func:`rediscretize_trajectory`.
+    The line between two recorded positions is a geodesic of the WGS84 ellipsoid, and
+    distances are in meters. The walk is that of :func:`rediscretize_trajectory`.
 
     Parameters
     ----------
-    df : DataFrame
-        One row per recorded position. Rows with a missing coordinate or time
-        are dropped.
+    df : pandas.DataFrame
+        One row per recorded position. Rows with a missing coordinate or time are left
+        out.
     step_length : float
-        Length of a step in metres.
+        Length of a step in meters.
     trajectory : str
         Column that names the trajectory of each row.
     time : str, optional
-        Column with the time as a number, in any unit. The rows of a
-        trajectory are sorted by it, and the time of each new point is
-        interpolated. Without it, the rows must be in order.
+        Column with the time as a number, in any unit. The rows of a trajectory are
+        sorted by it, and the time of each new point is interpolated. Without it, the
+        rows must be in order.
     lat, lon : str
         Columns with latitude and longitude in degrees.
     keep : sequence of str
-        Columns to carry over, each with the value of the nearest recorded
-        position.
-    max_distance, max_time : float, optional
-        A recording is split where two successive positions are further apart
-        than this, in metres and in the unit of ``time``. The walk starts
-        again after the gap, so no step spans it.
+        Columns to carry over, each with the value of the nearest recorded position.
+    max_distance : float, optional
+        Split a recording where two successive positions are further apart than this, in
+        meters. No step spans the gap.
+    max_time : float, optional
+        Split a recording where two successive positions are further apart in time than
+        this, in the unit of ``time``.
     tolerance : float, optional
-        Spacing of the filled-in points in metres, a thousandth of
-        ``step_length`` by default.
+        Spacing of the points that are filled in between the recorded positions, in
+        meters. The default is a thousandth of ``step_length``.
     n_jobs : int
-        Parallel workers (``-1`` uses all cores).
+        Number of parallel workers. ``-1`` uses all cores.
 
     Returns
     -------
-    DataFrame
-        One row per point: ``trajectory``, ``time``, ``lat``, ``lon``, the
-        ``keep`` columns, and
+    pandas.DataFrame
+        One row per point: ``trajectory``, ``time``, ``lat``, ``lon``, the columns of
+        ``keep``, and
 
-        * ``segment_id``: number of the unbroken stretch within the trajectory;
-        * ``gap_before``: whether a gap comes before this point;
-        * ``step_length``, ``bearing``: length (m) and compass bearing
-          (radians, clockwise from north) of the step that ends at this point.
-          They are missing at the first point of a stretch.
+        - ``segment_id``: number of the unbroken stretch within the trajectory;
+        - ``gap_before``: whether a gap comes before the point;
+        - ``step_length``: length of the step that ends at the point, in meters;
+        - ``bearing``: compass bearing of that step in radians, clockwise from north.
+
+        The last two are missing at the first point of a stretch.
+
+    Raises
+    ------
+    ValueError
+        If a column is missing, ``time`` is not a number, or ``df`` has no complete
+        position.
+    ImportError
+        If pyproj is not installed.
+
+    See Also
+    --------
+    rediscretize_trajectories : For planar coordinates.
+    unwrap.targets.direction_to_point : The direction to a goal, for projected
+        coordinates.
+
+    Examples
+    --------
+    A flight to the north along a meridian, with a gap of an hour:
+
+    >>> import pandas as pd
+    >>> from unwrap.trajectory import rediscretize_latlon
+    >>> table = pd.DataFrame({"bat": "a", "time": [0, 60, 3660, 3720],
+    ...                       "lat": [33.00, 33.01, 33.10, 33.11], "lon": 35.6})
+    >>> points = rediscretize_latlon(table, 1000, trajectory="bat", time="time",
+    ...                              max_time=600, n_jobs=1)  # doctest: +SKIP
+    >>> points[["segment_id", "gap_before", "step_length", "bearing"]]  # doctest: +SKIP
     """
     keep = list(keep)
     coordinates = [c for c in (time, lat, lon) if c is not None]

@@ -1,23 +1,36 @@
-# Angles: wrapping, circular mean and SD, mean resultant length, resultant vectors.
+# Angles: wrapping, circular mean and standard deviation, mean resultant length, and
+# resultant vectors.
 
 #' Wrap angles to the circle
 #'
-#' `wrap_pi()` wraps radians to `[-pi, pi)`. Use it to report
-#' mean-direction draws, predictions and contrasts.
-#' `unwrap_circular()` and `unwrap_circular_median()` instead return each
-#' angle within `pi` of the circular mean (or median) of all of them, so a
-#' cluster that straddles the `+-pi` seam stays continuous.
+#' Use it to report mean directions, predictions and contrasts from a model whose
+#' mean direction has an identity link.
 #'
 #' @param x Angles in radians.
-#' @return Angles in radians.
+#' @return The same directions in `[-pi, pi)`. Both `-pi` and `pi` become `-pi`.
+#' @seealso [unwrap_circular()] keeps a cluster of angles together instead.
 #' @examples
 #' wrap_pi(c(-4, 0, 4))
-#' unwrap_circular(c(3.1, -3.1))
 #' @export
 wrap_pi <- function(x) (x + pi) %% (2 * pi) - pi
 
 # the unwrapped (no discontinuities)
-#' @rdname wrap_pi
+#' Move angles next to their circular mean
+#'
+#' A cluster of directions around `pi` has angles near `pi` and near `-pi`. These
+#' functions add or subtract whole turns, so that the angles of a cluster are close to
+#' each other. The result can be plotted on a linear axis or summarized with
+#' functions for ordinary numbers.
+#'
+#' @param x Angles in radians.
+#' @return The angles, each within `pi` of the circular mean
+#'   (`unwrap_circular()`) or the circular median (`unwrap_circular_median()`) of
+#'   all of them. They can lie outside `[-pi, pi)`.
+#' @seealso [unwrap_circular_deg()] for degrees, [unwrap_angles()] for angles in a
+#'   sequence.
+#' @examples
+#' unwrap_circular(c(3.1, -3.1))
+#' unwrap_circular_median(c(3.1, -3.1, 3.0))
 #' @export
 unwrap_circular = function(x)
 {
@@ -28,7 +41,7 @@ unwrap_circular = function(x)
 }
 
 # the unwrapped (no discontinuities)
-#' @rdname wrap_pi
+#' @rdname unwrap_circular
 #' @export
 unwrap_circular_median = function(x)
 {
@@ -38,36 +51,58 @@ unwrap_circular_median = function(x)
   unwrx = centx + mux
 }
 
-#' @rdname circular_band
+#' Remove whole-turn jumps from a sequence of angles
+#'
+#' Adds or subtracts whole turns, so that successive angles differ by at most `pi`.
+#' Use it for a mean direction along a predictor or over time.
+#'
+#' @param theta Angles in radians, in order.
+#' @return The angles as a continuous sequence that starts at the first one.
+#' @seealso [circular_band()] for posterior draws along a grid.
+#' @examples
+#' unwrap_angles(c(3.0, 3.1, -3.1, -3.0))
 #' @export
 unwrap_angles <- function(theta) cumsum(c(theta[1], wrap_pi(diff(theta))))
 
-#' Circular summary statistics
+#' Circular mean of angles
 #'
-#' `circular_mean()` is the circular mean, `resultant_length()` the mean resultant
-#' length, `circular_sd()` the circular SD `sqrt(-2 log R)` about `m`,
-#' `resultant_length_from_concentration()` the ratio of Bessel functions `I1(k) / I0(k)` (kappa to mean
-#' resultant length) without overflow, and `concentration_from_resultant_length()` its inverse
-#' (mean resultant length to kappa).
+#' The direction of the mean vector of the angles. If the angles cancel out, as 0
+#' and `pi` do, the direction is arbitrary.
 #'
 #' @param a Angles in radians.
-#' @param m Centre for the SD (the circular mean by default).
-#' @param k Concentration (vector or matrix).
-#' @param r Mean resultant length in `[0, 1]`.
-#' @return A number (or, for `resultant_length_from_concentration()`, an object shaped like `k`).
+#' @return The mean direction in radians, in `[-pi, pi]`.
+#' @seealso [resultant_length()] for how closely the angles agree,
+#'   [interval_row()] for the mean with an interval.
 #' @examples
-#' a <- c(0.1, -0.2, 0.3)
-#' circular_mean(a)
-#' resultant_length(a)
-#' concentration_from_resultant_length(resultant_length_from_concentration(2))
+#' circular_mean(c(3.0, -3.1))
 #' @export
 circular_mean <- function(a) atan2(mean(sin(a)), mean(cos(a)))
 
-#' @rdname circular_mean
+#' Mean resultant length of angles
+#'
+#' The length of the mean vector of the angles: how closely they agree.
+#'
+#' @param a Angles in radians.
+#' @return A number from 0 (no common direction) to 1 (all angles are equal).
+#' @seealso [circular_mean()],
+#'   [concentration_from_resultant_length()] for the concentration of a von Mises
+#'   distribution with this value.
+#' @examples
+#' resultant_length(c(0.1, -0.2, 0.3))
 #' @export
 resultant_length <- function(a) Mod(mean(exp(1i * a)))
 
-#' @rdname circular_mean
+#' Circular standard deviation of angles
+#'
+#' Computed as `sqrt(-2 * log(R))`, where `R` is the mean length of the angles'
+#' vectors in the direction `m`.
+#'
+#' @param a Angles in radians.
+#' @param m Center, in radians. The default is the circular mean.
+#' @return The standard deviation in radians. It has no upper bound.
+#' @seealso [resultant_length()]
+#' @examples
+#' circular_sd(c(0.1, -0.2, 0.3))
 #' @export
 circular_sd <- function(a, m = circular_mean(a)) {
   sqrt(-2 * log(min(1, Mod(mean(exp(1i * (a - m)))))))
@@ -76,7 +111,7 @@ circular_sd <- function(a, m = circular_mean(a)) {
 #' Resultant vector of each group of angles
 #'
 #' Makes a table with one row per group of angles. A group is all angles that
-#' share a mean direction, such as one individual in one condition.
+#' share a mean direction, such as those of one individual in one condition.
 #' [marginal_von_mises()] is fitted to this table. Every predictor of that model
 #' has to be in `by`, because it needs one value per group.
 #'

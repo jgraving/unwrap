@@ -107,8 +107,11 @@ def _page_icon(src: str) -> str | None:
 
 
 def on_nav(nav, config, files):
-    """Warn about a sidebar entry under a top-bar section without an icon."""
+    """Warn about a sidebar entry under a top-bar section without an icon. The
+    entries of the modules in the reference are plain names."""
     for page in nav.pages:
+        if page.file.src_uri.startswith("reference/"):
+            continue
         if page.parent is not None and _page_icon(page.file.src_uri) is None:
             log.warning("nav_icons: no icon for the sidebar page %s.", page.file.src_uri)
     return nav

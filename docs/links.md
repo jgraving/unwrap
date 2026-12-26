@@ -297,8 +297,8 @@ about 709. The rectifier has no inverse below its floor.
 The logit is defined for $0<\omega<1$ and diverges to $\pm\infty$ at the ends. In
 finite precision, predictors above about 37 give a weight of exactly 1.
 
-The [Python API guide](api.md#links-unwraplink) lists the functions,
-registry names and aliases that implement these links, and the
-[R API guide](api-r.md) the Stan and R versions.
+The Python reference lists the [functions and names](reference/python/link.md) that
+implement these links, and the R reference has [softplus and its
+inverse](reference/r/link.md) and the [brms family](reference/r/families.md).
 
 **Back to:** [the von Mises distribution](math/von-mises.md), the start of the mathematical guide.

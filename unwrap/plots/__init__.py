@@ -1,16 +1,13 @@
-"""
-Shared matplotlib plumbing for the research notebooks.
+"""Plots of directions with matplotlib, in the style of the example studies.
 
-Every research notebook draws figures with the same look (Arial, white
-figures, type-42 PDF outlines, consistent ticks) and saves them to a
-per-study subdirectory of ``<repo>/figures/``. The per-study
-``notebooks/<study>_plots.py`` modules hold the study-specific figure
-functions; this module holds the machinery those functions share so the
-style and save behaviour live in exactly one place.
+Distributions of directions are drawn as ring plots: :func:`ring_axes` makes the axes,
+and :func:`ring_density`, :func:`ring_points` and :func:`ring_interval` draw on them. A
+mean direction along a predictor is drawn on ordinary axes with
+:func:`plot_wrapped_band`, which crosses the seam at ±180° without jumps.
+:class:`Page` places the panels of a larger figure.
 
-The save helpers report paths *relative to the repository root* (e.g.
-``figures/bats/kappa_hat.pdf``) so baked notebook output is identical no
-matter where the checkout lives.
+The functions take matplotlib axes and return matplotlib objects, so everything else
+matplotlib can do works on the same axes.
 """
 
 from __future__ import annotations
@@ -20,6 +17,12 @@ from pathlib import Path
 
 import matplotlib as mpl
 import numpy as np
+
+# What the API reference lists. The other functions serve the example notebooks and
+# the scripts that write the paper figures.
+__all__ = ["ring_axes", "ring_density", "ring_points", "ring_interval", "plot_wrapped_band",
+           "wrap_into", "plot_interval", "set_style", "save_figure", "tight_layout",
+           "tick_style", "despine", "bare_polar", "Page"]
 
 
 #: Mathtext (``$...$`` labels) in Arial: no glyph from DejaVu or STIX.
@@ -79,11 +82,32 @@ DEFAULT_RC = _default_rc()
 
 
 def set_style(figure_dir, extra_rc=None):
-    """Apply the shared figure style and echo where figures will be saved.
+    """Set the style of the example figures for all figures that follow.
 
-    ``figure_dir`` is the absolute path of the study's figures directory (a
-    subdirectory of ``<repo>/figures/``). ``extra_rc`` merges study-specific
-    rcParams (font size, linewidths, tick sizes) on top of :data:`DEFAULT_RC`.
+    It sets Arial as the font, a white background, a resolution of 100 dpi on screen and 300
+    dpi in files, and PDFs with text that can be edited. In a notebook, figures are shown as
+    SVG, or as PNG if the SVG is very large. Arial has to be installed.
+
+    Parameters
+    ----------
+    figure_dir : str or pathlib.Path
+        The folder in which the figures will be saved, which is printed.
+    extra_rc : dict, optional
+        Other settings of matplotlib (``rcParams``), such as ``{"font.size": 7}``.
+
+    Returns
+    -------
+    dict
+        The settings that were applied.
+
+    See Also
+    --------
+    save_figure : Save a figure to the folder.
+
+    Examples
+    --------
+    >>> from unwrap.plots import set_style
+    >>> settings = set_style("figures/my_study", {"font.size": 7})  # doctest: +SKIP
     """
     rc = dict(DEFAULT_RC)
     rc.update(extra_rc or {})
@@ -221,13 +245,37 @@ def use_vector_display(max_svg_bytes=None, raster_scale=None):
 
 def save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False,
                 transparent=False, dpi=300, pad_inches=0.01, verbose=True):
-    """Save ``fig`` into ``figure_dir`` as ``<name>.pdf`` / ``<name>.png`` /
-    ``<name>.svg`` as requested.
+    """Save a figure to one or more formats.
 
-    Creates ``figure_dir`` if needed and prints the repo-relative paths
-    written, matching the text the notebooks' figure cells always showed
-    (``verbose=False`` prints nothing, for a cell that saves many panels).
-    Returns the list of paths written (absolute).
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure.
+    figure_dir : str or pathlib.Path
+        The folder. It is created if it does not exist.
+    name : str
+        Name of the files, without the extension.
+    pdf, png, svg : bool
+        The formats to write.
+    transparent : bool
+        Whether the PDF has a transparent background.
+    dpi : float
+        Resolution of the PNG and of images inside the PDF.
+    pad_inches : float
+        Margin around the PDF and SVG, which are cropped to their content.
+    verbose : bool
+        Print the files that were written.
+
+    Returns
+    -------
+    list of pathlib.Path
+        The files that were written.
+
+    Examples
+    --------
+    >>> from unwrap.plots import ring_axes, save_figure
+    >>> ax = ring_axes()
+    >>> files = save_figure(ax.figure, "figures", "headings", png=True)  # doctest: +SKIP
     """
     out = Path(figure_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -299,10 +347,22 @@ def study_style(figure_dir, extra_rc=None):
 
 
 def tight_layout(fig):
-    """``fig.tight_layout()`` without the warning about incompatible axes.
+    """Call ``fig.tight_layout()`` without the warning about incompatible axes.
 
-    Colorbar, inset and twin axes are skipped by the layout, which is right
-    for the example figures, so the published notebooks need no warning.
+    Color bars, insets and twin axes are left out of the layout, about which matplotlib
+    warns.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import tight_layout
+    >>> fig, axes = plt.subplots(1, 2)
+    >>> tight_layout(fig)
     """
     with warnings.catch_warnings():
         warnings.filterwarnings(
@@ -312,15 +372,32 @@ def tight_layout(fig):
 
 
 class Page:
-    """A figure laid out in points (1/72 inch), measured from its top left corner.
+    """A figure laid out in points (1/72 inch) from its top left corner.
 
-    Use it to place the panels, text and legends of a figure with several
-    panels at exact positions. ``left`` and ``top`` are the coordinates of the
-    top left corner, so that a figure can show a window of a larger page and
-    keep the page's coordinates. ``fig`` is a figure of this size to use, such as
-    a ``matplotlib.figure.Figure`` that pyplot must not show. Otherwise the page
-    makes one with ``plt.figure``, which receives ``figure_kw``.
+    Use it to place the panels, the text and the legends of a figure at exact positions.
 
+    Parameters
+    ----------
+    width, height : float
+        Size of the figure in points.
+    left, top : float
+        Coordinates of the top left corner. With other values than 0, a figure can show a
+        part of a larger page and keep the coordinates of the page.
+    fig : matplotlib.figure.Figure, optional
+        A figure of this size to use. The default is a new one.
+    **figure_kw
+        Other arguments for ``plt.figure``.
+
+    Attributes
+    ----------
+    fig : matplotlib.figure.Figure
+        The figure.
+    width, height, left, top : float
+        The arguments.
+
+    Examples
+    --------
+    >>> from unwrap.plots import Page
     >>> page = Page(400, 200)
     >>> ax = page.axes(40, 30, 150, 140)
     >>> label = page.text(10, 15, "a", weight="bold")
@@ -335,32 +412,112 @@ class Page:
         self.fig = fig
 
     def point(self, x, y):
-        """The point ``(x, y)`` as fractions of the figure, for ``fig.transFigure``."""
+        """Convert a point on the page to a fraction of the figure.
+
+        Parameters
+        ----------
+        x, y : float
+            The point, in points from the top left.
+
+        Returns
+        -------
+        tuple of float
+            The point for ``fig.transFigure``.
+        """
         return (x - self.left) / self.width, 1 - (y - self.top) / self.height
 
     def bounds(self, x, y, width, height):
-        """The box with its top left corner at ``(x, y)`` as matplotlib's ``(left,
-        bottom, width, height)`` in fractions of the figure, for ``ax.set_position``."""
+        """Convert a box on the page to a fraction of the figure.
+
+        Parameters
+        ----------
+        x, y : float
+            Its top left corner.
+        width, height : float
+            Its size.
+
+        Returns
+        -------
+        tuple of float
+            ``(left, bottom, width, height)``, for ``ax.set_position``.
+        """
         return (*self.point(x, y + height), width / self.width, height / self.height)
 
     def axes(self, x, y, width, height, **kwargs):
-        """Axes with their top left corner at ``(x, y)``."""
+        """Add axes to the page.
+
+        Parameters
+        ----------
+        x, y : float
+            Their top left corner.
+        width, height : float
+            Their size.
+        **kwargs
+            Other arguments for ``fig.add_axes``, such as ``projection="polar"``.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes.
+        """
         return self.fig.add_axes(self.bounds(x, y, width, height), **kwargs)
 
     def canvas(self, zorder=0):
-        """Invisible axes over the whole page whose data coordinates are its points,
-        for lines, arrows and patches."""
+        """Add invisible axes over the whole page, for lines, arrows and patches.
+
+        Their data coordinates are the points of the page.
+
+        Parameters
+        ----------
+        zorder : float
+            Position of the axes in front of or behind the others.
+
+        Returns
+        -------
+        matplotlib.axes.Axes
+            The axes.
+        """
         ax = self.fig.add_axes((0, 0, 1, 1), zorder=zorder, facecolor="none")
         ax.set(xlim=(self.left, self.left + self.width), ylim=(self.top + self.height, self.top))
         ax.axis("off")
         return ax
 
     def text(self, x, y, text, **kwargs):
-        """Text at ``(x, y)``, centred vertically unless ``va`` is given."""
+        """Write text on the page.
+
+        Parameters
+        ----------
+        x, y : float
+            Its position. The text is centered vertically unless ``va`` is given.
+        text : str
+            The text.
+        **kwargs
+            Other arguments for ``fig.text``.
+
+        Returns
+        -------
+        matplotlib.text.Text
+            The text.
+        """
         return self.fig.text(*self.point(x, y), text, **{"va": "center", **kwargs})
 
     def legend(self, x, y, handles, **kwargs):
-        """A frameless legend with the corner that ``loc`` names at ``(x, y)``."""
+        """Add a legend without a frame to the page.
+
+        Parameters
+        ----------
+        x, y : float
+            Position of the corner of the legend that ``loc`` names.
+        handles : list
+            The lines, markers or patches with their labels.
+        **kwargs
+            Other arguments for ``fig.legend``, such as ``loc="upper left"``.
+
+        Returns
+        -------
+        matplotlib.legend.Legend
+            The legend.
+        """
         return self.fig.legend(handles=handles, frameon=False,
                                bbox_to_anchor=self.point(x, y), **kwargs)
 
@@ -390,9 +547,24 @@ def repo_rel(path):
 
 
 def tick_style(ax, width=1.0, length=None):
-    """Point every tick outward with a consistent width (and optional length).
+    """Draw all ticks outward, at the bottom and on the left only.
 
-    Undoes styles that draw ticks inward or on the top and right sides.
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes.
+    width : float
+        Width of the ticks in points.
+    length : float, optional
+        Length of the ticks in points.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import despine, tick_style
+    >>> fig, ax = plt.subplots()
+    >>> tick_style(ax, width=0.6, length=3)
+    >>> despine(ax)
     """
     kwargs = dict(bottom=True, top=False, left=True, right=False, width=width)
     if length is not None:
@@ -403,17 +575,49 @@ def tick_style(ax, width=1.0, length=None):
 
 
 def despine(ax):
-    """Hide the top and right spines of ``ax``."""
+    """Hide the top and right border of axes.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import despine
+    >>> fig, ax = plt.subplots()
+    >>> despine(ax)
+    """
     ax.spines[["top", "right"]].set_visible(False)
 
 
 def bare_polar(ax, rings=(), ray=None):
-    """Remove the frame, grid and ticks of a polar axis, and draw reference
-    lines instead.
+    """Remove the frame, the grid and the ticks of polar axes, and draw other lines.
 
-    ``rings`` lists circles as ``(radius, color, linewidth)`` around the
-    centre of the disc, and ``ray`` is ``(inner radius, outer radius, color,
-    linewidth)`` of a line at angle 0, behind the data.
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The axes.
+    rings : iterable of tuple
+        Circles around the center, each as ``(radius, color, linewidth)``.
+    ray : tuple, optional
+        A line at angle 0 behind the data, as
+        ``(inner radius, outer radius, color, linewidth)``.
+
+    See Also
+    --------
+    ring_axes : Axes for a ring plot.
+
+    Examples
+    --------
+    Two circles and a line at angle 0:
+
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import bare_polar
+    >>> ax = plt.figure().add_subplot(projection="polar")
+    >>> bare_polar(ax, rings=[(0.5, "lightgray", 0.6), (1, "gray", 0.6)],
+    ...            ray=(0, 1, "gray", 0.6))
     """
     from matplotlib.patches import Circle
 
@@ -437,30 +641,58 @@ RING_BASE, RING_RIM = 1.0, 2.0
 def ring_axes(ax=None, *, zero="N", clockwise=True, base=RING_BASE, rim=RING_RIM,
               labels=("0°", "90°", "180°", "−90°"), label_size=9, label_color="#6b6b6b",
               rule_color="#c8c8c8", cross_color=None):
-    """Prepare a polar axis for a ring plot of directions.
+    """Prepare polar axes for a ring plot of directions.
 
-    A ring plot draws densities outward from a circle at radius ``base``
-    (:func:`ring_density`), because a density drawn from the center looks too
-    narrow near zero. The observed headings sit on the outer circle at ``rim``
-    (:func:`ring_points`), and intervals are arcs (:func:`ring_interval`).
+    A ring plot draws densities outward from a circle instead of from the center. Drawn
+    from the center, a density looks narrower than it is, because its area shrinks near
+    zero. Observed headings sit on an outer circle and intervals are arcs.
 
     Parameters
     ----------
-    ax : polar axis, optional
-        A new figure with one axis by default.
+    ax : matplotlib.projections.polar.PolarAxes, optional
+        The axes. The default is a new figure.
     zero : str
-        Where angle 0 is: ``"N"`` (top), ``"E"`` (right), and so on.
+        Position of angle 0: ``"N"`` for the top, ``"E"`` for the right and so on.
     clockwise : bool
-        Angles increase clockwise, as on a compass.
-    labels : sequence of four str, or None
-        Labels at 0, 90, 180 and 270 degrees.
+        Whether angles increase clockwise, as on a compass.
+    base : float
+        Radius of the circle where a density is zero.
+    rim : float
+        Radius of the outer circle with the observed headings.
+    labels : sequence of str, optional
+        Labels at 0°, 90°, 180° and 270°. ``None`` draws none.
+    label_size : float
+        Size of the labels in points.
+    label_color : color
+        Color of the labels.
+    rule_color : color
+        Color of the two circles.
     cross_color : color, optional
-        Draw lines at these four directions between the two circles.
+        Draw lines between the circles at the four labeled directions, in this color.
 
     Returns
     -------
-    The axis. Angles in radians and radii are its data coordinates, so any
-    other matplotlib call works on it too.
+    matplotlib.projections.polar.PolarAxes
+        The axes. Their data coordinates are angles in radians and radii.
+
+    See Also
+    --------
+    ring_density : Draw a density.
+    ring_points : Draw observed headings.
+    ring_interval : Draw an interval.
+
+    Examples
+    --------
+    Headings, their mean direction with an interval, and the density of a von Mises:
+
+    >>> import numpy as np
+    >>> from unwrap.plots import ring_axes, ring_density, ring_interval, ring_points
+    >>> from unwrap.vonmises import vonmises_pdf
+    >>> ax = ring_axes()
+    >>> dots = ring_points(ax, np.radians([5, 20, 30, 42, 60, 75]))
+    >>> theta = np.linspace(-np.pi, np.pi, 361)
+    >>> line = ring_density(ax, theta, vonmises_pdf(theta, np.radians(38), 6.0))
+    >>> ring_interval(ax, np.radians(20), np.radians(56), radius=1.85)
     """
     if ax is None:
         import matplotlib.pyplot as plt
@@ -490,17 +722,60 @@ def ring_axes(ax=None, *, zero="N", clockwise=True, base=RING_BASE, rim=RING_RIM
 
 def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale=1.0,
                  base=None, fill=True, alpha=0.22, lw=1.8, zorder=3, **line_kw):
-    """Draw a density outward from the ring at ``base``: ``r = base + scale * density``.
+    """Draw a density outward from the inner circle of a ring plot.
 
-    ``theta`` is the grid of angles in radians, in order. With ``lo`` and
-    ``hi`` the shaded area is that band, such as the 90% HDI over posterior
-    draws; without them it is the area under the curve, unless ``fill`` is
-    False. Use one ``scale`` for all densities that are compared. A maximum of
-    ``1 / scale`` reaches the outer rim, and the axis grows for a taller one,
-    so choose a smaller ``scale`` for a sharp density. ``base`` is the one given
-    to :func:`ring_axes` by default.
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The axes, from :func:`ring_axes`.
+    theta : array_like
+        Angles in radians, in increasing order.
+    density : array_like
+        The density at these angles.
+    lo, hi : array_like, optional
+        Bounds of a band around the density, such as its 90% HDI over posterior draws.
+    color : color
+        Color of the line and the area.
+    scale : float
+        The line is drawn at the radius ``base + scale * density``, so a density of
+        ``1 / scale`` reaches the outer circle. Use the same scale for all densities that
+        are compared. The axes grow for higher densities.
+    base : float, optional
+        Radius where the density is zero. The default is that of :func:`ring_axes`.
+    fill : bool
+        Without a band, fill the area under the line.
+    alpha : float
+        Opacity of the band or the area.
+    lw : float
+        Width of the line in points.
+    zorder : float
+        Drawing order of the line.
+    **line_kw
+        Other arguments for ``ax.plot``, such as ``label``.
 
-    Returns the line, for a legend.
+    Returns
+    -------
+    matplotlib.lines.Line2D
+        The line, for a legend.
+
+    See Also
+    --------
+    unwrap.vonmises.vonmises_kde : A density of observed headings.
+
+    Examples
+    --------
+    The densities of 200 posterior draws, as their median and 90% HDI:
+
+    >>> import numpy as np
+    >>> from unwrap.intervals import linear_hdi
+    >>> from unwrap.plots import ring_axes, ring_density
+    >>> from unwrap.vonmises import vonmises_pdf
+    >>> rng = np.random.default_rng(1)
+    >>> mu, kappa = rng.normal(0.5, 0.1, 200), rng.normal(5, 0.5, 200)
+    >>> theta = np.linspace(-np.pi, np.pi, 361)
+    >>> densities = vonmises_pdf(theta, mu[:, None], kappa[:, None])
+    >>> lo, hi = linear_hdi(densities, 0.9, axis=0)
+    >>> line = ring_density(ring_axes(), theta, np.median(densities, axis=0), lo, hi)
     """
     theta = np.asarray(theta, float)
     base = getattr(ax, "_ring_base", RING_BASE) if base is None else base
@@ -521,8 +796,33 @@ def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale
 
 
 def ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, **scatter_kw):
-    """Draw headings (radians) as dots on the outer circle of a ring plot, or
-    at another ``radius``."""
+    """Draw headings as dots on the outer circle of a ring plot.
+
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The axes, from :func:`ring_axes`.
+    angles : array_like
+        Headings in radians.
+    radius : float, optional
+        Another radius for the dots.
+    color : color
+        Color of the dots.
+    s : float
+        Size of the dots, as in ``ax.scatter``.
+    **scatter_kw
+        Other arguments for ``ax.scatter``.
+
+    Returns
+    -------
+    matplotlib.collections.PathCollection
+        The dots.
+
+    Examples
+    --------
+    >>> from unwrap.plots import ring_axes, ring_points
+    >>> dots = ring_points(ring_axes(), [0.1, 0.4, 0.5, 1.2])
+    """
     radius = getattr(ax, "_ring_rim", RING_RIM) if radius is None else radius
     angles = np.asarray(angles, float).ravel()
     style = {"edgecolor": "white", "linewidths": 0.6, "zorder": 6, "clip_on": False,
@@ -531,11 +831,38 @@ def ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, **scatter_kw)
 
 
 def ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06, zorder=7):
-    """Draw an interval of directions, such as an HDI, as an arc with caps.
+    """Draw an interval of directions as an arc with caps.
 
-    The arc runs from ``lo`` in the direction of increasing angle to ``hi``
-    (radians), so an interval across the ±180° seam needs no special care.
-    :func:`unwrap.intervals.circ_hdi` returns the two ends in this order.
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The axes, from :func:`ring_axes`.
+    lo, hi : float
+        The ends of the interval in radians. The arc goes from ``lo`` to ``hi`` in the
+        direction of increasing angles, so it can cross ±180°.
+        :func:`unwrap.intervals.circ_hdi` returns the ends in this order.
+    radius : float
+        Radius of the arc.
+    color : color
+        Color of the arc.
+    lw : float
+        Width of the line in points.
+    cap : float
+        Half the length of the caps, as a radius.
+    zorder : float
+        Drawing order.
+
+    See Also
+    --------
+    plot_interval : An interval on ordinary axes.
+
+    Examples
+    --------
+    An interval across ±180°:
+
+    >>> import numpy as np
+    >>> from unwrap.plots import ring_axes, ring_interval
+    >>> ring_interval(ring_axes(), np.radians(160), np.radians(-150), radius=1.8)
     """
     span = (hi - lo) % (2 * np.pi)
     arc = lo + np.linspace(0, span, 200)
@@ -548,22 +875,58 @@ def ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06, zord
 def plot_interval(ax, position, center, lo, hi, *, vertical=False, color="#2f64ad",
                   marker="o", ms=4, lw=1.0, capsize=0, capthick=None, zorder=3,
                   clip_on=True, **marker_kw):
-    """Draw an estimate and its interval on ordinary axes: a marker at ``center``
-    and a bar from ``lo`` to ``hi``.
+    """Draw an estimate and its interval on ordinary axes, as a marker and a bar.
 
-    ``position`` is the row of a horizontal bar, or with ``vertical`` the x
-    position of a vertical one. ``center`` may lie outside the interval, as a
-    mean can for the HDI of a skewed posterior, which ``ax.errorbar`` refuses.
-    ``capsize`` is the half-length of the caps in points and ``capthick`` their
-    line width, ``lw`` by default. Extra keyword arguments style the marker,
-    such as ``mfc="white"`` for an open one. With ``clip_on=False`` a marker or
-    cap at the edge of the axes is drawn in full.
+    ``ax.errorbar`` refuses an estimate outside its interval, which can happen for the mean
+    and the HDI of a skewed posterior. This function draws it.
 
-    For directions on a linear axis, pass ``lo`` and ``hi`` as continuous
-    angles next to ``center``, not wrapped ones. On a ring plot use
-    :func:`ring_interval`.
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes.
+    position : float
+        The y position of a horizontal bar, or the x position of a vertical one.
+    center : float
+        The estimate.
+    lo, hi : float
+        The ends of the interval. For directions on a linear axis, pass angles that are
+        continuous with ``center`` and not wrapped.
+    vertical : bool
+        Draw a vertical bar.
+    color : color
+        Color of the marker and the bar.
+    marker : str
+        The marker.
+    ms : float
+        Size of the marker in points.
+    lw : float
+        Width of the bar in points.
+    capsize : float
+        Half the length of the caps in points.
+    capthick : float, optional
+        Width of the caps in points. The default is ``lw``.
+    zorder : float
+        Drawing order.
+    clip_on : bool
+        With False, a marker or cap at the edge of the axes is drawn in full.
+    **marker_kw
+        Other arguments for the marker, such as ``mfc="white"`` for an open one.
 
-    Returns the marker, for a legend.
+    Returns
+    -------
+    matplotlib.lines.Line2D
+        The marker, for a legend.
+
+    See Also
+    --------
+    ring_interval : An interval on a ring plot.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import plot_interval
+    >>> fig, ax = plt.subplots()
+    >>> handle = plot_interval(ax, 0, center=1.8, lo=0.9, hi=3.1)
     """
     middle, half = (lo + hi) / 2, (hi - lo) / 2
     x, y = (position, middle) if vertical else (middle, position)
@@ -578,10 +941,33 @@ def plot_interval(ax, position, center, lo, hi, *, vertical=False, color="#2f64a
 
 
 def wrap_into(y, lower=-180.0, period=360.0):
-    """Wrap values into the window ``[lower, lower + period)``.
+    """Wrap values into a window of one turn.
 
-    For placing observed angles (degrees by default) on a linear axis that
-    shows one full turn starting at ``lower``.
+    Use it for observed angles on a linear axis that starts at ``lower``.
+
+    Parameters
+    ----------
+    y : array_like
+        The values, in degrees by default.
+    lower : float
+        Start of the window.
+    period : float
+        Length of one turn, such as ``2 * np.pi`` for radians.
+
+    Returns
+    -------
+    numpy.ndarray
+        The values in ``[lower, lower + period)``.
+
+    See Also
+    --------
+    plot_wrapped_band : A curve and its band in the same window.
+
+    Examples
+    --------
+    >>> from unwrap.plots import wrap_into
+    >>> wrap_into([-190, 10, 200])
+    array([ 170.,   10., -160.])
     """
     return lower + np.mod(np.asarray(y, float) - lower, period)
 
@@ -589,19 +975,63 @@ def wrap_into(y, lower=-180.0, period=360.0):
 def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
                       degrees=True, color="#2f64ad", alpha=0.22, lw=1.8,
                       label=None, band_label=None, **line_kw):
-    """Draw an angular curve and its band on a linear axis showing one turn.
+    """Draw a mean direction and its band on a linear axis that shows one turn.
 
-    ``center``, ``lo`` and ``hi`` are continuous (unwrapped) angles along
-    ``x``, as returned by :func:`unwrap.intervals.circular_band`, in radians.
-    The y axis is set to ``[lower, lower + 360)`` degrees (or the radian
-    equivalent with ``degrees=False``). Instead of wrapping the values,
-    which makes lines and bands jump from top to bottom at the seam, the
-    curve and band are drawn once for every whole-turn shift that overlaps
-    the window, and the axis limits clip them: a band crossing the top edge
-    leaves the plot and re-enters from the bottom.
+    Wrapped values make a line jump from the top of the plot to the bottom where it crosses
+    ±180°. This function draws the continuous curve once for every whole turn that overlaps
+    the axis. A band that leaves the plot at the top then comes back from the bottom.
 
-    Returns ``(line, band)`` handles for a legend (``band`` is ``None``
-    without ``lo``/``hi``).
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes. The limits of the y axis are set to one turn.
+    x : array_like
+        Values of the predictor.
+    center : array_like
+        Continuous angles along ``x``, in radians, from
+        :func:`unwrap.intervals.circular_band`.
+    lo, hi : array_like, optional
+        The band, as continuous angles in radians.
+    lower : float
+        Start of the axis, in the unit of the axis.
+    degrees : bool
+        Whether the axis is in degrees or in radians.
+    color : color
+        Color of the curve and the band.
+    alpha : float
+        Opacity of the band.
+    lw : float
+        Width of the curve in points.
+    label, band_label : str, optional
+        Labels for the legend.
+    **line_kw
+        Other arguments for ``ax.plot``.
+
+    Returns
+    -------
+    line : matplotlib.lines.Line2D
+        The curve.
+    band : matplotlib.collections.PolyCollection or None
+        The band, or None without ``lo`` and ``hi``.
+
+    See Also
+    --------
+    unwrap.intervals.circular_band : The curve and band from posterior draws.
+
+    Examples
+    --------
+    A mean direction that turns through 180°:
+
+    >>> import numpy as np, matplotlib.pyplot as plt
+    >>> from unwrap.intervals import circular_band
+    >>> from unwrap.plots import plot_wrapped_band
+    >>> x = np.linspace(0, 1, 50)
+    >>> slope = np.random.default_rng(1).normal(2.0, 0.2, (400, 1))
+    >>> center, lo, hi = circular_band(np.radians(120) + slope * x)
+    >>> fig, ax = plt.subplots()
+    >>> line, band = plot_wrapped_band(ax, x, center, lo, hi)
+    >>> [float(limit) for limit in ax.get_ylim()]
+    [-180.0, 180.0]
     """
     conv = np.degrees if degrees else (lambda v: np.asarray(v, float))
     period = 360.0 if degrees else 2 * np.pi

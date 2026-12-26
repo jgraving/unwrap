@@ -2,30 +2,25 @@
 % Please edit documentation in R/intervals.R
 \name{linear_hdi}
 \alias{linear_hdi}
-\alias{interval_row}
-\title{Highest density intervals}
+\title{Highest density interval}
 \usage{
 linear_hdi(x, prob = 0.95)
-
-interval_row(x, angular = FALSE, prob = 0.95)
 }
 \arguments{
-\item{x}{Draws.}
+\item{x}{Draws, without missing values.}
 
-\item{prob}{Interval mass.}
-
-\item{angular}{Treat \code{x} as angles in radians.}
+\item{prob}{Probability mass of the interval.}
 }
 \value{
-A named numeric vector.
+A named vector with \code{low} and \code{high}.
 }
 \description{
-\code{linear_hdi()} is the shortest interval holding \code{prob} of the draws.
-\code{interval_row()} returns the mean and HDI, on the circle when
-\code{angular = TRUE} (the draws are unwrapped around their circular mean
-first, so endpoints can lie just beyond \code{+-pi}).
+The shortest interval that holds \code{prob} of the draws, for numbers that are not
+angles.
 }
 \examples{
-linear_hdi(rnorm(1000), 0.9)
-interval_row(c(3.1, -3.1, 3.0), angular = TRUE)
+linear_hdi(qnorm(ppoints(1000)), prob = 0.9)
+}
+\seealso{
+\code{\link[=interval_row]{interval_row()}} for angles too.
 }

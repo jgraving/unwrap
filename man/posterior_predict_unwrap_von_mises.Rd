@@ -3,46 +3,38 @@
 \name{posterior_predict_unwrap_von_mises}
 \alias{posterior_predict_unwrap_von_mises}
 \alias{posterior_epred_unwrap_von_mises}
-\title{Posterior predictions of the unwrap von Mises family}
+\title{Posterior predictions of the von Mises family}
 \usage{
 posterior_predict_unwrap_von_mises(i, prep, ntrys = 5, ...)
 
 posterior_epred_unwrap_von_mises(prep)
 }
 \arguments{
-\item{i}{Observation index.}
+\item{i}{Number of the observation.}
 
-\item{prep}{A \code{brmsprep} object.}
+\item{prep}{The object that brms makes with \code{brms::prepare_predictions()}.}
 
-\item{ntrys}{Candidates per draw for truncated models.}
+\item{ntrys}{Number of candidates per draw in a truncated model.}
 
-\item{...}{Unused.}
+\item{...}{Not used.}
 }
 \value{
-Draws for observation \code{i} (\code{posterior_predict}), or a draws by
-observations matrix (\code{posterior_epred}), in radians.
+Angles in radians, in \verb{[-pi, pi)}: for \code{posterior_predict_unwrap_von_mises()} one
+simulated heading per posterior draw, for \code{posterior_epred_unwrap_von_mises()} the mean
+directions as a matrix of draws by observations.
 }
 \description{
-brms calls these for \link{unwrap_von_mises} fits, so
-\code{posterior_predict(fit)}, \code{predict(fit)}, \code{pp_check(fit)},
-\code{posterior_epred(fit)} and \code{fitted(fit)} work. You do not call them
-yourself.
+brms calls these for \code{posterior_predict(fit)}, \code{pp_check(fit)} and \code{posterior_epred(fit)} of
+a fit with \link{unwrap_von_mises}. You do not call them yourself.
 }
 \details{
-\code{posterior_predict_unwrap_von_mises()} draws one heading per posterior
-draw from a von Mises distribution with that draw's \code{mu} and \code{kappa},
-wrapped to \verb{[-pi, pi)}, as brms does for its own von Mises family and
-as Bambi's \code{predict(kind = "response")} does in Python. With truncation
-bounds (\code{y | trunc(lb, ub)}), each draw is the first of \code{ntrys}
-candidates that falls within the bounds; a draw with none in bounds is
-\code{NA}, with a warning.
+Summarize the draws with \code{\link[=circular_mean]{circular_mean()}} or \code{interval_row(x, angular = TRUE)}.
+\code{fitted(fit)} and \code{predict(fit)} average them as ordinary numbers, so their \code{Estimate} is not
+a circular mean.
 
-\code{posterior_epred_unwrap_von_mises()} returns the mean direction \code{mu}
-wrapped to \verb{[-pi, pi)} with \code{\link[=wrap_pi]{wrap_pi()}}. Summarise these draws on the
-circle (\code{\link[=circular_mean]{circular_mean()}}, \code{interval_row(x, angular = TRUE)}), not with a
-linear mean: \code{fitted(fit)} and \code{predict(fit)} average them linearly, so
-their \code{Estimate} columns are not circular means.
+In a model with truncation, \code{y | trunc(lb, ub)}, each draw is the first of \code{ntrys} candidates
+within the bounds. If there is none, it is \code{NA}, with a warning.
 }
 \seealso{
-\code{\link[=log_lik_unwrap_von_mises]{log_lik_unwrap_von_mises()}}, \code{\link[=simulate_angles]{simulate_angles()}}
+\link{unwrap_von_mises}, \code{\link[=simulate_angles]{simulate_angles()}}
 }

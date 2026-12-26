@@ -1,15 +1,10 @@
-"""Posterior draws as arrays, and the response parameters of a Bambi fit.
+"""Posterior draws as arrays, and the predicted parameters of a Bambi fit.
 
-:func:`stack_draws` and :func:`stack_posterior_1d` turn a posterior variable
-into an array. :func:`graph_response_params` and :func:`graph_log_likelihood`
-give each observation's ``mu`` and ``kappa`` and its log-likelihood, through
-Bambi's own ``predict`` and ``compute_log_likelihood``.
-:func:`graph_free_rvs` prepares a fit for direct evaluation of its PyMC graph
-(``pm.compute_deterministics`` or ``pm.compute_log_likelihood``): it rebuilds
-the non-centred offsets that Bambi drops and moves the intercepts of models
-with centred predictors to the graph's scale.
-:func:`crosscheck_vonmises_loglike` checks response parameters against a
-stored log-likelihood.
+:func:`graph_response_params` gives ``mu`` and ``kappa`` of every observation,
+and :func:`graph_log_likelihood` adds the log-likelihood to a fit. Both call
+Bambi and work in chunks of draws when the full result needs too much memory.
+:func:`stack_draws` and :func:`stack_posterior_1d` turn posterior variables into
+NumPy arrays.
 """
 import gc
 
@@ -19,21 +14,46 @@ import xarray as xr
 from scipy.stats import vonmises
 
 __all__ = [
-    "stack_draws",
-    "stack_posterior_1d",
     "graph_response_params",
     "graph_log_likelihood",
+    "stack_draws",
+    "stack_posterior_1d",
     "graph_free_rvs",
     "crosscheck_vonmises_loglike",
 ]
 
 
 def stack_draws(da, idx=None):
-    """Posterior variable ``da`` as a float array with the draws of all chains
-    along the first axis and its other dimensions after it.
+    """Turn a posterior variable into an array with all draws along the first axis.
 
-    ``idx`` selects draws before the array is copied, so a long
-    per-observation posterior is never copied whole.
+    Parameters
+    ----------
+    da : xarray.DataArray
+        The variable, with the dimensions ``chain`` and ``draw``.
+    idx : array_like of int or slice, optional
+        Draws to select from the chains joined end to end. They are selected before
+        the array is copied, which saves memory for a variable with one value per
+        observation.
+
+    Returns
+    -------
+    numpy.ndarray
+        The draws of all chains along the first axis and the other dimensions after
+        it.
+
+    See Also
+    --------
+    stack_posterior_1d : The same for a variable with one number per draw, by name.
+
+    Examples
+    --------
+    >>> import numpy as np, xarray as xr
+    >>> from unwrap.posterior import stack_draws
+    >>> mu = xr.DataArray(np.zeros((4, 1000, 20)), dims=("chain", "draw", "observation"))
+    >>> stack_draws(mu).shape
+    (4000, 20)
+    >>> stack_draws(mu, idx=slice(0, 100)).shape
+    (100, 20)
     """
     draws = da.stack(sample=("chain", "draw"))
     if idx is not None:
@@ -42,10 +62,36 @@ def stack_draws(da, idx=None):
 
 
 def stack_posterior_1d(post, name):
-    """Flatten an arviz posterior variable to a 1-D ``(chain*draw)`` array.
+    """Turn a posterior variable with one number per draw into a 1-D array.
 
-    ``post`` is the ``idata.posterior`` xarray; missing variables raise
-    ``KeyError`` so a typo cannot silently zero out a panel.
+    Parameters
+    ----------
+    post : xarray.Dataset or DataTree
+        The posterior, such as ``idata.posterior``.
+    name : str
+        Name of the variable.
+
+    Returns
+    -------
+    numpy.ndarray
+        The draws of all chains, end to end.
+
+    Raises
+    ------
+    KeyError
+        If the posterior has no such variable.
+
+    See Also
+    --------
+    stack_draws : For variables with more dimensions.
+
+    Examples
+    --------
+    >>> import numpy as np, xarray as xr
+    >>> from unwrap.posterior import stack_posterior_1d
+    >>> posterior = xr.Dataset({"kappa": (("chain", "draw"), np.ones((4, 1000)))})
+    >>> stack_posterior_1d(posterior, "kappa").shape
+    (4000,)
     """
     if name not in post.data_vars:
         raise KeyError(f"Missing posterior variable '{name}'.")
@@ -97,28 +143,51 @@ def _centred_intercepts(ds, model):
 
 
 def graph_free_rvs(idata, model):
-    """The fit result with a posterior group the PyMC graph can evaluate.
+    """Convert a Bambi fit so that its PyMC graph can be evaluated on it.
 
-    Two Bambi storage conventions differ from the graph:
+    ``pm.compute_deterministics`` and ``pm.compute_log_likelihood`` need a value of
+    every free random variable of the graph, on the scale of the graph. A Bambi fit
+    differs from that in two ways, and this function undoes both.
 
-    * **Non-centred group effects.** In the PyMC graph the free RVs are
-      ``*_sigma`` (scale) and ``*_offset`` (factor), but bambi stores the
-      transformed centred effects and the ``*_sigma`` scales and drops the
-      ``*_offset`` factors. The graph computes ``effect = sigma * offset``
-      exactly (sigma scalar per draw, offset one factor per group), hence
-      ``offset = effect / sigma`` (0 where sigma is 0).
-    * **Centred predictors.** With ``center_predictors=True`` (Bambi's
-      default) the stored intercepts are on the uncentred scale while the
-      graph uses centred predictors, so they are converted back (see
-      :func:`_centred_intercepts`). Without this, ``mu`` and ``kappa``
-      evaluated from the graph are wrong for any model with an intercept
-      and a common term.
+    Parameters
+    ----------
+    idata : DataTree
+        The fit, as Bambi returned it.
+    model : bambi.Model
+        The model of the fit.
 
-    ``pm.compute_deterministics`` and ``pm.compute_log_likelihood`` evaluate
-    the graph against every free RV, so pass them this result. Its
-    intercepts are on the graph's scale: use it for graph evaluation only,
-    never for summaries (use :func:`graph_log_likelihood` to attach a
-    log-likelihood to the original fit).
+    Returns
+    -------
+    DataTree
+        A fit for the evaluation of the graph only. Do not summarize it, because its
+        intercepts are on the scale of the graph. If nothing has to be converted, it
+        is ``idata`` itself.
+
+    See Also
+    --------
+    graph_response_params : Predicted parameters, without this step.
+    graph_log_likelihood : The log-likelihood, without this step.
+
+    Notes
+    -----
+    The two differences are:
+
+    - **Non-centered group effects.** The graph has a scale (``*_sigma``) and
+      standardized offsets (``*_offset``) and multiplies them. Bambi stores the
+      products and the scales, but not the offsets. They are computed as the product
+      divided by the scale.
+    - **Centered predictors.** With ``center_predictors=True``, the default, the
+      graph uses predictors minus their means. Bambi converts the intercepts to the
+      original predictors after sampling. They are converted back. Without this step,
+      ``mu`` and ``kappa`` from the graph are wrong for every model that has an
+      intercept and a predictor.
+
+    Examples
+    --------
+    >>> import pymc as pm
+    >>> from unwrap.posterior import graph_free_rvs
+    >>> values = pm.compute_deterministics(  # doctest: +SKIP
+    ...     graph_free_rvs(idata, model), var_names=["mu"], model=model.backend.model)
     """
     posterior = idata.posterior
     missing = [
@@ -148,26 +217,55 @@ def graph_free_rvs(idata, model):
 
 
 def graph_log_likelihood(idata, model, *, chunk=250, progressbar=False):
-    """Attach the pointwise log-likelihood of a Bambi fit.
+    """Add the log-likelihood of every observation to a fit.
 
-    The replacement for ``idata_kwargs={"log_likelihood": True}``. For a
-    ``bambi.Model`` this is a thin wrapper around Bambi's own
-    ``model.compute_log_likelihood`` (correct for the von Mises family
-    since Bambi 0.22, including centred predictors); otherwise
-    ``pm.compute_log_likelihood`` runs on :func:`graph_free_rvs`. Either
-    way only the ``log_likelihood`` group is added, to a shallow copy of
-    ``idata`` whose posterior is left as stored. Returns that copy.
+    Use it instead of ``idata_kwargs={"log_likelihood": True}`` in ``model.fit``,
+    which needs much more memory for a large data set. For a Bambi model it calls
+    ``model.compute_log_likelihood``.
 
     Parameters
     ----------
-    chunk : int or None
-        Posterior draws evaluated per call, one chain at a time. Bambi
-        materialises every linear predictor and response parameter as a
-        ``(chain, draw, obs)`` array before evaluating the density, so
-        evaluating all draws at once needs several times the memory of the
-        result (over 31 GB for the 8000-draw zebra fits). Chunking bounds
-        that working memory to about ``chunk * n_obs`` per array and gives
-        the same values. ``None`` evaluates every draw in one call.
+    idata : DataTree
+        The fit.
+    model : bambi.Model
+        The model of the fit. For any other object with a PyMC model as
+        ``backend.model``, ``pm.compute_log_likelihood`` runs on
+        :func:`graph_free_rvs`.
+    chunk : int, optional
+        Number of posterior draws to evaluate at once, one chain at a time. The
+        values do not depend on it. ``None`` evaluates all draws in one call.
+    progressbar : bool
+        Show the progress of PyMC. It has no effect for a Bambi model.
+
+    Returns
+    -------
+    DataTree
+        A copy of ``idata`` with the group ``log_likelihood``. The posterior is
+        unchanged.
+
+    Raises
+    ------
+    ValueError
+        If ``chunk`` is below 1.
+
+    See Also
+    --------
+    unwrap.loo.loo_pointwise : Leave-one-out cross-validation, which needs it.
+    graph_response_params : The predicted parameters.
+
+    Notes
+    -----
+    Bambi holds several arrays of the shape ``(chain, draw, observation)`` while it
+    computes the log-likelihood. Evaluating all draws at once needs several times
+    the memory of the result, over 31 GB for 8000 draws of a large data set. In
+    chunks, each of these arrays has about ``chunk`` times the number of
+    observations.
+
+    Examples
+    --------
+    >>> from unwrap.posterior import graph_log_likelihood
+    >>> idata = model.fit()                         # doctest: +SKIP
+    >>> idata = graph_log_likelihood(idata, model)  # doctest: +SKIP
     """
     if chunk is not None and int(chunk) < 1:
         raise ValueError(f"chunk must be a positive integer or None, got {chunk!r}")
@@ -229,12 +327,24 @@ def _is_bambi_model(model):
 
 
 def broadcast_draws(*values):
-    """Parameters as arrays of one shape, with the observations last.
+    """Broadcast parameters to one shape, with the observations last.
 
-    xarray values, such as those of :func:`graph_response_params`, are matched
-    by dimension name, so a concentration without predictors, ``(chain,
-    draw)``, fits a mean direction with an observation dimension. Plain arrays
-    and numbers follow NumPy's rules.
+    Parameters
+    ----------
+    *values : array_like or xarray.DataArray
+        The parameters. xarray values are matched by the names of their dimensions,
+        so a concentration without predictors, ``(chain, draw)``, fits a mean
+        direction with observations. Arrays and numbers follow the rules of NumPy.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        The parameters in one shape.
+
+    Raises
+    ------
+    TypeError
+        If xarray values and plain arrays are mixed.
     """
     if any(isinstance(value, xr.DataArray) for value in values):
         if any(np.ndim(value) and not isinstance(value, xr.DataArray) for value in values):
@@ -247,24 +357,57 @@ def broadcast_draws(*values):
 
 
 def graph_response_params(idata, model, var_names, *, chunk=None, progressbar=False):
-    """Response parameters (e.g. ``["mu", "kappa"]``) of a Bambi fit.
+    """Predict the parameters of every observation from a fit.
 
-    For a ``bambi.Model`` this is a thin wrapper around Bambi's own
-    ``model.predict(idata, kind="response_params")``, which applies each
-    component's actual link and handles centred predictors and dropped
-    non-centred offsets (correct for the von Mises family since Bambi
-    0.22, bambinos/bambi#1085). It runs on a shallow copy, so ``idata`` is
-    not modified. For any other object with a ``backend.model`` PyMC model
-    the named deterministics are evaluated on the graph over
-    :func:`graph_free_rvs`.
+    For a Bambi model it calls ``model.predict(idata, kind="response_params")``,
+    which applies the links and the offsets of the groups.
 
-    ``chunk`` evaluates that many posterior draws per call, one chain at a
-    time, with the same values. Bambi holds several ``(chain, draw, obs)``
-    arrays at once, which can exceed the memory for a long fit to many
-    observations. ``None`` evaluates every draw in one call.
+    Parameters
+    ----------
+    idata : DataTree
+        The fit. It is not changed.
+    model : bambi.Model
+        The model of the fit. For any other object with a PyMC model as
+        ``backend.model``, the variables are computed by
+        ``pm.compute_deterministics``.
+    var_names : list of str
+        The parameters, such as ``["mu", "kappa"]``.
+    chunk : int, optional
+        Number of posterior draws to evaluate at once, one chain at a time, to
+        save memory. The values do not depend on it. The default evaluates all draws
+        in one call.
+    progressbar : bool
+        Show the progress of PyMC. It has no effect for a Bambi model.
 
-    Returns ``{name: DataArray}`` with ``(chain, draw, ...obs)`` dimensions
-    and asserts that every value is finite.
+    Returns
+    -------
+    dict of str to xarray.DataArray
+        Each parameter with the dimensions ``chain``, ``draw`` and that of the
+        observations. A parameter without predictors has no observations.
+
+    Raises
+    ------
+    ValueError
+        If ``chunk`` is below 1.
+    AssertionError
+        If a value is not finite.
+
+    See Also
+    --------
+    stack_draws : Join the chains into one array.
+    unwrap.population.SimulatedGroups : Predictions for groups that were not in the
+        data.
+
+    Notes
+    -----
+    The mean direction is not wrapped. Wrap it with :func:`unwrap.circular.wrap_pi`
+    before you report it.
+
+    Examples
+    --------
+    >>> from unwrap.posterior import graph_response_params
+    >>> params = graph_response_params(idata, model, ["mu", "kappa"])  # doctest: +SKIP
+    >>> params["kappa"].mean(("chain", "draw"))                        # doctest: +SKIP
     """
     if chunk is not None and int(chunk) < 1:
         raise ValueError(f"chunk must be a positive integer or None, got {chunk!r}")
@@ -332,19 +475,40 @@ def _to_obs_values(da, obs_ll):
 
 def crosscheck_vonmises_loglike(idata, mu, kappa, theta, *, response,
                                 rtol=1e-10, atol=1e-10):
-    """Assert graph response parameters against bambi's stored log-likelihood.
+    """Check predicted parameters against the stored log-likelihood of a fit.
 
-    ``mu`` and ``kappa`` are ``(chain, draw, n_obs)`` parameters (e.g. from
-    :func:`graph_response_params`), or ``(chain, draw)`` for one without
-    predictors; ``theta`` are the observed angles in
-    the same row order; ``response`` is the name of the observed variable
-    inside ``idata.log_likelihood``. The von Mises log-density of the
-    observations under the graph parameters must equal the log-likelihood
-    stored during fitting to floating-point precision, so the cross-check
-    proves both that the graph evaluation used the right links and that
-    the posterior and the stored log-likelihood agree.
+    The von Mises log density of the observations at ``mu`` and ``kappa`` has to
+    equal the log-likelihood that was stored with the fit. If it does, the predicted
+    parameters have the right links and belong to the same posterior draws.
 
-    Returns the expected log-likelihood array (post-assertion).
+    Parameters
+    ----------
+    idata : DataTree
+        A fit with the group ``log_likelihood``.
+    mu, kappa : xarray.DataArray
+        The predicted parameters, from :func:`graph_response_params`.
+    theta : array_like
+        The observed headings in radians, in the order of the rows of the data.
+    response : str
+        Name of the response in ``idata.log_likelihood``.
+    rtol, atol : float
+        Relative and absolute tolerance.
+
+    Returns
+    -------
+    numpy.ndarray
+        The log density of every observation in every draw.
+
+    Raises
+    ------
+    AssertionError
+        If the two differ by more than the tolerance.
+
+    Examples
+    --------
+    >>> from unwrap.posterior import crosscheck_vonmises_loglike
+    >>> loglike = crosscheck_vonmises_loglike(  # doctest: +SKIP
+    ...     idata, params["mu"], params["kappa"], data["heading"], response="heading")
     """
     obs_ll = idata.log_likelihood[response]
     expected = vonmises.logpdf(np.asarray(theta, float), kappa=_to_obs_values(kappa, obs_ll),

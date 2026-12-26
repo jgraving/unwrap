@@ -93,7 +93,8 @@ Both functions accept `uniform_weight` for a mixture and keep the shape of
 the draws, so a draws × individuals matrix gives one probability per
 individual and draw. `vonmises_pdf` gives the
 [density at the goal](#the-density-at-the-goal) instead. See the
-[Python API](api.md) and the [R API](api-r.md).
+entries in the [Python](reference/python/vonmises.md#unwrap.vonmises.sector_probability) and
+[R](reference/r/vonmises.md#sector_probability) references.
 
 In the beetle study the goal is the floodlight at 202.5°, and the sector
 is ±45°. For a beetle at the population-level parameters, the probability

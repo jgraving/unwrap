@@ -38,6 +38,7 @@ DOCS = ROOT / "docs"
 OUT = DOCS / "assets" / "social"
 sys.path.insert(0, str(ROOT / "website" / "hooks"))
 
+import drawings  # noqa: E402
 import site_visuals  # noqa: E402
 
 WIDTH, HEIGHT = 1200, 630
@@ -139,7 +140,7 @@ def visual_html(visual: str) -> str:
         return f'<div class="art">{site_visuals.ART[name.partition(":")[2]]}</div>'
     if kind in ("fig", "pair", "row"):
         return ""
-    svg = (site_visuals.ICON_DIR / f"{visual}.svg").read_text(encoding="utf-8")
+    svg = (drawings.ICON_DIR / f"{visual}.svg").read_text(encoding="utf-8")
     return f'<div class="icon">{svg}</div>'
 
 
