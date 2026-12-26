@@ -172,8 +172,9 @@ concentration between individuals (`kappa_mu`) is large or needs a predictor,
 use the Bambi family `unwrap.families.MarginalVonMises()`. It integrates the
 individual mean directions out. Give it one row per individual and condition
 with the response `c(n, C, S)` (number of headings, sums of cosines and
-sines), and formulas for `kappa` and `kappa_mu`. Predictors must be constant
-within a row. `unwrap.families.draw_group_directions` draws the individual
+sines), and formulas for `kappa` and `kappa_mu`. Make that table with
+`unwrap.families.heading_sums(data, "heading", by=["animal", "treatment"])`,
+with every predictor in `by`. Predictors must be constant within a row. `unwrap.families.draw_group_directions` draws the individual
 directions afterwards.
 
 ## Mixtures
