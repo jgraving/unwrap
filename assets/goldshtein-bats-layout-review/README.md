@@ -66,8 +66,7 @@ and bars mark the onset of directed flight and its 90% highest-density interval:
 best single split of a flight into undirected steps, then directed steps, computed from
 the mixture's posterior after the fit. It is not a change-point model fitted jointly
 with the mixture. Some flights switch more than once
-([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)), and the
-intervals are too narrow because neighboring steps are correlated. Open circles mark
+([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
 flights that are directed from the first usable step.
 
 ## Rendering
