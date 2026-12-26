@@ -2,8 +2,8 @@
 
 The functions take posterior draws of the parameters, from any model. Two
 mixtures are covered. The von Mises-uniform mixture (vMU) has one directed
-component and a uniform one, and :func:`directed_probability` tells which of the
-two a heading came from. A mixture of several von Mises components needs its
+component and a uniform one, and :func:`directed_probability` computes the
+probability that a heading came from the directed one. A mixture of several von Mises components needs its
 components in the same order in every draw (:func:`sort_components`,
 :func:`sort_vonmises_mixture`) before they are summarized.
 

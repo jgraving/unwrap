@@ -44,7 +44,7 @@ vonmises_pdf <- function(theta, mu, kappa) exp(vonmises_logpdf(theta, mu, kappa)
 #' @param n Smallest number of nodes of the integral.
 #' @return Probabilities, with the dimensions of `mu`, such as a matrix of draws by
 #'   individuals. Uniform headings give `half_width / pi`.
-#' @seealso [Heading toward a goal](https://circularstats.org/unwrap/heading-windows/)
+#' @seealso [Heading toward a goal](https://circularstats.org/unwrap/heading-toward-a-goal/)
 #'   explains the analysis.
 #' @examples
 #' sector_probability(mu = 0, kappa = 10, half_width = 5 * pi / 180)

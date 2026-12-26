@@ -131,7 +131,7 @@ def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)
     summarizing the draws.
 
     `Probability of heading toward a goal
-    <https://circularstats.org/unwrap/heading-windows/>`_ explains how to choose
+    <https://circularstats.org/unwrap/heading-toward-a-goal/>`_ explains how to choose
     the sector.
 
     Examples

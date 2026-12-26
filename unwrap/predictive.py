@@ -50,7 +50,7 @@ def alignment(theta, axis=-1):
 
 STATISTICS = {"resultant_length": resultant_length, "alignment": alignment,
               "mean_direction": circular_mean}
-"""The summaries that :func:`predictive_check` knows by name."""
+"""The summaries that :func:`predictive_check` accepts by name."""
 
 
 def simulate_headings(mu, kappa, w=1.0, *, seed=0):

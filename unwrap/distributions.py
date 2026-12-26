@@ -277,7 +277,7 @@ class MarginalVonMises:
     The distribution has a density but no random draws, so ``pm.draw`` and
     ``pm.sample_posterior_predictive`` do not work with it.
     `Marginal von Mises models
-    <https://circularstats.org/unwrap/math/integrated-directions/>`_ derives the
+    <https://circularstats.org/unwrap/math/marginal-von-mises/>`_ derives the
     density.
 
     Examples

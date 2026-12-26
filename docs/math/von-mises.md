@@ -3,7 +3,7 @@
 An animal's headings may cluster around one direction, with some variation
 from observation to observation. The von Mises distribution describes this
 pattern on the circle. It is the observation model used throughout the
-[GLM](glms.md), [multilevel GLM](glmms.md), and [mixture](mixtures.md) extensions.
+[GLM](circular-glms.md), [multilevel GLM](multilevel-circular-glms.md), and [mixture](mixtures.md) extensions.
 
 The [visual regression guide](../regression-basics.md) introduces the same ideas
 through figures and biological questions.
@@ -11,8 +11,8 @@ through figures and biological questions.
 | Level | Biological question | Model |
 | --- | --- | --- |
 | 1. [Von Mises](von-mises.md) | Where do headings cluster, and how tightly? | One circular distribution |
-| 2. [GLMs](glms.md) | How do treatments or continuous predictors change heading? | Regression for mean direction and concentration |
-| 3. [Multilevel GLMs](glmms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
+| 2. [GLMs](circular-glms.md) | How do treatments or continuous predictors change heading? | Regression for mean direction and concentration |
+| 3. [Multilevel GLMs](multilevel-circular-glms.md) | How do animals differ around the population response? | Partially pooled animal or group effects |
 | 4. [Mixtures](mixtures.md) | Are headings consistent with more than one process or preferred direction? | Weighted combinations of circular distributions |
 
 ## A likelihood for angular observations
@@ -53,7 +53,7 @@ exact direction is not a probability.
 
 ## Angular conventions
 
-See [Circular data basics](../angle-basics.md) for visual examples of wraparound,
+See [Circular data basics](../circular-data-basics.md) for visual examples of wraparound,
 mean direction, and concentration.
 
 All model equations use radians. The circular-modulo wrap function reports
@@ -88,7 +88,7 @@ grows without bound.
 
 <div class="uw-lab-mount" data-lab="vonmises"></div>
 
-The [sample MRL](../angle-basics.md#mean-direction-and-mean-resultant-length)
+The [sample MRL](../circular-data-basics.md#mean-direction-and-mean-resultant-length)
 varies from sample to sample. For independent observations from a single
 von Mises distribution, a sample with $0<\bar R<1$ has a maximum-likelihood
 concentration estimate given by $R(\hat\kappa)=\bar R$. Exact cancellation gives $\hat\kappa=0$. If all headings
@@ -113,4 +113,4 @@ in an *estimated mean direction* also depends on how many independent
 observations you collect. The [Bayesian basics guide](../bayes-basics.md)
 illustrates both sources of uncertainty.
 
-Continue to [circular GLMs](glms.md) to relate mean direction and concentration to predictors.
+Continue to [circular GLMs](circular-glms.md) to relate mean direction and concentration to predictors.

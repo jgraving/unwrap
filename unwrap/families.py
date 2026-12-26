@@ -209,7 +209,7 @@ def MarginalVonMises(link=None):
     The sampler does not have to draw the mean directions of the groups, which
     makes sampling easier when ``kappa_mu`` is large or uncertain.
     `Marginal von Mises models
-    <https://circularstats.org/unwrap/math/integrated-directions/>`_ explains when
+    <https://circularstats.org/unwrap/math/marginal-von-mises/>`_ explains when
     to use the family.
 
     Examples

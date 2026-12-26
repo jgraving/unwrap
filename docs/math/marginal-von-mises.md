@@ -1,7 +1,14 @@
 # Marginal von Mises models
 
-A marginal von Mises model describes repeated headings from many animals with
-two concentrations:
+Many experiments record several headings from each animal. Two questions then
+matter: how consistently does each animal keep to its own direction, and how
+closely do the animals agree on a direction? A treatment can change one without
+the other. If all headings are pooled, the two cannot be separated, because either
+change makes the pooled headings more or less concentrated.
+
+A [multilevel model](multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
+separates the two. Each animal has its own mean direction, and the model has a
+concentration at each level:
 
 - $\kappa$ is the concentration of the headings **within** an animal. It is
   high when the headings of an animal vary little around its own mean
@@ -9,30 +16,40 @@ two concentrations:
 - $\kappa_\mu$ is the concentration of the mean directions **between**
   animals. It is high when different animals move in similar directions.
 
-The figure below shows why a model needs both. On the left, each animal moves in
-a consistent direction, but the animals do not agree on one. On the right, the
-animals agree on a direction, but the headings of each animal vary a lot.
+In the figure below, the animals on the left each move in a consistent
+direction, but do not agree on one. The animals on the right agree on a
+direction, but the headings of each animal vary a lot.
 
 ![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
 ![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
 
-In a marginal model, $\kappa$, $\kappa_\mu$ and the mean direction of the
-population can each depend on predictors, such as a treatment or the density of
-the group. The `unwrap` packages have the model as a family for Bambi
-(`MarginalVonMises`) and brms (`marginal_von_mises`), with one formula for each
-of the three.
+The difficulty is fitting this model. The usual way is to sample the mean
+direction of every animal with MCMC, together with the other parameters. The
+[locust example](../notebooks/locust_marching.ipynb) then has 454 directions to
+sample, although the questions are only about the two concentrations. Such a
+model can be slow to sample, and it may not converge when the animals move in
+almost the same direction and $\kappa_\mu$ is very large.
 
-"Marginal" means that the mean direction of each animal is integrated out of the
-likelihood (marginalized): the likelihood averages over all directions that the
-animal could have, weighted by how likely they are in the population. The mean
-direction is a latent variable of the model, but not a parameter that the
-sampler has to estimate. The von Mises distribution is conjugate to itself for
-the mean direction, so this integral has a closed form, an exact formula, and
-nothing is approximated: the
-[multilevel model](glmms.md#circular-offsets-between-animal-alignment) that
-samples every mean direction has the same posterior. The marginal model has
-fewer parameters and usually samples more efficiently. The mean direction of
-each animal can still be calculated after sampling.
+A **marginal von Mises model** solves this by integrating the mean directions out
+of the likelihood (marginalizing them): the likelihood averages over all
+directions that an animal could have, weighted by their density in the
+population. This has three consequences:
+
+- **The result is the same.** The von Mises distribution is conjugate to itself
+  for the mean direction, so the integral has an exact formula. The two
+  concentrations have the same posterior as in the model that samples every
+  mean direction.
+- **Sampling is more efficient.** The model has one fewer parameter for each
+  animal. In the locust example, this gave 23 to 41 times as many effective
+  samples for the same number of gradient evaluations
+  ([comparison](https://github.com/jgraving/unwrap/blob/main/notebooks/locust_marching/checks/integrated_directions.py)).
+- **Nothing is lost.** The mean direction of each animal can be
+  [calculated after sampling](#the-mean-direction-of-each-animal).
+
+The `unwrap` packages have the model as a family for Bambi (`MarginalVonMises`)
+and brms (`marginal_von_mises`). $\kappa$, $\kappa_\mu$ and the mean direction
+of the population each have their own formula, and can depend on predictors such
+as a treatment or the density of the group.
 
 ## When to use it
 
@@ -59,10 +76,10 @@ individual effects, such as random slopes, are sampled as usual.
 Use another model when
 
 - a predictor changes from heading to heading, such as speed at each step: a
-  [multilevel GLM](glmms.md), or a model in PyMC or Stan if $\kappa_\mu$ also
+  [multilevel GLM](multilevel-circular-glms.md), or a model in PyMC or Stan if $\kappa_\mu$ also
   depends on a continuous predictor;
 - there is only one heading per animal, which cannot separate $\kappa$ from
-  $\kappa_\mu$: a [circular GLM](glms.md);
+  $\kappa_\mu$: a [circular GLM](circular-glms.md);
 - some headings are undirected, or animals choose between directions: a
   [mixture](mixtures.md).
 
@@ -312,7 +329,7 @@ The exact integral also covers some models that the family does not have:
   $\sum_j\kappa_{ij}\sin(y_{ij}-\mu_{ij})$. These sums depend on the
   parameters and are calculated at every step of the sampler, so this version
   needs PyMC or Stan.
-- [Leave-one-individual-out](glmms.md#leave-one-individual-out), which uses the
+- [Leave-one-individual-out](multilevel-circular-glms.md#leave-one-individual-out), which uses the
   same integral to score a new animal, however the model was fitted.
 
 ## Examples

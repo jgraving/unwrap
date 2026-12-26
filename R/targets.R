@@ -40,7 +40,7 @@ direction_columns <- function(vectors) {
 #'
 #'   The direction is missing at the point itself.
 #' @seealso [direction_to_area()],
-#'   [Heading toward a goal](https://circularstats.org/unwrap/heading-windows/)
+#'   [Heading toward a goal](https://circularstats.org/unwrap/heading-toward-a-goal/)
 #' @examples
 #' direction_to_point(x = c(0, 0), y = c(0, 5), target = c(3, 4))
 #' @export

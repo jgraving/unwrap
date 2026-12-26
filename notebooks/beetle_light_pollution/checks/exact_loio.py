@@ -28,9 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-from scipy.special import logsumexp
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "notebooks"))
@@ -54,15 +52,6 @@ MODELS = {
     "baseline": ("No treatment", models.baseline_model, fit.BASELINE_SAMPLER,
                  ["Intercept", "1|Individual"]),
 }
-
-
-def held_out_elpd(kind, idata, held_out):
-    """Log predictive density of the held-out beetle's exits under a refit."""
-    score = posthoc.group_loo_baseline if kind == "baseline" else posthoc.group_loo_light
-    log_lik = score(idata, held_out).log_lik.values
-    if log_lik.shape[2] != 1:
-        raise ValueError(f"{log_lik.shape[2]} beetles held out, expected one")
-    return float(logsumexp(log_lik) - np.log(log_lik.size))
 
 
 def refit_without(kind, individual, df, *, fit_model=None):
@@ -128,9 +117,9 @@ def main():
             (args.out / "failed_refit.json").write_text(json.dumps(record, indent=1, default=float))
             raise SystemExit(f"{kind} without beetle {individual} failed its convergence check twice; "
                              f"see {args.out / 'failed_refit.json'}")
-        held_out = df.loc[df["Individual"].astype(str) == individual].copy()
-        held_out["Individual"] = held_out["Individual"].astype(str)
-        record["elpd_exact"] = held_out_elpd(kind, idata, held_out)
+        held_out = df.loc[df["Individual"].astype(str) == individual]
+        record["elpd_exact"] = posthoc.held_out_elpd(
+            idata, held_out, baseline=kind == "baseline")
         print(json.dumps(record, indent=1, default=float), flush=True)
         refits.append(record)
         frames[kind].loc[individual, ["elpd", "method"]] = [record["elpd_exact"], "exact_refit"]

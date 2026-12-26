@@ -2,7 +2,7 @@
 
 A single von Mises distribution has one preferred direction. Some data
 instead combine directed and undirected headings, or contain competing
-preferred directions. Mixtures extend the [GLM](glms.md) and [multilevel GLM](glmms.md)
+preferred directions. Mixtures extend the [GLM](circular-glms.md) and [multilevel GLM](multilevel-circular-glms.md)
 framework by combining observation densities with estimated weights.
 This chapter covers the two mixtures used in the worked examples: a
 directed component plus a uniform one, and two von Mises components.
@@ -108,7 +108,7 @@ $$
 
 $c_i$ is an animal-specific offset and $\tau_\omega$ its population standard
 deviation, with a suitable hyperprior. Component means and concentrations
-can have the same partially pooled coefficients described for [multilevel GLMs](glmms.md).
+can have the same partially pooled coefficients described for [multilevel GLMs](multilevel-circular-glms.md).
 
 Repeated observations help distinguish animals that each mix between two
 directions from animals that consistently choose different directions.
@@ -127,7 +127,7 @@ model. Problems that are manageable with two components become severe:
 
 - **Label switching and identifiability.** The number of equivalent
   relabellings grows with the number of components, and components with
-  similar means or concentrations cannot be told apart from the data.
+  similar means and concentrations are only weakly identified by the data.
 - **Multimodal posteriors.** Chains can settle in different modes, so
   convergence diagnostics and posterior summaries become hard to trust.
 - **Collapsing or overlapping components.** Two components can merge into
@@ -150,23 +150,23 @@ is the worked two-component example.
 
 ## Component labels and interpretation
 
-When two von Mises components have the same form and the same priors,
-swapping their labels leaves the mixture density unchanged, so the data
-cannot say which one is "component 1". A chain can swap the labels partway
-through, or two chains can use opposite labels. This **label switching** can
-make posterior averages of a single component misleading. Prevent it with a
-constraint that tells the components apart and has a scientific
-justification, such as ordering their mean directions, or relabel the draws
-after fitting, and check the predictive density. Ordering angles requires a
-stated reference direction, because on a circle neither of two directions
-comes first.
+When two von Mises components have the same form and the same priors, swapping
+their labels leaves the mixture density unchanged, so the labels are not
+identified: the data contain no information about which one is "component 1".
+A chain can swap the labels partway through, or two chains can use opposite
+labels. This **label switching** can make posterior averages of a single
+component misleading. Prevent it with a constraint that identifies the
+components and has a scientific justification, such as ordering their mean
+directions, or relabel the draws after fitting, and check the predictive
+density. Ordering angles requires a stated reference direction, because on a
+circle neither of two directions comes first.
 
 Fixing one component to uniform removes the vMU model's label symmetry, but
-the data still cannot separate the two components well when they look
-similar, for example when the directed component has a concentration near
-zero.
-For either mixture, compare predictions with observed angular distributions
-at both animal and population levels before assigning biological meaning.
+the weight and the concentration are still weakly identified when the two
+components are similar, for example when the directed component has a
+concentration near zero. For either mixture, compare predictions with observed
+angular distributions at both animal and population levels before assigning
+biological meaning.
 
 ## Implementation
 
@@ -254,10 +254,10 @@ idata = sort_vonmises_mixture(model.fit())
 print(check_convergence(idata, angles=["Intercept", "mu2_Intercept"]))
 ```
 
-These priors are the same for both components, so chains can disagree about
-which one is first. `sort_vonmises_mixture` puts the components in one order in
-every draw, counterclockwise from a direction you choose. Check convergence
-after that step.
+These priors are the same for both components, so the order of the components
+can differ between chains. `sort_vonmises_mixture` puts the components in one
+order in every draw, counterclockwise from a direction you choose. Check
+convergence after that step.
 
 For more components, or components that share parameters, use the
 [`VonMisesMixture`](../reference/python/distributions.md#unwrap.distributions.VonMisesMixture)

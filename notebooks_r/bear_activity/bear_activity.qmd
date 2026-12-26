@@ -117,7 +117,7 @@ In spring, the activity is **bimodal**: the rate has two peaks, one in the morni
 
 ## What goes wrong if time is an ordinary number?
 
-We start with a model that ignores the cycle. For site $j$, season $s$ and hour $t$, the number of intervals with a bear follows a binomial distribution with the detection probability $p$. We parameterize the model to allow the log-odds of a detection (the logit of $p$) to change with the hour as a quadratic function, which is a parabola:
+We start with a model without a cycle. For site $j$, season $s$ and hour $t$, the number of intervals with a bear follows a binomial distribution with the detection probability $p$. We parameterize the model to allow the log-odds of a detection (the logit of $p$) to change with the hour as a quadratic function, which is a parabola:
 
 $$
 \begin{aligned}
@@ -180,7 +180,7 @@ curves_hour <- bear_activity_curves(fit_hour, occasions)
 save_figure(bear_activity_plot(observed, curves_hour), "hour_as_a_number", 6.4, 2.6)
 ```
 
-The curve jumps at midnight. In fall, the model predicts 3.2 detections per 1,000 camera-hours just before midnight and 0.9 just after it, although the two moments are only minutes apart. For the model, they are the two ends of a line, as far apart as possible.
+The curve jumps at midnight. In fall, the model predicts 3.2 detections per 1,000 camera-hours just before midnight and 0.9 just after it, although the two moments are only minutes apart. In this model the hour is a position on a line, and the two moments are at its opposite ends.
 
 A parabola also has only one peak, so it cannot describe the two peaks in spring. It is highest at about 17:00, between them. We therefore need a predictor that repeats every day.
 
@@ -197,7 +197,7 @@ The two terms together are a **harmonic**, a wave with a period of 24 hours. It 
 - an **amplitude** $\sqrt{\beta_{1,s}^2+\beta_{2,s}^2}$: how far the log-odds rise above and fall below their average;
 - a **time of the peak**, or acrophase, the direction of the vector $(\beta_{1,s},\beta_{2,s})$ on a 24-hour clock.
 
-The guide has more about [periodic predictors](https://circularstats.org/unwrap/choose-a-model/#periodic-predictors). The intercept $\beta_{0,s}$, the random intercepts $u_j$ and their priors are the same as before. The coefficients of the sine and the cosine have the prior of the effects of the hour, Normal(0, 1), and so do the differences between the seasons. This prior gives no time of day an advantage, and allows the odds to change by a factor of up to 5 for each term.
+The guide has more about [periodic predictors](https://circularstats.org/unwrap/choose-a-model/#periodic-predictors). The intercept $\beta_{0,s}$, the random intercepts $u_j$ and their priors are the same as before. The coefficients of the sine and the cosine have the prior of the effects of the hour, Normal(0, 1), and so do the differences between the seasons. This prior is centered on equal activity at all times of day, and allows the odds to change by a factor of up to 5 for each term.
 
 ```{r}
 #| cell-id: "one-cycle-fit"
@@ -205,7 +205,7 @@ fit_one <- fit_model("black_bear_one_cycle",
   bf(success | trials(trials) ~ (cos24 + sin24) * Season + (1 | Site)))
 ```
 
-The table shows the estimates for each season (mean and 90% HDI). The first row is the detection rate at the average log-odds, for a typical site ($u_j=0$). The time of the peak is a direction on a clock, so its mean and interval are [calculated on the circle](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length).
+The table shows the estimates for each season (mean and 90% HDI). The first row is the detection rate at the average log-odds, for a typical site ($u_j=0$). The time of the peak is a direction on a clock, so its mean and interval are [calculated on the circle](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length).
 
 The figure below compares the model with the observed rates, and with the parabola of the first model (grey).
 

@@ -33,10 +33,10 @@ idata = model.fit()
 print(check_convergence(idata, angles=["Intercept", "cue"]))
 ```
 
-`heading` is a column of angles in radians and `cue` a treatment. `heading ~ cue` asks whether
-the cue changes the mean direction, and `kappa ~ cue` whether it changes how closely the
-headings agree. The [regression tutorial](notebooks/circular_regression.ipynb) goes through a
-complete analysis.
+`heading` is a column of angles in radians and `cue` a treatment. `heading ~ cue` estimates the
+effect of the cue on the mean direction, and `kappa ~ cue` its effect on the concentration
+(directional consistency). The [regression tutorial](notebooks/circular_regression.ipynb) goes
+through a complete analysis.
 
 If each individual is measured several times, add effects of the individual:
 
@@ -50,8 +50,8 @@ formula = bmb.Formula(
 `(1 + cue | individual)` lets the direction without the cue and the response to it vary between
 individuals, and `(1 | individual)` the concentration. The response of an individual can only be
 estimated if it was tested with and without the cue. [Multilevel circular
-GLMs](math/glmms.md#circular-offsets-between-animal-alignment) explains how these effects differ
-from circular offsets.
+GLMs](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment) explains how
+these effects differ from circular offsets.
 
 ### Explicit models with PyMC
 

@@ -13,7 +13,7 @@ example to UTM with ``geopandas``. The results have two angles in radians.
 matches your headings, and wrap the difference with :func:`unwrap.circular.wrap_pi`.
 
 The functions for areas need shapely: ``pip install "unwrap-circular[trajectory]"``.
-The guide `Heading toward a goal <https://circularstats.org/unwrap/heading-windows/>`_
+The guide `Heading toward a goal <https://circularstats.org/unwrap/heading-toward-a-goal/>`_
 explains the analysis.
 """
 

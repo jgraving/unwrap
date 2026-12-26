@@ -252,7 +252,7 @@ posterior_epred_unwrap_von_mises <- function(prep) {
 #' brms does not allow an underscore in the name of a parameter. In Python, `kappamu` is
 #' `kappa_mu`.
 #' @seealso [draw_group_directions()] for the mean direction of each group,
-#'   [Marginal von Mises models](https://circularstats.org/unwrap/math/integrated-directions/)
+#'   [Marginal von Mises models](https://circularstats.org/unwrap/math/marginal-von-mises/)
 #' @examples
 #' form <- brms::bf(n | vreal(C, S) ~ treatment,
 #'                  kappa ~ treatment + (1 | individual), kappamu ~ treatment,

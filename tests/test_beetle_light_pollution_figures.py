@@ -381,3 +381,16 @@ def test_treatment_svg(treatment_posterior, tmp_path):
     _write_group_loo(tmp_path, [-10.0, -12.0, -9.0], [-15.0, -11.0, -20.0])
     svg = figure.build_svg(arrays, data, family="DejaVu Sans", group_loo=figure.group_loo_summary(tmp_path))
     assert svg.startswith("<?xml") or "<svg" in svg[:400]
+
+
+def test_scores_from_the_notebook_keep_their_model_names():
+    from types import SimpleNamespace
+
+    from beetle_light_pollution import figures
+
+    names = [label for _, label in figures.GROUP_LOO_MODELS]
+    results = {name: SimpleNamespace(elpd_i=np.array([-1.0, -2.0]) - 10 * i)
+               for i, name in enumerate(names)}
+    summary = figures.group_loo_summary_from_results(results)
+    assert {label: summary[key]["delta_elpd"] for key, label in figures.GROUP_LOO_MODELS} == {
+        name: -20.0 * i for i, name in enumerate(names)}
