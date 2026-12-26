@@ -2052,7 +2052,8 @@
       if (pre.closest(".no-copy, .jp-OutputArea, .jp-OutputArea-output, .uw-lab, .uw-lab-mount, .mermaid")) return;
       const code = pre.querySelector("code");
       const text = () => (code || pre).innerText.replace(/\n$/, "");
-      if (!text().trim()) return;
+      // Not text(): innerText lays the page out again for every box.
+      if (!(code || pre).textContent.trim()) return;
       pre.dataset.uwCopy = "1";
       pre.classList.add("uw-cite");
       pre.tabIndex = 0;
