@@ -36,6 +36,7 @@ axis, so a band that leaves the plot at the top comes back from the bottom.
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
 x <- seq(-1, 1, length.out = 50)
+set.seed(1)
 draws <- outer(rnorm(200, 3, 0.1), x, `+`)
 band <- circular_band(draws)
 curve <- wrapped_band(x, band$center, band$low, band$high)

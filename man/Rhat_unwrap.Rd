@@ -35,6 +35,7 @@ coefficients of the concentration are not angles and keep \code{\link[posterior:
 }
 \examples{
 # two chains with the same direction, a whole turn apart
+set.seed(1)
 x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
 circular_rhat(x)
 posterior::rhat(x)

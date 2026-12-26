@@ -18,6 +18,7 @@ The circular standard deviation of the draws divided by the square root of their
 sample size.
 }
 \examples{
+set.seed(1)
 x <- matrix(rnorm(2000, pi, 0.1), ncol = 4)
 circular_mcse(x)
 }

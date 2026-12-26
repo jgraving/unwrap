@@ -33,6 +33,7 @@ A named vector of R-hat values.
 \code{\link[=Rhat_unwrap]{Rhat_unwrap()}} of every variable whose name matches \code{variable}.
 }
 \examples{
+set.seed(1)
 draws <- array(rnorm(2000, pi, 0.1), dim = c(500, 2, 2),
                dimnames = list(NULL, NULL, c("b_betai1", "b_betai2")))
 UnwrapRhats(draws)

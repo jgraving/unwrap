@@ -40,6 +40,7 @@ of a point is the mean direction, and its distance from the center the mean resu
 }
 \examples{
 \dontshow{if (requireNamespace("MASS", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+set.seed(1)
 draws <- data.frame(Intercept = rnorm(500, 0.5, 0.2), Intercept_kappa = rnorm(500, 2, 0.3))
 plot(NULL, xlim = c(-1, 1), ylim = c(-1, 1), asp = 1, xlab = "", ylab = "")
 Draws2Cont(draws, x_string = "sin(Intercept) * circular::A1(softplus(Intercept_kappa))",

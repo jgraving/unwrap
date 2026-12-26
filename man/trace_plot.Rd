@@ -23,6 +23,7 @@ One panel per parameter and one line per chain, against the iteration.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+set.seed(1)
 draws <- data.frame(.chain = rep(1:2, each = 200), .iteration = rep(1:200, 2),
                     b_Intercept = wrap_pi(rnorm(400, pi, 0.2)))
 trace_plot(draws, "b_Intercept", angular = "b_Intercept")
