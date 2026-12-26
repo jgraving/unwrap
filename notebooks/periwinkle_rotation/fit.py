@@ -164,6 +164,22 @@ def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=Non
     return model, idata
 
 
+def load_frames(name, df, build, sample=None, *, root=None):
+    """``{frame: (model, idata)}``: the model ``name`` fitted to the
+    recorded and to the rotated headings.
+
+    ``build(response)`` returns the model of the column ``response``. It is
+    checked against the model the fit was sampled from
+    (:func:`load_or_fit`). ``sample(model)`` samples it if there is no
+    saved fit."""
+    out = {}
+    for frame, response in data.FRAMES.items():
+        model = build(response)
+        fit_fn = None if sample is None else (lambda model=model: sample(model))
+        out[frame] = load_or_fit(frame, name, df, root=root, model=model, fit_fn=fit_fn)
+    return out
+
+
 def load_all(df, seed=SEED, root=None, fitted=None):
     """``{frame: {model: (model, idata)}}`` for all six fits.
 
