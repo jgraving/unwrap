@@ -378,10 +378,9 @@ bat_population_draws <- function(fit, max_draws = NULL) {
       c(used[1], paste0(effect, "treat2..4")) else used)
   }
   mixture <- "kmu_tag" %in% available
-  mu <- if (mixture) by_treatment("b_mu0_Intercept", "b_mueffect_") else
-    by_treatment("b_beta0_Intercept", "b_beta0_")
-  if (mixture && "b_mutreat_treat2" %in% available)
-    mu <- by_treatment("b_mu0_Intercept", "b_mutreat_")
+  mu <- if (!mixture) by_treatment("b_beta0_Intercept", "b_beta0_") else
+    if ("mu_pop" %in% available) by_treatment("mu_pop", "mu_") else
+      by_treatment("b_mu0_Intercept", "b_mutreat_")
   kappa <- by_treatment("b_kappa_Intercept", "b_kappa_")
   w <- if (mixture) by_treatment("b_pgoal_Intercept", "b_pgoal_")
   list(idx = idx, mu = mu$draws, eta_kappa = kappa$draws, logit_w = w$draws,
@@ -473,10 +472,13 @@ bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, p
   draws <- bat_population_draws(fit, n_draws)
   offset <- function(name) bat_draw(fit, name)[draws$idx]
   mixture <- !is.null(draws$logit_w)
+  names_in_fit <- posterior::variables(posterior::as_draws_array(fit))
   do.call(rbind, lapply(as.character(tags), function(tag) {
     t <- as.integer(df_track$treatment[match(tag, df_track$tag)])
-    mu <- draws$mu[, t] + offset(if (mixture) paste0("b_mutag_tag", tag) else
-      sprintf("r_tag__tagshift[%s,Intercept]", tag))
+    direct <- paste0("b_individualdirection_tag", tag)
+    mu <- if (direct %in% names_in_fit) offset(direct) else draws$mu[, t] +
+      offset(if (mixture) paste0("b_mutag_tag", tag) else
+        sprintf("r_tag__tagshift[%s,Intercept]", tag))
     kappa <- softplus(draws$eta_kappa[, t] + offset(sprintf("r_tag__kappa[%s,Intercept]", tag)))
     w <- if (mixture) plogis(draws$logit_w[, t] +
       offset(sprintf("r_tag__pgoal[%s,Intercept]", tag))) else 1

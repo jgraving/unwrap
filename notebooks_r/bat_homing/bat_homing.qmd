@@ -23,16 +23,16 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Decomposing homing in sensory-deprived bats
 
-Echolocating bats find their way home after being released kilometers away. [Goldshtein et al. (2024)](https://doi.org/10.1126/science.adn6269) released Kuhl's pipistrelles (*Pipistrellus kuhlii*) with covered eyes, with a magnet that disturbs the magnetic field they sense, and with a blocked sense of smell. Most bats still got home. This does not show whether they flew as straight and as precisely as bats with all their senses.
+Echolocating bats can home: they find their way back after **translocation**, which means that they are caught and released kilometers away. [Goldshtein et al. (2024)](https://doi.org/10.1126/science.adn6269) translocated Kuhl's pipistrelles (*Pipistrellus kuhlii*) under **sensory deprivation**: with covered eyes, with a magnet that disturbs the magnetic field they sense, and with **anosmia**, a blocked sense of smell. Most bats still got home. This does not show whether they flew as straight and as precisely as bats with all their senses.
 
 A flight home mixes travel toward the goal with exploration, when a bat circles or searches. If we summarize all bearings of a flight by one concentration, a bat that searches longer looks less precise, even if it flies just as precisely once it heads home. The original study therefore analyzed only a "homing" phase, chosen by how straight and how goalward the flight was. But a treatment that makes flights less straight also changes which parts of the flight are chosen (**post-treatment selection**).
 
-We keep every bearing of the flight, and let the model separate directed travel from exploration.
+We keep every bearing of the flight, and let a **von Mises–uniform mixture** separate directed travel from exploration. A [mixture model](https://circularstats.org/unwrap/glossary/#mixture-model) describes data that come from more than one process. Here, a von Mises component describes directed travel, and a uniform component describes undirected exploration. This gives two separate measures of homing: **goal-directedness**, the share of bearings from the directed component (the mixture weight), and **directional precision**, the concentration of the directed component.
 
 | Question | Model | Bearings of a bat |
 | --- | --- | --- |
-| Do the treatments change the bearings? | Single von Mises | One concentration around the bat's own direction |
-| Do flights also contain exploration? | Mixture, all treatments | A share of directed bearings, and a share of bearings in any direction |
+| Do the treatments change the bearings? | Single von Mises (vM) | One concentration around the bat's own direction |
+| Do flights also contain exploration? | von Mises–uniform mixture (vMU), all treatments | A directed (von Mises) component, and an undirected (uniform) component |
 | Does it matter which senses are disturbed? | Mixture, control vs eye cover | As above, with the same effect for the three treatments with covered eyes |
 | Is there an effect of the treatments at all? | Mixture, no treatment | As above, without an effect of the treatments |
 
@@ -155,7 +155,7 @@ There are four treatments. Each one adds a manipulation to the one before:
 - **Control**: only the tag.
 - **Eye cover**: the eyes are covered.
 - **+ Magnet**: covered eyes and a magnet.
-- **+ Anosmia**: covered eyes, a magnet and a blocked sense of smell.
+- **+ Anosmia**: covered eyes, a magnet and anosmia (a blocked sense of smell).
 
 All bats could use echolocation.
 
@@ -183,7 +183,7 @@ track_w_treat <- bat_merge_metadata(rediscretized, meta_df)
 
 ### The direction to the goal
 
-For flights to the roost, the goal is the roost itself. The lake is large, and a bat can reach it anywhere along the shore. We therefore use its outline: the direction to the lake follows a smooth field that ends at the shore, and not the line to the center of the lake. The [Python scripts at the end of this page](#more-scripts) compare it with two other definitions.
+For flights to the roost, the goal is the roost itself. The lake is large, and a bat can reach it anywhere along the shore. We therefore use its outline: the direction to the lake follows a **harmonic field**, and not the line to the center of the lake. This is the gradient of a potential that solves Laplace's equation, like the electric field around a charged object with the shape of the lake. Far away, it points toward the lake as a whole. Close to the lake, it turns smoothly and meets the shore at a right angle. The [Python scripts at the end of this page](#more-scripts) compare it with two other definitions.
 
 The angle that we model is the bearing $y_{ij}$ of step $j$ of bat $i$ relative to the direction to the goal $y^\star$ at the position $\mathbf x_{ij}$ of the step:
 
@@ -260,7 +260,7 @@ $$
 
 - $\mu_i$ is the mean direction of a bat relative to the goal. $\beta_t$ allows the average bat of a treatment to fly to one side of the goal.
 - $\kappa_i$ is the concentration of the bearings **within a bat**. It is high when a bat flies precisely in its own direction.
-- $\sigma_\mu$ describes how much the mean directions differ **between bats**, and $\sigma_\kappa$ how much the concentrations do.
+- $b_i$ and $a_i$ are the random effects of bat $i$ on the direction and on the concentration. $\sigma_\mu$ and $\sigma_\kappa$ are their standard deviations **between bats**. The random effects are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling): the estimate of each bat is pulled toward the average of its treatment, and more strongly for bats with few steps.
 
 The control is the reference, so $\beta_t$ and $\alpha_t$ are 0 for it. The [softplus link](https://circularstats.org/unwrap/links/#softplus) keeps the concentration positive. The [mean direction](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link) needs no link.
 
@@ -331,11 +331,11 @@ p_bats_single <- individual_bearings_plot(list("Single von Mises" = density_sing
 save_figure(p_bats_single, "example_bats_single", 7.4, 2.4)
 ```
 
-The observed bearings have a narrow peak near the goal, and a few bearings in every other direction. A von Mises distribution cannot have both. With one concentration, the model makes a compromise: the peak is too low and too wide. These bats look less precise than they are during directed flight, because of the bearings during exploration. The next model separates the two.
+The observed bearings have a narrow peak near the goal, and a few bearings in every other direction. A von Mises distribution cannot have both a narrow peak and heavy tails. With one concentration, the model makes a compromise: the peak is too low and too wide. These bats look less precise than they are during directed flight, because of the bearings during exploration. The next model separates the two with a component for each.
 
 ## Do flights also contain exploration?
 
-The second model is a [mixture of directed and undirected bearings](https://circularstats.org/unwrap/math/mixtures/#directed-and-undirected-headings-von-misesuniform). A share $\omega_i$ of the bearings of bat $i$ is directed and follows a von Mises distribution. The other bearings can point in any direction:
+The second model is a [von Mises–uniform mixture](https://circularstats.org/unwrap/math/mixtures/#directed-and-undirected-headings-von-misesuniform). A share $\omega_i$ of the bearings of bat $i$ comes from the directed component, a von Mises distribution. The other bearings come from the undirected component, a uniform distribution, and can point in any direction:
 
 $$
 \begin{aligned}
@@ -346,8 +346,8 @@ $$
 \end{aligned}
 $$
 
-- $\omega_i$ is the **share of directed bearings**. It is low when a bat explores for a large part of its flight.
-- $\kappa_i$ is now the **precision of directed flight**: the concentration of the directed bearings only.
+- $\omega_i$ is the **mixture weight** of the directed component, which is the share of directed bearings, or the **goal-directedness** of the bat. It is low when a bat explores for a large part of its flight.
+- $\kappa_i$ is now the **directional precision**: the concentration of the directed component only.
 - $\kappa_\mu$ is the concentration of the mean directions **between bats**. It is high when different bats fly in similar directions relative to the goal.
 
 The table lists the priors, with central 90% ranges.
@@ -367,11 +367,7 @@ The table lists the priors, with central 90% ranges.
 ```{r}
 #| cell-id: "goldshtein-bats-044"
 # Priors that the three mixtures share. pgoal is the share of directed bearings.
-# `change` is the prior for the change of direction in each treatment.
-direction_priors <- function(change = empty_prior())
-  set_prior("target += unwrap_von_mises_lpdf(b_mu0[1] | 0, 1)", check = FALSE) + change +
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_mutag | 0, kmu_tag)", check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.5)", check = FALSE)
+spread_prior <- set_prior("target += lognormal_lpdf(kmu_tag | log(30), 0.5)", check = FALSE)
 typical_priors <-
   prior("normal(log(exp(5) - 1), 1)", class = "b", coef = "Intercept", dpar = "kappa") +
   prior("normal(log(0.8 / 0.2), 1)", class = "b", coef = "Intercept", dpar = "pgoal") +
@@ -393,8 +389,9 @@ formula_all <- bf(HeadingRadians ~ mu,
   pgoal ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # share of directed bearings
   family = unwrap_vmu)
 priors_all <- typical_priors + change_prior(c("treat2", "treat3", "treat4")) +
-  direction_priors(set_prior("target += unwrap_von_mises_vect_lpdf(b_mutreat | 0, 2)",
-                             check = FALSE))
+  set_prior("target += unwrap_von_mises_lpdf(b_mu0[1] | 0, 1)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_mutreat | 0, 2)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_mutag | 0, kmu_tag)", check = FALSE) + spread_prior
 
 # Loads the saved fit: 4 chains of 2,000 draws after 2,000 warmup steps,
 # adapt_delta 0.97.
@@ -472,14 +469,14 @@ $$
 \end{aligned}
 $$
 
-The rest of the model and the priors are the same as before. The table repeats them.
+The rest of the model and the priors are the same as before. In the code, we estimate the mean direction $\mu_i$ of each bat directly instead of its offset $b_i$: $\mu_i\sim\mathrm{VonMises}(\beta_0+\beta_1x_i,\kappa_\mu)$. This **centered parameterization** describes the same model, but the chains explore the posterior faster when every bat has many bearings.
 
 The table lists the priors, with central 90% ranges.
 
 | Parameter | Prior | 90% range | Reason | Name in the code |
 | --- | --- | --- | --- | --- |
-| Direction of the control, $\beta_0$ | VonMises(0, 1) | −127° to 127° | A weak preference for the goal. | `b_mu0_Intercept` |
-| Change of direction with covered eyes, $\beta_1$ | VonMises(0, 2) | −81° to 81° | Large changes are possible, but a reversal is unlikely. | `b_mueffect_covered` |
+| Direction of the control, $\beta_0$ | VonMises(0, 1) | −127° to 127° | A weak preference for the goal. | `mu_pop` |
+| Change of direction with covered eyes, $\beta_1$ | VonMises(0, 2) | −81° to 81° | Large changes are possible, but a reversal is unlikely. | `mu_covered` |
 | Concentration of the mean directions between bats, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The [Python scripts at the end of this page](#more-scripts) compare it with narrower priors. | `kmu_tag` |
 | Precision of a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.83 to 0.92) | Higher than before, because exploration has its own component. | `b_kappa_Intercept` |
 | Change of the precision with covered eyes, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_covered` |
@@ -494,20 +491,23 @@ The table lists the priors, with central 90% ranges.
 df_track$covered <- as.integer(df_track$treatment != "1")
 
 formula_eyes <- bf(HeadingRadians ~ mu,
-  nlf(mu ~ mu0 + mueffect + mutag),
-  mu0 ~ 1,
-  mueffect ~ 0 + covered,
-  mutag ~ 0 + tag,
+  nlf(mu ~ individualdirection),
+  individualdirection ~ 0 + tag,  # one mean direction for each bat
   kappa ~ 0 + Intercept + covered + (1 | tag),
   pgoal ~ 0 + Intercept + covered + (1 | tag),
   family = unwrap_vmu)
 priors_eyes <- typical_priors + change_prior("covered") +
-  direction_priors(set_prior("target += unwrap_von_mises_lpdf(b_mueffect[1] | 0, 2)",
-                             check = FALSE))
+  set_prior("target += unwrap_von_mises_lpdf(mu_pop | 0, 1)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_lpdf(mu_covered | 0, 2)", check = FALSE) +
+  # tag_covered is 1 for a bat with covered eyes. The directions of the bats follow a
+  # von Mises distribution around mu_pop + mu_covered * tag_covered.
+  set_prior(paste("target += unwrap_von_mises_vect_lpdf(",
+    "b_individualdirection - mu_covered * tag_covered | mu_pop, kmu_tag)"), check = FALSE) +
+  spread_prior
 
 # Loads the saved fit, with the same settings and checks as the mixture above.
-fit_eyes <- bat_load_treatment_fit("bats_fit_mix_eyes", formula_eyes, priors_eyes, df_track,
-                                   effect = "covered", SEED, ITER, WARMUP, CHAINS)
+fit_eyes <- bat_load_direct_fit("bats_fit_mix_eyes", formula_eyes, priors_eyes, df_track,
+                                effect = "covered", SEED, ITER, WARMUP, CHAINS)
 bat_population_table(fit_eyes)
 ```
 
@@ -517,25 +517,27 @@ p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta), df_tr
 save_figure(p_eyes, "new_bat_eyes", 7.4, 5.2)
 ```
 
-With covered eyes, directed flight is less precise: the concentration is 2.7 [2.2, 3.1], compared with 4.0 [3.5, 4.6] in the control. The share of directed bearings is the same (0.96), and both groups fly toward the goal. The predictive density of a new bat is therefore lower at the goal with covered eyes, and wider.
+With covered eyes, the directional precision is lower: the concentration is 2.7 [2.2, 3.1], compared with 4.0 [3.5, 4.6] in the control. The share of directed bearings is the same (0.96), and both groups fly toward the goal. The predictive density of a new bat is therefore lower at the goal with covered eyes, and wider.
 
 ## Is there an effect of the treatments at all?
 
-The last model has no effect of the treatments. All bats are described by the same average direction, precision and share, and differ only as individuals: $\beta_1=\alpha_1=\gamma_1=0$. The other priors are those of the table above.
+The last model has no effect of the treatments. All bats are described by the same average direction, precision and share, and differ only by their random effects: $\beta_1=\alpha_1=\gamma_1=0$. The other priors are those of the table above.
 
 ```{r}
 #| cell-id: "none-fit"
 formula_none <- bf(HeadingRadians ~ mu,
-  nlf(mu ~ mu0 + mutag),
-  mu0 ~ 1,
-  mutag ~ 0 + tag,
+  nlf(mu ~ individualdirection),
+  individualdirection ~ 0 + tag,
   kappa ~ 0 + Intercept + (1 | tag),
   pgoal ~ 0 + Intercept + (1 | tag),
   family = unwrap_vmu)
-priors_none <- typical_priors + direction_priors()
+priors_none <- typical_priors +
+  set_prior("target += unwrap_von_mises_lpdf(mu_pop | 0, 1)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_individualdirection | mu_pop, kmu_tag)",
+            check = FALSE) + spread_prior
 
-fit_none <- bat_load_treatment_fit("bats_fit_mix_none", formula_none, priors_none, df_track,
-                                   effect = NULL, SEED, ITER, WARMUP, CHAINS)
+fit_none <- bat_load_direct_fit("bats_fit_mix_none", formula_none, priors_none, df_track,
+                                effect = NULL, SEED, ITER, WARMUP, CHAINS)
 bat_population_table(fit_none)
 ```
 
@@ -740,13 +742,13 @@ The two lines are close for nearly all bats. The check describes the distributio
 
 ## Where along the flight are the bats directed?
 
-The mixture can also be used to describe each step. **Directedness** compares how likely a bearing is under directed flight and under exploration, for the bat that flew it:
+The mixture can also be used to describe each step. **Posterior directedness** is the probability that a bearing comes from the directed component and not from the undirected one, if both have the same prior probability. It compares the likelihood of the bearing under the two components, for the bat that flew it:
 
 $$
 E_{ij}=\frac{\mathrm{VonMises}(\theta_{ij}\mid\mu_i,\kappa_i)}{\mathrm{VonMises}(\theta_{ij}\mid\mu_i,\kappa_i)+\frac{1}{2\pi}}.
 $$
 
-It is 0.5 when the two are equally likely, and close to 0 for a bearing that points away from the bat's direction. It does not include the share $\omega_i$, so the values of different bats can be compared. The guide describes [this quantity](https://circularstats.org/unwrap/math/mixtures/#which-component-could-have-generated-an-observation) in general.
+It is 0.5 when the two are equally likely, and close to 0 for a bearing that points away from the bat's direction. The mixture weight $\omega_i$ would be the prior probability of the directed component in a **responsibility**, the usual measure of component membership in a mixture. We leave it out, so that the values of different bats can be compared. The guide describes [this quantity](https://circularstats.org/unwrap/math/mixtures/#which-component-could-have-generated-an-observation) in general.
 
 The figure below shows it along the flights, smoothed over up to 600 m of the latest steps. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment with 90% HDIs. Black points mark where the first longer stretch of directed flight toward the goal starts, and open circles mark bats that fly toward the goal from the first step.
 
@@ -782,7 +784,7 @@ save_figure(p_curves, "directedness_by_individual", 6.4, 4.8)
 
 ## What the treatments do to homing
 
-All groups fly toward the goal, and a typical bat is directed for more than 90% of the distance. Covered eyes do not make the bats explore more. They make directed flight less precise: the bearings spread more widely around the direction to the goal. This fits bats that still know the direction to the goal without vision, but follow it less closely.
+All groups fly toward the goal, and a typical bat is directed for more than 90% of the distance. Covered eyes do not make the bats explore more. They lower the directional precision: the bearings of directed flight spread more widely around the direction to the goal. This fits bats that still know the direction to the goal without vision, but follow it less closely.
 
 The evidence for this effect is limited. The estimates differ from the control in all three treatments with covered eyes, but an effect of the treatments improves the prediction of a new bat by only 2.7 ELPD (SE 2.6). The magnet and anosmia have no clear effect in addition to the covered eyes. Bats of the same treatment differ so much that more bats, and not longer flights, would be needed to answer this.
 

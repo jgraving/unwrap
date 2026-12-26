@@ -285,27 +285,41 @@ bat_load_mix_fit <- function(form, prior, df_track, seed, iter, warmup, chains,
 }
 
 # The mixtures with one effect of covered eyes (`effect` "covered") or without an
-# effect of the treatments (NULL), with the sampler settings and checks of the
-# mixture with all treatments. The initial values follow bat_mix_inits: the
-# circular means of the bearings, with a small jitter.
-bat_load_treatment_fit <- function(name, form, prior, df_track, effect, seed, iter, warmup,
-                                   chains, stanvars = mix_stanvars) {
-  covered <- if (is.null(effect)) rep(0L, nrow(df_track)) else df_track[[effect]]
+# effect of the treatments (NULL) sample the direction of each bat directly
+# (b_individualdirection), around the direction of a typical bat (mu_pop, plus
+# mu_covered for a bat with covered eyes). With mu_pop and an offset for every bat,
+# as in the mixture above, the chains mix slowly when all bats share one direction.
+# The model and its priors are the same.
+direct_stanvars <- function(df_track, effect = NULL) {
+  pieces <- mix_stanvars + stanvar(scode = "real mu_pop;", block = "parameters")
+  if (is.null(effect)) return(pieces)
+  pieces + stanvar(scode = "real mu_covered;", block = "parameters") +
+    stanvar(tag_covered(df_track, effect), name = "tag_covered")
+}
+# 1 for every bat with covered eyes and 0 for the others, in the order of its levels.
+tag_covered <- function(df_track, effect)
+  as.numeric(df_track[[effect]][match(levels(df_track$tag), df_track$tag)])
+
+# Loads one of these fits, with the sampler settings and checks of the mixture
+# above. The initial values are the circular means of the bearings, with a small
+# jitter.
+bat_load_direct_fit <- function(name, form, prior, df_track, effect, seed, iter, warmup, chains) {
+  stanvars <- direct_stanvars(df_track, effect)
   y <- df_track$HeadingRadians
+  direction <- as.numeric(tapply(y, df_track$tag, circular_mean)[levels(df_track$tag)])
+  covered <- if (is.null(effect)) rep(0, nrow(df_track)) else df_track[[effect]]
   center <- circular_mean(y[covered == 0])
-  change <- if (is.null(effect)) numeric(0) else
-    wrap_pi(circular_mean(y[covered == 1]) - center)
-  tag_covered <- covered[match(levels(df_track$tag), df_track$tag)]
-  tag_offset <- wrap_pi(as.numeric(tapply(y, df_track$tag, circular_mean)) - center -
-                          if (is.null(effect)) 0 else change * tag_covered)
-  stopifnot(abs(center) < pi - 0.2, all(abs(change) < pi - 0.5), all(abs(tag_offset) < pi - 0.5))
+  change <- if (!is.null(effect)) wrap_pi(circular_mean(y[covered == 1]) - center)
+  # Every bat starts within half a turn of the direction of a typical bat.
+  typical <- center + if (is.null(effect)) 0 else change * tag_covered(df_track, effect)
+  direction <- typical + wrap_pi(direction - typical)
   inits <- lapply(seq_len(chains), function(k) {
     set.seed(seed + k)
-    jitter <- function(x) as.array(x + runif(length(x), -0.08, 0.08))
-    c(list(b_mu0 = jitter(center), b_mutag = jitter(tag_offset), kmu_tag = 30),
-      if (!is.null(effect)) list(b_mueffect = jitter(change)))
+    jitter <- function(x) x + runif(length(x), -0.08, 0.08)
+    c(list(mu_pop = jitter(center), b_individualdirection = jitter(direction), kmu_tag = 30),
+      if (!is.null(effect)) list(mu_covered = jitter(change)))
   })
   fit <- bat_load_fit(name, form, prior, stanvars, df_track, inits, seed, iter, warmup, chains,
-                      "^b_(mu0|mueffect|mutag)_", columns = effect)
+                      "^(mu_pop|mu_covered|b_individualdirection_.*)$", columns = effect)
   bat_check_saved_program(fit, form, prior, stanvars, df_track)
 }
