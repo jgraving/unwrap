@@ -3,25 +3,37 @@
 # scripts. tests/test_checks_list.py fails when a script in a checks/ folder is
 # not listed here, or a listed one does not exist.
 #
-# question: what the script asks. answer: what it found, in a sentence or two.
+# Each script is a card. drawing: the small picture on it, by its name in DRAWINGS
+# in checks.py. question: what the script asks. short (optional): what it found,
+# in one short sentence, shown on the card. answer: what it found, in a sentence
+# or two, under "More detail" (or on the card itself without short).
 # results (optional): files with the numbers. fits (optional): link to the
 # saved fits. The same list is on the Python and R pages. New scripts are Python only.
 
 beetle_light_pollution:
   - script: beetle_light_pollution/fit.py
+    drawing: compare
     question: Which way of describing the beetles' directions predicts a new beetle best?
+    short: >-
+      The model that pools directions only with the light on.
     answer: >-
       Fits the study's model and the three it is compared with: directions pooled
       in both conditions, a pooled direction plus a light effect, and no light
       effect. The study's model, which pools directions only with the light on,
       scores best.
   - script: beetle_light_pollution/checks/exact_loio.py
+    drawing: leave_out
     question: Do the scores for unusual beetles hold when the model is refitted without them?
+    short: >-
+      Yes. The refits change each comparison by at most 0.1.
     answer: >-
       Yes. Only two of the 40 scores needed a refit (Pareto k above 0.7), and
       they change each comparison by at most 0.1.
   - script: beetle_light_pollution/checks/link.py
+    drawing: link
     question: Do the results depend on the link for the concentration?
+    short: >-
+      No. Every effect leads to the same conclusion with a log link.
     answer: >-
       No reported effect changes sign, or stops or starts excluding zero, with a
       log link instead of softplus. The log link predicts a new beetle slightly
@@ -31,7 +43,11 @@ beetle_light_pollution:
       - beetle_light_pollution/checks/results/link_effects.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: beetle_light_pollution/checks/direction_prior.py
+    drawing: prior
     question: Can the prior on the agreement between beetles be weaker?
+    short: >-
+      Not when directions are pooled in both conditions. Those models do not
+      converge.
     answer: >-
       Not when the directions are pooled in both conditions: neither model
       converges. The study keeps the tighter prior and pools directions only with
@@ -41,21 +57,30 @@ beetle_light_pollution:
 
 bat_homing:
   - script: bat_homing/goalward_sweep.py
+    drawing: sector
     question: Does the treatment effect depend on how close to the goal a step must point?
     answer: >-
       Draws the difference between each treatment and the control for every sector
       around the goal, from 0° to 90° on each side.
   - script: bat_homing/individual_ppc.py
+    drawing: individuals
     question: Does the model reproduce the headings of each bat?
     answer: Draws each bat's observed headings with the model's predictions for that bat.
   - script: bat_homing/checks/treatment_loio/
+    drawing: leave_out
     question: Do the treatments improve the prediction of a new bat?
+    short: >-
+      Compares models with all four treatments, pooled treatments and no
+      treatment.
     answer: >-
       Fits the mixture with all four treatments, with the eye-covered treatments
       pooled, and with none, and scores each by leaving out one bat at a time. The
       paper figure shows the scores.
   - script: bat_homing/checks/lake_reference.py
+    drawing: area
     question: Does the way the lake's direction is measured change the results?
+    short: >-
+      Not much. The effects on goalward steps and concentration keep their sign.
     answer: >-
       Not much. The study compares its direction with two others: the smoothed
       distance to the shore, and the average direction to the whole lake. The
@@ -65,7 +90,11 @@ bat_homing:
     results:
       - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
+    drawing: link
     question: Do the results depend on the link for the concentration?
+    short: >-
+      No. With matched priors, every effect leads to the same conclusion with a
+      log link.
     answer: >-
       With matched priors, no reported effect changes sign, or stops or starts
       excluding zero, with a log link instead of softplus. The log link predicts a
@@ -75,7 +104,10 @@ bat_homing:
       - bat_homing/checks/results/link_effects.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: bat_homing/checks/direction_prior.py
+    drawing: prior
     question: How wide should the prior on the agreement between bats be?
+    short: >-
+      The widest of the three tested. The treatment effects barely change.
     answer: >-
       The narrow prior used at first held the agreement well above what the data
       support, so the study now uses the widest of the three tested. The
@@ -83,7 +115,10 @@ bat_homing:
     results:
       - bat_homing/checks/results/direction_prior.csv
   - script: bat_homing/checks/bambi_refit.py
+    drawing: same
     question: Does sampling the mixture in Bambi give the same results as in PyMC?
+    short: >-
+      Yes. No treatment's direction moves by more than 0.4°.
     answer: >-
       Yes, to within sampling noise. The study's mixture was sampled in PyMC. The
       same model sampled again in Bambi moves no treatment's direction by more
@@ -94,7 +129,10 @@ bat_homing:
 
 zebra_group_escape:
   - script: zebra_group_escape/checks/neighbors.py
+    drawing: neighbors
     question: How many nearest neighbors should describe the group?
+    short: >-
+      Three. They predict a new zebra far better than all tracked group mates.
     answer: >-
       Three. They predict a new zebra far better than all tracked group mates (ELPD
       +1,031, SE 106). Two do about as well, but with two, alignment is only the
@@ -103,7 +141,11 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/neighbors/loio_summary.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/alignment_measure.py
+    drawing: spread
     question: How should the model measure how well the neighbors are aligned?
+    short: >-
+      As the angular spread of their headings, which predicts better than a 0 to
+      1 score.
     answer: >-
       As the angular spread of their headings, which predicts a new zebra better
       than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of the approach
@@ -112,7 +154,10 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/alignment_measure/alignment_measure.json
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/speed_shape.py
+    drawing: shape
     question: Is a straight line enough for the effect of the zebra's own speed?
+    short: >-
+      Yes. A squared term does not improve the prediction of a new zebra.
     answer: >-
       Yes. Adding a squared term does not improve the prediction of a new zebra
       (ELPD -0.2, SE 2.8).
@@ -120,7 +165,11 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/speed_shape.json
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/link.py
+    drawing: link
     question: Do the results depend on the link for the concentration?
+    short: >-
+      In part. The direct effect of the approach changes sign, and the log link
+      predicts much better.
     answer: >-
       In part, and the log link is much better: softplus predicts a new zebra worse
       (ELPD -326, SE 30). The total effect of the approach and its parts through
@@ -130,7 +179,11 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/link/link.json
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/lagged_predictors.py
+    drawing: lag
     question: Do the results hold when the predictors are measured before the heading?
+    short: >-
+      Mostly. The approach still aligns the zebras with their neighbors, but
+      less strongly.
     answer: >-
       Mostly. The approach still aligns the zebras with their neighbors, mainly
       through their speed, but the effect is smaller, and the earlier measurements
@@ -142,7 +195,10 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/lagged_predictors/decomposition.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/tracking_shift.py
+    drawing: noise
     question: Does the allowance for tracking noise in the neighbors' speed matter?
+    short: >-
+      No. Every concentration coefficient stays inside the study's 90% HDI.
     answer: >-
       No. With 0.1 m instead of 0.05 m added to every neighbor's displacement, every
       concentration coefficient stays inside the study's 90% HDI.
@@ -152,12 +208,19 @@ zebra_group_escape:
 
 locust_marching:
   - script: locust_marching/fit.py
+    drawing: gradient
     question: Which of density and order do the locusts' headings depend on?
+    short: >-
+      On both, and on their interaction.
     answer: >-
       Fits the full model with five sets of predictors, and the simpler models that
       lead up to it. Density and order together, with their interaction, score best.
   - script: locust_marching/figure_model_comparison.py
+    drawing: agreement
     question: Does the agreement between locusts need to depend on density and order?
+    short: >-
+      Mainly on order. One value per order level predicts nearly as well as the
+      full model.
     answer: >-
       Draws the supplement figure that compares one agreement for all stimuli, one
       per order level, and the full model. One value for all stimuli predicts a new
@@ -165,7 +228,10 @@ locust_marching:
     results:
       - ../assets/locust-model-comparison/locust_model_comparison.json
   - script: locust_marching/checks/link.py
+    drawing: link
     question: Do the results depend on the links for the two concentrations?
+    short: >-
+      The effects hardly do, but the predictions do.
     answer: >-
       The effects hardly do, but the predictions do. For the concentration of a
       locust's headings, the log link predicts a new locust much better than
@@ -178,14 +244,20 @@ locust_marching:
       - locust_marching/checks/results/link_effects.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/c12d2b514248883ee74d6f07fd2f8ebb3434bba6/checks/link
   - script: locust_marching/checks/integrated_directions.py
+    drawing: integrate
     question: Do the results change when the locusts' mean directions are integrated out?
+    short: >-
+      No. The estimates and scores are the same.
     answer: >-
       No. The estimates and scores are the same as when every mean direction is
       sampled, and the integrated fits sample much more efficiently.
     results:
       - locust_marching/checks/results/integrated_directions.json
   - script: locust_marching/checks/parameterization_tests.py
+    drawing: trace
     question: Why do the models with sampled mean directions mix slowly?
+    short: >-
+      Mostly because of how each locust's concentration was written.
     answer: >-
       Mostly because of how each locust's concentration was written. Sampling its
       log concentration directly gives the same estimates with a much larger
@@ -193,7 +265,10 @@ locust_marching:
     results:
       - locust_marching/checks/results/parameterization_tests.json
   - script: locust_marching/checks/stan_vs_pymc/
+    drawing: same
     question: Do the Stan and PyMC versions of the models give the same results?
+    short: >-
+      Yes. The estimates and scores are nearly identical.
     answer: >-
       Yes. In the full model, the posterior means differ by less than 0.05 posterior SD
       and the leave-one-locust-out scores (ELPD) by 0.05. The scripts (Python and R) are kept as they
@@ -203,12 +278,17 @@ locust_marching:
 
 locust_decision:
   - script: locust_decision/fit.py
+    drawing: two
     question: Do the locusts choose one of two directions, or the direction between them?
     answer: >-
       Fits a model with two directions for each locust and one with a single
       direction, which the notebook compares.
   - script: locust_decision/checks/link.py
+    drawing: link
     question: Do the results depend on the link for the concentration?
+    short: >-
+      No. The directions, their concentrations and their weights are nearly the
+      same.
     answer: >-
       No. With a log link the directions, their concentrations and their weights are
       nearly the same as with softplus, and the two links predict the headings
@@ -221,7 +301,11 @@ locust_decision:
       - locust_decision/checks/results/link_elpd.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
+    drawing: prior
     question: How wide can the prior on the agreement between locusts' directions be?
+    short: >-
+      An SD of 0.3, the only one tested with which both models pass the sampling
+      checks.
     answer: >-
       The study's SD of 0.3 is the only one of the three tested with which both
       models pass the sampling checks, though the model with one direction only
