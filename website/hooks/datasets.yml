@@ -164,7 +164,7 @@ datasets:
 
   - id: zebra-group-escape
     name: Grevy's zebra group escape
-    icon: horse-variant-fast
+    icon: horse
     summary: >-
       Body-axis bearings, positions and posture keypoints of Grevy's zebras
       (*Equus grevyi*) filmed by drone at Mpala Conservancy, Kenya, in four
