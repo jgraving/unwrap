@@ -286,7 +286,7 @@ def ppc_summary(ppc, hdi_prob=0.90):
     """The draws of :func:`ppc_bootstrap_stats` as a table of means and HDIs.
 
     One row per ``source`` (``"bootstrap"`` of the data or ``"posterior"``),
-    ``condition`` (``"off"`` or ``"on"``) and ``individual``, whose name is empty
+    ``condition`` (``"off"`` or ``"on"``) and ``beetle``, whose name is empty
     for the group. ``mu_mean``, ``mu_low`` and ``mu_high`` are the mean
     direction in radians, and ``R_mean``, ``R_low`` and ``R_high`` the mean
     resultant length: of the beetles' mean directions for the group, and of
@@ -309,7 +309,7 @@ def ppc_summary(ppc, hdi_prob=0.90):
                 ppc[f"boot_mu_{condition}"][individual], ppc[f"boot_R_{condition}"][individual])
             add(individual, condition, "posterior",
                 ppc[f"mu_{condition}_draw"][:, j], ppc[f"R_{condition}_draw"][:, j])
-    return pd.DataFrame(rows, columns=["individual", "condition", "source", "mu_mean", "mu_low", "mu_high",
+    return pd.DataFrame(rows, columns=["beetle", "condition", "source", "mu_mean", "mu_low", "mu_high",
                                        "R_mean", "R_low", "R_high"])
 
 
