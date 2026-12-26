@@ -215,8 +215,8 @@ def plot_polar_pdfs(idata, df, *, save=True,
 
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "agreement": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
-    "concentration": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
+    "between": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
+    "within": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
 }
 
 
@@ -225,9 +225,9 @@ def plot_observed_resultant_lengths(observed, *, save=True,
     """How consistent each locust's headings are and how closely the locusts'
     mean directions agree, by order (``posthoc.observed_resultant_lengths``)."""
     fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
-    for column, quantity in (("within", "concentration"), ("between", "agreement")):
+    for quantity in ("within", "between"):
         color, marker, label = ORDER_EFFECT_STYLE[quantity]
-        ax.plot(observed.index, observed[column], color=color, marker=marker, mfc="none",
+        ax.plot(observed.index, observed[quantity], color=color, marker=marker, mfc="none",
                 markersize=4, lw=1.0, label=label)
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
@@ -240,20 +240,47 @@ def plot_observed_resultant_lengths(observed, *, save=True,
 def plot_order_effects(effects, observed=None, *, save=True,
                        save_path="figures/locust/order_effects.pdf"):
     """Mean resultant lengths by order (``posthoc.order_effects``) with 90 %
-    HDIs, and optionally the observed agreement (open circles)."""
+    HDIs. ``observed`` adds the values in the data
+    (``posthoc.observed_resultant_lengths``) as open markers in the same colours."""
     fig, ax = plt.subplots(figsize=(4.8, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
     for quantity, t in effects.groupby("quantity", sort=False):
         color, marker, label = ORDER_EFFECT_STYLE[quantity]
         ax.errorbar(t["order"], t["mean"], yerr=[t["mean"] - t["low"], t["high"] - t["mean"]],
                     color=color, marker=marker, markersize=3.5, lw=1.0, elinewidth=0.8,
                     capsize=2, label=label)
+        if observed is not None:
+            ax.plot(observed.index, observed[quantity], marker, mfc="none", mec=color, ms=6,
+                    mew=0.8)
     if observed is not None:
-        ax.plot(observed.index, observed.to_numpy(), "o", mfc="none", mec="#3a3a3a", ms=6,
-                mew=0.8, label="observed agreement")
+        ax.plot([], [], "o", mfc="none", mec="#3a3a3a", ms=6, mew=0.8,
+                label="observed (open markers)")
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
     style_axis(ax)
-    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(1.02, 0.5),
-              fontsize=7)
+    handles, labels = ax.get_legend_handles_labels()
+    by_label = dict(zip(labels, handles, strict=True))
+    order = [ORDER_EFFECT_STYLE[q][2] for q in ("within", "between")]
+    order = [x for x in order if x in by_label] + [x for x in labels if x not in order]
+    ax.legend([by_label[x] for x in order], order, frameon=False, loc="center left",
+              bbox_to_anchor=(1.02, 0.5), fontsize=7)
+    fig.tight_layout()
+    _save(fig, save, save_path)
+
+
+def plot_model_comparison(table, *, save=True,
+                          save_path="figures/locust/model_comparison.pdf"):
+    """ELPD of each set of predictors minus that of the best one, with its
+    standard error (``posthoc.direction_agreement_comparison``). Purple circles are
+    models with order, gray squares models without it."""
+    fig, ax = plt.subplots(figsize=(3.6, 1.9), dpi=plots.DEFAULT_DISPLAY_DPI)
+    rows = table.sort_values("delta")
+    for y, row in enumerate(rows.itertuples()):
+        color, marker = ("#54278f", "o") if "Order" in row.model else ("#808080", "s")
+        ax.errorbar(row.delta, y, xerr=row.se_delta, color=color, marker=marker,
+                    markersize=4.5, elinewidth=1.0, capsize=2.5)
+    ax.axvline(0, color="#3a3a3a", lw=0.8, ls=(0, (4, 3)), zorder=0)
+    ax.set(xlabel="ELPD difference from the best model", ylim=(-0.5, len(rows) - 0.5))
+    ax.set_yticks(range(len(rows)), rows["model"])
+    style_axis(ax)
     fig.tight_layout()
     _save(fig, save, save_path)

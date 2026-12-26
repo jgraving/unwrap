@@ -10,7 +10,7 @@ from matplotlib.legend_handler import HandlerBase
 from unwrap import plots
 
 from . import posthoc
-from .plot_common import _save
+from .plot_common import _save, style_axis
 
 #: Interval level for the supplementary PPC figures (alignment curves vs
 #: bootstrap, cell-level and individual-level PPCs). The paper reports every
@@ -413,3 +413,39 @@ def plot_individual_ppc(idata, df, *, save=True,
     fig.tight_layout(rect=[0, 0, 0.97, 1])
     _save(fig, save, save_path)
     plt.show()
+
+
+def plot_resultant_length_ppc(check, *, save=True,
+                              save_path="figures/locust/order_density_resultant_length_ppc.pdf"):
+    """Mean resultant length within (top) and between animals (bottom) against
+    order, one column per density: the data (open markers) and the experiments
+    simulated by ``posthoc.resultant_length_ppc`` (filled markers, 90 % HDI)."""
+    from .result_plots import ORDER_EFFECT_STYLE
+
+    densities = np.sort(check["density"].unique())
+    fig, axes = plt.subplots(2, len(densities), figsize=(7.4, 2.9), sharex=True, sharey=True,
+                             dpi=plots.DEFAULT_DISPLAY_DPI)
+    for level, row in zip(("within", "between"), axes, strict=True):
+        color, marker, _ = ORDER_EFFECT_STYLE[level]
+        for density, ax in zip(densities, row, strict=True):
+            t = check[(check["level"] == level) & (check["density"] == density)]
+            ax.errorbar(t["order"] + 0.025, t["mean"],
+                        yerr=[t["mean"] - t["low"], t["high"] - t["mean"]], color=color,
+                        marker=marker, ls="none", markersize=3.5, elinewidth=0.9, capsize=2)
+            ax.plot(t["order"] - 0.025, t["observed"], marker, mfc="none", mec=color,
+                    ms=4.5, mew=0.9)
+            ax.set(xlim=(-0.09, 1.09), ylim=(0, 1), xticks=[0, 0.5, 1], yticks=[0, 0.5, 1])
+            ax.set_xticklabels(["0", "0.5", "1"])
+            style_axis(ax)
+            if level == "within":
+                ax.set_title(f"Density {density:g}", fontsize=8)
+            else:
+                ax.set_xlabel("Order")
+        row[0].set_ylabel(f"{level.capitalize()} locusts")
+    keys = [Line2D([], [], ls="none", marker="o", mfc="none", mec="#3a3a3a", ms=4.5),
+            Line2D([], [], ls="none", marker="o", color="#3a3a3a", ms=3.5)]
+    fig.supylabel("Mean resultant length", fontsize=8, x=0.012)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.legend(keys, ["data", "simulated from the model (90% HDI)"], loc="upper center", ncol=2,
+               frameon=False, fontsize=7)
+    _save(fig, save, save_path)

@@ -1,6 +1,8 @@
 """Each locust's own mean direction and concentration, from any of the fits."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import arviz as az
 
@@ -50,6 +52,54 @@ def standard_names(idata, df):
                          "sample_stats": {"diverging": idata.sample_stats["diverging"].values}})
     tree["posterior"] = xr.DataTree(xr.Dataset(out, coords=keep))
     return tree
+
+
+#: What each population parameter is, in the order of :func:`population_table`.
+POPULATION_PARAMETERS = {
+    "mu": "Mean direction of all locusts, μ",
+    "agreement": "Between locusts, κ_μ",
+    "kmu_intercept": "Between locusts, κ_μ: intercept",
+    "kmu_slope[t_density]": "Between locusts, κ_μ: density",
+    "kmu_slope[t_order]": "Between locusts, κ_μ: order",
+    "kmu_slope[t_density:t_order]": "Between locusts, κ_μ: density × order",
+    "kappa_intercept": "Within locusts, κ: intercept",
+    "kappa_slope[t_density]": "Within locusts, κ: density",
+    "kappa_slope[t_order]": "Within locusts, κ: order",
+    "kappa_slope[t_density:t_order]": "Within locusts, κ: density × order",
+    "sigma": "Within locusts, κ: SD of the differences between locusts, σ_κ",
+}
+
+#: The same for ``models.mean_direction_model``, with the names Bambi gives them.
+MEAN_DIRECTION_PARAMETERS = {
+    "Intercept": "Mean direction: intercept",
+    "t_density": "Mean direction: density",
+    "t_order": "Mean direction: order",
+    "t_density:t_order": "Mean direction: density × order",
+    "kappa_Intercept": "Between locusts, κ: intercept",
+    "kappa_t_density": "Between locusts, κ: density",
+    "kappa_t_order": "Between locusts, κ: order",
+    "kappa_t_density:t_order": "Between locusts, κ: density × order",
+}
+
+
+def population_table(idata, hdi_prob=0.9):
+    """Mean and HDI of the population parameters of a fit, with a description
+    of each and its name in the model code. Coefficients are on the scale of
+    the linear predictor, and ``mu`` is in radians."""
+    from unwrap.diagnostics import circular_summary
+
+    names = [v for v in idata.posterior.data_vars if v not in ("z", "direction")]
+    rows = circular_summary(idata, var_names=names, hdi_prob=hdi_prob,
+                            circ_var_names=[v for v in names if v in ("mu", "Intercept")])
+    described = POPULATION_PARAMETERS
+    if "kappa_Intercept" in rows.index:
+        described = MEAN_DIRECTION_PARAMETERS
+    else:  # standard_names calls the slopes of Bambi's fits kappa_t_order, ...
+        rows.index = [re.sub(r"^kappa_(t_.*)$", r"kappa_slope[\1]", name) for name in rows.index]
+    rows = rows.loc[[name for name in described if name in rows.index]]
+    out = rows.iloc[:, [0, 2, 3]].set_axis(["mean", "low", "high"], axis=1)
+    out["name in the code"] = out.index
+    return out.set_axis([described[name] for name in out.index]).rename_axis("parameter")
 
 
 def agreement_by_animal(post, df):
