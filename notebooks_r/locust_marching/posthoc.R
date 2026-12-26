@@ -225,7 +225,7 @@ condition_resultant_lengths <- function(z, n, condition, min_steps = 10) {
 }
 
 # Compares the variation within and between locusts in the data with new
-# experiments simulated from the full model (simulate_new_locusts), one per
+# experiments simulated from the full model (simulate_new_individuals), one per
 # posterior draw. One row per level and condition: the observed value, and the
 # mean and 90% HDI of the simulations.
 resultant_length_ppc <- function(fit, data, n_draws = 1000L, min_steps = 10) {
@@ -235,7 +235,7 @@ resultant_length_ppc <- function(fit, data, n_draws = 1000L, min_steps = 10) {
   one <- first[match(levels(condition), as.character(condition))]
   lengths_of <- function(z) condition_resultant_lengths(z, d$n, condition, min_steps)
   observed <- lengths_of(matrix(complex(real = d$C, imaginary = d$S) / d$n, 1))
-  simulated <- lengths_of(simulate_new_locusts(fit,
+  simulated <- lengths_of(simulate_new_individuals(fit,
     sample.int(posterior::ndraws(fit$draws), n_draws)))
   do.call(rbind, lapply(c("within", "between"), function(level)
     data.frame(level = level, order = data$order[one], density = data$density[one],

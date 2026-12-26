@@ -228,7 +228,7 @@ direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
 
 # Density of a heading of a new locust at the angles theta, for one row of the
 # grid (draw x angle). The mean direction integrates out exactly.
-new_locust_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
+new_individual_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
   q <- pop$kappa_mu[, row]
   cosine <- cos(outer(-pop$mu, theta, "+"))
   out <- 0
@@ -267,7 +267,7 @@ direction_agreement_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) 
   pop <- direction_agreement_population(fit, df, grid, n_draws)
   theta <- seq(-pi, pi, length.out = n_theta)
   pdf_summary <- do.call(rbind, lapply(seq_len(nrow(grid)), function(row) {
-    p <- new_locust_pdf(theta, pop, row)
+    p <- new_individual_pdf(theta, pop, row)
     h <- apply(p, 2, linear_hdi, prob = 0.9)
     data.frame(order = grid$order[row], density = grid$density[row], theta = theta %% (2 * pi),
                median = apply(p, 2, stats::median), low = h[1, ], high = h[2, ])
@@ -312,7 +312,7 @@ direction_agreement_fitted <- function(fit, df, rows) {
 # A new experiment for each of the draws `rows`: as many locusts and headings
 # as in the data, every locust with a new mean direction and concentration.
 # Returns the mean vector of each locust's headings (complex, draw x locust).
-simulate_new_locusts <- function(fit, rows) {
+simulate_new_individuals <- function(fit, rows) {
   data <- fit$data
   m <- posterior::as_draws_matrix(fit$draws)[rows, ]
   noise <- matrix(stats::rnorm(length(rows) * data$I), length(rows))
