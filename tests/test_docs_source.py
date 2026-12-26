@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 import textwrap
+import types
 
 import pytest
 from test_helper_source import ROOT, _own_modules, hook
@@ -103,6 +104,22 @@ def test_the_language_of_a_page_is_the_language_of_its_code():
 ])
 def test_other_code_in_the_text_stays_as_it_is(text):
     assert _names(text)[0] == text
+
+
+def test_a_page_loads_each_source_from_its_own_file(tmp_path):
+    page = types.SimpleNamespace(url="math/glmms/", file=types.SimpleNamespace(src_uri="math/glmms.md"))
+    config = {"site_dir": str(tmp_path), "repo_url": "https://github.com/a/b"}
+    out = docs_source.on_page_content("<p><code>circular_band</code></p>", page, config)
+    assert "def circular_band" not in out
+    files = tmp_path / "assets" / "source"
+    assert (tmp_path / "math" / "glmms" / re.search(r'data-uw-files="([^"]+)"', out)[1]).resolve() == files
+    assert 'data-uw-blob="https://github.com/a/b/blob/main/"' in out
+    assert re.search(r'data-uw-at="unwrap/intervals.py#L\d+-L\d+"', out)
+    # The functions that a source calls have files too.
+    written = {p.stem for p in files.iterdir()}
+    assert "uw-src-unwrap-intervals--circular_band" in written and len(written) > 1
+    for path in files.iterdir():
+        assert set(re.findall(r'data-uw-src="([^"]+)"', path.read_text("utf-8"))) <= written
 
 
 def test_the_site_marks_the_language_of_code_blocks():

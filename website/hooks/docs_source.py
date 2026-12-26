@@ -211,7 +211,7 @@ def link_names(page_html: str, sources: Sources, imported: dict):
         if helper is None:
             continue
         helpers.append(helper)
-        button = source._button(helper.key, html.escape(text[start:end]))
+        button = source._button(helper, html.escape(text[start:end]))
         out += [page_html[last:match.start(3)], html.escape(text[:start], quote=False), button,
                 html.escape(text[end:], quote=False)]
         last = match.end(3)
@@ -228,5 +228,4 @@ def on_page_content(html_text, page, config, **kwargs):
     helpers = in_blocks + in_text
     if not helpers:
         return html_text
-    reachable = source.reachable_helpers(helpers, sources.resolve)
-    return linked + source.helper_store(reachable.values(), config)
+    return linked + source.publish_helpers(helpers, sources.resolve, page, config)

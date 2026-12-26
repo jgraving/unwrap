@@ -152,6 +152,9 @@ that code, and the code of the `unwrap` packages, without leaving the page, so
 the notebooks do not print it. The names of these functions in a cell's code
 are buttons that open the function's source in a popover, with a link to the same lines on
 GitHub. Helper names in that source open the functions it calls in turn.
+The build writes each function's source to a small file under `assets/source/`
+in the built site, and a page loads that file only when its pop-up is opened. If
+it cannot be loaded, the pop-up says so and links to the function on GitHub.
 
 The hook reads the source notebook and the helper files at build time and
 never imports or runs them. In Python notebooks it follows the `import` and

@@ -97,5 +97,6 @@
 .uw-src-pop__back:focus-visible, .uw-src-pop__close:focus-visible { outline: 2px solid var(--uw-primary); }
 .uw-src-pop__body { flex: 1; min-height: 0; display: flex; padding: 0 .45rem .45rem; }
 .uw-src-pop__body > .uw-src-block { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.uw-src-pop__body > .uw-src-note { margin: 0; padding: .6rem .8rem; font-size: .75rem; }
 .uw-src-pop .uw-src-code { flex: 1; min-height: 0; display: flex; }
 .uw-src-pop .uw-src-code > pre { flex: 1; max-height: none; }
