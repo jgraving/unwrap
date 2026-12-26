@@ -29,6 +29,7 @@ from.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import warnings
 from pathlib import Path
@@ -52,6 +53,21 @@ VM_SAMPLER = {"tune": 2000, "draws": 2000, "target_accept": 0.9}
 VMU_SAMPLER = {"tune": 2000, "draws": 4000, "target_accept": 0.9}
 #: per-observation deterministics the vMU snapshot does not store
 VMU_STRIPPED_POSTERIOR = ("mu", "kappa", "p_goal")
+#: The fits of the mixture with fewer treatment effects, which
+#: ``checks/treatment_loio/`` sampled: how :func:`models.vmu_model` builds each
+#: model, and the SHA-256 of its draws and of the convergence check.
+TREATMENT_FITS = {
+    "bats_vmu_h2_pooled": ("pooled", {
+        "fit_cache/bats_vmu_h2_pooled.nc":
+            "2a4bb428d6e94eb13cde5b4429fdd0134ecc2cead8f276ae52190e1f5a95a564",
+        "fit_cache/bats_vmu_h2_pooled.gate.json":
+            "999c744e4401cf753f6ced98b7e6ebb3cdeb7e2082e98958a11f6fa0214fc215"}),
+    "bats_vmu_h2_null": ("none", {
+        "fit_cache/bats_vmu_h2_null.nc":
+            "fcef434bee46fbed0fa409d72d587696c121bf8aeec973f32720f4fbbefa05f2",
+        "fit_cache/bats_vmu_h2_null.gate.json":
+            "1d9f65b1a26cc9968688aff5d5d6fdaf18861689104f71f36420577faa6c0b53"}),
+}
 #: where the pinned snapshots are downloaded when no checkout holds them
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / "bats"
 
@@ -191,6 +207,23 @@ def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED):
     idata["posterior"] = idata.posterior.to_dataset().assign(steps)
     print("Divergences:", int(idata.sample_stats.diverging.sum()))
     return idata
+
+
+def load_treatment_fit(model, df_track, name):
+    """The pinned fit ``name`` of :data:`TREATMENT_FITS` as a fit of the
+    notebook's Bambi mixture ``model``, checked and converted like
+    :func:`load_vmu_bambi_fit`. The file holds the draws of the parameters, and
+    the number of divergences is in ``posterior.attrs``."""
+    treatments, files = TREATMENT_FITS[name]
+    pinned.check_same_model(model, models.vmu_model(df_track, treatments=treatments), name,
+                            same_as=models.COVERED_NAMES)
+    root = pinned.fetch(PIN_CACHE / pinned.FITS_REVISION, files, pinned.FITS_REVISION,
+                        download=True)
+    draws, check = (root / path for path in files)
+    posterior = xr.load_dataset(draws)
+    posterior.attrs["divergences"] = json.loads(check.read_text())["divergences"]
+    return to_bambi(xr.DataTree.from_dict({"posterior": posterior}), model,
+                    same_as=models.COVERED_NAMES)
 
 
 def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",

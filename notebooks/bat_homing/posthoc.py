@@ -10,6 +10,8 @@ works as before:
   per-individual deltas);
 * :mod:`.summaries`: the population- and tag-level parameter summaries
   and the vMU convergence check;
+* :mod:`.predictions`: the parameter table, the density of a new bat and the
+  convergence checks of any of the four models;
 * :mod:`.ppc`: the hierarchical bootstrap posterior predictive checks
   (population, and one panel per tag);
 * :mod:`.evidence`: the per-step posterior responsibility of the goal
@@ -42,9 +44,7 @@ from .numerics import (  # noqa: E402
     GOALWARD_HALF_WIDTHS_DEG,
     mixture_draws,
     stack_draws,
-    treatment_draws,
     format_treatment_name,
-    sigmoid_normal_percentiles,
 )
 from .loo import (  # noqa: E402
     compute_psisloo_elpd_summary,
@@ -53,11 +53,8 @@ from .loo import (  # noqa: E402
 )
 from .summaries import (  # noqa: E402
     summarize_pop_p_kappa_mu_density0_goalward_alignment0_by_treatment,
-    build_res_treat_from_vonmises_idata,
-    treatment_coefficients,
     summarize_taglevel_from_model_terms,
     treatment_new_individual_average,
-    pop_summary_by_treatment_from_model_terms,
     VMU_CHECK_VARS,
     VMU_ANGULAR_VARS,
     vmu_convergence,
@@ -100,4 +97,11 @@ from .evidence import (  # noqa: E402
 from .directedness import (  # noqa: E402
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
+)
+from .predictions import (  # noqa: E402
+    population_table,
+    new_individual_density,
+    individual_density,
+    observed_density,
+    sampling_checks,
 )

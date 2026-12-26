@@ -96,7 +96,7 @@ def predictive_density(idata_mix_full, df_track, posthoc):
 
 def predictive_density_figure(density_data, levels, colors):
     """Panel c: one polar density per treatment (posterior mean, pointwise
-    95% band, around the zero-density ring; the dashed outline repeats the
+    90% HDI, around the zero-density ring; the dashed outline repeats the
     control mean), and below them the paired
     treatment-minus-control differences in density at 0 deg."""
     radius_max = 1 + 1.08 * max(profile["hi"].max()
@@ -133,7 +133,7 @@ def predictive_density_figure(density_data, levels, colors):
 
 def population_summary_figure(res_full, dens_xlim, colors, plots):
     """The population-level vMU summaries by treatment (dot: posterior
-    mean, whisker: 95% HDI): mixture weight, concentration, density at the
+    mean, whisker: HDI): mixture weight, concentration, density at the
     goal, the goalward probabilities within ±30 and ±90 deg, and alignment."""
     specs = [
         ("p_mean", "p_lo", "p_hi", "Mixture weight", (0, 1), 0.5),
@@ -150,6 +150,8 @@ def population_summary_figure(res_full, dens_xlim, colors, plots):
         plots.plot_mean_hdi_horizontal_on_ax(
             axes[i], res_full, value_col=value_col, lo_col=lo_col, hi_col=hi_col,
             xlabel=xlabel, xlim=x_limit, vline_x=vline_x, show_y=(i % 3 == 0))
+        if x_limit == (0, 1):
+            axes[i].set_xticks([0, 0.5, 1])
         if i % 3 == 0:
             axes[i].set_yticklabels(res_full["label"].tolist(), fontsize=8)
             for tick, level in zip(axes[i].get_yticklabels(), res_full["treatment"], strict=True):

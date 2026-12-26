@@ -34,21 +34,36 @@ def df_track():
 
 
 @pytest.fixture(scope="module")
-def notebook_model(df_track):
-    """The model of the notebook's own cell, on the small table."""
+def notebook_models(df_track):
+    """The three mixtures of the notebook's own cells, on the small table."""
+    from scipy.special import logit
+
+    from unwrap.families import VonMisesUniform
+
     notebook = json.loads((ROOT / "notebooks/bat_homing/bat_homing.ipynb").read_text(
         encoding="utf-8"))
-    cell, = ["".join(c["source"]) for c in notebook["cells"]
-             if c["cell_type"] == "code" and "VonMisesUniform()" in "".join(c["source"])]
-    source, _ = cell.split("def sample():")
-    names = {"bmb": bmb, "np": np, "inverse_softplus": inverse_softplus, "df_track": df_track}
-    exec(source, names)
-    return names["vmu_model"]
+    names = {"bmb": bmb, "np": np, "logit": logit, "inverse_softplus": inverse_softplus,
+             "VonMisesUniform": VonMisesUniform, "models": models, "df_track": df_track}
+    for cell in notebook["cells"]:
+        source = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "VonMisesUniform()" in source:
+            exec(source.split("def sample():")[0].split("\nidata_")[0], names)
+    return {name: names[f"model_{name}"] for name in ("all", "eyes", "none")}
 
 
-def test_notebook_mixture_is_the_pinned_model(notebook_model, df_track):
-    pinned.check_same_model(notebook_model, models.vmu_model(df_track), "bats_vmu_h2",
-                            same_as=models.VMU_NAMES)
+@pytest.fixture(scope="module")
+def notebook_model(notebook_models):
+    return notebook_models["all"]
+
+
+@pytest.mark.parametrize("name, treatments, same_as", [
+    ("all", "each", models.VMU_NAMES),
+    ("eyes", "pooled", models.COVERED_NAMES),
+    ("none", "none", models.COVERED_NAMES)])
+def test_notebook_mixtures_are_the_pinned_models(notebook_models, df_track, name, treatments,
+                                                 same_as):
+    pinned.check_same_model(notebook_models[name], models.vmu_model(df_track, treatments=treatments),
+                            name, same_as=same_as)
 
 
 def test_another_prior_is_not_the_pinned_model(notebook_model, df_track):
@@ -150,3 +165,36 @@ def test_directed_share_of_either_fit():
     for post in (bambi_post, pymc_post):
         xr.testing.assert_equal(step_parameter(post, "w").drop_vars("w", errors="ignore"),
                                 xr.DataArray(w, dims=("chain", "draw", "step"), name=None))
+
+
+@pytest.mark.parametrize("name, groups", [("all", 4), ("eyes", 2), ("none", 1)])
+def test_each_mixture_predicts_the_four_treatments(notebook_models, df_track, name, groups):
+    """Treatments that share an effect get the same parameters and density, and
+    the density of a bat is the mixture that its fitted parameters describe."""
+    from bat_homing import predictions
+
+    model = notebook_models[name]
+    idata = model.fit(draws=30, tune=30, chains=2, cores=1, random_seed=2, progressbar=False)
+    table = predictions.population_table(idata)
+    parameters = table[list(predictions.TREATMENTS)].iloc[:3]
+    assert all(row.nunique() == groups for _, row in parameters.iterrows())
+
+    theta = np.linspace(-np.pi, np.pi, 90, endpoint=False)
+    step = 2 * np.pi / theta.size
+    bearings, directions = predictions.new_individual_density(idata.posterior, theta, n_draws=20)
+    for density in (bearings, directions):
+        np.testing.assert_allclose(density.sum(axis=-1) * step, 1, atol=1e-3)
+        assert len({tuple(curve.round(12)) for curve in density.mean(axis=1)}) == groups
+
+    model.predict(idata, kind="response_params")
+    steps = idata.posterior.mean(("chain", "draw"))
+    densities = predictions.individual_density(idata.posterior, df_track, theta, n_draws=60)
+    assert list(densities) == list(df_track["tag"].cat.categories)
+    first = df_track["tag"].to_numpy() == "bat00"
+    share = steps["w"].values[first][0]
+    lowest = densities["bat00"].min(axis=1).mean()
+    assert lowest >= (1 - share) / (2 * np.pi) - 1e-9
+
+    checks = predictions.sampling_checks(idata)
+    assert set(checks.index) == {"divergences", "highest R-hat", "lowest bulk ESS",
+                                 "lowest tail ESS"}
