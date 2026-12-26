@@ -14,8 +14,8 @@ from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import broadcast_draws
 
-__all__ = ["STATISTICS", "alignment", "predictive_check", "quantile_bins",
-           "simulate_headings"]
+__all__ = ["predictive_check", "simulate_headings", "quantile_bins", "alignment",
+           "STATISTICS"]
 
 
 def alignment(theta, axis=-1):
@@ -48,9 +48,9 @@ def alignment(theta, axis=-1):
     return np.cos(theta).mean(axis=axis)
 
 
-#: The summaries :func:`predictive_check` knows by name.
 STATISTICS = {"resultant_length": resultant_length, "alignment": alignment,
               "mean_direction": circular_mean}
+"""The summaries that :func:`predictive_check` knows by name."""
 
 
 def simulate_headings(mu, kappa, w=1.0, *, seed=0):
@@ -171,10 +171,11 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
         The group of each heading: the sampling unit, such as an individual. The
         bootstrap of the observed summary then resamples groups and the headings
         within them. Without it, the headings of each cell are resampled.
-    statistic : {'resultant_length', 'mean_direction', 'alignment'} or callable
-        The summary: how closely the headings agree, their mean direction, or their
-        mean cosine (measure the headings from the direction of interest for this
-        one). A function takes ``(headings, axis)``.
+    statistic : str or callable
+        The summary: ``"resultant_length"`` for how closely the headings agree,
+        ``"mean_direction"``, or ``"alignment"`` for their mean cosine (measure the
+        headings from the direction of interest for this one). A function takes
+        ``(headings, axis)``.
     circular : bool, optional
         Whether the summary is an angle. Only needed if ``statistic`` is a function
         that returns one.

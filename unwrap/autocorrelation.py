@@ -21,9 +21,9 @@ import pandas as pd
 from unwrap.posterior import broadcast_draws
 from unwrap.vonmises import resultant_length_from_concentration
 
-__all__ = ["Steps", "design_effect", "expected_vector", "heading_autocorrelation",
-           "residual_autocorrelation", "shuffle_headings", "shuffle_turns",
-           "step_length_correlation", "turning_angle_correlation", "turning_angle_nulls"]
+__all__ = ["Steps", "residual_autocorrelation", "expected_vector", "heading_autocorrelation",
+           "design_effect", "step_length_correlation", "turning_angle_correlation",
+           "turning_angle_nulls", "shuffle_headings", "shuffle_turns"]
 
 
 class Steps:

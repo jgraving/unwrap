@@ -20,21 +20,21 @@ from unwrap.link import inverse_logit
 from unwrap.vonmises import log_i0, vonmises_logpdf
 
 __all__ = [
-    "LOG_UNIFORM",
-    "vonmises_uniform_logpdf",
-    "vonmises_mixture_logpdf",
+    "directed_probability",
+    "summarize_directed",
+    "directed_log_ratio",
     "sort_components",
     "sort_vonmises_mixture",
     "mixture_log_density",
     "mixture_alignment",
     "compare_directions",
-    "directed_log_ratio",
-    "directed_probability",
-    "summarize_directed",
+    "vonmises_uniform_logpdf",
+    "vonmises_mixture_logpdf",
+    "LOG_UNIFORM",
 ]
 
-#: Log density of the uniform circle, ``-log(2 pi)``.
 LOG_UNIFORM = -np.log(2 * np.pi)
+"""Log density of the uniform distribution on the circle, ``-log(2 * pi)``."""
 
 
 def vonmises_uniform_logpdf(y, mu, kappa, w):

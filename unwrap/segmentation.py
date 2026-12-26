@@ -15,7 +15,7 @@ import pandas as pd
 
 from .intervals import linear_hdi
 
-__all__ = ["find_segments", "first_segment", "smooth_scores", "summarize_first_segment"]
+__all__ = ["find_segments", "smooth_scores", "first_segment", "summarize_first_segment"]
 
 
 def check_min_length(min_length):

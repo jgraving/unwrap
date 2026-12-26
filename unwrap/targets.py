@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-__all__ = ["DirectionField", "direction_field", "direction_to_area", "direction_to_point"]
+__all__ = ["direction_to_point", "direction_field", "direction_to_area", "DirectionField"]
 
 METHODS = ("harmonic", "smoothed_distance", "average", "nearest")
 

@@ -264,6 +264,8 @@ _PY_HEADING = re.compile(r'(<h[23] id="unwrap\.([\w.]+)" class="doc doc-heading"
 _NOTES = re.compile(r'<details class="(?:notes?|see-also|references)" open>\s*<summary>(.*?)</summary>(.*?)</details>', re.S)
 # ``{"bulk", "tail"}`` as a type arrives as a tuple.
 _CHOICES = re.compile(r"<code>\(((?:&#39;[^&]*&#39;(?:, )?)+)\)</code>")
+_ITEM = '<li class="doc-section-item field-body">'
+_ITEM_NAME = re.compile(r"\s*<b><code>(.*?)</code></b>(.*)", re.S)
 _R_ROW = re.compile(r'<div class="uw-api-row" data-names="([^"]*)"></div>')
 
 
@@ -278,6 +280,20 @@ def _row(helper, others: list, language: str, blob: str, store: dict) -> str:
                 else f"../../python/{page.split('.')[0]}/#unwrap.{page}.{name}")
         parts.append(f'<a href="{href}">{language}: <code>{escape(name)}</code></a>')
     return f'<p class="uw-api-row">{"".join(parts)}</p>' if parts else ""
+
+
+def _merge_items(html: str) -> str:
+    """Parameters documented together, as in ``lo, hi : float``, in one item
+    again. Griffe gives each its own item with the same text."""
+    first, *items = html.split(_ITEM)
+    out = [first]
+    for item in items:
+        match, previous = _ITEM_NAME.match(item), _ITEM_NAME.match(out[-1])
+        if match and previous and match.group(2).startswith(previous.group(2).rstrip()):
+            out[-1] = f"<b><code>{previous.group(1)}, {match.group(1)}</code></b>{match.group(2)}"
+        else:
+            out.append(item)
+    return _ITEM.join(out)
 
 
 def _python_names() -> dict:
@@ -314,6 +330,7 @@ def on_page_content(html, page, config, files):
         html = _PY_HEADING.sub(row, html)
         html = _NOTES.sub(lambda m: f'<p><span class="doc-section-title">{m.group(1).capitalize()}:</span></p>'
                                     f'<div class="doc-notes">{m.group(2)}</div>', html)
+        html = _merge_items(html)
         html = _CHOICES.sub(lambda m: f"<code>{m.group(1).replace(', ', ' or ')}</code>", html)
     else:
         index = helper_source.RIndex(sorted((ROOT / "R").glob("*.R")))

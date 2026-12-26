@@ -478,9 +478,9 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
         Independent Normal slopes of the groups on the linear predictor of the
         concentration: pairs of the standard deviation, one value per draw, and the
         predictor, one value per observation.
-    kappa_link : {'softplus', 'exp', 'identity'} or callable
-        Inverse link from ``eta`` to the concentration. Models with ``effects`` need a
-        name.
+    kappa_link : str or callable
+        Inverse link from ``eta`` to the concentration: ``"softplus"``, ``"exp"``,
+        ``"identity"`` or a function. General effects need a name.
     n_nodes : int
         Nodes per dimension of ``rule="gauss_hermite"``. With slopes, 5 to 7 are
         enough.
@@ -868,8 +868,9 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
     concentration_slopes : list of tuple, optional
         Slopes of the groups on the concentration: pairs of the standard deviation, one
         value per draw, and the predictor, one value per observation.
-    kappa_link : {'softplus', 'exp', 'identity'} or callable
-        Inverse link from ``eta`` to the concentration.
+    kappa_link : str or callable
+        Inverse link from ``eta`` to the concentration: ``"softplus"``, ``"exp"``,
+        ``"identity"`` or a function.
     weight_eta : str or array_like, optional
         Logit of the mixture weight, for a mixture.
     effects : list of GroupEffect, optional

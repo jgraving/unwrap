@@ -19,10 +19,10 @@ import pandas as pd
 
 from unwrap.intervals import linear_hdi
 
-__all__ = ["DIRECT", "CounterfactualPairs", "EffectSplit", "shapley_split", "split_effect"]
+__all__ = ["split_effect", "EffectSplit", "CounterfactualPairs", "shapley_split", "DIRECT"]
 
-#: Name of the treatment itself among the factors of a split.
 DIRECT = "Direct"
+"""Name of the treatment itself among the factors of a split."""
 
 
 def subsets(names):

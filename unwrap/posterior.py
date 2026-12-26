@@ -14,10 +14,10 @@ import xarray as xr
 from scipy.stats import vonmises
 
 __all__ = [
-    "stack_draws",
-    "stack_posterior_1d",
     "graph_response_params",
     "graph_log_likelihood",
+    "stack_draws",
+    "stack_posterior_1d",
     "graph_free_rvs",
     "crosscheck_vonmises_loglike",
 ]
