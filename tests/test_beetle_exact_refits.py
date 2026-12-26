@@ -49,3 +49,32 @@ def test_a_failed_refit_is_repeated_once(divergences, attempts, passed):
     if attempts == 2:
         assert calls[1][1]["draws"] == 2 * calls[0][1]["draws"]
         assert calls[1][1]["random_seed"] != calls[0][1]["random_seed"]
+
+
+def test_a_refit_replaces_only_the_score_of_its_beetle(monkeypatch):
+    from unwrap.loo import GroupLOO
+
+    from beetle_light_pollution import posthoc
+
+    seen = {}
+
+    def held_out_elpd(idata, held_out, *, baseline):
+        seen[idata] = (held_out["Individual"].astype(str).tolist(), baseline)
+        return -5.0
+
+    monkeypatch.setattr(posthoc, "held_out_elpd", held_out_elpd)
+    psis = {name: GroupLOO([-1.0, -2.0, -3.0], [0.1, 0.8, 0.2], ["1", "2", "3"], None, None, 0.7)
+            for name in ("Pooled per treatment", "No treatment")}
+    scores = posthoc.exact_scores(psis, {("No treatment", "2"): "refit"}, BEETLES)
+    assert seen == {"refit": (["2"], True)}
+    assert scores["No treatment"].elpd_i.tolist() == [-1, -5, -3]
+    assert scores["Pooled per treatment"].elpd_i.tolist() == [-1, -2, -3]
+    assert psis["No treatment"].elpd_i.tolist() == [-1, -2, -3]
+    assert scores["No treatment"].pareto_k.tolist() == [0.1, 0.8, 0.2]
+
+
+def test_every_pinned_refit_has_a_hash():
+    from beetle_light_pollution import figures, fit
+
+    assert set(fit.REFITS.values()) == set(fit.REFITS_PIN_SHA256)
+    assert {name for name, _ in fit.REFITS} <= {label for _, label in figures.GROUP_LOO_MODELS}

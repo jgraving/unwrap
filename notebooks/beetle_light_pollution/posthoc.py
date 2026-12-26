@@ -8,6 +8,9 @@ fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
 """
 
+import copy
+import warnings
+
 import numpy as np
 import pandas as pd
 import pymc as pm
@@ -606,10 +609,12 @@ def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link
 
 
 def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
-                    idata_additive=None, **kw):
+                    idata_additive=None, refits=None, **kw):
     """LOIO ELPD of the models, ranked with paired differences across
     beetles. With ``idata_pooled`` and ``idata_additive``, the pooled
-    light-off and additive-offsets models are scored too. Returns
+    light-off and additive-offsets models are scored too. ``refits`` is
+    ``{(model name, beetle): fit without that beetle}``: these beetles are
+    scored exactly, from the refit (:func:`exact_scores`). Returns
     ``(table, results)``: the treatment model first in ``results``, then the
     pooled and additive models, the baseline last."""
     results = {"Pooled light-on only": group_loo_light(idata_treat, df, **kw)}
@@ -618,7 +623,36 @@ def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
     if idata_additive is not None:
         results["Pooled contrast"] = group_loo_light(idata_additive, df, **kw)
     results["No treatment"] = group_loo_baseline(idata_baseline, df)
+    if refits:
+        results = exact_scores(results, refits, df)
     return compare_elpd(results), results
+
+
+def held_out_elpd(idata, held_out, *, baseline=False):
+    """Log predictive density of one held-out beetle's exits under a fit
+    without that beetle. ``held_out`` holds the rows of that beetle, and
+    ``baseline`` marks the model without light terms."""
+    held_out = held_out.assign(Individual=held_out["Individual"].astype(str))
+    score = group_loo_baseline if baseline else group_loo_light
+    with warnings.catch_warnings():  # PSIS, computed alongside, isn't used here
+        warnings.simplefilter("ignore", UserWarning)
+        log_lik = score(idata, held_out).log_lik.values
+    if log_lik.shape[2] != 1:
+        raise ValueError(f"{log_lik.shape[2]} beetles held out, expected one")
+    return float(logsumexp(log_lik) - np.log(log_lik.size))
+
+
+def exact_scores(results, refits, df):
+    """``results`` with the PSIS score of each beetle in ``refits``
+    (``{(model name, beetle): fit without that beetle}``) replaced by its
+    exact score. The Pareto k values stay those of PSIS."""
+    results = {name: copy.copy(result) for name, result in results.items()}
+    for (name, individual), idata in refits.items():
+        result = results[name]
+        rows = df[df["Individual"].astype(str) == individual]
+        elpd = held_out_elpd(idata, rows, baseline=name == "No treatment")
+        result.elpd_i = np.where(result.groups.astype(str) == individual, elpd, result.elpd_i)
+    return results
 
 
 def group_loo_by_individual(results):
