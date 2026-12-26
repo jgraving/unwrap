@@ -102,7 +102,7 @@ diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta0_treat"))
 ```
 
 It reports divergences, circular R-hat (centred on the circular mean) for the named angular
-parameters, linear R-hat for the rest, and bulk ESS. Gates: zero
+parameters, linear R-hat for the rest, and bulk and tail ESS. Gates: zero
 divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 
 ## Predictions and checks

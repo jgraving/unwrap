@@ -192,9 +192,8 @@ diagnose_state <- function(fit, state) {
     cat("Divergences:", divergences, "\n")
   }
   table <- do.call(rbind, lapply(names(state$quantities), function(p) {
-    x <- chain_matrix(state$quantities[[p]], state$draws)
-    cbind(parameter_diagnostics(p, x, is_direction(p)),
-          ess_tail = posterior::ess_tail(if (is_direction(p)) wrap_pi(x - circular_mean(x)) else x))
+    parameter_diagnostics(p, chain_matrix(state$quantities[[p]], state$draws),
+                          is_direction(p))
   }))
   # Angular R-hat is the centred circular R-hat (circular_rhat). Every ESS
   # and R-hat calculation receives an [iteration x chain] matrix.

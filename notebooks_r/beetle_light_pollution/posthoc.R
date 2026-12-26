@@ -297,7 +297,7 @@ beetle_inits <- function(data, chains, seed, light = TRUE) {
 
 # The 40 per-beetle offsets of a diagnose_fit summary (four terms x ten
 # beetles), worst case per term: the number of offsets, the highest R-hat
-# and the lowest bulk ESS. Returns the table and the rows that are not
+# and the lowest bulk and tail ESS. Returns the table and the rows that are not
 # per-beetle offsets.
 beetle_offset_diagnostics <- function(summary_frame) {
   term <- sub("\\[[0-9]+,", "[", sub("Individual[0-9]+$", "Individual",
@@ -309,6 +309,7 @@ beetle_offset_diagnostics <- function(summary_frame) {
          n = vapply(by_term, nrow, integer(1)),
          max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
          min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+         min_ess_tail = vapply(by_term, function(g) min(g$ess_tail), numeric(1)),
          row.names = NULL),
        population = summary_frame[!per_beetle, ])
 }
