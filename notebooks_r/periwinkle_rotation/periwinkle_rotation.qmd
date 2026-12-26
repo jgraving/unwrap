@@ -74,6 +74,8 @@ suppressPackageStartupMessages({
     library(loo)
     library(ggplot2)
 })
+# Hide the startup note of rstan, which brms loads with the first fit.
+invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
 
 # The R functions of unwrap, and the code for this example in the folder
 # notebooks_r/periwinkle_rotation/.
