@@ -56,9 +56,9 @@ bat_homing:
     drawing: lag
     question: Is one switch from undirected to directed flight enough?
     short: >-
-      Not for every bat. 17 of the 67 flights switch more than once.
+      Not for every bat. 18 of the 67 flights switch more than once.
     answer: >-
-      Not for every bat. In 17 of the 67 flights, a stretch of at least 300 m
+      Not for every bat. In 18 of the 67 flights, a stretch of at least 300 m
       clearly contradicts a single switch. The onset still marks the best single
       split of these flights.
     results:

@@ -32,17 +32,21 @@ def test_onset_follows_the_minimum_of_the_running_sum():
     usable = np.ones(30, bool)
     probability = posthoc.onset_probability(log_ratio, usable)
     assert np.argmax(probability) == np.argmin(np.cumsum(log_ratio[:, 0])) + 1 == 10
-    indices, kind = figures.flight_onset(log_ratio, usable)
-    assert indices[1] == 10 and kind == "change_point"
+    step, _, kind = figures.flight_onset(log_ratio, usable)
+    assert step == 10 and kind == "change_point"
     log_ratio[10] = -0.5                          # one step against does not move it far
-    assert figures.flight_onset(log_ratio, usable)[0][1] == 11
-    assert figures.flight_onset(np.ones((30, 5)), usable)[1] == "flight_start"
+    assert figures.flight_onset(log_ratio, usable)[0] == 11
+    assert figures.flight_onset(np.ones((30, 5)), usable)[2] == "flight_start"
     assert figures.flight_onset(-np.ones((30, 5)), usable) is None  # never directed
 
 
-def test_onset_summary_is_the_shortest_interval():
-    probability = np.array([0.05, 0.0, 0.3, 0.6, 0.05, 0.0])
-    assert posthoc.summarize_onset(probability) == (2, 3, 3)
+def test_onset_region_has_one_piece_per_peak():
+    onset, pieces = posthoc.summarize_onset(np.array([0.05, 0.0, 0.3, 0.6, 0.05, 0.0]))
+    assert onset == 3 and [piece[:2] for piece in pieces] == [(2, 3)]
+    # Two peaks, with half of the probability on "never directed".
+    onset, pieces = posthoc.summarize_onset(np.array([0.1, 0.15, 0.01, 0.01, 0.2, 0.03, 0.5]))
+    assert onset == 4 and [piece[:2] for piece in pieces] == [(0, 1), (4, 4)]
+    np.testing.assert_allclose([piece[2] for piece in pieces], [0.5, 0.4])
 
 
 def test_population_curve_weights_steps_and_drops_thin_bins():
@@ -72,6 +76,7 @@ def test_values_are_raw_and_the_onset_is_the_change_point():
     np.testing.assert_allclose(heatmaps[1][0], raw)
     np.testing.assert_allclose(route, raw)
     assert raw[turn] < 0.5
-    (_, *onset, kind), = onsets[1]
+    (_, onset, pieces, kind), = onsets[1]
     assert kind == "flight_start"
-    np.testing.assert_allclose(onset[1], (n - 1) * figures.source.STEP_LENGTH_M / 1000)
+    np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
+    assert pieces[0, 0] > onset > pieces[0, 1]

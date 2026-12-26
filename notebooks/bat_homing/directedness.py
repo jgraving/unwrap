@@ -248,16 +248,33 @@ def onset_probability(log_ratio, usable):
 
 
 def summarize_onset(probability, prob=0.90):
-    """The low end, median and high end (HDI) of the onset step, given that the
-    flight becomes directed, from :func:`onset_probability`. None if "never
-    directed" has a probability above 0.5."""
+    """The most probable onset step and the highest density region of the onset.
+
+    The region holds the most probable steps, added in order of their probability
+    until they reach ``prob``. A posterior with several peaks can give a region of
+    several pieces, unlike one interval, which would also cover the improbable
+    steps between the peaks. Probabilities are given that the flight becomes
+    directed at some step.
+
+    Parameters
+    ----------
+    probability : array (steps + 1,)
+        The result of :func:`onset_probability`.
+    prob : float
+        The probability of the region.
+
+    Returns
+    -------
+    (int, list of (int, int, float)) or None
+        The most probable step, and the first step, last step and probability of
+        each piece in order. None if "never directed" has a probability above 0.5.
+    """
     if probability[-1] > 0.5:
         return None
-    total = np.cumsum(probability[:-1])
-    total /= total[-1]
-    # The shortest run of steps, from start to end, that holds the probability.
-    before = np.concatenate([[0.0], total[:-1]])
-    end = np.searchsorted(total, before + prob - 1e-12)
-    start = np.flatnonzero(end < len(total))
-    shortest = start[np.argmin(end[start] - start)]
-    return int(shortest), int(np.searchsorted(total, 0.5)), int(end[shortest])
+    steps = probability[:-1] / probability[:-1].sum()
+    ranked = np.argsort(-steps, kind="stable")
+    n_steps = np.searchsorted(np.cumsum(steps[ranked]), prob - 1e-12) + 1
+    region = np.sort(ranked[:n_steps])
+    pieces = np.split(region, np.flatnonzero(np.diff(region) > 1) + 1)
+    return int(ranked[0]), [(int(piece[0]), int(piece[-1]), float(steps[piece].sum()))
+                            for piece in pieces]

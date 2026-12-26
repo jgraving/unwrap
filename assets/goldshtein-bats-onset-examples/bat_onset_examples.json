@@ -1,34 +1,89 @@
 {
  "onset_km_before_end": {
   "7599": {
-   "hdi_start": 3.16,
-   "median": 3.06,
-   "hdi_end": 2.34
+   "most_probable": 3.1,
+   "hdi": [
+    {
+     "start": 3.2,
+     "end": 3.16,
+     "probability": 0.1
+    },
+    {
+     "start": 3.12,
+     "end": 3.0,
+     "probability": 0.56
+    },
+    {
+     "start": 2.96,
+     "end": 2.94,
+     "probability": 0.16
+    },
+    {
+     "start": 2.34,
+     "end": 2.34,
+     "probability": 0.09
+    }
+   ]
   },
   "7551": {
-   "hdi_start": 3.54,
-   "median": 3.46,
-   "hdi_end": 3.42
+   "most_probable": 3.48,
+   "hdi": [
+    {
+     "start": 3.52,
+     "end": 3.4,
+     "probability": 0.93
+    }
+   ]
   },
   "7547": {
-   "hdi_start": 2.44,
-   "median": 2.42,
-   "hdi_end": 2.38
+   "most_probable": 2.44,
+   "hdi": [
+    {
+     "start": 2.44,
+     "end": 2.38,
+     "probability": 0.9
+    }
+   ]
   },
   "7541": {
-   "hdi_start": 3.92,
-   "median": 3.64,
-   "hdi_end": 3.54
+   "most_probable": 3.58,
+   "hdi": [
+    {
+     "start": 3.94,
+     "end": 3.82,
+     "probability": 0.44
+    },
+    {
+     "start": 3.6,
+     "end": 3.52,
+     "probability": 0.47
+    }
+   ]
   },
   "7738": {
-   "hdi_start": 5.66,
-   "median": 5.62,
-   "hdi_end": 5.5
+   "most_probable": 5.62,
+   "hdi": [
+    {
+     "start": 5.64,
+     "end": 5.58,
+     "probability": 0.8
+    },
+    {
+     "start": 5.5,
+     "end": 5.46,
+     "probability": 0.1
+    }
+   ]
   },
   "7736": {
-   "hdi_start": 5.9,
-   "median": 5.82,
-   "hdi_end": 5.7
+   "most_probable": 5.82,
+   "hdi": [
+    {
+     "start": 5.9,
+     "end": 5.7,
+     "probability": 0.9
+    }
+   ]
   }
  },
  "provenance": {
