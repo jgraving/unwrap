@@ -144,7 +144,7 @@ is the newest release and still contains it. To drop the hook, bump
 `mkdocs.yml`, rebuild, and check that no footer text appears at the
 bottom of a notebook page.
 
-### Helper source on notebook pages
+### Function source in code
 
 The example notebooks keep their plotting and data-prep code in helper
 modules next to them, and `website/hooks/helper_source.py` lets a reader see
@@ -152,6 +152,9 @@ that code, and the code of the `unwrap` packages, without leaving the page, so
 the notebooks do not print it. The names of these functions in a cell's code
 are buttons that open the function's source in a popover, with a link to the same lines on
 GitHub. Helper names in that source open the functions it calls in turn.
+The build writes each function's source to a small file under `assets/source/`
+in the built site, and a page loads that file only when its pop-up is opened. If
+it cannot be loaded, the pop-up says so and links to the function on GitHub.
 
 The hook reads the source notebook and the helper files at build time and
 never imports or runs them. In Python notebooks it follows the `import` and
@@ -164,6 +167,15 @@ file name of a study's Stan program opens the program.
 `tests/test_helper_source.py` checks that every call to one of our functions
 has a pop-up. Nothing needs updating when a helper changes: the next build
 picks it up.
+
+`website/hooks/docs_source.py` does the same for the pages written in Markdown,
+in their code blocks (Python, R and MATLAB) and for function names in the text,
+such as `` `circular_mean` ``. Write the page as usual. A name that is also an
+ordinary word, such as `softplus`, opens its source in the text only when it is
+written as a call or with its module, and names in headings and links stay
+plain. Where Python and R share a name, the last "In R" or "In Python" of the
+section decides, then the heading, then the language of the page's code blocks.
+`tests/test_docs_source.py` checks the code blocks of every page.
 
 ### Link previews
 
