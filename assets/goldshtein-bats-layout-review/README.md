@@ -55,15 +55,16 @@ Individual intervals lay entirely above 0.5 for 29/29 controls,
 and 9/9 with added anosmia.
 
 **(d)** Directedness compares the directed and undirected heading likelihoods
-under equal prior odds, with 0.5 indicating equal evidence. Step scores were
-smoothed over up to 600 m (30 consecutive usable steps), with greater weight on recent
-steps. Maps and heatmaps show posterior mean scores. Each heatmap row is one bat,
+under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
+show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
 Treatment curves average bats within each posterior draw and show pointwise 90%
 highest-density intervals where at least two bats contribute. The polar ring
 shows how the score varies with heading under the control population fit. A
 sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
-with bearing error less than 90° and smoothed directedness above 0.5. Solid dots
+with bearing error less than 90° and smoothed directedness above 0.5. Only this
+rule uses smoothed scores: a weighted average of the step and up to 29 usable steps
+before it (600 m), with greater weight on recent steps. Solid dots
 and bars mark its median onset and 90% highest-density interval among draws with a
 qualifying bout. Open circles mark bouts beginning at the first usable step.
 

@@ -1,8 +1,8 @@
 """Directedness curves of the bats (issue #142): the curve builders
 ``population_curve_kernel_per_tag`` and ``tag_curves_kernel_by_treatment``, and
-the Python and R agreement of the curves. The scores are smoothed by
-``unwrap.segmentation.smooth_scores`` (``tests/test_segmentation.py``), the only smoother:
-the grid mapping is equal-width binning.
+the Python and R agreement of the curves. The step scores are averaged in
+equal-width bins, and smoothed first only if ``window`` is above 1
+(``unwrap.segmentation.smooth_scores``, tested in ``tests/test_segmentation.py``).
 
 The module skips when the imports of ``bat_homing.posthoc`` are absent.
 """
@@ -106,8 +106,9 @@ def test_engine_w1_equals_plain_bin_means():
     df, evi = _synthetic_tracks(n_tags=4, n_steps=30, n_draws=12, seed=11)
     levels, out = ph.population_curve_kernel_per_tag(
         df, evi, x_kind="steps_from_end", last_n_steps=110,
-        steps_x_units="m", step_length_m=60.0, window=1, hdi_prob=0.90,
+        steps_x_units="m", step_length_m=60.0, hdi_prob=0.90,
         min_tags_at_x=1)
+    assert out[1]["window"] == 1  # the default
     bw = 60.0
     for t in levels:
         b = out[t]

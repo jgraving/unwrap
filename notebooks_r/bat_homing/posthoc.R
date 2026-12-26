@@ -249,7 +249,6 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
 # Panel settings as distances, matching notebooks/bat_homing/figure_core.py.
 STEP_LENGTH_M <- 20
 LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
-RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
 
 summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_prob = 0.90) {
   valid <- rowSums(is.finite(curve)) == ncol(curve)
@@ -263,21 +262,18 @@ summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_pro
 # Curves for one view (issue #142). draws is [nrow(df_track) x draws]: the
 # per-step posterior directedness, one row per recorded step.
 #
-# The trailing exponential filter smooth_scores() is the ONLY smoother:
-# it runs per animal along RECORDED steps over the animal's full sequence
-# (missing rows and tracking gaps reset the history; gap-crossing headings
-# keep their raw score but never enter a window). Only then are the
-# already-smoothed step scores mapped onto the plotting grid by equal-width
-# binning: each joint draw's value in a bin is the plain mean of that
-# animal's smoothed steps whose x falls in the bin. Binning is aggregation
-# over repeated / nonmonotone x values at the SAME x -- not a decay
-# smoother: it fills no bin an animal has no steps in, so unsupported
-# ranges and tracking gaps are never bridged and nothing is extrapolated.
-# Equal-animal averaging happens per joint draw; grid cells with fewer than
-# two contributing animals are dropped; means and intervals are computed
-# ACROSS the smoothed joint draws (never of interval endpoints). W defaults
-# to RECENT_WINDOW (600 m); window = 1L plots the raw step scores.
-make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bin_width = NULL,
+# The step scores of each animal are averaged in equal-width bins along x:
+# each joint draw's value in a bin is the plain mean of that animal's steps
+# whose x falls in the bin. A bin without steps of an animal stays empty, so
+# unsupported ranges and tracking gaps are never bridged and nothing is
+# extrapolated. Equal-animal averaging happens per joint draw. Grid cells with
+# fewer than two contributing animals are dropped. Means and intervals are
+# computed ACROSS the joint draws (never of interval endpoints).
+#
+# With window above 1, the scores are first smoothed with smooth_scores() along
+# the animal's full sequence of recorded steps (missing rows and tracking gaps
+# reset the history). The default, window = 1L, plots the raw step scores.
+make_curves <- function(kind, draws, hdi_prob = 0.90, window = 1L, bin_width = NULL,
                         min_tags_at_x = 2L) {
   x <- df_track$dist_to_dest_grad_m
   in_window <- rep(TRUE, nrow(df_track))
@@ -295,7 +291,7 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bi
   population <- individual <- list()
 
   # Per-treatment bin grids (bin centres are the plotting grid), built from
-  # eligible rows; smoothing itself ignores the plotting range entirely.
+  # eligible rows; any smoothing ignores the plotting range entirely.
   grids <- list()
   for (t in levels(df_track$treatment)) {
     xs <- x[eligible & df_track$treatment == t]
@@ -307,7 +303,7 @@ make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bi
       tot = matrix(0, n_bins, ncol(draws)), cnt = numeric(n_bins))
   }
 
-  # One pass per animal: smooth in recorded-step order, then bin.
+  # One pass per animal: smooth in recorded-step order (if window > 1), then bin.
   tag_rows <- split(seq_len(nrow(df_track)), droplevels(df_track$tag))
   for (tag in names(tag_rows)) {
     ii <- tag_rows[[tag]]

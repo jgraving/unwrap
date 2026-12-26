@@ -1,14 +1,19 @@
 """``bat_homing.figures.bout_onset`` (where a flight's first goalward bout starts)
-and ``population_directedness`` (the treatment curves), as drawn by
-``draw_directedness_panel``."""
+and ``population_directedness`` (the treatment curves), and the values of
+``flight_directedness``, as drawn by ``draw_directedness_panel``."""
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 
 import numpy as np
+import pandas as pd
+import xarray as xr
+
+from unwrap.mixture import directed_probability
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
-from bat_homing import figures  # noqa: E402
+from bat_homing import figures, posthoc  # noqa: E402
 
 RUN = figures.source.BOUT_STEPS
 
@@ -35,3 +40,23 @@ def test_population_curve_weights_steps_and_drops_thin_bins():
     assert np.isnan(curve["mean"][0])
     np.testing.assert_allclose([curve[k][1] for k in ("mean", "lo", "hi")], 0.7)
     assert list(curve["n_tags_by_x"]) == [n_individuals - 1, n_individuals]
+
+
+def test_values_are_raw_and_only_the_onset_is_smoothed():
+    """One step away from the goal shows in the heatmap, and does not end the bout."""
+    n, turn = 2 * RUN, 6
+    theta = np.zeros(n)
+    theta[turn] = np.deg2rad(80)
+    steps = pd.DataFrame({"tag": "a", "treatment": 1, "HeadingRadians": theta, "gap_before": 0})
+    draws = xr.DataArray(np.ones((1, 4, n)), dims=("chain", "draw", "obs"))
+    posterior = xr.Dataset({"mu": 0 * draws, "kappa": 3 * draws})
+    route, heatmaps, onsets, _ = figures.flight_directedness(
+        {"df_track": steps, "track_w_treat": steps,
+         "idata_vmu": SimpleNamespace(posterior=posterior)}, posthoc, [1])
+    raw = directed_probability(theta, 0.0, 3.0)
+    np.testing.assert_allclose(heatmaps[1][0], raw)
+    np.testing.assert_allclose(route, raw)
+    assert raw[turn] < 0.5
+    (_, *onset, kind), = onsets[1]
+    assert kind == "flight_start"
+    np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
