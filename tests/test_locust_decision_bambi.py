@@ -41,7 +41,7 @@ def notebook_models(df):
     cells = json.loads((NOTEBOOKS / "locust_decision/locust_decision.ipynb").read_text("utf-8"))["cells"]
     names = {"bmb": bmb, "np": np, "df": df, "TwoVonMises": TwoVonMises, "LINKS": LINKS,
              "inverse_softplus": inverse_softplus}
-    for start in ("two_direction_model = bmb.Model(", "one_direction_model = bmb.Model("):
+    for start in ("one_direction_model = bmb.Model(", "two_direction_model = bmb.Model("):
         source, = ["".join(c["source"]) for c in cells
                    if c["cell_type"] == "code" and start in "".join(c["source"])]
         exec(source, names)
