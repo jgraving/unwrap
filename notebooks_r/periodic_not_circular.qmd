@@ -177,7 +177,7 @@ if (is.null(bear_fit)) {
   unwrap_save_fit_cache("periodic_black_bear_fit", bear_fit, 42L, BEAR_ITER,
     BEAR_WARMUP, data = bears)
 }
-# Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk ESS > 400.
+# Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk and tail ESS > 400.
 bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(bear_fit)),
   value = TRUE)
 diagnose_fit(bear_fit, parameters = bear_parameters, gate = TRUE)

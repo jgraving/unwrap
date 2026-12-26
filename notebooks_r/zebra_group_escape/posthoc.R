@@ -256,14 +256,15 @@ zebra_model_table <- function(models = names(ZEBRA_MODELS)) {
 }
 
 # The convergence gate of every fit: divergences, the estimates with
-# R-hat > 1.01 or bulk ESS < 400 (circular for the directions) and the worst
-# R-hat and bulk ESS.
+# R-hat > 1.01, or bulk or tail ESS < 400 (circular for the directions), and the
+# worst R-hat, bulk ESS and tail ESS.
 zebra_gate_table <- function(fits) {
   do.call(rbind, lapply(names(fits), function(name) {
     s <- diagnose_fit(fits[[name]], zebra_angular_parameters(fits[[name]]))
     data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
-               flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400),
-               max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk))
+               flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400 | s$ess_tail < 400),
+               max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk),
+               min_ess_tail = min(s$ess_tail))
   }))
 }
 

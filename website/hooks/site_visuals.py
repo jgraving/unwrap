@@ -31,13 +31,11 @@ import re
 from html import escape
 from pathlib import Path
 
-import material
 import yaml
+from drawings import arrow, curve, dot, drawing, icon, line
 from mkdocs.utils import get_relative_url
 
 log = logging.getLogger("mkdocs.hooks.site_visuals")
-
-ICON_DIR = Path(material.__file__).parent / "templates" / ".icons" / "material"
 
 MAP_EMBED = re.compile(
     r"<style>\.unwrap-map-dark.*?</style>\s*(?:<object class=\"unwrap-model-map[^>]*></object>\s*){2}"
@@ -84,56 +82,7 @@ BODY_OPEN = re.compile(r"<body[^>]*>")
 STAMPED = re.compile(r'((?:href|src)="(?:\.\./)*)((?:stylesheets|javascripts)/[^"?#]+\.(?:css|js))(")')
 
 
-def icon(name: str) -> str:
-    svg = (ICON_DIR / f"{name}.svg").read_text(encoding="utf-8")
-    # The size attributes hold if the stylesheet is missing or out of date.
-    return svg.replace("<svg ", '<svg class="uw-icon" aria-hidden="true" width="18" height="18" ', 1)
-
-
 # ---- small drawings -------------------------------------------------------
-
-R0 = 15.0  # ring radius in a 64 by 64 drawing
-
-
-def _density(theta, parts, uniform):
-    """Mixture of von Mises shapes (peak height 1 each) plus a uniform floor."""
-    total = uniform
-    for weight, mu, kappa in parts:
-        total += weight * math.exp(kappa * (math.cos(theta - math.radians(mu)) - 1.0))
-    return total
-
-
-def _curve(parts, uniform=0.0, height=13.0, cls="a") -> str:
-    points = []
-    for i in range(72):
-        theta = 2 * math.pi * i / 72
-        r = R0 + height * _density(theta, parts, uniform)
-        # Zero at the top, clockwise.
-        points.append(f"{32 + r * math.sin(theta):.1f},{32 - r * math.cos(theta):.1f}")
-    return f'<polygon class="uw-art__line uw-art__line--{cls}" points="{" ".join(points)}"/>'
-
-
-def _dot(x, y, cls="obs", r=1.6) -> str:
-    return f'<circle class="uw-art__dot uw-art__dot--{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>'
-
-
-def _line(points, cls="a") -> str:
-    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-    return f'<polyline class="uw-art__line uw-art__line--{cls}" points="{path}"/>'
-
-
-def _art(*parts: str, ring: bool = True) -> str:
-    ring_svg = f'<circle class="uw-art__ring" cx="32" cy="32" r="{R0}"/>' if ring else ""
-    return f'<svg class="uw-art" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true">{ring_svg}{"".join(parts)}</svg>'
-
-
-def _arrow(x, y, deg, length=11.0, cls="obs") -> str:
-    a = math.radians(deg)
-    dx, dy = math.sin(a), -math.cos(a)
-    x2, y2 = x + length * dx, y + length * dy
-    left = (x2 - 3.2 * dx + 2.2 * dy, y2 - 3.2 * dy - 2.2 * dx)
-    right = (x2 - 3.2 * dx - 2.2 * dy, y2 - 3.2 * dy + 2.2 * dx)
-    return _line([(x, y), (x2, y2)], cls) + _line([left, (x2, y2), right], cls)
 
 
 def _art_tutorial() -> str:
@@ -142,16 +91,16 @@ def _art_tutorial() -> str:
     for i in range(9):
         x = 9 + i * 5.75
         y = (44 - i * 7.5 + (3 if i % 2 else -3)) % 48 + 8
-        dots.append(_dot(x, y))
+        dots.append(dot(x, y))
     upper = [(9 + t * 46 / 20, 44 - t * 60 / 20 + 8) for t in range(0, 13)]
     lower = [(9 + t * 46 / 20, 44 - t * 60 / 20 + 56) for t in range(12, 21)]
-    axes = _line([(6, 6), (6, 58), (60, 58)], "axis")
-    return _art(axes, _line(upper), _line(lower), *dots, ring=False)
+    axes = line([(6, 6), (6, 58), (60, 58)], "axis")
+    return drawing(axes, line(upper), line(lower), *dots, ring=False)
 
 
 def _art_zebra() -> str:
     group = [(14, 44, 38), (27, 50, 52), (22, 30, 30), (40, 40, 44), (36, 24, 58), (50, 52, 36)]
-    return _art(*[_arrow(x, y, d, cls="ref") for x, y, d in group], _arrow(30, 40, 47, 13, "b"), ring=False)
+    return drawing(*[arrow(x, y, d, cls="ref") for x, y, d in group], arrow(30, 40, 47, 13, "b"), ring=False)
 
 
 def _art_walk() -> str:
@@ -164,7 +113,7 @@ def _art_walk() -> str:
         x += 5.2 * math.sin(math.radians(heading))
         y -= 5.2 * math.cos(math.radians(heading))
     pts.append((x, y))
-    return _art(_line(pts), *[_dot(px, py, r=1.4) for px, py in pts], ring=False)
+    return drawing(line(pts), *[dot(px, py, r=1.4) for px, py in pts], ring=False)
 
 
 def _art_periodic() -> str:
@@ -172,10 +121,10 @@ def _art_periodic() -> str:
     hi = [(x, y - 4 - 3 * math.cos(2 * math.pi * i / 20)) for i, (x, y) in enumerate(mid)]
     lo = [(x, y + 4 + 3 * math.cos(2 * math.pi * i / 20)) for i, (x, y) in enumerate(mid)]
     band = " ".join(f"{x:.1f},{y:.1f}" for x, y in hi + lo[::-1])
-    return _art(
-        _line([(6, 8), (6, 56), (60, 56)], "axis"),
+    return drawing(
+        line([(6, 8), (6, 56), (60, 56)], "axis"),
         f'<polygon class="uw-art__band" points="{band}"/>',
-        _line(mid),
+        line(mid),
         ring=False,
     )
 
@@ -188,23 +137,23 @@ def _art_policy() -> str:
             f = t / 8
             bend = spread * math.sin(math.pi * f) * 0.28
             pts.append((10 + 42 * f + bend * 0.5, 52 - 38 * f + bend))
-        paths.append(_line(pts, "a" if k == 2 else "a2"))
-    return _art(*paths, _dot(10, 52, "obs", 2.2), _dot(52, 14, "b", 3), ring=False)
+        paths.append(line(pts, "a" if k == 2 else "a2"))
+    return drawing(*paths, dot(10, 52, "obs", 2.2), dot(52, 14, "b", 3), ring=False)
 
 
 ART = {
-    "treatment": _art(_curve([(1, -35, 3.0)], cls="ref"), _curve([(1, 40, 6.0)], cls="b")),
-    "continuous": _art(
-        _curve([(1, -60, 2.0)], height=9, cls="a1"),
-        _curve([(1, 0, 3.5)], height=11, cls="a2"),
-        _curve([(1, 60, 6.0)], cls="a"),
+    "treatment": drawing(curve([(1, -35, 3.0)], cls="ref"), curve([(1, 40, 6.0)], cls="b")),
+    "continuous": drawing(
+        curve([(1, -60, 2.0)], height=9, cls="a1"),
+        curve([(1, 0, 3.5)], height=11, cls="a2"),
+        curve([(1, 60, 6.0)], cls="a"),
     ),
-    "uniform": _art(_curve([(0.75, 20, 5.0)], uniform=0.25, cls="a")),
-    "two": _art(_curve([(1, -55, 6.0), (1, 55, 6.0)], cls="a")),
-    "sharper": _art(
-        _curve([(1, 10, 0.8)], height=7, cls="a1"),
-        _curve([(1, 10, 2.5)], height=10, cls="a2"),
-        _curve([(1, 10, 8.0)], cls="a"),
+    "uniform": drawing(curve([(0.75, 20, 5.0)], uniform=0.25, cls="a")),
+    "two": drawing(curve([(1, -55, 6.0), (1, 55, 6.0)], cls="a")),
+    "sharper": drawing(
+        curve([(1, 10, 0.8)], height=7, cls="a1"),
+        curve([(1, 10, 2.5)], height=10, cls="a2"),
+        curve([(1, 10, 8.0)], cls="a"),
     ),
     "tutorial": _art_tutorial(),
     "zebra": _art_zebra(),
