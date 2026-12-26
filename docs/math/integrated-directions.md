@@ -47,42 +47,21 @@ The groups do not have to be animals. They can be recordings, colonies or
 flocks, or each animal in each condition.
 
 The data have **one row for each group**, which holds the number of its
-headings and the sums of their cosines and sines. This sets the limits of the
-model: a predictor can differ between rows, but not between the headings of one
-row.
+headings and the sums of their cosines and sines. A predictor can differ
+between rows, but not between the headings of one row. With one row per animal,
+the integrated direction is a random intercept. With one row per animal and
+condition, each animal has a separate direction in every condition. Other
+individual effects, such as random slopes, are sampled as usual.
 
-| Your data or question | Marginal family? | Model |
-| --- | --- | --- |
-| Each animal is measured in one condition | Yes | One row per animal |
-| Each animal is measured in several conditions | Yes | One row per animal and condition. See [random intercepts and slopes](#random-intercepts-and-slopes) for how the conditions of one animal are related |
-| A continuous predictor with one value per animal or trial, such as group density | Yes | One row per animal or trial, with the predictor in any of the three formulas |
-| A predictor that changes from heading to heading, such as speed at each step | No | A [multilevel GLM](glmms.md) with a sampled direction for each animal, such as `(1 | animal)` in the formula of the mean direction. If $\kappa_\mu$ also depends on a continuous predictor, write the model in PyMC or Stan |
-| One heading per animal | No | A [circular GLM](glms.md). One heading per animal cannot separate $\kappa$ from $\kappa_\mu$ |
-| Some headings are undirected, or animals choose between directions | No | A [mixture](mixtures.md) |
+Use another model when
 
-Like a multilevel GLM, the model assumes that the headings of an animal are
-independent once its mean direction is known.
-
-## Random intercepts and slopes
-
-The family integrates out one mean direction for each row of the data. What
-this means depends on the rows, and other individual effects can be added to
-the formulas. They are sampled as in any multilevel GLM.
-
-| Individual effect | How the family handles it |
-| --- | --- |
-| Random intercept of the mean direction | Integrated out, with one row per animal |
-| Random slope of the mean direction for a condition | Integrated out, with one row per animal and condition. Each animal has a separate mean direction in every condition, so its change between conditions can differ from that of other animals. The directions of one animal in different conditions are independent of each other |
-| Animals that keep part of their direction across conditions | Add `(1 | animal)` to the formula of the mean direction. This effect is sampled |
-| Random slope of the mean direction for a continuous predictor | Add `(1 + x | animal)` to the formula of the mean direction, with one row for each animal and value of `x`. These effects are sampled |
-| Random intercepts and slopes of $\kappa$ | Add them to the formula of `kappa`, such as `(1 + x | animal)`. They are sampled |
-
-Adding an individual effect to the mean direction changes the meaning of
-$\kappa_\mu$. Without it, $\kappa_\mu$ describes how closely different animals
-agree. With `(1 | animal)`, the standard deviation of that effect describes the
-differences between animals, and $\kappa_\mu$ describes how closely the mean
-directions of one animal in different conditions follow its own prediction.
-This needs at least two rows for most animals.
+- a predictor changes from heading to heading, such as speed at each step: a
+  [multilevel GLM](glmms.md), or a model in PyMC or Stan if $\kappa_\mu$ also
+  depends on a continuous predictor;
+- there is only one heading per animal, which cannot separate $\kappa$ from
+  $\kappa_\mu$: a [circular GLM](glms.md);
+- some headings are undirected, or animals choose between directions: a
+  [mixture](mixtures.md).
 
 ## The model
 
@@ -329,11 +308,6 @@ The exact integral also covers some models that the family does not have:
   needs PyMC or Stan.
 - [Leave-one-individual-out](glmms.md#leave-one-individual-out), which uses the
   same integral to score a new animal, however the model was fitted.
-
-The integral is exact only for one von Mises direction per group. Normal
-effects on the mean direction, random slopes for a continuous predictor, and
-differences between animals in $\kappa$ have no closed form, so they are
-sampled.
 
 ## Examples
 
