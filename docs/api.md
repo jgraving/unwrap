@@ -32,13 +32,13 @@ import bambi as bmb
 formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 ```
 
-`heading` and `cue` are columns in your data, holding headings in radians
-and a treatment indicator or category. `heading ~ cue` asks whether the cue
-changes mean direction, and `kappa ~ cue` asks whether it changes
-directional consistency. The formula only specifies the relationships. Pass
-it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for the mean direction, `softplus` for concentration) and
-suitable priors, as in the
-[circular regression tutorial](notebooks/circular_regression.ipynb).
+`heading` and `cue` are columns in your data, holding headings in radians and
+a treatment indicator or category. `heading ~ cue` estimates the effect of the
+cue on the mean direction, and `kappa ~ cue` its effect on the concentration
+(directional consistency). The formula only specifies the relationships. Pass
+it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for
+the mean direction, `softplus` for concentration) and suitable priors, as in
+the [circular regression tutorial](notebooks/circular_regression.ipynb).
 
 When each animal is measured several times, add animal-specific effects to
 make a multilevel GLM:
@@ -192,10 +192,10 @@ from unwrap.prior import CircularUniformPrior
 priors = {"Intercept": CircularUniformPrior(), "x": bmb.Prior("Normal", mu=0, sigma=1)}
 ```
 
-For the concentration, use an ordinary Normal prior on the linear predictor
-and let the softplus link keep `kappa` positive. `inverse_softplus` gives the
-location for a target concentration:
-`bmb.Prior("Normal", mu=inverse_softplus(3.0), sigma=1)`.
+For the concentration, use an ordinary Normal prior on the linear predictor.
+The softplus link keeps `kappa` positive. `inverse_softplus` gives the
+location for a target concentration: `bmb.Prior("Normal",
+mu=inverse_softplus(3.0), sigma=1)`.
 
 See [Choosing priors](priors.md) for how to pick values.
 
@@ -308,8 +308,9 @@ These functions take posterior draws or numbers as arrays.
 | `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with each heading's posterior mean probability, its HDI and the posterior probability that the directed component explains it better, and the draws. |
 
 A mixture of several von Mises components has the same likelihood when two of
-them swap, so chains can disagree about which is first. Sort the components
-before checking convergence or summarizing one of them:
+them swap, so chains can have the components in a different order (label
+switching). Sort the components before checking convergence or summarizing one
+of them:
 
 ```python
 from unwrap.diagnostics import check_convergence

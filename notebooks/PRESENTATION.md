@@ -82,6 +82,7 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 - When you compare, say what is compared, in which direction and by how much. "Similar" is not enough.
 - State a result with its numbers and its interval, and then say what it means for the animals.
 - Do not claim more than the model shows, for example about the mechanism.
+- Do not describe a model, a prior or a sampler as if it were a person. It does not know, see, learn, tell things apart or get told anything. Say what it does statistically: it estimates, predicts, represents, decomposes, weights or averages over. Common usage such as "the model predicts" is fine.
 
 | Avoid | Write |
 | --- | --- |
@@ -91,6 +92,9 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 | We average over both | The score integrates over the mean direction and the concentration of the new locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
+| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the concentration within animals and the concentration between animals as separate parameters |
+| The model is not told that locusts turn left and right | The priors contain no information about left and right turns |
+| The model sees more data than there is | The likelihood counts correlated headings as independent, so the intervals are too narrow |
 | The positive `kmu_slope[t_density]` shows | The slope of κ_μ for density is positive, so |
 
 ## Checks and saved fits

@@ -14,11 +14,10 @@ Use the language you already work in. Both packages fit the same models,
 and every worked example exists in both, analysing the same data with the
 same model.
 
-- **Python.** Models are written as Bambi formulas, or directly in PyMC
-  when a model needs more than a formula can say (mixtures, for example).
-  `unwrap` supplies the links, priors, circular summaries and inference
-  helpers. See [Python setup](getting-started.md) and the
-  [Python API](api.md).
+- **Python.** Models are written as Bambi formulas, or directly in PyMC when
+  Bambi does not support the model (some mixtures, for example). `unwrap`
+  supplies the links, priors, circular summaries and inference helpers. See
+  [Python setup](getting-started.md) and the [Python API](api.md).
 - **R.** Models are written as brms formulas with the `unwrap_von_mises`
   family and sampled with CmdStan. See [R setup](getting-started-r.md) and
   the [R API](api-r.md).
@@ -159,8 +158,8 @@ then adds one heading, so:
 - pauses add headings set by tracking error alone, spread around the
   whole circle,
 - short steps magnify positional error,
-- consecutive frames repeat each other, so the model sees far more data
-  than there is, and
+- consecutive frames repeat each other, so the likelihood counts them as
+  independent observations and the intervals are too narrow, and
 - the results change with the recording rate.
 
 Instead, **rediscretize**: resample each track to steps of a fixed length
@@ -262,21 +261,21 @@ A single von Mises distribution has one preferred direction, so it
 describes two clusters, or a cluster plus scattered headings, as one weak
 cluster with a low concentration. Use a [mixture](math/mixtures.md):
 
-- **von Mises–uniform** when some headings are directed and the rest are
-  not. The weight is the fraction of directed headings, and the
-  concentration describes only the directed ones, so a change in how
-  often animals orient is kept apart from a change in how precisely they
-  do. The [bat homing example](notebooks/bat_homing.ipynb) fits it.
+- **von Mises–uniform** when some headings are directed and the rest are not.
+  The weight is the fraction of directed headings, and the concentration
+  describes only the directed ones, so the model estimates how often animals
+  orient and how precisely they do as separate parameters. The [bat homing
+  example](notebooks/bat_homing.ipynb) fits it.
 - **Two von Mises components** when there are two competing directions.
   The [locust decision-making example](notebooks/locust_decision.ipynb)
   fits it.
 
-Weights, directions and concentrations can each depend on predictors and
-vary among animals. Watch for label switching when two components have the
-same form, and compare the mixture with a single von Mises model (see
-"How do I compare models?" below). A low mean resultant length alone
-cannot tell these patterns apart; see
-[A low MRL does not tell you which pattern you have](angle-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
+Weights, directions and concentrations can each depend on predictors and vary
+among animals. Watch for label switching when two components have the same
+form, and compare the mixture with a single von Mises model (see "How do I
+compare models?" below). These patterns can all have the same low mean
+resultant length; see [A low MRL does not tell you which pattern you
+have](angle-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
 
 </details>
 
@@ -447,15 +446,16 @@ models differ in.
   [locust decision-making](notebooks/locust_decision.ipynb) examples
   compare a mixture with a single von Mises this way.
 - **Different predictors, with repeated headings per animal**: for example
-  which covariates predict concentration, or whether a treatment
-  effect is needed. Use **leave-one-individual-out** (LOIO), which leaves
-  out all of one animal's headings and scores them with that animal's
-  offsets drawn from the population. Pointwise LOO would let the animal's
-  other headings stay in the fit, which rewards models that memorize
-  animals rather than generalize to new ones. `loo_group_marginal` does
-  this from one fit, in Python and R, and `compare_elpd`
-  (`compare_group_loo` in R) ranks the models. See [leave-one-individual-out](math/glmms.md#leave-one-individual-out)
-  and the [zebra example](notebooks/zebra_group_escape.ipynb).
+  which covariates predict concentration, or whether a treatment effect is
+  needed. Use **leave-one-individual-out** (LOIO), which leaves out all of one
+  animal's headings and scores them with that animal's offsets drawn from the
+  population. Pointwise LOO would let the animal's other headings stay in the
+  fit, so the score measures the predictions for new headings of the same
+  animals and not for new animals. `loo_group_marginal` does this from one
+  fit, in Python and R, and `compare_elpd` (`compare_group_loo` in R) ranks
+  the models. See
+  [leave-one-individual-out](math/glmms.md#leave-one-individual-out) and the
+  [zebra example](notebooks/zebra_group_escape.ipynb).
 
 Both use Pareto smoothed importance sampling to avoid refitting. Report
 the ELPD difference with its standard error, and the Pareto $\hat k$

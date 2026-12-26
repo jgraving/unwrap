@@ -401,7 +401,7 @@ The mean resultant length rises with order both within and between locusts. The 
 
 ## Compare the models
 
-We compare the models by how well they predict all headings of a **new locust**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The model has not seen the removed locust, so it has no estimate of its mean direction $\phi$ or of its deviation in concentration $b$. The score therefore integrates over the values that the model expects across the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
+We compare the models by how well they predict all headings of a **new locust**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its deviation in concentration $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
 
 $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .

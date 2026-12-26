@@ -158,16 +158,16 @@ they part ways:
   animal that aims beside the goal rarely heads straight at it, even
   though the ±90° sector says it still heads goalward.
 
-The density at the goal is therefore the strictest measure. It keeps
-rewarding precision after any sector has saturated, and it punishes an
-error in aim more than any sector does. It suits a goal that is a
-direction with no natural width, where the question is how closely
-headings line up with it: the group's heading for an escaping
+The density at the goal is therefore the strictest measure. It still increases
+with precision after the probability of any sector has reached its maximum,
+and an error in aim decreases it more than the probability of any sector. It
+suits a goal that is a direction with no natural width, where the question is
+how closely headings line up with it: the group's heading for an escaping
 [zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response),
 or the march direction for a
-[locust](examples.md#how-density-and-order-drive-locust-marching).
-Choose a sector instead when the goal has a size, such as a nest
-entrance, or when the result should read as a probability.
+[locust](examples.md#how-density-and-order-drive-locust-marching). Choose a
+sector instead when the goal has a size, such as a nest entrance, or when the
+result should read as a probability.
 
 The density can also weigh several candidate directions against each
 other. The [locust mixture model](examples.md#testing-mechanistic-hypotheses-for-locust-marching)

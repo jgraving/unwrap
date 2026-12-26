@@ -144,9 +144,8 @@ $$
 R(\kappa_\mu)\,R(\kappa),\qquad R(\kappa)=\frac{I_1(\kappa)}{I_0(\kappa)},
 $$
 
-for animals that share $\mu$, $\kappa_\mu$ and $\kappa$. An increase
-in the pooled value alone therefore does not say which concentration
-changed.
+for animals that share $\mu$, $\kappa_\mu$ and $\kappa$. From an increase in
+the pooled value alone, we therefore cannot infer which concentration changed.
 
 ### Before and after an event
 
