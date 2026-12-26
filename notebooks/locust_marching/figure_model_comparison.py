@@ -15,7 +15,7 @@ The figure shows a, the PSIS leave-one-individual-out ELPD of the models; b,
 individual between one model and the next.
 
 ``--fits-root <dir>``, a checkout of unwrap-fits or an empty directory, first
-rewrites the checked-in table behind the figure (``model_comparison.json``)
+rewrites the checked-in table that the figure draws (``model_comparison.json``)
 from the two individual-direction fits and their held-out scores. The full model's scores are in
 ``own_direction.json`` (``figure_direction_agreement.py``), and its ``kappa_mu`` is
 computed from the pinned fit that the main figure uses.
@@ -136,19 +136,19 @@ def agreement_curves(post, centres):
     return order, curves
 
 
-def _title(fig, letter, x, y, center, text):
-    F.panel_letter(fig, x, y, letter)
-    F.page_text(fig, center, y + 3, text, ha="center", va="top", fontsize=11, weight="bold")
+def draw_panel_title(page, letter, x, y, center, text):
+    F.panel_letter(page, x, y, letter)
+    page.text(center, y + 3, text, ha="center", va="top", fontsize=11, weight="bold")
 
 
 def draw(scores, kappa_mu, curves):
     """The figure, on the upper left part of a page of the paper figure."""
-    fig = F.new_page()
+    page = F.new_page()
     label = {key: text for key, text, _ in MODELS}
     color = {key: c for key, _, c in MODELS}
 
-    _title(fig, "a", 8, 14, 174, "Model comparison")
-    ax = F.axes_at(fig, 108, 44, 132, 116)
+    draw_panel_title(page, "a", 8, 14, 174, "Model comparison")
+    ax = page.axes(108, 44, 132, 116)
     F.style_axis(ax)
     rows = differences(scores)
     for y, (key, _, c) in enumerate(MODELS):
@@ -163,8 +163,8 @@ def draw(scores, kappa_mu, curves):
     ax.set_xlim(1.06 * low, max(-.06 * low, 1.3 * max(d + s for d, s in rows.values())))
     ax.set_xlabel("ELPD difference", labelpad=4)
 
-    _title(fig, "b", 262, 14, 382, "Agreement between individuals")
-    ax = F.axes_at(fig, 304, 44, 156, 116)
+    draw_panel_title(page, "b", 262, 14, 382, "Agreement between individuals")
+    ax = page.axes(304, 44, 156, 116)
     F.style_axis(ax)
     mean, lo, hi = kappa_mu["one_level"][0]
     ax.fill_between([0, 1], lo, hi, color=color["one_level"], alpha=.25, lw=0)
@@ -183,18 +183,17 @@ def draw(scores, kappa_mu, curves):
     ax.set_xticks(F.ORDER_LEVELS, ["0", "0.2", "0.4", "0.6", "0.8", "1.0"])
     ax.set_xlabel("Order", labelpad=4)
     ax.set_ylabel(r"Concentration $\kappa_\mu$", labelpad=4)
-    fig.legend(handles, [f"{d:g}" for d in F.DENSITY_LEVELS[::-1]], title="Density", loc="upper left",
-               bbox_to_anchor=(472 / F.PAGE_WIDTH, 1 - 50 / F.PAGE_HEIGHT), alignment="left",
-               frameon=False, fontsize=9, title_fontsize=9, handlelength=1.4, handletextpad=.5,
-               labelspacing=.1, borderpad=0, borderaxespad=0)
+    page.legend(472, 50, handles, labels=[f"{d:g}" for d in F.DENSITY_LEVELS[::-1]],
+                title="Density", loc="upper left", alignment="left", fontsize=9, title_fontsize=9,
+                handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0, borderaxespad=0)
 
-    _title(fig, "c", 8, 214, 287, "Individual-level prediction")
+    draw_panel_title(page, "c", 8, 214, 287, "Individual-level prediction")
     pairs = (("by_order", "one_level"), ("full", "by_order"))
     ranked = [np.sort(scores[a] - scores[b])[::-1] for a, b in pairs]
     lowest, highest = min(v[-1] for v in ranked), max(v[0] for v in ranked)
     for column, ((first, second), v) in enumerate(zip(pairs, ranked)):
         higher = int((v > 0).sum())
-        ax = F.axes_at(fig, 48 + column * 246, 246, 220, 100)
+        ax = page.axes(48 + column * 246, 246, 220, 100)
         F.style_axis(ax)
         for part, start, key in ((v[:higher], 0, first), (v[higher:], higher, second)):
             ax.stairs(part, np.arange(start, start + len(part) + 1), baseline=0, fill=True,
@@ -211,7 +210,7 @@ def draw(scores, kappa_mu, curves):
             ax.tick_params(labelleft=False)
         else:
             ax.set_ylabel("ELPD difference", labelpad=4)
-    return fig
+    return page.fig
 
 
 #: The models' names inside the sentences of panel c.

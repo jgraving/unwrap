@@ -26,8 +26,8 @@ giving approximately independent observations; each window is labelled
 pre-approach (baseline) or post-approach (escape response); and tracks
 appearing in only one condition are dropped. The raw source is still
 available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
-(4 zebras, 59 tracks, 3,897,536 frames) if the averaging ever needs to be
-reproduced.
+(4 flights, 59 tracks, 3,897,536 frames) and
+``tools/label_zebra_approach.py`` reproduces the averaging.
 """
 
 import os
@@ -143,7 +143,7 @@ def frame_grid(df, value_cols, tracks, n_frames):
     return out
 
 
-def _window_sums(cum, f0, f1):
+def window_sums(cum, f0, f1):
     """Sums over inclusive frame windows ``[f0, f1]`` from a cumulative array.
 
     ``cum`` has a leading zero along the frame axis (axis 1), so the sum over
@@ -296,9 +296,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         others = np.array([j for j in range(n_tracks) if j != t])
 
         # Per-neighbor mean orientation over each step window.
-        c = _window_sums(cum_c[others], f0, f1)
-        s = _window_sums(cum_s[others], f0, f1)
-        n = _window_sums(cum_n[others], f0, f1)
+        c = window_sums(cum_c[others], f0, f1)
+        s = window_sums(cum_s[others], f0, f1)
+        n = window_sums(cum_n[others], f0, f1)
         has = n > 0
         norm = np.hypot(c, s)
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -401,8 +401,8 @@ def load_scare_frames(data_root=None):
     """``{observation: frame}`` of the approach from ``scare_frames.csv``.
 
     The frame marks when the first animal became aware of the observers.
-    The raw bearings' ``pre_scare`` flag is not used: it was built from
-    observation053's frame (53,903) for every observation.
+    :func:`unwrap.datasets.load_zebra_group_escape_raw` sets ``pre_scare``
+    from the same file.
     """
     from unwrap.datasets import _resolve_dir
     path = _resolve_dir("zebra_bearings", data_root) / "scare_frames.csv"
@@ -597,8 +597,8 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     over its duration (as in :func:`build_zebra_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
-    step's frames (``neighbor_features``, the code behind the step
-    table's predictors). The relative heading is the step's direction minus
+    step's frames (:func:`neighbor_features`, which also computes the
+    step table's predictors). The relative heading is the step's direction minus
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
 
@@ -689,9 +689,8 @@ def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
     trajectory) and the per-frame bearings with their pre/post-approach
     flags. Tracking glitches are dropped and each track is cut at the jumps
     (positions moving faster than 15 m/s between frames, :func:`mask_glitches`),
-    as in the step table, so no line bridges a jump on the map. The raw
-    ``pre_scare`` flag flips at observation053's approach frame in every
-    flight, so the bearings are split at this flight's own approach frame
+    as in the step table, so no line bridges a jump on the map. The
+    bearings are split at this flight's own approach frame
     (``scare_frames.csv``), as in the models.
 
     Returns ``(img, extent, df_pos, df_bearings)`` and prints their sizes.
@@ -705,8 +704,6 @@ def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
     df_pos, glitches = mask_glitches(df_pos)
     df_bearings = load_zebra_group_escape_raw()
     df_bearings = df_bearings[df_bearings["observation"] == observation]
-    scare_frame = load_scare_frames()[observation]
-    df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare_frame)
     print(f"mosaic crop {img.shape}; positions for "
           f"{df_pos['track_number'].nunique()} tracks "
           f"({len(glitches):,} glitch frames dropped); "

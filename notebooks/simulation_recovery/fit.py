@@ -261,17 +261,12 @@ def mixture_loglik(post, y, name):
 
 def group_loo(ll_obs, ind, shape):
     """PSIS-LOO over individuals from per-observation log-likelihoods."""
-    import arviz as az
-    from unwrap.loo import GroupLOO, loo_pointwise
+    from unwrap.loo import psis_group_loo
 
     labels, inv = np.unique(ind, return_inverse=True)
     ll = np.zeros((ll_obs.shape[0], labels.size))
     np.add.at(ll.T, inv, ll_obs.T)
-    ll = ll.reshape(*shape, labels.size)
-    tmp = az.from_dict({"posterior": {"_": np.zeros(shape)}, "log_likelihood": {"group": ll}},
-                       dims={"group": ["group"]}, coords={"group": labels})
-    elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
-    return GroupLOO(elpd_i, k, labels, None, loo, 0.7)
+    return psis_group_loo(ll.reshape(*shape, labels.size), labels)
 
 
 def run_mixture_rep(truth_model, rep, seed):

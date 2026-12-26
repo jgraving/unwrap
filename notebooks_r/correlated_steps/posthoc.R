@@ -411,7 +411,7 @@ hac_step_length_sweep <- function(study, lengths = HAC_STEP_LENGTHS[[study]]) {
   do.call(rbind, rows)
 }
 
-# Per-animal sums behind the four HAC_METRICS at lag 1.
+# Per-animal sums from which the four HAC_METRICS at lag 1 are computed.
 hac_metric_sums <- function(df, h, animal = hac_animal_index(df)) {
   m <- max(animal)
   u <- exp(1i * h)

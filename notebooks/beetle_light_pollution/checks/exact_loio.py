@@ -1,21 +1,21 @@
 """How well does each beetle model predict a beetle it has not seen?
 
-LOIO for the beetle light-pollution models, with an
+Leave-one-beetle-out for the four beetle light-pollution models, with an
 exact refit of every beetle whose PSIS Pareto k exceeds 0.7.
 
-1. PSIS LOIO of both pinned fits, exactly as the notebook does
-   (``posthoc.group_loo_comparison``).
+1. PSIS of the four pinned fits (``posthoc.group_loo_comparison``).
 2. For each (model, beetle) with k > 0.7: refit that model without the
-   beetle (same priors, sampler settings and seed as the pinned fit), check a
-   convergence gate, and score the held-out beetle's exits with all of its
+   beetle (same priors, sampler settings and seed as the pinned fit), check
+   its convergence, and score the held-out beetle's exits with all of its
    offsets integrated out, averaged over the refit's draws (log-mean-exp).
-3. Write per-beetle CSVs (PSIS and final ELPD), the gates and a summary to
-   ``--out``.
+   A refit that fails its check is repeated once with twice the draws and
+   another seed. If that fails too, its record is saved and the script stops.
+3. Write to ``--out``: the per-beetle tables ``beetles_loio_<model>.csv``,
+   which panel f of the paper figure reads, the refits, and
+   ``loio_summary.json`` with the comparison and the convergence checks.
 
-These are the beetle LOIO tables (PSIS, with exact refits where k > 0.7)
-that the paper's beetle LOIO numbers come from. Formerly
-``tools/beetle_loio.py``. It refits models, so run it on a compute machine,
-not in CI.
+It refits models, so run it on a compute machine, not in CI. ``--list``
+only prints the beetles that need a refit.
 
 Run from the repository root::
 
@@ -30,120 +30,125 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.special import logsumexp
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "notebooks"))
-
-from scipy.special import logsumexp  # noqa: E402
 
 from unwrap.diagnostics import check_convergence  # noqa: E402
 from unwrap.loo import compare_elpd  # noqa: E402
 
 from beetle_light_pollution import data, fit, models, posthoc  # noqa: E402
 
-LIGHT, BASE = "light", "baseline"
-NAMES = {LIGHT: "Pooled light-on only", BASE: "No treatment"}  # as posthoc.group_loo_comparison
-CIRC = {LIGHT: ["on", "off:Individual", "on|Individual"],
-        BASE: ["Intercept", "1|Individual"]}
 THRESHOLD = 0.7
+RETRY_SEED = 50000
+#: Each model: its name in ``posthoc.group_loo_comparison``, how to build it,
+#: its sampler settings and its parameters that are angles.
+MODELS = {
+    "light": ("Pooled light-on only", models.treatment_model, fit.TREATMENT_SAMPLER,
+              ["on", "off:Individual", "on|Individual"]),
+    "pooled": ("Pooled per treatment", models.pooled_offsets_model, fit.TREATMENT_SAMPLER,
+               ["Intercept", "Light", "off|Individual", "on|Individual"]),
+    "additive": ("Pooled contrast", models.additive_offsets_model, fit.TREATMENT_SAMPLER,
+                 ["Intercept", "Light", "1|Individual", "Light|Individual"]),
+    "baseline": ("No treatment", models.baseline_model, fit.BASELINE_SAMPLER,
+                 ["Intercept", "1|Individual"]),
+}
 
 
-def gate(idata, circ):
-    check = check_convergence(idata, [c for c in circ if c in idata.posterior]).as_dict()
-    check["ok"], check["n_parameters"] = check.pop("passed"), check.pop("n_params")
-    return check
+def held_out_elpd(kind, idata, held_out):
+    """Log predictive density of the held-out beetle's exits under a refit."""
+    score = posthoc.group_loo_baseline if kind == "baseline" else posthoc.group_loo_light
+    log_lik = score(idata, held_out).log_lik.values
+    if log_lik.shape[2] != 1:
+        raise ValueError(f"{log_lik.shape[2]} beetles held out, expected one")
+    return float(logsumexp(log_lik) - np.log(log_lik.size))
 
 
-def heldout_elpd(kind, idata, df_out):
-    if kind == LIGHT:
-        ll, labels = posthoc.condition_group_log_likelihood(idata, df_out)
-    else:
-        r = posthoc.group_loo_baseline(idata, df_out)
-        ll, labels = r.log_lik.values.reshape(-1, r.groups.size), r.groups
-    assert labels.size == 1
-    ll = np.asarray(ll)[:, 0]
-    return float(logsumexp(ll) - np.log(ll.size)), int(ll.size)
+def refit_without(kind, beetle, df, *, fit_model=None):
+    """Refit ``kind`` without ``beetle``. Returns ``(idata, checks)``, the last
+    refit and the convergence check of each attempt. The last one passed, or
+    both attempts failed."""
+    _, build, sampler, angles = MODELS[kind]
+    kept = df.loc[df["Individual"].astype(str) != beetle].copy()
+    kept["Individual"] = kept["Individual"].cat.remove_unused_categories()
+    fit_model = fit_model or (lambda table, **kw: build(table).fit(**kw, progressbar=False))
+    checks = []
+    for settings in ({**sampler, "random_seed": fit.SEED},
+                     {**sampler, "draws": 2 * sampler["draws"], "random_seed": RETRY_SEED}):
+        idata = fit_model(kept, **settings)
+        check = check_convergence(idata, angles)
+        checks.append({**settings, **check.as_dict()})
+        print(check, flush=True)
+        if check.passed:
+            break
+    return idata, checks
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, required=True)
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path)
     ap.add_argument("--data-root")
+    ap.add_argument("--list", action="store_true", help="print the beetles to refit and stop")
     args = ap.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    t0 = time.time()
+    if not (args.out or args.list):
+        ap.error("--out is required")
 
     df = data.load_beetle_model_table(data_root=args.data_root)
-    m_treat, m_base = models.treatment_model(df), models.baseline_model(df)
-    idata_treat = fit.load_or_fit_treatment(m_treat)
-    idata_base = fit.load_or_fit_baseline(m_base)
-
-    table, results = posthoc.group_loo_comparison(idata_base, idata_treat, df)
+    fits = {"light": fit.load_or_fit_treatment(models.treatment_model(df)),
+            "pooled": fit.load_or_fit_pooled(models.pooled_offsets_model(df)),
+            "additive": fit.load_or_fit_additive(models.additive_offsets_model(df)),
+            "baseline": fit.load_or_fit_baseline(models.baseline_model(df))}
+    table, results = posthoc.group_loo_comparison(
+        fits["baseline"], fits["light"], df, idata_pooled=fits["pooled"],
+        idata_additive=fits["additive"])
     print(table.to_string(index=False, float_format="{:.2f}".format), flush=True)
-    res = {LIGHT: results[NAMES[LIGHT]], BASE: results[NAMES[BASE]]}
+    results = {kind: results[name] for kind, (name, *_) in MODELS.items()}
+    to_refit = [(kind, str(b)) for kind, r in results.items()
+                for b in r.groups[r.pareto_k > THRESHOLD]]
+    print("to refit:", to_refit, flush=True)
+    if args.list:
+        return
 
-    frames, refits = {}, []
-    for kind, r in res.items():
-        labels = r.groups.astype(str)
-        f = pd.DataFrame({"beetle": labels,
-                          "n_exits": [int((df["Individual"].astype(str) == b).sum()) for b in labels],
-                          "elpd_psis": r.elpd_i, "pareto_k": r.pareto_k})
-        f["elpd"] = f["elpd_psis"]
-        f["method"] = "psis"
-        frames[kind] = f
+    args.out.mkdir(parents=True, exist_ok=True)
+    frames = {kind: pd.DataFrame({"beetle": r.groups.astype(str), "elpd": r.elpd_i,
+                                  "pareto_k": r.pareto_k, "method": "psis"}).set_index("beetle")
+              for kind, r in results.items()}
+    refits = []
+    for kind, beetle in to_refit:
+        print(f"exact refit: {kind} without beetle {beetle}", flush=True)
+        start = time.time()
+        idata, checks = refit_without(kind, beetle, df)
+        idata.to_netcdf(args.out / f"beetles_loio_refit_{kind}_without_{beetle}.nc")
+        record = {"model": kind, "beetle": beetle,
+                  "pareto_k": float(frames[kind].loc[beetle, "pareto_k"]),
+                  "elpd_psis": float(frames[kind].loc[beetle, "elpd"]),
+                  "seconds": round(time.time() - start), "checks": checks}
+        if not checks[-1]["passed"]:
+            (args.out / "failed_refit.json").write_text(json.dumps(record, indent=1, default=float))
+            raise SystemExit(f"{kind} without beetle {beetle} failed its convergence check twice; "
+                             f"see {args.out / 'failed_refit.json'}")
+        held_out = df.loc[df["Individual"].astype(str) == beetle].copy()
+        held_out["Individual"] = held_out["Individual"].astype(str)
+        record["elpd_exact"] = held_out_elpd(kind, idata, held_out)
+        print(json.dumps(record, indent=1, default=float), flush=True)
+        refits.append(record)
+        frames[kind].loc[beetle, ["elpd", "method"]] = [record["elpd_exact"], "exact_refit"]
 
-    sampler = {LIGHT: fit.TREATMENT_SAMPLER, BASE: fit.BASELINE_SAMPLER}
-    build = {LIGHT: models.treatment_model, BASE: models.baseline_model}
-    for kind, f in frames.items():
-        for i in np.where(f["pareto_k"].to_numpy() > THRESHOLD)[0]:
-            b = f.loc[i, "beetle"]
-            print(f"exact refit: {kind} without beetle {b} (k = {f.loc[i, 'pareto_k']:.3f})", flush=True)
-            mask = df["Individual"].astype(str) == b
-            df_in = df.loc[~mask].copy()
-            df_in["Individual"] = df_in["Individual"].cat.remove_unused_categories()
-            df_out = df.loc[mask].copy()
-            df_out["Individual"] = df_out["Individual"].astype(str)
-            t1 = time.time()
-            idata = build[kind](df_in).fit(**sampler[kind], random_seed=fit.SEED, progressbar=False)
-            g = gate(idata, CIRC[kind])
-            attempt = 1
-            if not g["ok"]:
-                print("gate failed, refitting once with 2x draws and seed 50000", g, flush=True)
-                s2 = dict(sampler[kind]); s2["draws"] = 2 * s2["draws"]
-                idata = build[kind](df_in).fit(**s2, random_seed=50000, progressbar=False)
-                g = gate(idata, CIRC[kind]); attempt = 2
-            elpd, S = heldout_elpd(kind, idata, df_out)
-            idata.to_netcdf(args.out / f"refit_{kind}_without_beetle_{b}.nc")
-            rec = {"model": kind, "beetle": b, "pareto_k": float(f.loc[i, "pareto_k"]),
-                   "elpd_psis": float(f.loc[i, "elpd_psis"]), "elpd_exact": elpd,
-                   "draws": S, "attempt": attempt, "seconds": round(time.time() - t1), "gate": g}
-            print(json.dumps(rec, indent=1), flush=True)
-            refits.append(rec)
-            f.loc[i, "elpd"] = elpd
-            f.loc[i, "method"] = "exact_refit"
-
-    for kind, f in frames.items():
-        f.to_csv(args.out / f"beetles_loio_{kind}.csv", index=False)
-
-    # Comparison from the final per-beetle ELPD (PSIS, exact where refit).
-    final = compare_elpd({NAMES[k]: f.set_index("beetle").rename(columns={"elpd": "elpd_i"})
-                          for k, f in frames.items()}, threshold=THRESHOLD)
+    for kind, frame in frames.items():
+        frame.to_csv(args.out / f"beetles_loio_{kind}.csv")
+    final = compare_elpd({MODELS[kind][0]: frame.rename(columns={"elpd": "elpd_i"})
+                          for kind, frame in frames.items()}, threshold=THRESHOLD)
     print(final.to_string(index=False, float_format="{:.2f}".format))
-    diff = frames[LIGHT]["elpd"].to_numpy() - frames[BASE]["elpd"].to_numpy()
     summary = {
         "psis_table": table.to_dict(orient="records"),
         "final_table": final.to_dict(orient="records"),
-        "light_minus_baseline": {"elpd": float(diff.sum()),
-                                 "se": float(np.sqrt(diff.size * np.var(diff, ddof=1)))},
-        "refits": refits, "threshold": THRESHOLD, "seed": fit.SEED,
-        "pinned_fits": {LIGHT: {"revision": fit.FITS_PIN_REVISION, "sha256": fit.FITS_PIN_SHA256},
-                        BASE: {"revision": fit.PIN_REVISION, "sha256": fit.PIN_SHA256}},
+        "refits": refits, "threshold": THRESHOLD,
+        "pinned_fits": {fit.FITS_PIN_REVISION: fit.FITS_PIN_SHA256, fit.PIN_REVISION: fit.PIN_SHA256},
         "unwrap_commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
                                         capture_output=True, text=True).stdout.strip(),
-        "seconds": round(time.time() - t0),
     }
     (args.out / "loio_summary.json").write_text(json.dumps(summary, indent=1, default=float))
-    print("done", round(time.time() - t0), "s")
 
 
 if __name__ == "__main__":

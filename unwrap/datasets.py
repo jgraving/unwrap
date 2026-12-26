@@ -73,6 +73,10 @@ _SUBDIRS = {
 }
 
 
+#: Number of files in ``density_order/``, numbered from 0.
+LOCUST_MARCHING_PARTS = 111
+
+
 @dataclass
 class UnwrapDataRepo:
     """Handle to a local copy of the ``unwrap-data`` repository."""
@@ -251,8 +255,9 @@ def load_locust_marching(
 ) -> pd.DataFrame:
     """Load all density/order tracking parts into one DataFrame.
 
-    A part that cannot be read raises ``RuntimeError``: leaving one out would
-    drop its recordings from the study.
+    A part that is missing or cannot be read raises ``RuntimeError``: leaving
+    one out would drop its recordings from the study. A checkout made before
+    2026-12-24 lacks four parts.
 
     Parameters
     ----------
@@ -265,6 +270,17 @@ def load_locust_marching(
     """
     base = _resolve_dir("density_order", data_root)
     files = sorted(base.glob("*.parquet"))
+    if not files:
+        raise RuntimeError(f"no parquet parts under {base}")
+    names = {f.name for f in files}
+    missing = [name for name in (f"XY_part_{i:05d}.parquet" for i in range(LOCUST_MARCHING_PARTS))
+               if name not in names]
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} of {LOCUST_MARCHING_PARTS} density_order parts are missing under "
+            f"{base} ({', '.join(missing[:4])}{', ...' if len(missing) > 4 else ''}). The checkout "
+            "is probably out of date: update it with git pull, or with "
+            "unwrap.datasets.ensure_clone(update=True) for the default one.")
     import pyarrow.parquet as pq
 
     bad = []
@@ -276,8 +292,6 @@ def load_locust_marching(
     if bad:
         raise RuntimeError("unreadable density_order parts: "
                            + "; ".join(f"{name}: {why}" for name, why in bad))
-    if not files:
-        raise RuntimeError(f"no parquet parts under {base}")
     df = pd.concat(
         [pd.read_parquet(f, columns=columns_only) for f in files],
         ignore_index=True,
@@ -313,6 +327,11 @@ def load_beetle_light_pollution(
     return pd.read_csv(f, sep=sep)
 
 
+#: Rows of ``zebra_bearings_blocks.parquet`` before its conditions were
+#: corrected in December 2026.
+_MISLABELLED_ZEBRA_BLOCKS = 5417
+
+
 def load_zebra_group_escape(
     data_root: Path | None = None,
     *,
@@ -321,12 +340,22 @@ def load_zebra_group_escape(
     """Load zebra escape-bearings block data.
 
     Returns columns ``Track, Observation, Condition, HeadingRadians,
-    PostStimulus``. ``Condition`` is the ordered categorical
-    {pre-approach, post-approach} exactly as the ``zebra_group_escape.ipynb``
-    notebook expects.
+    PostStimulus``, one row per 300-frame window of a track of
+    observation088. ``Condition`` is the ordered categorical
+    {pre-approach, post-approach}, split at the flight's approach frame
+    (72,703, in ``scare_frames.csv``).
+
+    Copies of ``unwrap-data`` downloaded before December 2026 split the
+    windows at another flight's approach frame (53,903). Reading one warns.
+    Run ``ensure_clone(update=True)`` to download the corrected table.
     """
     f = _resolve_file("zebra_bearings", "zebra_bearings_blocks.parquet", data_root)
     df = pd.read_parquet(f, columns=columns_only)
+    if len(df) == _MISLABELLED_ZEBRA_BLOCKS:
+        warnings.warn(
+            f"{f} is an old copy with wrong conditions: its windows are split "
+            "at frame 53,903 instead of 72,703. Download the corrected table "
+            "with unwrap.datasets.ensure_clone(update=True).", stacklevel=2)
     if "Condition" in df.columns:
         df["Condition"] = pd.Categorical(
             df["Condition"],
@@ -352,8 +381,11 @@ def load_zebra_group_escape_raw(
     ``observation088-5`` in ``tracks`` to load only those files.
 
     Returns ``observation``, ``track_number``, ``frame``,
-    ``compass_bearing``, ``pre_scare``, ``row_index`` -- 4 zebras, 59 tracks,
-    3,897,536 frames. This is the *raw* source;
+    ``compass_bearing``, ``pre_scare``, ``row_index`` -- 4 flights, 59 tracks,
+    3,897,536 frames. ``pre_scare`` is true before the flight's own approach
+    frame. It is set here from ``scare_frames.csv``, because the files
+    downloaded before December 2026 used observation053's frame for every
+    flight. This is the *raw* source;
     :func:`load_zebra_group_escape` (the preprocessed 300-frame block view)
     is a few hundred times smaller.
     Load this only when you need to reproduce that preprocessing.
@@ -366,6 +398,9 @@ def load_zebra_group_escape_raw(
     if not files:
         raise FileNotFoundError(f"no raw zebra files under {raw}")
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    approach = pd.read_csv(base / "scare_frames.csv", encoding="utf-8-sig")
+    approach = approach.set_index("observation")["scare_frame"]
+    df["pre_scare"] = df["frame"] < df["observation"].map(approach)
     if sort:
         df = df.sort_values("row_index", kind="mergesort").reset_index(drop=True)
     return df

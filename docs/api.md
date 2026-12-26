@@ -769,6 +769,7 @@ mathematics is in
 | Function | Result |
 | --- | --- |
 | `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", weight_eta=None, effects=None, effect_cholesky=None, threshold=0.7, **options)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object. `options` are the other arguments of `group_marginal_log_likelihood` |
+| `psis_group_loo(log_lik, groups, *, threshold=0.7, info=None)` | The same `GroupLOO` result from a `(chain, draw, group)` array of log-likelihoods that already have the group's effects integrated out, for models scored with their own code |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -903,8 +904,8 @@ if that variable is set. Later calls read the local files. Every loader takes
 | Loader | Data |
 | --- | --- |
 | `load_beetle_light_pollution(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
-| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
-| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
+| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus`. Copies downloaded before December 2026 have wrong conditions and give a warning: update them with `ensure_clone(update=True)` |
+| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames), with `pre_scare` true before each flight's own approach frame. Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
 | `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic drawn under the trajectories of the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |
@@ -1021,7 +1022,7 @@ below `step_length`. The default is a thousandth of `step_length`.
 Each step ends where the path first gets one step length away, so whatever a
 step passes over happened within one step length of its start, and a larger
 loop is always walked. With `return_index=True` the index of the recorded
-position behind every kept point is returned too.
+position that each kept point comes from is returned too.
 
 ```python
 from unwrap.trajectory import rediscretize_trajectory
@@ -1213,7 +1214,7 @@ for row, draws in enumerate(kappa_draws):            # one array per condition
 | `tick_style(ax, width=1.0, length=None)` | Outward ticks of consistent width |
 | `despine(ax)`, `tight_layout(fig)` | Hide the top and right spines. Tighten the layout without the warning about inset axes |
 | `bare_polar(ax, rings=(), ray=None)` | Remove the frame, grid and ticks of a polar axis and draw reference circles and a line at angle 0 |
-| `Page(width, height, *, left=0, top=0, ...)` | A figure laid out in points from its top left corner. `axes(x, y, width, height)`, `text(x, y, text)` and `legend(x, y, handles)` place its parts, `canvas()` returns invisible axes in the page's points for lines and arrows, and `point(x, y)` converts a point to figure fractions |
+| `Page(width, height, *, left=0, top=0, ...)` | A figure laid out in points from its top left corner. `axes(x, y, width, height)`, `text(x, y, text)` and `legend(x, y, handles)` place its parts, `canvas()` returns invisible axes in the page's points for lines and arrows, `point(x, y)` converts a point to figure fractions, and `bounds(x, y, width, height)` a box. `fig=` uses a figure of your own |
 | `save_figure(fig, figure_dir, name, pdf=True, png=False, svg=False, transparent=False, dpi=300, pad_inches=0.01)` | Save `<name>.pdf` / `.png` / `.svg` into `figure_dir` and return the paths written |
 | `save_by_path(fig, fig_dir, save_path, *, transparent=False, dpi=300)` | Save by suffix: SVG for `.svg`, otherwise PDF |
 | `repo_rel(path)` | `path` relative to the repository root, for printing |

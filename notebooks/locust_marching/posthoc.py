@@ -29,7 +29,7 @@ from .direction_agreement import (
     fitted_animals,
 )
 from .order_density_effects import (
-    _population,
+    population_draws,
     new_animal_alignment,
     new_animal_pdf,
     order_effects,

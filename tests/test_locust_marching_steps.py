@@ -350,7 +350,7 @@ def test_population_level_uses_the_scaled_predictors(full_fit):
     df, idata = full_fit
     first = df.groupby("animal_id", observed=True).first()
     X = posthoc.design_matrix(first["order"].to_numpy(), first["density"].to_numpy())
-    np.testing.assert_allclose(posthoc._population(idata, df, X)[1],
+    np.testing.assert_allclose(posthoc.population_draws(idata, df, X)[1],
                                posthoc.direction_agreement_eta(idata, df, "kappa"))
 
 

@@ -15,7 +15,7 @@ unwrap-data checkout holding the pinned fits, and the zebra group fits) in
 :data:`LOCUST_DECISION_PIN` and :func:`zebra_group_fits`. Nothing is
 sampled or refit; posterior-predictive draws use fixed seeds. A missing
 file, a checksum mismatch, a failing script, a missing output, or a
-non-Arial font in a PDF fails that figure, and the run exits non-zero.
+font other than Arial in a PDF (or the code font of the graphical abstract) fails that figure, and the run exits non-zero.
 ``SOURCE_DATE_EPOCH`` is fixed, so a rerun writes byte-identical files.
 
 Figures with no code (:data:`STATIC_ARTWORK`) and figures whose inputs this
@@ -329,7 +329,7 @@ def unaccounted_figures(paper_repo: Path, plan: list) -> list[str]:
     return sorted(paper_figure_files(paper_repo) - known)
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-marching",
-                "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
+                "locust-marching-model-comparison", "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
                 "bat-homing-individual-ppc", "bat-homing-field-sensitivity",
                 "periwinkle-rotation", "heading-autocorrelation",
                 "heading-autocorrelation-step-length", "simulation-recovery",
@@ -366,6 +366,8 @@ class Target:
     #: the script's subcommand, passed before its options (a study script
     #: such as ``locust_decision/figures.py`` draws several figures)
     subcommand: str | None = None
+    #: font families its PDFs may use besides Arial, as named in the PDF
+    other_fonts: tuple = ()
 
 
 def targets(cache: Path, offline: bool, only: set | None,
@@ -377,7 +379,8 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("graphical-abstract", "graphical_abstract.py",
                {f"graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
                 for ext in ("pdf", "png", "svg")},
-               numbers=("graphical_abstract.json",)),
+               numbers=("graphical_abstract.json",),
+               other_fonts=("DejaVuSansMono",)),  # its code window (AGENTS.md)
         Target("beetle-light-pollution", "beetle_light_pollution/figures.py",
                {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
                    for ext in ("pdf", "png", "svg")},
@@ -393,6 +396,9 @@ def targets(cache: Path, offline: bool, only: set | None,
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download,
                subcommand="composite"),
+        Target("locust-marching-model-comparison", "locust_marching/figure_model_comparison.py",
+               {"locust_model_comparison.pdf": "supp_locust_model_comparison.pdf"},
+               numbers=("locust_model_comparison.json",), extra_args=download),
         Target("locust-decision", "locust_decision/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
@@ -606,7 +612,7 @@ def main(argv=None) -> int:
         # check every PDF before copying anything, so a figure with a
         # non-Arial font fails on its own and never reaches the paper repo
         try:
-            entry["pdf_fonts"] = {dst: check_pdf_fonts(raw / t.name / src)
+            entry["pdf_fonts"] = {dst: check_pdf_fonts(raw / t.name / src, also=t.other_fonts)
                                   for src, dst in t.figures.items()
                                   if src.endswith(".pdf")}
         except ValueError as exc:

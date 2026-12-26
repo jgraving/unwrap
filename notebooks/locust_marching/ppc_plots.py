@@ -18,14 +18,17 @@ from .plot_common import _save
 PPC_INTERVAL_PROB = 0.90
 
 
-def _rc_params_46_49():
+def set_ppc_style():
+    """Type and line sizes of the two predictive check figures (changes the
+    global rcParams)."""
     mpl.rcParams.update({
         "font.size": 8, "ytick.major.width": 1, "xtick.major.width": 1,
         "axes.linewidth": 1, "font.family": "Arial",
     })
 
 
-class _HandlerPatchOverLine(HandlerBase):
+class HandlerPatchOverLine(HandlerBase):
+    """Legend key for a ``(band, line)`` pair: the band with the line through it."""
     def create_artists(self, legend, orig_handle, xdescent, ydescent, width, height,
                        fontsize, trans):
         band, line = orig_handle
@@ -181,7 +184,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
                                  markerfacecolor="white", markeredgecolor="k",
                                  color="k", markersize=5)
             ax.legend([model_handle, data_handle], ["Model", "Data"],
-                      handler_map={tuple: _HandlerPatchOverLine()},
+                      handler_map={tuple: HandlerPatchOverLine()},
                       frameon=True, loc="upper right", borderaxespad=0.1,
                       handlelength=1.2)
 
@@ -200,7 +203,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
     """Cell-level alignment: data-bootstrap means/HDIs (open markers) vs
     individual-level posterior predictive means/HDIs (filled markers) at
     each observed order–density cell."""
-    _rc_params_46_49()
+    set_ppc_style()
 
     emp = posthoc.data_cell_bootstrap(df, B=1000, ci=PPC_INTERVAL_PROB, seed=123)
     mod = posthoc.model_cell_ppc(df, idata, B=600, ci=PPC_INTERVAL_PROB, seed=2025,
@@ -349,7 +352,7 @@ def plot_individual_ppc(idata, df, *, save=True,
     """Individual-level PPC: per-animal alignment, within-animal data
     bootstrap (open markers + CI) vs the individual-level posterior
     predictive (filled markers + CI), one panel per order–density cell."""
-    _rc_params_46_49()
+    set_ppc_style()
 
     ppc_df = posthoc.individual_ppc(df, idata, b_boot=800, s_ppc=400,
                                     boot_seed=123, ppc_seed=2025, hdp=PPC_INTERVAL_PROB)

@@ -317,27 +317,35 @@ class Page:
     Use it to place the panels, text and legends of a figure with several
     panels at exact positions. ``left`` and ``top`` are the coordinates of the
     top left corner, so that a figure can show a window of a larger page and
-    keep the page's coordinates. ``figure_kw`` goes to ``plt.figure``.
+    keep the page's coordinates. ``fig`` is a figure of this size to use, such as
+    a ``matplotlib.figure.Figure`` that pyplot must not show. Otherwise the page
+    makes one with ``plt.figure``, which receives ``figure_kw``.
 
     >>> page = Page(400, 200)
     >>> ax = page.axes(40, 30, 150, 140)
     >>> label = page.text(10, 15, "a", weight="bold")
     """
 
-    def __init__(self, width, height, *, left=0, top=0, **figure_kw):
-        import matplotlib.pyplot as plt
-
+    def __init__(self, width, height, *, left=0, top=0, fig=None, **figure_kw):
         self.width, self.height, self.left, self.top = width, height, left, top
-        self.fig = plt.figure(figsize=(width / 72, height / 72), **figure_kw)
+        if fig is None:
+            import matplotlib.pyplot as plt
+
+            fig = plt.figure(figsize=(width / 72, height / 72), **figure_kw)
+        self.fig = fig
 
     def point(self, x, y):
         """The point ``(x, y)`` as fractions of the figure, for ``fig.transFigure``."""
         return (x - self.left) / self.width, 1 - (y - self.top) / self.height
 
+    def bounds(self, x, y, width, height):
+        """The box with its top left corner at ``(x, y)`` as matplotlib's ``(left,
+        bottom, width, height)`` in fractions of the figure, for ``ax.set_position``."""
+        return (*self.point(x, y + height), width / self.width, height / self.height)
+
     def axes(self, x, y, width, height, **kwargs):
         """Axes with their top left corner at ``(x, y)``."""
-        return self.fig.add_axes((*self.point(x, y + height), width / self.width,
-                                  height / self.height), **kwargs)
+        return self.fig.add_axes(self.bounds(x, y, width, height), **kwargs)
 
     def canvas(self, zorder=0):
         """Invisible axes over the whole page whose data coordinates are its points,
