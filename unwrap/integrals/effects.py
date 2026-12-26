@@ -17,33 +17,60 @@ TARGETS = ("mu", "kappa", "weight")
 
 @dataclass(frozen=True)
 class GroupEffect:
-    """One effect of a grouping factor, integrated over its population.
+    """One effect of a group, to be integrated out over its population distribution.
+
+    :func:`unwrap.loo.loo_group_marginal` and
+    :func:`unwrap.loo.group_marginal_log_likelihood` take a list of them as ``effects``,
+    for models with mixture weights, slopes or correlated effects.
 
     Parameters
     ----------
-    target : ``"mu"``, ``"kappa"`` or ``"weight"``
-        What the effect adds to: the mean direction (radians), the
-        concentration linear predictor (before the inverse link) or the
-        logit of a mixture component's weight.
+    target : {'mu', 'kappa', 'weight'}
+        What the effect adds to: the mean direction, in radians, the linear predictor of
+        the concentration, or the logit of a mixture weight.
     component : int
-        Which von Mises component it targets (0 for a single von Mises or a
-        von Mises–uniform mixture).
-    x : (n,) array or None
-        Covariate for a slope: the effect adds ``value * x_j`` to
-        observation ``j``. None for an intercept (``x_j = 1``).
-    sigma : (S,) array, scalar, posterior variable name or None
-        Standard deviation of a Normal population, ``value ~ Normal(0,
-        sigma)``.
-    kappa : (S,) array, scalar, posterior variable name or None
-        Concentration of a von Mises population, ``value ~ VonMises(0,
-        kappa)``. Only for a direction intercept (``target="mu"``,
-        ``x=None``). Give exactly one of ``sigma`` and ``kappa``.
-    name : str
-        Label used in messages.
+        The von Mises component that it belongs to. It is 0 for a single von Mises or a
+        von Mises-uniform mixture.
+    x : array_like, optional
+        Predictor of a slope, one value per observation. Without it, the effect is an
+        intercept.
+    sigma : str or array_like, optional
+        Standard deviation of a Normal population distribution: one number, one value per
+        draw, or the name of a posterior variable.
+    kappa : str or array_like, optional
+        Concentration of a von Mises population distribution, for an intercept of the
+        mean direction. Give either ``sigma`` or ``kappa``.
+    name : str, optional
+        Name of the effect in messages.
 
-    Normal effects can be correlated within a group: pass the Cholesky
-    factor of their covariance (in the order the Normal effects are listed)
-    as ``effect_cholesky``; then ``sigma`` is ignored.
+    Attributes
+    ----------
+    circular : bool
+        Whether the population distribution is a von Mises.
+    label : str
+        The name of the effect in messages, such as ``"kappa[0] slope"``.
+
+    Raises
+    ------
+    ValueError
+        If the arguments do not fit together, such as a von Mises distribution for a
+        slope.
+
+    Notes
+    -----
+    If ``effect_cholesky`` gives the covariance of the Normal effects, their ``sigma`` is
+    not used.
+
+    Examples
+    --------
+    Offsets of the individuals in the mean direction and in the weight of the directed
+    component:
+
+    >>> from unwrap.loo import GroupEffect
+    >>> effects = [GroupEffect("mu", kappa="1|individual_kappa"),
+    ...            GroupEffect("weight", sigma="w_1|individual_sigma")]
+    >>> [effect.label for effect in effects]
+    ['mu[0] intercept', 'weight[0] intercept']
     """
 
     target: str
@@ -66,12 +93,12 @@ class GroupEffect:
 
     @property
     def circular(self):
-        """True for a von Mises direction intercept (integrated over the circle)."""
+        """Whether the population distribution is a von Mises."""
         return self.kappa is not None
 
     @property
     def label(self):
-        """Name for messages, such as ``"kappa[0] slope"``."""
+        """The name of the effect in messages, such as ``"kappa[0] slope"``."""
         kind = "intercept" if self.x is None else "slope"
         return self.name or f"{self.target}[{self.component}] {kind}"
 
