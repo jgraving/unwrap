@@ -587,13 +587,13 @@ def draw_ranked_scores(page, scores):
 
 
 def load_comparison(path=None):
-    """The scores drawn in panels f and g (``own_direction.json``, written by
+    """The scores drawn in panels f and g (``direction_agreement.json``, written by
     ``figure_direction_agreement.py``):
     ``models``, best first, with the ELPD difference from the best model and
     its standard error, and the between-individual SD of the concentration;
     ``scores``, each individual's held-out ELPD by model; and ``centres``, the
     predictor means that the models subtract."""
-    return json.loads((path or ASSETS / "own_direction.json").read_text(encoding="utf-8"))
+    return json.loads((path or ASSETS / "direction_agreement.json").read_text(encoding="utf-8"))
 
 
 def draw_figure(stats, comparison, *, family="Arial", original=True):
@@ -905,7 +905,7 @@ Draws the seven supplementary figures of the paper that
   (re-discretized tracking data)
 * ``order_density_polar_pdfs_grid.pdf``, ``order_density_alignment_ppc_bootstrap.pdf``,
   ``order_density_cell_ppc_dots.pdf``, ``order_density_individual_cell_ppc.pdf``
-  (the full model's density x order fit, the notebook's ``idata_own``)
+  (the full model's density x order fit, the notebook's ``idata_full``)
 
 The tracks come from a ``jgraving/unwrap-data`` checkout at
 :data:`SUPP_DATA_REVISION` (``--data-root``, the directory that holds
