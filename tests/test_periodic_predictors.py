@@ -22,7 +22,7 @@ def test_times_are_averaged_on_the_clock():
     assert posthoc.time_text([23.0, 1.0], 0.9).startswith("00:00")
     assert posthoc.time_text([11.0, 13.0], 0.9).startswith("12:00")
     # a 12-hour cycle has its peak again 12 hours later
-    assert posthoc.time_text([11.5, 0.5], 0.9, period=12).startswith("00:00")
+    assert posthoc.time_text([11.5, 1.5], 0.9, period=12).startswith("00:30")
 
 
 def test_clock_stays_within_a_day():
