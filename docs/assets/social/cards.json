@@ -11,13 +11,13 @@
   },
   "api-r.md": {
     "image": "assets/social/api-r.png",
-    "title": "R API",
-    "description": "Functions in the R package."
+    "title": "R reference",
+    "description": "Every function of the R package, with arguments, examples and source."
   },
   "api.md": {
     "image": "assets/social/api.png",
-    "title": "Python API",
-    "description": "Functions in the Python package."
+    "title": "Python reference",
+    "description": "Every function of the Python package, with parameters, examples and source."
   },
   "bayes-basics.md": {
     "image": "assets/social/bayes-basics.png",
@@ -129,6 +129,11 @@
     "title": "Bat homing",
     "description": "Do blocked or disrupted senses change how directly bats head for home?"
   },
+  "notebooks/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
+    "title": "Periodic predictors",
+    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
+  },
   "notebooks/beetle_light_pollution.ipynb": {
     "image": "assets/social/example-beetle_light_pollution.png",
     "title": "Beetle light pollution",
@@ -159,11 +164,6 @@
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
   },
-  "notebooks/bear_activity.ipynb": {
-    "image": "assets/social/example-bear_activity.png",
-    "title": "Periodic predictors",
-    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
-  },
   "notebooks/zebra_group_escape.ipynb": {
     "image": "assets/social/example-zebra_group_escape.png",
     "title": "Zebra group escape",
@@ -173,6 +173,11 @@
     "image": "assets/social/example-bat_homing.png",
     "title": "Bat homing",
     "description": "Do blocked or disrupted senses change how directly bats head for home?"
+  },
+  "notebooks_r/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
+    "title": "Periodic predictors",
+    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
   "notebooks_r/beetle_light_pollution.ipynb": {
     "image": "assets/social/example-beetle_light_pollution.png",
@@ -203,11 +208,6 @@
     "image": "assets/social/example-normative_mechanistic.png",
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
-  },
-  "notebooks_r/bear_activity.ipynb": {
-    "image": "assets/social/example-bear_activity.png",
-    "title": "Periodic predictors",
-    "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
   "notebooks_r/zebra_group_escape.ipynb": {
     "image": "assets/social/example-zebra_group_escape.png",

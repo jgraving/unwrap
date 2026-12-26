@@ -79,6 +79,11 @@ def _functions(name: str, language: str) -> str:
 
 
 def on_page_markdown(markdown, page, config, files):
+    folder, _, name = page.file.src_uri.removesuffix(".md").rpartition("/")
+    if folder == "reference/python":  # for search engines and link previews
+        page.meta["description"] = reference_index.python().intros[name].replace("`", "")
+    elif folder == "reference/r":
+        page.meta["description"] = reference_index.r().intro(name).replace("`", "")
     language = {"api.md": "python", "api-r.md": "r"}.get(page.file.src_uri)
     if language is None:
         return markdown

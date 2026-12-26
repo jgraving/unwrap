@@ -416,8 +416,8 @@ SECTIONS = {
         ("Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),
     ],
     "reference": [
-        ("Python", "api/", "Every function of the Python package, with parameters, examples and source.", "language-python"),
-        ("R", "api-r/", "Every function of the R package, with arguments, examples and source.", "language-r"),
+        ("Python reference", "api/", "Every function of the Python package, with parameters, examples and source.", "language-python"),
+        ("R reference", "api-r/", "Every function of the R package, with arguments, examples and source.", "language-r"),
         ("MATLAB", "api-matlab/", "The MATLAB examples.", "code-braces"),
         ("Renamed functions", "renamed/", "The new names of functions that moved or were renamed.", "rename-outline"),
         ("Development", "development/", "Set up the repository, run the tests and build the docs.", "wrench-outline"),
