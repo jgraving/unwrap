@@ -372,7 +372,7 @@ p_per_treatment <- new_individual_plot(beetle_new_individual_density(fit_per_tre
 save_figure(p_per_treatment, "new_beetle_per_treatment", 5.6, 2.7)
 ```
 
-With the light on, the prediction now matches the observed mean directions. The concentration between beetles is 14.9 [7.0, 22.9] with the light on, and 2.1 [1.3, 2.8] with the light off.
+With the light on, the prediction now matches the observed mean directions. The concentration between beetles is 14.8 [6.9, 22.8] with the light on, and 2.1 [1.3, 2.8] with the light off.
 
 With the light off, the model still predicts that beetles prefer directions around 151°. The data hardly support this. The interval of this mean direction spans 90°, and the observed mean directions are spread all around the circle. The preference comes mostly from the prior for $\kappa_\mu$, whose 90% range (13 to 68) excludes values near zero. A wider prior is not an option, because the mean direction is then undefined when $\kappa_{\mu,\text{off}}$ is close to zero, and the sampler does not converge (see the Python scripts at the end of this page). The last model removes the assumption that beetles share a direction with the light off.
 
@@ -482,7 +482,7 @@ p_new <- new_individual_plot(beetle_new_individual_density(fit_light, theta), da
 save_figure(p_new, "new_individual", 3.4, 3.5)
 ```
 
-With the light on, the beetles move around a mean direction of 207° [198°, 217°]. This is close to the nominal direction of the floodlight, 202.5°.
+With the light on, the beetles move around a mean direction of 208° [198°, 217°]. This is close to the nominal direction of the floodlight, 202.5°.
 
 The next figure describes the change with three quantities. Large points and bars are the population (posterior mean and 90% HDI), and small points are the ten beetles.
 
