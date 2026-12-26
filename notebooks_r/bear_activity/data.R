@@ -1,7 +1,7 @@
 # Periodic predictors: the black bear data and the harmonics of the hour.
 #
-# Sourced by notebooks_r/periodic_not_circular.ipynb. R version of
-# notebooks/periodic_not_circular_preprocess.py.
+# Sourced by notebooks_r/bear_activity/bear_activity.ipynb. R version of
+# notebooks/bear_activity/data.py.
 
 # Black bear camera-trap occasions from Iannarilli, Gerber, Erb and Fieberg
 # (2025), CC BY 4.0. The table is a byte-for-byte copy of the authors' file
@@ -14,6 +14,13 @@ BEAR_SOURCE_MD5 <- "640b6059f886cf394e68ecd5e90dc606"
 bear_harmonics <- function(time) {
   data.frame(cos24 = cos(2 * pi * time / 24), sin24 = sin(2 * pi * time / 24),
              cos12 = cos(2 * pi * time / 12), sin12 = sin(2 * pi * time / 12))
+}
+
+# The predictors of all models on the page: the hour as a number between -1 (midnight)
+# and 1 (the next midnight), its square, and bear_harmonics().
+bear_hour_predictors <- function(time) {
+  hour <- (time - 12) / 12
+  cbind(data.frame(hour = hour, hour_squared = hour^2), bear_harmonics(time))
 }
 
 load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
@@ -33,5 +40,5 @@ load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
   d$Site <- factor(d$Site)
   d$Season <- factor(unname(labels[d$Season]), levels = c("Spring", "Fall"))
   d$trials <- d$success + d$failure
-  cbind(d, bear_harmonics(d$Time))
+  cbind(d, bear_hour_predictors(d$Time))
 }

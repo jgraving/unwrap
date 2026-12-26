@@ -6,10 +6,9 @@ from matplotlib.lines import Line2D
 
 from unwrap import plots
 
+from .before_after import peak_density
 from .posthoc import (
-    alignment_response,
     group_summary_stats,
-    observed_alignment_bins,
 )
 from .plot_common import (
     ESTIMATE_COLOR, FONT_SZ, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
@@ -66,44 +65,11 @@ def plot_loo_comparison(table, *, save=True,
     return fig
 
 
-def plot_alignment_response(idata, df, *, save=True,
-                            save_path="figures/zebra/zebra_group_alignment.pdf"):
-    """How closely zebras move with the group, against neighbor alignment.
-
-    Lines and 90% HDI bands: the population-level mean resultant length of
-    the heading relative to the group, ``A(kappa)``, before (orange) and after
-    (purple) the approach. Points: the observed resultant length of
-    ``RelHeading`` in eight alignment bins before and after the approach
-    (area ~ steps).
-    """
-    curves = alignment_response(idata, df)
-    obs = observed_alignment_bins(df)
-    fig, ax = plt.subplots(figsize=(3.2, 2.6))
-    for label, color, mark in (("pre-approach", PRE_COLOR, PRE_MARK),
-                               ("post-approach", POST_COLOR, POST_MARK)):
-        c = curves[label]
-        ax.fill_between(curves["grid"], c["low"], c["high"], color=color,
-                        alpha=0.25, lw=0)
-        ax.plot(curves["grid"], c["mean"], color=color, lw=1.2,
-                label=label.replace("-", " ").capitalize())
-        o = obs[obs["Condition"] == label]
-        ax.scatter(o["alignment"], o["R"], s=4 + o["n"] / o["n"].max() * 16,
-                   marker=mark, facecolor="none", edgecolor=color, lw=0.7)
-    ax.set_xlabel("Neighbor alignment")
-    ax.set_ylabel("Heading concentration\n(resultant length)")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.legend(frameon=False, loc="lower right")
-    despine(ax)
-    plots.tight_layout(fig)
-    _save(fig, save, save_path)
-    return fig
-
-
 def plot_alignment_by_flight(idata, df, *, save=True,
                              save_path="figures/zebra/zebra_alignment_by_flight.pdf"):
-    """Mean resultant length against neighbor alignment in each flight, one
-    column per flight, before (orange) and after the approach (purple).
+    """Predictive density at the mean direction against neighbor alignment in
+    each flight, one column per flight, before (orange) and after the approach
+    (purple). The dashed line is the uniform density.
 
     Top: a typical zebra (zebra terms at zero), posterior mean and 90% HDI.
     Bottom: every zebra, posterior mean, over the alignments it experienced.
@@ -114,7 +80,7 @@ def plot_alignment_by_flight(idata, df, *, save=True,
                              sharex=True, sharey=True, squeeze=False)
     for (top, bottom), flight in zip(axes.T, flights):
         sub = df[df["Observation"] == flight]
-        prep = group_summary_stats(idata, sub, flight=str(flight))
+        prep = group_summary_stats(idata, sub, flight=str(flight), quantity=peak_density)
         for k, color in (("pre", PRE_COLOR), ("post", POST_COLOR)):
             g = prep[f"R_group_{k}"]
             top.fill_between(g["grid"], g["low"], g["high"], color=color, alpha=0.25, lw=0)
@@ -125,68 +91,17 @@ def plot_alignment_by_flight(idata, df, *, save=True,
                       f"({sub['Track'].nunique()} zebras)")
         bottom.set_xlabel("Neighbor alignment")
         for ax in (top, bottom):
+            ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.6, ls="--")
             despine(ax)
-    axes[0, 0].set(xlim=(0, 1), ylim=(0, 1))
+    axes[0, 0].set(xlim=(0, 1), ylim=(0, None))
     axes[0, 0].set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_ylabel("Typical zebra\n(resultant length)")
-    axes[1, 0].set_ylabel("Each zebra\n(resultant length)")
+    axes[0, 0].set_ylabel("Typical zebra\ndensity (rad$^{-1}$)")
+    axes[1, 0].set_ylabel("Each zebra\ndensity (rad$^{-1}$)")
     handles = [Line2D([], [], color=color, lw=1.6, label=label)
                for color, label in ((PRE_COLOR, "Before the approach"),
                                     (POST_COLOR, "After the approach"))]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
-    _save(fig, save, save_path)
-    return fig
-
-
-def plot_speed_alignment(resp, *, save=True,
-                         save_path="figures/zebra/zebra_speed_alignment.pdf"):
-    """Alignment and speed together, in the layout of the locust density x
-    order summary (``locust_marching.plots``).
-
-    ``resp`` is :func:`posthoc.speed_alignment_response`. Rows are
-    before and after the approach. Left: mean resultant length against
-    neighbor alignment, one curve per speed. Right: against speed (log axis),
-    one curve per alignment. Darker shades are faster or more aligned;
-    bands are 90% HDIs. Each period's curves span its own observed range.
-    """
-    fig, axes = plt.subplots(2, 2, figsize=(6.4, 4.6), sharey=True,
-                             gridspec_kw={"hspace": 0.6, "wspace": 0.55})
-    for row, (label, color) in enumerate((("pre-approach", PRE_COLOR),
-                                          ("post-approach", POST_COLOR))):
-        r = resp[label]
-        for col, (key, fmt, title) in enumerate((
-                ("by_speed", lambda v: f"{v:g} m/s", "Speed"),
-                ("by_alignment", lambda v: f"{v:g}", "Alignment"))):
-            ax = axes[row, col]
-            curves = r[key]
-            for (lev, grid, mean, low, high), c in zip(curves, color_shades(color, len(curves))):
-                ax.fill_between(grid, low, high, color=c, alpha=0.25, lw=0)
-                ax.plot(grid, mean, color=c, lw=1.6, label=fmt(lev))
-            if col == 1:
-                ax.set_xscale("log")
-                ax.set_xlim(0.02, 10)
-                ax.set_xticks([0.03, 0.1, 0.3, 1, 3, 10], ["0.03", "0.1", "0.3", "1", "3", "10"])
-                ax.minorticks_off()
-            else:
-                ax.set_xlim(0, 1)
-                ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            ax.set_ylim(0, 1)
-            ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-            # Darkest level first in the key, as in the locust figure.
-            h, l = ax.get_legend_handles_labels()
-            ax.legend(h[::-1], l[::-1], title=title, loc="upper left",
-                      bbox_to_anchor=(1.0, 1.02), frameon=False, handlelength=1.4,
-                      borderaxespad=0.2, labelspacing=0.25)
-            despine(ax)
-            restore_ticks(ax)
-        axes[row, 0].set_ylabel("Heading concentration\n(resultant length)")
-        axes[row, 0].text(-0.32, 1.12, label.capitalize(), transform=axes[row, 0].transAxes,
-                          fontweight="bold", ha="left", va="bottom", color=color)
-    for row in range(2):
-        axes[row, 0].set_xlabel("Neighbor alignment")
-        axes[row, 1].set_xlabel("Speed (m/s)")
     _save(fig, save, save_path)
     return fig
 

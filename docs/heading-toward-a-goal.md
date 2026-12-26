@@ -158,16 +158,16 @@ they part ways:
   animal that aims beside the goal rarely heads straight at it, even
   though the ±90° sector says it still heads goalward.
 
-The density at the goal is therefore the strictest measure. It keeps
-rewarding precision after any sector has saturated, and it punishes an
-error in aim more than any sector does. It suits a goal that is a
-direction with no natural width, where the question is how closely
-headings line up with it: the group's heading for an escaping
+The density at the goal is therefore the strictest measure. It still increases
+with precision after the probability of any sector has reached its maximum,
+and an error in aim decreases it more than the probability of any sector. It
+suits a goal that is a direction with no natural width, where the question is
+how closely headings line up with it: the group's heading for an escaping
 [zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response),
 or the march direction for a
-[locust](examples.md#how-density-and-order-drive-locust-marching).
-Choose a sector instead when the goal has a size, such as a nest
-entrance, or when the result should read as a probability.
+[locust](examples.md#how-density-and-order-drive-locust-marching). Choose a
+sector instead when the goal has a size, such as a nest entrance, or when the
+result should read as a probability.
 
 The density can also weigh several candidate directions against each
 other. The [locust mixture model](examples.md#testing-mechanistic-hypotheses-for-locust-marching)
@@ -211,7 +211,7 @@ Two things differ from a sector probability when you report it:
 ![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals.svg#only-light)
 ![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals-dark.svg#only-dark)
 
-In a [multilevel model](math/glmms.md), each animal has its own direction
+In a [multilevel model](math/multilevel-circular-glms.md), each animal has its own direction
 and concentration. Animals can each be consistent and still disagree with
 one another, as beetles do under natural light. The probability of
 heading toward a goal then depends on which animal you mean. The same

@@ -4,7 +4,7 @@
   ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
   trajectories; no model fit is involved).
 * ``black_bear_activity.pdf``: the black bear figure of
-  ``periodic_not_circular.ipynb``. The model is rebuilt from the pinned
+  ``bear_activity.ipynb``. The model is rebuilt from the pinned
   occasion table, and the posterior is the stored fit
   ``fit_cache/periodic_black_bear_fit.nc`` from ``jgraving/unwrap-fits``
   (both checked against SHA-256, and the table against the rows the fit
@@ -13,7 +13,7 @@
 
 The figures are drawn by the notebooks' own helpers
 (``normative_mechanistic_plots.plot_navigation`` and
-``periodic_not_circular_plots.plot_black_bear_activity``) with the
+``bear_activity.plots.plot_black_bear_activity``) with the
 notebooks' arguments. Differences from the notebook run, all for reproducibility:
 
 * mathtext is set in Arial (``mathtext.fontset = "custom"``), as the
@@ -60,7 +60,7 @@ sys.path.insert(0, str(HERE))
 
 FIGURES = ("vonmises_navigation", "black_bear_activity")
 
-#: The black bear fit of periodic_not_circular.ipynb, published in
+#: The black bear fit of bear_activity.ipynb, published in
 #: jgraving/unwrap-fits after the fits moved there (jgraving/unwrap#467),
 #: and the occasion table it was fit to, from unwrap-data.
 BEAR_FITS_REPO = "jgraving/unwrap-fits"
@@ -89,67 +89,40 @@ PDF_METADATA = {"CreationDate": None, "ModDate": None, "Creator": None,
 # vonmises_navigation.pdf  (normative_mechanistic.ipynb)
 # ---------------------------------------------------------------------------
 def vonmises_navigation(out: Path) -> dict:
+    import normative_mechanistic_models as models
     import normative_mechanistic_plots as plots
 
     mpl.rcdefaults()
     plots.set_style()
     mpl.rcParams.update(ARIAL_MATHTEXT)
 
-    # Cell "Von Mises steering policy" / "Config", verbatim.
-    def goal_heading(x, y):
-        d = y - x
-        return np.arctan2(d[1], d[0])
+    # The simulation of the notebook.
+    start = np.array([0, 0], dtype=np.float32)
+    target = np.array([0, 10], dtype=np.float32)
+    kappas, seed = [0, 0.5, 2, 5], 12345
+    angles, outlines = models.policy_outlines(kappas, models.goal_direction(start, target))
+    paths = [models.simulate_paths(kappa, seed + i, start, target)
+             for i, kappa in enumerate(kappas)]
 
-    def vonmises_pdf(theta, mu, kappa):
-        return np.exp(kappa * np.cos(theta - mu)) / (2.0 * np.pi * np.i0(kappa))
-
-    x_start = np.array([0.0, 0.0], dtype=np.float32)
-    target = np.array([0.0, 10.0], dtype=np.float32)
-    kappas = np.array([0, 0.5, 2, 5], dtype=np.float32)
-    T_steps, step_len, num_traj, rng_seed = 300, 0.15, 10, 12345
-    R_policy, amp = 1.75, 1.0
-
-    # Cell "Top row" / "Bottom row", verbatim.
-    theta_grid = np.linspace(0, 2 * np.pi, 1024, endpoint=False)
-    mu0 = goal_heading(x_start, target)
-    radials = []
-    for kappa in kappas:
-        pdf = vonmises_pdf(theta_grid, mu=mu0, kappa=float(kappa)).astype(np.float32)
-        radials.append(R_policy + amp * (pdf - pdf.min()) / (pdf.max() - pdf.min() + 1e-12))
-
-    trajectories = []
-    for i, kappa in enumerate(kappas):
-        rng = np.random.default_rng(rng_seed + i)
-        M = num_traj
-        pos = np.empty((T_steps + 1, M, 2), dtype=np.float32)
-        pos[0, :, :] = x_start[None, :]
-        for t in range(T_steps):
-            x_t = pos[t]
-            mu_t = np.arctan2(target[None, 1] - x_t[:, 1], target[None, 0] - x_t[:, 0])
-            th_t = rng.vonmises(mu=mu_t, kappa=float(kappa), size=M).astype(np.float32)
-            pos[t + 1] = x_t + np.stack([np.cos(th_t), np.sin(th_t)], axis=-1) * step_len
-        trajectories.append(pos)
-
-    fig = plots.plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
-                                R_policy=R_policy, amp=amp, label_column=1,
-                                top_target=False, save=False)
+    fig = plots.plot_navigation(start, target, kappas, angles, outlines, paths,
+                                label_column=1, top_target=False, save=False)
     path = out / "vonmises_navigation.pdf"
     save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
     return {"source": "notebooks/normative_mechanistic.ipynb via normative_mechanistic_plots.plot_navigation",
-            "seeds": {"trajectories": [rng_seed + i for i in range(len(kappas))]},
+            "seeds": {"trajectories": [seed + i for i in range(len(kappas))]},
             "inputs": {}}
 
 
 # ---------------------------------------------------------------------------
-# black_bear_activity.pdf  (periodic_not_circular.ipynb)
+# black_bear_activity.pdf  (bear_activity.ipynb)
 # ---------------------------------------------------------------------------
 def black_bear_activity(out: Path, data_root: Path) -> dict:
     """The notebook's black bear model and figure cells, on the stored fit."""
     import bambi as bmb
 
-    import periodic_not_circular_plots as plots
-    import periodic_not_circular_preprocess as preprocess
+    from bear_activity import data
+    from bear_activity import plots as bear_plots
     from unwrap import cache
 
     if data_root is None:
@@ -163,10 +136,10 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
               for rel, digest in pinned.check_files(data_root, hashes, source).items()}
 
     mpl.rcdefaults()
-    plots.set_style()
+    bear_plots.set_style()
 
     # Cells "Read the authors' occasion table" and the model cell, verbatim.
-    bears = preprocess.load_black_bear_occasions(data_root)
+    bears = data.load_black_bear_occasions(data_root)
     bear_priors = {
         "Intercept": bmb.Prior("Normal", mu=-6, sigma=2),
         "common": bmb.Prior("Normal", mu=0, sigma=1),
@@ -191,13 +164,13 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     bear_model.build()
 
     # Cell "bear_curves = ..." (posterior median and HDI; no random draws).
-    curves = plots.black_bear_activity(bear_model, trace)
-    fig = plots.plot_black_bear_activity(curves, save=False)
+    curves = bear_plots.black_bear_activity(bear_model, trace)
+    fig = bear_plots.plot_black_bear_activity(curves, save=False)
     path = out / "black_bear_activity.pdf"
     save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
-    return {"source": "notebooks/periodic_not_circular.ipynb via "
-                      "periodic_not_circular_plots.plot_black_bear_activity",
+    return {"source": "notebooks/bear_activity/bear_activity.ipynb via "
+                      "bear_activity.plots.plot_black_bear_activity",
             "fit_meta": BEAR_META, "inputs": inputs}
 
 

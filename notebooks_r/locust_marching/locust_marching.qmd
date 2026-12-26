@@ -220,7 +220,7 @@ stopifnot(nlevels(merged_df$animal_id) == 454L, nrow(merged_df) == 19015L)
 
 ## Look at the data first
 
-The first figure below shows every track by order and density. The second shows the mean vector of each locust: the average of its steps, drawn from the center of the circle. The direction of the vector is the locust's mean direction, and its length is the [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length) of its headings. A long vector means that the locust kept nearly the same heading, and a short one that its headings varied.
+The first figure below shows every track by order and density. The second shows the mean vector of each locust: the average of its steps, drawn from the center of the circle. The direction of the vector is the locust's mean direction, and its length is the [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length) of its headings. A long vector means that the locust kept nearly the same heading, and a short one that its headings varied.
 
 ```{r}
 #| cell-id: "locust-density-order-09"
@@ -239,7 +239,7 @@ means <- mean_direction_table(data)
 head(means)
 ```
 
-The headings vary within each locust and between locusts. We measure how concentrated they are at each of these two levels with a [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length), which is 0 when directions are spread evenly around the circle and 1 when they are identical:
+The headings vary within each locust and between locusts. We measure how concentrated they are at each of these two levels with a [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length), which is 0 when directions are spread evenly around the circle and 1 when they are identical:
 
 - **Within locusts:** how concentrated a locust's headings are around its mean direction, averaged over locusts.
 - **Between locusts:** how closely the mean directions of different locusts agree.
@@ -348,12 +348,12 @@ $$
 
 where $x_i$ holds the intercept, density, order and their interaction, and $z_i\sim\mathcal N(0,1)$.
 
-There are now two concentrations (see [multilevel circular GLMs](https://circularstats.org/unwrap/math/glmms/#circular-offsets-between-animal-alignment)):
+There are now two concentrations (see [multilevel circular GLMs](https://circularstats.org/unwrap/math/multilevel-circular-glms/#circular-offsets-between-animal-alignment)):
 
 - $\kappa_i$ is the within-individual concentration: how concentrated the headings of locust $i$ are around its mean direction.
 - $\kappa_{\mu,i}$ is the between-individual concentration: how closely the mean directions of different locusts agree, at the density and order that locust $i$ saw. It also sets the strength of the [partial pooling](https://circularstats.org/unwrap/glossary/#partial-pooling), which pulls the mean direction of each locust toward the population direction.
 
-The guide explains models with [predictors on both concentrations](https://circularstats.org/unwrap/math/glmms/#predictors-on-both-concentrations). A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the full model in Stan (`direction_agreement.stan`). In Stan we can also [integrate the mean directions $\phi_i$ out of the likelihood](https://circularstats.org/unwrap/math/integrated-directions/) exactly, which makes sampling more efficient. This is a **marginal** model: the mean directions are averaged out and are not parameters that the sampler has to estimate. The guide also shows this kind of model as a brms formula, with a family from `unwrap`. The program draws them from their exact distribution afterwards.
+The guide explains models with [predictors on both concentrations](https://circularstats.org/unwrap/math/multilevel-circular-glms/#predictors-on-both-concentrations). A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the full model in Stan (`direction_agreement.stan`). In Stan we can also [integrate the mean directions $\phi_i$ out of the likelihood](https://circularstats.org/unwrap/math/marginal-von-mises/) exactly, which makes sampling more efficient. This is a **marginal** model: the mean directions are averaged out and are not parameters that the sampler has to estimate. The guide also shows this kind of model as a brms formula, with a family from `unwrap`. The program draws them from their exact distribution afterwards.
 
 The table lists the priors, with central 90% ranges. The predictors are centered on their means here, so the intercepts describe the average density and order of the headings.
 
@@ -401,13 +401,13 @@ The mean resultant length rises with order both within and between locusts. The 
 
 ## Compare the models
 
-We compare the models by how well they predict all headings of a **new locust**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The model has not seen the removed locust, so it has no estimate of its mean direction $\phi$ or of its deviation in concentration $b$. The score therefore integrates over the values that the model expects across the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
+We compare the models by how well they predict all headings of a **new locust**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its deviation in concentration $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
 
 $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
 $$
 
-We do not refit each model 454 times. Pareto smoothed importance sampling (PSIS) approximates the scores from the fit to all data ([Vehtari et al. 2017](https://doi.org/10.1007/s11222-016-9696-4), [2024](https://arxiv.org/abs/1507.02646)). The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. The guide explains [leave-one-individual-out](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) and how the integrals are calculated. Differences between models are paired by locust. We compare the five versions of the full model. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
+We do not refit each model 454 times. Pareto smoothed importance sampling (PSIS) approximates the scores from the fit to all data ([Vehtari et al. 2017](https://doi.org/10.1007/s11222-016-9696-4), [2024](https://arxiv.org/abs/1507.02646)). The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. The guide explains [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) and how the integrals are calculated. Differences between models are paired by locust. We compare the five versions of the full model. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
 
 ```{r}
 #| cell-id: "model-comparison-table"

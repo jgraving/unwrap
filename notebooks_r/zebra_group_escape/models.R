@@ -235,7 +235,7 @@ zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
 # What varies between the models: their concentration predictors (each with
 # its approach interaction and a per-zebra slope) and the one each adds. The
 # mean direction is the same in every model.
-ZEBRA_TERM_LABELS <- c(SpeedZ = "own speed", SpeedSq = "own speed squared",
+ZEBRA_TERM_LABELS <- c(SpeedZ = "focal speed", SpeedSq = "focal speed squared",
                        NeighborSpeedZ = "neighbors' speed",
                        DistanceZ = "neighbor distance",
                        AlignmentZ = "neighbor alignment")
@@ -245,7 +245,7 @@ zebra_model_table <- function(models = names(ZEBRA_MODELS)) {
     spec <- ZEBRA_MODELS[[name]]
     added <- setdiff(spec$terms, before)
     before <<- spec$terms
-    data.frame(model = name, code = spec$code,
+    data.frame(model = spec$label,
                concentration_predictors = paste(c("approach", ZEBRA_TERM_LABELS[spec$terms]),
                                                 collapse = ", "),
                adds = if (length(added)) paste(ZEBRA_TERM_LABELS[added], collapse = ", ") else "-",

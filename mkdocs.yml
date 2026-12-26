@@ -18,6 +18,11 @@ plugins:
   - redirects:
       redirect_maps:
         models.md: api.md#model-formulas-with-bambi
+        angle-basics.md: circular-data-basics.md
+        heading-windows.md: heading-toward-a-goal.md
+        math/glmms.md: math/multilevel-circular-glms.md
+        math/glms.md: math/circular-glms.md
+        math/integrated-directions.md: math/marginal-von-mises.md
         # renamed examples (one name per example: notebook, study folder, loader)
         notebooks/locust_direction_mixture_model.md: notebooks/locust_decision.ipynb
         notebooks_r/locust_direction_mixture_model.md: notebooks_r/locust_decision.ipynb
@@ -33,6 +38,8 @@ plugins:
         notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
         notebooks/heading_autocorrelation.md: notebooks/correlated_steps.ipynb
         notebooks_r/heading_autocorrelation.md: notebooks_r/correlated_steps.ipynb
+        notebooks/periodic_not_circular.md: notebooks/bear_activity.ipynb
+        notebooks_r/periodic_not_circular.md: notebooks_r/bear_activity.ipynb
         notebooks/von_mises_policy.md: notebooks/normative_mechanistic.ipynb
         notebooks_r/von_mises_policy.md: notebooks_r/normative_mechanistic.ipynb
   - llmstxt:
@@ -68,25 +75,24 @@ plugins:
           - api-r.md: R API by component (brms family, circular helpers, priors, diagnostics)
           - api-matlab.md: MATLAB API (native HMC and MatlabStan routes, helper functions)
         Foundations:
-          - angle-basics.md: Angles, mean resultant length, conventions and wrapping
+          - circular-data-basics.md: Angles, mean resultant length, conventions and wrapping
           - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
           - bayes-basics.md: Bayesian updating for headings
           - regression-basics.md: Visual guide to circular regression and partial pooling
-          - heading-windows.md: Probability of heading within a sector around a goal, computed from mean direction and concentration together, choosing the sector, and which animal a prediction is for
+          - heading-toward-a-goal.md: Probability of heading within a sector around a goal, computed from mean direction and concentration together, choosing the sector, and which animal a prediction is for
           - mcmc.md: How MCMC explores a posterior
           - glossary.md: Visual glossary of circular, regression, Bayesian and model-comparison terms, each linked to the page that explains it
         Mathematical guide:
           - math/von-mises.md: The von Mises likelihood
-          - math/glms.md: Circular GLMs
-          - math/glmms.md: Multilevel circular GLMs
-          - math/integrated-directions.md: Marginal von Mises models, with individual mean directions integrated out of the likelihood exactly, in Bambi, brms, PyMC and Stan
+          - math/circular-glms.md: Circular GLMs
+          - math/multilevel-circular-glms.md: Multilevel circular GLMs
+          - math/marginal-von-mises.md: Marginal von Mises models, with individual mean directions integrated out of the likelihood exactly, in Bambi, brms, PyMC and Stan
           - math/mixtures.md: Mixture extensions
           - math/diagnostics.md: Circular diagnostics (R-hat and ESS for angles) and which parameters need them
           - links.md: Identity and positive inverse links, wrapping for reporting, their gradients, and why they matter for HMC/NUTS
         Examples:
           - examples.md: All worked examples and what each demonstrates
         Optional:
-          - renamed.md: Old names of moved and renamed functions in Python and R, and their replacements
           - development.md: Tests, notebook execution, docs build, R environment maintenance, reproducing the paper figures
 hooks:
   - website/hooks/notebook_css.py
@@ -176,20 +182,20 @@ nav:
       - Use an agent: coding-agents.md
   - Foundations:
       - Overview: sections/foundations.md
-      - Circular data basics: angle-basics.md
+      - Circular data basics: circular-data-basics.md
       - Rediscretizing trajectories: rediscretization.md
       - Bayesian basics: bayes-basics.md
       - Visual guide to circular regression: regression-basics.md
-      - Probability of heading toward a goal: heading-windows.md
+      - Probability of heading toward a goal: heading-toward-a-goal.md
       - Choosing priors: priors.md
       - MCMC explorer: mcmc.md
       - Visual glossary: glossary.md
   - Mathematical guide:
       - Overview: sections/math.md
       - Von Mises distribution: math/von-mises.md
-      - Circular GLMs: math/glms.md
-      - Multilevel circular GLMs: math/glmms.md
-      - Marginal von Mises models: math/integrated-directions.md
+      - Circular GLMs: math/circular-glms.md
+      - Multilevel circular GLMs: math/multilevel-circular-glms.md
+      - Marginal von Mises models: math/marginal-von-mises.md
       - Mixture extensions: math/mixtures.md
       - Circular diagnostics: math/diagnostics.md
       - Links and wrapping: links.md
@@ -218,8 +224,8 @@ nav:
           - Python: notebooks/correlated_steps.ipynb
           - R: notebooks_r/correlated_steps.ipynb
       - Periodic predictors:
-          - Python: notebooks/periodic_not_circular.ipynb
-          - R: notebooks_r/periodic_not_circular.ipynb
+          - Python: notebooks/bear_activity.ipynb
+          - R: notebooks_r/bear_activity.ipynb
       - Normative and mechanistic interpretations:
           - Python: notebooks/normative_mechanistic.ipynb
           - R: notebooks_r/normative_mechanistic.ipynb
@@ -228,7 +234,6 @@ nav:
       - Python API: api.md
       - R API: api-r.md
       - MATLAB: api-matlab.md
-      - Renamed functions: renamed.md
       - Development: development.md
   - FAQ: faq.md
 validation:

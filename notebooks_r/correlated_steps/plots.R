@@ -158,6 +158,13 @@ hac_plot_thinning <- function(effects, loio = NULL,
     patchwork::plot_layout(guides = "collect") &
     theme(legend.position = "top") & tag_theme
   if (is.null(loio)) return(top)
+  p_e <- hac_plot_group_loo(loio) + labs(title = "Locust density–order model ranking", tag = "e.")
+  patchwork::wrap_plots(top, p_e + tag_theme, ncol = 1L, heights = c(2, 0.62))
+}
+
+# The ELPD difference of each density-order model from the best one (± SE), one
+# color per fit of `loio` (as in hac_plot_thinning()).
+hac_plot_group_loo <- function(loio) {
   labels <- names(loio)
   order <- loio[[labels[1]]]$model
   t <- do.call(rbind, lapply(seq_along(labels), function(j) {
@@ -169,19 +176,39 @@ hac_plot_thinning <- function(effects, loio = NULL,
                y = seq_along(order) + (j - 1.5) * 0.3)
   }))
   t$fit <- factor(t$fit, levels = labels)
-  p_e <- ggplot(t, aes(y = y, colour = fit)) +
+  ggplot(t, aes(y = y, colour = fit)) +
     geom_vline(xintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
     geom_segment(aes(x = delta - se, xend = delta + se, yend = y), linewidth = 0.7) +
     geom_point(aes(x = delta), size = 1.3) +
-    scale_colour_manual(values = setNames(colours[seq_along(labels)], labels)) +
-    scale_y_reverse(breaks = seq_along(order), labels = order,
+    scale_colour_manual(values = setNames(c(HAC_BLUE, HAC_AMBER)[seq_along(labels)], labels)) +
+    scale_y_reverse(breaks = seq_along(order), labels = unname(HAC_MODEL_LABELS[order]),
                     limits = c(length(order) + 0.5, 0.5), expand = c(0, 0)) +
-    labs(x = "Δ ELPD vs best, leave-one-individual-out (± SE)", y = NULL,
-         title = "Locust density–order model ranking", tag = "e.") +
+    labs(x = "Δ ELPD vs best, leave-one-individual-out (± SE)", y = NULL) +
     hac_theme() +
     theme(axis.ticks.y = element_blank(), legend.position = "inside",
           legend.position.inside = c(0.02, 0.98), legend.justification = c(0, 1))
-  patchwork::wrap_plots(top, p_e + tag_theme, ncol = 1L, heights = c(2, 0.62))
+}
+
+# ELPD differences between two models with their standard errors across steps
+# (grey) and across animals (blue), one row per row of hac_se_table().
+hac_plot_standard_errors <- function(se) {
+  labels <- ifelse(se$subset == "Total", se$data, paste0(se$data, ": ", se$subset))
+  kinds <- c("SE across steps", "SE across animals")
+  y <- seq_len(nrow(se))
+  t <- rbind(data.frame(delta = se$delta_elpd, se = se$se_step, y = y - 0.15, what = kinds[1]),
+             data.frame(delta = se$delta_elpd, se = se$se_animal, y = y + 0.15, what = kinds[2]))
+  t$what <- factor(t$what, levels = kinds)
+  ggplot(t, aes(y = y, colour = what)) +
+    geom_vline(xintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
+    geom_segment(aes(x = delta - se, xend = delta + se, yend = y), linewidth = 0.7) +
+    geom_point(aes(x = delta), size = 1.3) +
+    scale_colour_manual(values = setNames(c(HAC_GREY, HAC_BLUE), kinds)) +
+    scale_y_reverse(breaks = seq_along(labels), labels = labels,
+                    limits = c(length(labels) + 0.5, 0.5), expand = c(0, 0)) +
+    labs(x = "ELPD difference (± SE)", y = NULL) +
+    hac_theme() +
+    theme(axis.ticks.y = element_blank(), legend.position = "inside",
+          legend.position.inside = c(0.98, 0.02), legend.justification = c(1, 0))
 }
 
 # ----------------------------------------------------------------------

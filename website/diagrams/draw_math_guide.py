@@ -4,7 +4,7 @@ Run from the repository root with Arial installed (see AGENTS.md):
 
     python website/diagrams/draw_math_guide.py
 
-Pages: docs/links.md, docs/math/glms.md, docs/math/glmms.md and
+Pages: docs/links.md, docs/math/circular-glms.md, docs/math/multilevel-circular-glms.md and
 docs/math/mixtures.md. Densities over a direction are ring plots (compass
 bearings, zero density at radius 1). Functions of a linear predictor or of
 a heading are drawn on ordinary axes; a direction on a linear axis is drawn

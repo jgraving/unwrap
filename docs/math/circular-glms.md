@@ -111,7 +111,7 @@ Priors $p(\Theta)$ describe plausible parameters before fitting, and the posteri
 describes uncertainty after combining those priors with the observations.
 Check priors by simulating headings before fitting, then check sampling
 diagnostics and posterior predictions afterward. For repeated observations,
-the [multilevel extension](glmms.md) adds shared animal or group effects. Additional
+the [multilevel extension](multilevel-circular-glms.md) adds shared animal or group effects. Additional
 temporal dependence may require further structure.
 
-**Next:** [Represent individual differences with a multilevel GLM](glmms.md).
+**Next:** [Represent individual differences with a multilevel GLM](multilevel-circular-glms.md).

@@ -26,6 +26,8 @@ exactly the table its pinned fit was sampled on.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -87,7 +89,8 @@ def locust_marching_steps(data_root=None, step_length=None):
     row's order within it."""
     from locust_marching import fit as la_fit
 
-    df = la_fit.load_steps(data_root=data_root, step_length=locust_length(step_length))
+    with contextlib.redirect_stdout(io.StringIO()):  # it prints the number of steps
+        df = la_fit.load_steps(data_root=data_root, step_length=locust_length(step_length))
     animal = df["animal_id"].to_numpy()
     return with_runs(df, animal, np.zeros(len(df), int),
                      df.groupby("animal_id", sort=False).cumcount())
