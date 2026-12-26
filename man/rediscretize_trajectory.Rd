@@ -2,7 +2,7 @@
 % Please edit documentation in R/trajectory.R
 \name{rediscretize_trajectory}
 \alias{rediscretize_trajectory}
-\title{Resample a trajectory into steps of equal length}
+\title{Resample a trajectory into points at equal straight-line distances}
 \usage{
 rediscretize_trajectory(
   x,
@@ -13,26 +13,31 @@ rediscretize_trajectory(
 )
 }
 \arguments{
-\item{x, y}{Coordinates of the trajectory.}
+\item{x, y}{Coordinates of the trajectory, in time order.}
 
-\item{step_length}{Step length, in the units of \code{x} and \code{y}.}
+\item{step_length}{Straight-line length of a step, in the unit of the coordinates.}
 
-\item{tolerance}{Largest spacing of the filled-in points, by default a
-thousandth of \code{step_length}.}
+\item{tolerance}{Spacing of the points that are filled in between the recorded positions. The
+steps are longer than \code{step_length} by at most this.}
 
 \item{return_index}{Also return the recorded position nearest to each point.}
 }
 \value{
-A data frame with the step points \code{X}, \code{Y} (the first is the
-first point of the trajectory) and, with \code{return_index}, the \code{index} of
-the nearest recorded position (from 1).
+A data frame with the points, \code{X} and \code{Y}, and with \code{return_index} the \code{index} of the
+nearest recorded position, from 1. It gives the time of each step.
 }
 \description{
-Fills in the path \verb{(x, y)} with points at most \code{tolerance} apart and walks
-it from its first point. Each next point is the first crossing: the first
-remaining point at least \code{step_length} from the previous one in a straight
-line, where the path first leaves the circle of that radius. Steps follow
-the path in time order, and whatever a step passes over happened within one
-step length of its start. The walk stops when the path never leaves that
-circle again. This is \code{unwrap.trajectory.rediscretize_trajectory} in Python.
+The walk starts at the first point and goes along the path. The next point is where the path
+first leaves the circle with the radius \code{step_length} around the current point. It ends when
+the path does not leave that circle again.
+}
+\examples{
+# a path with a right angle, cut into steps of the length 2
+path <- rediscretize_trajectory(c(0, 1, 2, 3, 3, 3, 3), c(0, 0, 0, 0, 1, 2, 3), 2)
+path
+atan2(diff(path$Y), diff(path$X))     # the heading of each step
+}
+\seealso{
+\code{\link[=step_length_correlation]{step_length_correlation()}} to choose the step length,
+\href{https://circularstats.org/unwrap/rediscretization/}{Rediscretizing trajectories}
 }

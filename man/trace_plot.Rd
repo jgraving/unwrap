@@ -7,20 +7,27 @@
 trace_plot(draws, parameters, angular = character())
 }
 \arguments{
-\item{draws}{A fit, or any object that \code{\link[posterior:draws_df]{posterior::as_draws_df()}} reads,
-such as a data frame with the columns \code{.chain}, \code{.iteration} and one
-per parameter.}
+\item{draws}{A fit, or any object that \code{\link[posterior:draws_df]{posterior::as_draws_df()}} reads, such as a data
+frame with the columns \code{.chain}, \code{.iteration} and one per parameter.}
 
 \item{parameters}{Names of the parameters to draw.}
 
-\item{angular}{Those that are angles in radians: they are drawn as
-deviations from their circular mean, so a chain at the seam does not
-jump.}
+\item{angular}{Names of those that are angles in radians. They are drawn as deviations from
+their circular mean, so a chain around \code{pi} does not jump.}
 }
 \value{
 A ggplot.
 }
 \description{
-One panel per parameter and one line per chain, against the retained
-iteration.
+One panel per parameter and one line per chain, against the iteration.
+}
+\examples{
+\dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+draws <- data.frame(.chain = rep(1:2, each = 200), .iteration = rep(1:200, 2),
+                    b_Intercept = wrap_pi(rnorm(400, pi, 0.2)))
+trace_plot(draws, "b_Intercept", angular = "b_Intercept")
+\dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=diagnose_fit]{diagnose_fit()}}
 }

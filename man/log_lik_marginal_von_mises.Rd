@@ -7,14 +7,18 @@
 log_lik_marginal_von_mises(i, prep)
 }
 \arguments{
-\item{i}{Observation index.}
+\item{i}{Number of the group.}
 
-\item{prep}{A \code{brmsprep} object.}
+\item{prep}{The object that brms makes with \code{brms::prepare_predictions()}.}
 }
 \value{
-Log-likelihood draws for group \code{i}.
+One log-likelihood per posterior draw.
 }
 \description{
-brms calls this for \code{\link[=marginal_von_mises]{marginal_von_mises()}} fits, so \code{log_lik(fit)} works,
-and \code{loo(fit)} leaves out one group at a time. You do not call it yourself.
+brms calls it for \code{log_lik(fit)} and \code{loo(fit)} of a fit with \code{\link[=marginal_von_mises]{marginal_von_mises()}}. You do
+not call it yourself. Each value belongs to a group of headings, so \code{loo(fit)} leaves out one
+group at a time.
+}
+\seealso{
+\code{\link[=marginal_von_mises]{marginal_von_mises()}}
 }

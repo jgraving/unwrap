@@ -7,15 +7,21 @@
 summarize_first_segment(starts, prob = 0.9)
 }
 \arguments{
-\item{starts}{The result of \code{\link[=first_segment]{first_segment()}}.}
+\item{starts}{Start of the first segment in each draw, from \code{\link[=first_segment]{first_segment()}}.}
 
-\item{prob}{Probability of the highest-density interval.}
+\item{prob}{Probability mass of the highest density interval (HDI).}
 }
 \value{
-A list with \code{probability} (the share of draws with a segment) and, over
-those draws, the \code{median} start and its HDI (\code{lo}, \code{hi}), in steps of the
-trajectory. They are \code{NA} if no draw has a segment.
+A list with \code{probability}, the share of draws with a segment, and over these draws the
+\code{median} start and its HDI, \code{lo} and \code{hi}, as steps of the trajectory. They are \code{NA} if no
+draw has a segment.
 }
 \description{
 Summarize when the first segment starts
+}
+\examples{
+summarize_first_segment(c(2, 3, 3, 3, 4, NA, NA, 3, 2, 3))
+}
+\seealso{
+\code{\link[=first_segment]{first_segment()}}
 }

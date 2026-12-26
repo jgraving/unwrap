@@ -2,9 +2,7 @@
 % Please edit documentation in R/loo.R
 \name{group_marginal_log_likelihood}
 \alias{group_marginal_log_likelihood}
-\alias{loo_group_marginal}
-\alias{compare_group_loo}
-\title{Leave-one-group-out cross-validation with group effects integrated out}
+\title{Log-likelihood of each group, with the group's own effects integrated out}
 \usage{
 group_marginal_log_likelihood(
   y,
@@ -25,109 +23,78 @@ group_marginal_log_likelihood(
   rule = NULL,
   n_qmc = 1024L
 )
-
-loo_group_marginal(
-  y,
-  group,
-  mu,
-  eta = NULL,
-  kappa = NULL,
-  chain_id = NULL,
-  direction_kappa = NULL,
-  direction_sigma = NULL,
-  concentration_sigma = NULL,
-  concentration_slopes = NULL,
-  kappa_link = softplus,
-  n_nodes = 40,
-  threshold = 0.7,
-  method = c("adaptive", "gauss_hermite"),
-  step = 0.25,
-  reach = 10,
-  chunk = 256,
-  cores = 1L,
-  rule = NULL,
-  n_qmc = 1024L
-)
-
-compare_group_loo(results)
 }
 \arguments{
-\item{y}{Response angles (radians), length n.}
+\item{y}{Observed headings in radians, one per observation.}
 
-\item{group}{Group labels, length n.}
+\item{group}{Group of each observation.}
 
-\item{mu}{Mean direction without the group's offsets, an S x n matrix
-(or a length-n vector), e.g. \code{posterior_linpred(fit, dpar = "mu", re_formula = NA)}.}
+\item{mu}{Mean direction of each observation in each draw without the offsets of its group,
+as a matrix of draws by observations, such as
+\code{brms::posterior_linpred(fit, dpar = "mu", re_formula = NA)}. A vector with one value per
+observation works too.}
 
-\item{eta}{Concentration linear predictor without the group's offsets,
-S x n. For \code{loo_group_marginal()} give either \code{eta} or \code{kappa}.}
+\item{eta}{Linear predictor of the concentration without the offsets of the group, in the
+same shape.}
 
-\item{direction_kappa}{Concentration of a von Mises direction offset,
-integrated in closed form (length S or scalar).}
+\item{direction_kappa}{Concentration of a von Mises distribution of direction offsets, one
+value per draw or one number.}
 
-\item{direction_sigma}{SD of a Normal direction offset, integrated over
-the circle.}
+\item{direction_sigma}{Standard deviation of a Normal distribution of direction offsets.
+Give at most one of the two.}
 
-\item{concentration_sigma}{SD of a Normal offset on \code{eta}
-(brms's \verb{sd_<group>__kappa_Intercept}).}
+\item{concentration_sigma}{Standard deviation of Normal offsets on \code{eta}
+(\verb{sd_<group>__kappa_Intercept} in brms).}
 
-\item{concentration_slopes}{List of group slopes on \code{eta}, each
-\verb{list(sigma = <length-S SDs>, x = <length-n covariate>)}.}
+\item{concentration_slopes}{List of the slopes of the groups on \code{eta}, each as
+\code{list(sigma = , x = )} with one standard deviation per draw and one value of the predictor
+per observation.}
 
-\item{kappa_link}{Inverse link for \code{kappa}.}
+\item{kappa_link}{Inverse link from \code{eta} to the concentration, as a function.}
 
-\item{n_nodes}{Gauss-Hermite nodes per dimension.}
+\item{n_nodes}{Nodes per dimension of the Gauss-Hermite rule.}
 
-\item{method}{\code{"adaptive"} (default) or \code{"gauss_hermite"}.}
+\item{method}{\code{"adaptive"} places the nodes around the mode of each integrand, and
+\code{"gauss_hermite"} spreads them over the population distribution.}
 
-\item{step, reach}{Spacing and reach (in prior SDs) of the adaptive
-trapezoid rule.}
+\item{step, reach}{Spacing of the nodes of the rule for one concentration effect, and how far
+they reach, in standard deviations of the population distribution.}
 
-\item{chunk}{Draws processed at a time. When \code{mu} and \code{eta} are constant
-within each group (and there are no slopes), each group is reduced to
-its count and its sums of \code{cos(y)} and \code{sin(y)}, which is exact, and
-the chunk is enlarged to match.}
+\item{chunk}{Number of draws to compute at once.}
 
-\item{cores}{Number of forked processes the chunks run on
-(\code{\link[parallel:mclapply]{parallel::mclapply()}}, Unix only; 1 runs them in this process).}
+\item{cores}{Number of parallel processes (not on Windows).}
 
-\item{rule}{Rule of the adaptive method with several concentration
-effects: \code{NULL} (the default) uses the sinh-mapped trapezoid rule for
-one effect and adaptive Gauss-Hermite (\code{n_nodes} per dimension) for
-more; \code{"qmc"} uses defensive importance sampling with \code{n_qmc}
-randomized quasi-Monte Carlo points (Student-t around each mode, plus
-the population distribution), whose cost does not grow with the number
-of effects.}
+\item{rule}{Rule of the adaptive method: \code{"sinh"}, a trapezoid rule and the default for one
+concentration effect, \code{"gauss_hermite"}, the default for several, or \code{"qmc"}, importance
+sampling with quasi-Monte Carlo points, for many effects.}
 
-\item{n_qmc}{Points of the \code{"qmc"} rule (rounded up to a power of 2).}
-
-\item{kappa}{Concentration, converted to \code{eta} with the inverse of
-\code{kappa_link} (\code{softplus} or \code{exp}).}
-
-\item{chain_id}{Chain of each draw, for \code{\link[loo:relative_eff]{loo::relative_eff()}}.}
-
-\item{threshold}{Pareto k above which a group is flagged.}
-
-\item{results}{Named list of \code{loo_group_marginal()} results over the
-same groups.}
+\item{n_qmc}{Number of points of the \code{"qmc"} rule.}
 }
 \value{
-\code{group_marginal_log_likelihood()}: an S x G matrix.
-\code{loo_group_marginal()}: a list with \code{elpd}, \code{se}, \code{elpd_i},
-\code{pareto_k}, \code{groups}, \code{needs_refit}, \code{threshold}, \code{log_lik} and
-\code{loo}. \code{compare_group_loo()}: a data frame.
+A matrix of draws by groups. The names of the columns are the sorted labels of the
+groups.
 }
 \description{
-Scores each group (animal, recording) as a new group: its
-direction and concentration offsets are integrated over their
-population distributions, and Pareto smoothed importance sampling
-reweights the full-data posterior towards the fit without it. The R
-twin of \code{unwrap.loo.loo_group_marginal} and friends.
+For every posterior draw and group, the log density of all observations of the group when
+its direction offset and its concentration offset are unknown and follow their population
+distributions. This is the predictive density of the data as a new group, which
+leave-one-group-out cross-validation scores. \code{\link[=loo_group_marginal]{loo_group_marginal()}} calls it.
 }
 \details{
-\code{group_marginal_log_likelihood()} returns the draws-by-groups log-likelihood.
-\code{loo_group_marginal()} runs PSIS on it and lists the groups whose
-Pareto k is above \code{threshold} in \code{needs_refit}. \code{compare_group_loo()}
-ranks named \code{loo_group_marginal()} results, best first, with paired
-differences across groups.
+A von Mises offset of the direction has an exact integral, a ratio of Bessel functions. A
+Normal offset is integrated over equally spaced angles. The effects on the concentration are
+integrated numerically.
+
+If \code{mu} and \code{eta} are constant within each group, and there are no slopes, the headings of a
+group enter as their number and the sums of their cosines and sines. This is exact and much
+faster.
+}
+\examples{
+y <- c(0.2, 0.4, 0.3, -0.7, -1.0)
+group <- c("a", "a", "a", "b", "b")
+group_marginal_log_likelihood(y, group, mu = matrix(0, 2, 5), eta = matrix(4, 2, 5),
+                              direction_kappa = c(5, 6), concentration_sigma = c(1, 0.8))
+}
+\seealso{
+\code{\link[=loo_group_marginal]{loo_group_marginal()}}
 }

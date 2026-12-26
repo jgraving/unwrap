@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{Draws2Cont}
 \alias{Draws2Cont}
-\title{Filled 2-D density contours of posterior mean vectors}
+\title{Contours of the density of posterior mean vectors}
 \usage{
 Draws2Cont(
   draws,
@@ -19,22 +19,30 @@ Draws2Cont(
 \arguments{
 \item{draws}{A data frame of posterior draws.}
 
-\item{palette, alpha}{Passed to \code{\link[grDevices:palettes]{grDevices::hcl.colors()}}.}
+\item{palette, alpha}{Name of the palette and opacity, as in \code{\link[grDevices:palettes]{grDevices::hcl.colors()}}.}
 
 \item{nlevels}{Number of contour levels.}
 
-\item{x_string, y_string}{R expressions, evaluated in \code{draws}, for the
-x and y coordinates.}
+\item{x_string, y_string}{R expressions for the coordinates, evaluated in \code{draws}.}
 
-\item{ngrid}{Grid size for \code{\link[MASS:kde2d]{MASS::kde2d()}}.}
+\item{ngrid}{Size of the grid of \code{\link[MASS:kde2d]{MASS::kde2d()}}.}
 
-\item{cropc}{Crop the density outside the unit circle.}
+\item{cropc}{Leave out the density outside the unit circle.}
 
-\item{denstype}{\code{"relative"} (default) or \code{"normalised"} levels.}
+\item{denstype}{Levels of the contours: \code{"relative"} or \code{"normalised"}.}
 }
 \value{
-Called for its side effect.
+Nothing. It draws on the current plot.
 }
 \description{
-Filled 2-D density contours of posterior mean vectors
+Adds the density of points in the unit circle, one per posterior draw, to a plot. The direction
+of a point is the mean direction, and its distance from the center the mean resultant length.
+}
+\examples{
+\dontshow{if (requireNamespace("MASS", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+draws <- data.frame(Intercept = rnorm(500, 0.5, 0.2), Intercept_kappa = rnorm(500, 2, 0.3))
+plot(NULL, xlim = c(-1, 1), ylim = c(-1, 1), asp = 1, xlab = "", ylab = "")
+Draws2Cont(draws, x_string = "sin(Intercept) * circular::A1(softplus(Intercept_kappa))",
+           y_string = "cos(Intercept) * circular::A1(softplus(Intercept_kappa))")
+\dontshow{\}) # examplesIf}
 }

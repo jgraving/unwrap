@@ -2,20 +2,31 @@
 % Please edit documentation in R/families.R
 \name{draw_group_directions}
 \alias{draw_group_directions}
-\title{Mean direction of each group of a marginal von Mises model}
+\title{Mean direction of each group in a marginal von Mises model}
 \usage{
 draw_group_directions(mu, kappa, kappamu, C, S)
 }
 \arguments{
-\item{mu, kappa, kappamu}{Posterior draws, as matrices of draws by groups
-(for example \code{posterior_linpred(fit, dpar = "kappa", transform = TRUE)}).}
+\item{mu, kappa, kappamu}{Posterior draws, as matrices of draws by groups, such as
+\code{brms::posterior_linpred(fit, dpar = "kappa", transform = TRUE)}.}
 
-\item{C, S}{Sums of the cosines and sines of each group's headings.}
+\item{C, S}{Sums of the cosines and sines of the headings of each group.}
 }
 \value{
-A matrix of draws by groups, in radians in \verb{[-pi, pi)}.
+A matrix of draws by groups, in radians, in \verb{[-pi, pi)}.
 }
 \description{
-Draws the mean directions that \code{\link[=marginal_von_mises]{marginal_von_mises()}} integrates out, given
-the other parameters.
+\code{\link[=marginal_von_mises]{marginal_von_mises()}} integrates the mean directions of the groups out. This function draws
+them after the fit, given the other parameters and the headings of each group.
+}
+\examples{
+# 1000 draws for a group of 10 headings around 0.5
+heading <- rnorm(10, 0.5, 0.3)
+draws <- draw_group_directions(mu = matrix(0, 1000, 1), kappa = matrix(8, 1000, 1),
+                               kappamu = matrix(1, 1000, 1),
+                               C = sum(cos(heading)), S = sum(sin(heading)))
+interval_row(draws, angular = TRUE)
+}
+\seealso{
+\code{\link[=marginal_von_mises]{marginal_von_mises()}}, \code{\link[=resultant_vectors]{resultant_vectors()}}
 }
