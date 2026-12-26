@@ -25,10 +25,18 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 How do locusts use their neighbors to choose where to go? In the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832), juvenile desert locusts walked on a motion-compensating ball between two virtual groups, one on each side, both marching forward. This setup separates two hypotheses:
 
-- **Optic flow** (optomotor steering) predicts that the locust marches forward with the groups, near $0^\circ$.
-- **Vectorial encoding** ([Sridhar et al. 2021](https://doi.org/10.1073/pnas.2102157118)) predicts that a locust between two targets that are far enough apart turns toward one of them, near $\pm90^\circ$.
+- **Optic flow** is the pattern of motion that the moving groups produce on the eyes of the locust. In an **optomotor response**, an animal turns and moves with this pattern. This hypothesis predicts that the locust aligns with the direction in which its neighbors move and marches forward with the groups, near $0^\circ$.
+- **Vectorial encoding** ([Sridhar et al. 2021](https://doi.org/10.1073/pnas.2102157118)) means that the nervous system represents each neighbor or group as a vector that points to its **bearing**, the direction in which it is seen, and not to where it is moving. In the model of this process, neurons that represent similar bearings excite each other and those that represent different bearings inhibit each other, as in a ring attractor. When two targets are close together, the animal **compromises** and heads between them. Above a critical angle between them, it **commits** to one target (a bifurcation). The two groups here are far enough apart, so this hypothesis predicts turns toward one of them, near $\pm90^\circ$. The [example about normative and mechanistic interpretations](https://circularstats.org/unwrap/notebooks/normative_mechanistic/) simulates such models.
 
-Left and right turns cancel in a circular mean, so we model the whole distribution of headings with a mixture of two von Mises distributions for each locust. The directions of the two components are estimated from the data and are not tied to either hypothesis. We then compare the fitted density in the forward and lateral directions.
+The hypotheses therefore differ in the shape of the distribution: **unimodal**, with one peak straight ahead, or **[bimodal](https://circularstats.org/unwrap/glossary/#unimodal-bimodal-and-axial)**, with a peak on each side. Left and right turns cancel in a circular mean, so we model the whole distribution of headings with a [mixture of two von Mises distributions](https://circularstats.org/unwrap/math/mixtures/#two-competing-directions-a-two-component-von-mises-mixture) for each locust. The directions of the two components are estimated from the data and are not tied to either hypothesis. We then compare the fitted density in the forward and lateral directions.
+
+We fit two models of increasing complexity and then use the second one to test the hypotheses:
+
+1. **Does each locust have one preferred direction?** Model 1 has one mean direction and one concentration for each locust.
+2. **Does each locust switch between two preferred directions?** Model 2 has two mean directions for each locust, with a concentration for each and a **mixture weight** for how often the locust uses them.
+3. **Which hypothesis agrees with the headings?** We compare the predictive density of Model 2 in the direction that each hypothesis predicts.
+
+Both models are written in brms, with custom families for the von Mises distribution and the mixture.
 
 ## Setup
 
@@ -146,9 +154,9 @@ N_PREDICTIVE <- if (quick_run) 25L else 100L
 # dataset and both model structures; hard gates apply at either budget.
 ```
 
-## Reading the figures
+## The experiment
 
-Orange is the model with two directions per locust, blue the model with one, and black the data. Headings are measured from the forward direction throughout.
+The figure below shows the experiment and the headings that each hypothesis predicts. In the figures after it, orange is the model with two directions, blue the model with one, and black the data.
 
 ```{r}
 #| cell-id: "f3b5a917"
@@ -159,11 +167,9 @@ show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
   "locust_circ_stats_figure.svg"), region = c(0, 0, 458 / 900, 345 / 844))
 ```
 
-## From trajectories to headings
+## Rediscretize the trajectories
 
-Each trajectory is divided into straight-line steps of nine body lengths (0.36 m), and each step gives one heading, with 0 along the forward march direction. Three of the 54 recordings are too short for a step, which leaves **2,383 headings from 51 locusts**. The data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
-
-Each locust contributes between **2 and 144 headings**. In a multilevel model, locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own.
+We [rediscretize](https://circularstats.org/unwrap/rediscretization/) each trajectory into steps of nine body lengths (0.36 m), and take one heading per step, with 0 along the forward march direction. Three of the 54 recordings are too short for a step, which leaves **2,383 headings from 51 locusts**. The data are in [jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
 
 ```{r}
 #| cell-id: "locust-r-012"
@@ -193,41 +199,135 @@ head(df)
 head(summary_table)
 ```
 
+Each locust contributes between **2 and 144 headings**. In a [multilevel model](https://circularstats.org/unwrap/math/glmms/), locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own ([partial pooling](https://circularstats.org/unwrap/glossary/#partial-pooling)).
+
 ```{r}
 #| cell-id: "locust-r-014"
+# Trajectories of all locusts, at two scales.
 save_figure(trajectory_figure(df), "locust_directional_trajectories", 6.4, 3.4)
 ```
 
 ```{r}
 #| cell-id: "p3-observed-grid"
+# Histogram of the headings of each locust.
 save_figure(observed_polar_plot(observed_direction_densities(df)),
             "locust_directional_observed_polar_grid", 7.2, 8)
 ```
 
-## A model with two directions per locust
+## Step 1: does each locust have one preferred direction?
 
-The headings $y$ of locust $i$ follow
+The headings of all locusts together form a peak on the left and a peak on the right. This can happen in two ways: some locusts always turn left and others always turn right, or each locust turns to both sides. We start with the simpler explanation, in which each locust has a single preferred direction. If this model describes the headings well, a second direction for each locust is not needed.
 
-$$
-f_i(y)=\omega_i\,\mathcal M(y\mid\mu_{i,1},\kappa_{i,1})
-+(1-\omega_i)\,\mathcal M(y\mid\mu_{i,2},\kappa_{i,2}).
-$$
-
-Each locust has two preferred directions $\mu_{i,k}$, a concentration $\kappa_{i,k}$ around each, and a weight $\omega_i$ for the first direction. Each parameter is a population value plus an effect of the locust:
+The heading $y_{ij}$ is step $j$ of locust $i$. Each locust has its own mean direction $\mu_i$ and concentration $\kappa_i$:
 
 $$
-\mu_{i,k}=\mu_{0,k}+b_{i,k},
-\qquad
-\operatorname{softplus}^{-1}(\kappa_{i,k})=\operatorname{softplus}^{-1}(\kappa_{0,k})+a_{i,k},
-\qquad
-\operatorname{logit}(\omega_i)=\operatorname{logit}(\omega_0)+c_i .
+y_{ij}\sim\operatorname{vonMises}(\mu_i,\kappa_i),\qquad
+\mu_i\sim\operatorname{vonMises}(\mu_0,\kappa_\mu),\qquad
+\operatorname{softplus}^{-1}(\kappa_i)\sim\mathcal N\!\left(\operatorname{softplus}^{-1}(\kappa_0),\sigma_\kappa^2\right).
 $$
 
-### Priors and component order
+This is a [multilevel model](https://circularstats.org/unwrap/math/glmms/) with two concentrations:
 
-The model separates differences between locusts from variation within a locust. With all locust effects at zero, it gives the population mixture.
+- $\kappa_i$ is the concentration **within** locust $i$: how close its headings are to its own mean direction. The population value is $\kappa_0$, and $\sigma_\kappa$ is the standard deviation between locusts on the scale of the [softplus link](https://circularstats.org/unwrap/links/).
+- $\kappa_\mu$ is the concentration **between** locusts: how close the mean directions of different locusts are to the population direction $\mu_0$.
 
-The prior on the population directions is uniform on the circle, so the data determine where the two directions are. The two components can swap without changing the likelihood. We put them in the same order in every posterior draw, sorted by the population direction.
+The table lists the priors (see [choosing priors](https://circularstats.org/unwrap/priors/)), with central 90% ranges.
+
+| Parameter | Prior | Why |
+| --- | --- | --- |
+| Population direction $\mu_0$ | Uniform on the circle | The prior favors neither hypothesis, so the data determine the direction. |
+| Concentration between locusts $\kappa_\mu$ | LogNormal(log 30, 0.3) | We expect locusts that turn to the same side to head in similar directions. The range is $\kappa_\mu=18$ to 49, a mean resultant length of 0.97 to 0.99. |
+| Concentration within locusts $\kappa_0$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$, a moderate concentration. The range is $\kappa=1.3$ to 2.7, a mean resultant length of 0.55 to 0.79. |
+| Differences between locusts $\sigma_\kappa$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
+
+```{r}
+#| cell-id: "locust-r-023"
+# The model with one direction: one mean direction and concentration per
+# animal around population values.
+# Each animal's direction is itself a coefficient (animaldirection), centered
+# on the population direction mu_pop.
+uni_form <- bf(direction ~ mu,
+  nlf(mu ~ animaldirection), animaldirection ~ 0 + animal,
+  kappa ~ 0 + Intercept + (1 | animal), family = locust_vm)
+# The directions are unbounded numbers whose density repeats every full turn.
+# The animals agree only loosely (kmu_one is about 1.9), so without a limit
+# the directions drift through many turns and the step size collapses. The two
+# log_inv_logit terms below prevent that. Summed over all full turns, each
+# adds the same constant at every angle, so the model on the circle does not
+# change. They are flat over about seven turns, because a narrower range
+# tilts the density within a turn.
+uni_priors <-
+  set_prior("target += unwrap_von_mises_lpdf(mu_pop | 0, 1e-6)", check = FALSE) +
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_animaldirection | mu_pop, kmu_one)", check = FALSE) +
+  set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.3)", check = FALSE) +
+  prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappa") +
+  prior("normal(0, 1.5)", class = "sd", dpar = "kappa") +
+  set_prior("target += log_inv_logit(mu_pop + 7*pi()) + log_inv_logit(7*pi() - mu_pop)", check = FALSE) +
+  set_prior(paste("target += sum(log_inv_logit(b_animaldirection + 7*pi()))",
+                  "+ sum(log_inv_logit(7*pi() - b_animaldirection))"), check = FALSE)
+uni_stan <- check_direction_stancode(uni_form, uni_priors, uni_stanvars, df, bimodal = FALSE)
+print(uni_form)
+```
+
+```{r}
+#| cell-id: "locust-r-025"
+animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
+set.seed(SEED)
+fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP,
+  data = df[c("animal", "direction")], function()
+  brm(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars,
+      backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
+      cores = CHAINS, seed = SEED,
+      control = list(adapt_delta = 0.9, max_treedepth = 12)))
+state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
+summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
+```
+
+```{r}
+#| cell-id: "locust-r-026"
+# Traces of the population parameters.
+save_figure(state_trace_plot(state_unimodal,
+  c("mu_pop", "mu_kappa", "kappa_pop", "kappa_sigma")), "unimodal_trace", 7.2, 4)
+```
+
+```{r}
+#| cell-id: "one-direction-table"
+# Population parameters of the model with one direction (90% HDI). The SD is on
+# the softplus scale.
+population_table(state_unimodal)
+```
+
+The population direction is close to straight ahead, but this does not mean that locusts march straight ahead. Left and right turns cancel in the mean. The model accounts for the turns with a low concentration at each level. The concentration between locusts is far below the range that the prior expects, because locusts that turn left and locusts that turn right share one population direction.
+
+## Step 2: does each locust switch between two directions?
+
+Model 1 cannot describe a locust that turns to both sides, because its single mean direction then lies between them. We extend the model so that each locust has two preferred directions. If this model predicts the headings better, individual locusts switch between two directions.
+
+The headings of each locust follow a [mixture of two von Mises distributions](https://circularstats.org/unwrap/math/mixtures/#two-competing-directions-a-two-component-von-mises-mixture):
+
+$$
+y_{ij}\sim\omega_i\,\operatorname{vonMises}(\mu_{i,1},\kappa_{i,1})
++(1-\omega_i)\,\operatorname{vonMises}(\mu_{i,2},\kappa_{i,2}).
+$$
+
+The mixture weight $\omega_i$ is the proportion of headings of locust $i$ that belong to the first **component**, which has its own direction and concentration. We parameterize the model to allow every parameter to vary between locusts:
+
+$$
+\mu_{i,k}\sim\operatorname{vonMises}(\mu_{0,k},\kappa_{\mu,k}),\qquad
+\operatorname{softplus}^{-1}(\kappa_{i,k})\sim\mathcal N\!\left(\operatorname{softplus}^{-1}(\kappa_{0,k}),\sigma_{\kappa,k}^2\right),\qquad
+\operatorname{logit}(\omega_i)\sim\mathcal N\!\left(\operatorname{logit}(\omega_0),\sigma_\omega^2\right).
+$$
+
+The two population directions have uniform priors, so the model is not told that locusts turn left and right. The priors for the directions and concentrations are those of step 1, used for each of the two directions. The weight adds two priors:
+
+| Parameter | Prior | Why |
+| --- | --- | --- |
+| Population directions $\mu_{0,k}$ | Uniform on the circle | The prior favors neither hypothesis. |
+| Concentration between locusts $\kappa_{\mu,k}$ | LogNormal(log 30, 0.3) | Locusts that turn to the same side should head in similar directions. The range is a mean resultant length of 0.97 to 0.99. |
+| Concentration within locusts $\kappa_{0,k}$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$. The range is a mean resultant length of 0.55 to 0.79. |
+| Differences between locusts $\sigma_{\kappa,k}$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
+| Population weight $\omega_0$ | Normal(0, 0.5) on the logit scale | Centered on equal use of the two directions. The range is $\omega_0=0.31$ to 0.69. |
+| Differences between locusts in the weight $\sigma_\omega$ | HalfNormal(3) | Allows locusts that use both directions equally and locusts that almost always use one. |
 
 ```{r}
 #| cell-id: "locust-r-017"
@@ -275,10 +375,6 @@ mix_stan <- check_direction_stancode(mix_form, mix_priors, mix_stanvars, df)
 print(mix_form)
 ```
 
-### Sampling
-
-Four chains with 4,000 warmup and 4,000 retained draws each, from the sampler's default initial values.
-
 ```{r}
 #| cell-id: "locust-r-019"
 set.seed(SEED)
@@ -292,87 +388,36 @@ fit_bimodal <- unwrap_brms_fit("locust_mix_bimodal", SEED, ITER, WARMUP,
 
 ```{r}
 #| cell-id: "locust-r-020"
-animal_grid <- data.frame(animal = factor(levels(df$animal), levels = levels(df$animal)))
 state_bimodal <- extract_state(fit_bimodal)
 summary_bimodal <- diagnose_state(fit_bimodal, state_bimodal)
-
 ```
 
 ```{r}
 #| cell-id: "locust-r-021"
+# Traces of the population parameters.
 save_figure(state_trace_plot(state_bimodal,
   c("mu_pop_sorted[1]", "mu_pop_sorted[2]", "kappa_pop_sorted[1]", "kappa_pop_sorted[2]",
     "weights_pop_sorted", "logit_sigma")),
   "bimodal_trace", 7.2, 5.6)
-
-```
-
-## Does each locust need two directions?
-
-We compare the mixture with a model that has one direction per locust, $f_i(y)=\mathcal M(y\mid\mu_i,\kappa_i)$, and the same priors. The simpler model can still produce two peaks in the population if some locusts go left and others go right. The comparison therefore tests whether **the same locust** uses two directions.
-
-In the one-direction model, each locust's direction is sampled directly, around the population's direction, with an added term that keeps the sampled angles within a few full turns and favors no direction on the circle.
-
-```{r}
-#| cell-id: "locust-r-023"
-# The one-component baseline: one mean direction and concentration per
-# animal around population values, with the mixture's priors on them.
-# Each animal's direction is itself a coefficient (animaldirection), centered
-# on the population direction mu_pop.
-uni_form <- bf(direction ~ mu,
-  nlf(mu ~ animaldirection), animaldirection ~ 0 + animal,
-  kappa ~ 0 + Intercept + (1 | animal), family = locust_vm)
-# The directions are unbounded numbers whose density repeats every full turn.
-# The animals agree only loosely (kmu_one is about 1.9), so without a limit
-# the directions drift through many turns and the step size collapses. The two
-# log_inv_logit terms below prevent that. Summed over all full turns, each
-# adds the same constant at every angle, so the model on the circle does not
-# change. They are flat over about seven turns, because a narrower range
-# tilts the density within a turn.
-uni_priors <-
-  set_prior("target += unwrap_von_mises_lpdf(mu_pop | 0, 1e-6)", check = FALSE) +
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_animaldirection | mu_pop, kmu_one)", check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.3)", check = FALSE) +
-  prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappa") +
-  prior("normal(0, 1.5)", class = "sd", dpar = "kappa") +
-  set_prior("target += log_inv_logit(mu_pop + 7*pi()) + log_inv_logit(7*pi() - mu_pop)", check = FALSE) +
-  set_prior(paste("target += sum(log_inv_logit(b_animaldirection + 7*pi()))",
-                  "+ sum(log_inv_logit(7*pi() - b_animaldirection))"), check = FALSE)
-uni_stan <- check_direction_stancode(uni_form, uni_priors, uni_stanvars, df, bimodal = FALSE)
-print(uni_form)
-```
-
-### Sampling diagnostics
-
-Both models have no divergences and pass every R-hat and ESS check. The one-direction model also passes with three other random seeds. We first wrote it with each locust's direction as an offset from the population's, like the two-direction model. In that form it did not converge: the locusts agree only loosely on one direction, so the sampler carried some offsets through many full turns of the circle. The advantage of two directions is about the same with a wider prior for how closely the locusts' directions agree (SD 0.5 instead of 0.3 on the log scale), although those Python fits narrowly missed the convergence checks.
-
-
-```{r}
-#| cell-id: "locust-r-025"
-set.seed(SEED)
-fit_unimodal <- unwrap_brms_fit("locust_mix_unimodal", SEED, ITER, WARMUP,
-  data = df[c("animal", "direction")], function()
-  brm(uni_form, data = df, prior = uni_priors, stanvars = uni_stanvars,
-      backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
-      cores = CHAINS, seed = SEED,
-      control = list(adapt_delta = 0.9, max_treedepth = 12)))
-state_unimodal <- extract_state(fit_unimodal, bimodal = FALSE)
-summary_unimodal <- diagnose_state(fit_unimodal, state_unimodal)
 ```
 
 ```{r}
-#| cell-id: "locust-r-026"
-save_figure(state_trace_plot(state_unimodal,
-  c("mu_pop", "mu_kappa", "kappa_pop", "kappa_sigma")), "unimodal_trace", 7.2, 4)
-
+#| cell-id: "two-direction-table"
+# Population parameters of the model with two directions. The SDs are on the
+# scale of the link: softplus for κ and logit for ω.
+population_table(state_bimodal)
 ```
 
-## Predictive comparison
+The two directions are about 87° to one side and 80° to the other, close to the positions of the two groups at ±90°. Locusts as a whole use the two sides about equally ($\omega=0.46$). The differences between locusts in $\omega$ are large, so many locusts prefer one side.
 
-PSIS-LOO scores each heading from a model fitted without it, with the locust's other headings still in the data. The mixture predicts clearly better, also when the standard error is taken over locusts instead of headings. The predictive checks below agree with it.
+## Compare the models
+
+We compare the models by how well they predict a heading that was left out, with the other headings of the same locust still in the data ([PSIS-LOO](https://circularstats.org/unwrap/glossary/#leave-one-out-cross-validation-loo-cv)). This is the right comparison here, because the question is whether the same locust uses two directions. The score is the expected log predictive density (ELPD), and higher is better.
 
 ```{r}
 #| cell-id: "locust-r-028"
+# PSIS-LOO ELPD of both models and their difference, with standard errors over
+# headings (se) and over locusts (se_individuals).
 loo_bimodal <- explicit_loo(state_bimodal)
 loo_unimodal <- explicit_loo(state_unimodal, bimodal = FALSE)
 models <- list(Bimodal = loo_bimodal, Unimodal = loo_unimodal)
@@ -386,12 +431,13 @@ delta_pointwise <- loo_bimodal$pointwise[, "elpd_loo"] - loo_unimodal$pointwise[
 print(elpd_table)
 print(data.frame(comparison = "Bimodal - Unimodal", delta_elpd = sum(delta_pointwise),
                  se = sqrt(length(delta_pointwise) * var(delta_pointwise)),
-                 se_locusts = sqrt(num_individuals *
+                 se_individuals = sqrt(num_individuals *
                                      var(as.numeric(tapply(delta_pointwise, df$animal, sum))))))
 p_elpd <- elpd_plot(elpd_table)
 save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 4, 2)
-
 ```
+
+The model with two directions predicts the headings better by 142 ELPD, with a standard error of 18 over headings and 28 over locusts. It predicts 40 of the 51 locusts better. The headings of individual locusts are therefore bimodal: they switch between two directions, and the two peaks are not only a mixture of left-turning and right-turning locusts. The figure above shows the comparison for all headings, and the next one for each locust.
 
 ```{r}
 #| cell-id: "locust-r-029"
@@ -421,12 +467,14 @@ save_figure(p_elpd_individual + p_delta,
 
 ## The population's headings
 
-The headings form two broad peaks, toward the left and right groups, with few headings forward. The fitted mixture follows both peaks and the low density between them.
+The figure below shows the posterior predictive density of the headings from the model with two directions, for a typical locust. A typical locust has the population values of all parameters. The distribution is bimodal: the headings form two broad peaks, toward the left and right groups, with few headings straight ahead. The model follows the two peaks and the low density between them.
 
-The curve is the population mixture, with all locust effects at zero, and its 90% band. The histogram and the kernel density of the data give every locust the same weight. Their intervals come from a bootstrap that resamples locusts, and then headings within each locust.
+The histogram and the kernel density of the data give every locust the same weight. Their intervals come from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) that resamples locusts, and then headings within each locust.
 
 ```{r}
 #| cell-id: "locust-r-032"
+# Fitted population density (median and 90% band) with the histogram (16 bins)
+# and the von Mises kernel density of the data.
 population_state <- list(muone = state_bimodal$pop_muone,
   mutwo = state_bimodal$pop_mutwo, kone = state_bimodal$pop_kone,
   ktwo = state_bimodal$pop_ktwo, weight = state_bimodal$pop_weight,
@@ -477,23 +525,19 @@ save_figure(p_validation_cartesian, "population_directional_validation_cartesian
 
 ```{r}
 #| cell-id: "locust-r-033"
-# Angle ticks use the twin's degree labels (locust_direction_plots.py):
-# the mathematical orientation (0 at 3 o'clock, counter-clockwise) is the
-# twin default for this x range, and the density-zero ring at radius 0.5
-# is drawn as a black circle, as in the twin.
+# The same density as a polar plot.
 p_validation_polar <- population_validation_polar()
 save_figure(p_validation_polar, "population_directional_validation", 4.5, 3.4)
-
 ```
 
 ## Each locust's headings
 
-Some locusts mostly turn to one side, and others turn to both.
-
-Arrows show the two fitted directions, longer for a higher weight and concentration. Outward ticks are observed headings. Inward ticks mark the same headings and are longer where the fitted density is low.
+The next figure shows the predictive density of each locust. Some locusts turn mostly to one side, and others turn to both sides. Vectors show the two fitted directions, longer for a higher weight and concentration. Outward ticks are observed headings. Inward ticks mark the same headings and are longer where the fitted density is low.
 
 ```{r}
 #| cell-id: "locust-r-036"
+# One panel per locust: fitted density with its 90% band (orange) and the
+# bootstrap band of the kernel density of the data (gray).
 individual_theta <- -pi + (0:359) * (2 * pi / 360)
 individual_curves <- vector("list", num_individuals)
 individual_ticks <- vector("list", num_individuals)
@@ -552,7 +596,7 @@ save_figure(p_individual_ppc, "locust_directional_individual_ppc", 7.2, 8)
 
 ## Posterior predictive checks
 
-For each posterior draw we simulate as many headings for each locust as were observed, and summarize them in the same way as the data. The mixture reproduces the two lateral peaks and the low density between them. The one-direction model gives lower, broader peaks with more headings between them. This checks the distribution of the headings, not their order in time.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), for each posterior draw we simulate as many headings for each locust as were observed, and summarize them in the same way as the data. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts lower, broader peaks with more headings straight ahead than were observed. The figures below show this for the population and for each locust. This checks the distribution of the headings, not their order in time.
 
 ```{r}
 #| cell-id: "p3-ppc-draws"
@@ -586,115 +630,59 @@ save_figure(p_individual_predictive, "individual_predictive_both_models", 7.2, 8
 
 ## Comparing the two hypotheses
 
-We compare the density of the population mixture $f_0$ in the forward direction with its mean density in the two lateral directions:
+We compare the [density](https://circularstats.org/unwrap/heading-windows/#the-density-at-the-goal) that the model with two directions predicts for a typical locust, $f_0$, at the directions of the two hypotheses. Optic flow predicts headings straight ahead (0°). Vectorial encoding predicts headings toward one of the groups (−90° or 90°), so we take the mean density of these two directions:
 
 $$
 p_{\to}=f_0(0),\qquad
 p_{\updownarrow}=\frac{f_0(-\pi/2)+f_0(+\pi/2)}{2}.
 $$
 
-For uniform headings, both are $1/(2\pi)\approx0.159$. The fitted density is about **0.26 per radian laterally** and **0.09 per radian forward**, so headings are denser than uniform sideways and sparser than uniform forward. This supports **vectorial encoding** over **optic flow**.
+If headings were uniform, the density would be $1/(2\pi)\approx0.16$ per radian in every direction.
 
-The figures for each locust show the same comparison, with the posterior probability $P(p_{\updownarrow,i}>p_{\to,i}\mid Y)$ and 90% intervals.
+```{r}
+#| cell-id: "hypothesis-table"
+# Predictive density at the directions of the two hypotheses (median and 90%
+# HDI), and the posterior probability that the lateral density is higher.
+hyp_pop <- hypothesis_arrays(population_state)
+cat("P(lateral > forward) =", mean(hyp_pop$perpendicular > hyp_pop$forward), "\n")
+hypothesis_table(hyp_pop)
+```
 
-### Log density and alignment
-
-We also show the comparison on two other scales. The first is the log density. Its error bars are $1.96\,\mathrm{sd}(\log p)/\sqrt{S}$ over the $S$ posterior draws, which is not a credible interval. The row "pooled" is the mean over locusts.
-
-The second is the alignment of the two fitted directions with each hypothesis:
-
-$$
-A_{\to}=\sum_{k=1}^{2}w_k\cos\mu_k,\qquad
-A_{\perp}=\sum_{k=1}^{2}w_k\cos\!\left[2(\mu_k-\pi/2)\right],
-$$
-
-with $w_1=\omega$ and $w_2=1-\omega$. Doubling the angle makes left and right count as the same.
+Headings toward one of the groups are about three times as likely as headings straight ahead. The density toward the groups is higher than for uniform headings, and the density straight ahead is lower. This agrees with **vectorial encoding** and not with **optic flow**. The figure below shows the comparison.
 
 ```{r}
 #| cell-id: "locust-r-039"
-hyp_pop <- hypothesis_arrays(population_state)
-hyp_ind <- hypothesis_arrays(state_bimodal, clip = TRUE)
-pop_density_table <- make_hyp_table(hyp_pop, "density")
-print(pop_density_table)
-save_figure(population_dots(pop_density_table, "Predictive density (1/rad)", 1 / (2 * pi),
+# Density of the population mixture in the forward and lateral directions (median
+# and 90% HDI), with the uniform density as a reference.
+save_figure(population_dots(make_hyp_table(hyp_pop), "Predictive density (1/rad)", 1 / (2 * pi),
   baseline_label = "Uniform"),
   "locust_directional_hypothesis_horizontal", 4, 2)
-
 ```
 
-```{r}
-#| cell-id: "locust-r-040"
-pop_elpd_table <- make_hyp_table(hyp_pop, "elpd")
-print(pop_elpd_table)
-save_figure(population_dots(pop_elpd_table, "Mean log predictive density at hypothesis",
-  -log(2 * pi), baseline_label = "Uniform"),
-  "locust_directional_hypothesis_horizontal_elpd", 4, 2)
-
-```
+The next figure shows the same comparison for each locust, with the posterior probability that the lateral density is higher than the forward density. The lateral density is higher in 47 of the 51 locusts (posterior median), and in 35 of them the probability is above 0.95. No locust has a probability below 0.05.
 
 ```{r}
 #| cell-id: "locust-r-041"
-individual_density_table <- make_hyp_table(hyp_ind, "density", pooled = TRUE)
-# The per-locust intervals are drawn in the figure below. Print the
-# pooled rows and how many locusts favour vector encoding.
-print(individual_density_table[individual_density_table$individual == "Pooled", ], row.names = FALSE)
-per_locust <- unique(individual_density_table[individual_density_table$individual != "Pooled", c("individual", "probability")])
-cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
-    "locusts have P(vector encoding > optic flow) > 0.5\n")
+# Density in both directions for each locust and their mean (Pooled), with 90%
+# HDIs, and the probability that the lateral density is higher.
+individual_density_table <- make_hyp_table(hypothesis_arrays(state_bimodal, clip = TRUE), pooled = TRUE)
+per_individual <- subset(individual_density_table, individual != "Pooled" & hypothesis == "Optic flow")
+cat("P(lateral > forward) is above 0.5 in", sum(per_individual$probability > 0.5), "locusts, above 0.95 in",
+    sum(per_individual$probability > 0.95), "and below 0.05 in", sum(per_individual$probability < 0.05), "\n")
 save_figure(individual_dots(individual_density_table, "Predictive density (1/rad)", 1 / (2 * pi)),
   "locust_directional_hypothesis_individual_ab", 7, 9)
-
-```
-
-```{r}
-#| cell-id: "locust-r-042"
-individual_elpd_table <- make_hyp_table(hyp_ind, "elpd", pooled = TRUE)
-# The per-locust intervals are drawn in the figure below. Print the
-# pooled rows and how many locusts favour vector encoding.
-print(individual_elpd_table[individual_elpd_table$individual == "Pooled", ], row.names = FALSE)
-per_locust <- unique(individual_elpd_table[individual_elpd_table$individual != "Pooled", c("individual", "probability")])
-cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
-    "locusts have P(vector encoding > optic flow) > 0.5\n")
-save_figure(individual_dots(individual_elpd_table, "Mean log predictive density at hypothesis", -log(2 * pi)),
-  "locust_directional_hypothesis_individual_elpd_ab", 7, 9)
-
-```
-
-```{r}
-#| cell-id: "locust-r-043"
-alignment_arrays <- function(state) {
-  w <- state$weight
-  stopifnot(is.matrix(w), identical(dim(w), dim(state$muone)))
-  list(forward = w * cos(state$muone) + (1 - w) * cos(state$mutwo),
-       perpendicular = w * cos(2 * (state$muone - pi / 2)) +
-         (1 - w) * cos(2 * (state$mutwo - pi / 2)))
-}
-# Weight-only alignment is the source estimand; no A1(kappa) factor.
-align_pop <- alignment_arrays(population_state)
-align_ind <- alignment_arrays(state_bimodal)
-pop_alignment_table <- make_hyp_table(align_pop, "alignment")
-print(pop_alignment_table)
-save_figure(population_dots(pop_alignment_table, "Posterior mean alignment", 0,
-  invert = TRUE) +
-              coord_cartesian(xlim = c(-0.05, 1)),
-  "locust_directional_alignment_horizontal", 4, 2)
-
-```
-
-```{r}
-#| cell-id: "locust-r-044"
-individual_alignment_table <- make_hyp_table(align_ind, "alignment")
-# The per-locust intervals are drawn in the figure below. Print how
-# many locusts favour vector encoding.
-per_locust <- unique(individual_alignment_table[individual_alignment_table$individual != "Pooled", c("individual", "probability")])
-cat(sum(per_locust$probability > 0.5), "of", nrow(per_locust),
-    "locusts have P(vector encoding > optic flow) > 0.5\n")
-save_figure(individual_dots(individual_alignment_table, "Posterior mean alignment", 0,
-                            limits = c(-1, 1)),
-  "locust_directional_alignment_individual_ab", 7, 9)
-
 ```
 
 ## Biological interpretation
 
-Locusts between two virtual groups turn toward one group or the other instead of marching forward with them. A model with two directions per locust describes this better than a model with one, and headings are denser in the lateral directions than forward, as vectorial encoding predicts. Locusts differ in which side they prefer and in how consistently they turn there, so the two peaks of the population include a range of individual responses. These data describe movement only and do not show how the nervous system implements the choice.
+Locusts between two virtual groups turn toward one group or the other instead of marching forward with them. Most locusts turn to both sides over time: a model with two preferred directions for each locust predicts the headings better than a model with one. Headings toward one of the groups are about three times as likely as headings straight ahead, as vectorial encoding predicts. Locusts differ in which side they prefer and in how variable their headings are around each direction. These data describe movement only and do not show how the nervous system implements the choice.
+
+## Technical notes
+
+### Order of the two directions
+
+The two components of the mixture are **exchangeable**: they have no fixed order, so their labels [can swap](https://circularstats.org/unwrap/math/mixtures/#component-labels-and-interpretation) between posterior draws without changing the likelihood. This is called **label switching**. We sort them by the population direction in every draw. Direction 1 is always the one with the smaller angle.
+
+### Sampling the directions
+
+brms samples the directions as unbounded numbers, and the von Mises density repeats every full turn. In the model with two directions, the direction of each locust is an offset from the population direction. In this form the model with one direction did not converge: its locusts agree only loosely on one direction, so the sampler carried some offsets through many full turns of the circle. In that model we therefore sample the direction of each locust itself, with an added term that keeps the sampled angles within a few full turns and favors no direction on the circle. In this form it passes all convergence checks, also with three other random seeds.

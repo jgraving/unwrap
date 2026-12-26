@@ -106,21 +106,24 @@
     "fit_cache/periwinkles_rotated_vm_tan2.meta.json": "21b594a5450c06bde1d00ca23700069321638580c04943db40a97a455fcb646f",
     "fit_cache/periwinkles_rotated_vm_tan2.nc": "763b0e8bbc0dd6bf3e8dc1ef5d15e2405e7da3d574f1b7462a01eb06e9634e42"
   },
-  "code_revision": "7d785d20fe5967cd2fd5646a6d67b2d1f5778ede",
+  "code_revision": "ecdce396a98432135b2c204e5a48e60c2ec3e451",
   "source_sha256": {
-    "notebooks/periwinkle_rotation/figures.py": "6b8a7b9c023d8f1c78683c91a5a26fd5e2ad7521e21a18a0564555b7edb7083b",
-    "notebooks/periwinkle_rotation/data.py": "1e2afab030386df2a10fbb38c2b51a7a6c59c72cd390bd983eb2f3636f1dfb17",
-    "notebooks/periwinkle_rotation/models.py": "ba88a0d0a8278492f54ca65c43f7689c55487178b73778429ba759e32ace8293",
-    "notebooks/periwinkle_rotation/fit.py": "20990745abec44323395b531811524ec30b09624fce7445de96f76945a6f25bd",
-    "notebooks/periwinkle_rotation/posthoc.py": "152592797922cc37e91dff0593bd17c696de37a3573ebf50e6be4ec494872c26",
-    "notebooks/periwinkle_rotation/plots.py": "4d65aae9eb69ad19be5e80a0ef59897e2aa378966695ab4ffef04712d4136dfb",
-    "unwrap/circular.py": "4049f25af9d7674b66681a52d53a3252130a39e969a98f46ca2076a40cf4abec",
-    "unwrap/plots.py": "e84724fcaaab78ea2ae771ce8f67fd8fa085df8ee1d03b797b75678c8a7a7ecd",
-    "unwrap/inference.py": "2c34566840e29585726348dad1cfdca6647661d46eb71ffae803f56c233540e0",
+    "notebooks/periwinkle_rotation/figures.py": "74cd7a9f8a355c44fd8bf27876adf60fdbd19e2b0490192eca29b5dc92e60dd4",
+    "notebooks/periwinkle_rotation/data.py": "f2225042088d35ee89d89d91cee90ea1f258b9cf41e12940cb2fc3d6ce56b0a8",
+    "notebooks/periwinkle_rotation/models.py": "37298424dc7dd10789f6d02c17f2a3f3a725522b6e90e7a456a134909e60b695",
+    "notebooks/periwinkle_rotation/fit.py": "80830b77daa93ffa18e78337f3c5ba097096e55d928a0993f1bd1777d103c16e",
+    "notebooks/periwinkle_rotation/posthoc.py": "4ed6c09cb547dc688488a50b68b161c5705bbf2d2cfb19e6eeaea1863e0fa40c",
+    "notebooks/periwinkle_rotation/plots.py": "3c7d087e6ca0642a75a0a9163b575c17b6df7fbb481af54f7df3f2bcd86f6121",
+    "unwrap/circular.py": "3404c2d93de2f58532b0c96778b2d571e879096cb90eb504ffc073880265a5a4",
+    "unwrap/intervals.py": "e1b0d005ef08f9c186cd88bc0ed0ab4f7a4e8d161a56b29f53292eb706f76bf2",
+    "unwrap/diagnostics.py": "b577f495ae2657fa24d563e460aab687b6b73e96680054f79afe376a15c84f2a",
+    "unwrap/plots/__init__.py": "bafaa1d292c57242bae97cd4ec12aaaa00783956203c1b45eef6432886e02da5",
+    "unwrap/loo.py": "ac5f1341c0ca0a732c40ed3db97a2ae9927d67e17628392bf7ba75af0acd8c45",
+    "unwrap/posterior.py": "59848c9dad8565506a4c1e6120fd83bb9881b85d053a4f7bfe75758236ae97ab",
     "unwrap/link/numpy.py": "f1168f6f67979625c5c44149ddc6779b06f8767e825ff305cf4697148d145033",
-    "unwrap/prior.py": "6699782b273233969f9d577092cc0826a907ca2aa96e0bdbb3ebbd63a131cc46",
-    "unwrap/fit_cache.py": "3cc16ee92fecfcf33fe89a74351b2bb532db3cca484d011de77e4699f513bc8f",
-    "unwrap/pinned.py": "e810213a2cfe7eecce89b1d608f8d73d30fdc7de863d6b1bb6df1de6ce972507"
+    "unwrap/prior.py": "73fdd1d1498e7f78386ab407ff7ef5978c4a3f13dc4ef73f4157dc0ef0b173ab",
+    "unwrap/cache.py": "0971c6f8d72270ee930e2b43819ab76272f04bd25603084098c5b655f381e9cc",
+    "unwrap/pinned.py": "d6890e5ec8b2c99880fdad9c5b8be5802a04eaf23310d179d5a6b661c219110b"
   },
   "python": "3.12.3",
   "packages": {
@@ -136,16 +139,16 @@
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.TTF",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arialbd.TTF",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
   "outputs_sha256": {
-    "periwinkles_multipanel.pdf": "25bf74dd770e7313bd6f2f45f26563f4b32533054e48eeb1357e5a0ecdc52c7e",
-    "periwinkles_multipanel.png": "48aa502026a07035d095f79f42790d2b775f8ca5f60276e3b68166ae24e89c1b"
+    "periwinkles_multipanel.pdf": "fcf8a582cc0e50a25c16ac464dd904caaaa270a9a5c2281e63bf86cc51fd7214",
+    "periwinkles_multipanel.png": "dfcde9cd52217eb8f136105e93292b55a4a468238978a43d2f1c11d1420a557c"
   }
 }

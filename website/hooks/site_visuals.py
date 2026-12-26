@@ -270,7 +270,7 @@ def model_map(base: str) -> str:
 # have no figure here: their card shows the picture and the finding from there.
 EXAMPLES = [
     ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True,
-     (17, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
+     (20, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True, None),
     ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True, None),
     ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True, None),

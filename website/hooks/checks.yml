@@ -207,26 +207,6 @@ zebra_group_escape:
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
 
 locust_marching:
-  - script: locust_marching/fit.py
-    drawing: gradient
-    question: Which of density and order do the locusts' headings depend on?
-    short: >-
-      On both, and on their interaction.
-    answer: >-
-      Fits the full model with five sets of predictors, and the simpler models that
-      lead up to it. Density and order together, with their interaction, score best.
-  - script: locust_marching/figure_model_comparison.py
-    drawing: agreement
-    question: Does the agreement between locusts need to depend on density and order?
-    short: >-
-      Mainly on order. One value per order level predicts nearly as well as the
-      full model.
-    answer: >-
-      Draws the supplement figure that compares one agreement for all stimuli, one
-      per order level, and the full model. One value for all stimuli predicts a new
-      locust much worse, and one per order level nearly as well as the full model.
-    results:
-      - ../assets/locust-model-comparison/locust_model_comparison.json
   - script: locust_marching/checks/link.py
     drawing: link
     question: Do the results depend on the links for the two concentrations?
@@ -277,12 +257,6 @@ locust_marching:
       - locust_marching/checks/stan_vs_pymc/comparison_log_kappa.txt
 
 locust_decision:
-  - script: locust_decision/fit.py
-    drawing: two
-    question: Do the locusts choose one of two directions, or the direction between them?
-    answer: >-
-      Fits a model with two directions for each locust and one with a single
-      direction, which the notebook compares.
   - script: locust_decision/checks/link.py
     drawing: link
     question: Do the results depend on the link for the concentration?

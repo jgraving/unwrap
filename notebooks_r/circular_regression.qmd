@@ -23,19 +23,21 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Circular regression with unwrap (R)
 
-When the strength of a directional cue varies, animals might change their preferred bearing, become more consistent, or both. Circular regression lets both the mean direction and the concentration depend on a predictor. This example uses simulated data with one predictor $x$, so the fitted curves can be compared with the truth.
+When a directional cue gets stronger, animals can change the direction in which they head, head in more similar directions, or do both. A circular regression separates the two: the **mean direction** and the **concentration** of the headings can each depend on a predictor. The models on this page are [generalized linear models](https://circularstats.org/unwrap/glossary/#generalized-linear-model-glm) (GLMs) with a von Mises likelihood.
 
-Directions wrap around: $179^\circ$ and $-179^\circ$ are two degrees apart, but their arithmetic mean points the opposite way. A von Mises likelihood measures differences around the circle instead. All calculations are in **radians**. The model uses `brms` with the repository's `unwrap_von_mises` family; the Python version is `notebooks/circular_regression.ipynb`.
+This page shows the whole analysis, from the data to the result. We simulate an experiment, so we know the true values and can check whether the models recover them. We build up three models:
 
+| Question | Model | What depends on the cue |
+| --- | --- | --- |
+| Does the direction change with the cue? | Constant concentration (homoscedastic) | The mean direction |
+| Do the headings also become more similar? | Changing concentration (heteroscedastic) | The mean direction and the concentration |
+| Does a treatment change the effect of the cue? | Two groups, with an interaction between cue and treatment | The mean direction and the concentration, separately for control and treated animals |
+
+If you are new to circular data, first read about [angles and mean directions](https://circularstats.org/unwrap/angle-basics/) and [how to read a circular regression](https://circularstats.org/unwrap/regression-basics/).
 
 ## Setup
 
-Set up the R side once: the [R setup](https://jakegraving.com/unwrap/getting-started-r/) page
-installs the CRAN packages, CmdStan, and the Jupyter R kernel against
-the pinned `renv.lock` versions. The first code cell below re-checks
-the environment and stops with a pointer to the setup page if the
-one-time setup has not been run. On a set-up machine it does nothing.
-
+See the [R setup guide](https://circularstats.org/unwrap/getting-started-r/). The first code cell checks that everything is installed.
 
 ```{r}
 #| cell-id: "c02"
@@ -45,13 +47,14 @@ one-time setup has not been run. On a set-up machine it does nothing.
 # could silently drift from the verified set. Run the one-time setup on
 # the R setup page first (docs/getting-started-r.md).
 
-required <- c("brms", "posterior", "loo", "circular", "ggplot2", "ragg")
+required <- c("brms", "posterior", "loo", "circular", "ggplot2", "patchwork",
+  "ragg")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jakegraving.com/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 
 cmdstan_ok <- tryCatch(
   dir.exists(as.character(cmdstanr::cmdstan_path())),
@@ -59,7 +62,7 @@ cmdstan_ok <- tryCatch(
 if (!cmdstan_ok)
   stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
        " R setup page first:",
-       "\n  https://jakegraving.com/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}
@@ -72,21 +75,18 @@ suppressPackageStartupMessages({
     library(ggplot2)
 })
 
-# brms loads rstan to read the saved fits; load it quietly here so its
-# startup note does not appear under the first fit.
+# Hide the startup note of rstan, which brms loads with the first fit.
 invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
 
-# The repository's R helpers (custom brms family + circular statistics)
-# live next to the notebook; make them reachable regardless of the
-# current working directory.
+# The R functions of unwrap, and the tables and figures of this example.
 repo_root <- if (file.exists(file.path("..", "R", "families.R"))) ".." else
     if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/ or from the repository root.")
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
-source(file.path(repo_root, "notebooks_r", "circular_regression_plots.R"))
+for (f in c("paper_style.R", "circular_regression_posthoc.R", "circular_regression_plots.R"))
+    source(file.path(repo_root, "notebooks_r", f))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
-# The figure code writes to the repository-relative figures directory.
 FIG_DIR <- file.path(repo_root, "figures", "circular_regression")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
 theme_set(theme_classic(base_size = 12))
@@ -107,21 +107,17 @@ c(R = as.character(getRversion()),
   ggplot2 = as.character(packageVersion("ggplot2")))
 ```
 
-## Figure style
+## The experiment
 
-Figures are saved as vector PDFs under `figures/circular_regression/`.
+We present a cue at nine strengths, from $x=-1$ (weakest) to $x=1$ (strongest). At each strength, we record the headings of 80 animals. Each animal is tested once, so all headings are independent.
 
-
-## 1. Simulate a turn and a change in precision
-
-Imagine a cue presented at nine equally spaced strengths from $x=-1$ to $x=1$. At each strength, 80 independent animals each contribute one heading. The preferred bearing rotates from $-29^\circ$ through $180^\circ$ to $201^\circ$ (the same bearing as $-159^\circ$). Responses also tighten around that moving bearing. The two generating curves are
+We generate the headings from a von Mises distribution. Its mean direction $\mu$ and its concentration $\kappa$ both depend on the cue:
 
 $$
-\mu(x)=\operatorname{wrap}(1.5+2x), \qquad
-\kappa(x)=\log(1+\exp(2+2x)).
+\mu(x)=1.5+2x, \qquad \kappa(x)=\operatorname{softplus}(2+2x)=\log\bigl(1+e^{2+2x}\bigr).
 $$
 
-At the weakest cue, $\kappa\approx0.69$ and headings can be far from their preferred bearing. At the strongest cue, $\kappa\approx4.02$. Python and R draw independent samples from this same experiment.
+From the weakest to the strongest cue, the mean direction turns from −29° through 180° to −159°, and the concentration increases from 0.7 to 4.0. All calculations use **radians**. The figures and tables show degrees.
 
 ```{r}
 #| cell-id: "c06"
@@ -129,344 +125,368 @@ set.seed(SEED)
 levels_x <- seq(-1, 1, length.out = 9)
 n_per_level <- 80L
 x <- rep(levels_x, each = n_per_level)
-beta0 <- 1.5
-beta1 <- 2
-alpha0 <- 2
-alpha1 <- 2
+beta0 <- 1.5; beta1 <- 2      # mean direction
+alpha0 <- 2; alpha1 <- 2      # concentration, before softplus
 
-generating_mu <- function(x) wrap_pi(beta0 + beta1 * x)
-generating_kappa <- function(x) softplus(alpha0 + alpha1 * x)
-# circular::rvonmises accepts a scalar location and concentration.
-# Draw each group's headings together, then wrap to the signed angle scale.
-sample_headings <- function(mu, kappa) {
-    wrap_pi(as.numeric(circular::rvonmises(n_per_level, vmu(mu), kappa)))
+true_curves <- function(x) {
+  list(mu = wrap_pi(beta0 + beta1 * x), kappa = softplus(alpha0 + alpha1 * x))
 }
-y <- unlist(lapply(levels_x, function(z)
-    sample_headings(generating_mu(z), generating_kappa(z))))
+
+# n headings from a von Mises distribution, between -pi and pi
+sample_headings <- function(n, mu, kappa) {
+  wrap_pi(as.numeric(circular::rvonmises(n, vmu(mu), kappa)))
+}
+
+y <- unlist(lapply(levels_x, function(cue)
+  sample_headings(n_per_level, true_curves(cue)$mu, true_curves(cue)$kappa)))
 data <- data.frame(x = x, y = y)
-stopifnot(all(abs(y) <= pi))
 head(data)
 ```
 
-## 2. Specify the model
-
-$$
-p(y\mid x)=\frac{\exp\{\kappa(x)\cos[y-\mu(x)]\}}{2\pi I_0(\kappa(x))},
-\qquad
-\mu(x)=\bigl((\beta_0+\beta_1x+\pi)\bmod 2\pi\bigr)-\pi,
-\qquad
-\kappa(x)=\log\bigl(1+\exp(\alpha_0+\alpha_1x)\bigr).
-$$
-
-$\beta_1$ is the rotation in radians per unit of $x$. Softplus keeps $\kappa$ positive, so $\alpha_1$ is a change before the transformation, not a constant change in $\kappa$ (for example $\alpha_0=2$ gives $\kappa(0)\approx2.13$). In brms this is `y ~ x` and `kappa ~ x`. The mean intercept prior is approximately uniform around the circle, and slope priors are scaled for $x\in[-1,1]$.
-
-
-### Why a von Mises likelihood, and why these links
-
-On a circle a normal density breaks at the seam. Centred at 0 (a, b) the von Mises and the normal look alike at every concentration. Centred at $\pm\pi$ (c, d) the von Mises density wraps smoothly across the seam, but a normal density on $[-\pi,\pi)$ keeps only the half on one side of it.
+The table and the figure below show the headings at each cue strength. The [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length) is 0 if the headings are spread evenly around the circle, and 1 if all animals head in the same direction. The vertical axis for the direction goes from −90° to 270°, so its lower and upper end are the same direction.
 
 ```{r}
-#| cell-id: "c07-b"
-show_paper_png(file.path(repo_root, "assets", "paper-example-figures",
-  "vonmises_gaussian.png"), "vonmises_gaussian", width = 7)
+#| cell-id: "observed"
+save_figure(headings_plot(data), "headings", 8, 3.4)
+
+observed_table(data)
 ```
 
-The links decide how a linear predictor $\eta$ becomes $\mu$ or $\kappa$, and their gradients decide how easily the sampler moves. For the mean direction (a–c), $2\arctan$ squeezes $\mu$ into $(-\pi,\pi)$ and its gradient vanishes away from zero, and wrapping jumps at the seam; the identity link (b), used here, has a constant gradient and lets the cosine in the likelihood handle the wrap. For the concentration (d–f), $\exp$ grows explosively, the rectifier has no gradient below zero, and softplus (e) is smooth, positive and close to linear for large $\eta$.
+The mean direction turns steadily with the cue. At the weakest cue, the headings are spread over most of the circle. At the strongest cue, most of them lie close to the mean direction.
+
+## Does the direction change with the cue?
+
+The first model allows only the mean direction to change. For the heading $y_i$ of animal $i$ at cue strength $x_i$:
+
+$$
+\begin{aligned}
+y_i &\sim \mathrm{VonMises}(\mu_i,\kappa),\\
+\mu_i &= \beta_0+\beta_1x_i,\\
+\kappa &= \operatorname{softplus}(\alpha_0).
+\end{aligned}
+$$
+
+- $\mu_i$ is the mean direction at cue strength $x_i$. $\beta_0$ is the intercept, the mean direction at $x=0$, and $\beta_1$ is the slope, the change of the direction when $x$ increases by 1.
+- $\kappa$ is the concentration of the headings **between animals** that are tested with the same cue. In this model, it is the same at every cue strength.
+
+The mean direction [needs no link function](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link), because the von Mises distribution repeats after a full turn. The [softplus link](https://circularstats.org/unwrap/links/#softplus) keeps the concentration positive. The [periwinkle example](https://circularstats.org/unwrap/notebooks/periwinkle_rotation/) shows what goes wrong with a Normal distribution or another link.
+
+The table lists the priors, with central 90% ranges.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction at $x=0$, $\beta_0$ | Circular uniform | All directions | No direction is more likely than another. | `b_Intercept` |
+| Change of direction, $\beta_1$ | Normal(0, π/2) | −148° to 148° | Allows a turn of up to about 300° over the whole range of the cue, in both directions. | `b_x` |
+| Concentration, $\kappa$ | softplus of Normal(2, 0.5) | 1.4 to 2.9 (mean resultant length 0.58 to 0.80) | Headings that are clearly directed, but not identical. | `b_kappa_Intercept` |
+
+We start every chain at the circular mean of all headings, with no change of direction (`start`). When we used random starting values instead, some chains got stuck at a slope of about −113°, which turns the wrong way. The posterior is **multimodal**, which means that it has more than one peak. This **local mode** fits far worse than the solution below (its log posterior density is about 350 lower), but a chain cannot leave it, because the slopes in between fit even worse. The $\hat R$ of 1.53 showed the problem. When all chains start at the same point, $\hat R$ cannot show such a second mode, so try random starting values first with your own model. The next two models use random starting values and converge.
 
 ```{r}
-#| cell-id: "c07-d"
-show_paper_png(file.path(repo_root, "assets", "paper-example-figures",
-  "link-functions-and-gradients.png"), "link_functions_and_gradients", width = 7)
+#| cell-id: "constant-fit"
+prior_constant <-
+  # A von Mises prior with a concentration of almost 0 is circular uniform.
+  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept") +
+  prior(normal(0, pi()/2), class = "b") +
+  prior(normal(2, 0.5), class = "Intercept", dpar = "kappa")
+
+# Sample a model, or read the fit that an earlier run saved
+# (UNWRAP_R_FIT_CACHE=1): 4 chains of 500 draws after 500 warmup steps.
+fit_model <- function(name, formula, prior, data, init = NULL) {
+  unwrap_brms_fit(paste0("circular_regression_", name, "_fit"), SEED, ITER, WARMUP, function()
+    brm(formula, data = data, prior = prior, stanvars = stan_unwrap_fun + modulo_circular_fun,
+        chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
+        init = init, control = list(adapt_delta = 0.9), backend = "cmdstanr", refresh = 0, silent = 2))
+}
+
+# Names in brms: Intercept is the mean direction at the average cue (here x = 0), b holds
+# the slope, and Intercept_kappa is the concentration before softplus (its prior mean).
+start <- list(Intercept = circular_mean(data$y), b = array(0, dim = 1), Intercept_kappa = 2)
+fit_constant <- fit_model("constant", bf(y ~ x, kappa ~ 1, family = unwrap_von_mises),
+                          prior_constant, data, init = rep(list(start), CHAINS))
+diagnose_fit(fit_constant, circular_parameters = "b_Intercept", gate = TRUE)
 ```
+
+The sampling [converged](https://circularstats.org/unwrap/math/diagnostics/). The intercept is an angle, so its $\hat R$ and effective sample size are calculated on the circle.
+
+To get from the coefficients to the mean direction and the concentration at any cue strength, we use the equations of the model for every posterior draw:
+
+```{r}
+#| cell-id: "constant-estimates"
+draws_constant <- as_draws_df(fit_constant)
+
+# One row per posterior draw, one column per value of x.
+predict_constant <- function(x) {
+  list(mu = draws_constant$b_Intercept + outer(draws_constant$b_x, x),
+       kappa = softplus(outer(draws_constant$b_kappa_Intercept, rep(1, length(x)))))
+}
+
+estimates_table(
+  estimate_row("Mean direction at x = 0", draws_constant$b_Intercept, beta0, "direction",
+               "b_Intercept"),
+  estimate_row("Change of direction per unit of x", draws_constant$b_x, beta1, "turn", "b_x"),
+  estimate_row("Concentration, \u03ba", softplus(draws_constant$b_kappa_Intercept), NULL, "number",
+               "b_kappa_Intercept"))
+```
+
+The model recovers the direction. There is no single true value for the concentration, because it changes with the cue in this experiment.
+
+The figure below shows the **posterior predictive density** at the weakest, the middle and the strongest cue: how likely a new animal is to head in each direction. The curves are drawn outward from the inner ring (posterior mean and 90% HDI). Open circles are the observed density of the 80 headings, in bins of 30°. The dashed line is the density that generated the data.
+
+```{r}
+#| cell-id: "constant-figure"
+cues <- c(-1, 0, 1)
+save_figure(predictive_density_plot(
+  cues, list("Constant concentration" = predict_constant(cues)),
+  observed = list("Constant concentration" = data), true = list(true_curves(cues))),
+  "density_constant", 7.5, 3.1)
+```
+
+The densities point in the right directions, but they have the same width at every cue strength. At the weakest cue, the predicted density is too narrow: the model expects more similar headings than we observe. At the strongest cue, it is too wide. The next model allows the concentration to change with the cue.
+
+## Do the headings also become more similar?
+
+The second model adds an effect of the cue on the concentration. A regression in which the spread also depends on a predictor is called **distributional** or heteroscedastic:
+
+$$
+\begin{aligned}
+y_i &\sim \mathrm{VonMises}(\mu_i,\kappa_i),\\
+\mu_i &= \beta_0+\beta_1x_i,\\
+\kappa_i &= \operatorname{softplus}(\alpha_0+\alpha_1x_i).
+\end{aligned}
+$$
+
+- $\kappa_i$ is the concentration of the headings between animals at cue strength $x_i$.
+- $\alpha_0$ and $\alpha_1$ are the intercept and slope of the [linear predictor](https://circularstats.org/unwrap/glossary/#linear-predictor) of the concentration, which is the value **before** softplus. $\alpha_1>0$ means that the headings become more similar when the cue gets stronger. Because of softplus, $\kappa$ does not increase by the same amount at every cue strength. We therefore report $\kappa$ at stated cue strengths, and not $\alpha_1$ alone.
+
+The first two priors are the same as before.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction at $x=0$, $\beta_0$ | Circular uniform | All directions | No direction is more likely than another. | `b_Intercept` |
+| Change of direction, $\beta_1$ | Normal(0, π/2) | −148° to 148° | Allows a turn of up to about 300° over the whole range of the cue, in both directions. | `b_x` |
+| Concentration at $x=0$, $\kappa$ | softplus of Normal(2, 0.5) | 1.4 to 2.9 (mean resultant length 0.58 to 0.80) | Headings that are clearly directed, but not identical. | `b_kappa_Intercept` |
+| Change of the concentration, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_x` |
 
 ```{r}
 #| cell-id: "c08"
-# y ~ x: mean direction; kappa ~ x: concentration
-form_vonmises <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
+# y ~ x is the model of the mean direction, kappa ~ x that of the concentration
+prior_changing <- prior_constant + prior(normal(0, 1), class = "b", dpar = "kappa")
 
-prior_vonmises <- (
-  # effectively uniform circular prior on the mean intercept: von Mises
-  # (0, kappa) with kappa = double-precision machine epsilon, the same
-  # CircularUniformPrior() value the Python twin uses.
-  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept", dpar = "mu") +
-  # slope priors assume this predictor's scale of -1 to 1
-  prior("normal(0, pi()/2)", class = "b", dpar = "mu") +
-  prior("normal(2.0, 0.5)", class = "Intercept", dpar = "kappa") +
-  prior("normal(0.0, 1.0)", class = "b", dpar = "kappa")
-)
-prior_vonmises
+fit <- fit_model("balanced", bf(y ~ x, kappa ~ x, family = unwrap_von_mises), prior_changing, data)
+diagnose_fit(fit, circular_parameters = "b_Intercept", gate = TRUE)
 ```
 
-## 3. Fit and inspect sampling
-
-Four Stan NUTS chains each retain 500 draws after 500 warmup iterations in a full run. Check for divergences, agreement across chains ($\hat R$ near one), adequate effective sample sizes and traces that mix. The table pairs each estimate with the generating coefficient. The concentration coefficients are on the pre-softplus scale.
-
 ```{r}
-#| cell-id: "c10"
-fit <- unwrap_load_fit_cache("circular_regression_balanced_fit", SEED, ITER, WARMUP)
-if (is.null(fit)) {
-  fit <- brm(
-      form_vonmises, data = data,
-      stanvars = stan_unwrap_fun + modulo_circular_fun,
-      prior = prior_vonmises,
-      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-      seed = SEED, control = list(adapt_delta = 0.9),
-      backend = "cmdstanr")
-  unwrap_save_fit_cache("circular_regression_balanced_fit", fit, SEED, ITER, WARMUP)
+#| cell-id: "changing-estimates"
+draws <- as_draws_df(fit)
+predict_changing <- function(x) {
+  list(mu = draws$b_Intercept + outer(draws$b_x, x),
+       kappa = softplus(draws$b_kappa_Intercept + outer(draws$b_kappa_x, x)))
 }
-nuts <- brms::nuts_params(fit)
-divergent <- nuts$Value[nuts$Parameter == "divergent__"]
-stopifnot(length(divergent) > 0)
-cat("Divergences:", sum(divergent), "\n")
 
-parameters <- c("b_Intercept", "b_x", "b_kappa_Intercept", "b_kappa_x")
-draws <- posterior::as_draws_df(fit, variables = parameters)
-chain_draws <- posterior::as_draws_array(draws)
-summary_frame <- do.call(rbind, lapply(parameters, function(name) {
-    a <- posterior::extract_variable_matrix(chain_draws, name)
-    angular <- name == "b_Intercept"
-    center <- if (angular) circular_mean(a) else mean(a)
-    centered <- if (angular) wrap_pi(a - center) else a
-    data.frame(parameter = name, mean = center,
-        sd = if (angular) circular_sd(a) else sd(a),
-        rhat = if (angular) circular_rhat(a) else posterior::rhat(a),
-        ess_bulk = posterior::ess_bulk(centered), ess_tail = posterior::ess_tail(centered))
-}))
-summary_frame$truth <- c(beta0, beta1, alpha0, alpha1)
-summary_frame
+kappa_cues <- predict_changing(cues)$kappa
+kappa_row <- function(j) estimate_row(paste0("Concentration at x = ", minus_labels(cues[j]), ", \u03ba"),
+  kappa_cues[, j], true_curves(cues[j])$kappa, "number", "b_kappa_Intercept + b_kappa_x * x")
+
+estimates_table(
+  estimate_row("Mean direction at x = 0", draws$b_Intercept, beta0, "direction", "b_Intercept"),
+  estimate_row("Change of direction per unit of x", draws$b_x, beta1, "turn", "b_x"),
+  kappa_row(1), kappa_row(2), kappa_row(3),
+  estimate_row("Change of the concentration, before softplus", draws$b_kappa_x, alpha1, "number",
+               "b_kappa_x"))
 ```
+
+The estimates are close to the true values, and the concentration clearly increases with the cue. The figure below shows the same densities as before, now with both models.
 
 ```{r}
-#| cell-id: "c11"
-# Posterior traces for the four parameters (the figure is saved under
-# figures/circular_regression/): one line per chain against the
-# post-warmup iteration, one panel per parameter - the same view as the
-# Python tutorial's traceplot.
-p_trace <- trace_plot(fit, parameters)
-save_figure(p_trace, "trace", 7, 3.5)
+#| cell-id: "changing-figure"
+save_figure(predictive_density_plot(
+  cues, list("Constant concentration" = predict_constant(cues),
+             "Changing concentration" = predict_changing(cues)),
+  observed = list("Changing concentration" = data), true = list(true_curves(cues))),
+  "density_changing", 7.5, 3.1)
 ```
 
-## 4. Recover the two generating curves
-
-Fitted curves (solid, pointwise 90% HDI) against the generating curves (dashed). Direction bands come from `circular_band`; concentration summaries apply softplus to each draw first. The bearing axis spans one turn ($-90^\circ$ to $270^\circ$), and `wrapped_band` carries curves across the edge. Grey points are individual headings, which spread much wider than the band for the mean.
-
+The predicted density is now wide at the weakest cue and narrow at the strongest cue, like the observed headings. The next figure shows the mean direction and the concentration over the whole range of the cue, with their 90% HDI. Gray points are the headings of single animals. They vary much more than the mean direction, because the HDI describes only how certain the mean is.
 
 ```{r}
 #| cell-id: "c13"
 grid_x <- seq(-1, 1, length.out = 101)
-
-# Rows are joint posterior draws, columns are predictor values.
-predict_parameters <- function(x) {
-    list(mu = wrap_pi(draws$b_Intercept + outer(draws$b_x, x)),
-         kappa = softplus(draws$b_kappa_Intercept + outer(draws$b_kappa_x, x)))
-}
-pred <- predict_parameters(grid_x)
-cat("P(positive direction slope) =", mean(draws$b_x > 0), "\n")
-cat("P(kappa at +1 > kappa at -1) =",
-    mean(pred$kappa[, length(grid_x)] > pred$kappa[, 1]), "\n")
-
-p_pred <- predictions_plot(data, grid_x, pred, generating_mu(grid_x),
-                           generating_kappa(grid_x))
-save_figure(p_pred, "predictions", 9, 4)
+save_figure(predictions_plot(data, grid_x, predict_changing(grid_x),
+                             true_curves(grid_x)$mu, true_curves(grid_x)$kappa),
+            "predictions", 8, 3.6)
 ```
 
-## 5. Would new animals behave like these?
+## Which model predicts the headings better?
 
-At each cue strength we draw 80 new headings for each of 400 posterior draws and summarize each group by its circular mean and mean resultant length $\bar R=|\sum_j e^{iy_j}/80|$. Compare the observed group (diamond) with the predictive centre (dot) and 90% interval. A mismatch in bearing means the fitted turn misses; a mismatch in $\bar R$ means the spread is wrong.
+We compare the two models by [leave-one-out cross-validation](https://circularstats.org/unwrap/glossary/#leave-one-out-cross-validation-loo-cv): how well each model predicts the heading of an animal that was not used to fit it. The table shows the expected log predictive density (ELPD) of each model, and its difference from the better model with the standard error of the difference. The figure below shows the same difference at each cue strength. Negative values mean that the model with a constant concentration predicts worse.
 
+```{r}
+#| cell-id: "comparison"
+elpd_changing <- pointwise_elpd(fit)
+elpd_constant <- pointwise_elpd(fit_constant)
+by_cue <- elpd_difference(elpd_constant$elpd, elpd_changing$elpd, by = data$x)
+save_figure(elpd_by_cue_plot(by_cue), "elpd", 4.4, 2.7)
+
+total <- elpd_difference(elpd_constant$elpd, elpd_changing$elpd)
+data.frame(model = c("Changing concentration", "Constant concentration"),
+           elpd = round(c(sum(elpd_changing$elpd), sum(elpd_constant$elpd)), 1),
+           delta_elpd = round(c(0, total$delta_elpd), 1),
+           se_delta = round(c(0, total$se_delta), 1),
+           pareto_k_max = round(c(elpd_changing$pareto_k_max, elpd_constant$pareto_k_max), 1))
+```
+
+The model with a changing concentration predicts the headings better: the ELPD of the model with a constant concentration is 51 lower, with a standard error of 9. The difference comes from the weak and the strong cues, where the constant concentration is too high or too low. In the middle of the range, the two models predict about equally well.
+
+## Do simulated animals look like the observed ones?
+
+In a [posterior predictive check](https://circularstats.org/unwrap/glossary/#posterior-predictive-check), we simulate the experiment again from each model: 80 new animals at each cue strength, for 400 draws from the posterior. The figure below compares the mean direction and the mean resultant length of the simulated groups (90% interval) with the observed groups (open circles).
 
 ```{r}
 #| cell-id: "c15"
-pred <- predict_parameters(levels_x)
-set.seed(SEED + 1)
-selected <- sample.int(nrow(draws), size = 400, replace = FALSE)
-# Keep each draw's direction and concentration together across all cue levels.
-predicted_vectors <- sapply(seq_along(levels_x), function(j) {
-    vapply(selected, function(d) {
-        y_new <- sample_headings(pred$mu[d, j], pred$kappa[d, j])
-        mean(exp(1i * y_new))
-    }, complex(1))
-})
-observed_vectors <- vapply(levels_x, function(z)
-    mean(exp(1i * data$y[data$x == z])), complex(1))
+observed_vectors <- vapply(levels_x, function(cue) mean(exp(1i * data$y[data$x == cue])), complex(1))
 
-p_ppc <- ppc_plot(levels_x, observed_vectors, predicted_vectors)
-save_figure(p_ppc, "ppc", 9, 4)
+save_figure(ppc_plot(levels_x, observed_vectors, list(
+  "Constant concentration" = replicated_vectors(predict_constant(levels_x), n_per_level,
+                                                sample_headings, seed = SEED + 1),
+  "Changing concentration" = replicated_vectors(predict_changing(levels_x), n_per_level,
+                                                sample_headings, seed = SEED + 1))),
+  "ppc", 8, 3.6)
 ```
 
-## 6. Add a treatment: a new intercept, a new slope, or both
+The two models predict almost the same mean directions. The mean resultant length shows the difference: with a constant concentration, it is almost the same at every cue strength, but the observed values increase strongly. The model with a changing concentration follows them.
 
-Experiments often compare treatment groups along a continuous predictor. Suppose a second group of animals is tested at the same nine cue strengths after a treatment, such as a partly blocked view of the cue. Code the group as a category with `control` as the **reference level**, and let $g=1$ for treated animals. With an **interaction** between the cue and the group, each group gets its own straight line:
+## Does a treatment change the effect of the cue?
+
+Many experiments compare a treatment with a control. We now add a second group of animals, tested with the same nine cue strengths after a treatment, such as a partly covered view of the cue. The third model has an **[interaction](https://circularstats.org/unwrap/glossary/#interaction)** between the cue and the treatment, so it has separate effects of the cue for the control animals ($g_i=0$) and the treated animals ($g_i=1$):
 
 $$
 \begin{aligned}
-\mu(x,g) &= \beta_0+\beta_1x+\beta_2g+\beta_3xg,\\
-\text{control: } \mu(x,0) &= \beta_0+\beta_1x,\\
-\text{treated: } \mu(x,1) &= (\beta_0+\beta_2)+(\beta_1+\beta_3)x.
+y_i &\sim \mathrm{VonMises}(\mu_i,\kappa_i),\\
+\mu_i &= \beta_0+\beta_1x_i+\beta_2g_i+\beta_3x_ig_i,\\
+\kappa_i &= \operatorname{softplus}(\alpha_0+\alpha_1x_i+\alpha_2g_i+\alpha_3x_ig_i).
 \end{aligned}
 $$
 
-$\beta_2$ changes the **intercept**: it is the turn between the groups at $x=0$. The interaction $\beta_3$ changes the **slope**: it is how much faster (or slower) treated animals turn per unit of cue. The concentration gets the same four terms, $\alpha_0,\ldots,\alpha_3$, before softplus. The [regression guide](https://circularstats.org/unwrap/regression-basics/) draws the three cases: a new intercept only, a new slope only, and both.
+- $\beta_0$ and $\beta_1$ describe the control animals, as before.
+- $\beta_2$ is the difference in direction between treated and control animals **at $x=0$**.
+- $\beta_3$ is the interaction: how much more, or less, the treated animals turn when $x$ increases by 1.
+- $\alpha_2$ and $\alpha_3$ are the same two differences for the concentration, before softplus.
 
-Here the treatment halves the turning rate, $\beta_3=-1$, so treated animals rotate by 1 radian per unit of cue instead of 2. Both groups point the same way at the weakest cue ($-29^\circ$ at $x=-1$), so the turn between them grows with the cue: $\operatorname{wrap}(\beta_2+\beta_3x)=\operatorname{wrap}(-1-x)$, from $0^\circ$ at $x=-1$ to $-57^\circ$ at $x=0$ and $-115^\circ$ at $x=1$. That makes $\beta_2=-1$ even though the groups agree at one end: an intercept is the difference **where the predictor is zero**, so read it together with the slope. The treatment also lowers the concentration predictor by one unit at every cue strength ($\alpha_2=-1$, $\alpha_3=0$). The control animals are the headings simulated above, and 80 treated animals per cue strength are new.
+The guide shows [what each of these terms does](https://circularstats.org/unwrap/regression-basics/#treatments-and-continuous-predictors-together).
+
+In our simulation, the treated animals turn half as fast as the control animals ($\beta_3=-1$). At the weakest cue, the two groups have the same mean direction, which requires $\beta_2=-1$. The treatment also makes the headings more variable at every cue strength ($\alpha_2=-1$ and $\alpha_3=0$).
 
 ```{r}
 #| cell-id: "ct1"
-beta2 <- -1    # treated: intercept change (turn at x = 0)
-beta3 <- -1    # treated: slope change
-alpha2 <- -1   # treated: concentration predictor, before softplus
-alpha3 <- 0
+beta2 <- -1; beta3 <- -1      # treated: difference in direction at x = 0, and in the slope
+alpha2 <- -1; alpha3 <- 0     # treated: the same for the concentration, before softplus
 
-generating_group_mu <- function(x, treated)
-    wrap_pi(beta0 + beta2 * treated + (beta1 + beta3 * treated) * x)
-generating_group_kappa <- function(x, treated)
-    softplus(alpha0 + alpha2 * treated + (alpha1 + alpha3 * treated) * x)
+true_group_curves <- function(x, treated) {
+  list(mu = wrap_pi(beta0 + beta1 * x + beta2 * treated + beta3 * x * treated),
+       kappa = softplus(alpha0 + alpha1 * x + alpha2 * treated + alpha3 * x * treated))
+}
 
-# The control group is the data simulated in section 1; the treated group
-# is new, from its own random stream.
+# The control animals are those from above. The treated animals are new.
 set.seed(SEED + 2)
-y_treated <- unlist(lapply(levels_x, function(z)
-    sample_headings(generating_group_mu(z, 1), generating_group_kappa(z, 1))))
-groups <- c("control", "treated")
-data_treatment <- rbind(
-    transform(data, group = "control"),
-    data.frame(x = x, y = y_treated, group = "treated"))
-# Factor level order sets the reference level: the first level, control, is
-# absorbed into the intercept, and the group terms are treated minus control.
-data_treatment$group <- factor(data_treatment$group, levels = groups)
-stopifnot(all(abs(data_treatment$y) <= pi))
-table(data_treatment$group)
+y_treated <- unlist(lapply(levels_x, function(cue) sample_headings(
+  n_per_level, true_group_curves(cue, 1)$mu, true_group_curves(cue, 1)$kappa)))
+data_treatment <- rbind(transform(data, group = "control"),
+                        data.frame(x = x, y = y_treated, group = "treated"))
+# The first level, control, is the reference.
+data_treatment$group <- factor(data_treatment$group, levels = c("control", "treated"))
+data_treatment[c(1:2, 721:722), ]
 ```
 
-In a formula, `x * group` is shorthand for `x + group + x:group`, where `x:group` is the interaction. brms names the treated-minus-control terms `b_grouptreated` and `b_x:grouptreated` (and `b_kappa_grouptreated`, `b_kappa_x:grouptreated`). The priors are those of section 2: the `class = "b"` priors cover the group and interaction terms too, so the turn terms on the mean direction get the same $\mathcal N(0,\pi/2)$ as the cue slope, which keeps turns between groups mostly within a half turn, and those on the concentration get $\mathcal N(0,1)$. The fit uses the same sampler settings as section 3.
+In the formula, `x * group` stands for `x + group + x:group`, where `x:group` is the interaction. The priors for the control animals are the same as before.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Control: mean direction at $x=0$, $\beta_0$ | Circular uniform | All directions | No direction is more likely than another. | `b_Intercept` |
+| Control: change of direction, $\beta_1$ | Normal(0, π/2) | −148° to 148° | Allows a turn of up to about 300° over the whole range of the cue, in both directions. | `b_x` |
+| Treated − control: direction at $x=0$, $\beta_2$ | Normal(0, π/2) | −148° to 148° | Allows large differences, but favors those of less than half a turn. | `b_grouptreated` |
+| Treated − control: change of direction, $\beta_3$ | Normal(0, π/2) | −148° to 148° | As for the control. | `b_x:grouptreated` |
+| Control: concentration at $x=0$, $\kappa$ | softplus of Normal(2, 0.5) | 1.4 to 2.9 (mean resultant length 0.58 to 0.80) | Headings that are clearly directed, but not identical. | `b_kappa_Intercept` |
+| Control: change of the concentration, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_x` |
+| Treated − control: concentration at $x=0$, before softplus, $\alpha_2$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_grouptreated` |
+| Treated − control: change of the concentration, before softplus, $\alpha_3$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_x:grouptreated` |
 
 ```{r}
 #| cell-id: "ct3"
-# x * group = x + group + x:group, for both the mean direction and the concentration
-form_treatment <- bf(y ~ x * group, kappa ~ x * group, family = unwrap_von_mises)
-# Same priors as section 2: the class "b" priors cover the group and
-# interaction coefficients as well as the cue slope.
-prior_treatment <- prior_vonmises
-prior_treatment
+# The priors of the class "b" also cover the effects of the group.
+fit_treatment <- fit_model("treatment",
+  bf(y ~ x * group, kappa ~ x * group, family = unwrap_von_mises), prior_changing, data_treatment)
+diagnose_fit(fit_treatment, circular_parameters = c("b_Intercept", "b_grouptreated"), gate = TRUE)
 ```
 
-```{r}
-#| cell-id: "ct4"
-fit_treatment <- unwrap_load_fit_cache("circular_regression_treatment_fit", SEED, ITER, WARMUP)
-if (is.null(fit_treatment)) {
-  fit_treatment <- brm(
-      form_treatment, data = data_treatment,
-      stanvars = stan_unwrap_fun + modulo_circular_fun,
-      prior = prior_treatment,
-      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS,
-      seed = SEED, control = list(adapt_delta = 0.9),
-      backend = "cmdstanr")
-  unwrap_save_fit_cache("circular_regression_treatment_fit", fit_treatment, SEED, ITER, WARMUP)
-}
-nuts_t <- brms::nuts_params(fit_treatment)
-divergent_t <- nuts_t$Value[nuts_t$Parameter == "divergent__"]
-stopifnot(length(divergent_t) > 0)
-cat("Divergences:", sum(divergent_t), "\n")
-
-parameters_treatment <- c("b_Intercept", "b_x", "b_grouptreated", "b_x:grouptreated",
-    "b_kappa_Intercept", "b_kappa_x", "b_kappa_grouptreated", "b_kappa_x:grouptreated")
-# The intercept is a direction and the group term a turn: summarise both on
-# the circle. The slopes are rates and stay linear.
-angular_treatment <- c("b_Intercept", "b_grouptreated")
-draws_t <- posterior::as_draws_df(fit_treatment, variables = parameters_treatment)
-chain_draws_t <- posterior::as_draws_array(draws_t)
-summary_treatment <- do.call(rbind, lapply(parameters_treatment, function(name) {
-    a <- posterior::extract_variable_matrix(chain_draws_t, name)
-    angular <- name %in% angular_treatment
-    center <- if (angular) circular_mean(a) else mean(a)
-    centered <- if (angular) wrap_pi(a - center) else a
-    data.frame(parameter = name, mean = center,
-        sd = if (angular) circular_sd(a) else sd(a),
-        rhat = if (angular) circular_rhat(a) else posterior::rhat(a),
-        ess_bulk = posterior::ess_bulk(centered), ess_tail = posterior::ess_tail(centered))
-}))
-summary_treatment$truth <- c(beta0, beta1, beta2, beta3, alpha0, alpha1, alpha2, alpha3)
-summary_treatment
-```
-
-### Read the treatment effect at stated cue strengths
-
-With an interaction, "the treatment effect" depends on the cue. Within each posterior draw, compute both groups' mean directions and concentrations along the cue, then the turn from control to treated, $\operatorname{wrap}\bigl(\mu(x,1)-\mu(x,0)\bigr)=\operatorname{wrap}(\beta_2+\beta_3x)$, and the difference in $\kappa$. The table reports both at the weakest, middle and strongest cue. The figure shows each group's fitted curves (solid, 90% HDI) against the generating curves (dashed), and the turn between the groups along the cue.
+With an interaction, there is no single effect of the treatment, because it depends on the cue. We therefore calculate a **[contrast](https://circularstats.org/unwrap/glossary/#contrast)** at stated cue strengths. We calculate the mean direction and the concentration of the two groups, and then the difference between treated and control animals, for every posterior draw.
 
 ```{r}
 #| cell-id: "ct6"
-coefficient <- function(name) draws_t[[name]]
-
-# Rows are joint posterior draws, columns are predictor values; treated is 0 or 1.
-predict_group_parameters <- function(x, treated) {
-    list(mu = wrap_pi(coefficient("b_Intercept") + coefficient("b_grouptreated") * treated +
-             outer(coefficient("b_x") + coefficient("b_x:grouptreated") * treated, x)),
-         kappa = softplus(coefficient("b_kappa_Intercept") +
-             coefficient("b_kappa_grouptreated") * treated +
-             outer(coefficient("b_kappa_x") + coefficient("b_kappa_x:grouptreated") * treated, x)))
+draws_treatment <- as_draws_df(fit_treatment)
+predict_group <- function(x, treated) {
+  term <- function(name) draws_treatment[[name]]
+  list(mu = term("b_Intercept") + term("b_grouptreated") * treated +
+         outer(term("b_x") + term("b_x:grouptreated") * treated, x),
+       kappa = softplus(term("b_kappa_Intercept") + term("b_kappa_grouptreated") * treated +
+         outer(term("b_kappa_x") + term("b_kappa_x:grouptreated") * treated, x)))
 }
-group_pred <- list(control = predict_group_parameters(grid_x, 0),
-                   treated = predict_group_parameters(grid_x, 1))
-turn_draws <- wrap_pi(group_pred$treated$mu - group_pred$control$mu)
-kappa_difference <- group_pred$treated$kappa - group_pred$control$kappa
 
-contrast_table <- do.call(rbind, lapply(c(-1, 0, 1), function(value) {
-    j <- which.min(abs(grid_x - value))
-    turn <- turn_draws[, j]
-    center <- Arg(mean(exp(1i * turn)))
-    interval <- center + quantile(wrap_pi(turn - center), c(0.05, 0.95))
-    k_hdi <- as.numeric(linear_hdi(kappa_difference[, j], prob = 0.90))
-    data.frame(cue_x = value,
-        turn_deg = round(center * 180 / pi, 2),
-        turn_90_interval_deg = sprintf("%.0f to %.0f", interval[1] * 180 / pi,
-                                       interval[2] * 180 / pi),
-        true_turn_deg = round(wrap_pi(beta2 + beta3 * value) * 180 / pi, 2),
-        kappa_difference = round(mean(kappa_difference[, j]), 2),
-        kappa_90_hdi = sprintf("%.2f to %.2f", k_hdi[1], k_hdi[2]),
-        true_kappa_difference = round(generating_group_kappa(value, 1) -
-                                      generating_group_kappa(value, 0), 2))
-}))
-cat("P(treated turn more slowly, b_x:grouptreated < 0) =",
-    mean(coefficient("b_x:grouptreated") < 0), "\n")
-print(contrast_table)
+control <- predict_group(cues, 0)
+treated <- predict_group(cues, 1)
+true_control <- true_group_curves(cues, 0)
+true_treated <- true_group_curves(cues, 1)
+direction_row <- function(j) estimate_row(
+  paste("Difference in direction at x =", minus_labels(cues[j])),
+  wrap_pi(treated$mu[, j] - control$mu[, j]), wrap_pi(true_treated$mu[j] - true_control$mu[j]),
+  "direction", "b_grouptreated + b_x:grouptreated * x")
+concentration_row <- function(j) estimate_row(
+  paste("Difference in concentration at x =", minus_labels(cues[j])),
+  treated$kappa[, j] - control$kappa[, j], true_treated$kappa[j] - true_control$kappa[j],
+  "number", "b_kappa_grouptreated, b_kappa_x:grouptreated")
 
-p_treatment <- treatment_plot(
-    data_treatment, grid_x, group_pred, turn_draws,
-    list(control = generating_group_mu(grid_x, 0), treated = generating_group_mu(grid_x, 1)),
-    list(control = generating_group_kappa(grid_x, 0),
-         treated = generating_group_kappa(grid_x, 1)),
-    wrap_pi(beta2 + beta3 * grid_x))
-save_figure(p_treatment, "treatment", 12, 4.3)
+estimates_table(direction_row(1), direction_row(2), direction_row(3),
+                concentration_row(1), concentration_row(2), concentration_row(3))
 ```
 
-The fit recovers the shape of the generating curves for both groups: the turn between them is near zero at the weakest cue and grows to more than a quarter turn at the strongest, and treated animals are less concentrated at every cue. Not every 90% interval contains its true value. With one simulated dataset, about one interval in ten is expected to miss, and the Python and R runs draw different data, so their estimates differ by about that much too.
-
-Three points carry over to real studies.
-
-- **Report the turn at cue strengths that matter.** With an interaction there is no single treatment effect on direction: here it is near zero at the weakest cue and more than a quarter turn at the strongest.
-- **Read $\beta_2$ where $x=0$ is meaningful.** $x$ runs from $-1$ to $1$, so $\beta_2$ is the turn at the middle cue. Center or standardize a continuous predictor before reading the intercept change on its own, and keep both the group and interaction terms in the model rather than forcing the groups to share an intercept.
-- **Compare concentrations on the $\kappa$ scale.** The treatment lowers the concentration predictor by the same amount at every cue ($\alpha_3=0$), but after softplus the true drop in $\kappa$ is about 0.4 at the weakest cue and about 1 at the strongest. Report differences in predicted $\kappa$ (or mean resultant length) at stated cue strengths.
-
-A treatment with more than two levels adds one group term and one interaction per non-reference level. The turn between two non-reference levels is the wrapped difference of their predicted directions, computed within each draw in the same way.
-
-## Reading direction and concentration together
-
-A fitted $\mu$ and $\kappa$ answer a biological question only once they are turned into something an animal does. The figure below, from the paper, uses stated von Mises curves, not this fit.
-
-- **Aim and consistency trade off (a, b).** The probability of a heading within $\pm30^\circ$ of a goal depends on both. A consistent animal ($\kappa=4$) aiming $40^\circ$ off reaches the goal sector about as often (35%) as a scattered animal ($\kappa=1$) aiming straight at it (34%).
-- **A drop in concentration depends on the sector you ask about (c–e).** With the same aim, lowering $\kappa$ from 6 to 2 lowers the probability within the sector most for a half-width near $30^\circ$ (by 0.29) and not at all for the whole circle.
-- **Consistent individuals need not agree (f–h).** Each animal can keep a tight bearing while the animals point different ways: the mean resultant length within each animal is high in both rings, but agreement between animals is 0.07 in one and 0.95 in the other. A hierarchical model separates the two.
+The figure below shows the posterior predictive density of the control animals (gray) and the treated animals (orange) at three cue strengths, with the observed densities as open circles.
 
 ```{r}
-#| cell-id: "ct7-b"
-# The paper's interpretation figure (committed; schematic curves with
-# stated parameters, no data).
-show_paper_png(file.path(repo_root, "assets", "interpretation-cartoons",
-  "interpretation_cartoons.png"), "interpretation_cartoons", width = 7.5)
+#| cell-id: "treatment-density"
+save_figure(predictive_density_plot(
+  cues, list(Control = control, Treated = treated),
+  observed = list(Control = subset(data_treatment, group == "control"),
+                  Treated = subset(data_treatment, group == "treated")),
+  true = list(true_control, true_treated)), "density_treatment", 7.5, 3.1)
 ```
+
+The next figure shows the mean direction, the difference in direction and the concentration over the whole range of the cue. Dashed lines are the true values.
+
+```{r}
+#| cell-id: "treatment-curves"
+curves <- list(control = predict_group(grid_x, 0), treated = predict_group(grid_x, 1))
+true <- list(control = true_group_curves(grid_x, 0), treated = true_group_curves(grid_x, 1))
+
+save_figure(treatment_plot(data_treatment, grid_x, curves,
+  wrap_pi(curves$treated$mu - curves$control$mu),
+  lapply(true, `[[`, "mu"), lapply(true, `[[`, "kappa"),
+  wrap_pi(true$treated$mu - true$control$mu)), "treatment", 10, 3.7)
+```
+
+At the weakest cue, the control and the treated animals head in similar directions: the difference is −10° [−24°, 5°]. It grows to −112° [−120°, −105°] at the strongest cue, so the treated animals turn much less with the cue. The concentration of the treated animals is lower at every cue strength.
+
+Most intervals contain the true value, but not all of them. The estimated difference in concentration at $x=0$ is −0.57 [−0.78, −0.35], and the true difference is −0.81. This is expected: about one in ten 90% intervals misses the true value, even if the model is correct. The Python and the R version of this page simulate different headings, so their estimates differ as well.
+
+## What this means for your own data
+
+- **Model the concentration too.** A stronger cue can make headings more similar without changing the mean direction, or change both. A model with a constant concentration describes the direction well in this example, but it predicts the wrong spread for weak and for strong cues.
+- **Report effects at stated values of the predictor.** With an interaction, the difference between treatments depends on the predictor. The coefficient of the treatment describes the difference only at $x=0$, so choose the zero of your predictor with care, for example its mean.
+- **Report the concentration after softplus.** The treatment lowers the concentration before softplus by the same amount at every cue strength. After softplus, the true difference in $\kappa$ is 0.4 at the weakest cue and 1.0 at the strongest cue.
+- **Translate the estimates into behavior.** A mean direction and a concentration together determine, for example, [how likely an animal is to head toward a goal](https://circularstats.org/unwrap/heading-windows/).
+- **Check that your headings are independent.** Here, each animal is tested once. If you record several headings of the same animal, the model needs [parameters for each animal](https://circularstats.org/unwrap/regression-basics/#how-repeated-headings-share-information).
 
 ## Next steps
 
-The beetle, locust, and zebra notebooks extend this to real studies with repeated observations, hierarchies and mixtures. For your own data, start from the directional reference, the independent unit of observation, and which effects answer the question.
+The [beetle](https://circularstats.org/unwrap/notebooks/beetle_light_pollution/), [locust](https://circularstats.org/unwrap/notebooks/locust_marching/) and [zebra](https://circularstats.org/unwrap/notebooks/zebra_group_escape/) examples use the same steps for real experiments with repeated headings of each animal. To plan your own analysis, see [how to choose a model](https://circularstats.org/unwrap/choose-a-model/) and [how to choose priors](https://circularstats.org/unwrap/priors/).
 
-The functions used here come from the `unwrap` R package (`remotes::install_github("jgraving/unwrap")`), documented in the [R API guide](https://circularstats.org/unwrap/api-r/).
+The R functions on this page are documented in the [R API guide](https://circularstats.org/unwrap/api-r/).

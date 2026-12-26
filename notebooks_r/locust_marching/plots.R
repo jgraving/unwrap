@@ -330,12 +330,11 @@ wrap_label <- function(s, width = 40)
   vapply(s, function(x) paste(strwrap(x, width = width), collapse = "\n"),
     character(1))
 
-ORDER_INCLUDED <- "#1F77B4"
-ORDER_EXCLUDED <- "#FF7F0E"
+ORDER_INCLUDED <- "#54278f"
+ORDER_EXCLUDED <- "#808080"
 
-# Panel f of the paper figure: ELPD difference of each candidate against
-# the best (+-1 SE), blue circles with order and orange squares without,
-# the model names coloured to match.
+# ELPD difference of each candidate against the best (+-1 SE), purple circles
+# with order and gray squares without, the model names coloured to match.
 selection_forest_plot <- function(sweep_df) {
   pretty_names <- sweep_df$model
   pretty_names[pretty_names == "Density x Order"] <- "Density \u00d7 Order"
@@ -360,42 +359,70 @@ selection_forest_plot <- function(sweep_df) {
       family = "Arial") +
     scale_y_continuous(limits = c(0.5, nrow(sweep_df) + 0.5), expand = c(0, 0)) +
     coord_cartesian(clip = "off") +
-    labs(x = "ELPD difference", y = NULL, title = "Model selection") +
+    labs(x = "ELPD difference from the best model", y = NULL) +
     theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
       axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
-ORDER_EFFECT_LABELS <- c(concentration = "within individuals: concentration\nof each locust's headings",
-                         agreement = "between individuals: agreement\nof locusts' mean directions")
+LEVEL_LABELS <- c(within = "within individuals: concentration\nof each locust's headings",
+                  between = "between individuals: agreement\nof locusts' mean directions")
+LEVEL_COLOURS <- c(within = "#f4a300", between = "#2f64ad")
+LEVEL_SHAPES <- c(within = 15, between = 16)
+LEVEL_OPEN_SHAPES <- c(within = 0, between = 1)  # observed values
 order_effect_scales <- function() {
-  list(scale_colour_manual(values = c(agreement = "#2f64ad", concentration = "#f4a300"),
-         breaks = names(ORDER_EFFECT_LABELS), labels = ORDER_EFFECT_LABELS, name = NULL),
-       scale_shape_manual(values = c(agreement = 16, concentration = 15),
-         breaks = names(ORDER_EFFECT_LABELS), labels = ORDER_EFFECT_LABELS, name = NULL),
+  list(scale_colour_manual(values = LEVEL_COLOURS, breaks = names(LEVEL_LABELS),
+         labels = LEVEL_LABELS, name = NULL),
        scale_x_continuous(breaks = seq(0, 1, 0.2)),
        coord_cartesian(ylim = c(0, 1)),
        labs(x = "Order", y = "Mean resultant length"))
 }
 
-# How consistent each locust's headings are and how closely the locusts' mean
-# directions agree, by order (observed_resultant_lengths).
+# Observed mean resultant lengths within and between locusts at each order
+# (observed_resultant_lengths).
 observed_resultant_lengths_plot <- function(observed) {
-  ggplot(observed, aes(order, value, colour = quantity, shape = quantity)) +
-    geom_line(linewidth = pt(1)) + geom_point(size = 1.6) + order_effect_scales()
+  ggplot(observed, aes(order, value, colour = level, shape = level)) +
+    geom_line(linewidth = pt(1)) + geom_point(size = 2) + order_effect_scales() +
+    scale_shape_manual(values = LEVEL_OPEN_SHAPES, breaks = names(LEVEL_LABELS),
+      labels = LEVEL_LABELS, name = NULL)
 }
 
-# Mean resultant lengths by order with 90% HDIs: how closely the locusts' mean
-# directions agree, how concentrated a typical locust's headings are, and
-# optionally the observed agreement (open circles).
-order_effects_plot <- function(effects, observed = NULL) {
-  p <- ggplot(effects, aes(order, mean, colour = quantity, shape = quantity)) +
+# Estimated mean resultant lengths within and between locusts at each order
+# with 90% HDIs, and the values in the data (observed_resultant_lengths, open
+# markers).
+order_effects_plot <- function(effects, observed) {
+  ggplot(effects, aes(order, mean, colour = level, shape = level)) +
     geom_errorbar(aes(ymin = low, ymax = high), width = 0.03, linewidth = pt(0.8)) +
     geom_line(linewidth = pt(1)) + geom_point(size = 1.6) +
-    order_effect_scales()
-  if (!is.null(observed))
-    p <- p + geom_point(data = observed, aes(order, observed), inherit.aes = FALSE,
-      shape = 1, size = 2.4, colour = PAPER_INK)
-  p
+    geom_point(data = observed[observed$level %in% effects$level, ], aes(y = value),
+      shape = LEVEL_OPEN_SHAPES[observed$level[observed$level %in% effects$level]],
+      size = 2.4, show.legend = FALSE) +
+    order_effect_scales() +
+    scale_shape_manual(values = LEVEL_SHAPES, breaks = names(LEVEL_LABELS),
+      labels = LEVEL_LABELS, name = NULL)
+}
+
+# Mean resultant length within (top) and between locusts (bottom) against order,
+# one column per density: the data (open markers) and the simulated experiments
+# (filled markers, 90% HDI) of resultant_length_ppc.
+resultant_length_ppc_plot <- function(check) {
+  check$row <- factor(check$level, c("within", "between"), c("Within locusts", "Between locusts"))
+  check$column <- factor(check$density, sort(unique(check$density)),
+    paste("Density", sort(unique(check$density))))
+  ggplot(check, aes(order, colour = level, shape = level)) +
+    geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0.06,
+      linewidth = pt(0.9)) +
+    geom_point(aes(x = order + 0.025, y = mean), size = 1.4) +
+    geom_point(aes(x = order - 0.025, y = observed), shape = LEVEL_OPEN_SHAPES[check$level],
+      size = 1.8) +
+    facet_grid(row ~ column, switch = "y", axes = "all", axis.labels = "margins") +
+    scale_colour_manual(values = LEVEL_COLOURS, guide = "none") +
+    scale_shape_manual(values = LEVEL_SHAPES, guide = "none") +
+    scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+    scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+    coord_cartesian(xlim = c(-0.09, 1.09), ylim = c(0, 1), expand = FALSE) +
+    labs(x = "Order", y = "Mean resultant length") +
+    theme(strip.background = element_blank(), strip.placement = "outside",
+      panel.spacing = grid::unit(6, "pt"))
 }
 
 # Curves for each level of `group` across `x` (order or density), with
@@ -429,12 +456,25 @@ level_curves_plot <- function(summary, x, group, y_label) {
   p
 }
 
-alignment_order_plot <- function(alignment_summary) {
-  level_curves_plot(alignment_summary, "order", "density", "Alignment")
-}
-
-alignment_density_plot <- function(density_summary) {
-  level_curves_plot(density_summary, "density", "order", "Alignment")
+# Posterior predictive density in the marching direction between (left) and
+# within individuals (right), against order and against density, with the
+# density of uniform directions as a dashed line
+# (direction_agreement_predictive_density).
+predictive_density_plot <- function(predictive) {
+  top <- 1.04 * max(predictive$order$high, predictive$density$high)
+  panel <- function(level, x, group, first) {
+    p <- level_curves_plot(predictive[[x]][predictive[[x]]$level == level, ], x, group,
+      if (first) "Predictive density (1/rad)" else NULL) +
+      geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed", colour = PAPER_MUTED,
+        linewidth = pt(0.6)) +
+      coord_cartesian(ylim = c(0, top), expand = FALSE)
+    p <- p + theme(plot.margin = margin(5.5, 9, 5.5, 5.5))
+    if (x == "order") p <- p + ggtitle(paste(tools::toTitleCase(level), "individuals"))
+    p
+  }
+  patchwork::wrap_plots(panel("between", "order", "density", TRUE),
+    panel("between", "density", "order", FALSE), panel("within", "order", "density", FALSE),
+    panel("within", "density", "order", FALSE), nrow = 1, guides = "collect")
 }
 
 polar_pdfs_plot <- function(pdf_summary, theta) {
@@ -754,7 +794,7 @@ locust_data_grid_figures <- function(merged_df) {
     "trajectories_order_by_density_grid", 9.4, 8.4)
   vectors <- aggregate(cbind(dX, dY) ~ order + density + fname,
     data = merged_df, FUN = mean)
-  step_L_m <- 6 * 0.04
+  step_L_m <- LOCUST_STEP_LENGTH
   Lvec <- max(nice_ceil(max(abs(vectors$dX), abs(vectors$dY)) / step_L_m), 1.15)
   vectors$vx <- vectors$dX / step_L_m
   vectors$vy <- vectors$dY / step_L_m

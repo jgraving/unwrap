@@ -89,7 +89,7 @@ def order_density_jobs():
              r_cells(MARCHING_R, *MARCHING_SETUP, "mean-direction-table", "mean-direction-fit"))]
     # one process per candidate
     r += [Job(f"locust_d_own_direction_candidate_{i}", "r",
-              r_cells(MARCHING_R, *MARCHING_SETUP, "mean-direction-table", "full-model-program",
+              r_cells(MARCHING_R, *MARCHING_SETUP, "mean-direction-table",
                       f"--eval=candidate_rhs <- candidate_rhs[{i}]", "full-model-fits"))
           for i in range(1, 6)]
     full = "hac_locust_density_own_direction_"
