@@ -138,7 +138,7 @@ brms. The data have one row for each animal and condition, with the number of
 headings $n$ and the sums $C$ and $S$. The formulas set the predictors of the
 population direction, of the concentration of the headings within animals
 (`kappa`) and of the concentration of the mean directions between animals
-(`kappa_mu`, or `kappamu` in brms). `heading_sums` makes this
+(`kappa_mu`, or `kappamu` in brms). `resultant_vectors` makes this
 table from the headings, and its argument `by` has to include every predictor.
 In this example, `y` holds the headings in radians, and both concentrations
 depend on a predictor `order`.
@@ -149,9 +149,9 @@ depend on a predictor `order`.
     import bambi as bmb
     import numpy as np
 
-    from unwrap.families import MarginalVonMises, draw_group_directions, heading_sums
+    from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
 
-    animals = heading_sums(df, "y", by=["animal", "order"])
+    animals = resultant_vectors(df, "y", by=["animal", "order"])
     model = bmb.Model(
         bmb.Formula(
             "c(n, C, S) ~ 1",
@@ -192,7 +192,7 @@ depend on a predictor `order`.
     library(brms)
     library(unwrap)
 
-    animals <- heading_sums(df, "y", by = c("animal", "order"))
+    animals <- resultant_vectors(df, "y", by = c("animal", "order"))
 
     fit <- brm(
       bf(n | vreal(C, S) ~ 1,
