@@ -130,7 +130,9 @@ draw_vm <- function(mu, kappa) {
 
 Each figure is saved as a PDF under `figures/normative_mechanistic/`. Headings in Sections 1 to 4 are in radians measured anticlockwise from the right (0 right, $\pi/2$ up), as in the equations; the ring plots in Section 5 put the midpoint between the goals at the top.
 
-## 1. A normative policy: heading toward a goalLet $\mathbf{x}$ be the current position and $\mathbf{g}$ the target. A simple measure of navigational utility is negative distance to the target,
+## 1. A normative policy: heading toward a goal
+
+Let $\mathbf{x}$ be the current position and $\mathbf{g}$ the target. A simple measure of navigational utility is negative distance to the target,
 
 $$
 U(\mathbf{x},\mathbf{g})=-\kappa\lVert\mathbf{x}-\mathbf{g}\rVert.
