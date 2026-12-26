@@ -96,15 +96,15 @@ class Sources:
         except SyntaxError:
             return [], {}
         imports = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))]
-        own = self.python.namespace(imports, source.PY_ROOT)
+        named = self.python.namespace(imports, source.PY_ROOT)
         called = {n.func.id for n in ast.walk(tree)
                   if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
         called |= {n.func.value.id for n in ast.walk(tree)
                    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                    and isinstance(n.func.value, ast.Name)}
         assigned = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
-        names = {k: v for k, v in earlier.items() if k in called - assigned} | own
-        earlier.update(own)
+        names = {k: v for k, v in earlier.items() if k in called - assigned} | named
+        earlier.update(named)
         return self.python.references(tree, names)
 
     def block(self, code: str, lang: str, earlier: dict):

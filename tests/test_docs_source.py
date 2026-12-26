@@ -8,7 +8,7 @@ import textwrap
 import types
 
 import pytest
-from test_helper_source import ROOT, _own_modules, hook
+from test_helper_source import ROOT, _package_imports, hook
 
 import docs_source  # noqa: E402  (test_helper_source puts the hooks on the path)
 
@@ -39,7 +39,7 @@ PAGES = [p for p in sorted((ROOT / "docs").rglob("*.md")) if _blocks(p)]
 
 @pytest.mark.parametrize("path", PAGES, ids=lambda p: p.stem)
 def test_calls_in_code_blocks_open_their_source(path):
-    sources, own, missing = docs_source.Sources(), {}, []
+    sources, imported, missing = docs_source.Sources(), {}, []
     pages = [_page([block]) for block in _blocks(path)]
     earlier_blocks = ""
     for (lang, code), page in zip(_blocks(path), pages):
@@ -48,9 +48,9 @@ def test_calls_in_code_blocks_open_their_source(path):
         earlier_blocks += page
         if lang == "python":
             tree = ast.parse(code)
-            own.update(_own_modules(tree))
+            imported.update(_package_imports(tree))
             called = {n.func.id for n in ast.walk(tree)
-                      if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and own.get(n.func.id) is False}
+                      if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and imported.get(n.func.id) is False}
         else:
             known = getattr(sources, lang).helpers
             code = re.sub(r"(?m)[#%].*$", "", code)
