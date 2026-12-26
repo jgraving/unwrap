@@ -111,6 +111,12 @@ def cache_dir() -> Path:
     -------
     pathlib.Path
         The folder in ``UNWRAP_PY_FIT_CACHE_DIR``, or ``fit_cache`` in the repository.
+
+    Examples
+    --------
+    >>> from unwrap.cache import cache_dir
+    >>> cache_dir()  # doctest: +SKIP
+    PosixPath('/home/me/fits')
     """
     override = os.environ.get(ENV_DIR, "").strip()
     return Path(override).expanduser() if override else DEFAULT_DIR
@@ -607,6 +613,11 @@ def load_snapshot(name: str, *, expect: dict | None = None,
     See Also
     --------
     save_snapshot : Save a fit.
+
+    Examples
+    --------
+    >>> from unwrap.cache import load_snapshot
+    >>> idata = load_snapshot("heading_by_cue", expect={"seed": 1})  # doctest: +SKIP
     """
     snap, meta_path = _snapshot_files(name, directory)
     if not (snap.exists() and meta_path.exists()):
@@ -681,6 +692,12 @@ def save_snapshot(name: str, idata, *, meta: dict | None = None,
     --------
     load_snapshot : Load it.
     slim_snapshot : Leave out large parts first.
+
+    Examples
+    --------
+    >>> from unwrap.cache import load_snapshot, save_snapshot
+    >>> save_snapshot("heading_by_cue", idata, meta={"seed": 1})  # doctest: +SKIP
+    >>> idata = load_snapshot("heading_by_cue", expect={"seed": 1})  # doctest: +SKIP
     """
     snap, meta_path = _snapshot_files(name)
     extra = _plain(meta)
@@ -758,6 +775,11 @@ def stamp_data_hash(name: str, data) -> str:
         If there is no fit of that name.
     CacheMismatch
         If the fit has a different fingerprint already.
+
+    Examples
+    --------
+    >>> from unwrap.cache import stamp_data_hash
+    >>> stamp_data_hash("heading_by_cue", data)  # doctest: +SKIP
     """
     _, meta_path = _snapshot_files(name)
     if not meta_path.exists():

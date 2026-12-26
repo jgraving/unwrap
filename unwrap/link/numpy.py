@@ -67,6 +67,12 @@ def identity(eta):
     -------
     array_like
         ``eta``, unchanged.
+
+    Examples
+    --------
+    >>> from unwrap.link import identity
+    >>> identity(4.0)
+    4.0
     """
     return eta
 
@@ -181,6 +187,13 @@ def modulo(eta):
     See Also
     --------
     circular_modulo : Wrap to ``[-π, π)``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.link import modulo
+    >>> modulo(np.array([-np.pi / 2, 7.0])).round(3)
+    array([4.712, 0.717])
     """
     return eta % (2 * PI)
 
@@ -235,6 +248,12 @@ def rectifier(eta):
     -------
     float or numpy.ndarray
         ``eta``, or machine epsilon where ``eta`` is lower.
+
+    Examples
+    --------
+    >>> from unwrap.link import rectifier
+    >>> rectifier([-1.0, 2.0])
+    array([2.22044605e-16, 2.00000000e+00])
     """
     return np.maximum(EPS, eta)
 
@@ -252,6 +271,13 @@ def atan2(eta):
     float or numpy.ndarray
         The same directions in ``[-π, π]``. At the boundary, rounding decides the
         sign, unlike in :func:`circular_modulo`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.link import atan2
+    >>> atan2(np.array([0.5, 4.0])).round(3)
+    array([ 0.5  , -2.283])
     """
     return np.arctan2(np.sin(eta), np.cos(eta))
 

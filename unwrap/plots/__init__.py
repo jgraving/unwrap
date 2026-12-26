@@ -356,6 +356,13 @@ def tight_layout(fig):
     ----------
     fig : matplotlib.figure.Figure
         The figure.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import tight_layout
+    >>> fig, axes = plt.subplots(1, 2)
+    >>> tight_layout(fig)
     """
     with warnings.catch_warnings():
         warnings.filterwarnings(
@@ -550,6 +557,14 @@ def tick_style(ax, width=1.0, length=None):
         Width of the ticks in points.
     length : float, optional
         Length of the ticks in points.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import despine, tick_style
+    >>> fig, ax = plt.subplots()
+    >>> tick_style(ax, width=0.6, length=3)
+    >>> despine(ax)
     """
     kwargs = dict(bottom=True, top=False, left=True, right=False, width=width)
     if length is not None:
@@ -566,6 +581,13 @@ def despine(ax):
     ----------
     ax : matplotlib.axes.Axes
         The axes.
+
+    Examples
+    --------
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import despine
+    >>> fig, ax = plt.subplots()
+    >>> despine(ax)
     """
     ax.spines[["top", "right"]].set_visible(False)
 
@@ -586,6 +608,16 @@ def bare_polar(ax, rings=(), ray=None):
     See Also
     --------
     ring_axes : Axes for a ring plot.
+
+    Examples
+    --------
+    Two circles and a line at angle 0:
+
+    >>> import matplotlib.pyplot as plt
+    >>> from unwrap.plots import bare_polar
+    >>> ax = plt.figure().add_subplot(projection="polar")
+    >>> bare_polar(ax, rings=[(0.5, "lightgray", 0.6), (1, "gray", 0.6)],
+    ...            ray=(0, 1, "gray", 0.6))
     """
     from matplotlib.patches import Circle
 
@@ -729,6 +761,21 @@ def ring_density(ax, theta, density, lo=None, hi=None, *, color="#2f64ad", scale
     See Also
     --------
     unwrap.vonmises.vonmises_kde : A density of observed headings.
+
+    Examples
+    --------
+    The densities of 200 posterior draws, as their median and 90% HDI:
+
+    >>> import numpy as np
+    >>> from unwrap.intervals import linear_hdi
+    >>> from unwrap.plots import ring_axes, ring_density
+    >>> from unwrap.vonmises import vonmises_pdf
+    >>> rng = np.random.default_rng(1)
+    >>> mu, kappa = rng.normal(0.5, 0.1, 200), rng.normal(5, 0.5, 200)
+    >>> theta = np.linspace(-np.pi, np.pi, 361)
+    >>> densities = vonmises_pdf(theta, mu[:, None], kappa[:, None])
+    >>> lo, hi = linear_hdi(densities, 0.9, axis=0)
+    >>> line = ring_density(ring_axes(), theta, np.median(densities, axis=0), lo, hi)
     """
     theta = np.asarray(theta, float)
     base = getattr(ax, "_ring_base", RING_BASE) if base is None else base
@@ -770,6 +817,11 @@ def ring_points(ax, angles, *, radius=None, color="#3a3a3a", s=30, **scatter_kw)
     -------
     matplotlib.collections.PathCollection
         The dots.
+
+    Examples
+    --------
+    >>> from unwrap.plots import ring_axes, ring_points
+    >>> dots = ring_points(ring_axes(), [0.1, 0.4, 0.5, 1.2])
     """
     radius = getattr(ax, "_ring_rim", RING_RIM) if radius is None else radius
     angles = np.asarray(angles, float).ravel()
@@ -803,6 +855,14 @@ def ring_interval(ax, lo, hi, *, radius, color="#2f64ad", lw=1.4, cap=0.06, zord
     See Also
     --------
     plot_interval : An interval on ordinary axes.
+
+    Examples
+    --------
+    An interval across ±180°:
+
+    >>> import numpy as np
+    >>> from unwrap.plots import ring_axes, ring_interval
+    >>> ring_interval(ring_axes(), np.radians(160), np.radians(-150), radius=1.8)
     """
     span = (hi - lo) % (2 * np.pi)
     arc = lo + np.linspace(0, span, 200)

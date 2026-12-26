@@ -54,3 +54,10 @@
 .md-typeset .doc-notes > ul { margin: 0; }
 .md-typeset .doc-notes > ul > li { list-style: none; margin: 0 0 .45rem .1rem; }
 .md-typeset .doc-notes > p:first-child { margin-top: 0; }
+
+/* The lists of functions on the overview pages: tables of one width. */
+.md-typeset .uw-api-list .md-typeset__table,
+.md-typeset .uw-api-list table:not([class]) { display: table; width: 100%; }
+.md-typeset .uw-api-list table:not([class]) :is(th, td) { padding: .45em 1em; }
+.md-typeset .uw-api-list table:not([class]) :is(th, td):first-child { width: 42%; }
+.md-typeset .uw-api-list td:first-child { overflow-wrap: anywhere; }

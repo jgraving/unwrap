@@ -95,8 +95,8 @@ diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
 ```
 
 `resultant_length_from_concentration(kappa)` converts concentration draws to mean resultant length. The
-[Python API guide](api.md#convergence-checks-and-summaries-unwrapdiagnostics) and
-the [R API guide](api-r.md#convergence-checks) describe these functions.
+Python reference describes [`circular_summary`](reference/python/diagnostics.md#unwrap.diagnostics.circular_summary),
+and the R reference [`diagnose_fit`](reference/r/diagnostics.md#diagnose_fit).
 
 ## A methods paragraph to adapt
 
@@ -104,7 +104,7 @@ Replace the bracketed parts. Delete sentences that do not apply.
 
 > We modelled headings with a multilevel von Mises generalized linear model
 > fitted with the `unwrap` package [version] (Graving et al.) in
-> [Bambi and PyMC / brms and CmdStan] [versions]. Mean direction and
+> [Bambi and PyMC / brms and CmdStan] \[versions\]. Mean direction and
 > concentration were each given a linear predictor containing [treatment /
 > covariates], with [animal]-specific intercepts [and treatment effects] to
 > account for repeated measurements. Mean direction used an identity link,

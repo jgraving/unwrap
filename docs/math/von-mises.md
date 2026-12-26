@@ -97,8 +97,8 @@ assumes one common mean and concentration. Pooling across conditions with differ
 can shorten the sample mean vector, even when each condition has tightly
 clustered observations.
 
-The [Bessel helpers](../api.md#von-mises-densities-and-concentration-unwrapvonmises) work
-on the population relationship in either direction.
+Two functions of [`unwrap.vonmises`](../reference/python/vonmises.md) convert between the
+concentration and the mean resultant length of the population.
 
 ```python
 from unwrap.vonmises import (concentration_from_resultant_length,

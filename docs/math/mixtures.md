@@ -171,7 +171,7 @@ at both animal and population levels before assigning biological meaning.
 ## Implementation
 
 The von Mises–uniform mixture is a
-[Bambi family](../api.md#bambi-families-unwrapfamilies). Its three
+[Bambi family](../reference/python/families.md#unwrap.families.VonMisesUniform). Its three
 parameters, the mean direction, the concentration `kappa` and the directed
 fraction `w`, each take a formula with predictors and animal-specific terms:
 
@@ -205,7 +205,7 @@ model = bmb.Model(
 idata = model.fit()
 ```
 
-[`summarize_directed`](../api.md#mixtures-unwrapmixture) then gives the
+[`summarize_directed`](../reference/python/mixture.md#unwrap.mixture.summarize_directed) then gives the
 probability that each heading came from the directed component:
 
 ```python
@@ -260,7 +260,7 @@ every draw, counterclockwise from a direction you choose. Check convergence
 after that step.
 
 For more components, or components that share parameters, use the
-[`VonMisesMixture`](../api.md#distributions-unwrapdistributions)
+[`VonMisesMixture`](../reference/python/distributions.md#unwrap.distributions.VonMisesMixture)
 distribution in PyMC and write the rest of the model yourself.
 
 The [locust decision-making notebook](../notebooks/locust_decision.ipynb)

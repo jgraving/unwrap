@@ -78,18 +78,18 @@ from .pymc import LINKS as PYMC_LINKS
 __all__ = [
     # Default NumPy link functions
     "identity",
-    "inverse_softplus",
     "softplus",
+    "inverse_softplus",
     "inv_softplus",
-    "logit",
     "inverse_logit",
     "inv_logit",
-    "modulo",
+    "logit",
+    "circular_modulo",
     "shifted_modulo",
     "rotated_modulo",
-    "circular_modulo",
-    "rectifier",
+    "modulo",
     "atan2",
+    "rectifier",
     # Backend-specific LINKS dicts
     "NUMPY_LINKS",
     "BAMBI_LINKS",

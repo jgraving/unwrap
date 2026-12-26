@@ -18,10 +18,10 @@ same model.
   when a model needs more than a formula can say (mixtures, for example).
   `unwrap` supplies the links, priors, circular summaries and inference
   helpers. See [Python setup](getting-started.md) and the
-  [Python API](api.md).
+  [Python reference](api.md).
 - **R.** Models are written as brms formulas with the `unwrap_von_mises`
   family and sampled with CmdStan. See [R setup](getting-started-r.md) and
-  the [R API](api-r.md).
+  the [R reference](api-r.md).
 - **MATLAB.** Examples with a native sampler and a MatlabStan route are in
   the [MATLAB guide](api-matlab.md).
 

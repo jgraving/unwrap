@@ -177,6 +177,33 @@ plain. Where Python and R share a name, the last "In R" or "In Python" of the
 section decides, then the heading, then the language of the page's code blocks.
 `tests/test_docs_source.py` checks the code blocks of every page.
 
+The head of a pop-up links to the function's entry in the reference.
+
+### The reference
+
+The pages under **Reference** come from the packages themselves:
+
+- **Python.** The docstrings in `unwrap/`, in [numpydoc
+  format](https://numpydoc.readthedocs.io/en/latest/format.html), read by
+  [mkdocstrings](https://mkdocstrings.github.io/python/). Each module has a short page in
+  `docs/reference/python/`, and its `__all__` sets which names are shown and in which order.
+  `website/docstrings.py` turns the reStructuredText of the docstrings (links, tables, equations) into
+  Markdown.
+- **R.** The help files in `man/`, which roxygen2 writes from the comments in `R/`. Each file in `R/`
+  has a page, which `website/hooks/api_reference.py` makes in the build.
+
+`docs/api.md` and `docs/api-r.md` list the functions by task. The lists are filled from the first
+sentence of each docstring and the title of each help file.
+
+To add a function, write its docstring or roxygen comment and add it to `__all__` or export it. A new
+module or a new file in `R/` also needs a line in the navigation of `mkdocs.yml` and in a list of the
+overview page. The build warns if a list lacks a module. If a function has another name in the other
+language, add the pair to `SAME` in `website/hooks/api_reference.py`.
+
+A docstring says what the function computes, every argument with its unit, what it returns, and what a
+reader could get wrong. It has an example with its output. `tests/test_api_reference.py` checks that
+every public function has all of this, and runs the examples. In R, `R CMD check` does the same.
+
 ### Link previews
 
 Every page carries Open Graph and Twitter card tags, so a link to it shows a
@@ -225,6 +252,45 @@ the move, such as `/getting-started/`, to the same page under `/unwrap/`.
 `llms.txt` and `llms-full.txt` are also copied to the root so older agent
 links keep working. Locally, `mkdocs serve` serves the site at
 `http://127.0.0.1:8000/unwrap/` because `site_url` includes the path.
+
+## Saved fits at a fixed version
+
+The example notebooks and the paper's figures read their data and model fits at a fixed commit of
+`unwrap-data` and [`unwrap-fits`](https://github.com/jgraving/unwrap-fits), and check every file
+against a SHA-256 checksum. `unwrap.pinned` does this:
+
+- `fetch(root, hashes, revision, download=True)` checks each `{path: sha256}` file and downloads the
+  missing ones. A changed file is an error, and existing files are never overwritten. A missing fit is
+  looked up in unwrap-fits at `FITS_REVISION`, then in the read-only `unwrap-fits-archive`, which has
+  the earlier fits, then at the given repository and revision.
+- `find_root(hashes, revision, fallback)` returns the first local copy that has all files.
+- `load_fit(name, ...)` loads a fit, after checking its settings and the data it was fitted to. It never
+  runs a fit.
+- `check_table(...)` and `check_same_model(model, reference, name)` check that the data and the model in
+  a notebook are those of the fit.
+
+Tables that are computed with trigonometric functions or interpolation can differ in the last digit
+between computers, which changes their checksum. The rows of such a table are therefore stored beside the
+fit, and `unwrap.cache.check_data` compares the current table with them row by row.
+
+`UNWRAP_PY_FIT_CACHE_DIR` and [`unwrap.cache`](reference/python/cache.md) are for saving your own fits.
+
+## Check that two implementations agree
+
+The Python and R versions of an example fit the same model to the same data. Before you compare
+results, check that the observations, the angular units, the reference direction, the design matrices,
+the centering, the likelihood, the links and the priors are the same. Compare log densities and
+predictions at fixed parameter values first, and posterior summaries after that, within their Monte Carlo
+error.
+
+The R notebooks load the package code with `source()` instead of `library(unwrap)`, so a change in `R/`
+takes effect without installing the package again:
+
+```r
+library(brms)
+library(circular)
+for (f in list.files("path/to/unwrap/R", "[.]R$", full.names = TRUE)) source(f)
+```
 
 ## Reproducing the paper's figures
 

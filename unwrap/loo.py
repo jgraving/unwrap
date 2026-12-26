@@ -27,17 +27,17 @@ from unwrap.integrals.vonmises import single_vonmises_log_likelihood
 from unwrap.link.numpy import inverse_softplus
 
 __all__ = [
-    "loo_pointwise",
-    "se_of_sum",
-    "elpd_diff_from_pointwise",
-    "pareto_k_report",
-    "elpd_by_group",
     "compare_elpd",
+    "loo_pointwise",
     "loo_group_marginal",
     "GroupLOO",
     "group_marginal_log_likelihood",
     "GroupEffect",
     "psis_group_loo",
+    "elpd_by_group",
+    "elpd_diff_from_pointwise",
+    "se_of_sum",
+    "pareto_k_report",
     "relative_efficiency",
 ]
 

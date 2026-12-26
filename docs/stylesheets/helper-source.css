@@ -33,8 +33,9 @@
   font-size: .7rem;
 }
 .md-typeset .uw-src-head code.uw-src-name { padding: 0; background: none; font-weight: 600; }
-.md-typeset .uw-src-head a.uw-src-file { color: var(--uw-primary); text-decoration: none; }
-.md-typeset .uw-src-head a.uw-src-file:hover { text-decoration: underline; }
+.md-typeset .uw-src-head :is(a.uw-src-file, a.uw-src-doc) { color: var(--uw-primary); text-decoration: none; }
+.md-typeset .uw-src-head :is(a.uw-src-file, a.uw-src-doc):hover { text-decoration: underline; }
+.md-typeset .uw-src-head a.uw-src-doc { margin-left: auto; }
 .uw-src-code { margin: 0; }
 .uw-src-code > pre {
   margin: 0;

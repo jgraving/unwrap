@@ -102,6 +102,11 @@ def default_data_root() -> Path:
     pathlib.Path
         The folder in the environment variable ``UNWRAP_DATA_ROOT``, or
         ``~/.cache/unwrap-data``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import default_data_root
+    >>> root = default_data_root()
     """
     root = os.environ.get("UNWRAP_DATA_ROOT")
     return Path(root).expanduser() if root else DEFAULT_DATA_ROOT
@@ -459,6 +464,11 @@ def load_zebra_group_escape_raw(
         One row per frame of a zebra: ``observation`` (the flight), ``track_number``,
         ``frame``, ``compass_bearing``, ``pre_scare`` (whether the frame is before the
         approach) and ``row_index``, the row in the original file.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape_raw
+    >>> frames = load_zebra_group_escape_raw()  # doctest: +SKIP
     """
     base = _resolve_dir("zebra_bearings", data_root)
     raw = base / "raw"
@@ -505,6 +515,11 @@ def load_zebra_group_escape_postures(
     ------
     FileNotFoundError
         If the flight has no such track.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape_postures
+    >>> positions = load_zebra_group_escape_postures()  # doctest: +SKIP
     """
     base = _resolve_dir("zebra_bearings", data_root)
     pos = base / "postures"
@@ -679,6 +694,12 @@ def load_bat_homing_info(
         One row per bat, 67 in total, with 56 columns, such as ``tag``, ``year``,
         ``treatment``, ``translocationPoint``, ``flyHome`` and ``flyAgamon``. Join it to
         :func:`load_bat_homing_tracks` by ``tag``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_bat_homing_info, load_bat_homing_tracks
+    >>> tracks = load_bat_homing_tracks()  # doctest: +SKIP
+    >>> tracks = tracks.merge(load_bat_homing_info(), on="tag")  # doctest: +SKIP
     """
     return _read_bats_excel("all_bats_info.xls", data_root,
                             columns_only=columns_only)
@@ -703,6 +724,11 @@ def load_bat_homing_lake_outline(
     See Also
     --------
     unwrap.targets.direction_field : The direction from a position to the lake.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_bat_homing_lake_outline
+    >>> lake = load_bat_homing_lake_outline()  # doctest: +SKIP
     """
     import geopandas as gpd
 
@@ -726,6 +752,11 @@ def bat_homing_lake_outline_path(
     -------
     pathlib.Path
         The ``.geojson`` file that :func:`load_bat_homing_lake_outline` reads.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import bat_homing_lake_outline_path
+    >>> path = bat_homing_lake_outline_path()  # doctest: +SKIP
     """
     return _resolve_file(
         "goldshtein_bats", "agamon_hula_lake_outline.geojson", data_root
