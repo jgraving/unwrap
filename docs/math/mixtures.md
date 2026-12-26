@@ -63,12 +63,12 @@ $$
 
 This is the **responsibility** of the von Mises component for heading $y_n$: the
 probability that this one heading came from it. The mixture weight $\omega_n$ is
-the same probability before the heading is known. Evaluate it for each posterior draw and summarize across draws to
-include parameter uncertainty. A component's biological interpretation
-depends on the experiment, and membership alone does not establish a behavioral
-mechanism. If $\kappa_n$ is near zero, the von Mises component also becomes
-nearly uniform, so the data cannot distinguish a low mixture weight from a low
-concentration.
+the same probability before the heading is known. Evaluate it for each posterior
+draw and summarize across draws to include parameter uncertainty. What a
+component means biologically depends on the experiment: a high responsibility
+alone does not establish a behavioral mechanism. If $\kappa_n$ is near zero, the
+von Mises component also becomes nearly uniform, so the data cannot distinguish a
+low mixture weight from a low concentration.
 
 ![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
 ![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
