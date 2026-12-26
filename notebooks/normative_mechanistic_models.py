@@ -280,8 +280,8 @@ def split_table(results):
     """Where the paths split, for each exponent."""
     return pd.DataFrame([{
         "ν": r["nu"],
-        "Units inhibit each other above (°)": round(r["kernel_zero"]),
-        "Median angle at the split (°)": round(r["split"]),
+        "Coupling turns inhibitory at (°)": round(r["kernel_zero"]),
+        "Median critical angle (°)": round(r["split"]),
         "Range (°)": f"{np.nanmin(r['splits']):.0f} to {np.nanmax(r['splits']):.0f}",
         "Paths to the right target":
             f"{sum(p[-1, 0] > 0 for p in r['paths'])} of {len(r['paths'])}",

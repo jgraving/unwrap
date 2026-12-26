@@ -201,21 +201,29 @@ Data deposit: [doi:10.13020/w1x9-3650](https://doi.org/10.13020/w1x9-3650).
 </p>
 
 This example asks what a mean direction and a concentration can mean for an
-animal. It simulates five small models and fits none to data. An animal that
-prefers steps toward its goal produces von Mises headings: the mean direction
-is the direction of the goal, and the concentration is the strength of the
-preference. An animal that estimates its own heading from its turns and a
-landmark ([Kutschireiter et al. 2023](https://doi.org/10.1073/pnas.2210622120))
-becomes less certain when the landmark disappears, and its concentration
-falls. A ring of neurons can carry this estimate, with the certainty as the
-amplitude of its bump of activity.
+animal. It simulates five small models and fits none to data.
 
-The last two models have two goals. In the spin model of
+The normative interpretation is a navigation policy. If an animal prefers
+headings that bring it closer to its goal, its headings follow a von Mises
+distribution: the mean direction is the direction of the goal, and the
+concentration is the strength of the preference.
+
+The mechanistic interpretation asks what limits the concentration, and which
+neural circuit could represent it. A circular Kalman filter
+([Kutschireiter et al. 2023](https://doi.org/10.1073/pnas.2210622120)) combines
+angular velocity and a landmark into a von Mises belief about the current
+heading, and its certainty decays when the landmark disappears. A ring
+attractor can implement this filter. It is a recurrent network of
+heading-direction cells with local excitation and long-range inhibition, which
+stabilize a single bump of activity. The position of the bump encodes the mean
+direction, and its amplitude encodes the concentration.
+
+The last two models have two goals. In the Ising-type spin model of
 [Sridhar et al. (2021)](https://doi.org/10.1073/pnas.2102157118), the animal
-first walks between the goals and then suddenly turns to one of them. If the
-data do not say which goal each heading is aimed at, the headings are a
-mixture, and a single von Mises distribution gives a low concentration even
-though every heading is precise.
+first compromises between the goals and then commits to one of them at a
+bifurcation. If the data do not say which goal each heading is aimed at, the
+headings follow a mixture, and a single von Mises distribution gives a low
+concentration even though every heading is precise.
 
 ## Before running one of these notebooks
 

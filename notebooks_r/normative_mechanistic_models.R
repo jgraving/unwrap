@@ -251,8 +251,8 @@ simulate_spin <- function(nu, seed, n_paths = 20L) {
 split_table <- function(results) {
   do.call(rbind, lapply(results, function(r) data.frame(
     "ν" = r$nu,
-    "Units inhibit each other above (°)" = round(r$kernel_zero),
-    "Median angle at the split (°)" = round(r$split),
+    "Coupling turns inhibitory at (°)" = round(r$kernel_zero),
+    "Median critical angle (°)" = round(r$split),
     "Range (°)" = sprintf("%.0f to %.0f", min(r$splits, na.rm = TRUE),
                           max(r$splits, na.rm = TRUE)),
     "Paths to the right target" = sprintf("%d of %d",
