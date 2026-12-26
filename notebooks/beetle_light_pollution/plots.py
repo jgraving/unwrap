@@ -488,8 +488,8 @@ def draw_ppc_individual_panel(ax, summary, quantity, condition, individuals):
     """One of the panels c-f of :func:`plot_ppc`: one row per beetle under one
     light ``condition`` (``"off"`` or ``"on"``)."""
     for row in summary[summary["condition"] == condition].itertuples():
-        if row.individual:
-            y = individuals.index(row.individual) + (0.14 if row.source == "posterior" else -0.14)
+        if row.beetle:
+            y = individuals.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
             draw_ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
     ax.set_yticks(np.arange(len(individuals)))
     ax.set_yticklabels([])
