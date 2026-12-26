@@ -355,6 +355,7 @@ new_individual_plot <- function(density, df_track) {
     scale_linetype_manual(values = c("New bat (mean, 90% HDI)" = "solid", "Uniform" = "42"),
                           name = NULL) +
     scale_shape_manual(values = c("Observed" = 21), name = NULL) +
+    guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
           strip.text = element_text(size = 9, colour = PAPER_INK, lineheight = 1),
           strip.text.y.left = element_text(size = 8.5, angle = 90),
@@ -396,6 +397,7 @@ individual_bearings_plot <- function(densities, df_track) {
                                      Uniform = "12"),
                           breaks = c(models, "Uniform"), name = NULL) +
     scale_shape_manual(values = c("Observed" = 21), name = NULL) +
+    guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
     scale_x_continuous(breaks = seq(-180, 180, 90),
                        labels = c("", "\u221290\u00b0", "goal", "90\u00b0", ""), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +

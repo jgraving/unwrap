@@ -683,6 +683,7 @@ ppc_par <- response_parameters(fit_all, tag_grid, mixture = TRUE, draw_ids = ppc
 tag_rows <- split(seq_len(nrow(df_track)), df_track$tag)
 stopifnot(identical(names(tag_rows), as.character(tag_grid$tag)))
 population_ppc <- do.call(rbind, parallel::mclapply(levels(df_track$treatment), function(t) {
+  set.seed(9000L + as.integer(t))
   jj <- which(tag_grid$treatment == t)
   observed <- lapply(jj, function(j) df_track$HeadingRadians[tag_rows[[j]]])
   obs_kde <- obs_hist <- pred_kde <- pred_hist <- NULL
