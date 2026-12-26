@@ -23,36 +23,34 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Normative and mechanistic interpretations of heading
 
-A navigator heading for a goal needs to aim well and to hold that aim. In a von Mises distribution these are separate parameters: the mean direction $\mu$ is the aim, and the concentration $\kappa$ is how tightly headings cluster around it (see [Massy and Wotton, 2023](https://doi.org/10.1098/rsbl.2023.0355) on why directional accuracy matters). This notebook gives two readings of $\mu$ and $\kappa$ that a fitted model can be held against.
+The other examples estimate a mean direction $\mu$ and a concentration $\kappa$ from the headings of animals. What could these two numbers mean for the animal itself? A **normative** interpretation says which headings an animal should choose to reach a goal. A **mechanistic** interpretation says how a nervous system could produce them.
 
-- **Normative.** Section 1 derives a von Mises heading policy from a simple objective, getting closer to a known target, and simulates paths for $\kappa\in\{0,0.5,2,5\}$.
-- **Mechanistic.** Section 2 treats the animal's sense of its own heading as a von Mises *belief* and updates it with the circular Kalman filter of [Kutschireiter et al. (2023)](https://doi.org/10.1073/pnas.2210622120). Section 3 builds a small ring attractor that carries the same belief: the bump's position is $\mu$ and its amplitude is the certainty $\kappa$. Section 4 turns to several goals with the spin model of [Sridhar et al. (2021)](https://doi.org/10.1073/pnas.2102157118), which first compromises between targets and then commits to one. Section 5 draws the consequence for fitting: when each heading is aimed at one of several goals that the data do not record, the headings form a von Mises *mixture*, and a single von Mises fitted to them reports a low $\kappa$.
+We look at five small models from the literature. Each one answers a different question:
 
-These are mathematical examples, not estimates. They give a behavioral and a neural reading of the $\mu$ and $\kappa$ that the [beetle](beetle_light_pollution/beetle_light_pollution.ipynb), [zebra group escape](zebra_group_escape/zebra_group_escape.ipynb) and [locust decision-making](locust_decision/locust_decision.ipynb) notebooks estimate from data.
+| Question | Model | Answer |
+| --- | --- | --- |
+| Why would headings follow a von Mises distribution? | A normative policy: headings that bring the animal closer to its goal are chosen more often | $\mu$ is the direction of the goal, and $\kappa$ is how strongly the animal prefers progress |
+| What limits the concentration? | A circular Kalman filter: Bayesian inference of the current heading from angular velocity and a landmark | $\kappa$ is the certainty of the belief about the heading. It decays when the landmark disappears |
+| How could neurons represent a direction and its certainty? | A ring attractor: a recurrent network of heading-direction cells, whose connections stabilize a single bump of activity | The position of the bump is $\mu$, and its amplitude is $\kappa$ |
+| How could an animal choose between two goals? | An Ising-type spin model: groups of neurons that excite or inhibit each other, depending on the angle between their goals | The animal first compromises between the goals, and commits to one of them at a bifurcation |
+| What do we estimate if we do not know the goal of each heading? | A mixture of two von Mises distributions, one for each goal | A single von Mises distribution gives a low $\kappa$, although each heading is precise |
+
+These are simulations of an imagined animal. No model is fitted to data on this page. The [guide](https://circularstats.org/unwrap/math/von-mises/) introduces the von Mises distribution.
 
 ## Setup
 
-Follow the [R setup](../getting-started-r.md)
-page for the environment and kernel prerequisites. The first code cell
-checks the pinned packages and stops with a pointer there if the
-one-time setup has not been run. Run the cells in order.
-
+See the [R setup guide](https://circularstats.org/unwrap/getting-started-r/).
 
 ```{r}
 #| cell-id: "von-mises-policy-002"
-# Setup: check that this notebook's stack is available. The examples
-# are verified against the pinned package set recorded in renv.lock, so
-# this cell deliberately does not auto-install: an unpinned install
-# could silently drift from the verified set. Run the one-time setup on
-# the R setup page first (docs/getting-started-r.md).
-
+# Stop if a package is missing. The R setup guide installs all of them.
 required <- c("circular", "ggplot2", "ragg", "patchwork")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}
@@ -83,14 +81,12 @@ repo_root <- if (file.exists(file.path("..", "R", "families.R"))) {
 } else {
   stop("Run from notebooks_r/ or the repository root.")
 }
-# The shared helper library defines its Stan accumulator through brms::stanvar
-# at source time, so brms must be loaded before it (this notebook otherwise
-# only plots and does not fit a model).
+# Load the functions of the package and of this page. The package needs brms.
 suppressPackageStartupMessages(library(brms))
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
+source(file.path(repo_root, "notebooks_r", "normative_mechanistic_models.R"))
 source(file.path(repo_root, "notebooks_r", "normative_mechanistic_plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
-
 ```
 
 ```{r}
@@ -101,546 +97,294 @@ theme_set(theme_minimal(base_size = 12))
 
 ```
 
-```{r}
-#| cell-id: "von-mises-policy-007"
-SEED <- 12345
-quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
-CHAINS <- if (quick_run) 2L else 4L
-ITER <- if (quick_run) 3000L else 4000L
-WARMUP <- if (quick_run) 1500L else 2000L
-# These are local execution budgets, not convergence claims. Hard diagnostic
-# gates below apply to both budgets; increase sampling if they fail.
+## Why would headings follow a von Mises distribution?
 
-```
-
-```{r}
-#| cell-id: "von-mises-policy-008"
-# The wrap, the scalar von Mises density, and the sampler convention come
-# from the shared helpers; this study's trajectory loop draws wrapped von
-# Mises angles through them.
-vm_ctrl <- list(units = "radians", template = "none", modulo = "2pi")
-draw_vm <- function(mu, kappa) {
-  wrap_pi(as.numeric(circular::rvonmises(1, mu = vmu(mu), kappa = kappa,
-                                     control.circular = vm_ctrl)))
-}
-
-```
-
-## Figure style
-
-Each figure is saved as a PDF under `figures/normative_mechanistic/`. Headings in Sections 1 to 4 are in radians measured anticlockwise from the right (0 right, $\pi/2$ up), as in the equations; the ring plots in Section 5 put the midpoint between the goals at the top.
-
-## 1. A normative policy: heading toward a goal
-
-Let $\mathbf{x}$ be the current position and $\mathbf{g}$ the target. A simple measure of navigational utility is negative distance to the target,
+An animal at the position $\mathbf{x}$ wants to reach a goal at $\mathbf{g}$. The goal lies in the direction $\mu(\mathbf{x})$. If the animal takes a step in the direction $y$, the share of this step that brings it closer to a distant goal is
 
 $$
-U(\mathbf{x},\mathbf{g})=-\kappa\lVert\mathbf{x}-\mathbf{g}\rVert.
+\cos\bigl(y-\mu(\mathbf{x})\bigr),
 $$
 
-For $\kappa>0$, moving closer increases this utility. Away from the target itself, its gradient points directly toward the goal:
+which is 1 for a step straight toward the goal, 0 for a step to the side and −1 for a step away from it.
+
+This progress is the **utility** of the step: the closer to the goal, the better. A **policy** gives the probability of each heading at the current position. We assume a **softmax policy**: the animal does not always choose the heading with the highest utility, but the probability of a heading increases exponentially with its utility. $\kappa$ sets how strong this preference is:
 
 $$
-\nabla_{\mathbf{x}}U
-=\kappa\frac{\mathbf{g}-\mathbf{x}}{\lVert\mathbf{g}-\mathbf{x}\rVert}
-=\kappa\mathbf{u}(\mathbf{x}),
-\qquad
-\mu(\mathbf{x})=\operatorname{atan2}(u_2,u_1).
+p(y\mid\mathbf{x})=\frac{\exp\bigl[\kappa\cos\bigl(y-\mu(\mathbf{x})\bigr)\bigr]}{2\pi I_0(\kappa)}.
 $$
 
-Headings are in radians (0 right, $\pi/2$ up). A heading $y$ with unit vector $\mathbf{e}(y)=(\cos y,\sin y)$ has alignment $\mathbf{u}(\mathbf{x})^\top\mathbf{e}(y)=\cos\bigl(y-\mu(\mathbf{x})\bigr)$ with the goal direction.
+This is the von Mises distribution. The denominator only makes the probabilities sum to 1. The mean direction $\mu$ is the direction of the goal, and it changes as the animal moves. The concentration $\kappa$ is the same at every step. With $\kappa=0$, the animal ignores the goal, and the policy is uniform: all directions are equally likely.
 
-Starting from a uniform policy and reweighting each heading exponentially by $\nabla_{\mathbf{x}}U^\top\mathbf{e}(y)$ gives
-
-$$
-p(y\mid\mathbf{x})=
-\frac{\exp\!\left[\kappa\cos\bigl(y-\mu(\mathbf{x})\bigr)\right]}
-{2\pi I_0(\kappa)},
-$$
-
-the von Mises density. At $\kappa=0$ it stays uniform; larger $\kappa$ favors headings toward the goal.
-
-All paths start at $(0,0)$ with the target at $(0,10)$: ten paths per $\kappa$, each 300 steps of length 0.15, with no obstacles or stopping on arrival.
-
+We simulate ten paths for each of four concentrations. The animal takes steps of length 0.15 toward a goal at a distance of 10. Before every step it aims at the goal again. It takes 300 steps and does not stop at the goal.
 
 ```{r}
 #| cell-id: "von-mises-policy-011"
-goal_heading <- function(x, y) atan2(y[2] - x[2], y[1] - x[1])
-x_start <- c(0.0, 0.0)
-target <- c(0.0, 10.0)
+start <- c(0, 0)
+target <- c(0, 10)
 kappas <- c(0, 0.5, 2, 5)
-T_steps <- 300L
-step_len <- 0.15
-num_traj <- 10L
-rng_seed <- 12345L
-R_policy <- 1.75
-amp <- 1.0
-# Keep all geometry and trajectory counts fixed even in quick mode.
-# EQUIVALENCE NOTE: circular exports rvonmises, not rmv. The scalar
-# rvonmises call uses the tutorial's warning-free control.circular pattern.
-
+paths <- lapply(seq_along(kappas), function(i)
+  simulate_paths(kappas[i], seed = 12344 + i, start = start, target = target,
+                 n_paths = 10, n_steps = 300, step_length = 0.15))
 ```
 
-### Simulate the policy
-
-The upper panels show the policy at the start, where the goal is straight up ($\mu_0=\pi/2$); each curve is rescaled to the same maximum, so compare shape, not radius. Each path then repeats
-
-$$
-y_t\sim\operatorname{vonMises}\bigl(\mu(\mathbf{x}_t),\kappa\bigr),
-\qquad
-\mathbf{x}_{t+1}=\mathbf{x}_t+0.15\,\mathbf{e}(y_t),
-$$
-
-re-aiming at the target from wherever it is. Seeds are fixed, but Python and R draw different random paths.
-
-
-```{r}
-#| cell-id: "von-mises-policy-013"
-theta_grid <- (0:1023) * (2 * pi / 1024)
-mu0 <- goal_heading(x_start, target)
-radials <- lapply(kappas, function(kappa) {
-  pdf <- vonmises_pdf(theta_grid, mu0, kappa)
-  R_policy + amp * (pdf - min(pdf)) / (max(pdf) - min(pdf) + 1e-12)
-})
-trajectories <- vector("list", length(kappas))
-for (i in seq_along(kappas)) {
-  set.seed(rng_seed + i - 1L)
-  pos <- array(0, dim = c(T_steps + 1L, num_traj, 2L))
-  for (j in seq_len(num_traj)) pos[1, j, ] <- x_start
-  for (t in seq_len(T_steps)) {
-    for (j in seq_len(num_traj)) {
-      mu <- goal_heading(pos[t, j, ], target)
-      theta <- draw_vm(mu, kappas[i])
-      pos[t + 1L, j, ] <- pos[t, j, ] + step_len * c(cos(theta), sin(theta))
-    }
-  }
-  steps <- sqrt(diff(pos[, 1, 1])^2 + diff(pos[, 1, 2])^2)
-  stopifnot(all(abs(steps - step_len) < 1e-10))
-  trajectories[[i]] <- pos
-}
-# R and NumPy use different von Mises random-number implementations and
-# precision (R doubles versus Python float32); paths have distributional,
-# not bitwise, parity. Geometry, seeds, counts, and step lengths match.
-
-```
-
-### Draw the figure
-
-Upper row: the policy density at the start for each concentration $\kappa$ (panel titles), drawn as a radial modulation of a circle around the start. Lower row: ten sampled paths per concentration. The filled circle marks the start and the triangle the goal. Each concentration is shown on its own, then all four together; files are saved under `figures/normative_mechanistic/`.
-
-
-```{r}
-#| cell-id: "von-mises-policy-015"
-panels <- navigation_panels(x_start, target, kappas, theta_grid, radials,
-  trajectories, T_steps, num_traj, mu0, R_policy, amp)
-policy_panels <- panels$policy
-trajectory_panels <- panels$trajectory
-
-```
-
-```{r}
-#| cell-id: "von-mises-policy-016"
-column_1 <- patchwork::wrap_plots(policy_panels[[1]], trajectory_panels[[1]], ncol = 1)
-save_figure(column_1, "vonmises_navigation_kappa_0", 4, 8)
-
-```
-
-```{r}
-#| cell-id: "von-mises-policy-017"
-column_2 <- patchwork::wrap_plots(policy_panels[[2]], trajectory_panels[[2]], ncol = 1)
-save_figure(column_2, "vonmises_navigation_kappa_0_5", 4, 8)
-
-```
-
-```{r}
-#| cell-id: "von-mises-policy-018"
-column_3 <- patchwork::wrap_plots(policy_panels[[3]], trajectory_panels[[3]], ncol = 1)
-save_figure(column_3, "vonmises_navigation_kappa_2", 4, 8)
-
-```
-
-```{r}
-#| cell-id: "von-mises-policy-019"
-column_4 <- patchwork::wrap_plots(policy_panels[[4]], trajectory_panels[[4]], ncol = 1)
-save_figure(column_4, "vonmises_navigation_kappa_5", 4, 8)
-
-```
+In the figure below, each column shows one concentration. The upper panels show the policy at the start, which is the distribution of the first heading, drawn outward from a ring around the start (dot). The goal (triangle) is straight up. Each curve is scaled to the same height, so only its shape can be compared. The lower panels show the ten paths from the start (dot) to the goal (triangle).
 
 ```{r}
 #| cell-id: "von-mises-policy-020"
-p_navigation <- patchwork::wrap_plots(c(policy_panels, trajectory_panels), ncol = length(kappas))
-save_figure(p_navigation, "vonmises_navigation", 12, 6)
-
+outlines <- policy_outlines(kappas, goal_direction(matrix(start, 1), target))
+save_figure(navigation_figure(start, target, kappas, outlines, paths),
+            "vonmises_navigation", width = 7.2, height = 3.6)
 ```
 
-### How to read the panels
+The table shows how efficiently the paths approach the goal. The mean resultant length is the average progress per step, as a share of the step length. We count a path as reaching the goal when it comes within a distance of 1.
 
-At $\kappa=0$ the policy is uniform and paths wander around the start. At $\kappa=0.5$ headings lean toward the goal, but paths still wander. At $\kappa=2$ and $5$ the policy narrows and the approach becomes direct. All four share the same aim; only the consistency differs. Loops near the target appear because every path runs all 300 steps and keeps re-aiming after passing it.
+```{r}
+#| cell-id: "policy-table"
+path_table(paths, kappas, target)
+```
 
-So a change in $\mu$ is reorientation, and a change in $\kappa$ is stronger or weaker directional consistency with the same aim. In experiments, cue quality is one reason $\kappa$ changes: the degree of polarization affects nocturnal beetles' orientation ([Foster et al., 2019](https://doi.org/10.1242/jeb.188532)). Whether a fitted $\kappa$ reflects sensory, motor or decision noise takes the experimental design to tell apart. The next sections describe one mechanism in which $\kappa$ is set by how certain the animal is of its own heading.
+With $\kappa=0$, no path reaches the goal. With $\kappa=0.5$, seven of ten paths reach it, but they wander and need 233 steps (median). With $\kappa=2$ and $\kappa=5$, all paths reach it, after 84 and 68 steps. The shortest possible path takes 60 steps. The loops around the goal appear because the animal keeps walking and aims at the goal again after passing it.
 
-## 2. Acting on a belief: the circular Kalman filter
+The animals have the same goal in every column. A higher concentration makes them more consistent, but does not change where they aim. In a fitted model, a change in $\mu$ therefore means that the animals reorient, and a change in $\kappa$ means that they keep their direction more or less consistently.
 
-The policy above assumes the animal knows which way it faces. In practice heading is inferred: self-motion signals (angular velocity) keep track of turns but accumulate error, and landmarks such as the sun, a polarization pattern or a visual edge correct it when they are visible. [Kutschireiter et al. (2023)](https://doi.org/10.1073/pnas.2210622120) treat this as Bayesian filtering on the circle and summarize the belief about the current heading $\phi$ by a single von Mises,
+This policy does not say where the concentration comes from. It could reflect sensory noise, motor noise or noise in the decision. The animal in the model knows the direction of the goal and its own heading perfectly. In real animals, the quality of the available cues matters. For example, nocturnal beetles are less well oriented when the sky is less polarized ([Foster et al., 2019](https://doi.org/10.1242/jeb.188532)). The next model explains the concentration by what the animal knows.
+
+## What limits the concentration? The certainty of a heading belief
+
+An animal can only turn toward a goal if it knows which way it currently faces. It has to estimate this from two sources:
+
+- **Self-motion**: the animal senses its angular velocity, which is how fast it turns, and adds up its turns over time. This is called **path integration**, or angular path integration when only the heading is tracked. It works all the time, but the errors accumulate as well.
+- **A landmark cue**, such as the sun or a pattern of polarized light. It corrects the estimate, but it is not always visible.
+
+[Kutschireiter et al. (2023)](https://doi.org/10.1073/pnas.2210622120) treat this as **Bayesian filtering**: the animal updates a probability distribution of its current heading $\phi_t$ whenever it receives new information. This distribution is called the **belief**. It is the posterior given all cues so far, and it is approximated by a von Mises distribution:
 
 $$
-p(\phi_t\mid\text{cues up to }t)\approx\operatorname{vonMises}(\phi_t\mid\mu_t,\kappa_t),
+p(\phi_t\mid\text{all cues until }t)\approx\operatorname{von Mises}(\mu_t,\kappa_t).
 $$
 
-so $\mu_t$ is the best guess of the heading and $\kappa_t$ the certainty. Writing the belief as the vector $\mathbf{b}_t=\kappa_t\,\mathbf{u}(\mu_t)$, with $\mathbf{u}(a)=(\cos a,\sin a)$, makes both steps of the filter simple:
+Here $\mu_t$ is the best estimate of the heading, and $\kappa_t$ is how certain the animal is. We can draw the belief as a vector with the direction $\mu_t$ and the length $\kappa_t$. The **circular Kalman filter** updates this vector in two steps, as the ordinary Kalman filter does for a position on a line:
 
-- **Predict.** A self-motion signal $\tilde\omega_t$ rotates the mean, $\mu\leftarrow\mu+\tilde\omega_t\,\Delta t$. Its error spreads the belief: with heading diffusion of variance $\Delta t/\kappa_\phi$ per step, the mean resultant length of the belief shrinks by $e^{-\Delta t/(2\kappa_\phi)}$, so $A(\kappa)\leftarrow A(\kappa)\,e^{-\Delta t/(2\kappa_\phi)}$, where $A(\kappa)=I_1(\kappa)/I_0(\kappa)$. Certainty therefore decays whenever no landmark is available.
-- **Update.** A landmark cue $z_t$ with reliability $\kappa_z$ has a von Mises likelihood, and the product of two von Mises densities is again von Mises. Bayes' rule is then exact vector addition: $\mathbf{b}\leftarrow\mathbf{b}+\kappa_z\Delta t\,\mathbf{u}(z_t)$. A cue that agrees with the belief lengthens $\mathbf{b}$ (more certainty), and a cue that conflicts with it can shorten $\mathbf{b}$ (less certainty), which an ordinary linear Kalman filter cannot do.
+1. **Prediction from self-motion.** The vector rotates by the sensed angular velocity. It also becomes shorter, because the noise of the self-motion signal spreads the belief around the circle. This spread is called **heading diffusion**.
+2. **Update with the landmark**, if it is visible. The belief is the prior, the landmark cue has a von Mises likelihood, and Bayes' rule adds their vectors. The length of the landmark's vector depends on its reliability. If the landmark agrees with the belief, the vector becomes longer. If it contradicts the belief, the vector can become shorter.
 
-The cue update is the circular analogue of precision-weighted averaging: each source contributes its direction weighted by its reliability. Kutschireiter et al. derive the continuous-time version of these two steps (their Eqs. 1 and 2) and approximate the certainty decay by a quadratic in $\kappa$, which Section 3 uses.
+With an ordinary Kalman filter, a cue always increases the certainty, even if it contradicts the prediction. The update is exact, because the product of two von Mises densities is again a von Mises density. It is **precision-weighted averaging** on the circle, which means that each source of information counts according to its reliability:
 
-The policy of Section 1 can then be read as the animal acting on this belief. The goal lies at a fixed bearing in the world; the belief says where the animal currently faces; and the less certain the belief ($\kappa_t$ small), the more widely the realized headings scatter around the intended one.
+$$
+\kappa_{\text{new}}\,\mathbf{u}(\mu_{\text{new}})=\kappa_t\,\mathbf{u}(\mu_t)+\kappa_z\Delta t\,\mathbf{u}(z_t),
+$$
 
-We simulate a heading that turns smoothly at random, a self-motion signal with $\kappa_\phi=20$, and a landmark with $\kappa_z=5$ that is visible for $0\le t<15$ and $35\le t<45$ and absent otherwise.
+where $\mathbf{u}(a)=(\cos a,\sin a)$, $z_t$ is the direction of the landmark, $\kappa_z$ is its reliability and $\Delta t$ is the duration of a time step. In the prediction step, heading diffusion with a variance of $\Delta t/\kappa_\phi$ multiplies the mean resultant length of the belief by $e^{-\Delta t/(2\kappa_\phi)}$, where $\kappa_\phi$ is the reliability of self-motion.
+
+We choose these settings:
+
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| Reliability of self-motion, $\kappa_\phi$ | 20 | After 1 unit of time, self-motion alone has an error with an SD of about 13° |
+| Reliability of the landmark, $\kappa_z$ | 5 | The landmark adds a vector of length 5 per unit of time |
+| Landmark visible | 0 to 15, 35 to 45 | Two periods with the landmark, and two without it |
+| Belief at the start | true heading, $\kappa=5$ | The animal starts with a good estimate |
+| Turning | random, smooth | The animal turns in both directions without a goal |
+
+One run depends on its random numbers. To see what is typical, we also simulate 1,000 animals and compare how certain they are with how wrong they are.
 
 ```{r}
 #| cell-id: "normative-mechanistic-002"
-# -----------------------------
-# Heading, self-motion and landmark cues
-# -----------------------------
-A <- function(kappa) besselI(kappa, 1, TRUE) / besselI(kappa, 0, TRUE)  # mean resultant length of VM(kappa)
-# Its inverse (kappa from a mean resultant length), by interpolating log kappa
-# on a fine table of A: as accurate as a root search for these simulations and
-# much faster in R. The table stops at 1e4: besselI(x, nu, TRUE) underflows
-# to 0 near 1e5, and the beliefs here stay far below 1e4.
-A_table_k <- exp(seq(log(1e-8), log(1e4), length.out = 20001L))
-A_table <- A(A_table_k)
-A_inv <- function(R) {
-  R <- min(max(R, A_table[1]), A_table[length(A_table)])
-  exp(approx(A_table, log(A_table_k), xout = R)$y)
-}
-unit <- function(a) cbind(cos(a), sin(a))  # unit vector(s) u(a) = (cos a, sin a)
+visible <- landmark_visible()
 
-dt <- 0.1
-n_steps <- 600L
-kappa_phi <- 20   # reliability of self-motion: heading error grows by dt / kappa_phi per step
-kappa_z <- 5      # reliability of the landmark, per unit time
-light <- rep(FALSE, n_steps)
-light[c(1:150, 351:450)] <- TRUE   # landmark visible; dark otherwise
+# One animal, for the figure of the next section.
+cues <- simulate_cues(seed = 2026)
+belief <- circular_kalman(cues, visible)
 
-set.seed(2026)
-t <- (seq_len(n_steps) - 1) * dt
-omega <- numeric(n_steps)             # true angular velocity: smooth random turning
-for (i in 2:n_steps) {
-  omega[i] <- omega[i - 1] - 0.5 * omega[i - 1] * dt + 0.3 * sqrt(dt) * rnorm(1)
-}
-phi <- pi / 2 + cumsum(omega * dt)                                  # true heading
-omega_obs <- omega + rnorm(n_steps) / sqrt(kappa_phi * dt)          # noisy self-motion signal
-z <- phi + as.numeric(circular::rvonmises(n_steps, mu = vmu(0),     # one landmark sample per step
-  kappa = kappa_z * dt, control.circular = vm_ctrl))
-
-# -----------------------------
-# Circular Kalman filter (von Mises assumed-density filter)
-# -----------------------------
-circular_kalman <- function(omega_obs, z, light, mu0 = pi / 2, kappa0 = 5) {
-  mu <- mu0; kappa <- kappa0
-  shrink <- exp(-dt / (2 * kappa_phi))
-  mus <- kappas_ <- numeric(length(z))
-  for (i in seq_along(z)) {
-    # predict: rotate by self-motion, lose certainty to heading diffusion
-    mu <- mu + omega_obs[i] * dt
-    kappa <- A_inv(A(kappa) * shrink)
-    # update: add the cue's vector to the belief vector (exact Bayes for von Mises)
-    if (light[i]) {
-      b <- kappa * c(cos(mu), sin(mu)) + kappa_z * dt * c(cos(z[i]), sin(z[i]))
-      kappa <- sqrt(sum(b^2)); mu <- atan2(b[2], b[1])
-    }
-    mus[i] <- mu; kappas_[i] <- kappa
-  }
-  list(mu = mus, kappa = kappas_)
-}
-
-belief <- circular_kalman(omega_obs, z, light)
-mu_filter <- belief$mu
-kappa_filter <- belief$kappa
-err <- abs(wrap_pi(mu_filter - phi)) * 180 / pi
-cat(sprintf("mean absolute heading error, light: %.1f deg, dark: %.1f deg\n",
-  mean(err[light]), mean(err[!light])))
-cat(sprintf("belief kappa at end of first light period: %.1f, after 20 time units of darkness: %.1f\n",
-  kappa_filter[150], kappa_filter[350]))
-
-# One run depends on its noise draws (a lucky run can drift little in the dark),
-# so repeat the simulation to see the typical pattern.
-simulate_errors <- function(seed) {
-  set.seed(seed)
-  w <- numeric(n_steps)
-  for (i in 2:n_steps) w[i] <- w[i - 1] - 0.5 * w[i - 1] * dt + 0.3 * sqrt(dt) * rnorm(1)
-  ph <- pi / 2 + cumsum(w * dt)
-  w_obs <- w + rnorm(n_steps) / sqrt(kappa_phi * dt)
-  zz <- ph + as.numeric(circular::rvonmises(n_steps, mu = vmu(0), kappa = kappa_z * dt,
-    control.circular = vm_ctrl))
-  e <- abs(wrap_pi(circular_kalman(w_obs, zz, light)$mu - ph)) * 180 / pi
-  c(mean(e[light]), mean(e[!light]))
-}
-errors <- t(vapply(0:199, simulate_errors, numeric(2)))
-cat(sprintf("over 200 runs, median of the mean absolute error, light: %.1f deg, dark: %.1f deg; dark exceeds light in %.0f%% of runs\n",
-  median(errors[, 1]), median(errors[, 2]), 100 * mean(errors[, 2] > errors[, 1])))
+# 1,000 animals.
+many_cues <- simulate_cues(seed = 1, n_runs = 1000)
+certainty_table(many_cues, circular_kalman(many_cues, visible), visible)
 ```
 
-## 3. A circuit that holds the belief: a ring attractor
+At every time, the certainty of the belief is close to the concentration of the actual errors. After 15 units of time with the landmark, the certainty is 5.6 and the errors have a concentration of 5.3. Half of the animals are wrong by less than 18.0°. After 20 units without the landmark, the certainty is 1.3 and the errors have a concentration of 1.4. The median error is then 41°. When the landmark returns, the certainty recovers.
 
-Heading cells in many animals behave like a ring attractor: neurons tuned to preferred directions $\phi_i$ around the circle, connected so that nearby directions excite each other and distant ones inhibit, hold a single *bump* of activity whose position follows the animal's heading. In the fruit fly the bump can be imaged directly in the ellipsoid body, where it tracks visual landmarks and keeps integrating self-motion in darkness ([Seelig and Jayaraman, 2015](https://doi.org/10.1038/nature14446); [Kim et al., 2017](https://doi.org/10.1126/science.aal4835)).
+This has a direct consequence for observed headings. Suppose that an animal steers perfectly according to its belief. The error of the belief is then the only reason why its headings vary, and the headings of many such animals have the concentration in the fourth column. In this model, $\kappa$ is not a fixed property of the animal. It depends on the cues and on the time since the landmark was last visible.
 
-The bump is a circular-statistics object. The population vector of the activity $r_i$,
+The circular Kalman filter is an algorithm. It describes what an animal should calculate, but not which neural circuit could do it.
+
+## How could neurons represent a direction and its certainty? A ring attractor
+
+Many animals have **heading-direction cells**. Each cell fires most when the animal faces its **preferred direction**, and together the preferred directions cover the whole circle.
+
+A **ring attractor** is a recurrent network that explains how such cells can hold a heading in memory. The cells are arranged on a ring by their preferred direction, and the strength of a connection depends on the angle between two cells: cells with similar preferred directions excite each other, and cells with very different ones inhibit each other. This local excitation and long-range inhibition allows only one stable pattern of activity, a single **bump** of neighboring active cells. The bump keeps itself active without any input. It is an **attractor**, because the network returns to a bump after a disturbance. The bump can sit at any position on the ring, so there is one stable state for every heading, and the position of the bump represents the heading of the animal.
+
+Two kinds of input move the bump. Angular velocity shifts it around the ring when the animal turns, which is path integration, and a landmark pulls it toward the direction that the landmark indicates. In fruit flies, the bump can be imaged in a ring-shaped brain region, the ellipsoid body. It follows visual landmarks, and it continues to follow the turns of the fly in darkness ([Seelig and Jayaraman, 2015](https://doi.org/10.1038/nature14446); [Kim et al., 2017](https://doi.org/10.1126/science.aal4835)).
+
+We read out the heading from the bump with the **population vector**. Each neuron $i$ contributes a vector in its preferred direction $\phi_i$, with its firing rate $r_i$ as the length:
 
 $$
-\mathbf{x}=\frac{2}{N}\sum_{i=1}^{N} r_i\,\mathbf{u}(\phi_i),
+\mathbf{x}=\frac{2}{N}\sum_{i=1}^{N} r_i\,\mathbf{u}(\phi_i).
 $$
 
-is (up to scale) the first trigonometric moment of the activity profile: its angle is the circular mean of the profile, and, normalized by total activity, its length is the profile's mean resultant length. For a profile shaped like a von Mises with concentration $\kappa$, that length is $A(\kappa)$; the code below checks this numerically.
+This is the same calculation as for the [mean direction and the mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length) of a sample of headings (the first trigonometric moment), with firing rates in place of counts. The direction of the vector is the position of the bump, and its length is the amplitude of the bump.
 
-[Kutschireiter et al. (2023)](https://doi.org/10.1073/pnas.2210622120) show that a ring attractor can implement the circular Kalman filter if the *position* of the bump encodes $\mu$ and its *amplitude* encodes the certainty $\kappa$. A linear readout of the population then gives the belief vector, $\mathbf{x}=\kappa\,\mathbf{u}(\mu)$. Cue input shaped like $\kappa_z\cos(\phi_i-z)$ adds to the bump as vector addition, asymmetric connections driven by angular velocity move the bump, and inhibition that grows with activity shrinks the bump in darkness. A conventional ring attractor operates near a fixed bump amplitude, so it keeps a heading estimate but has nowhere to store certainty, and cannot weigh a new cue against how sure it already is.
+[Kutschireiter et al. (2023)](https://doi.org/10.1073/pnas.2210622120) show that a ring attractor can implement the circular Kalman filter. The position of the bump then encodes the estimated heading $\mu$, and its amplitude encodes the certainty $\kappa$. In a conventional ring attractor, the amplitude always returns to the same value. Such a network can store a heading, but not how certain it is, so it cannot weight a new cue by its own certainty.
 
-The network below is a minimal version of this idea, with $N=64$ rate neurons:
+We simulate a small version with $N=64$ neurons, described by their firing rates (a rate model):
 
 $$
-\frac{d r_i}{dt}=-r_i+\sum_j W_{ij}r_j+\tilde\omega\sum_j W^{\text{rot}}_{ij}r_j-\beta\lVert\mathbf{x}\rVert\,(r_i-\bar r)+\kappa_z\cos(\phi_i-z)\,\mathbb{1}[\text{light}]+I_0,
+\frac{d r_i}{dt}=-r_i+\sum_j W_{ij}r_j+\tilde\omega\sum_j W^{\text{turn}}_{ij}r_j-\frac{\lVert\mathbf{x}\rVert}{\kappa_\phi}(r_i-\bar r)+\kappa_z\cos(\phi_i-z)+I_0.
 $$
 
-with $W_{ij}=g_0/N+(2/N)\cos(\phi_i-\phi_j)$ and $W^{\text{rot}}_{ij}=(2/N)\sin(\phi_i-\phi_j)$. The cosine part of $W$ has gain one, so a bump persists without input; $W^{\text{rot}}$ moves the bump at the self-motion signal's angular velocity; and inhibition proportional to the bump's own amplitude, with $\beta=1/\kappa_\phi$, makes the amplitude decay as $d\kappa/dt=-\kappa^2/\kappa_\phi$, the quadratic approximation of the filter's certainty decay when $\kappa$ is large. The tonic input $I_0$ keeps every firing rate positive. Because the network is linear in its first Fourier mode, its population vector obeys exactly $d\mathbf{x}/dt=\tilde\omega\,\mathbf{J}\mathbf{x}-\beta\lVert\mathbf{x}\rVert\mathbf{x}+\kappa_z\mathbf{u}(z)$, where $\mathbf{J}$ rotates by $90^\circ$: the filter of Section 2, run by neurons.
+Each term has one task:
+
+| Term | What it does |
+| --- | --- |
+| $-r_i+\sum_j W_{ij}r_j$ | Leak and recurrent connections. The weight $W_{ij}$ depends on the cosine of the angle between two preferred directions: excitation for similar directions, and inhibition for opposite ones. The recurrent input balances the leak, so the bump persists without input |
+| $\tilde\omega\sum_j W^{\text{turn}}_{ij}r_j$ | Asymmetric connections that rotate the bump with the sensed angular velocity $\tilde\omega$. This is path integration |
+| $-\lVert\mathbf{x}\rVert(r_i-\bar r)/\kappa_\phi$ | Inhibition that increases with the amplitude of the bump. It makes the bump decay, like the certainty of the filter without a landmark |
+| $\kappa_z\cos(\phi_i-z)$ | Cue input from a landmark in the direction $z$, only while it is visible. It adds a vector to the population vector, as in the update of the filter |
+| $I_0$ | Tonic input, which is constant and keeps all firing rates positive |
+
+The network receives the same cues as the animal in the single run above.
 
 ```{r}
 #| cell-id: "normative-mechanistic-004"
-# -----------------------------
-# Ring attractor: N rate neurons with preferred directions on a circle
-# -----------------------------
-N <- 64L
-pref <- (seq_len(N) - 1) * 2 * pi / N
-U <- unit(pref)                                                    # N x 2
-W <- 0.5 / N + (2 / N) * cos(outer(pref, pref, "-"))               # recurrent excitation
-W_rot <- (2 / N) * sin(outer(pref, pref, "-"))                     # shifts the bump (self-motion)
-beta <- 1 / kappa_phi                                              # activity-dependent inhibition
-I_0 <- 10; baseline <- 20                                          # tonic input -> baseline rate 20
-
-population_vector <- function(r) as.numeric((2 / N) * crossprod(U, r))  # first trigonometric moment
-
-ring_attractor <- function(omega_obs, z, light, mu0 = pi / 2, kappa0 = 5,
-  substeps = 10L) {
-  r <- baseline + kappa0 * cos(pref - mu0)
-  rates <- matrix(0, length(z), N); x_net <- matrix(0, length(z), 2)
-  h <- dt / substeps
-  for (i in seq_along(z)) {
-    cue <- if (light[i]) kappa_z * cos(pref - z[i]) else 0
-    for (s in seq_len(substeps)) {
-      amplitude <- sqrt(sum(population_vector(r)^2))
-      drdt <- -r + as.numeric(W %*% r) + omega_obs[i] * as.numeric(W_rot %*% r) -
-        beta * amplitude * (r - mean(r)) + cue + I_0
-      r <- r + h * drdt
-    }
-    rates[i, ] <- r; x_net[i, ] <- population_vector(r)
-  }
-  list(rates = rates, x_net = x_net)
-}
-
-ring <- ring_attractor(omega_obs, z, light)
-rates <- ring$rates
-x_net <- ring$x_net
-mu_net <- atan2(x_net[, 2], x_net[, 1])
-gap <- abs(wrap_pi(mu_net - mu_filter)) * 180 / pi
-cat(sprintf("ring readout vs filter mean: median gap %.1f deg; lowest firing rate %.1f (all rates stay positive)\n",
-  median(gap), min(rates)))
-
-# The population vector of a von Mises-shaped activity profile is its first
-# trigonometric moment: direction mu, length A(kappa).
-profile <- exp(3 * cos(pref - 1))
-m <- as.numeric(crossprod(U, profile)) / sum(profile)
-cat(sprintf("von Mises profile (mu = 1, kappa = 3): population vector angle %.3f, length %.4f vs A(3) = %.4f\n",
-  atan2(m[2], m[1]), sqrt(sum(m^2)), A(3)))
+ring <- ring_attractor(cues$self_motion[1, ], cues$landmark[1, ], visible)
+ring_table(belief$mu[1, ], belief$kappa[1, ], ring$vectors, visible)
 ```
 
-### Draw the belief figure
+The figure below shows the circular Kalman filter and the ring attractor over time. The bar at the top shows when the landmark is visible (yellow) and when it is not (grey).
 
-The bar above the figure shows when the landmark is visible (pale amber) and when it is dark (grey); grey spans in panels a and c mark the same dark periods. **a**, The true heading (dark grey dots), the filter's belief (blue line) with the central 90% interval of the von Mises belief (blue band), and the ring attractor's population-vector angle (amber, dashed). **b**, Ring activity over time, neurons ordered by preferred direction (darker is higher rate), with the population-vector angle (amber). **c**, Certainty: the filter's $\kappa$ (blue) and the length of the ring's population vector, its bump amplitude (amber, dashed). The figure is saved to `figures/normative_mechanistic/heading_belief.pdf`.
+- **a.** The true heading (dark dots), the estimate of the filter with its central 90% interval (blue) and the position of the bump (amber, dashed).
+- **b.** The activity of all neurons, ordered by their preferred direction. Darker means more active. The amber line is the position of the bump.
+- **c.** The certainty $\kappa$ of the filter (blue) and the amplitude of the bump (amber, dashed).
 
 ```{r}
 #| cell-id: "normative-mechanistic-006"
-p_belief <- belief_figure(t, phi, light, mu_filter, kappa_filter, pref, rates, x_net)
-save_figure(p_belief, "heading_belief", 6.5, 5.5)
+time <- (seq_len(N_STEPS) - 1) * DT
+p_belief <- belief_figure(time, cues$heading[1, ], visible, belief$mu[1, ], belief$kappa[1, ],
+                          PREFERRED, ring$rates, ring$vectors)
+save_figure(p_belief, "heading_belief", width = 6.5, height = 5.5)
 ```
 
-### How to read the panels
+The ring attractor follows the filter closely. At the four times in the table, the position of the bump differs from the estimate of the filter by less than 3°. The amplitude of the bump rises and falls with the certainty, but is always a little smaller. The reason is that the inhibition only approximates the decay of the certainty: the amplitude decays as $d\kappa/dt=-\kappa^2/\kappa_\phi$, which is accurate for a high certainty and too fast for a low one.
 
-While the landmark is visible, the belief stays close to the true heading and the certainty settles where cue input balances diffusion. In darkness the belief keeps turning with the self-motion signal, its error accumulates, and the 90% interval widens as $\kappa$ decays. When the landmark returns, the first cues pull the belief back quickly, because a low-certainty belief gives a new cue more weight. The ring attractor's readout follows the filter's mean closely. Its amplitude follows the filter's $\kappa$ while the landmark is visible and falls a little faster in darkness, where the quadratic decay overstates the exact one at small $\kappa$.
+In panel a, the interval becomes wider when the landmark is not visible, and the estimate drifts away from the true heading. When the landmark returns, an uncertain belief gives much weight to it. The estimate first jumps, because each single cue is noisy, and then comes back to the true heading.
 
-For heading data, the reading is that $\kappa$ need not be a fixed trait. Conditions that remove or degrade a cue should lower the concentration of headings, and the lowering should grow with time since the cue was last available; conditions that add a reliable cue should raise it without moving $\mu$.
+A direction and a concentration are therefore quantities that a ring attractor can store and update. This does not show that the $\kappa$ of an animal in an experiment is the amplitude of such a bump. This ring attractor also has only one bump, so it can represent only one direction. The next model describes how a network chooses between several goals.
 
-## 4. Several goals: spin models compromise, then commit
+## How could an animal choose between two goals? A spin model
 
-With two or more possible goals, a single bump has to represent a choice. [Sridhar et al. (2021)](https://doi.org/10.1073/pnas.2102157118) model this with a *spin* (Ising-type) network: each candidate target is represented by a pool of binary units $\sigma_i\in\{0,1\}$ that point at it, and every pair of units interacts through a kernel of the angle $\theta_{ij}$ between their directions,
+[Sridhar et al. (2021)](https://doi.org/10.1073/pnas.2102157118) describe the choice between goals with an **Ising-type spin model**. In physics, such a model describes magnets, in which many small magnetic moments (spins) influence each other. Here, the spins are groups of neurons. Each goal has a group of units that are either active ($\sigma_i=1$) or inactive ($\sigma_i=0$). An active unit represents the direction of its goal, and the animal moves along the vector sum of all active units, which is their population vector.
+
+As in a ring attractor, units with similar directions excite each other, and units with very different directions inhibit each other. The **coupling kernel** gives the strength of this interaction for two units whose directions are $\theta_{ij}$ apart:
 
 $$
-H=-\frac{k}{N}\sum_{i\ne j}J_{ij}\sigma_i\sigma_j,\qquad
-J_{ij}=\cos\!\left(\pi\left(\frac{|\theta_{ij}|}{\pi}\right)^{\nu}\right),
+J_{ij}=\cos\!\left(\pi\left(\frac{|\theta_{ij}|}{\pi}\right)^{\nu}\right).
 $$
 
-where $k$ is the number of targets, $N$ the number of units and $\nu$ sets how local the excitation is. Units flip by Metropolis updates at temperature $T$ (neural noise), and the animal moves along the summed direction of the active units, $\mathbf{V}=(v_0/N)\sum_i\hat{\mathbf{p}}_i\sigma_i$. The heading is therefore the circular mean direction of the active units, and the temperature sets how much it fluctuates: $T$ plays the role of an inverse concentration. The same spin framework describes how groups on the move resolve a conflict between leaders ([Pinkoviezky et al., 2018](https://doi.org/10.1103/PhysRevE.97.032304)), and the geometry of its decisions is worked out in [Gorbonos et al. (2024)](https://doi.org/10.1103/PRXLife.2.013008).
+A combination of active units is more likely if its energy $H$ is low, which means that the active units excite each other:
 
-The kernel is positive for nearby directions and negative for distant ones; it changes sign at $\theta=\pi\,2^{-1/\nu}$, which is $90^\circ$ for $\nu=1$ and $45^\circ$ for $\nu=1/2$. While the targets are close in angle, both pools stay active and the animal heads between them (compromise). As it approaches, the angle between the targets grows, the pools start to inhibit each other, and the network falls into one pool (commitment). The paths bifurcate sharply, as fruit flies, desert locusts and zebrafish do in virtual-reality choice experiments ([Sridhar et al., 2021](https://doi.org/10.1073/pnas.2102157118)).
+$$
+H=-\frac{k}{N}\sum_{i\ne j}J_{ij}\sigma_i\sigma_j,
+$$
 
-The split does not happen where the kernel changes sign. Units in the same pool point at the same target, are coupled with $J=1$ and therefore reinforce their own pool, which holds the compromise longer; noise and the number of targets move the split as well, so the critical angle is a joint property of the kernel, the temperature and the geometry ([Gorbonos et al., 2024](https://doi.org/10.1103/PRXLife.2.013008)). The simulation below shows this with 30 units per target, $T=0.25$ and 20 paths for each $\nu$.
+where $k$ is the number of goals and $N$ the number of units. The units switch on and off at random with **Metropolis updates**: a switch that lowers the energy is always accepted, and a switch that raises it is accepted with a probability that depends on the **temperature**. The temperature represents neural noise.
 
-Ring-attractor models of this kind have since been tested on marching locusts. [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832) compared optic-flow, explicit-alignment and attraction-only models with a ring-attractor model in which each locust represents the bearings of its neighbors rather than their direction of motion. They found no evidence that locusts explicitly align with their neighbors: placed between two virtual swarms, locusts turned to join one of them, and the bearing-based ring-attractor model accounted for their key findings; the [locust decision-making](locust_decision/locust_decision.ipynb) notebook reanalyzes the experiment that separates these predictions. [Salahshour and Couzin (2025)](https://doi.org/10.1038/s41467-025-64676-5) show that when such a ring represents neighbors in a world-centred (allocentric) frame, coordinated flocking emerges without any explicit alignment rule.
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| Exponent of the kernel, $\nu$ | 0.5 or 1 | The angle at which the coupling changes from excitation to inhibition: 45° or 90° |
+| Temperature | 0.25 | Neural noise. A higher temperature makes the heading more variable, like a lower concentration |
+| Units per goal | 30 | Size of each group |
+| Paths | 20 per exponent | |
+
+From far away, the goals lie in similar directions. As the animal comes closer, the angle between them increases, and the two groups begin to inhibit each other. The path then **bifurcates**: heading between the goals is no longer stable, and the animal commits to one of them. The angle between the goals at which this happens is the **critical angle**. We measure it at the point where each path leaves the midline.
 
 ```{r}
 #| cell-id: "normative-mechanistic-009"
-# -----------------------------
-# Spin model (Sridhar et al. 2021): one pool of binary units per target
-# -----------------------------
-kernel <- function(theta, nu) cos(pi * (abs(theta) / pi)^nu)   # coupling between units theta apart
-
-spin_agent <- function(targets, nu, T = 0.25, n_per = 30L, v0 = 0.01,
-  max_steps = 4000L, stop_dist = 0.1) {
-  # Metropolis updates of H = -(k/N) sum_{i != j} J_ij s_i s_j, s_i in {0, 1};
-  # after each sweep the agent moves along V = (v0/N) sum_i p_i s_i.
-  k <- nrow(targets); n <- k * n_per
-  pool <- rep(seq_len(k), each = n_per)
-  s <- as.numeric(runif(n) < 0.5)
-  x <- start_spin; path <- matrix(x, nrow = 1)
-  for (step in seq_len(max_steps)) {
-    d <- sweep(targets, 2, x, function(a, b) a - b)
-    if (min(sqrt(rowSums(d^2))) < stop_dist) break
-    bearing <- atan2(d[, 2], d[, 1])
-    J <- kernel(wrap_pi(outer(bearing, bearing, "-")), nu)[pool, pool]
-    diag(J) <- 0
-    for (i in sample.int(n, n, replace = TRUE)) {     # one Metropolis sweep
-      dE <- -(1 - 2 * s[i]) * (2 * k / n) * sum(J[i, ] * s)
-      if (dE <= 0 || runif(1) < exp(-dE / T)) s[i] <- 1 - s[i]
-    }
-    x <- x + (v0 / n) * as.numeric(crossprod(unit(bearing)[pool, , drop = FALSE], s))
-    path <- rbind(path, x)
-  }
-  unname(path)
-}
-
-split_angle <- function(path, targets, off = 0.1) {
-  # Angle the targets subtend where the path first leaves the midline by `off`.
-  i <- which(abs(path[, 1]) > off)
-  if (!length(i)) return(NA_real_)
-  d <- sweep(targets, 2, path[i[1], ], function(a, b) a - b)
-  acos(sum(d[1, ] * d[2, ]) / prod(sqrt(rowSums(d^2)))) * 180 / pi
-}
-
-targets_spin <- rbind(c(-1, 5), c(1, 5))
-start_spin <- c(0, 2)
-spin_results <- lapply(seq_along(c(0.5, 1)), function(j) {
-  nu <- c(0.5, 1)[j]
-  set.seed(100 + j - 1)
-  paths <- lapply(1:20, function(r) spin_agent(targets_spin, nu))
-  splits <- vapply(paths, split_angle, numeric(1), targets = targets_spin)
-  zero <- 180 * 2^(-1 / nu)                     # kernel changes sign here
-  cat(sprintf("nu = %g: kernel sign change %.0f deg, split angle median %.0f deg (range %.0f-%.0f), %.0f%% chose the right target\n",
-    nu, zero, median(splits, na.rm = TRUE), min(splits, na.rm = TRUE),
-    max(splits, na.rm = TRUE), 100 * mean(vapply(paths, function(p) p[nrow(p), 1] > 0, logical(1)))))
-  list(nu = nu, paths = paths, kernel_zero = zero, split = median(splits, na.rm = TRUE))
-})
+spin <- list(simulate_spin(nu = 0.5, seed = 100), simulate_spin(nu = 1, seed = 101))
+split_table(spin)
 ```
 
-### Draw the spin-model figure
-
-**a**, Kernel exponent $\nu=1/2$; **b**, $\nu=1$. Each panel shows 20 paths (dark grey) from the start (circle) toward two targets (triangles). Points on the dashed grey curve see the two targets at the angle where the coupling kernel changes sign, and points on the solid blue curve see them at the median angle where the paths split (both angles are printed above). The inset plots the kernel $J$ against the angle between two units, from $0^\circ$ to $180^\circ$, with its sign change dashed. The figure is saved to `figures/normative_mechanistic/spin_paths.pdf`.
+In the figure below, each panel shows 20 paths from the start (dot) toward the two goals (triangles), **a** for $\nu=0.5$ and **b** for $\nu=1$. On the dashed grey curve, the goals are seen at the angle where the coupling changes from excitation to inhibition. On the blue curve, they are seen at the critical angle, the median angle at which the paths bifurcate. The small plot shows the coupling kernel for angles from 0° to 180°, with the same angle dashed.
 
 ```{r}
 #| cell-id: "normative-mechanistic-011"
-p_spin <- spin_figure(targets_spin, start_spin, spin_results)
-save_figure(p_spin, "spin_paths", 5, 3.2)
+save_figure(spin_figure(TARGETS, SPIN_START, spin), "spin_paths", width = 5, height = 3.2)
 ```
 
-### How to read the panels
+At first the animal **compromises**: it walks between the goals, in a direction that leads to neither of them. It then **commits** and turns suddenly to one goal. With $\nu=0.5$, 13 of 20 paths end at the right goal, and with $\nu=1$, 6 of 20. Because the goals are equivalent, this differs only by chance from one half.
 
-Each panel shows 20 paths from the start (circle) toward two targets (triangles). Points on the dashed grey curve see the two targets at the angle where the kernel changes sign; points on the solid blue curve see them at the median angle where the simulated paths split. In both cases the agent first walks the midline between the targets and then turns sharply to one of them, but well after the kernel's sign change: at roughly $100^\circ$ rather than $45^\circ$ for $\nu=1/2$, and at roughly $135^\circ$ rather than $90^\circ$ for $\nu=1$ (the medians printed above). Which target is chosen varies from path to path.
+The bifurcation happens much later than the coupling kernel suggests: the critical angle is 98° instead of 45°, and 134° instead of 90°. Units of the same group always excite each other, which keeps both groups active for longer. The critical angle therefore depends on the whole network, on its noise and on the geometry of the goals ([Gorbonos et al., 2024](https://doi.org/10.1103/PRXLife.2.013008)). It cannot be read from the coupling kernel alone.
 
-For a model of headings, the commitment angle is therefore an emergent quantity, not a parameter that can be read off the network's connections. Before the split, headings concentrate on the compromise direction; after it, they concentrate on one target. Data that pool trials across the split are a mixture of these regimes, which Section 5 takes up.
+Fruit flies, desert locusts and zebrafish show such bifurcations in virtual reality ([Sridhar et al., 2021](https://doi.org/10.1073/pnas.2102157118)). Related spin models describe groups with conflicting leaders ([Pinkoviezky et al., 2018](https://doi.org/10.1103/PhysRevE.97.032304)). For marching locusts, [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832) compared several models with their experiments. A ring attractor that represents the **bearings** of the neighbors, which are the directions in which they are seen, explained their main findings, and they found no evidence that locusts explicitly align with the direction in which their neighbors move. If a ring attractor represents the neighbors in an **allocentric** frame, relative to the world and not to the animal's own body, flocks also form without explicit alignment ([Salahshour and Couzin, 2025](https://doi.org/10.1038/s41467-025-64676-5)). The [locust decision-making example](https://circularstats.org/unwrap/notebooks_r/locust_decision/) analyzes the experiment of Sayin et al.
 
-## 5. What this means for fitting: headings toward one of several goals form a mixture
+For the analysis of headings, compromise and commitment are very different. Before the bifurcation, the headings are **unimodal**: they have one peak, in the middle between the goals. After it, they are **bimodal**: some animals head to one goal and some to the other. What happens if we do not know which goal each animal has chosen?
 
-Suppose that heading toward a known goal $y$ at bearing $\theta_y$ is von Mises with concentration $k$. If each heading is aimed at one of two goals, and which goal is not observed, the headings follow the mixture
+## What do we estimate if we do not know the goal of each heading?
+
+We assume that each heading is aimed at one of two goals with equal probability, and that headings vary around each goal with the same concentration $k$. We do not know which goal a heading belongs to, so the goal is a **latent variable**. The headings then follow a two-component **mixture**:
 
 $$
-p(\phi)\propto\sum_{y}\pi_y\,e^{k\cos(\phi-\theta_y)} .
+p(y)=\tfrac12\operatorname{von Mises}(y\mid\theta_1,k)+\tfrac12\operatorname{von Mises}(y\mid\theta_2,k).
 $$
 
-For two equally likely goals $\Delta$ apart, the mixture has a single peak between them while $k\sin^2(\Delta/2)<\cos(\Delta/2)$, and two peaks beyond that; for narrow peaks the condition is close to $\cos\Delta<1-2/k$. A single von Mises fitted to such headings by maximum likelihood matches the first trigonometric moment: its $\mu$ is the circular mean of the mixture and $A(\kappa)$ its mean resultant length. The fitted $\mu$ sits between the goals at every separation, and the fitted $\kappa$ falls as the goals move apart, even though each goal pins the heading just as tightly as before.
+We compare this with a single von Mises distribution, fitted to the same headings by maximum likelihood. This fit has the same mean direction and mean resultant length as the mixture.
 
-A mixture is not the same as combining two cues. Two independent cues about the *same* heading multiply, as in the filter of Section 2: their vectors add, giving a single von Mises with concentration $\lVert k\,\mathbf{u}(\theta_1)+k\,\mathbf{u}(\theta_2)\rVert=2k\cos(\Delta/2)$. Both readings point to the midpoint, but at $\Delta=120^\circ$ the product has $\kappa=8$ while the single von Mises fitted to the mixture has $\kappa\approx1.06$. A filter that treats several goals as cues to one heading therefore steers confidently toward their midpoint and cannot choose. Likewise, an animal that steers toward a compromise between goals, as the spin model does before it commits (Section 4), produces a single peak rather than a mixture.
+It is easy to confuse a mixture with the combination of two cues in the circular Kalman filter. If two cues give information about **one** heading, their likelihoods multiply, so their vectors add up, and the result is a single von Mises distribution that can be more concentrated than each cue alone. In the mixture, each heading follows only **one** of the two goals.
 
-We take $k=8$ and compute the mixture and its single-von-Mises fit on a fine grid.
+We use $k=8$ for each goal, and goals that are 30°, 70° and 120° apart. The last column of the table shows the concentration of two cues with the same directions and reliability $k$, if they are combined.
 
 ```{r}
 #| cell-id: "normative-mechanistic-014"
-# -----------------------------
-# Heading posterior with an unknown goal, and one von Mises fitted to it
-# -----------------------------
-grid <- seq(-pi, pi, length.out = 4097L)[-4097L]
-dg <- grid[2] - grid[1]
-k_goal <- 8                                    # how tightly one known goal pins the heading
-
-goal_mixture <- function(sep) {                # equal mixture of VM(+-sep/2, k_goal)
-  p <- exp(k_goal * (cos(grid + sep / 2) - 1)) + exp(k_goal * (cos(grid - sep / 2) - 1))
-  p / (sum(p) * dg)
-}
-fit_von_mises <- function(p) {                 # maximum likelihood = match the first moment
-  C <- sum(p * cos(grid)) * dg; S <- sum(p * sin(grid)) * dg
-  c(atan2(S, C), A_inv(sqrt(C^2 + S^2)))
-}
-
-half <- uniroot(function(a) k_goal * sin(a)^2 - cos(a), c(1e-9, pi / 2), tol = 1e-12)$root
-threshold <- 2 * half                          # bimodal beyond this separation
-seps <- c(30, 70, 120) * pi / 180
-mixtures <- lapply(seps, goal_mixture)
+k <- 8
+separations <- c(30, 70, 120) * pi / 180
+mixtures <- lapply(separations, goal_mixture, kappa = k)
 fits <- lapply(mixtures, fit_von_mises)
-sep_curve <- seq(0, 180, by = 1) * pi / 180
-kappa_curve <- vapply(sep_curve, function(s) fit_von_mises(goal_mixture(s))[2], numeric(1))
-cat(sprintf("posterior becomes bimodal at %.1f deg (narrow-peak approximation arccos(1 - 2/k) = %.1f deg)\n",
-  threshold * 180 / pi, acos(1 - 2 / k_goal) * 180 / pi))
-for (i in seq_along(seps)) {
-  cat(sprintf("goals %.0f deg apart: fitted mu = %.1f deg, kappa = %.2f\n",
-    seps[i] * 180 / pi, fits[[i]][1] * 180 / pi, fits[[i]][2]))
-}
+mixture_table(separations, fits, k)
 ```
 
-### Draw the mixture figure
+In the figure below, **a** to **c** show the density of the headings for three angles between the goals (triangles), drawn outward from a ring. The dark curve is the mixture, and the dashed blue curve is the single von Mises distribution fitted to it. The middle between the goals is at the top.
 
-**a–c**, The heading distribution with two equally likely goals (triangles) $30^\circ$, $70^\circ$ and $120^\circ$ apart (dark grey), and the single von Mises fitted to it (blue, dashed). Ring plots put the midpoint between the goals at the top, with density drawn outward from a ring at radius 1. **d**, The fitted concentration against the separation of the goals (blue); circles mark the separations in a–c. The dashed grey line is the concentration of each goal alone ($k=8$), and the dotted line the separation beyond which the distribution has two peaks. The figure is saved to `figures/normative_mechanistic/goal_mixture.pdf`.
+Panel **d** shows the fitted $\kappa$ for every angle between the goals (blue line), and the three examples (circles). The dashed grey line is the concentration around each goal, $k=8$. To the right of the dotted line, at 40°, the mixture is bimodal.
 
 ```{r}
 #| cell-id: "normative-mechanistic-016"
-p_mixture <- mixture_figure(grid, k_goal, seps, mixtures, fits, sep_curve,
-  kappa_curve, threshold)
-save_figure(p_mixture, "goal_mixture", 7.5, 2.4)
+all_separations <- (0:180) * pi / 180
+fitted_kappa <- vapply(all_separations, function(separation)
+  fit_von_mises(goal_mixture(separation, k))[2], numeric(1))
+save_figure(mixture_figure(ANGLES, k, separations, mixtures, fits, all_separations,
+                           fitted_kappa, two_peak_separation(k)),
+            "goal_mixture", width = 7.5, height = 2.4)
 ```
 
-### How to read the panels
+When the goals are 30° apart, the mixture is unimodal, and a single von Mises distribution describes it well. The fitted concentration is 5.5 instead of 8. When they are 70° apart, the mixture is bimodal, and the fitted distribution merges the two peaks into one, with a concentration of 2.5. When they are 120° apart, the fitted concentration is only 1.1, and the most likely heading of the fitted distribution is a direction in which the animals rarely move.
 
-At $30^\circ$ the two goals are within one heading width of each other, the mixture has one peak, and the fitted von Mises describes it well, with only a modest loss of concentration. At $70^\circ$ the mixture already has two shallow peaks and the fit smooths them into one; at $120^\circ$ the fit is broad ($\kappa\approx1$) and places its mode where the animal almost never heads. The right panel shows the fitted $\kappa$ falling steadily from $8$ toward $0$ as the goals separate. The dotted line marks $40^\circ$, where the posterior turns bimodal.
+In every case, the headings vary around their own goal with the same concentration of 8. A low fitted $\kappa$ therefore does not show that animals are imprecise. It can also mean that they are heading toward different goals. Two combined cues in the same directions would give a concentration of 8 even when they are 120° apart.
 
-The caution for fitting is that a low fitted $\kappa$ does not by itself mean imprecise heading. It may mean headings toward two or more goals pooled together, for example trials or animals that committed to different targets after the split in Section 4. Where each heading is aimed at one of several goals that the data do not record, a von Mises mixture, or a model with a latent goal per trial, is the appropriate likelihood. Where animals steer toward a compromise, or combine cues about one heading, a single von Mises remains appropriate. The [locust decision-making](locust_decision/locust_decision.ipynb) notebook compares a two-direction mixture with a single von Mises on exactly this question, and the [bat homing](bat_homing/bat_homing.ipynb) notebook mixes a von Mises with a uniform component for bats that have not yet oriented.
+## What does this mean for a fitted model?
 
-## Summary: a dictionary between models
+The table lists what the parameters of a fitted model correspond to in each of the five models:
 
-| Circuit or algorithm | Circular-statistics quantity |
-| --- | --- |
-| Bump position, population-vector angle | Mean direction $\mu$ |
-| Bump amplitude (Kutschireiter et al.) | Certainty $\kappa$ of the heading belief |
-| Population vector, normalized by total activity | First trigonometric moment; its length is the mean resultant length $A(\kappa)$ |
-| Cue input adding to the bump | Vector addition $\kappa\mathbf{u}(\mu)+\kappa_z\mathbf{u}(z)$, precision-weighted averaging on the circle (cues about one heading multiply; they do not form a mixture) |
-| Leak or inhibition in darkness | Decay of $\kappa$ with time since the last cue |
-| Temperature of a spin network | Fluctuation of the heading, roughly $1/\kappa$ |
-| Pools for several targets | Before commitment, a compromise heading (one peak); headings pooled across committed choices, a von Mises mixture over goals |
+| Model | Mean direction, $\mu$ | Concentration, $\kappa$ |
+| --- | --- | --- |
+| Normative policy | Direction of the goal | Strength of the preference for progress |
+| Circular Kalman filter | Best estimate of the heading | Certainty of the belief, which decays without a landmark |
+| Ring attractor | Position of the bump (angle of the population vector) | Amplitude of the bump (length of the population vector) |
+| Spin model | Direction of the population vector: between the goals before the bifurcation, toward one goal after it | Falls with the temperature (neural noise) |
+| Mixture over unknown goals | Middle between the goals, if only one direction is fitted | Falls with the angle between the goals |
 
-**References**
+This suggests three things to consider for an analysis:
 
-- Massy, R., and Wotton, K. R. (2023). The efficiency of varying methods and degrees of time compensation for the solar azimuth. *Biology Letters*, **19**, 20230355. [https://doi.org/10.1098/rsbl.2023.0355](https://doi.org/10.1098/rsbl.2023.0355).
+- **Let $\kappa$ depend on the cues.** If a treatment removes or weakens a cue, the models predict lower concentration, not only a different direction. The [beetle example](https://circularstats.org/unwrap/notebooks_r/beetle_light_pollution/) and the [locust marching example](https://circularstats.org/unwrap/notebooks_r/locust_marching/) estimate effects on both parameters.
+- **Plot the headings before fitting one direction.** If animals could have different goals, compare a single von Mises distribution with a mixture. The guide explains [mixtures](https://circularstats.org/unwrap/math/mixtures/), the [locust decision-making example](https://circularstats.org/unwrap/notebooks_r/locust_decision/) compares one direction with two, and the [bat example](https://circularstats.org/unwrap/notebooks_r/bat_homing/) separates bats that head home from bats without a common direction.
+- **Do not read the mechanism from $\kappa$.** A weak preference for the goal, an uncertain belief about the heading, neural noise and a mixture of goals can all give the same low value. An experiment has to separate them, for example by changing the reliability of a cue or the number of goals.
+
+The models are strongly simplified. They have no body that needs time to turn, and successive headings differ only by independent noise in the first model. The settings are chosen for illustration and are not estimated from any animal.
+
+## References
+
 - Foster, J. J., Kirwan, J. D., el Jundi, B., Smolka, J., Khaldy, L., Baird, E., Byrne, M. J., Nilsson, D.-E., Johnsen, S., and Dacke, M. (2019). Orienting to polarized light at night — matching lunar skylight to performance in a nocturnal beetle. *Journal of Experimental Biology*, **222**, jeb188532. [https://doi.org/10.1242/jeb.188532](https://doi.org/10.1242/jeb.188532).
-- Kutschireiter, A., Basnak, M. A., Wilson, R. I., and Drugowitsch, J. (2023). Bayesian inference in ring attractor networks. *Proceedings of the National Academy of Sciences*, **120**, e2210622120. [https://doi.org/10.1073/pnas.2210622120](https://doi.org/10.1073/pnas.2210622120).
-- Seelig, J. D., and Jayaraman, V. (2015). Neural dynamics for landmark orientation and angular path integration. *Nature*, **521**, 186–191. [https://doi.org/10.1038/nature14446](https://doi.org/10.1038/nature14446).
-- Kim, S. S., Rouault, H., Druckmann, S., and Jayaraman, V. (2017). Ring attractor dynamics in the *Drosophila* central brain. *Science*, **356**, 849–853. [https://doi.org/10.1126/science.aal4835](https://doi.org/10.1126/science.aal4835).
-- Sridhar, V. H., Li, L., Gorbonos, D., Nagy, M., Schell, B. R., Sorochkin, T., Gov, N. S., and Couzin, I. D. (2021). The geometry of decision-making in individuals and collectives. *Proceedings of the National Academy of Sciences*, **118**, e2102157118. [https://doi.org/10.1073/pnas.2102157118](https://doi.org/10.1073/pnas.2102157118).
 - Gorbonos, D., Gov, N. S., and Couzin, I. D. (2024). Geometrical structure of bifurcations during spatial decision-making. *PRX Life*, **2**, 013008. [https://doi.org/10.1103/PRXLife.2.013008](https://doi.org/10.1103/PRXLife.2.013008).
+- Kim, S. S., Rouault, H., Druckmann, S., and Jayaraman, V. (2017). Ring attractor dynamics in the *Drosophila* central brain. *Science*, **356**, 849–853. [https://doi.org/10.1126/science.aal4835](https://doi.org/10.1126/science.aal4835).
+- Kutschireiter, A., Basnak, M. A., Wilson, R. I., and Drugowitsch, J. (2023). Bayesian inference in ring attractor networks. *Proceedings of the National Academy of Sciences*, **120**, e2210622120. [https://doi.org/10.1073/pnas.2210622120](https://doi.org/10.1073/pnas.2210622120).
 - Pinkoviezky, I., Couzin, I. D., and Gov, N. S. (2018). Collective conflict resolution in groups on the move. *Physical Review E*, **97**, 032304. [https://doi.org/10.1103/PhysRevE.97.032304](https://doi.org/10.1103/PhysRevE.97.032304).
-- Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour, M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A., and Couzin, I. D. (2025). The behavioral mechanisms governing collective motion in swarming locusts. *Science*, **387**, 995–1000. [https://doi.org/10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
 - Salahshour, M., and Couzin, I. D. (2025). Allocentric flocking. *Nature Communications*, **16**, 9051. [https://doi.org/10.1038/s41467-025-64676-5](https://doi.org/10.1038/s41467-025-64676-5).
+- Sayin, S., Couzin-Fuchs, E., Petelski, I., Günzel, Y., Salahshour, M., Lee, C.-Y., Graving, J. M., Li, L., Deussen, O., Sword, G. A., and Couzin, I. D. (2025). The behavioral mechanisms governing collective motion in swarming locusts. *Science*, **387**, 995–1000. [https://doi.org/10.1126/science.adq7832](https://doi.org/10.1126/science.adq7832).
+- Seelig, J. D., and Jayaraman, V. (2015). Neural dynamics for landmark orientation and angular path integration. *Nature*, **521**, 186–191. [https://doi.org/10.1038/nature14446](https://doi.org/10.1038/nature14446).
+- Sridhar, V. H., Li, L., Gorbonos, D., Nagy, M., Schell, B. R., Sorochkin, T., Gov, N. S., and Couzin, I. D. (2021). The geometry of decision-making in individuals and collectives. *Proceedings of the National Academy of Sciences*, **118**, e2102157118. [https://doi.org/10.1073/pnas.2102157118](https://doi.org/10.1073/pnas.2102157118).
