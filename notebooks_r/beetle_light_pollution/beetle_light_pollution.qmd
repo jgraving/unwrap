@@ -23,15 +23,24 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Artificial light reorients nocturnal dung beetles
 
-A ball-rolling dung beetle escapes competitors by rolling along a straight bearing set from sky cues (the moon, its polarization pattern, or the stars). Different beetles can hold different bearings and each be well oriented. A bright local lamp may obscure those cues and act as a beacon instead.
+A dung beetle rolls its ball away from competitors in a straight line, and finds its direction from the sky: the moon, its polarization pattern or the stars. Different beetles choose different directions. A bright lamp can hide these cues, and it can also attract the beetles.
 
-We revisit a field experiment by [Foster et al. (2021)](https://doi.org/10.1016/j.cub.2021.06.038) with *Scarabaeus satyrus* in South Africa: the same beetles rolled under natural night light and with a floodlight to the south-southwest. If the lamp is a beacon, bearings should shift toward it and beetles should agree more. Separately, we ask whether the lamp changes how reliably each beetle repeats its own bearing.
+We reanalyze a field experiment by [Foster et al. (2021)](https://doi.org/10.1016/j.cub.2021.06.038) with *Scarabaeus satyrus* in South Africa. The same beetles rolled their balls under natural night light, and with a floodlight to the south-southwest. If the light attracts beetles, their directions should turn toward it, and different beetles should move in more similar directions. We also ask whether each beetle repeats its own direction more or less reliably with the light on.
 
+We fit four models of increasing complexity. They differ in how they describe the direction of each beetle.
+
+| Question | Model | Direction of a beetle |
+| --- | --- | --- |
+| What do we expect if the light has no effect? | No treatment | One direction, the same with the light off and on |
+| Does the light turn the beetles? | Pooled contrast | A direction with the light off, plus a turn when the light is on |
+| Do beetles agree more on a direction with the light on? | Pooled per treatment | A separate direction with the light off and on, each varying around a mean direction of all beetles |
+| Do beetles share a direction at all with the light off? | Pooled light-on only | With the light off, any direction. With the light on, a direction that varies around the mean direction of all beetles |
+
+We then compare how well the models predict a new beetle, and use the best one to describe the effect of the light.
 
 ## Setup
 
-[R setup guide](https://jgraving.github.io/unwrap/getting-started-r/)
-
+[R setup guide](https://circularstats.org/unwrap/getting-started-r/)
 
 ```{r}
 #| cell-id: "beetles-02"
@@ -115,406 +124,462 @@ c(R = as.character(getRversion()),
   ragg = as.character(packageVersion("ragg")))
 ```
 
-## Compare the lighting conditions
+## Repeated exits from the arena
 
-Grey is the natural-light control and gold the floodlight. Bearings increase clockwise from north. The lamp's nominal bearing, south-southwest (202.5°), is the reference in both conditions (`notebooks/beetle_light_pollution/study.json`); the 210° in Foster et al. is the beetles' mean heading, not a measured lamp azimuth.
+Each beetle starts at the center of a 1 m arena. The measurement is the direction in which it reaches the edge, clockwise from north. Ten beetles were tested ten times with the light off and ten times with the light on. Four directions with the light on are missing, which leaves 100 directions with the light off and 96 with the light on.
 
+The floodlight was to the south-southwest, so we use 202.5° for its direction. This is a nominal compass direction and was not measured. The figure below shows the two conditions. The paths are drawn for illustration and are not recorded tracks.
 
 ```{r}
 #| cell-id: "beetles-05"
-
-# Same published source files as the Python loaders; keep their local
-# checkout under the repository root, reachable from notebooks_r/ too.
-# An existing checkout can be supplied through UNWRAP_DATA_ROOT.
+# The raw data, from the same files as in Python. An existing copy of unwrap-data
+# can be given as UNWRAP_DATA_ROOT.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
+data_dir <- ensure_data("beetle_security_light")
 
+# The direction of the floodlight, and the sector of 45 degrees on each side.
+sector <- beetle_floodlight_sector(repo_root)
 ```
 
-## Repeated exits from the arena
-
-Each beetle starts at the centre of a 1 m arena and the response is the bearing where it reaches the edge. Ten beetles were each tested ten times per condition; four floodlight bearings are missing, leaving 100 control and 96 treatment bearings. Pairing the conditions within beetle separates each beetle's response to the lamp from its own persistent bearing.
-
-### The observed bearings
-
-One ring per beetle, drawn like panel b of the paper figure: bearings run clockwise from north, light-off exits are grey dots on the ring and light-on exits gold dots just outside it. Each arrow is a condition's mean resultant vector, whose length is the mean resultant length (1 at the ring), and the arc marks the ±45° floodlight sector. Beetle 1 shifts from near north toward the southwest, while beetle 4 was already heading southwest with the lamp off, so the model gives each beetle its own direction in each condition.
-
+```{r}
+#| cell-id: "schematic"
+# Drawn by the Python code of the main figure.
+show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
+  "beetles_publication.svg"), region = c(0, 0, 0.53, 0.56))
+```
 
 ```{r}
 #| cell-id: "beetles-07"
-# The modelling table from the security-light trials (beetle_model_table,
-# in data.R): the light (0 off, 1 on), the beetle, the trial and the heading
-# in radians.
-data_dir <- ensure_data("beetle_security_light")
+# Build the table of directions from the raw data: the light (0 off, 1 on), the
+# beetle, the trial and the direction in radians.
 data <- beetle_model_table(data_dir)
 head(data)
 ```
 
+### Look at the directions first
+
+The figure below shows the directions of each beetle, with north at the top. Grey dots on the ring are exits with the light off, and gold dots outside the ring are exits with the light on. Each vector is the mean of the exits in one condition. It points in the mean direction, and its length is the [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length): 0 when directions are spread evenly around the circle, and 1 (at the ring) when they are identical. The black arc marks the directions within 45° of the floodlight.
+
 ```{r}
 #| cell-id: "beetles-08"
-# Panel a of the paper figure: the two lighting conditions in the same
-# arena. Paths and beetle positions are schematic, not observed
-# trajectories. (The figure is drawn by the Python twin's figures.py; see
-# assets/beetles-publication/.)
-show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
-  "beetles_publication.svg"), region = c(0, 0, 0.53, 0.56))
-
-# The floodlight sector, shared with the Python notebook and the paper
-# figure (study.json).
-sector <- beetle_floodlight_sector(repo_root)
-FLOOD_DIR <- sector$center
-FLOOD_HALFWIDTH <- sector$halfwidth
-# One ring per beetle (twin of beetle_light_pollution/plots.py,
-# plot_data_polar): light-off exits on the ring, light-on exits just
-# outside it, mean resultant vectors and the floodlight sector.
-p_data <- data_polar_plot(data, condition_colors, FLOOD_DIR, FLOOD_HALFWIDTH)
+p_data <- data_polar_plot(data, condition_colors, sector$center, sector$halfwidth)
 save_figure(p_data, "data_individual_polar_grid", 7.2, 3.9)
 ```
 
-## Model direction and consistency together
+The table shows the same at two levels. *Within beetles* is the mean resultant length of the directions of one beetle, for the lowest, median and highest beetle. *Between beetles* is the mean resultant length of the ten mean directions.
 
-For beetle $i$ in lighting condition $x$ (0 off, 1 on), exit bearings are von Mises with
+```{r}
+#| cell-id: "observed-table"
+observed <- beetle_observed_table(data)
+observed[-1] <- round(observed[-1], 2)
+observed
+```
+
+Each beetle repeats its own direction closely, with the light off (median 0.91) and with the light on (0.96). Between beetles there is a large change. With the light off the mean directions point all around the circle, with a mean resultant length of 0.22. This is about what ten random directions give. With the light on it is 0.92, and the mean directions lie around 207°, close to the floodlight.
+
+The beetles do not turn by the same amount. Beetle 1 turns from northeast to south-southwest, and beetle 4 moves toward the southwest already with the light off. The models therefore need to describe the direction of each beetle, and not only an average turn.
+
+## What do we expect if the light has no effect?
+
+The first model has no term for the light. Beetle $i$ has the same mean direction $m_i$ and the same concentration $\kappa_i$ with the light off and on:
 
 $$
 \begin{aligned}
-\mu_i(0) &= \theta_i, &\qquad \mu_i(1) &= \beta_{\text{on}}+b_i, \quad b_i\sim\operatorname{VM}(0,\kappa_\mu),\\
-\kappa_i(x) &= \operatorname{softplus}\bigl(\alpha_0+\alpha_1 x+a_{0,i}+a_{1,i}x\bigr).
+\theta_i &\sim \mathrm{VonMises}(m_i, \kappa_i),\\
+m_i &= \mu + b_i, \qquad b_i\sim\mathrm{VonMises}(0,\kappa_\mu),\\
+\kappa_i &= \mathrm{softplus}(\alpha_0+a_{0i}), \qquad a_{0i}\sim\mathrm{Normal}(0,\sigma_0).
 \end{aligned}
 $$
 
-With the light off each beetle keeps its own bearing $\theta_i$, with a circular-uniform prior and no shared mean: without the lamp a ball-rolling beetle picks its bearing at random. With the light on, $\beta_{\text{on}}$ is the population direction and the offsets $b_i$ are partially pooled around it, with concentration $\kappa_\mu$. The $\alpha$ and $a$ terms set each beetle's concentration, its baseline and its change with the lamp, before softplus. The mean uses the identity link and is wrapped to $[-\pi,\pi)$ for reporting.
+- $\mu$ is the mean direction of all beetles.
+- $\kappa_\mu$ is the concentration of the mean directions **between beetles**. It is high when different beetles move in similar directions.
+- $\kappa_i$ is the concentration of the directions **within a beetle**. It is high when a beetle repeats its own direction closely.
 
-Two other structures fit worse in the Python twin's comparison. Adding a light offset to a baseline offset, $\mu_i(x)=\beta_0+\beta_1x+b_{0,i}+b_{1,i}x$, makes the light-on agreement among beetles $A(\kappa_0)\,A(\kappa_1)$, which can never exceed the light-off $A(\kappa_0)$, so it cannot describe beetles converging on the lamp. Pooling the light-off bearings too, around a light-off population direction, needs a tight prior on that pooling to sample, and the prior then pulls the light-off agreement up.
+The [softplus link](https://circularstats.org/unwrap/links/#softplus) keeps the concentration positive. The [mean direction](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link) needs no link, because the von Mises distribution is periodic.
 
-The concentration priors put the typical baseline near $\kappa=5$ and centre the concentration treatment effect at zero. Contrasts between conditions are computed within each posterior draw.
+The table lists the priors, with central 90% ranges.
 
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction of all beetles, $\mu$ | uniform on the circle | every direction | No expected direction. | `b_beta0_Intercept` |
+| Concentration between beetles, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The third model shows why it is not wider. | `kmu_intercept` |
+| Concentration within a typical beetle, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.84 to 0.92) | A beetle that rolls its ball in a straight line repeats its direction well. | `b_kappa_Intercept` |
+| Differences between beetles in the concentration, before softplus (SD of $a_{0i}$) | HalfNormal(1) | 0.06 to 2.0 | Allows beetles that differ little or strongly. | `sd_Individual__kappa_Intercept` |
 
 ```{r}
-#| cell-id: "beetles-10"
-# The treatment model. Mean direction: a non-linear formula. With the light
-# off each beetle has its own direction (thetaoff), with a circular-uniform
-# prior and no shared mean; with the light on each beetle's direction is
-# the population direction (betaon) plus its own von Mises offset (bon),
-# partially pooled with concentration kmu_on. Concentration: the light and
-# uncorrelated per-beetle effects (||), on the softplus link of the
-# unwrap_von_mises family (twin of beetle_light_pollution/models.py,
-# treatment_model).
-form_vonmises <- bf(HeadingRadians ~ mu,
-  nlf(mu ~ (1 - Light) * thetaoff + Light * (betaon + bon)),
-  thetaoff ~ 0 + Individual,
-  betaon ~ 1,
-  bon ~ 0 + Individual,
-  kappa ~ 0 + Intercept + Light + (1 + Light || Individual),
-  family = unwrap_von_mises)
-
-# The direction coefficients are unconstrained reals, as in the Python twin,
-# and each gets its von Mises log density as a target term: circular-uniform
-# light-off directions and light-on population direction (concentration
-# 1e-6), and light-on offsets whose concentration kmu_on has a
-# LogNormal(log 30, 0.5) prior. Concentration: kappa near 5 at the
-# intercept, Normal(0, 1) on the light, half-normal SDs of the per-beetle
-# effects (brms bounds an sd at zero and samples them non-centred).
-prior_vonmises <-
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_thetaoff | 0, 1e-6)", check = FALSE) +
-  set_prior("target += unwrap_von_mises_lpdf(b_betaon[1] | 0, 1e-6)", check = FALSE) +
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_bon | 0, kmu_on)",
+#| cell-id: "no-treatment-fit"
+# Priors that all four models share. The directions are von Mises, which brms
+# does not have as a prior, so they are added to the log density in Stan.
+uniform_direction <- function(name)
+  set_prior(paste0("target += unwrap_von_mises_lpdf(b_", name, "[1] | 0, 1e-6)"),
+            check = FALSE)
+direction_offsets <- function(name, kmu)
+  set_prior(paste0("target += unwrap_von_mises_vect_lpdf(b_", name, " | 0, ", kmu, ")"),
             check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_on | log(30), 0.5)",
-            check = FALSE) +
-  prior("normal(log(exp(5) - 1), 1)", class = "b", dpar = "kappa",
-        coef = "Intercept") +
-  prior("normal(0, 1)", class = "b", dpar = "kappa",
-        coef = "Light") +
-  prior("normal(0, 1)", class = "sd", dpar = "kappa")
-# The light-on offset concentration and the vectorised density the
-# direction priors use.
-stanvars_vonmises <- stan_unwrap_fun + modulo_circular_fun +
-  beetle_direction_stanvars("kmu_on")
-prior_vonmises
+  set_prior(paste0("target += lognormal_lpdf(", kmu, " | log(30), 0.5)"), check = FALSE)
+individual_kappa <- prior("normal(0, 1)", class = "sd", dpar = "kappa")
+typical_kappa <- prior("normal(log(exp(5) - 1), 1)", class = "b", dpar = "kappa",
+                       coef = "Intercept")
+# The von Mises family, and the concentrations between beetles as parameters.
+stan_code <- function(kmu)
+  stan_unwrap_fun + modulo_circular_fun + beetle_direction_stanvars(kmu)
 
-```
-
-## Estimate the posterior
-
-Contrasts between conditions are computed within each posterior draw, so they keep the uncertainty the two conditions share.
-
-
-```{r}
-#| cell-id: "beetles-12"
-# The generated Stan has unconstrained direction coefficients and the von
-# Mises target priors (beetle_check_stancode). Every chain starts in one
-# 2*pi class of the direction coefficients (beetle_inits), which changes
-# only the sampler's path.
-beetle_check_stancode(form_vonmises, data, prior_vonmises, stanvars_vonmises)
-fit <- unwrap_brms_fit("beetles_light_fit_r", SEED, ITER, WARMUP, function()
-  brm(form_vonmises, data = data, prior = prior_vonmises,
-      stanvars = stanvars_vonmises, backend = "cmdstanr",
-      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS, seed = SEED,
-      init = beetle_inits(data, CHAINS, SEED),
-      control = list(adapt_delta = ADAPT_DELTA)), data = data)
-
-```
-
-## Check the posterior estimates
-
-Zero divergences, and every $\hat R$ rounds to 1.00 (circular $\hat R$ for the directions). Angular intervals can cross the wrap point, so an upper endpoint may look smaller than the lower one.
-
-
-```{r}
-#| cell-id: "beetles-14"
-available <- posterior::variables(posterior::as_draws_array(fit))
-circular_parameters <- available[grepl("^b_(thetaoff|betaon|bon)_", available)]
-summary_frame <- diagnose_fit(fit, circular_parameters)
-# The 40 per-beetle terms (light-off direction, light-on offset and the
-# two concentration offsets, ten beetles each): their sampling
-# diagnostics, worst case per term (the offsets themselves are drawn in
-# the figures below). The population-level rows follow in full.
-offsets <- beetle_offset_diagnostics(summary_frame)
-print(offsets$offsets, row.names = FALSE)
-offsets$population
-```
-
-```{r}
-#| cell-id: "beetles-15"
-summary_frame[!is.finite(summary_frame$rhat) | summary_frame$rhat >= 1.01 |
-              !is.finite(summary_frame$ess_bulk) | summary_frame$ess_bulk <= 400 |
-              !is.finite(summary_frame$ess_tail) | summary_frame$ess_tail <= 400, ]
-
-```
-
-```{r}
-#| cell-id: "beetles-16"
-trace_parameters <- c("b_betaon_Intercept",
-  "b_kappa_Intercept", "b_kappa_Light", "kmu_on")
-p_trace <- trace_plot(fit, trace_parameters, circular_parameters)
-save_figure(p_trace, "trace", 9, 6)
-
-```
-
-## Interpret the response to artificial light
-
-### Which way did beetles reorient?
-
-With the light off the model has no population direction: each beetle keeps its own bearing, and the beetles' observed means (dots on the ring) point all round the circle. With the light on, the population mean direction is about 207.6° (posterior SD about 6°), close to the nominal south-southwest lamp bearing of 202.5°, and the beetles' means bunch near it.
-
-### How much did consistency and agreement change?
-
-- **Within-individual concentration**, as the mean resultant length $R(\kappa)=I_1(\kappa)/I_0(\kappa)$, is high in both conditions and rises modestly, from 0.89 [0.87, 0.92] to 0.92 [0.90, 0.94] (posterior means, 90% HDIs).
-- **Between-individual agreement**, the resultant length of the ten beetles' fitted mean directions, rises from 0.21 [0.16, 0.28] to 0.95 [0.92, 0.97]. With the light off that is about what ten random bearings would give. For a new beetle, the model's agreement is zero with the light off (no shared direction) and $R(\kappa_\mu)$ = 0.96 with it on, where $\kappa_\mu$ is about 15 (open points in the between-individual panel). Beetles were consistent in both conditions but only agreed with each other under the lamp, matching the attraction to the light that Foster et al. (2021) reported.
-
-No shared light-off direction is a modelling choice: it is the $\kappa_\mu \to 0$ limit of pooling the light-off bearings around a population direction. As $\kappa_\mu$ approaches zero that direction is no longer identified, and ten scattered beetles cannot pin it down: with a weak hyperprior the pooled model does not sample, and with a tight one the prior holds the implied light-off agreement at 0.70. The leave-one-beetle-out comparison in the Python notebook gives the uniform population moderate support (8.5 higher, SE 4.4).
-
-### How likely was an exit near the floodlight?
-
-For each draw we compute the probability that a typical beetle (offsets at zero) exits within ±45° of the lamp bearing (157.5°–247.5°); uniform bearings give 25% (dashed line). With the light off a typical beetle has no preferred direction, so its probability is exactly the uniform 25%. With the light on it is 93% [89, 97], an increase of 68 percentage points [64, 72]. Small points repeat this for each fitted beetle, from its own direction and concentration. The result depends on the assumed lamp bearing: see the [sector-centre sensitivity check](../../notebooks/beetle_light_pollution/FIGURE.md#sector-centre-sensitivity).
-
-The density plot shows the full posterior of the change; values right of zero are an increase toward the lamp.
-
-
-```{r}
-#| cell-id: "beetles-18"
-# Draw x individual-condition matrices from the fitted model; the
-# per-draw direction and concentration matrices feed the summary
-# panels, the alignment statistic and the PPC cells below (twin of
-# the Python posthoc computation).
-posterior <- posterior_directions(fit, data, condition_labels)
-ids <- posterior$ids
-prediction_data <- posterior$prediction_data
-mu <- posterior$mu
-kappa <- posterior$kappa
-J <- posterior$J
-pre <- posterior$pre
-post <- posterior$post
-group_alignment <- posterior$group_alignment
-individual_summary <- posterior$individual_summary
-p_individual <- individual_plot(individual_summary, condition_colors)
-save_figure(p_individual, "individual_posteriors", 10, 6)
-
-```
-
-```{r}
-#| cell-id: "beetles-19"
-# Panel b of the paper figure (twin of figures.py's draw_polar): kernel
-# density estimates of the posterior population mean direction in each
-# condition on a common scale, drawn outward from a ring (light on only:
-# with the light off there is no population direction), with each
-# beetle's observed circular mean bearing on the outer ring and the
-# floodlight sector as a capped arc.
-population <- beetle_population_draws(fit)
-p_mu <- polar_mu_kde_plot(population$mu, data, condition_colors, FLOOD_DIR,
-  FLOOD_HALFWIDTH)
-save_figure(p_mu, "treat_polar_mu_kde_clean", 3.2, 3.2)
-
-# Panels c-f of the paper figure: within-individual concentration,
-# between-individual agreement of the fitted beetles (open points: a new
-# beetle, 0 off and A(kmu_on) on), floodlight attraction for a typical
-# beetle (dashed line: the uniform 25% sector mass, which is also the
-# light-off value) and its on-minus-off change. Population posterior means
-# with 90% HDIs; the small points are the beetles' posterior means.
-flood_mass <- beetle_floodlight_mass(population, posterior, sector)
-new_alignment <- beetle_new_agreement(fit)
-p_concentration <- treatment_hdi_row(population$kappa, group_alignment,
-  flood_mass$population, condition_colors, mass_individual = flood_mass$individual,
-  new_alignment = new_alignment)
-save_figure(p_concentration, "treat_concentration_plus_floodlight", 7.2, 1.9)
-p_mass_delta <- mass_delta_plot(data.frame(
-  delta = flood_mass$population[, 2] - flood_mass$population[, 1]))
-save_figure(p_mass_delta, "floodlight_mass_change", 4.8, 2.4)
-```
-
-### The same comparison as density at the lamp bearing
-
-The predictive density at the lamp bearing itself (uniform is $1/(2\pi) \approx 0.16$ per radian) gives the same answer as the sector probability: 0.16 with the light off, for a typical beetle with no preferred direction, and 0.95 [0.80, 1.09] with it on, an increase of 0.79 [0.64, 0.93].
-
-
-```{r}
-#| cell-id: "7c37790e"
-# Twin of the Python density supplement (beetle_light_pollution/plots.py,
-# plot_floodlight_density): predictive density at the lamp bearing itself
-# (per radian) instead of the mass inside the +-45 deg sector, with the
-# same population-versus-individual reading: population fixed effects
-# (bars) and each beetle's own fitted direction and concentration
-# (points).
-lamp_density <- beetle_floodlight_density(population, posterior, sector)
-p_density <- floodlight_density_plot(lamp_density$population, lamp_density$individual,
-  condition_colors)
-save_figure(p_density, "floodlight_point_density", 5.2, 2.0)
-```
-
-## Check the circular summaries against the observations
-
-Open markers are bootstrap estimates from the data (whole beetles resampled with their conditions paired, then trials within beetle); filled markers are the posterior, both with 90% intervals. The posterior group direction is the circular mean of the ten fitted beetles' directions, because the model has no light-off population direction. Panels compare the group direction, the agreement among beetles, and each beetle's mean direction and resultant length. Both show tighter grouping with the lamp on and a less certain group direction with it off.
-
-
-```{r}
-#| cell-id: "beetles-25"
-# Python's supplemental PPC compares data bootstraps with fitted response
-# parameters (not with a new stochastic dataset). Reproduce that check,
-# then add a conventional replicated-data check below.
-B_GROUP <- if (quick_run) 200L else 2000L
-B_INDIV <- if (quick_run) 150L else 1500L
-ys <- beetle_observed_by_cell(data, prediction_data)
-# The data-bootstrap vs posterior comparison (Python's supplemental
-# PPC) runs in the sourced posthoc script; the seed stays here.
-set.seed(SEED + 10L)
-ppc_boot <- ppc_bootstrap_stats(mu, prediction_data, ys, J,
-  B_GROUP, B_INDIV, condition_labels, group_alignment)
-# Python-twin supplemental PPC (beetle_posterior_predictive_check):
-# group mean direction (a) and group alignment (b) by condition on top,
-# per-individual mean direction (c = OFF, d = ON) and per-individual
-# concentration (e = OFF, f = ON) below. Bootstrap = open marker,
-# posterior = filled; light OFF grey, light ON gold; circular intervals
-# wrapped to 0-360 degrees with minimal-arc error widths.
-ppc_twin <- ppc_twin_plot(J, ids, individual_summary,
-  ppc_boot$boot_individual, ppc_boot$boot_group_mu, ppc_boot$boot_group_R,
-  ppc_boot$population_mu, group_alignment, condition_labels, condition_colors)
-save_figure(ppc_twin, "beetle_posterior_predictive_check", 8.8,
-  max(3.4, 0.28 * J + 2.2))
-```
-
-### Check concentration in replicated exits
-
-For each draw we simulate each beetle's exits with its fitted direction and concentration and the observed counts, and compute the sample resultant length. Open circles are observed, filled circles and bars the replicated means and 90% HDIs. There is no consistent mismatch across beetles or conditions.
-
-
-```{r}
-#| cell-id: "beetles-27"
-# Same observed sample sizes, each animal's own conditional likelihood.
-# Limit simulation draws only; MCMC fitting still uses the budgets above.
-set.seed(SEED + 20L)
-draw_ids <- sample.int(nrow(mu), min(nrow(mu), if (quick_run) 100L else 400L))
-rep_stats <- replicated_stats(mu, kappa, ys, draw_ids, prediction_data)
-p_replicates <- replicated_r_plot(rep_stats, condition_colors)
-save_figure(p_replicates, "ppc_replicated", 10, 4)
-
-```
-
-## Compare with a baseline model without the light
-
-The baseline keeps each beetle's own bearing and consistency, with the same priors, but drops every light term:
-
-$$
-\begin{aligned}
-\mu_i &= \beta_0+b_{0,i},\\
-\kappa_i &= \operatorname{softplus}\bigl(\alpha_0+a_{0,i}\bigr).
-\end{aligned}
-$$
-
-
-```{r}
-#| cell-id: "1695a8f9"
-form_base <- bf(HeadingRadians ~ mu,
+# Mean direction: beta0 is the mean direction of all beetles, and bias0 is the
+# difference of each beetle from it.
+formula_none <- bf(HeadingRadians ~ mu,
   nlf(mu ~ beta0 + bias0),
   beta0 ~ 1,
   bias0 ~ 0 + Individual,
   kappa ~ 0 + Intercept + (1 | Individual),
   family = unwrap_von_mises)
+prior_none <- uniform_direction("beta0") + direction_offsets("bias0", "kmu_intercept") +
+  typical_kappa + individual_kappa
 
-# The light model's priors without the light terms.
-prior_base <- (
-  set_prior("target += unwrap_von_mises_lpdf(b_beta0[1] | 0, 1e-6)", check = FALSE) +
-  set_prior("target += unwrap_von_mises_vect_lpdf(b_bias0 | 0, kmu_intercept)",
-            check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_intercept | log(30), 0.5)",
-            check = FALSE) +
-  prior("normal(log(exp(5) - 1), 1)", class = "b", dpar = "kappa",
-        coef = "Intercept") +
-  prior("normal(0, 1)", class = "sd", dpar = "kappa")
-)
-# Start every chain in the same 2*pi class, as for the light model.
-fit_base <- unwrap_brms_fit("beetles_baseline_fit", SEED, ITER, WARMUP, function()
-  brm(form_base, data = data, prior = prior_base,
-      stanvars = stan_unwrap_fun + modulo_circular_fun +
-        beetle_direction_stanvars("kmu_intercept"),
-      backend = "cmdstanr",
-      chains = CHAINS, iter = ITER, warmup = WARMUP, cores = CHAINS, seed = SEED,
-      init = beetle_inits(data, CHAINS, SEED, light = FALSE),
-      control = list(adapt_delta = ADAPT_DELTA)))
-base_summary <- diagnose_fit(fit_base, c("b_beta0_Intercept",
-  grep("^b_bias0_", posterior::variables(fit_base), value = TRUE)))
-# Every parameter must pass the gates used for the light model.
-stopifnot(all(base_summary$rhat < 1.01), all(base_summary$ess_bulk > 400),
-          all(base_summary$ess_tail > 400))
-base_summary[base_summary$parameter %in% c("b_beta0_Intercept",
-  "b_kappa_Intercept", "kmu_intercept", "sd_Individual__kappa_Intercept"), ]
+# Samples the model, or loads the saved fit: 4 chains of 2,000 draws after 2,000
+# warmup steps, adapt_delta 0.97.
+fit_model <- function(name, formula, prior, kmu, model)
+  unwrap_brms_fit(name, SEED, ITER, WARMUP, function()
+    brm(formula, data = data, prior = prior, stanvars = stan_code(kmu),
+        backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
+        cores = CHAINS, seed = SEED, init = beetle_inits(data, CHAINS, SEED, model),
+        control = list(adapt_delta = ADAPT_DELTA)), data = data)
+
+fit_none <- fit_model("beetles_no_treatment_fit_r", formula_none, prior_none, "kmu_intercept", "none")
+beetle_population_table(fit_none)
 ```
 
-### Leave one beetle out
+The figure below shows the **posterior predictive density**: how likely a new beetle is to leave the arena in each direction. The curve is drawn outward from a ring, and the dashed ring is the density of uniform directions. The open circles are the observed mean directions of the ten beetles.
 
-We score how well each model predicts a **new beetle**: each beetle is left out whole and its exits are scored with its own terms integrated over their prior or population distributions,
+```{r}
+#| cell-id: "no-treatment-figure"
+theta <- seq(-pi, pi, length.out = 361)[-361]
+p_no_treatment <- new_individual_plot(beetle_new_individual_density(fit_none, theta), data, condition_colors,
+                        sector$center, sector$halfwidth)
+save_figure(p_no_treatment, "new_beetle_no_treatment", 5.6, 2.7)
+```
+
+Without a term for the light, the prediction is the same in the two conditions. It points to the southwest with the light off as well, where the observed directions are spread around the circle.
+
+The model also underestimates how closely a beetle repeats its direction. The concentration within a typical beetle is 3.4 [2.2, 4.6], because the turn between the conditions counts as variation within the beetle. The next model lets each beetle turn.
+
+## Does the light turn the beetles?
+
+The second model adds a turn to the direction that each beetle has with the light off. The light also changes the concentration within a beetle. With $x=0$ for the light off and $x=1$ for the light on:
 
 $$
-\mathrm{elpd}_i=\log\int p(\mathbf y_i\mid\Theta,\mathbf b,\mathbf a)\,
-p(\mathbf b,\mathbf a\mid\Theta)\,p(\Theta\mid\mathbf y_{-i})\,
-\mathrm d\mathbf b\,\mathrm d\mathbf a\,\mathrm d\Theta .
+\begin{aligned}
+m_{i,x} &= \mu + b_i + (\beta + t_i)\,x, \qquad b_i\sim\mathrm{VonMises}(0,\kappa_\mu), \quad t_i\sim\mathrm{VonMises}(0,\kappa_{\text{turn}}),\\
+\kappa_{i,x} &= \mathrm{softplus}\bigl(\alpha_0+a_{0i}+(\alpha_1+a_{1i})\,x\bigr).
+\end{aligned}
 $$
 
-PSIS reweights one full-data fit instead of refitting. In the treatment model a held-out beetle's light-off bearing returns to its circular-uniform prior and its light-on offset to the population around $\beta_{\text{on}}$; both integrate in closed form given the concentration offsets, which are integrated by Gauss–Hermite quadrature with 48 nodes per dimension (`light_group_log_lik` in `posthoc.R`). In the baseline, `loo_group_marginal` integrates the direction offset in closed form and the concentration offset by adaptive quadrature. Differences are paired across beetles.
+- $\beta$ is the turn of an average beetle when the light is on, and $t_i$ is the difference of beetle $i$ from it.
+- $\kappa_{\text{turn}}$ is the concentration of the turns **between beetles**. It is high when all beetles turn by a similar angle.
+- $\alpha_1$ is the change of the concentration **within a beetle** with the light, and $a_{1i}$ is the difference of beetle $i$ from it.
 
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction with the light off, $\mu$ | uniform on the circle | every direction | No expected direction. | `b_beta0_Intercept` |
+| Average turn with the light, $\beta$ | VonMises(0, 2) | −82° to 82° | Large turns are possible, but a reversal is unlikely. | `b_beta1_Intercept` |
+| Concentration between beetles with the light off, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | As in the first model. | `kmu_intercept` |
+| Concentration of the turns, $\kappa_{\text{turn}}$ | LogNormal($\log 30$, 0.5) | 13 to 68 | The same prior as for $\kappa_\mu$. | `kmu_turn` |
+| Concentration within a typical beetle with the light off, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.84 to 0.92) | A beetle that rolls its ball in a straight line repeats its direction well. | `b_kappa_Intercept` |
+| Change of the concentration with the light, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_Light` |
+| Differences between beetles in the concentration, before softplus (SD of $a_{0i}$) | HalfNormal(1) | 0.06 to 2.0 | Allows beetles that differ little or strongly. | `sd_Individual__kappa_Intercept` |
+| Differences between beetles in the change of the concentration (SD of $a_{1i}$) | HalfNormal(1) | 0.06 to 2.0 | As above. | `sd_Individual__kappa_Light` |
+
+```{r}
+#| cell-id: "turn-fit"
+# The concentration within a beetle is the same in this and the next two models.
+kappa_formula <- kappa ~ 0 + Intercept + Light + (1 + Light || Individual)
+kappa_priors <- typical_kappa + individual_kappa +
+  prior("normal(0, 1)", class = "b", dpar = "kappa", coef = "Light")
+# Von Mises prior with concentration 2 for a turn between the conditions.
+turn_prior <- set_prior("target += unwrap_von_mises_lpdf(b_beta1[1] | 0, 2)", check = FALSE)
+
+formula_turn <- bf(HeadingRadians ~ mu,
+  nlf(mu ~ beta0 + bias0 + Light * (beta1 + turn)),
+  beta0 ~ 1,
+  bias0 ~ 0 + Individual,
+  beta1 ~ 1,
+  turn ~ 0 + Individual,
+  kappa_formula,
+  family = unwrap_von_mises)
+prior_turn <- uniform_direction("beta0") + turn_prior +
+  direction_offsets("bias0", "kmu_intercept") + direction_offsets("turn", "kmu_turn") +
+  kappa_priors
+
+fit_turn <- fit_model("beetles_turn_fit_r", formula_turn, prior_turn,
+                      c("kmu_intercept", "kmu_turn"), "turn")
+beetle_population_table(fit_turn)
+```
+
+```{r}
+#| cell-id: "turn-figure"
+p_turn <- new_individual_plot(beetle_new_individual_density(fit_turn, theta), data, condition_colors,
+                        sector$center, sector$halfwidth)
+save_figure(p_turn, "new_beetle_turn", 5.6, 2.7)
+```
+
+The prediction now differs between the conditions, and the concentration within a typical beetle is higher (4.9 with the light off and 6.6 with the light on). But the prediction with the light on is far too wide. The observed mean directions lie close together near the floodlight, and the model predicts directions almost all around the circle.
+
+The reason is how the model builds the directions with the light on. It starts with the directions with the light off, which already differ between beetles, and adds a turn that also differs between beetles. Adding a second source of variation can only spread the directions further. The model therefore cannot describe beetles that move in different directions with the light off and in similar directions with the light on. The next model gives each condition its own concentration between beetles.
+
+## Do beetles agree more on a direction with the light on?
+
+In the third model, each beetle has a separate direction in each condition. These directions vary around the mean direction of all beetles in that condition:
+
+$$
+m_{i,\text{off}} \sim \mathrm{VonMises}(\mu_{\text{off}},\kappa_{\mu,\text{off}}), \qquad
+m_{i,\text{on}} \sim \mathrm{VonMises}(\mu_{\text{on}},\kappa_{\mu,\text{on}}).
+$$
+
+$\kappa_{\mu,\text{off}}$ and $\kappa_{\mu,\text{on}}$ are the concentrations **between beetles** in the two conditions, so the model can describe directions that become more similar with the light on. The direction of a beetle with the light off says nothing about its direction with the light on. The concentration within a beetle is the same as in the second model.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction with the light off, $\mu_{\text{off}}$ | uniform on the circle | every direction | No expected direction. | `b_beta0_Intercept` |
+| Difference $\mu_{\text{on}}-\mu_{\text{off}}$ | VonMises(0, 2) | −82° to 82° | Large turns are possible, but a reversal is unlikely. | `b_beta1_Intercept` |
+| Concentration between beetles, $\kappa_{\mu,\text{off}}$ and $\kappa_{\mu,\text{on}}$ | LogNormal($\log 30$, 0.5) | 13 to 68 | As in the first model. | `kmu_off`, `kmu_on` |
+| Concentration within a typical beetle with the light off, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.84 to 0.92) | A beetle that rolls its ball in a straight line repeats its direction well. | `b_kappa_Intercept` |
+| Change of the concentration with the light, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_Light` |
+| Differences between beetles in the concentration, before softplus (SD of $a_{0i}$) | HalfNormal(1) | 0.06 to 2.0 | Allows beetles that differ little or strongly. | `sd_Individual__kappa_Intercept` |
+| Differences between beetles in the change of the concentration (SD of $a_{1i}$) | HalfNormal(1) | 0.06 to 2.0 | As above. | `sd_Individual__kappa_Light` |
+
+```{r}
+#| cell-id: "per-treatment-fit"
+formula_per_treatment <- bf(HeadingRadians ~ mu,
+  nlf(mu ~ beta0 + (1 - Light) * boff + Light * (beta1 + bon)),
+  beta0 ~ 1,
+  beta1 ~ 1,
+  boff ~ 0 + Individual,
+  bon ~ 0 + Individual,
+  kappa_formula,
+  family = unwrap_von_mises)
+prior_per_treatment <- uniform_direction("beta0") + turn_prior +
+  direction_offsets("boff", "kmu_off") + direction_offsets("bon", "kmu_on") + kappa_priors
+
+fit_per_treatment <- fit_model("beetles_per_treatment_fit_r", formula_per_treatment,
+                               prior_per_treatment, c("kmu_off", "kmu_on"), "per_treatment")
+beetle_population_table(fit_per_treatment)
+```
+
+```{r}
+#| cell-id: "per-treatment-figure"
+p_per_treatment <- new_individual_plot(beetle_new_individual_density(fit_per_treatment, theta), data, condition_colors,
+                        sector$center, sector$halfwidth)
+save_figure(p_per_treatment, "new_beetle_per_treatment", 5.6, 2.7)
+```
+
+With the light on, the prediction now matches the observed mean directions. The concentration between beetles is 14.9 [7.0, 22.9] with the light on, and 2.1 [1.3, 2.8] with the light off.
+
+With the light off, the model still predicts that beetles prefer directions around 151°. The data hardly support this. The interval of this mean direction spans 90°, and the observed mean directions are spread all around the circle. The preference comes mostly from the prior for $\kappa_\mu$, whose 90% range (13 to 68) excludes values near zero. A wider prior is not an option, because the mean direction is then undefined when $\kappa_{\mu,\text{off}}$ is close to zero, and the sampler does not converge (see the Python scripts at the end of this page). The last model removes the assumption that beetles share a direction with the light off.
+
+## Do beetles share a direction at all with the light off?
+
+The last model has no shared direction with the light off: each beetle has its own direction, and all directions are equally likely.
+
+$$
+m_{i,\text{off}} \sim \mathrm{Uniform}(-\pi,\pi), \qquad
+m_{i,\text{on}} \sim \mathrm{VonMises}(\mu_{\text{on}},\kappa_{\mu,\text{on}}).
+$$
+
+This is the third model with $\kappa_{\mu,\text{off}}=0$. The model has no mean direction of all beetles with the light off, so it needs no prior for how closely beetles agree in that condition. The directions with the light on and the concentration within a beetle are the same as before.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Direction of each beetle with the light off, $m_{i,\text{off}}$ | uniform on the circle | every direction | No shared direction. | `b_thetaoff_Individual` |
+| Mean direction with the light on, $\mu_{\text{on}}$ | uniform on the circle | every direction | No assumption that beetles move toward the light. | `b_betaon_Intercept` |
+| Concentration between beetles with the light on, $\kappa_{\mu,\text{on}}$ | LogNormal($\log 30$, 0.5) | 13 to 68 | As in the first model. | `kmu_on` |
+| Concentration within a typical beetle with the light off, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.84 to 0.92) | A beetle that rolls its ball in a straight line repeats its direction well. | `b_kappa_Intercept` |
+| Change of the concentration with the light, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_Light` |
+| Differences between beetles in the concentration, before softplus (SD of $a_{0i}$) | HalfNormal(1) | 0.06 to 2.0 | Allows beetles that differ little or strongly. | `sd_Individual__kappa_Intercept` |
+| Differences between beetles in the change of the concentration (SD of $a_{1i}$) | HalfNormal(1) | 0.06 to 2.0 | As above. | `sd_Individual__kappa_Light` |
+
+```{r}
+#| cell-id: "light-on-only-fit"
+formula_light <- bf(HeadingRadians ~ mu,
+  nlf(mu ~ (1 - Light) * thetaoff + Light * (betaon + bon)),
+  thetaoff ~ 0 + Individual,
+  betaon ~ 1,
+  bon ~ 0 + Individual,
+  kappa_formula,
+  family = unwrap_von_mises)
+prior_light <-
+  set_prior("target += unwrap_von_mises_vect_lpdf(b_thetaoff | 0, 1e-6)", check = FALSE) +
+  uniform_direction("betaon") + direction_offsets("bon", "kmu_on") + kappa_priors
+
+fit_light <- fit_model("beetles_light_fit_r", formula_light, prior_light, "kmu_on", "light_on")
+beetle_population_table(fit_light)
+```
+
+```{r}
+#| cell-id: "light-on-only-figure"
+p_light_on <- new_individual_plot(beetle_new_individual_density(fit_light, theta), data, condition_colors,
+                        sector$center, sector$halfwidth)
+save_figure(p_light_on, "new_beetle_light_on", 5.6, 2.7)
+```
+
+With the light off, a new beetle can leave in any direction. With the light on, the prediction is almost the same as in the third model.
+
+The next table shows that all four fits converged: no divergences, $\hat R$ below 1.01 and an effective sample size above 400 for every parameter. The diagnostics of directions are calculated on the circle.
+
+```{r}
+#| cell-id: "sampling-checks"
+checks <- do.call(rbind, lapply(list(
+  "No treatment" = fit_none, "Pooled contrast" = fit_turn,
+  "Pooled per treatment" = fit_per_treatment, "Pooled light-on only" = fit_light),
+  beetle_sampling_checks))
+stopifnot(checks$divergences == 0, as.numeric(checks[["highest R-hat"]]) < 1.01,
+          checks[["lowest bulk ESS"]] > 400, checks[["lowest tail ESS"]] > 400)
+checks
+```
+
+## Which model best predicts a new beetle?
+
+We compare the models by how well they predict all directions of a **new beetle**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) cross-validation. We remove one beetle, predict its directions from the fit to the other nine, and repeat this for every beetle. The score is the expected log predictive density (ELPD), and higher is better. The mean directions and the concentration of the new beetle are unknown, so the score integrates over the values that each model expects. PSIS approximates the result from the fit to all ten beetles, so the models do not have to be refitted.
+
+The first table shows the score of each model and its difference from the best one, with standard errors across the ten beetles. The second table shows the score of each beetle.
 
 ```{r}
 #| cell-id: "067ace52"
-# Leave-one-beetle-out ELPD of both models (best first; delta_elpd and
-# se_delta are paired differences from the best model). The baseline's
-# adaptive integral runs on GROUP_LOO_CORES forked processes.
-GROUP_LOO_CORES <- max(1L, parallel::detectCores() - 1L)
-# quiet_group_loo drops loo's per-call Pareto k warning; the table reports
-# pareto_k_max and n_k_over_threshold per model and k per beetle.
+CORES <- max(1L, parallel::detectCores() - 1L)
 group_loo_results <- quiet_group_loo(list(
-  "Pooled light-on only" = group_loo_light(fit, data),
-  "No treatment" = group_loo_baseline(fit_base, data, cores = GROUP_LOO_CORES)))
-print(compare_group_loo(group_loo_results), digits = 4, row.names = FALSE)
+  "Pooled light-on only" = group_loo_light(fit_light, data),
+  "Pooled per treatment" = group_loo_light(fit_per_treatment, data),
+  "Pooled contrast" = group_loo_light(fit_turn, data, cores = CORES),
+  "No treatment" = group_loo_baseline(fit_none, data, cores = CORES)))
+group_loo_table <- compare_group_loo(group_loo_results)
+print(group_loo_table, digits = 4, row.names = FALSE)
 group_loo_by_individual(group_loo_results)
 ```
 
+The figure below shows the differences from the best model on the left, and the difference between "Pooled light-on only" and "No treatment" for each beetle on the right.
+
 ```{r}
 #| cell-id: "672712d6"
-p_group_loo <- group_loo_comparison_plot(compare_group_loo(group_loo_results), group_loo_results)
-save_figure(p_group_loo, "loio_elpd", 6.4, 2.1)
+p_group_loo <- group_loo_comparison_plot(group_loo_table, group_loo_results)
+save_figure(p_group_loo, "loio_elpd", 6.8, 2.3)
 ```
 
-### What the comparison shows
+The model without the light predicts a new beetle worst, by 114 ELPD (SE 30). The light clearly affects the directions of the beetles.
 
-The selected model, Pooled light-on only, predicts a new beetle much better than the model without light terms (No treatment): ELPD higher by about 114 (SE of the paired difference about 30), the same totals as Python (−157.7 against −157.6 for the selected model, −271.7 without light terms). The gain comes from the six beetles (1, 2, 3, 5, 9, 10) that shifted their mean bearing by 70° or more, each scored 11 to 27 higher. Beetles 4, 6, 7 and 8, already heading roughly south-southwest with the lamp off, score within about 3 under both models. The Python notebook also scores two more models: Pooled per treatment, which also pools the light-off directions around a shared direction (about 9 lower), and Pooled contrast, with a baseline offset per beetle plus a light-contrast offset (about 23 lower).
+The model that adds a turn to each beetle's own direction is 23 ELPD worse than the best model (SE 7), mostly because of beetles 1, 4 and 6. This supports a separate concentration between beetles for each condition.
 
-No beetle has Pareto $\hat k$ above 0.7 under the selected model (the highest is 0.62, beetle 3). Beetle 6 has $\hat k$ 0.75 under No treatment (0.78 in Python, where an exact refit gives nearly the same score); it contributes 1.8 to a difference of about 114, so the comparison does not depend on it.
+The best model assumes no shared direction with the light off. It scores 8.6 ELPD higher than the model with a shared direction (SE 4.5), and predicts 6 of the 10 beetles better. This is moderate support, about two standard errors. Ten beetles cannot rule out a weak shared direction. We use the best model below.
+
+PSIS is [unreliable](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) for a beetle with a Pareto $k$ above 0.7. No beetle is above it in the best model. In the other models it happens twice: beetle 3 in "Pooled per treatment" (0.83) and beetle 6 in "No treatment" (0.78). Refitting these two models without that beetle changes the differences by 0.1 at most: from 8.6 to 8.5 (SE 4.4), and from 114.1 to 114.2 (SE 30.1). The paper figure uses the refitted scores.
+
+## How does the light change the directions?
+
+The figure below shows the posterior predictive density of the best model again, with the light off and on in the same ring. The open circles are the observed mean directions of the beetles.
+
+```{r}
+#| cell-id: "beetles-19"
+p_new <- new_individual_plot(beetle_new_individual_density(fit_light, theta), data, condition_colors,
+                         sector$center, sector$halfwidth, together = TRUE)
+save_figure(p_new, "new_individual", 3.4, 3.5)
+```
+
+With the light on, the beetles move around a mean direction of 207° [198°, 217°]. This is close to the nominal direction of the floodlight, 202.5°.
+
+The next figure describes the change with three quantities. Large points and bars are the population (posterior mean and 90% HDI), and small points are the ten beetles.
+
+- **Within individuals** is the mean resultant length of the directions of a typical beetle.
+- **Between individuals** is the mean resultant length of the mean directions of different beetles. It is 0 with the light off, because the model has no shared direction.
+- **Floodlight attraction** is the probability that a typical beetle leaves within 45° of the floodlight. For uniform directions it is 0.25 (dashed line).
+
+```{r}
+#| cell-id: "beetles-18"
+# Draws of the population values, and of each beetle's own values.
+population <- beetle_population_draws(fit_light)
+posterior <- posterior_directions(fit_light, data, condition_labels)
+flood_mass <- beetle_floodlight_mass(population, posterior, sector)
+between <- beetle_new_agreement(fit_light)
+
+p_summary <- treatment_hdi_row(population$kappa, between, flood_mass$population,
+  condition_colors,
+  kappa_individual = list(off = posterior$kappa[, posterior$pre],
+                      on = posterior$kappa[, posterior$post]),
+  mass_individual = flood_mass$individual)
+save_figure(p_summary, "treat_concentration_plus_floodlight", 6.6, 1.9)
+
+# Means and 90% HDIs.
+within <- resultant_length_from_concentration(population$kappa)
+data.frame(
+  quantity = c("within individuals, light off", "within individuals, light on",
+               "between individuals, light on", "exit near the floodlight, light on",
+               "exit near the floodlight, change"),
+  round(rbind(interval_row(within[, 1], prob = 0.9), interval_row(within[, 2], prob = 0.9),
+              interval_row(between[, 2], prob = 0.9),
+              interval_row(flood_mass$population[, 2], prob = 0.9),
+              interval_row(flood_mass$population[, 2] - flood_mass$population[, 1],
+                           prob = 0.9)), 2))
+```
+
+The largest change is between beetles. Their mean resultant length is 0 with the light off and 0.96 [0.94, 0.98] with the light on. Within a typical beetle it increases much less, from 0.89 [0.87, 0.92] to 0.92 [0.90, 0.94].
+
+A typical beetle leaves near the floodlight with a probability of 0.93 [0.89, 0.97] when the light is on, compared with 0.25 when it is off. This is an increase of 0.68 [0.64, 0.72]. It depends on the direction that we assume for the floodlight, and the [sensitivity check](../../notebooks/beetle_light_pollution/FIGURE.md#sector-centre-sensitivity) shows by how much.
+
+### Predictive density at the floodlight
+
+The size of the sector is a choice. The figure below shows the predictive density in the direction of the floodlight itself, which needs no sector. For uniform directions it is $1/(2\pi)\approx0.16$ per radian.
+
+```{r}
+#| cell-id: "7c37790e"
+lamp_density <- beetle_floodlight_density(population, posterior, sector)
+p_density <- floodlight_density_plot(lamp_density$population, lamp_density$individual,
+  condition_colors)
+save_figure(p_density, "floodlight_point_density", 5.2, 2.0)
+
+# Mean and 90% HDI with the light on, and of the change.
+round(rbind("light on" = interval_row(lamp_density$population[, 2], prob = 0.9),
+            change = interval_row(lamp_density$population[, 2] - lamp_density$population[, 1],
+                                  prob = 0.9)), 2)
+```
+
+The result is the same. The density at the floodlight is 0.16 with the light off and 0.95 [0.79, 1.08] for a typical beetle with the light on, an increase of 0.79 [0.64, 0.93].
+
+## Does the model reproduce the data?
+
+The figure below compares the model with the data at the two levels. The top row shows the group: the mean direction of the ten beetles, and the mean resultant length of their mean directions. The other panels show the mean direction and the mean resultant length of each beetle, with the light off and on. Filled points are the posterior. Open points are bootstrap estimates from the data, which resample whole beetles with both of their conditions, and then the trials of each beetle. Bars are 90% intervals.
+
+```{r}
+#| cell-id: "beetles-25"
+B_GROUP <- if (quick_run) 200L else 2000L
+B_INDIV <- if (quick_run) 150L else 1500L
+prediction_data <- posterior$prediction_data
+ys <- beetle_observed_by_cell(data, prediction_data)
+set.seed(SEED + 10L)
+bootstrap <- ppc_bootstrap_stats(posterior$mu, prediction_data, ys, posterior$J,
+  B_GROUP, B_INDIV, condition_labels, posterior$group_alignment)
+p_check <- ppc_twin_plot(posterior$J, posterior$ids, posterior$individual_summary,
+  bootstrap$boot_individual, bootstrap$boot_group_mu, bootstrap$boot_group_R,
+  bootstrap$population_mu, posterior$group_alignment, condition_labels, condition_colors)
+save_figure(p_check, "beetle_posterior_predictive_check", 8.8,
+  max(3.4, 0.28 * posterior$J + 2.2))
+```
+
+The estimates agree with the data for the group and for each beetle. The mean direction of the group is uncertain with the light off, as expected when the beetles move in different directions.
+
+### Directions simulated from the model
+
+We also simulate new directions for each beetle from its fitted mean direction and concentration, as many as were observed, and calculate their mean resultant length. In the figure below, open circles are the observed values, and filled circles and bars are the means and 90% HDIs of the simulations.
+
+```{r}
+#| cell-id: "beetles-27"
+set.seed(SEED + 20L)
+draw_ids <- sample.int(nrow(posterior$mu), min(nrow(posterior$mu), if (quick_run) 100L else 400L))
+rep_stats <- replicated_stats(posterior$mu, posterior$kappa, ys, draw_ids, prediction_data)
+p_replicates <- replicated_r_plot(rep_stats, condition_colors)
+save_figure(p_replicates, "ppc_replicated", 10, 4)
+```
+
+The observed values lie within the simulated range, with no consistent difference across beetles or conditions.
+
+## What the light does to the beetles
+
+With the light off, each beetle repeats its own direction, and different beetles move in different directions. With the light on, nearly all of them move toward the floodlight. This agrees with the attraction to the light that Foster et al. (2021) reported. The beetles repeat their direction about as closely as before, so the light does not make them less oriented. It replaces their own directions by a shared one.
+
+The experiment has one floodlight at one position, so it cannot show how the response depends on the distance, brightness or direction of the light. The model describes the directions, and not which cue the beetles use. With ten beetles, the agreement between beetles with the light off also remains uncertain: the comparison supports no shared direction, but does not exclude a weak one.
