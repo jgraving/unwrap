@@ -379,8 +379,9 @@ bat_population_draws <- function(fit, max_draws = NULL) {
   }
   mixture <- "kmu_tag" %in% available
   mu <- if (!mixture) by_treatment("b_beta0_Intercept", "b_beta0_") else
-    if ("mu_pop" %in% available) by_treatment("mu_pop", "mu_") else
-      by_treatment("b_mu0_Intercept", "b_mutreat_")
+    if ("mu_pop" %in% available) by_treatment("mu_pop", "none") else
+      by_treatment("b_mu0_Intercept",
+                   if ("b_mueffect_covered" %in% available) "b_mueffect_" else "b_mutreat_")
   kappa <- by_treatment("b_kappa_Intercept", "b_kappa_")
   w <- if (mixture) by_treatment("b_pgoal_Intercept", "b_pgoal_")
   list(idx = idx, mu = mu$draws, eta_kappa = kappa$draws, logit_w = w$draws,
