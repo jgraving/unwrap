@@ -107,7 +107,7 @@
   "math/marginal-von-mises.md": {
     "image": "assets/social/math-marginal-von-mises.png",
     "title": "Marginal von Mises models",
-    "description": "Effects on the concentration within and between animals."
+    "description": "Effects on the concentration within and between animals, with each animal's mean direction integrated out."
   },
   "math/mixtures.md": {
     "image": "assets/social/math-mixtures.png",

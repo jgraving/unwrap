@@ -128,7 +128,7 @@ def checks(idata):
 
 def estimates(idata):
     """Population estimates with their 90% intervals: the two directions in
-    degrees, their concentrations and the weight of the first."""
+    degrees, their concentrations and the mixture weight of component 1."""
     draws = {v: idata.posterior[f"{v}_pop_sorted"].to_numpy().reshape(-1, 2)
              for v in ("mu", "kappa", "weights")}
     out = {}

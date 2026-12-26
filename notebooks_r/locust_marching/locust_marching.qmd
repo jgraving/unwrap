@@ -32,7 +32,7 @@ The response is the **heading** of the real locust relative to the direction in 
 
 The headings vary at two levels, within each locust and between locusts, and the virtual group could affect either one. The headings of each locust can vary less around its mean direction, or the mean directions of different locusts can vary less around the direction of the group. We fit two models, one in each step. The second one estimates how order and density affect the concentration of headings within each locust and the concentration of mean directions between locusts:
 
-1. **Do locusts agree more on a direction when the group is more ordered?** Model 1 uses only the mean direction of each locust, so it describes only the concentration between locusts.
+1. **Do locusts agree more on a direction when the group is more ordered?** Model 1 uses only the mean direction of each locust, so it describes only the concentration between locusts: how closely their mean directions agree.
 2. **Do order and density affect both within and between individual concentration?** Model 2 is the full model, a [multilevel model](https://circularstats.org/unwrap/glossary/#multilevel-hierarchical-model) of all headings. It has a mean direction and a concentration for each locust, and has order and density as continuous predictors of both concentration parameters.
 
 The first model is written in brms and the full model in Stan. The [Python notebook](../notebooks/locust_marching.ipynb) fits two more models between these steps.
@@ -266,7 +266,7 @@ $$
 \bar\theta_i\sim\operatorname{vonMises}(\mu_i,\kappa_i).
 $$
 
-We parameterize the model to allow both the mean direction $\mu_i$ ([identity link](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link)) and the concentration $\kappa_i$ ([softplus link](https://circularstats.org/unwrap/links/#concentration-softplus-or-log)) to vary with density, order and their interaction. Because the model describes only the mean direction of each locust, $\kappa_i$ describes how closely different locusts agree in terms of the alignment between mean directions.
+We parameterize the model to allow both the mean direction $\mu_i$ ([identity link](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link)) and the concentration $\kappa_i$ ([softplus link](https://circularstats.org/unwrap/links/#concentration-softplus-or-log)) to vary with density, order and their interaction. Because the model describes only the mean direction of each locust, $\kappa_i$ is the concentration between locusts: how closely the mean directions of different locusts agree.
 
 Density $d$ enters on a log scale, and density and order $o$ are scaled to run from $-1$ to $1$:
 
@@ -281,7 +281,7 @@ The priors are weakly informative (see [choosing priors for circular models](htt
 | Direction: intercept | von Mises(0, 3) | We expect locusts to go roughly in the direction of the group (0°), but we are not certain. The prior puts 90% of its probability within 61° of it. |
 | Direction: slopes of density and order | Normal(0, π/2) | No expected turn to the left or right. Changes of up to about 150° are allowed. |
 | Direction: interaction | Normal(0, π/4) | As above, but half as wide, because we expect an interaction to be smaller than the main effects. |
-| Concentration: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa=2$, a moderate agreement (mean resultant length 0.70). The range is 0.37 to 0.84. |
+| Concentration: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa=2$, a moderate concentration (mean resultant length 0.70). The range is 0.37 to 0.84. |
 | Concentration: slopes and interaction | Normal(0, 2) | No expected increase or decrease. At one end of a predictor, the mean resultant length can be anywhere from 0.07 to 0.90. |
 
 ```{r}
@@ -319,14 +319,15 @@ population_table(as_draws_array(fit_mean), MEAN_DIRECTION_PARAMETERS)
 
 ```{r}
 #| cell-id: "mean-direction-effects"
-# Agreement between locusts at each order, at the mean density (90% HDI), with
+# Mean resultant length between locusts at each order, at the mean density
+# (90% HDI), with
 # the observed values as open circles.
 effects_mean <- mean_direction_order_effects(fit_mean, data)
 save_figure(order_effects_plot(effects_mean, observed), "order_effects_mean_direction", 5.6, 2.0)
 effects_table(effects_mean)
 ```
 
-The agreement between locusts rises from about 0.1 at order 0 to 0.9 at order 1.
+The mean resultant length between locusts rises from about 0.1 at order 0 to 0.9 at order 1: the mean directions of different locusts agree much more closely when the group is ordered.
 
 This model does not use how consistently each locust walked. A locust with two steps also counts as much as one with two hundred, although its mean direction is much less certain.
 
@@ -360,7 +361,7 @@ The table lists the priors, with central 90% ranges. The predictors are centered
 | Parameter | Prior | Why |
 | --- | --- | --- |
 | Mean direction of all locusts $\mu$ | von Mises(0, 3) | Roughly in the direction of the group, within 61° with 90% probability. |
-| Concentration between locusts $\kappa_\mu$: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa_\mu=2$, a moderate agreement between locusts (mean resultant length 0.70). The range is 0.37 to 0.84. |
+| Concentration between locusts $\kappa_\mu$: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa_\mu=2$, a moderate concentration (mean resultant length 0.70). The range is 0.37 to 0.84. |
 | Concentration between locusts $\kappa_\mu$: slopes and interaction | Normal(0, 2) | No expected increase or decrease. At one end of a predictor, the mean resultant length can be anywhere from 0.07 to 0.90. |
 | Concentration within locusts $\kappa_i$: intercept | Normal(log 2, 0.5) | Centered on $\kappa=2$. The range is $\kappa=0.9$ to 4.6, a mean resultant length of 0.40 to 0.88. |
 | Concentration within locusts $\kappa_i$: slopes and interaction | Normal(0, 1) | No expected increase or decrease. From the middle of a predictor to one end, $\kappa$ can change by a factor of up to about 5 in either direction. |
@@ -397,7 +398,7 @@ save_figure(order_effects_plot(effects_full, observed), "order_effects_full_mode
 effects_table(effects_full)
 ```
 
-The mean resultant length rises with order both within and between locusts. The estimated agreement between locusts follows the data: it rises from 0.14 at order 0 to 0.90 at order 1. The slopes of $\kappa_\mu$ for density and for the interaction of density and order are positive, so density also increases the agreement between locusts when the group is ordered.
+The mean resultant length rises with order both within and between locusts. The estimate between locusts follows the data: it rises from 0.14 at order 0 to 0.90 at order 1. The slopes of $\kappa_\mu$ for density and for the interaction of density and order are positive, so density also increases the concentration between locusts when the group is ordered.
 
 ## Compare the models
 

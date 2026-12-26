@@ -361,7 +361,7 @@ def mixture_vmu():
                edgecolor=PAPER, lw=0.5, zorder=4)
     ax.axhline(0.5, color=RULE, lw=0.8, zorder=0)
     ax.set(xlim=(-180, 180), ylim=(0, 1.02), xlabel="Heading",
-           ylabel="P(von Mises component | heading)")
+           ylabel="P(von Mises | heading)")
     degree_axis(ax, axis="x")
     ax.set_title("Responsibility of the von Mises component", loc="left", size=10)
     ax.set_position([ax.get_position().x0 + 0.03, 0.3, ax.get_position().width - 0.03, 0.5])

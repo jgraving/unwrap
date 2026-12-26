@@ -408,11 +408,11 @@ population_table <- function(state) {
     c(unlist(lapply(1:2, function(k) stats::setNames(
         sprintf(c("mu_pop_sorted[%d]", "mu_kappa_sorted[%d]", "kappa_pop_sorted[%d]",
                   "kappa_sigma_sorted[%d]"), k),
-        sprintf(c("Direction %d: mean direction (degrees)",
-                  "Direction %d: concentration between locusts, \u03ba_\u03bc",
-                  "Direction %d: concentration within locusts, \u03ba",
-                  "Direction %d: SD of \u03ba between locusts"), k)))),
-      "Weight of direction 1, \u03c9" = "weights_pop_sorted",
+        sprintf(c("Component %d: mean direction (degrees)",
+                  "Component %d: concentration between locusts, \u03ba_\u03bc",
+                  "Component %d: concentration within locusts, \u03ba",
+                  "Component %d: SD of \u03ba between locusts"), k)))),
+      "Mixture weight of component 1, \u03c9" = "weights_pop_sorted",
       "SD of \u03c9 between locusts" = "logit_sigma")
   }
   rows <- vapply(names, function(n) {

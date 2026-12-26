@@ -3,15 +3,15 @@
 ``locust_marching.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
-* :func:`mean_direction_model`: one mean direction per animal, so the
-  concentration is how closely the animals agree with each other;
+* :func:`mean_direction_model`: one mean direction per animal, so its
+  concentration is the concentration between animals;
 * :func:`individual_direction_model`: every step, with a mean direction and
-  a concentration for each animal, as a Bambi formula. The agreement between
-  the animals' mean directions is one value for all stimuli or one for each
+  a concentration for each animal, as a Bambi formula. The concentration
+  between animals, ``kappa_mu``, is one value for all stimuli or one for each
   order level;
 * :func:`direction_agreement_model`: the full model in PyMC, in which the
-  agreement depends on density and order like the concentration does, for
-  each of the five right-hand sides in :data:`MODELS`.
+  concentration between animals depends on density and order like the
+  concentration within animals does, for each of the five right-hand sides in :data:`MODELS`.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ SLOPE_PRIORS = {
 #: ``kappa``, how concentrated an animal's headings are around its own mean
 #: direction, has a log link in the models of every heading. Held-out animals
 #: are predicted better than with softplus (jgraving/unwrap#578), while the
-#: agreement ``kappa_mu`` between animals is described better by softplus.
+#: concentration ``kappa_mu`` between animals is described better by softplus.
 #: Priors on the log scale: SD of the intercept, which is centred on log(2),
 #: SD of the slopes and interaction, and scale of the HalfNormal prior on the
 #: between-animal SD.
@@ -99,7 +99,7 @@ def mean_direction_model(means):
     return model
 
 
-#: Scale of the HalfNormal prior on the agreement ``kappa_mu`` of
+#: Scale of the HalfNormal prior on the concentration between animals of
 #: :func:`individual_direction_model`.
 AGREEMENT_SCALE = 5.0
 

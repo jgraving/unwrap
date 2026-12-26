@@ -226,4 +226,4 @@ python notebooks/locust_marching/figure_direction_agreement.py --fits-root <dir>
 
 `notebooks/locust_marching/figure_model_comparison.py` draws the supplementary
 comparison of the full model with the two simpler ones, which have one
-agreement for all stimuli or one for each order level.
+concentration between locusts for all stimuli or one for each order level.

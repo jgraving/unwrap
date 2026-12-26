@@ -169,17 +169,17 @@ hac_effects <- function(study, fit) {
     add("μ: population", "mu", hac_deg(d[["mu"]]))
     add("σ: individual κ", "sd", d[["sigma"]])
   } else if (study == "locust_decision") {
-    # mode 1 is the component whose population direction is smaller (the
+    # component 1 is the one whose population direction is smaller (the
     # model's own ordering, first_component)
     m1 <- wrap_pi(d$b_popone_Intercept)
     m2 <- wrap_pi(d$b_poptwo_Intercept)
     first <- m1 <= m2
     pick <- function(a, b, mode) if (mode == 1) ifelse(first, a, b) else ifelse(first, b, a)
-    for (m in 1:2) add(sprintf("κ, mode %d", m), "kappa",
+    for (m in 1:2) add(sprintf("κ, component %d", m), "kappa",
                        pick(d$b_kappa_Intercept, d$b_kappatwo_Intercept, m))
-    for (m in 1:2) add(sprintf("κ SD, mode %d", m), "kappa",
+    for (m in 1:2) add(sprintf("κ SD, component %d", m), "kappa",
                        pick(d$sd_animal__kappa_Intercept, d$sd_animal__kappatwo_Intercept, m))
-    for (m in 1:2) add(sprintf("μ, mode %d", m), "mu", hac_deg(pick(m1, m2, m)))
+    for (m in 1:2) add(sprintf("μ, component %d", m), "mu", hac_deg(pick(m1, m2, m)))
   } else if (study == "bat_homing") {
     for (c in 1:3) add(paste0("κ: ", HAC_BAT_LABELS[c]), "kappa",
                        d[[paste0("b_kappa_treat", c + 1L)]])
@@ -239,10 +239,10 @@ HAC_PARAMETER_GROUPS <- list(
                       "μ:" = "Mean direction of the population",
                       "σ:" = "Differences between locusts in κ (SD)"),
   locust_decision = c("κ SD" = "Differences between locusts in κ (SD)",
-                      "κ," = "Concentration κ around each of the two directions",
-                      "μ," = "The two mean directions"),
+                      "κ," = "Concentration κ of each component",
+                      "μ," = "Mean direction of each component"),
   bat_homing = c("κ:" = "Effects of the treatments on κ",
-                 "p(directed):" = "Effects of the treatments on the share of directed steps",
+                 "p(directed):" = "Effects of the treatments on the mixture weight, p(directed)",
                  "μ:" = "Effects of the treatments on the mean direction",
                  "σ:" = "Differences between bats (SD)"),
   zebra_group_escape = c("κ:" = "Effects of the approach and the neighbors on κ",

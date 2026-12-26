@@ -1,8 +1,8 @@
 quantity,fit,mean,hdi_low,hdi_high
-"agreement between beetles, on minus off",softplus,0.7314,0.6679,0.7978
-"agreement between beetles, on minus off","softplus, wider priors",0.7329,0.6698,0.8022
-"agreement between beetles, on minus off",log,0.7338,0.6687,0.7968
-"agreement between beetles, on minus off","log, wider priors",0.736,0.6737,0.8036
+"resultant length between beetles, on minus off",softplus,0.7314,0.6679,0.7978
+"resultant length between beetles, on minus off","softplus, wider priors",0.7329,0.6698,0.8022
+"resultant length between beetles, on minus off",log,0.7338,0.6687,0.7968
+"resultant length between beetles, on minus off","log, wider priors",0.736,0.6737,0.8036
 "concentration, light off",softplus,5.0122,3.9875,6.0238
 "concentration, light off","softplus, wider priors",5.1157,3.5925,6.6984
 "concentration, light off",log,4.9277,3.8207,6.0373

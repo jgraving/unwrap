@@ -262,9 +262,9 @@ mean with concentration 2.
 
 With both concentrations known, the posterior for the animal's mean is a
 von Mises distribution whose parameters come from a vector sum. Each
-heading contributes a vector of length 2 (the within-animal concentration)
+heading contributes a vector of length 2 (the concentration within animals)
 along its direction, and the population contributes a vector of length 5
-(the between-animal concentration) at 165°. The direction of the sum is the
+(the concentration between animals) at 165°. The direction of the sum is the
 posterior mean direction, and its length is the posterior concentration.
 With more headings, the animal's own vectors outweigh the population
 term.
@@ -308,7 +308,7 @@ concentration within animals and the concentration between animals as separate
 parameters.
 
 The floodlight in the [beetle example](notebooks/beetle_light_pollution.ipynb)
-changes the agreement between beetles, and the multilevel GLM guide shows
+changes the concentration between beetles, and the multilevel GLM guide shows
 [how to put predictors on both concentrations](math/multilevel-circular-glms.md#predictors-on-both-concentrations).
 
 ### Predicting for known and new animals

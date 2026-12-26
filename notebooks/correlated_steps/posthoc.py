@@ -168,7 +168,7 @@ def effects(study, idata):
     out = {}
     if study == "locust_marching":
         # kappa: the concentration of a locust's headings around its own mean
-        # direction; kappa_mu: the agreement between locusts' mean directions
+        # direction; kappa_mu: the concentration between locusts
         for symbol, name in (("κ", "kappa_slope"), ("κ_μ", "kmu_slope")):
             for label, term in (("order", "t_order"), ("density", "t_density"),
                                 ("density × order", "t_density:t_order")):
@@ -178,14 +178,14 @@ def effects(study, idata):
         out[("σ: individual κ", "sd")] = read_parameter("sigma")(post)
     elif study == "locust_decision":
         for c in (0, 1):
-            out[(f"κ, mode {c + 1}", "kappa")] = inverse_softplus(
+            out[(f"κ, component {c + 1}", "kappa")] = inverse_softplus(
                 read_parameter("kappa_pop_sorted", sel={"kappa_pop_sorted_dim_0": c})(post))
         for c in (0, 1):
-            out[(f"κ SD, mode {c + 1}", "kappa")] = read_parameter(
+            out[(f"κ SD, component {c + 1}", "kappa")] = read_parameter(
                 "kappa_sigma_sorted", sel={"kappa_sigma_sorted_dim_0": c})(post)
         for c in (0, 1):
             draws = read_parameter("mu_pop_sorted", sel={"mu_pop_sorted_dim_0": c})(post)
-            out[(f"μ, mode {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
+            out[(f"μ, component {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
     elif study == "bat_homing":
         for c, label in enumerate(BAT_LABELS):
             out[(f"κ: {label}", "kappa")] = read_parameter("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
@@ -255,10 +255,10 @@ PARAMETER_GROUPS = {
                         ("μ:", "Mean direction of the population"),
                         ("σ:", "Differences between locusts in κ (SD)")),
     "locust_decision": (("κ SD", "Differences between locusts in κ (SD)"),
-                        ("κ,", "Concentration κ around each of the two directions"),
-                        ("μ,", "The two mean directions")),
+                        ("κ,", "Concentration κ of each component"),
+                        ("μ,", "Mean direction of each component")),
     "bat_homing": (("κ:", "Effects of the treatments on κ"),
-                   ("p(directed):", "Effects of the treatments on the share of directed steps"),
+                   ("p(directed):", "Effects of the treatments on the mixture weight, p(directed)"),
                    ("μ:", "Effects of the treatments on the mean direction"),
                    ("σ:", "Differences between bats (SD)")),
     "zebra_group_escape": (("κ:", "Effects of the approach and the neighbors on κ"),

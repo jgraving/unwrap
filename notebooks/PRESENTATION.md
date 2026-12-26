@@ -73,7 +73,30 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 | The animal suddenly turns to one goal | The path bifurcates: above a critical angle between the goals, the animal commits to one of them |
 | Locusts with few headings are estimated partly from the others | Partial pooling: locusts with few headings are estimated partly from the others |
 | The part of the effect that acts through speed | The indirect effect, mediated by speed: the approach changes the speed, and the speed changes the headings |
-| The share of directed bearings | The mixture weight, which is the share of bearings from the directed component |
+| The share of directed bearings | The mixture weight of the von Mises component, which is the probability that a bearing comes from this component |
+
+## Names of model components
+
+Every component and parameter has one name, in the text, tables, figures, code comments and guide. Explain it once in plain words, and then use only the name.
+
+| Component or parameter | Symbol | Name | Say what it is | Do not write |
+| --- | --- | --- | --- | --- |
+| The component for the directed headings | | von Mises component | It describes the directed headings | Directed component, directional component |
+| The component for the undirected headings | | Uniform component | It describes the undirected headings | Undirected component, noise, background |
+| The components of a mixture of two von Mises distributions | | Component 1 and component 2 | Say which direction each one describes | Modes (a mode is a peak of a density) |
+| Probability that a heading comes from a component, before the heading is known | ω (`w` in the code) | Mixture weight of the von Mises component, or of component 1 | Say what a weight of 1 means, for example that all headings are directed | Directed fraction, share of directed headings, mixing weight, component weight |
+| Probability that one observed heading came from a component | | Responsibility of the von Mises component | It uses the heading, the mixture weight and both densities | Directedness, membership |
+| Direction around which headings cluster | μ | Mean direction, of an individual or of the population | | Preferred direction (only for the behavior of an animal or the tuning of a cell), average direction |
+| How closely an individual's headings follow its mean direction | κ | Concentration within individuals | High κ means that the headings vary little | Precision, consistency (as names) |
+| How closely the individuals' mean directions agree | κ_μ | Concentration between individuals | High κ_μ means that different individuals move in similar directions | Alignment, agreement (as names) |
+| The concentration on a scale from 0 to 1 | R | Mean resultant length | Say whether it is within or between individuals | Directedness, agreement R |
+| The difference between an individual and the population | | Offset | | Random deviation |
+
+- Write "within bats" or "between locusts" instead of "within individuals" when the page is about one species.
+- "Directed" and "undirected" describe headings and behavior, not components.
+- "Alignment" is for neighbors in a group at one moment, and for the mean cosine to a named direction ("alignment with the goal").
+- A figure label for a mixture weight shows which component a weight of 1 stands for: "Mixture weight, p(directed)".
+- Everyday words such as "consistent" and "agree" are fine in an explanation or a conclusion: "Sensory deprivation reduces the concentration of the directed headings: the bats head home less precisely".
 
 ## Language
 

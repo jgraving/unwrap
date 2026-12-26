@@ -18,7 +18,7 @@ sector_mass <- function(mu, kappa, flood_dir, halfwidth, n = 181L) {
 
 # Per-draw individual-condition direction posteriors: the mu/kappa draw
 # matrices over the per-individual x 2 conditions grid, the
-# between-individual alignment and the individual summary table.
+# concentration between individuals and the individual summary table.
 posterior_directions <- function(fit, data, condition_labels) {
   ids <- levels(data$Individual)
   prediction_data <- expand.grid(Individual = ids, Light = c(0, 1),

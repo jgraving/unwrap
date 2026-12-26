@@ -232,7 +232,7 @@ to360 <- function(rad) (rad * 180 / pi + 360) %% 360
     scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
     scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
     top_y +
-    labs(x = "Mean resultant length", y = "", title = "Group alignment") +
+    labs(x = "Mean resultant length", y = "", title = "Between-individual concentration") +
     panel_label("b.", 0.02, 1.32) +
     theme_classic(base_size = 10) +
     theme(plot.title = element_text(hjust = 0.5, size = 11.5),

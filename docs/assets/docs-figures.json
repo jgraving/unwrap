@@ -94,16 +94,6 @@
         "docs/assets/glm-linear-predictors-dark.png"
       ]
     },
-    "glmm-alignment": {
-      "title": "Within-animal concentration and between-animal alignment",
-      "script": "website/diagrams/draw_math_guide.py",
-      "files": [
-        "docs/assets/glmm-alignment.svg",
-        "docs/assets/glmm-alignment.png",
-        "docs/assets/glmm-alignment-dark.svg",
-        "docs/assets/glmm-alignment-dark.png"
-      ]
-    },
     "glmm-before-after": {
       "title": "Before and after an event",
       "script": "website/diagrams/draw_math_guide.py",
@@ -132,6 +122,16 @@
         "docs/assets/glmm-two-concentrations.png",
         "docs/assets/glmm-two-concentrations-dark.svg",
         "docs/assets/glmm-two-concentrations-dark.png"
+      ]
+    },
+    "glmm-within-between": {
+      "title": "Concentration within and between animals",
+      "script": "website/diagrams/draw_math_guide.py",
+      "files": [
+        "docs/assets/glmm-within-between.svg",
+        "docs/assets/glmm-within-between.png",
+        "docs/assets/glmm-within-between-dark.svg",
+        "docs/assets/glmm-within-between-dark.png"
       ]
     },
     "glossary/alignment": {
@@ -642,16 +642,6 @@
         "docs/assets/mixture-vmu-dark.png"
       ]
     },
-    "prior-alignment": {
-      "title": "Hyperpriors for between-animal concentration and angular offsets",
-      "script": "website/diagrams/draw_prior_choices.py",
-      "files": [
-        "docs/assets/prior-alignment.svg",
-        "docs/assets/prior-alignment.png",
-        "docs/assets/prior-alignment-dark.svg",
-        "docs/assets/prior-alignment-dark.png"
-      ]
-    },
     "prior-angles": {
       "title": "Baseline directions and rotations over a predictor",
       "script": "website/diagrams/draw_prior_choices.py",
@@ -660,6 +650,16 @@
         "docs/assets/prior-angles.png",
         "docs/assets/prior-angles-dark.svg",
         "docs/assets/prior-angles-dark.png"
+      ]
+    },
+    "prior-between-animals": {
+      "title": "Hyperpriors for the concentration between animals and angular offsets",
+      "script": "website/diagrams/draw_prior_choices.py",
+      "files": [
+        "docs/assets/prior-between-animals.svg",
+        "docs/assets/prior-between-animals.png",
+        "docs/assets/prior-between-animals-dark.svg",
+        "docs/assets/prior-between-animals-dark.png"
       ]
     },
     "prior-concentration": {

@@ -136,9 +136,9 @@ CAPTION = (
     "mean, from its own fitted direction and concentration. "
     "(c) Within-individual concentration of a typical individual (offsets at "
     "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
-    "(d) Between-individual agreement: the agreement of a new individual's "
-    "direction with the population direction, A(κ_μ), which is 0 with the "
-    "light off (no shared direction). "
+    "(d) Between-individual concentration of the directions of new individuals "
+    "around the population direction, converted to mean resultant length in the "
+    "same way, which is 0 with the light off (no shared direction). "
     "(e) Probability of an exit within the marked sector for a typical individual; "
     "with the light off it is the uniform 0.25 (dashed line). "
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
@@ -146,8 +146,8 @@ CAPTION = (
     "direction offsets only; concentrations are partially pooled in every "
     "model. Pooled contrast: a baseline offset per beetle plus a light-contrast offset, so "
     "each beetle's light-on direction is its light-off direction plus a "
-    "light offset; this ties the two together, and light-on agreement "
-    "cannot exceed light-off agreement. Pooled per treatment: separate offsets "
+    "light offset; this ties the two together, and the light-on concentration "
+    "between individuals cannot exceed the light-off one. Pooled per treatment: separate offsets "
     "for off and on, each partially pooled around that condition's population "
     "direction. Pooled light-on only: the selected model, shown in "
     "b-e, with the light-on offsets partially pooled and a free light-off "
@@ -178,8 +178,8 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     beetles per draw (the average of each beetle's value; for ``between`` the
     resultant length of their directions), ``key_individual`` holds each
     beetle and ``key_population`` (off, on) the population: a typical beetle
-    (offsets at zero), or for ``between`` a new beetle's agreement with the
-    population, ``None`` where the model has none (the light off under the
+    (offsets at zero), or for ``between`` new beetles around the population
+    direction, ``None`` where the model has none (the light off under the
     treatment model, which gives each beetle its own light-off direction).
     ``mu`` holds the population directions (``None`` likewise) and
     ``predictive`` the heading density averaged over the fitted beetles
@@ -206,8 +206,8 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         out[key] = np.stack(levels[f"{key}_population"])
     out["difference"] = out["mass"][1] - out["mass"][0]
     out["density_difference"] = out["density"][1] - out["density"][0]
-    # d: a new beetle's agreement with the population (filled), and the ten
-    # beetles' agreement with each other (open).
+    # d: new beetles around the population direction (filled), and the ten
+    # beetles around their own mean (open).
     if any(p is None for p in levels["between_population"]):  # the additive model
         out["between_sample"] = None
     else:

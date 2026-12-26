@@ -77,8 +77,8 @@ LAYOUTS = {
     ],
     "mixture-vmu": [
         *stacked(240, bottom=240),
-        columns(171, 289, 357, top=240)[:2],
-        columns(171, 289, 357, top=240)[2:],
+        columns(174, 338, 405, top=240)[:2],
+        columns(174, 338, 405, top=240)[2:],
     ],
     "mixture-two-component": [
         *stacked(258, bottom=252),

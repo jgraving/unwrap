@@ -299,11 +299,11 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     - ``key + "_individual"``: each beetle, (condition, draw, beetle).
     - ``key + "_population"``: a list (off, on) for the population, ``None``
       where the model has none: a typical beetle (offsets at zero) for
-      within-individual concentration and sector probability, a new beetle's
-      agreement with the population for ``between``. The treatment model has
+      within-individual concentration and sector probability, new beetles around
+      the population direction for ``between``. The treatment model has
       no light-off population direction (LOIO prefers it to pooling the
       light-off directions), so a typical beetle's light-off exits are
-      uniform: sector probability 0.25, density 1/(2 pi), agreement 0.
+      uniform: sector probability 0.25, density 1/(2 pi), mean resultant length 0.
     """
     est = floodlight_estimands(post, flood_dir, halfwidth)
     out = {}
@@ -375,7 +375,7 @@ def draw_population_point(ax, y, samples, color, hdi_prob):
 
 def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
     """One summary panel: the population (filled, mean and HDI), each beetle
-    (small points below), and for between-individual agreement the ten
+    (small points below), and for the concentration between individuals the ten
     beetles together (open, below)."""
     pop = levels[f"{key}_population"]
     if key == "between":
@@ -404,25 +404,25 @@ def plot_concentration(idata_treat, df,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
-    """Four panels (:func:`level_summaries`): within-individual concentration
-    (mean resultant length), between-individual agreement, the probability of
+    """Four panels (:func:`level_summaries`): the concentrations within and
+    between individuals (as mean resultant lengths), the probability of
     an exit within +/-45 deg of the floodlight, and the on-minus-off change in
     that probability.
 
     Filled points and capped bars (posterior mean, 90% HDI) are the
-    population: a typical beetle, or in the agreement panel a new beetle's
-    agreement with the population direction. With the treatment model there
+    population: a typical beetle, or for the concentration between individuals a
+    new beetle's direction around the population direction. With the treatment model there
     is no light-off population direction (LOIO prefers it to a shared one),
-    so a typical beetle's light-off exits are uniform: agreement 0,
+    so a typical beetle's light-off exits are uniform: mean resultant length 0,
     probability 0.25. With ``show_individuals`` each beetle's posterior mean
-    sits in a strip below; open points there are the ten beetles' agreement
-    with each other."""
+    sits in a strip below; open points there are the mean resultant length of
+    the ten beetles' directions."""
     ensure_style()
     levels = level_summaries(idata_treat.posterior, flood_dir)
     fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.6))
     centre = sum(ROWS) / 2
     panels = (("Within-individual\nconcentration", "within", False, "Mean resultant length"),
-              ("Between-individual\nagreement", "between", False, "Mean resultant length"),
+              ("Between-individual\nconcentration", "between", False, "Mean resultant length"),
               ("Floodlight\nattraction", "mass", False, "Exit probability (+-45 deg)"),
               ("Floodlight\ntreatment effect", "difference", True,
                "Change in exit\nprobability (+-45 deg)"))
@@ -566,8 +566,8 @@ def draw_ppc_individual_panel(ax, summary, quantity, condition, individuals):
 def plot_ppc(idata_treat, model_treat, df, *, save=True,
              save_path="figures/beetles/beetle_posterior_predictive_check.pdf"):
     """Supplemental PPC figure comparing a nonparametric bootstrap of the data
-    against the model posterior: group mean direction (a) and group alignment
-    (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
+    against the model posterior: population-level mean direction (a) and between-individual
+    concentration (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
     and per-individual concentration (e = OFF, f = ON) below; each point
     shows the bootstrap (open marker) vs the posterior (filled), light OFF in
     grey and ON in gold, with 90% HDIs.

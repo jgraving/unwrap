@@ -157,7 +157,7 @@ def test_locust_effects_cover_both_concentrations():
 
 def test_sd_ratio_table_groups_every_effect():
     """Each row holds the smallest and largest ratio of one group of parameters."""
-    names = {"locust_decision": ["κ, mode 1", "κ SD, mode 1", "μ, mode 1"],
+    names = {"locust_decision": ["κ, component 1", "κ SD, component 1", "μ, component 1"],
              "bat_homing": ["κ: eye cover", "κ: + magnet", "p(directed): eye cover",
                             "μ: eye cover", "σ: tag κ"]}
     rows = [{"study": s, "effect": e, "kind": "kappa", "fit": fit, "sd": sd}

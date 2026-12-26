@@ -1,7 +1,7 @@
 """Post-hoc computations for the beetle light-pollution notebook.
 
 The model-structure helpers (each beetle's direction per condition, the
-between-beetle agreement), the supplemental posterior-predictive check
+mean resultant length between beetles), the supplemental posterior-predictive check
 (bootstrap data vs posterior model statistics, with a cross-check of the
 graph response parameters against the log-likelihood bambi stored during
 fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
@@ -97,8 +97,8 @@ def individual_directions(post):
 
 
 def between_agreement(post):
-    """Agreement among the fitted beetles in each condition, per draw, shape
-    (2, S): the resultant length of their mean directions. It summarises
+    """Mean resultant length between the fitted beetles in each condition, per
+    draw, shape (2, S): that of their mean directions. It summarises
     these ten beetles only (an observed-sample estimand)."""
     off, on = individual_directions(post)
     n = off.shape[-1]
@@ -249,9 +249,8 @@ def sampling_checks(idata):
 
 
 def population_agreement(post):
-    """Agreement among a population of beetles, per draw: the mean resultant
-    length ``A(kappa)`` of each condition's population of directions, the
-    agreement a new beetle shares with it. A list (off, on) of (S,) arrays,
+    """Mean resultant length between the beetles of the population, per draw:
+    ``A(kappa)`` of each condition's population of directions. A list (off, on) of (S,) arrays,
     zero with the light off under the treatment model (no shared light-off
     direction, so a new beetle agrees with none), ``None`` with the light on
     under the additive model (its light-on directions are a
