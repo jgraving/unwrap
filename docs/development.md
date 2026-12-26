@@ -202,7 +202,8 @@ language, add the pair to `SAME` in `website/hooks/api_reference.py`.
 
 A docstring says what the function computes, every argument with its unit, what it returns, and what a
 reader could get wrong. It has an example with its output. `tests/test_api_reference.py` checks that
-every public function has all of this, and runs the examples. In R, `R CMD check` does the same.
+every public function has all of this, and runs the examples. In R, `R CMD check` compares the arguments
+with the code and runs the examples.
 
 ### Link previews
 

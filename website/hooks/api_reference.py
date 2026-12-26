@@ -98,6 +98,8 @@ _PY_HEADING = re.compile(r'(<h[23] id="unwrap\.([\w.]+)" class="doc doc-heading"
 _NOTES = re.compile(r'<details class="(?:notes?|see-also|references)" open>\s*<summary>(.*?)</summary>(.*?)</details>', re.S)
 # ``{"bulk", "tail"}`` as a type arrives as a tuple.
 _CHOICES = re.compile(r"<code>\(((?:&#39;[^&]*&#39;(?:, )?)+)\)</code>")
+# So does a list of types, as in ``by : array_like, pandas.Series or dict``.
+_TYPES = re.compile(r"\(<code>\(([^()<]*, [^()<]* or [^()<]*)\)</code>")
 _ITEM = '<li class="doc-section-item field-body">'
 _ITEM_NAME = re.compile(r"\s*<b><code>(.*?)</code></b>(.*)", re.S)
 _R_ROW = re.compile(r'<div class="uw-api-row" data-names="([^"]*)"></div>')
@@ -173,6 +175,7 @@ def on_page_content(html, page, config, files):
         html = _NOTES.sub(lambda m: f'<p><span class="doc-section-title">{m.group(1).capitalize()}:</span></p>'
                                     f'<div class="doc-notes">{m.group(2)}</div>', html)
         html = _merge_items(html)
+        html = _TYPES.sub(r"(<code>\1</code>", html)
         html = _CHOICES.sub(lambda m: f"<code>{m.group(1).replace(', ', ' or ')}</code>", html)
     else:
         index = helper_source.RIndex(sorted((ROOT / "R").glob("*.R")))
