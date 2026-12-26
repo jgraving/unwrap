@@ -219,6 +219,9 @@ depend on a predictor `order`.
                                  animals$C, animals$S)
     ```
 
+    brms warns that the prior `von_mises(0, 3)` has a lower and an upper bound that the
+    parameter does not have. The warning has no effect on the fit.
+
 The [Python](../api.md#bambi-families-unwrapfamilies) and
 [R](../api-r.md) references describe the arguments.
 
