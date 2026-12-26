@@ -1,8 +1,8 @@
 """Group log-likelihoods for general group effects, on the public arguments.
 
 :func:`general_log_likelihood` brings the arrays to one shape (S, n, K), lists
-every effect as a :class:`~unwrap.group_integral.effects.GroupEffect` and
-picks the backend; :mod:`unwrap.group_integral.engine` integrates.
+every effect as a :class:`~unwrap.integrals.effects.GroupEffect` and
+picks the backend; :mod:`unwrap.integrals.engine` integrates.
 """
 import warnings
 
@@ -54,7 +54,7 @@ def general_log_likelihood(y, group, mu, eta, *, weight_eta, uniform, effects, e
                            concentration_slopes, kappa_link, backend, **options):
     """``(ll, labels, info)`` for :func:`unwrap.loo.group_marginal_log_likelihood`,
     which describes the arguments. ``options`` go to
-    :func:`~unwrap.group_integral.engine.marginal_log_likelihood`."""
+    :func:`~unwrap.integrals.engine.marginal_log_likelihood`."""
     if not isinstance(kappa_link, str):
         raise ValueError("general group effects need kappa_link by name")
     y = np.asarray(y, float).reshape(-1)

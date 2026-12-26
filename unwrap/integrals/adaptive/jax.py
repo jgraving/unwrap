@@ -1,6 +1,6 @@
 """JAX backend of the adaptive leave-one-group-out quadrature.
 
-The same steps as :func:`unwrap.group_integral.adaptive.adaptive_group_ll`
+The same steps as :func:`unwrap.integrals.adaptive.adaptive_group_ll`
 (Newton's method, two-mode scan, valley split and node rules), so it runs on
 a GPU when JAX has one. It is used through
 ``group_marginal_log_likelihood(..., backend="jax")``. It does not take a
@@ -24,8 +24,8 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.special import i0e, i1e
 
-from .adaptive import KAPPA_MAX, gauss_hermite, qmc_points, sinh_rule
-from .backend import LOG_2PI
+from . import KAPPA_MAX, gauss_hermite, qmc_points, sinh_rule
+from ..backend import LOG_2PI
 
 # Double precision for the duration of a call, without changing the
 # caller's JAX default (jax.enable_x64 is newer; older JAX has it under
@@ -64,7 +64,7 @@ def link_derivatives(link, x):
 
 def group_integrand(c_u, s_u, w_u, e_u, X, grp, sd, kb, *, G, link):
     """Functions of ``theta``: the log integrand and its gradient and Hessian,
-    those of :class:`unwrap.group_integral.adaptive.GroupIntegrand`."""
+    those of :class:`unwrap.integrals.adaptive.GroupIntegrand`."""
     d = X.shape[1]
     XX = X[:, :, None] * X[:, None, :]
     prec = 1.0 / sd ** 2
@@ -363,7 +363,7 @@ def in_batches(fn, per_draw, shared, s, b):
 
 def adaptive_group_ll(c_u, s_u, w_u, e_u, X, starts, sd, kb, link, *, rule, n_nodes, step,
                       reach, n_qmc=1024, max_iter=60, dtype="float64"):
-    """JAX twin of :func:`unwrap.group_integral.adaptive.adaptive_group_ll` (``link`` by name).
+    """JAX twin of :func:`unwrap.integrals.adaptive.adaptive_group_ll` (``link`` by name).
 
     The draws run in batches. A batch that runs out of device memory is
     retried at half the size, and the size that fits is remembered for the

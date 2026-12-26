@@ -1,7 +1,7 @@
 """Round-trip and validation tests for the netCDF load-or-save fit cache
 (issue #130, bats part).
 
-``fit_cache`` itself only needs stdlib + xarray; the snapshot format is a
+``unwrap.cache`` itself only needs stdlib + xarray; the snapshot format is a
 netCDF-4 file, so these tests skip when no netCDF-4 engine (h5netcdf or
 netCDF4) is installed in the CI dependency set.
 """
@@ -17,16 +17,7 @@ if not (importlib.util.find_spec("h5netcdf") or importlib.util.find_spec("netCDF
     pytest.skip("no netCDF-4 save/load engine (h5netcdf or netCDF4) installed",
                 allow_module_level=True)
 
-from unwrap import fit_cache as fc  # noqa: E402
-
-
-def test_notebooks_alias_is_the_package_module():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
-    try:
-        import fit_cache
-    finally:
-        sys.path.pop(0)
-    assert fit_cache is fc
+from unwrap import cache as fc  # noqa: E402
 
 
 def _tiny_idata():
@@ -364,7 +355,7 @@ def _drifted(df, ulps=4):
 
 def _bats():
     """Two synthetic bats whose headings, swapped between them, keep every
-    column moment of :func:`unwrap.fit_cache.data_summary` (the same sums,
+    column moment of :func:`unwrap.cache.data_summary` (the same sums,
     sum of squares, min, max and position-weighted sum)."""
     import pandas as pd
 

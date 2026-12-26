@@ -55,7 +55,7 @@ def _steps(n=120, seed=1):
 @pytest.mark.parametrize("within", ["interventional", "conditional"])
 def test_jax_matches_numpy(stat, within):
     pytest.importorskip("jax")
-    kw = dict(stat=stat, within=within, n_draws=12, n_pairs=30, n_zebras=3, n_theta=21)
+    kw = dict(stat=stat, within=within, n_draws=12, n_pairs=30, n_individuals=3, n_theta=21)
     a = zp.approach_decomposition(_fit(), _steps(), backend="numpy", **kw)
     b = zp.approach_decomposition(_fit(), _steps(), backend="jax", **kw)
     assert list(a["contrib"]["factor"]) == list(b["contrib"]["factor"])
@@ -73,7 +73,7 @@ def test_jax_matches_numpy_at_high_concentration():
     pytest.importorskip("jax")
     fit = _fit()
     fit.posterior["kappa_Intercept"] = fit.posterior["kappa_Intercept"] + 12.0
-    kw = dict(n_draws=12, n_pairs=30, n_zebras=3, n_theta=21)
+    kw = dict(n_draws=12, n_pairs=30, n_individuals=3, n_theta=21)
     a = zp.approach_decomposition(fit, _steps(), backend="numpy", **kw)
     b = zp.approach_decomposition(fit, _steps(), backend="jax", **kw)
     for k in ("pre", "direct", "post"):
@@ -84,7 +84,7 @@ def test_jax_matches_numpy_at_high_concentration():
 def test_contributions_of_a_fixed_seed():
     """The table for one seed, recorded before the function was split into steps."""
     out = zp.approach_decomposition(_fit(), _steps(), backend="numpy", n_draws=12, n_pairs=30,
-                                    n_zebras=3, n_theta=21)["contrib"].set_index("factor")
+                                    n_individuals=3, n_theta=21)["contrib"].set_index("factor")
     expected = pd.DataFrame(
         [("Direct", -0.04432314147565, -0.12098257134336, 0.10283270077621),
          ("Speed", 0.04413213520990, 0.02300991656291, 0.05837759023916),

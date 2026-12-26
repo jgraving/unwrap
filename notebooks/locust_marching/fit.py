@@ -19,7 +19,7 @@ the pinned snapshots in ``jgraving/unwrap-fits`` (:data:`PIN_REVISION`,
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
 ``UNWRAP_PY_FIT_CACHE=1`` the fits go through
-:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+:func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 
 Run as a script, it refits every model and saves the snapshots::
@@ -42,7 +42,7 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 from unwrap.datasets import load_locust_marching
 
 from locust_marching import data, models, posthoc
@@ -110,7 +110,7 @@ PIN_SHA256 = {
 #: ``density_order/`` parts of ``jgraving/unwrap-data`` with this study's
 #: preprocessing. The headings come from ``arctan2`` on interpolated
 #: positions, so their last bits, and with them an exact
-#: :func:`~unwrap.fit_cache.data_fingerprint`, vary between CPUs and NumPy
+#: :func:`~unwrap.cache.data_fingerprint`, vary between CPUs and NumPy
 #: builds (the same table hashes to ``bf7f201f`` in one environment and
 #: ``19d27e5a`` on an older Xeon). A table whose fingerprint differs from the
 #: pinned one is compared row by row with the stored rows of the pinned
@@ -253,13 +253,13 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
 def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     """The pinned snapshot by default, or the development fit cache (which
     may call ``fit_fn`` and save the result) with ``UNWRAP_PY_FIT_CACHE=1``."""
-    if not fit_cache.enabled():
+    if not cache.enabled():
         return load_pinned(name, meta=meta, data=data, label=label)
-    return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
+    return cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
 def load_or_fit_mean_direction(model, df, seed=SEED):
-    """The fit of ``models.mean_direction_model(posthoc.mean_direction_table(df))``;
+    """The fit of ``models.mean_direction_model(data.mean_direction_table(df))``;
     ``df`` is the step table that the directions come from."""
     return load_or_fit(MEAN_DIRECTION, lambda: uncentre_intercepts(
                            model, fit_hierarchical(model, seed=seed)),
@@ -345,10 +345,10 @@ def uncentre_intercepts(model, idata):
 
 def load_steps(data_root=None, step_length=None):
     """The notebook's step-level modelling table ``df`` (raw tracks,
-    rediscretized, then ``posthoc.fit_table``), at ``data.STEP_LENGTH`` unless
+    rediscretized, then ``data.fit_table``), at ``data.STEP_LENGTH`` unless
     ``step_length`` (in the trajectories' units) is given."""
     kw = {} if step_length is None else {"step_length": float(step_length)}
-    return posthoc.fit_table(data.rediscretize_locust_marching(
+    return data.fit_table(data.rediscretize_locust_marching(
         load_locust_marching(data_root=data_root), **kw))
 
 
@@ -381,14 +381,14 @@ def main(argv=None) -> int:
     wanted = {name for only in args.only for name in KINDS.get(only, [only])}
 
     if not args.dry_run:
-        fit_cache.enable_for_refit()  # before any work
+        cache.enable_for_refit()  # before any work
     # None lets the loader clone unwrap-data and use its root
     merged_df = data.rediscretize_locust_marching(load_locust_marching(
         data_root=args.data_root))
-    df = posthoc.fit_table(merged_df)
+    df = data.fit_table(merged_df)
     plan = []
     if MEAN_DIRECTION in wanted:
-        plan.append((MEAN_DIRECTION, models.mean_direction_model(posthoc.mean_direction_table(df)),
+        plan.append((MEAN_DIRECTION, models.mean_direction_model(data.mean_direction_table(df)),
                      step_meta(MEAN_DIRECTION)))
     for name, by_order in ((INDIVIDUAL_DIRECTION, False), (INDIVIDUAL_DIRECTION_BY_ORDER, True)):
         if name in wanted:
@@ -401,7 +401,7 @@ def main(argv=None) -> int:
     for name, model, meta in plan:
         pm_model = model.backend.model if hasattr(model, "backend") else model
         print(f"{name}: {len(pm_model.free_RVs)} free variables; meta {meta}")
-        print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
+        print(f"  cache: {cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
     built = {name: model for name, model, _ in plan}

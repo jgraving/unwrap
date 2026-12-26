@@ -166,7 +166,7 @@ hac_bat_steps <- function(step_length = 20) {
 # cell 6. A step continues the previous one when it starts at the frame
 # where the previous one ended.
 hac_zebra_steps <- function(step_length = 5) {
-  df <- build_zebra_step_table(ensure_data("zebra_bearings"), step_length = step_length)
+  df <- build_step_table(ensure_data("zebra_bearings"), step_length = step_length)
   df$Track <- factor(df$Track, levels = unique(df$Track))
   if (step_length == 5) stopifnot(nrow(df) == 5862L, nlevels(df$Track) == 59L)
   track <- as.character(df$Track)

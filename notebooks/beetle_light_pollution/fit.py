@@ -16,7 +16,7 @@ the pinned snapshots in ``jgraving/unwrap-data`` (:data:`PIN_REVISION`,
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256 and its fit metadata, never refit). With
 ``UNWRAP_PY_FIT_CACHE=1`` the fits go through
-:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+:func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 
 Run as a script, it refits the models and saves the snapshots::
@@ -36,7 +36,7 @@ if __package__ in (None, ""):
     # run as a file: make the study package importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 
 from beetle_light_pollution import data, models
 
@@ -70,9 +70,9 @@ FITS_PIN_SHA256 = {
     "fit_cache/beetles_pooled_light_off_fit.nc":
         "81666f63e597bfcd3a8396954a4e018ae7234b461edeb6b2f296c0d128773742",
 }
-#: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
+#: Input-data fingerprints (:func:`unwrap.cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
-#: (:func:`data.load_beetle_model_table`, 196 rows) built from
+#: (:func:`data.load_model_table`, 196 rows) built from
 #: ``beetle_security_light/SecurityLightBergsig.txt`` at :data:`PIN_REVISION`
 #: (SHA-256 5a3acd57...), restricted to each model's columns.
 PIN_DATA_SHA256 = {
@@ -148,9 +148,9 @@ def load_pinned(name, *, meta, data, label=None, root=None):
 def load_or_fit(name, fit_fn, *, meta, data, label=None):
     """The pinned snapshot by default, or the development fit cache (which
     may call ``fit_fn`` and save the result) with ``UNWRAP_PY_FIT_CACHE=1``."""
-    if not fit_cache.enabled():
+    if not cache.enabled():
         return load_pinned(name, meta=meta, data=data, label=label)
-    return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
+    return cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
 def load_or_fit_model(model, name, sampler, meta, label, seed, columns,
@@ -210,7 +210,7 @@ def write_group_loo(out, *, data_root=None, backend=None) -> int:
     (``method`` psis)."""
     from beetle_light_pollution import posthoc
 
-    df = data.load_beetle_model_table(data_root=data_root)
+    df = data.load_model_table(data_root=data_root)
     treatment = load_or_fit_treatment(models.treatment_model(df))
     columns = df[TREATMENT_COLUMNS]
     pooled = load_pinned(POOLED, meta=pooled_meta(), data=columns)
@@ -247,8 +247,8 @@ def main(argv=None) -> int:
         return write_group_loo(Path(args.group_loo), data_root=args.data_root)
 
     if not args.dry_run:
-        fit_cache.enable_for_refit()  # before any work
-    df = data.load_beetle_model_table(data_root=args.data_root)
+        cache.enable_for_refit()  # before any work
+    df = data.load_model_table(data_root=args.data_root)
     plan = []
     if "treatment" in args.only:
         plan.append((TREATMENT, models.treatment_model(df), treatment_meta(),
@@ -266,7 +266,7 @@ def main(argv=None) -> int:
         model.build()
         print(f"{name}: {len(model.backend.model.free_RVs)} free variables, "
               f"{len(model.data)} rows; meta {meta}")
-        print(f"  cache: {fit_cache.cache_dir() / (name + '.nc')}")
+        print(f"  cache: {cache.cache_dir() / (name + '.nc')}")
     if args.dry_run:
         return 0
     for name, model, meta, fit_fn in plan:

@@ -8,7 +8,7 @@ headings much worse than those from the same step (final model: ELPD -780 to
 -927, SE 94 to 100). With the neighbors' direction taken from before the step
 as well, the total effect is smaller again and the direct effect is negative.
 
-In the study's step table (:func:`data.build_zebra_step_table`) the four
+In the study's step table (:func:`data.build_step_table`) the four
 mediators of the approach effect, the focal zebra's speed, the neighbors'
 speed, the neighbor distance and the neighbor alignment, are measured over
 the same frames as the step's heading. This script measures them over a
@@ -89,7 +89,7 @@ RAW = ("Speed", "NeighborSpeed", "GroupDistance", "GroupAlignment")
 
 
 def standardize(df):
-    """The derived predictor columns of :func:`data.build_zebra_step_table`,
+    """The derived predictor columns of :func:`data.build_step_table`,
     recomputed from the raw mediator columns of ``df``."""
     df = df.copy()
     df["AlignmentZ"] = data.standardized_alignment(df["GroupAlignment"])
@@ -175,7 +175,7 @@ def lagged_table(window, study, data_root=None):
 def build_tables(out, windows=tuple(WINDOWS), data_root=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    study = data.build_zebra_step_table(data_root=data_root, neighbor_k=K)
+    study = data.build_step_table(data_root=data_root, neighbor_k=K)
     counts = lambda d: (d.groupby([d["Observation"].astype(str), "Condition"], observed=True)
                         .size().unstack().to_dict(orient="index"))
     report = {"study": {"n_steps": int(len(study)), "by_flight": counts(study)}}

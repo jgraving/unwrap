@@ -169,7 +169,7 @@ Values above the null mean that the intervals are too narrow.
 
 When a model with a von Mises offset per individual is slow, or the
 concentration between individuals (`kappa_mu`) is large or needs a predictor,
-use the Bambi family `unwrap.families.GroupedVonMises()`. It integrates the
+use the Bambi family `unwrap.families.MarginalVonMises()`. It integrates the
 individual mean directions out. Give it one row per individual and condition
 with the response `c(n, C, S)` (number of headings, sums of cosines and
 sines), and formulas for `kappa` and `kappa_mu`. Predictors must be constant
@@ -185,9 +185,9 @@ a full example. `unwrap.mixture.summarize_directed` gives each heading's
 probability of being directed. Do not write this mixture out by hand.
 
 For headings around two directions, use the Bambi family
-`unwrap.families.TwoVonMises()`, with formulas for `mu1`, `mu2`, `kappa1`,
+`unwrap.families.VonMisesMixture()`, with formulas for `mu1`, `mu2`, `kappa1`,
 `kappa2` and `w`. The components can swap between chains, so call
-`unwrap.mixture.sort_two_vonmises(fit)` before `check_convergence` and before
+`unwrap.mixture.sort_vonmises_mixture(fit)` before `check_convergence` and before
 summarizing either component.
 
 For more directions, or components that share parameters, write the model in

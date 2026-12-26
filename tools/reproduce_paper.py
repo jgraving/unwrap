@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts
+from unwrap.plots.export import check_pdf_fonts
 from unwrap.pinned import sha256
 
 REPO = Path(__file__).resolve().parents[1]

@@ -164,8 +164,8 @@ def directedness_figure(flights, heading_evidence, density_data, maps, plots):
     ``flights`` is :func:`bat_homing.figures.flight_directedness`'s result
     and ``maps`` is :func:`map_inputs`'s.
     """
-    n_bats = [len(flights[1][level]) for level in maps["levels"]]
-    page = review.Page(547.0, 138 + 4 * max(n_bats[:2]) + 40 + 4 * max(n_bats[2:]) + 22)
+    n_individuals = [len(flights[1][level]) for level in maps["levels"]]
+    page = review.Page(547.0, 138 + 4 * max(n_individuals[:2]) + 40 + 4 * max(n_individuals[2:]) + 22)
     review.draw_directedness_panel(
         page, plots, flights, heading_evidence, density_data["density_bearings"], maps,
         left=0, top=27, map_height=160, curve_height=69, row_gap=40, label_weight="bold")

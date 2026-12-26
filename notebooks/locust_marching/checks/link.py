@@ -99,7 +99,7 @@ INVERSE = {"softplus": softplus, "log": np.exp}
 GRID = {"softplus": np.arange(-15.0, 60.0, 0.125), "log": np.arange(-20.0, 20.0, 0.04)}
 
 
-def locust_table(df):
+def individual_table(df):
     """One row per locust: its number of headings and the sums of their
     cosines and sines."""
     g = df.assign(C=np.cos(df["y"]), S=np.sin(df["y"])).groupby("animal_id", observed=True)
@@ -112,7 +112,7 @@ def build(df, kappa_link, kmu_link, log_sd):
     import pymc as pm
     import pytensor.tensor as pt
 
-    X, t = models.animal_predictors(df, models.formula_terms(RHS)), locust_table(df)
+    X, t = models.animal_predictors(df, models.formula_terms(RHS)), individual_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     sd = {"softplus": SOFTPLUS_SD, "log": log_sd}
     centre = {"softplus": float(inverse_softplus(2.0)), "log": np.log(2.0)}
@@ -149,7 +149,7 @@ def predictor(idata, name, X):
 def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
     """``posthoc.direction_agreement_log_lik`` for either link: the log likelihood of
     each locust's headings as a new locust, (draw, locust)."""
-    X, t = models.animal_predictors(df, models.formula_terms(RHS)), locust_table(df)
+    X, t = models.animal_predictors(df, models.formula_terms(RHS)), individual_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     grid = GRID[kappa_link]
     k, step = INVERSE[kappa_link](grid), grid[1] - grid[0]

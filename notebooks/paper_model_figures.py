@@ -51,7 +51,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from unwrap import pinned  # noqa: E402
-from unwrap.figure_export import save_pdf  # noqa: E402
+from unwrap.plots.export import save_pdf  # noqa: E402
 from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -150,7 +150,7 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
 
     import periodic_not_circular_plots as plots
     import periodic_not_circular_preprocess as preprocess
-    from unwrap import fit_cache
+    from unwrap import cache
 
     if data_root is None:
         raise SystemExit("--data-root (holding fit_cache/ and black_bears/) is required "
@@ -183,10 +183,10 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     table = bears[["Site", "Time", "Season", "success", "trials"]].astype({"Season": str})
     fits = data_root / "fit_cache"
     meta = json.loads((fits / "periodic_black_bear_fit.meta.json").read_text())
-    fit_cache.check_data(table, meta["data_sha256"],
+    cache.check_data(table, meta["data_sha256"],
                          rows_path=fits / "periodic_black_bear_fit.rows.json.gz",
                          label="black bear occasions")
-    trace = fit_cache.load_snapshot("periodic_black_bear_fit", expect=BEAR_META,
+    trace = cache.load_snapshot("periodic_black_bear_fit", expect=BEAR_META,
                                     directory=fits)
     bear_model.build()
 

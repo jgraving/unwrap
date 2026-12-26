@@ -16,7 +16,7 @@
 #                         iter 4000, warmup 2000, adapt_delta 0.97, the
 #                         notebook's data-derived inits;
 #   zebra                 zebra_formula / zebra_priors / zebra_init of
-#                         notebooks_r/zebra_group_escape/posthoc.R; seed 42,
+#                         notebooks_r/zebra_group_escape/models.R; seed 42,
 #                         iter 4000, warmup 2000, adapt_delta 0.95.
 #
 # The mixture and bat model definitions live inside their notebooks, so they

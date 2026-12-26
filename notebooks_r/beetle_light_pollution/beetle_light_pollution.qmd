@@ -81,6 +81,7 @@ repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.pat
     stop("Run this notebook from notebooks_r/beetle_light_pollution/, notebooks_r/ or from the repository root.")
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "data.R"))
+source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "models.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 source(file.path(repo_root, "notebooks_r", "beetle_light_pollution", "plots.R"))
@@ -503,7 +504,7 @@ group_loo_results <- quiet_group_loo(list(
   "Pooled light-on only" = group_loo_light(fit, data),
   "No treatment" = group_loo_baseline(fit_base, data, cores = GROUP_LOO_CORES)))
 print(compare_group_loo(group_loo_results), digits = 4, row.names = FALSE)
-group_loo_by_beetle(group_loo_results)
+group_loo_by_individual(group_loo_results)
 ```
 
 ```{r}

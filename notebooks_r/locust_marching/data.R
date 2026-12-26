@@ -2,7 +2,7 @@
 # and the modelling table.
 #
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb. R twin of
-# notebooks/locust_marching/data.py and posthoc.fit_table.
+# notebooks/locust_marching/data.py.
 
 # The raw per-animal tracking parts (X, Y, file name, order, density) from
 # the density_order data directory. Stops on an unreadable part.
@@ -64,4 +64,14 @@ locust_fit_table <- function(merged_df) {
   data$t_order <- 2 * data$order - 1
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data
+}
+
+# One row per locust: the direction y of its mean step (the steps have equal
+# length) and its scaled predictors.
+mean_direction_table <- function(data) {
+  ids <- droplevels(factor(data$animal_id))
+  first <- match(levels(ids), as.character(data$animal_id))
+  data.frame(animal_id = levels(ids),
+    y = atan2(as.vector(rowsum(sin(data$y), ids)), as.vector(rowsum(cos(data$y), ids))),
+    data[first, c("order", "density", "t_density", "t_order")], row.names = NULL)
 }

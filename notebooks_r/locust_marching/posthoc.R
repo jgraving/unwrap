@@ -1,27 +1,13 @@
 # Locust density/order: post-fit computation.
 #
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb (no standalone
-# output). R twin of notebooks/locust_marching/posthoc.py: the five predictor
-# sets, the sampling gates, the summaries of the model of one mean direction per
+# output). R twin of notebooks/locust_marching/posthoc.py: the sampling
+# gates, the summaries of the model of one mean direction per
 # locust, and the bootstrap and posterior predictive simulation of the full
 # model. The full model itself, its leave-one-individual-out comparison and its
 # predictions are in direction_agreement.R. The notebook keeps the data, the
 # preprocessing, the seeds and the printed diagnostics, and calls the figure
 # builders from plots.R (this folder).
-
-
-# The five predictor sets of the full model, each used for both concentrations
-# (R twin of locust_marching models.MODELS).
-candidate_rhs <- c("Intercept-only" = "1", "Density" = "t_density",
-  "Order" = "t_order", "Density + Order" = "t_density + t_order",
-  "Density x Order" = "t_density * t_order")
-
-rhs_terms <- function(rhs) {
-  if (rhs == "1") return(character())
-  c(if (grepl("t_density", rhs, fixed = TRUE)) "t_density",
-    if (grepl("t_order", rhs, fixed = TRUE)) "t_order",
-    if (grepl("*", rhs, fixed = TRUE)) "t_density:t_order")
-}
 
 # Hard gates on every population, group-level and sd parameter: R-hat,
 # bulk ESS and tail ESS (posterior package definitions) and the number of
@@ -130,16 +116,6 @@ cell_ppc_stats <- function(animal_metadata, data, animal_rows, yrep) {
 # ---------------------------------------------------------------------
 # Step 1: one mean direction per locust
 # ---------------------------------------------------------------------
-# One row per locust: the direction y of its mean step (the steps have equal
-# length) and its scaled predictors.
-mean_direction_table <- function(data) {
-  ids <- droplevels(factor(data$animal_id))
-  first <- match(levels(ids), as.character(data$animal_id))
-  data.frame(animal_id = levels(ids),
-    y = atan2(as.vector(rowsum(sin(data$y), ids)), as.vector(rowsum(cos(data$y), ids))),
-    data[first, c("order", "density", "t_density", "t_order")], row.names = NULL)
-}
-
 # Agreement between the locusts' mean directions by order, at the mean density
 # over the headings: mean resultant length with its 90% HDI.
 mean_direction_order_effects <- function(fit, data) {

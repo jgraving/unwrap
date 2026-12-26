@@ -25,7 +25,7 @@ def group_sort_key(track):
     return (f, int(i) if i.isdigit() else i)
 
 
-def zebra_label(track):
+def individual_label(track):
     """Short zebra label, flight and track id: ``"observation088-1"`` -> ``"088-1"``."""
     return str(track).removeprefix("observation")
 
@@ -56,17 +56,17 @@ def draw_binned(ax, table, x_column, offset, size=3.2):
 
 def draw_individuals(ax, table, positions):
     """Draw every zebra before and after the approach, side by side at its x
-    position from :func:`zebra_positions`."""
+    position from :func:`individual_positions`."""
     for (condition, _, color, marker), side in zip(CONDITIONS, (-0.2, 0.2)):
         for _, row in table[table["Condition"] == condition].iterrows():
             draw_data_and_model(ax, positions[row["Track"]] + side, row, color, marker, 0.09)
     ax.set_xlim(-0.8, max(positions.values()) + 0.8)
-    ax.set_xticks(list(positions.values()), [zebra_label(t) for t in positions], rotation=90)
+    ax.set_xticks(list(positions.values()), [individual_label(t) for t in positions], rotation=90)
     ax.tick_params(axis="x", labelsize=5.5, pad=1.5, length=2)
     ax.set_xlabel("Zebra (flight-track)")
 
 
-def zebra_positions(tracks):
+def individual_positions(tracks):
     """The x position of every zebra, sorted by flight and track id, with a
     gap between flights."""
     positions, x, previous = {}, 0, None
@@ -104,7 +104,7 @@ def direction_axis(ax, tables):
     ax.set_ylabel("Mean direction from group")
 
 
-def draw_each_zebra(fig, grid, tracks, table, stats):
+def draw_each_individual(fig, grid, tracks, table, stats):
     """One panel per zebra: its concentration against neighbor alignment, with
     the model's curve and 90% HDI band. Returns the axes in ``tracks`` order."""
     n_rows, n_columns = grid.get_geometry()
@@ -124,7 +124,7 @@ def draw_each_zebra(fig, grid, tracks, table, stats):
         unit_x_axis(ax, ("0", "0.5", "1") if row == n_rows - 1 else [])
         unit_y_axis(ax, ("0", "0.5", "1.0") if column == 0 else [])
         finish_axes(ax)
-        ax.set_title(zebra_label(track), fontsize=7, pad=2)
+        ax.set_title(individual_label(track), fontsize=7, pad=2)
     return axes
 
 
@@ -162,7 +162,7 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
       data and posterior predictive in thirds of its own alignment range.
     """
-    positions = zebra_positions(indiv["Track"].unique())
+    positions = individual_positions(indiv["Track"].unique())
     n_columns = 8
     n_rows = int(np.ceil(len(positions) / n_columns))
     heights = [2.0, 1.9, 1.9, 1.05 * n_rows]
@@ -172,7 +172,7 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
     top = outer[0].subgridspec(1, 3, wspace=0.42)
     concentration, by_direction, by_alignment = (fig.add_subplot(top[i]) for i in range(3))
     each_concentration, each_direction = fig.add_subplot(outer[1]), fig.add_subplot(outer[2])
-    zebra_grid = outer[3].subgridspec(n_rows, n_columns, hspace=0.6, wspace=0.3)
+    individual_grid = outer[3].subgridspec(n_rows, n_columns, hspace=0.6, wspace=0.3)
     concentration_label = "Heading concentration\n(resultant length)"
 
     for _, key, color, _ in CONDITIONS:
@@ -208,20 +208,20 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
         finish_axes(ax)
         ax.set_title(title, fontweight="bold", pad=6)
 
-    zebras = draw_each_zebra(fig, zebra_grid, positions, ind_align, stats)
-    first, last = zebras[0].get_position(), zebras[-1].get_position()
-    x_mid = 0.5 * (first.x0 + zebras[n_columns - 1].get_position().x1)
+    individuals = draw_each_individual(fig, individual_grid, positions, ind_align, stats)
+    first, last = individuals[0].get_position(), individuals[-1].get_position()
+    x_mid = 0.5 * (first.x0 + individuals[n_columns - 1].get_position().x1)
     fig.text(x_mid, last.y0 - 0.03, "Neighbor alignment", ha="center", va="top")
     fig.text(0.015, 0.5 * (first.y1 + last.y0), concentration_label, rotation=90,
              ha="left", va="center")
     fig.text(x_mid, first.y1 + 0.022, "Each zebra: concentration against neighbor alignment",
              ha="center", va="bottom", fontweight="bold")
 
-    panels = (concentration, by_direction, by_alignment, each_concentration, each_direction, zebras[0])
+    panels = (concentration, by_direction, by_alignment, each_concentration, each_direction, individuals[0])
     for ax, letter in zip(panels, "abcdef"):
         box = ax.get_position()
         fig.text(max(box.x0 - (0.065 if box.width > 0.3 else 0.06), 0.004),
-                 box.y1 + (0.022 if ax is zebras[0] else 0.012), f"{letter}.",
+                 box.y1 + (0.022 if ax is individuals[0] else 0.012), f"{letter}.",
                  fontsize=10, fontweight="bold", ha="left", va="bottom")
 
     point = dict(lw=0, ms=LEGEND_MS)

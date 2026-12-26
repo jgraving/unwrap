@@ -109,8 +109,8 @@ def restore_per_obs_deterministics(idata, tag_idx, treat_idx, *,
     n_chains = int(post.sizes["chain"])
     n_draws = int(post.sizes["draw"])
     has_effects = any(v in post.data_vars for v in ("mu_treat", "kappa_treat", "beta_treat"))
-    params = mixture_draws(post, None if has_effects else int(treat_idx.max()) + 1, bats=True)
-    mu, eta_kappa, logit_p = params.of_bat(treat_idx, tag_idx)
+    params = mixture_draws(post, None if has_effects else int(treat_idx.max()) + 1, individuals=True)
+    mu, eta_kappa, logit_p = params.of_individual(treat_idx, tag_idx)
     kappa = softplus(eta_kappa)
 
     # --- p_goal (2-component simplex weight) ---

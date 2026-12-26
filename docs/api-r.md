@@ -123,7 +123,7 @@ once the package is loaded.
 
 ### Groups of headings with their mean direction integrated out
 
-`grouped_von_mises(link_kappa = "softplus", link_kappamu = "softplus")` is a
+`marginal_von_mises(link_kappa = "softplus", link_kappamu = "softplus")` is a
 second family, for groups of headings such as all headings of one individual
 in one condition. Each row of the data is one group: the number of headings
 `n`, and the sums `C` and `S` of their cosines and sines. The group's mean
@@ -139,12 +139,12 @@ groups <- aggregate(cbind(n = 1, C = cos(heading), S = sin(heading)) ~
 fit <- brm(bf(n | vreal(C, S) ~ treatment,
               kappa ~ treatment + (1 | animal),
               kappamu ~ treatment,
-              family = grouped_von_mises()),
-           data = groups, stanvars = stan_grouped_von_mises)
+              family = marginal_von_mises()),
+           data = groups, stanvars = stan_marginal_von_mises)
 ```
 
 `draw_group_directions(mu, kappa, kappamu, C, S)` draws the mean direction of
-each group after sampling, and `log_lik_grouped_von_mises(i, prep)` gives brms
+each group after sampling, and `log_lik_marginal_von_mises(i, prep)` gives brms
 the log-likelihood of each group. The
 [zebra example](notebooks_r/zebra_group_escape.ipynb) uses the family.
 

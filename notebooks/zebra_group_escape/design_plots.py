@@ -194,7 +194,7 @@ def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
     ax.axis("off")
 
 
-def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebra=0.4,
+def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_individual=0.4,
                      lw_median=1.6, xlabel=True, approach_label=False, following=True):
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
     neighbor alignment (``ax_a``) time series.
@@ -213,21 +213,21 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
                           ("post", lambda t: t >= 0, POST_COLOR)):
         for _, g in speeds.groupby("Track"):
             g = g[sel(g["time_s"].to_numpy())]
-            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_zebra, alpha=0.35)
+            ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_individual, alpha=0.35)
         m = med[sel(med.index.to_numpy())]
         ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         if ax_d is not None:
             for _, g in speeds.groupby("Track"):
                 g = g[sel(g["time_s"].to_numpy())]
                 ax_d.plot(g["time_s"] / 60, g["distance"], color=color,
-                          lw=lw_zebra, alpha=0.35)
+                          lw=lw_individual, alpha=0.35)
             m = med_d[sel(med_d.index.to_numpy())]
             ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         if ax_f is not None and "alignment" in speeds:
             for _, g in speeds.groupby("Track"):
                 g = g[sel(g["time_s"].to_numpy())]
                 ax_a.plot(g["time_s"] / 60, g["alignment"], color=color,
-                          lw=lw_zebra, alpha=0.35)
+                          lw=lw_individual, alpha=0.35)
         a = group[sel(group["time_s"].to_numpy())]
         ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
                   zorder=4)
@@ -237,7 +237,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_zebr
         ax_fol = ax_a if ax_f is None else ax_f
         for _, g in speeds.groupby("Track"):
             ax_fol.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
-                        lw=lw_zebra * 0.8, alpha=0.15 if ax_f is None else 0.35, zorder=1)
+                        lw=lw_individual * 0.8, alpha=0.15 if ax_f is None else 0.35, zorder=1)
         ax_fol.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
                     lw=lw_median * 0.8, zorder=5)
     # Show the whole median curve; single zebras may run off the top.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/families.R
 \name{draw_group_directions}
 \alias{draw_group_directions}
-\title{Mean direction of each group of a grouped von Mises model}
+\title{Mean direction of each group of a marginal von Mises model}
 \usage{
 draw_group_directions(mu, kappa, kappamu, C, S)
 }
@@ -16,6 +16,6 @@ draw_group_directions(mu, kappa, kappamu, C, S)
 A matrix of draws by groups, in radians in \verb{[-pi, pi)}.
 }
 \description{
-Draws the mean directions that \code{\link[=grouped_von_mises]{grouped_von_mises()}} integrates out, given
+Draws the mean directions that \code{\link[=marginal_von_mises]{marginal_von_mises()}} integrates out, given
 the other parameters.
 }

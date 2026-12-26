@@ -4,7 +4,7 @@
 concentration intercept and slopes, the models with a (partly) closed form.
 It sorts the headings by group, then takes the draws in chunks and integrates
 the concentration effects with the adaptive rule
-(:mod:`unwrap.group_integral.adaptive`, or its JAX version) or on a fixed grid
+(:mod:`unwrap.integrals.adaptive`, or its JAX version) or on a fixed grid
 over their prior (:func:`prior_grid_group_ll`).
 """
 from itertools import product
@@ -18,7 +18,7 @@ from unwrap.vonmises import log_i0
 from .adaptive import adaptive_group_ll, gauss_hermite
 from .backend import LOG_2PI
 from .effects import per_draw
-from .normal_direction import normal_direction_integral
+from .direction import normal_direction_integral
 
 
 def inverse_link(kappa_link):
@@ -96,7 +96,7 @@ class GroupedHeadings:
 
     def chunk(self, draws):
         """``cos_u``, ``sin_u`` and ``eta`` of the units, (s, units), for a
-        slice of draws (see :class:`~unwrap.group_integral.adaptive.GroupIntegrand`)."""
+        slice of draws (see :class:`~unwrap.integrals.adaptive.GroupIntegrand`)."""
         shape = (draws.stop - draws.start, self.n_u.size)
         mu, eta = (np.broadcast_to(a[draws] if a.shape[0] > 1 else a, shape)
                    for a in (self.mu, self.eta))
@@ -113,7 +113,7 @@ def prior_grid_group_ll(cos_u, sin_u, n_u, eta, X, starts, sd, kappa_b, sigma_b,
     the concentration effects.
 
     The arguments are those of
-    :class:`~unwrap.group_integral.adaptive.GroupIntegrand`. Without
+    :class:`~unwrap.integrals.adaptive.GroupIntegrand`. Without
     concentration effects there is a single node.
     """
     z, log_w = gauss_hermite(n_nodes)
@@ -147,7 +147,7 @@ def choose_adaptive(backend, kappa_link, float32):
         warnings.warn("backend='jax' needs kappa_link by name; using NumPy", stacklevel=4)
         return adaptive_group_ll
     try:
-        from .adaptive_jax import adaptive_group_ll as adaptive_group_ll_jax
+        from .adaptive.jax import adaptive_group_ll as adaptive_group_ll_jax
     except ImportError:
         warnings.warn("backend='jax' needs JAX (pip install 'unwrap-circular[jax]'); using NumPy",
                       stacklevel=4)
