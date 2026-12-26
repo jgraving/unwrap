@@ -258,13 +258,12 @@ autocorrelation makes uncertainty look smaller than it is.
 <div class="uw-gloss__text" markdown>
 ### Alignment and polarization
 
-How far a group heads the same way. **Polarization**, an order parameter
-of collective motion, is the mean resultant length of the group's
-headings at one moment. **Between-individual alignment** is how tightly
-individuals' own mean directions cluster, set by $\kappa_\mu$ in a
-multilevel model.
+How far a group heads the same way at one moment. **Polarization**, an order
+parameter of collective motion, is the mean resultant length of the group's
+headings. How closely the *mean directions* of individuals agree over many
+headings is a different quantity, the
+[between-individual concentration](#concentration), $\kappa_\mu$.
 
-[Circular offsets: between-animal alignment](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment) ·
 [Locust marching example](notebooks/locust_marching.ipynb)
 </div>
 </div>
@@ -323,8 +322,13 @@ $\kappa \ge 0$ of the von Mises. Larger $\kappa$ gives a sharper peak; at
 $\kappa = 0$ every direction is equally likely. Report it as a mean
 resultant length, $I_1(\kappa)/I_0(\kappa)$, which is easier to read.
 
+A multilevel model has a **within-individual concentration**, $\kappa$, of the
+headings around each individual's mean direction, and a **between-individual
+concentration**, $\kappa_\mu$, of these mean directions around the population's.
+
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation) ·
-[Reading concentration effects](links.md#reading-concentration-effects)
+[Reading concentration effects](links.md#reading-concentration-effects) ·
+[Between-animal concentration](math/multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 </div>
 </div>
 
@@ -355,7 +359,7 @@ resultant length of a von Mises with concentration $\kappa$
 ### Circular uniform distribution
 
 Every direction equally likely, density $1/2\pi$. It is a von Mises with
-$\kappa = 0$, the null hypothesis of the Rayleigh test, the undirected
+$\kappa = 0$, the null hypothesis of the Rayleigh test, the uniform
 component of a von Mises–uniform mixture, and a common prior for a mean
 direction (`CircularUniformPrior`).
 
@@ -366,17 +370,22 @@ direction (`CircularUniformPrior`).
 
 <div class="uw-gloss__entry" markdown>
 <div class="uw-gloss__art" markdown>
-![A mixture of a directed von Mises and a uniform component.](assets/glossary/mixture.svg#only-light)
-![A mixture of a directed von Mises and a uniform component.](assets/glossary/mixture-dark.svg#only-dark)
+![A mixture of a von Mises component and a uniform component.](assets/glossary/mixture.svg#only-light)
+![A mixture of a von Mises component and a uniform component.](assets/glossary/mixture-dark.svg#only-dark)
 </div>
 <div class="uw-gloss__text" markdown>
 ### Mixture model
 
-A distribution made of several component distributions, each with a
-**mixture weight** (mixing proportion) that sums to one across components.
-A von Mises–uniform mixture separates directed from undirected headings;
-a two-component von Mises mixture describes two preferred directions.
-Predictors can change the weights.
+A distribution made of several component distributions. The **mixture
+weight** of a component is the probability that a heading comes from it, and
+the weights sum to one. In a von Mises–uniform mixture, the von Mises component
+describes the directed headings and the uniform component the undirected ones.
+A mixture of two von Mises components describes headings around two directions.
+Predictors can change the mixture weights.
+
+The **posterior component probability**, also called the **responsibility**, is
+the probability that one particular heading came from a component, given its
+angle. The mixture weight is the same probability before the angle is known.
 
 [Mixture extensions](math/mixtures.md) ·
 [Mixture weight priors](priors.md#mixture-weights-for-individual-animals)
@@ -539,10 +548,11 @@ with a mean and an HDI.
 ### Multilevel (hierarchical) model
 
 A model for repeated measures, in which each individual (or group) has its
-own coefficients: population-level values plus individual **offsets**
-(random effects). The offsets come from a shared distribution whose
-spread is estimated, so the model describes both the population and each
-individual.
+own coefficients: population-level values plus individual **offsets**, the
+group- or individual-level effects. The mixed-model literature calls them
+random effects, but in a Bayesian model every parameter is a random
+variable. The offsets come from a shared distribution whose spread is
+estimated, so the model describes both the population and each individual.
 
 [Multilevel circular GLMs](math/multilevel-circular-glms.md) ·
 [Choose the level of prediction](math/multilevel-circular-glms.md#choose-the-level-of-prediction)

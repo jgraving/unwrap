@@ -122,10 +122,10 @@ def test_population_table(parameters, kind, n_rows):
     assert table.filter(like="ean direction", axis=0).abs().max(axis=None) <= 180
     if kind == "bimodal":
         kappa = np.mean(trace["posterior"]["kappa_pop_sorted"].values[..., 0])
-        assert table.loc["Direction 1: concentration within locusts, κ", "mean"] == pytest.approx(kappa)
+        assert table.loc["Component 1: within-locust concentration, κ", "mean"] == pytest.approx(kappa)
     else:
         kappa = np.mean(np.logaddexp(0, trace["posterior"]["kappa_log_pop"].values))
-        assert table.loc["Concentration within locusts, κ₀", "mean"] == pytest.approx(kappa)
+        assert table.loc["Within-locust concentration, κ₀", "mean"] == pytest.approx(kappa)
 
 
 def test_hypothesis_table(parameters):

@@ -137,10 +137,10 @@ environment replication, preserve the JSON and pin those versions.
   `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed
   effects (a typical beetle, offsets at zero). Small points are each beetle's
   own value.
-- **d:** Population-level between-individual agreement: a new beetle's
-  agreement with the population direction, `A(kappa_mu)` of the light-on
-  offsets, and zero with the light off (no shared direction). The ten fitted
-  beetles' own agreement (0.21 off, 0.95 on) is reported in the notebook, not
+- **d:** Population-level between-individual concentration, expressed as a mean
+  resultant length: `A(kappa_mu)` of the light-on offsets, and zero with the
+  light off (no shared direction). The mean resultant length of the ten fitted
+  beetles' directions (0.21 off, 0.95 on) is reported in the notebook, not
   drawn.
 - **e:** Von Mises probability within the 157.5°–247.5° analysis sector,
   centred on the nominal south-southwest bearing (202.5°), for a typical

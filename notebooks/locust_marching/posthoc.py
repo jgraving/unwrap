@@ -5,7 +5,7 @@ Each function computes what one figure or table shows, and the drawing is in
 name, so callers keep using ``posthoc.<name>``:
 
 * ``direction_agreement``:         each locust's own mean direction and concentration;
-* ``order_density_effects``: agreement and alignment by order and density;
+* ``order_density_effects``: concentrations and alignment by order and density;
 * ``model_comparison``:      the sampling gates and the leave-one-individual-out
   comparisons;
 * ``ppc``:                   the data bootstrap and the posterior predictive

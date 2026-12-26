@@ -67,8 +67,8 @@ def simulate_headings(mu, kappa, w=1.0, *, seed=0):
     kappa : array_like or xarray.DataArray
         Concentration, in a shape that can be broadcast to that of ``mu``.
     w : array_like or xarray.DataArray
-        Weight of the directed component. Below 1, headings are drawn from a von
-        Mises-uniform mixture.
+        Mixture weight of the von Mises component. Below 1, headings are drawn from a
+        von Mises-uniform mixture.
     seed : int
         Seed of the random numbers.
 

@@ -184,9 +184,9 @@ def expected_vector(mu, kappa, w=1.0):
     kappa : array_like or xarray.DataArray
         Concentration.
     w : array_like or xarray.DataArray
-        Weight of the directed component of a von Mises-uniform mixture. For a mixture of
-        several von Mises components, add the vectors of the components, each with its
-        weight.
+        Mixture weight of the von Mises component of a von Mises-uniform mixture. For a
+        mixture of several von Mises components, add the vectors of the components, each
+        with its weight.
 
     Returns
     -------

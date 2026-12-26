@@ -1,7 +1,7 @@
 # The full locust model in Stan (direction_agreement.stan, this folder): a mean
 # direction for each locust, with density and order on the concentration of a
-# locust's headings (kappa) and on the agreement between the locusts' mean
-# directions (kappa_mu). R version of direction_agreement_model(integrate=True),
+# locust's headings (kappa) and on the between-locust concentration
+# (kappa_mu). R version of direction_agreement_model(integrate=True),
 # direction_agreement_log_lik and direction_agreement_group_loo in notebooks/locust_marching.
 #
 # Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the gates

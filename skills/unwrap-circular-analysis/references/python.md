@@ -168,7 +168,7 @@ Values above the null mean that the intervals are too narrow.
 ## Many groups with their own mean directions
 
 When a model with a von Mises offset per individual is slow, or the
-concentration between individuals (`kappa_mu`) is large or needs a predictor,
+between-individual concentration (`kappa_mu`) is large or needs a predictor,
 use the Bambi family `unwrap.families.MarginalVonMises()`. It integrates the
 individual mean directions out. Give it one row per individual and condition
 with the response `c(n, C, S)` (number of headings, sums of cosines and
@@ -181,9 +181,12 @@ directions afterwards.
 
 When some headings are directed and the rest are uniform, use the Bambi
 family `unwrap.families.VonMisesUniform()`, with formulas for the mean
-direction, `kappa` and the directed fraction `w`. `docs/math/mixtures.md` has
-a full example. `unwrap.mixture.summarize_directed` gives each heading's
-probability of being directed. Do not write this mixture out by hand.
+direction, `kappa` and the mixture weight `w` of the von Mises component.
+`docs/math/mixtures.md` has a full example.
+`unwrap.mixture.summarize_directed` gives the posterior component probability
+of the von Mises component for each heading (the probability that the heading
+came from it, also called the responsibility). Without `w` it uses equal prior
+odds. Do not write this mixture out by hand.
 
 For headings around two directions, use the Bambi family
 `unwrap.families.VonMisesMixture()`, with formulas for `mu1`, `mu2`, `kappa1`,
@@ -193,8 +196,8 @@ summarizing either component.
 
 For more directions, or components that share parameters, write the model in
 PyMC with
-`unwrap.distributions.VonMisesMixture` (weights sum to one, means in
-radians, concentrations positive), and use `unwrap.link.pymc` for links
+`unwrap.distributions.VonMisesMixture` (mixture weights sum to one, mean
+directions in radians, concentrations positive), and use `unwrap.link.pymc` for links
 inside the graph. Follow
 `notebooks/bat_homing/bat_homing.ipynb` (von Mises plus uniform) or
 `notebooks/locust_decision/locust_decision.ipynb` (two directions),

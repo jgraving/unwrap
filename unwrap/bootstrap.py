@@ -292,7 +292,8 @@ def resample_groups(groups, rng):
 
     See Also
     --------
-    hierarchical_bootstrap : The mean direction and agreement of groups.
+    hierarchical_bootstrap : The mean direction of groups, and how closely
+        they agree.
 
     Examples
     --------
@@ -308,7 +309,7 @@ def resample_groups(groups, rng):
 
 
 def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
-    """Bootstrap replicates of the mean direction and agreement of groups.
+    """Bootstrap replicates of the mean direction of groups and how closely they agree.
 
     Every replicate resamples the groups, then the headings within each one. It
     calculates the mean direction of every group, and then the circular mean and
@@ -348,8 +349,8 @@ def hierarchical_bootstrap(y, group, condition=None, *, n_boot=1000, seed=0):
     >>> individual = np.repeat(np.arange(5), 10)
     >>> direction = rng.vonmises(0.0, 5.0, size=5)
     >>> headings = rng.vonmises(direction[individual], 3.0)
-    >>> direction, agreement = hierarchical_bootstrap(headings, individual)
-    >>> np.quantile(agreement, [0.05, 0.95]).round(2)
+    >>> direction, length = hierarchical_bootstrap(headings, individual)
+    >>> np.quantile(length, [0.05, 0.95]).round(2)
     array([0.75, 0.97])
     """
     y = np.asarray(y, float)

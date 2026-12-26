@@ -184,7 +184,7 @@ def animal_means(kappa_mu, n=6, centre=0.0):
     return centre + np.rad2deg(vonmises.ppf(q, kappa_mu))
 
 
-def glmm_alignment():
+def glmm_within_between():
     rng = np.random.default_rng(4)
     cases = [("Consistent within animals,\nvariable between them", 8.0, 0.5),
              ("Variable within animals,\nconsistent between them", 2.0, 15.0)]
@@ -208,13 +208,13 @@ def glmm_alignment():
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4,
                label="Five headings per animal"),
     ], y=0.0)
-    save(fig, "glmm-alignment", "Within-animal concentration and between-animal alignment",
+    save(fig, "glmm-within-between", "Within- and between-animal concentration",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration 8), but the animals move in very different directions "
+         "narrow (within-animal concentration 8), but the animals move in very different directions "
          "because their mean directions, marked by short gray ticks inside the ring, are "
-         "spread widely (alignment 0.5). Right: each animal's headings are broad "
-         "(concentration 2), but all six animals share almost the same mean direction "
-         "(alignment 15). Simulated headings sit on the outer rim.")
+         "spread widely (between-animal concentration 0.5). Right: each animal's headings "
+         "are broad (within-animal concentration 2), but all six animals share almost the same mean direction "
+         "(between-animal concentration 15). Simulated headings sit on the outer rim.")
 
 
 def glmm_two_concentrations():
@@ -316,9 +316,9 @@ def glmm_prediction_levels():
     lo_n, hi_n = hdi_grid(new)
     save(fig, "glmm-prediction-levels", "Prediction for a reference animal and a new animal",
          f"One ring plot with the same population direction, 0°. The blue reference-animal "
-         f"density uses zero offsets and concentration {k_in:g}; its 90% highest density arc "
+         f"density uses zero offsets and a within-animal concentration of {k_in:g}; its 90% highest density arc "
          f"spans about ±{(hi_r - lo_r) / 2:.0f}°. The gray new-animal density averages over "
-         f"between-animal offsets with alignment {k_mu:g}: it is lower and broader, with a "
+         f"offsets between animals with concentration {k_mu:g}: it is lower and broader, with a "
          f"90% arc of about ±{(hi_n - lo_n) / 2:.0f}°.")
 
 
@@ -328,13 +328,13 @@ def glmm_prediction_levels():
 
 def mixture_vmu():
     omega, mu_deg, kappa = 0.6, 30, 6.0
-    directed = omega * vm(mu_deg, kappa)
+    von_mises = omega * vm(mu_deg, kappa)
     uniform = np.full_like(THETA, (1 - omega) / (2 * np.pi))
-    total = directed + uniform
+    total = von_mises + uniform
     rng = np.random.default_rng(7)
     n = 40
-    is_dir = rng.uniform(size=n) < omega
-    y = np.where(is_dir, vonmises.rvs(kappa, loc=np.deg2rad(mu_deg), size=n, random_state=rng),
+    from_von_mises = rng.uniform(size=n) < omega
+    y = np.where(from_von_mises, vonmises.rvs(kappa, loc=np.deg2rad(mu_deg), size=n, random_state=rng),
                  rng.uniform(-np.pi, np.pi, n))
     y_deg = np.rad2deg(np.angle(np.exp(1j * y)))
 
@@ -343,7 +343,7 @@ def mixture_vmu():
                   wspace=0.3, width_ratios=[1, 1.15])
     scale, rim = 1.3, 2.1
     ax = ring_axes(fig, gs[0], rim=rim, labels=SIGNED)
-    # Stacked: the uniform band sits on the base ring, the weighted directed
+    # Stacked: the uniform band sits on the base ring, the weighted von Mises
     # component on top of it, and their outer edge is the mixture density.
     ring_curve(ax, uniform, GREY, scale=scale, lw=1.0, zorder=2)
     ax.fill_between(THETA, BASE + scale * uniform, BASE + scale * total, color=BLUE,
@@ -354,31 +354,31 @@ def mixture_vmu():
 
     ax = fig.add_subplot(gs[1])
     grid = np.rad2deg(THETA)
-    resp = directed / total
+    resp = von_mises / total
     ax.plot(grid, resp, color=BLUE, lw=1.9, zorder=3)
     d = omega * vonmises.pdf(y, kappa, loc=np.deg2rad(mu_deg))
     ax.scatter(y_deg, d / (d + (1 - omega) / (2 * np.pi)), s=16, color=DATA,
                edgecolor=PAPER, lw=0.5, zorder=4)
     ax.axhline(0.5, color=RULE, lw=0.8, zorder=0)
     ax.set(xlim=(-180, 180), ylim=(0, 1.02), xlabel="Heading",
-           ylabel="P(directed | heading)")
+           ylabel="P(von Mises | heading)")
     degree_axis(ax, axis="x")
-    ax.set_title("Responsibility", loc="left", size=10)
+    ax.set_title("Posterior component probability", loc="left", size=10)
     ax.set_position([ax.get_position().x0 + 0.03, 0.3, ax.get_position().width - 0.03, 0.5])
     ring_legend(fig, [
-        Patch(facecolor=BLUE, alpha=0.5, edgecolor=BLUE, label=f"Directed, ω = {omega:g}"),
-        Patch(facecolor=GREY, alpha=0.5, edgecolor=GREY, label=f"Uniform, 1 − ω = {1 - omega:g}"),
+        Patch(facecolor=BLUE, alpha=0.5, edgecolor=BLUE, label=f"von Mises component, ω = {omega:g}"),
+        Patch(facecolor=GREY, alpha=0.5, edgecolor=GREY, label=f"Uniform component, 1 − ω = {1 - omega:g}"),
         Line2D([], [], color=INK, lw=1.2, label="Mixture"),
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4, label="Simulated heading"),
     ], y=0.0)
-    save(fig, "mixture-vmu", "A von Mises–uniform mixture and its responsibilities",
-         f"Left: a ring plot of a von Mises–uniform mixture. The blue directed component has "
-         f"weight {omega:g}, mean {mu_deg}° and concentration {kappa:g}, stacked on the gray "
-         f"uniform component, a constant band of weight {1 - omega:g}; the "
+    save(fig, "mixture-vmu", "A von Mises–uniform mixture and its posterior component probability",
+         f"Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has "
+         f"mixture weight {omega:g}, mean direction {mu_deg}° and concentration {kappa:g}, stacked on the gray "
+         f"uniform component, a constant band with mixture weight {1 - omega:g}; the "
          f"{'light' if DARK else 'black'} outline is "
          "the mixture density. "
-         "Forty simulated headings sit on the rim. Right: the probability that a heading "
-         "came from the directed component, plotted against heading. It is near 0.9 around "
+         "Forty simulated headings sit on the rim. Right: the posterior "
+         "component probability of the von Mises component, plotted against heading. It is near 0.9 around "
          "30° and falls to almost zero beyond about 90° away.")
 
 
@@ -415,7 +415,7 @@ def main():
         link_circular()
         link_positive()
         glm_linear_predictors()
-        glmm_alignment()
+        glmm_within_between()
         glmm_two_concentrations()
         glmm_before_after()
         glmm_prediction_levels()

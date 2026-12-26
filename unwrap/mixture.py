@@ -1,9 +1,10 @@
-"""Densities and component membership of von Mises mixtures.
+"""Densities and component probabilities of von Mises mixtures.
 
 The functions take posterior draws of the parameters, from any model. Two
-mixtures are covered. The von Mises-uniform mixture (vMU) has one directed
-component and a uniform one, and :func:`directed_probability` computes the
-probability that a heading came from the directed one. A mixture of several von Mises components needs its
+mixtures are covered. The von Mises-uniform mixture (vMU) has a von Mises
+component for directed headings and a uniform one, and
+:func:`directed_probability` computes the probability that a heading came from the
+von Mises component. A mixture of several von Mises components needs its
 components in the same order in every draw (:func:`sort_components`,
 :func:`sort_vonmises_mixture`) before they are summarized.
 
@@ -47,11 +48,11 @@ def vonmises_uniform_logpdf(y, mu, kappa, w):
     y : array_like
         Headings in radians.
     mu : array_like
-        Mean direction of the directed component, in radians.
+        Mean direction of the von Mises component, in radians.
     kappa : array_like
-        Concentration of the directed component.
+        Concentration of the von Mises component.
     w : array_like
-        Weight of the directed component, from 0 to 1.
+        Mixture weight of the von Mises component, from 0 to 1.
 
     Returns
     -------
@@ -485,14 +486,14 @@ def directed_log_ratio(y, mu, kappa):
     y : array_like
         Headings in radians.
     mu : array_like
-        Mean direction of the directed component, in radians.
+        Mean direction of the von Mises component, in radians.
     kappa : array_like
-        Concentration of the directed component.
+        Concentration of the von Mises component.
 
     Returns
     -------
     numpy.ndarray
-        The log ratio. Above zero the directed component explains the heading
+        The log ratio. Above zero the von Mises component explains the heading
         better, below zero the uniform component does.
 
     See Also
@@ -511,23 +512,25 @@ def directed_log_ratio(y, mu, kappa):
 
 
 def directed_probability(y, mu, kappa, w=0.5):
-    """Probability that a heading came from the directed component of a vMU.
+    """Posterior probability that a heading came from the von Mises component of a vMU.
 
-    This is the responsibility of the von Mises component for the heading.
+    With the fitted mixture weight ``w``, this is the posterior component
+    probability, also called the responsibility. The default ``w=0.5`` gives the
+    components equal prior odds. The result then compares only how well they explain
+    the heading, and is 0.5 when they explain it equally well.
 
     Parameters
     ----------
     y : array_like
         Headings in radians.
     mu : array_like
-        Mean direction of the directed component, in radians.
+        Mean direction of the von Mises component, in radians.
     kappa : array_like
-        Concentration of the directed component.
+        Concentration of the von Mises component.
     w : array_like
-        Weight of the directed component. The default 0.5 compares the two
-        components alone, which makes the headings of groups with different weights
-        comparable. Give the fitted weight to include how often headings are
-        directed.
+        Mixture weight of the von Mises component. The default 0.5 makes the headings
+        of groups with different weights comparable. Give the fitted weight to include
+        how often headings are directed.
 
     Returns
     -------
@@ -563,11 +566,12 @@ def summarize_directed(y, mu, kappa, w=0.5, *, prob=0.90):
     y : array_like
         One heading per observation, in radians.
     mu, kappa : array_like
-        Mean direction and concentration of the directed component, with the draws
-        along the first axis and one column per heading, or a single column that all
-        headings share.
+        Mean direction and concentration of the von Mises component, with the
+        draws along the first axis and one column per heading, or a single column that
+        all headings share.
     w : array_like
-        Weight of the directed component, in the same shape, or one number.
+        Mixture weight of the von Mises component, in the same shape, or one number.
+        The default 0.5 gives the components equal prior odds.
     prob : float
         Probability mass of the highest density interval (HDI).
 
@@ -577,7 +581,7 @@ def summarize_directed(y, mu, kappa, w=0.5, *, prob=0.90):
         One row per heading:
 
         - ``mean``, ``lo``, ``hi``: posterior mean and HDI of the probability;
-        - ``favoured``: posterior probability that the directed component explains
+        - ``favoured``: posterior probability that the von Mises component explains
           the heading better than the uniform one.
     draws : numpy.ndarray
         The probability in every draw, ``(draws, headings)``.

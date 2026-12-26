@@ -163,7 +163,7 @@ def draw(scores, kappa_mu, curves):
     ax.set_xlim(1.06 * low, max(-.06 * low, 1.3 * max(d + s for d, s in rows.values())))
     ax.set_xlabel("ELPD difference", labelpad=4)
 
-    draw_panel_title(page, "b", 262, 14, 382, "Agreement between individuals")
+    draw_panel_title(page, "b", 262, 14, 382, "Between-individual concentration")
     ax = page.axes(304, 44, 156, 116)
     F.style_axis(ax)
     mean, lo, hi = kappa_mu["one_level"][0]

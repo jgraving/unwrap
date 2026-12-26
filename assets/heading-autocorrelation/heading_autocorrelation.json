@@ -1,5 +1,5 @@
 {
-  "code_revision": "fd87c0a8ac72f00cd2262008f65dbd92fe76aec7",
+  "code_revision": "62d7dada5ea5cecedb68c72c902d8b6f528c381b",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pin_revision_locusts": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
@@ -29,11 +29,11 @@
   },
   "fonts": {
     "normal": {
-      "file": "Arial.ttf",
+      "file": "arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arial_Bold.ttf",
+      "file": "arialbd.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -360,7 +360,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03ba, mode 1",
+        "effect": "\u03ba, component 1",
         "kind": "kappa",
         "mean": 2.2214,
         "lo": 1.5727,
@@ -370,7 +370,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03ba, mode 2",
+        "effect": "\u03ba, component 2",
         "kind": "kappa",
         "mean": 1.7792,
         "lo": 1.2255,
@@ -380,7 +380,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03ba SD, mode 1",
+        "effect": "\u03ba SD, component 1",
         "kind": "kappa",
         "mean": 2.4074,
         "lo": 1.5612,
@@ -390,7 +390,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03ba SD, mode 2",
+        "effect": "\u03ba SD, component 2",
         "kind": "kappa",
         "mean": 1.8204,
         "lo": 1.0968,
@@ -400,7 +400,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03bc, mode 1",
+        "effect": "\u03bc, component 1",
         "kind": "mu",
         "mean": -86.8671,
         "lo": -92.3744,
@@ -410,7 +410,7 @@
       {
         "study": "locust_decision",
         "fit": "All steps",
-        "effect": "\u03bc, mode 2",
+        "effect": "\u03bc, component 2",
         "kind": "mu",
         "mean": 79.7522,
         "lo": 72.8807,
@@ -420,7 +420,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03ba, mode 1",
+        "effect": "\u03ba, component 1",
         "kind": "kappa",
         "mean": 1.9474,
         "lo": 1.3028,
@@ -430,7 +430,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03ba, mode 2",
+        "effect": "\u03ba, component 2",
         "kind": "kappa",
         "mean": 1.706,
         "lo": 1.1229,
@@ -440,7 +440,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03ba SD, mode 1",
+        "effect": "\u03ba SD, component 1",
         "kind": "kappa",
         "mean": 1.8829,
         "lo": 0.9978,
@@ -450,7 +450,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03ba SD, mode 2",
+        "effect": "\u03ba SD, component 2",
         "kind": "kappa",
         "mean": 1.2674,
         "lo": 0.3688,
@@ -460,7 +460,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03bc, mode 1",
+        "effect": "\u03bc, component 1",
         "kind": "mu",
         "mean": -85.8926,
         "lo": -91.8707,
@@ -470,7 +470,7 @@
       {
         "study": "locust_decision",
         "fit": "Every 2nd step",
-        "effect": "\u03bc, mode 2",
+        "effect": "\u03bc, component 2",
         "kind": "mu",
         "mean": 81.6192,
         "lo": 74.2927,
@@ -1069,7 +1069,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03ba SD, mode 1",
+        "effect": "\u03ba SD, component 1",
         "kind": "kappa",
         "Every 2nd step": 1.034,
         "Every 3rd step": null,
@@ -1077,7 +1077,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03ba SD, mode 2",
+        "effect": "\u03ba SD, component 2",
         "kind": "kappa",
         "Every 2nd step": 1.191,
         "Every 3rd step": null,
@@ -1085,7 +1085,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03ba, mode 1",
+        "effect": "\u03ba, component 1",
         "kind": "kappa",
         "Every 2nd step": 1.004,
         "Every 3rd step": null,
@@ -1093,7 +1093,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03ba, mode 2",
+        "effect": "\u03ba, component 2",
         "kind": "kappa",
         "Every 2nd step": 1.044,
         "Every 3rd step": null,
@@ -1101,7 +1101,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03bc, mode 1",
+        "effect": "\u03bc, component 1",
         "kind": "mu",
         "Every 2nd step": 1.046,
         "Every 3rd step": null,
@@ -1109,7 +1109,7 @@
       },
       {
         "study": "locust_decision",
-        "effect": "\u03bc, mode 2",
+        "effect": "\u03bc, component 2",
         "kind": "mu",
         "Every 2nd step": 1.075,
         "Every 3rd step": null,
@@ -1411,7 +1411,7 @@
           "se_delta_elpd": 19.05
         },
         {
-          "pretty_name": "Intercept-only",
+          "pretty_name": "No predictors",
           "elpd": -25606.47,
           "delta_elpd": -201.85,
           "se_delta_elpd": 19.52
@@ -1443,7 +1443,7 @@
           "se_delta_elpd": 17.29
         },
         {
-          "pretty_name": "Intercept-only",
+          "pretty_name": "No predictors",
           "elpd": -9342.28,
           "delta_elpd": -162.77,
           "se_delta_elpd": 17.6
@@ -1454,7 +1454,7 @@
   "outputs": {
     "supp_autocorrelation.pdf": "8f83c12075240b8a14094c340043dd413cbf2d44652b0d43c3ac729ccba54dba",
     "supp_autocorrelation.png": "8d4ee1a47eb4258d8161d6a2f7f479110e1fcdf981a79af9ee0250beaf983499",
-    "supp_thinning_robustness.pdf": "52e766bce9a99db4488aed2009dd456f683d3d563138d1d6f694b22fdd3daf48",
-    "supp_thinning_robustness.png": "012d4effcf0a120680583e71ef6aa65e8f8406885f5ea3b7329c5e07705fd57c"
+    "supp_thinning_robustness.pdf": "71ffba2702c7023671869060e22f446fc53e60288423aff4b7478b4c431a22c1",
+    "supp_thinning_robustness.png": "afaa44f4028ef575938f121dc3182726628e0d3767ee4d7ab83034b1f360cafb"
   }
 }

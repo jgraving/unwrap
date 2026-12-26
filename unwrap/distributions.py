@@ -100,7 +100,7 @@ class VonMisesMixture:
     name : str
         Name of the variable.
     w : tensor_like
-        Weights of the K components, in ``[0, 1]`` and with a sum of 1. The
+        Mixture weights of the K components, in ``[0, 1]`` and with a sum of 1. The
         components are the last axis.
     mu : tensor_like
         Mean directions of the components, in radians.
@@ -164,8 +164,9 @@ class VonMisesMixture:
 class VonMisesUniformMixture:
     r"""Mixture of a von Mises and a uniform component (vMU).
 
-    It describes headings of which a fraction ``w`` is directed and the rest is
-    uniform around the circle.
+    A heading comes from the von Mises component with probability ``w``, and otherwise
+    from the uniform component. The von Mises component describes the directed
+    headings.
 
     .. math::
 
@@ -178,11 +179,11 @@ class VonMisesUniformMixture:
     name : str
         Name of the variable.
     w : tensor_like
-        Weight of the directed component, in ``[0, 1]``.
+        Mixture weight of the von Mises component, in ``[0, 1]``.
     mu : tensor_like
-        Mean direction of the directed component, in radians.
+        Mean direction of the von Mises component, in radians.
     kappa : tensor_like
-        Concentration of the directed component.
+        Concentration of the von Mises component.
     **kwargs
         Other arguments of ``pm.Mixture``, such as ``observed`` or ``dims``.
 

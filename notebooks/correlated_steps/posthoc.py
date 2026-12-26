@@ -14,7 +14,7 @@ They are defined in :mod:`unwrap.autocorrelation`; this module applies them
 to the five studies.
 
 :func:`metric_comparison` sets the three measures side by side against a
-within-animal permutation null, to show which of them read directedness as
+within-animal permutation null, to show which of them read a high concentration as
 dependence (the locusts at the highest density, across the order
 treatments).
 
@@ -168,7 +168,7 @@ def effects(study, idata):
     out = {}
     if study == "locust_marching":
         # kappa: the concentration of a locust's headings around its own mean
-        # direction; kappa_mu: the agreement between locusts' mean directions
+        # direction; kappa_mu: the between-locust concentration
         for symbol, name in (("κ", "kappa_slope"), ("κ_μ", "kmu_slope")):
             for label, term in (("order", "t_order"), ("density", "t_density"),
                                 ("density × order", "t_density:t_order")):
@@ -178,14 +178,14 @@ def effects(study, idata):
         out[("σ: individual κ", "sd")] = read_parameter("sigma")(post)
     elif study == "locust_decision":
         for c in (0, 1):
-            out[(f"κ, mode {c + 1}", "kappa")] = inverse_softplus(
+            out[(f"κ, component {c + 1}", "kappa")] = inverse_softplus(
                 read_parameter("kappa_pop_sorted", sel={"kappa_pop_sorted_dim_0": c})(post))
         for c in (0, 1):
-            out[(f"κ SD, mode {c + 1}", "kappa")] = read_parameter(
+            out[(f"κ SD, component {c + 1}", "kappa")] = read_parameter(
                 "kappa_sigma_sorted", sel={"kappa_sigma_sorted_dim_0": c})(post)
         for c in (0, 1):
             draws = read_parameter("mu_pop_sorted", sel={"mu_pop_sorted_dim_0": c})(post)
-            out[(f"μ, mode {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
+            out[(f"μ, component {c + 1}", "mu")] = np.rad2deg(np.angle(np.exp(1j * draws)))
     elif study == "bat_homing":
         for c, label in enumerate(BAT_LABELS):
             out[(f"κ: {label}", "kappa")] = read_parameter("kappa_treat", sel={"kappa_treat_dim_0": c})(post)
@@ -255,10 +255,10 @@ PARAMETER_GROUPS = {
                         ("μ:", "Mean direction of the population"),
                         ("σ:", "Differences between locusts in κ (SD)")),
     "locust_decision": (("κ SD", "Differences between locusts in κ (SD)"),
-                        ("κ,", "Concentration κ around each of the two directions"),
-                        ("μ,", "The two mean directions")),
+                        ("κ,", "Concentration κ of each component"),
+                        ("μ,", "Mean direction of each component")),
     "bat_homing": (("κ:", "Effects of the treatments on κ"),
-                   ("p(directed):", "Effects of the treatments on the share of directed steps"),
+                   ("p(directed):", "Effects of the treatments on the mixture weight, p(directed)"),
                    ("μ:", "Effects of the treatments on the mean direction"),
                    ("σ:", "Differences between bats (SD)")),
     "zebra_group_escape": (("κ:", "Effects of the approach and the neighbors on κ"),
@@ -424,10 +424,10 @@ def step_headings(study, df):
 
 
 # ----------------------------------------------------------------------
-# Which metric: directedness against dependence between steps
+# Which metric: concentration against dependence between steps
 # ----------------------------------------------------------------------
 #: The metrics compared by :func:`metric_comparison`, with their labels.
-METRICS = {"resultant": "Directedness (mean resultant length)",
+METRICS = {"resultant": "Mean resultant length",
            "plain": "Heading correlation",
            "centred": "Heading autocorrelation (centered per animal)",
            "turning": "Turning-angle correlation"}
@@ -466,8 +466,8 @@ def metrics_from_sums(s, pick=None):
 
 def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATIONS,
                       n_boot=N_BOOT, seed=SEED):
-    """Directedness and three measures of dependence between successive
-    steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
+    """Within-animal concentration (mean resultant length) and three measures of
+    dependence between successive steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
     ``by``, with a :data:`PROB` bootstrap interval over animals and the mean
     and :data:`PROB` range of a null in which each animal's steps are
     permuted.
@@ -475,7 +475,7 @@ def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATI
     The permutation keeps each animal's headings, and so how directed it
     is, but removes any order among its steps, so the null shows what a
     metric reads for animals that are exactly as directed and have no
-    dependence between steps. ``directedness`` is the mean over animals of
+    dependence between steps. ``resultant`` is the mean over animals of
     each animal's mean resultant length; the heading correlation is the mean
     cosine of the difference between successive headings; the heading
     autocorrelation centres the headings on each animal's mean resultant

@@ -216,7 +216,7 @@ grouping. A model is worth the extra work when any of these holds:
   is one,
 - a treatment could change direction, concentration or both,
 - you have a continuous predictor, or more than one predictor, or
-- headings may have more than one mode, or an undirected fraction.
+- headings may have more than one mode, or some of them may be undirected.
 
 Each test corresponds to a model term. The Rayleigh test becomes the
 concentration (`kappa ~ 1`), the Watson-Williams test a treatment effect
@@ -262,19 +262,19 @@ describes two clusters, or a cluster plus scattered headings, as one weak
 cluster with a low concentration. Use a [mixture](math/mixtures.md):
 
 - **von Mises–uniform** when some headings are directed and the rest are not.
-  The weight is the fraction of directed headings, and the concentration
-  describes only the directed ones, so the model estimates how often animals
-  orient and how precisely they do as separate parameters. The [bat homing
-  example](notebooks/bat_homing.ipynb) fits it.
+  The mixture weight is the probability that a heading is directed, and the
+  concentration describes only the directed headings, so the model estimates
+  how often animals orient and how precisely they do as separate parameters.
+  The [bat homing example](notebooks/bat_homing.ipynb) fits it.
 - **Two von Mises components** when there are two competing directions.
   The [locust decision-making example](notebooks/locust_decision.ipynb)
   fits it.
 
-Weights, directions and concentrations can each depend on predictors and vary
-among animals. Watch for label switching when two components have the same
-form, and compare the mixture with a single von Mises model (see "How do I
-compare models?" below). These patterns can all have the same low mean
-resultant length; see [A low MRL does not tell you which pattern you
+Weights, directions and concentrations can each depend on predictors and vary among
+animals. Watch for label switching when two components have the same form, and compare
+the mixture with a single von Mises model (see "How do I compare models?" below). These
+patterns can all have the same low mean resultant length; see [A low MRL does not tell
+you which pattern you
 have](circular-data-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
 
 </details>

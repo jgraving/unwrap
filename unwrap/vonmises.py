@@ -115,8 +115,8 @@ def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)
     center : array_like, default 0.0
         Direction of the middle of the sector, in radians.
     uniform_weight : array_like, default 0.0
-        Weight of a uniform component, for a von Mises–uniform mixture. In terms of
-        the directed fraction ``w`` of such a mixture, it is ``1 - w``.
+        Mixture weight of the uniform component, for a von Mises–uniform mixture. It is
+        ``1 - w``, where ``w`` is the mixture weight of the von Mises component.
 
     Returns
     -------

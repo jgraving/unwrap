@@ -18,7 +18,7 @@ parameters, not a fit. They explain the ideas the worked examples rely on:
   a narrow and a wide sector. Only the point density keeps growing with
   concentration, and it punishes an aim error most.
 * ``goal-individuals``: consistent individuals can disagree with each other
-  (low between-individual agreement) or agree (high agreement).
+  or agree, which the mean resultant length R between them measures.
 
 The light run also writes the combined paper figure,
 ``assets/interpretation-cartoons/interpretation_cartoons.pdf`` and ``.png``,
@@ -351,7 +351,7 @@ def draw_individual_ring(fig, spec, means_deg, title, colors, letter=None, rng_s
                                     shrinkA=0, shrinkB=0))
     agree = np.abs(np.mean(np.exp(1j * np.deg2rad(means_deg))))
     ax.set_title(title, size=9.5, weight="normal", y=1.1, linespacing=1.25)
-    ax.text(0.5, -0.05, f"agreement R = {agree:.2f}", transform=ax.transAxes, ha="center",
+    ax.text(0.5, -0.05, f"R between animals = {agree:.2f}", transform=ax.transAxes, ha="center",
             va="top", size=9.5, color=INK)
     if letter:
         label(ax, letter, x=-0.12, y=1.1)
@@ -380,7 +380,7 @@ def draw_individuals(fig, spec, letters=None, summary=False):
 
 
 def draw_levels(fig, spec, between_off, between_on, letter=None):
-    """Within-animal consistency stays high while between-animal agreement rises."""
+    """R within animals stays high while R between animals rises."""
     ax = fig.add_subplot(spec)
     from scipy.special import i0e, i1e  # noqa: PLC0415
     within = float(i1e(12) / i0e(12))
@@ -407,8 +407,8 @@ def individuals():
     save(fig, "goal-individuals", "Consistent individuals can disagree or agree",
          "Two ring plots each show six animals as colored arrows to their mean bearings, "
          "with five tightly clustered headings per animal on the rim. On the left the means "
-         f"point all around the circle (agreement R = {a1:.2f}). On the right the same "
-         f"consistent animals point within about 30° of the top (R = {a2:.2f}).")
+         f"point all around the circle (mean resultant length between animals R = {a1:.2f}). "
+         f"On the right the same consistent animals point within about 30° of the top (R = {a2:.2f}).")
     return a1, a2
 
 
@@ -442,7 +442,7 @@ def paper_figure(out_dir=PAPER_DIR):
                          "peak_half_width_degrees": float(peak),
                          "peak_difference": round(depth, 6),
                          "difference_at_90_degrees": round(at90, 6)},
-        "between_individual_agreement": {"disagree": round(between[0], 6),
+        "between_individual_mean_resultant_length": {"disagree": round(between[0], 6),
                                          "agree": round(between[1], 6)},
     }
     (out_dir / "interpretation_cartoons.json").write_text(json.dumps(numbers, indent=2) + "\n")
@@ -468,7 +468,7 @@ def main():
         aim_scatter(phone=True)
         sector_width(phone=True)
         print("point density ratios", point_density())
-        print("agreement", individuals())
+        print("R between animals", individuals())
         if not DARK:
             paper_figure()
 

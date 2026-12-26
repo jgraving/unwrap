@@ -17,9 +17,12 @@ $$
 $$
 
 $\boldsymbol{\beta}$ and $\boldsymbol{\alpha}$ are population-level
-coefficients. $\mathbf{b}_i$ and $\mathbf{a}_i$ are animal-specific offsets for
-mean direction and concentration. An offset can change a baseline
-intercept, a treatment response, or a continuous slope. The observation model is
+coefficients. $\mathbf{b}_i$ and $\mathbf{a}_i$ are individual-level effects:
+animal-specific offsets for mean direction and concentration. The mixed-model
+literature calls them random effects, but in a Bayesian model every parameter,
+including $\boldsymbol{\beta}$ and $\boldsymbol{\alpha}$, is a random variable.
+An offset can change a baseline intercept, a treatment response, or a continuous
+slope. The observation model is
 
 $$
 \begin{aligned}
@@ -57,7 +60,7 @@ differences supported by the observations.
 These multivariate Normal priors are one predictor-scale construction.
 An angular offset can instead use the circular construction below.
 
-## Circular offsets: between-animal alignment
+## Circular offsets: between-animal concentration
 
 For a genuinely angular effect, such as an animal's baseline directional
 offset, a circular alternative is
@@ -73,24 +76,23 @@ where $\mathbf{x}_0=(1,0,\ldots,0)^\top$ is the baseline design vector.
 This replaces the Normal prior for that angular offset. The remaining
 offsets can still use appropriate predictor-scale distributions.
 
-$\kappa_\mu$ measures how tightly animal directional offsets cluster around
-the population direction. Give it a hyperprior when estimating this alignment
-from the data. It is different from the observation concentration
-$\kappa_{in}$:
+$\kappa_\mu$ is the between-animal concentration: how closely the animals'
+mean directions cluster around the population direction. Give it a hyperprior
+when estimating it from the data. It is different from $\kappa_{in}$, the
+within-animal concentration:
 
 | Quantity | Biological interpretation |
 | --- | --- |
-| $\kappa_{in}$ | Consistency of headings within an animal at the specified predictors |
-| $\kappa_\mu$ | Alignment of animal mean-direction offsets around the population value |
+| $\kappa_{in}$, within-animal concentration | How closely the headings of an animal follow its own mean direction at the specified predictors |
+| $\kappa_\mu$, between-animal concentration | How closely the animals' mean directions agree with the population direction |
 
 Thus, each animal's headings can be concentrated around its own mean
-direction (high observation concentration) while the mean directions vary
-between animals (low between-animal alignment). The reverse is also
-possible: animals that agree on a direction but individually wander around
-it.
+direction (high $\kappa_{in}$) while the mean directions vary between animals
+(low $\kappa_\mu$). The reverse is also possible: animals that agree on a
+direction but individually wander around it.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between-dark.svg#only-dark)
 Angular treatment offsets can be modeled similarly when supported by the
 experimental design.
 
@@ -176,10 +178,11 @@ concentrated.
 The model above does not assume that an animal's direction before the event
 says anything about its direction after it. The alternative, one offset per
 animal plus a second offset for the change, builds in a limit. If the two
-offsets are independent and von Mises, the agreement after the event is
-$R(\kappa_{\mu,0})\,R(\kappa_{\mu,1})$, which can never be larger than
-the agreement before it, $R(\kappa_{\mu,0})$. Use separate directions
-when an event might bring animals together.
+offsets are independent and von Mises, the agreement between animals after
+the event, as a mean resultant length, is
+$R(\kappa_{\mu,0})\,R(\kappa_{\mu,1})$, which can never be larger than the
+agreement before it, $R(\kappa_{\mu,0})$. Use separate directions when an
+event might bring animals together.
 
 The [zebra example](../notebooks/zebra_group_escape.ipynb) fits this kind of
 model to the headings of zebras before and after a person approaches, with
@@ -198,12 +201,12 @@ The same fitted model supports different biological summaries:
 Setting offsets to zero describes a reference animal. It generally differs
 from the prediction averaged over animal variation, because averaging
 over animals spreads the predicted headings, and because softplus is curved,
-so the average $\kappa$ is not softplus of the average predictor. In particular, observation concentration and between-animal
-dispersion both shape the distribution of headings pooled across animals.
+so the average $\kappa$ is not softplus of the average predictor. In particular, the within- and between-animal concentrations
+both shape the distribution of headings pooled across animals.
 Posterior predictive checks at both levels help distinguish these patterns.
 
-![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg#only-light)
-![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and concentration 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over between-animal offsets with alignment 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels-dark.svg#only-dark)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a within-animal concentration of 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels.svg#only-light)
+![One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a within-animal concentration of 4, and its 90% highest density arc spans about ±51°. The grey new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.](../assets/glmm-prediction-levels-dark.svg#only-dark)
 
 [`SimulatedGroups`](../reference/python/population.md#unwrap.population.SimulatedGroups) makes the
 predictions for a new animal from a fitted Bambi model.

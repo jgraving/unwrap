@@ -365,7 +365,7 @@ selection_forest_plot <- function(sweep_df) {
 }
 
 LEVEL_LABELS <- c(within = "within individuals: concentration\nof each locust's headings",
-                  between = "between individuals: agreement\nof locusts' mean directions")
+                  between = "between individuals: concentration\nof locusts' mean directions")
 LEVEL_COLOURS <- c(within = "#f4a300", between = "#2f64ad")
 LEVEL_SHAPES <- c(within = 15, between = 16)
 LEVEL_OPEN_SHAPES <- c(within = 0, between = 1)  # observed values

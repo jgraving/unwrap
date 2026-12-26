@@ -116,7 +116,7 @@ cell_ppc_stats <- function(animal_metadata, data, animal_rows, yrep) {
 # ---------------------------------------------------------------------
 # Step 1: one mean direction per locust
 # ---------------------------------------------------------------------
-# Agreement between the locusts' mean directions by order, at the mean density
+# Between-locust concentration by order, at the mean density
 # over the headings: mean resultant length with its 90% HDI.
 mean_direction_order_effects <- function(fit, data) {
   grid <- data.frame(t_order = 2 * order_levels - 1, t_density = mean(data$t_density))
