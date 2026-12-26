@@ -92,3 +92,94 @@ def plot_black_bear_activity(curves, *, save=True,
     fig.tight_layout()
     _save(fig, save, save_path)
     return fig
+
+
+GREY = "#9e9e9e"
+DARK = "#3a3a3a"
+
+
+def clean_axes(ax):
+    ax.tick_params(labelsize=7, width=0.6, length=3, direction="out")
+    for side in ("left", "bottom"):
+        ax.spines[side].set_linewidth(0.6)
+    plots.despine(ax)
+
+
+def hours_from_noon(hours):
+    """Position of an hour on an axis from noon to noon, with midnight at 24."""
+    hours = np.asarray(hours, float)
+    return np.where(hours < 12, hours + 24, hours)
+
+
+def noon_axis(ax):
+    ax.axvline(24, color=GREY, lw=0.6, ls=":", zorder=0)
+    ax.set_xlim(12, 36)
+    ax.set_xticks([12, 18, 24, 30, 36], ["12:00", "18:00", "0:00", "6:00", "12:00"])
+    ax.set_xlabel("Time of day", fontsize=8)
+
+
+def draw_curve(ax, part, color, label, band=True):
+    """A curve from noon to noon, in two pieces that meet, or do not, at midnight."""
+    after = part[part["Time"] >= 12]
+    before = part[part["Time"] <= 12].assign(Time=lambda d: d["Time"] + 24)
+    for piece, name in ((after, label), (before, None)):
+        if band:
+            ax.fill_between(piece["Time"], piece["low"], piece["high"], color=color, alpha=0.25,
+                            linewidth=0, zorder=1)
+        ax.plot(piece["Time"], piece["mean"], color=color, lw=1.3, zorder=2, label=name)
+
+
+def plot_activity(observed, curves=None, previous=None, previous_label="Previous model"):
+    """Detections per 1,000 camera-hours from noon to noon, one panel per season.
+
+    ``observed`` is ``observed_activity()``. ``curves`` and ``previous`` are
+    ``activity_curves()`` of the model and of the one before it (grey)."""
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.6), sharey=True, constrained_layout=True)
+    for ax, (season, color) in zip(axes, SEASON_COLORS.items()):
+        if previous is not None:
+            draw_curve(ax, previous[previous["Season"] == season], GREY, previous_label, band=False)
+        if curves is not None:
+            draw_curve(ax, curves[curves["Season"] == season], color, "Model (90% HDI)")
+        points = observed[observed["Season"] == season]
+        ax.plot(hours_from_noon(points["Time"]), points["rate"], "o", mfc="white", mec=color, mew=0.8,
+                ms=3.8, zorder=3, label="Observed")
+        ax.set_title(season, fontsize=8)
+        clean_axes(ax)
+        noon_axis(ax)
+        ax.legend(frameon=False, fontsize=6.5, loc="upper right")
+    axes[0].set_ylim(0, 1.08 * axes[0].get_ylim()[1])   # room for the legend
+    axes[0].set_ylabel("Hours with a bear detected\n(per 1,000 camera-hours)", fontsize=8)
+    return fig
+
+
+def plot_model_comparison(table):
+    """ELPD differences from the best model, with standard errors across sites."""
+    fig, ax = plt.subplots(figsize=(4.2, 1.5), constrained_layout=True)
+    y = np.arange(len(table))
+    ax.errorbar(table["delta_elpd"], y, xerr=table["se_delta_group"], fmt="o", color=DARK, ms=4,
+                lw=1.2, capsize=2.5)
+    ax.axvline(0, color=GREY, lw=0.6, ls="--", zorder=0)
+    ax.set_yticks(y, table["model"])
+    ax.set_ylim(len(table) - 0.5, -0.5)
+    ax.set_xlabel("ELPD difference from the best model", fontsize=8)
+    clean_axes(ax)
+    return fig
+
+
+def plot_simulated_detections(simulated):
+    """Observed detections per hour (open circles) and the 90% interval of the
+    detections simulated from the model, one panel per season."""
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.6), sharey=True, constrained_layout=True)
+    for ax, (season, color) in zip(axes, SEASON_COLORS.items()):
+        part = simulated[simulated["Season"] == season]
+        x = hours_from_noon(part["Time"])
+        ax.errorbar(x, part["mean"], yerr=[part["mean"] - part["low"], part["high"] - part["mean"]],
+                    fmt="o", color=color, ms=3, lw=1.1, capsize=0, label="Simulated (90% interval)")
+        ax.plot(x, part["observed"], "o", mfc="none", mec=DARK, mew=0.8, ms=4.5, label="Observed")
+        ax.set_title(season, fontsize=8)
+        clean_axes(ax)
+        noon_axis(ax)
+        ax.legend(frameon=False, fontsize=6.5, loc="upper right")
+    axes[0].set_ylim(bottom=0)
+    axes[0].set_ylabel("Hours with a bear detected", fontsize=8)
+    return fig

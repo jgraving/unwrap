@@ -16,6 +16,13 @@ bear_harmonics <- function(time) {
              cos12 = cos(2 * pi * time / 12), sin12 = sin(2 * pi * time / 12))
 }
 
+# The predictors of all models on the page: the hour as a number between -1 (midnight)
+# and 1 (the next midnight), its square, and bear_harmonics().
+bear_hour_predictors <- function(time) {
+  hour <- (time - 12) / 12
+  cbind(data.frame(hour = hour, hour_squared = hour^2), bear_harmonics(time))
+}
+
 load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
   # ensure_data() reads data_root from the session; the other examples set it
   # in their Setup, so fall back to the same default here.
@@ -33,5 +40,5 @@ load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
   d$Site <- factor(d$Site)
   d$Season <- factor(unname(labels[d$Season]), levels = c("Spring", "Fall"))
   d$trials <- d$success + d$failure
-  cbind(d, bear_harmonics(d$Time))
+  cbind(d, bear_hour_predictors(d$Time))
 }

@@ -42,6 +42,13 @@ def harmonics(time):
     }
 
 
+def hour_predictors(time):
+    """The predictors of all models on the page: the hour as a number between -1
+    (midnight) and 1 (the next midnight), its square, and :func:`harmonics`."""
+    hour = (np.asarray(time, dtype=float) - 12) / 12
+    return {"hour": hour, "hour_squared": hour ** 2, **harmonics(time)}
+
+
 def load_black_bear_occasions(data_root=None, md5=SOURCE_MD5):
     """Load the black bear occasion table and add model columns.
 
@@ -50,7 +57,7 @@ def load_black_bear_occasions(data_root=None, md5=SOURCE_MD5):
     DataFrame with one row per site, hour (0-23) and season:
     ``Site``, ``Time``, ``Season`` (categorical, Spring then Fall),
     ``success``, ``failure``, ``trials`` (= success + failure) and the
-    harmonic predictors from :func:`harmonics`.
+    predictors from :func:`hour_predictors`.
     """
     df = load_black_bear_activity(data_root, md5=md5)
     df["Site"] = df["Site"].astype(str)
@@ -59,6 +66,6 @@ def load_black_bear_occasions(data_root=None, md5=SOURCE_MD5):
     if df["Season"].isna().any():
         raise ValueError("unexpected Season code in the black bear table")
     df["trials"] = df["success"] + df["failure"]
-    for name, values in harmonics(df["Time"]).items():
+    for name, values in hour_predictors(df["Time"]).items():
         df[name] = values
     return df.reset_index(drop=True)

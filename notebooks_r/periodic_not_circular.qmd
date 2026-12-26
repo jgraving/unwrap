@@ -23,34 +23,34 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Periodic predictors: activity rhythms
 
-Time of day is periodic: midnight at the end of one day is the same phase as midnight at the start. Activity is not: a level near 0 is very different from one near 1. So the daily cycle belongs in the predictors, as sine and cosine terms, while the likelihood follows the response. A periodic predictor does not make the response circular.
+At what time of day are black bears active, and does this differ between spring and fall? Camera traps recorded American black bears (*Ursus americanus*) at 100 sites in northern Minnesota.
 
-This notebook fits camera-trap detections of American black bears (Iannarilli et al. 2025). The detection probability follows a daily pattern built from sine and cosine terms of the hour, and the likelihood is binomial, because the outcome is a count of detections.
+Time of day is **periodic**: 23:59 is next to 0:00. The outcome is not. A detection rate is an ordinary number, and a rate of 0 is as far from the highest rate as it can be. We therefore put the cycle into the predictors, as sine and cosine terms, and choose the likelihood that fits the outcome. Here, this is a binomial distribution, because we count detections.
 
+**What we found.** In spring, bears are active in the morning and in the evening, with peaks at about 8:00 and 19:00. In fall, there is a single clear peak at about 20:00.
+
+We fit three different models of increasing complexity:
+
+| Model | Question |
+| --- | --- |
+| Hour as a number | What goes wrong if we treat time of day like any other predictor? |
+| One daily cycle | Does the detection rate rise and fall once a day? |
+| Two cycles | Are there two peaks, for example at dawn and dusk? |
 
 ## Setup
 
-Follow the [R setup](../getting-started-r.md)
-page for the environment and kernel prerequisites. The first code cell
-checks the pinned packages and CmdStan and stops with a pointer there
-if the one-time setup has not been run. Run the cells in order.
-
+See the [R setup guide](https://circularstats.org/unwrap/getting-started-r/).
 
 ```{r}
 #| cell-id: "periodic-not-circular-002"
-# Setup: check that this notebook's stack is available. The examples
-# are verified against the pinned package set recorded in renv.lock, so
-# this cell deliberately does not auto-install: an unpinned install
-# could silently drift from the verified set. Run the one-time setup on
-# the R setup page first (docs/getting-started-r.md).
-
-required <- c("brms", "posterior", "circular", "ggplot2", "ragg",   "patchwork")
+# Stop if a package is missing. The R setup guide installs all of them.
+required <- c("brms", "posterior", "loo", "ggplot2", "ragg", "patchwork")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 
 cmdstan_ok <- tryCatch(
   dir.exists(as.character(cmdstanr::cmdstan_path())),
@@ -58,37 +58,19 @@ cmdstan_ok <- tryCatch(
 if (!cmdstan_ok)
   stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
        " R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
-```
-
-```{r}
-#| cell-id: "periodic-not-circular-003"
-versions <- c(R = as.character(getRversion()),
-  vapply(c("brms", "posterior", "circular", "ggplot2", "ragg", "patchwork", "cmdstanr"),
-    function(p) as.character(packageVersion(p)), character(1)))
-versions
-
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}
 #| cell-id: "periodic-not-circular-004"
 suppressPackageStartupMessages({
   library(brms)
-  library(posterior)
-  library(circular)
   library(ggplot2)
   library(patchwork)
 })
-
-# brms loads rstan to read the saved fits; load it quietly here so its
-# startup note does not appear under the first fit.
+# brms loads rstan to read the saved fits; load it here without its message.
 invisible(suppressPackageStartupMessages(requireNamespace("rstan", quietly = TRUE)))
 
-
-```
-
-```{r}
-#| cell-id: "periodic-not-circular-005"
 repo_root <- if (file.exists(file.path("..", "R", "families.R"))) {
   ".."
 } else if (file.exists(file.path("R", "families.R"))) {
@@ -97,108 +79,240 @@ repo_root <- if (file.exists(file.path("..", "R", "families.R"))) {
   stop("Run from notebooks_r/ or the repository root.")
 }
 
+# Load the functions of the package and of this example.
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_data.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
-```
-
-```{r}
-#| cell-id: "periodic-not-circular-006"
 FIG_DIR <- file.path(repo_root, "figures", "periodic_not_circular")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-# Render PNGs for inline display; keep vector PDFs alongside them.
-# show_figure and save_figure come from the shared helpers.
 
-theme_set(theme_minimal(base_size = 12))
-
+SEED <- 42L
 ```
 
-```{r}
-#| cell-id: "periodic-not-circular-007"
-CHAINS <- 4L
+## The data
 
-```
-
-## Figure style
-
-Time runs from 0 to 24 hours. The two ends of the time axis are the same phase; the top and bottom of the detection axis are not.
-
-
-## 1. Black bear activity
-
-Iannarilli et al. (2025) estimate the daily activity of American black bears (*Ursus americanus*) from camera traps at 100 sites in northern Minnesota, in the springs and falls of 2016 to 2018. Deployments are cut into one-hour occasions, each a success if a bear was recorded. The notebook reads their table ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) from a byte-for-byte copy in [`unwrap-data`](https://github.com/jgraving/unwrap-data) (`black_bears/`), taken from [their GitHub repository](https://github.com/FabiolaIannarilli/HMs_Activity) at one commit and checked by MD5. Each row is one site, hour and season, with counts of occasions with (`success`) and without (`failure`) a detection, so the likelihood is binomial.
-
+Iannarilli et al. (2025) divided the recordings of each camera, from the springs and falls of 2016 to 2018, into intervals of one hour. An interval counts as a success if at least one bear was recorded. The table has one row per site, hour of the day and season: `success` is the number of intervals with a bear, and `trials` is the number of all intervals (camera-hours).
 
 ```{r}
 #| cell-id: "16f409b9"
-# Read the authors' occasion table (pinned commit, MD5-checked) and add the
-# 24-hour and 12-hour harmonics of the hour of day.
 occasions <- load_black_bear_occasions()
 cat(nrow(occasions), "rows:", nlevels(occasions$Site), "sites x 24 hours x 2 seasons\n")
-aggregate(cbind(success, trials) ~ Season, data = occasions, FUN = sum)
+occasions[35:40, c("Site", "Season", "Time", "success", "trials")]
 ```
 
-## 2. A trigonometric binomial model
+Detections are rare: a bear was recorded in 773 of 348,696 camera-hours in spring and in 244 of 222,480 in fall. We therefore show them per 1,000 camera-hours.
 
-Following Iannarilli et al. (2025, Tutorial 5), the detection probability uses a 24-hour and a 12-hour harmonic, so it can have one or two daily peaks:
+The figure below shows the observed rate for each hour, over all sites. The time axis goes from noon to noon, so midnight (dotted line) is in the middle.
+
+```{r}
+#| cell-id: "observed"
+observed <- bear_observed_activity(occasions)
+save_figure(bear_activity_plot(observed), "observed", 6.4, 2.6)
+```
+
+In spring, the rate has two peaks, one in the morning and one in the evening, and few bears were recorded at night. In fall, there is one peak in the evening. In both seasons, the rate changes smoothly across midnight, as we expect for a daily rhythm.
+
+## What goes wrong if time is an ordinary number?
+
+We start with a model that ignores the cycle. For site $j$, season $s$ and hour $t$, the number of intervals with a bear follows a binomial distribution with the detection probability $p$. We parameterize the model to allow the log-odds of a detection to change with the hour along a parabola:
 
 $$
-\operatorname{logit} p_{s,j}(t)=\beta_{0,s}+\beta_{1,s}\cos\tfrac{2\pi t}{24}+\beta_{2,s}\sin\tfrac{2\pi t}{24}+\beta_{3,s}\cos\tfrac{2\pi t}{12}+\beta_{4,s}\sin\tfrac{2\pi t}{12}+u_j,
-\qquad
-u_j\sim\operatorname{Normal}(0,\sigma_{\text{site}}).
+\begin{aligned}
+\mathrm{success} &\sim \operatorname{Binomial}(\mathrm{trials},\, p_{s,j}(t)),\\
+\operatorname{logit} p_{s,j}(t) &= \beta_{0,s}+\beta_{1,s}h+\beta_{2,s}h^2+u_j, \qquad h=\frac{t-12}{12},\\
+u_j &\sim \operatorname{Normal}(0,\sigma).
+\end{aligned}
 $$
 
-Each season $s$ has its own five coefficients (interactions with `Season` in the brms formula), and the site effect $u_j$ absorbs differences in how often bears pass each camera.
+- $h$ is the hour as a number from −1 (midnight) over 0 (noon) to 1 (the next midnight).
+- $\beta_{0,s}$, $\beta_{1,s}$ and $\beta_{2,s}$ describe the curve in season $s$. Each season has its own curve.
+- $u_j$ is the effect of site $j$, because bears pass some cameras more often than others. $\sigma$ is the standard deviation of these effects **between sites**.
 
-Priors: Normal(−6, 2) on the intercept (a few detections per 1,000 camera-hours), Normal(0, 1) on every harmonic and season coefficient, HalfNormal(1) on the site SD.
+The table lists the priors, with central 90% ranges.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Log-odds at average predictors, $\beta_0$ | Normal(−6, 2) | 0.1 to 60 detections per 1,000 camera-hours | A bear in front of a camera is rare, but we do not know how rare. | `Intercept` |
+| Effects of the hour, $\beta_1$ and $\beta_2$ | Normal(0, 1) | The odds change by a factor of up to 5 | Large changes over the day are possible, in either direction. | `hour`, `hour_squared` |
+| Differences between fall and spring, in $\beta_0$, $\beta_1$ and $\beta_2$ | Normal(0, 1) | The odds change by a factor of up to 5 | The seasons can differ strongly. | `SeasonFall` and its interactions |
+| Standard deviation between sites, $\sigma$ | HalfNormal(1) | 0.06 to 2.0 | Allows sites that differ little or strongly. | `sd_Site__Intercept` |
+
+The function `fit_model` samples 4 chains of 2,000 draws after 2,000 warmup draws, or loads the fit that an earlier run saved. It then checks the convergence.
 
 ```{r}
 #| cell-id: "8f9304c8"
-form <- bf(success | trials(trials) ~
-  (cos24 + sin24 + cos12 + sin12) * Season + (1 | Site))
-priors <- (
-  prior("normal(-6, 2)", class = "Intercept") +
-  prior("normal(0, 1)", class = "b") +
-  prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
-)
-# 4000 iterations with 2000 warmup. At 2000/1000
-# (seed 42) b_Intercept failed the R-hat gate: 1.0116, bulk ESS 587, 0 divergences.
-ITER <- 4000L
-WARMUP <- 2000L
-set.seed(42)
-fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, ITER,
-  WARMUP, data = occasions)
-if (is.null(fit)) {
-  fit <- brm(form, data = occasions, family = binomial(), prior = priors,
-    backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
-    cores = CHAINS, seed = 42, refresh = 0)
-  unwrap_save_fit_cache("periodic_black_bear_fit", fit, 42L, ITER,
-    WARMUP, data = occasions)
+# Each season has its own effects of the predictors.
+priors <- prior(normal(-6, 2), class = "Intercept") +
+  prior(normal(0, 1), class = "b") +
+  prior(normal(0, 1), class = "sd")   # half-normal, because brms keeps sd above 0
+
+# Sample a model, or read the fit that an earlier run saved (UNWRAP_R_FIT_CACHE=1):
+# 4 chains of 2,000 draws after 2,000 warmup draws. With 1,000 of each, the intercept of
+# the model with two cycles did not converge (R-hat 1.0116, bulk ESS 587).
+fit_model <- function(name, formula) {
+  columns <- c("Site", "Time", "Season", "success", "failure", "trials",
+               "cos24", "sin24", "cos12", "sin12")
+  columns <- union(columns, intersect(all.vars(formula$formula), names(occasions)))
+  fit <- unwrap_brms_fit(paste0("periodic_", name, "_fit"), SEED, 4000L, 2000L,
+    data = occasions[intersect(names(occasions), columns)], fit_call = function()
+      brm(formula, data = occasions, family = binomial(), prior = priors,
+          backend = "cmdstanr", chains = 4, cores = 4, iter = 4000, warmup = 2000,
+          seed = SEED, refresh = 0, silent = 2))
+  parameters <- grep("^(b_|sd_)", posterior::variables(fit), value = TRUE)
+  checks <- diagnose_fit(fit, parameters = parameters, gate = TRUE)
+  cat(sprintf("Highest R-hat %.3f, lowest bulk ESS %.0f, lowest tail ESS %.0f\n",
+              max(checks$rhat), min(checks$ess_bulk), min(checks$ess_tail)))
+  fit
 }
-# Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk and tail ESS > 400.
-parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(fit)),
-  value = TRUE)
-diagnose_fit(fit, parameters = parameters, gate = TRUE)
+
+fit_hour <- fit_model("black_bear_hour",
+  bf(success | trials(trials) ~ (hour + hour_squared) * Season + (1 | Site)))
 ```
 
-## 3. Black bear activity through the day
-
-Fitted detections per 1,000 camera-hours for a typical site (random intercept zero): posterior medians with 90% HDIs.
-
+The figure below shows the detection rate that the model predicts for the 100 sites (posterior mean and 90% HDI), with the observed rates as open circles.
 
 ```{r}
-#| cell-id: "1b588628"
-curves <- black_bear_activity(fit)
-save_figure(black_bear_plot(curves), "black_bear_activity_r", 4.2, 2.6)
+#| cell-id: "hour-figure"
+curves_hour <- bear_activity_curves(fit_hour, occasions)
+save_figure(bear_activity_plot(observed, curves_hour), "hour_as_a_number", 6.4, 2.6)
 ```
 
-In spring, bears are recorded mostly around dawn and dusk. At a typical site the curve peaks at about 3 detections per 1,000 camera-hours near 08:00 and about 3.6 near 19:00, with a dip around midday and few detections in the middle of the night. In fall the morning peak is gone, and activity rises to a single evening peak of about 1.7 near 20:00. Iannarilli et al. (2025) report the same patterns by maximum likelihood. The site standard deviation is about 0.9 on the logit scale, so some cameras record bears several times as often as others.
+The curve jumps at midnight. In fall, the model predicts @@A detections per 1,000 camera-hours just before midnight and @@B just after it, although the two moments are only minutes apart. For the model, they are the two ends of a line, as far apart as possible.
 
-The curves join at midnight because the predictor, time of day, is periodic: the sine and cosine terms take the same values at 00:00 and 24:00. The outcome is not periodic. Detection probability is an ordinary number between 0 and 1, not an angle, so it is modelled on its own scale with a binomial likelihood and never wrapped. Only a quantity that is itself a position on the cycle, such as the clock time of peak activity, would call for circular statistics.
+A parabola also has only one peak, so in spring the curve is highest in the @@C, when few bears were recorded. We therefore need a predictor that repeats every day.
 
-**Reference**
+## Does the rate rise and fall once a day?
 
-Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [https://doi.org/10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213). Data and code: [github.com/FabiolaIannarilli/HMs_Activity](https://github.com/FabiolaIannarilli/HMs_Activity) (CC BY 4.0).
+We replace the hour with its sine and cosine:
+
+$$
+\operatorname{logit} p_{s,j}(t)=\beta_{0,s}+\beta_{1,s}\cos\frac{2\pi t}{24}+\beta_{2,s}\sin\frac{2\pi t}{24}+u_j .
+$$
+
+The two terms together are a wave with a period of 24 hours. It has the same value at 0:00 and 24:00, so the curve cannot jump at midnight. The wave has
+
+- an **amplitude** $\sqrt{\beta_{1,s}^2+\beta_{2,s}^2}$: how far the log-odds rise above and fall below their average;
+- a **time of the peak**, the direction of the vector $(\beta_{1,s},\beta_{2,s})$ on a 24-hour clock.
+
+The guide has more about [periodic predictors](https://circularstats.org/unwrap/choose-a-model/#periodic-predictors). The average $\beta_{0,s}$, the site effects $u_j$ and their priors are the same as before. The coefficients of the sine and the cosine have the prior of the effects of the hour, Normal(0, 1), and so do the differences between the seasons. This prior gives no time of day an advantage, and allows the odds to change by a factor of up to 5 for each term.
+
+```{r}
+#| cell-id: "one-cycle-fit"
+fit_one <- fit_model("black_bear_one_cycle",
+  bf(success | trials(trials) ~ (cos24 + sin24) * Season + (1 | Site)))
+```
+
+The table shows the estimates for each season (mean and 90% HDI). The first row is the detection rate at the average log-odds, for a typical site ($u_j=0$). The time of the peak is a direction on a clock, so its mean and interval are [calculated on the circle](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length).
+
+The figure below compares the model with the observed rates, and with the parabola of the first model (grey).
+
+```{r}
+#| cell-id: "one-cycle-figure"
+curves_one <- bear_activity_curves(fit_one, occasions)
+save_figure(bear_activity_plot(observed, curves_one, curves_hour, "Hour as a number"),
+            "one_daily_cycle", 6.4, 2.6)
+
+bear_estimate_table(fit_one)
+```
+
+The curves now join at midnight. In fall, the wave follows the observed rates well, with a peak at @@D.
+
+In spring, the model fails: it is almost flat, with an amplitude of only @@E, because one wave cannot have two peaks. It predicts too few detections in the morning and the evening, and too many at night.
+
+## Are there two peaks?
+
+A second wave with a period of 12 hours has two peaks per day. We add it to the first one:
+
+$$
+\operatorname{logit} p_{s,j}(t)=\beta_{0,s}
++\beta_{1,s}\cos\frac{2\pi t}{24}+\beta_{2,s}\sin\frac{2\pi t}{24}
++\beta_{3,s}\cos\frac{2\pi t}{12}+\beta_{4,s}\sin\frac{2\pi t}{12}+u_j .
+$$
+
+This is the model of Iannarilli et al. (2025, Tutorial 5). The 12-hour wave alone has two equal peaks. Together with the 24-hour wave, the peaks can have different heights, and one of them can disappear. All coefficients have the same priors as before: Normal(−6, 2) for the average, Normal(0, 1) for the sine and cosine terms and for the differences between the seasons, and HalfNormal(1) for the standard deviation between sites.
+
+```{r}
+#| cell-id: "two-cycles-fit"
+fit_two <- fit_model("black_bear",
+  bf(success | trials(trials) ~ (cos24 + sin24 + cos12 + sin12) * Season + (1 | Site)))
+```
+
+The table shows the estimates (mean and 90% HDI). The 12-hour wave has a second peak 12 hours after the time in the table. The figure below compares the model with the observed rates, and with the model with one daily cycle (grey).
+
+```{r}
+#| cell-id: "two-cycles-figure"
+curves_two <- bear_activity_curves(fit_two, occasions)
+save_figure(bear_activity_plot(observed, curves_two, curves_one, "One daily cycle"),
+            "two_cycles", 6.4, 2.6)
+
+bear_estimate_table(fit_two)
+```
+
+In spring, the 12-hour wave is the larger one, with an amplitude of 0.87 [0.77, 0.97] compared with 0.33 [0.23, 0.43] for the 24-hour wave. The model now has the two peaks of the observed rates. In fall, it is the other way around (0.31 [0.16, 0.47] and 0.73 [0.55, 0.88]), and there is one clear peak.
+
+The standard deviation between sites is 0.92 [0.79, 1.06]. A site one standard deviation above the average therefore has 2.5 times the odds of a detection ($e^{0.92}$).
+
+## Which model predicts best?
+
+We compare the models with [leave-one-out cross-validation](https://circularstats.org/unwrap/glossary/#leave-one-out-cross-validation-loo-cv): how well does each model predict the detections of one site, hour and season, when it is fitted to all other rows? The score is the expected log predictive density (ELPD), and higher is better. The rows of a site are not independent, so we calculate the standard error of a difference across the 100 sites.
+
+The figure below shows the difference in ELPD from the best model, with its standard error.
+
+```{r}
+#| cell-id: "comparison"
+comparison <- bear_compare_models(
+  list("Hour as a number" = fit_hour, "One daily cycle" = fit_one, "Two cycles" = fit_two),
+  site = occasions$Site)
+save_figure(bear_comparison_plot(comparison), "model_comparison", 4.2, 1.5)
+
+comparison[2:5] <- round(comparison[2:5], 1)
+setNames(comparison, c("model", "ELPD", "difference from the best model", "SE across sites",
+                       "highest Pareto k"))
+```
+
+The model with two cycles predicts best. The model with one daily cycle is @@F ELPD lower (standard error @@G), and the model with the hour as a number @@H lower (standard error @@I).
+
+## When are bears most active?
+
+We now use the model with two cycles to answer the first question. For each posterior draw, we take the highest predicted rate in the morning (3:00 to 13:00) and in the evening (13:00 to 3:00), and the time when it occurs. This time is a position on the clock, so we again calculate its mean and interval on the circle. The last column divides the rate by the lowest rate between the morning and the evening. A value of 1 means that there is no peak.
+
+```{r}
+#| cell-id: "peaks"
+bear_peak_table(fit_two, occasions)
+```
+
+In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [18:54, 19:18], and about four to five times as high as at midday. In fall, the evening peak is about 40 minutes later, at 19:47 [19:12, 20:30], and only about half as high as in spring (2.5 and 4.8 detections per 1,000 camera-hours). There is no clear peak in the morning in fall: the interval of the ratio, 1.80 [0.98, 2.48], includes 1.
+
+## Do simulated detections look like the observed ones?
+
+As a [check against the data](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate the detections at the same sites and with the same number of camera-hours from the model with two cycles. The figure below compares the simulated number of detections per hour (mean and 90% interval) with the observed number.
+
+```{r}
+#| cell-id: "ppc"
+simulated <- bear_simulated_detections(fit_two, occasions, seed = SEED)
+save_figure(bear_simulated_plot(simulated), "simulated_detections", 6.4, 2.6)
+
+inside <- simulated$observed >= simulated$low & simulated$observed <= simulated$high
+cat("Observed values within the 90% interval:",
+    sum(inside[simulated$Season == "Spring"]), "of 24 in spring,",
+    sum(inside[simulated$Season == "Fall"]), "of 24 in fall\n")
+```
+
+All 24 observed values in fall, and 19 of 24 in spring, lie within the 90% intervals. In spring, the model misses some details. The number of detections increases more abruptly in the early morning than the model predicts: only 3 were recorded in the hour from 3:00, but 42 in the hour from 5:00. The model also predicts too many detections at 9:00 and too few at 13:00. Two waves can only describe smooth changes. More cycles (8 or 6 hours) would allow faster ones.
+
+## What this means
+
+**For the bears.** In spring, black bears in northern Minnesota are most active after sunrise and before sunset, and rarely move at night. In fall, their activity is concentrated in the evening. Iannarilli et al. (2025) found the same patterns with maximum likelihood. A camera records activity and abundance together, so a lower rate in fall can mean that the bears move less, that they use other places, or that fewer bears pass the cameras. The model uses clock time and does not include sunrise and sunset, which change within each season.
+
+**For your own data.**
+
+- **A periodic predictor does not make the outcome circular.** Use sine and cosine terms for the time of day or the day of the year, and choose the likelihood for the outcome: binomial for detections, Poisson for counts, von Mises for headings.
+- **Start with one cycle, and add shorter ones if the data need them.** Compare the models, and check them against the observed values.
+- **Use circular statistics for times on the cycle**, such as the time of a peak. The average of 23:00 and 1:00 is 0:00, and not 12:00.
+
+## Reference
+
+Iannarilli, F., Gerber, B. D., Erb, J., and Fieberg, J. R. (2025). A “how-to” guide for estimating animal diel activity using hierarchical models. *Journal of Animal Ecology*, **94**(2), 182–194. [doi:10.1111/1365-2656.14213](https://doi.org/10.1111/1365-2656.14213). The data are from [their repository](https://github.com/FabiolaIannarilli/HMs_Activity) (CC BY 4.0), with a copy in [unwrap-data](https://github.com/jgraving/unwrap-data).
