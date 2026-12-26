@@ -779,12 +779,12 @@ for (start in seq.int(1L, nrow(df_track), by = 128L)) {
   directedness[ii, ] <- plogis(log_evid_ratio(df_track$HeadingRadians[ii], par$mu, par$kappa))
 }
 # The curve of each bat: its average in bins of 250 m, with the 90% HDI.
-curves <- make_curves("distance", directedness)
+curves <- individual_curves(df_track, directedness, bin_width = 250, hdi_prob = 0.90)
 ```
 
 ```{r}
 #| cell-id: "goldshtein-bats-096"
-p_curves <- tag_curve_plot(curves, reverse = TRUE)
+p_curves <- individual_curve_plot(curves)
 save_figure(p_curves, "directedness_by_individual", 6.4, 4.8)
 ```
 

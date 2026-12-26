@@ -84,7 +84,7 @@ from .ppc_plots import (  # noqa: E402
 )
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,
-    plot_tag_curves_faceted_4panel,
+    plot_individual_curves,
     plot_alignment,
     plot_individual_summaries,
 )

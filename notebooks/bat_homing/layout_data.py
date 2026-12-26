@@ -166,7 +166,6 @@ def assemble_layout_data(ctx, posthoc, plots, lake_path):
                           "step_bearing_deg", "bearing_to_dest_deg"]],
         "evidence": observed["evi_post_mean"],
         "levels": levels,
-        "curves": ctx["out_steps_k"],
         "lake": lake,
         "sites": sites,
         "roost": roost,

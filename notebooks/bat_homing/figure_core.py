@@ -459,29 +459,12 @@ def build_context(data_root):
 
     # h (cells 94/98): per-step p(goal) and posterior-directedness
     # columns on the modelling table
-    df_track["_step"] = df_track.groupby("tag", observed=False).cumcount()
     df_track, _ = posthoc.append_pgoal_post_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, hdi_prob=0.95)
     df_track, _ = posthoc.append_evidence_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, ci_prob=0.90)
-
-    # g (cells 100/104): population directedness vs cumulative path
-    # distance from the end
-    df_track_with_evi, evi_draws = posthoc.append_evidence_to_df(
-        df_track, idata_mix, y_col="HeadingRadians",
-        max_draws=2000, ci_prob=0.90)
-    _treat_levels, out_steps_k = posthoc.population_curve_kernel_per_tag(
-        df_track_with_evi, evi_draws,
-        x_kind="steps_from_end",
-        last_n_steps=LAST_N_STEPS,
-        steps_x_units="m",
-        step_length_m=STEP_LENGTH_M,
-        gap_col="gap_before",
-        hdi_prob=0.90,
-        min_tags_at_x=2,
-    )
 
     # ---- curated panel b artwork --------------------------------------
     asset = load_artwork()
@@ -498,7 +481,6 @@ def build_context(data_root):
         "delta_df": delta_df,
         "res_full": res_full,
         "dens_xlim": dens_xlim,
-        "out_steps_k": out_steps_k,
         "panel_b_drawings": panel_b_drawings(asset),
         "fit_meta": fit_meta,
         "n_obs": int(len(df_track)),

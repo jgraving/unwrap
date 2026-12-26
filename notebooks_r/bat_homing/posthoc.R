@@ -246,103 +246,28 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
-# Panel settings as distances, matching notebooks/bat_homing/figure_core.py.
-STEP_LENGTH_M <- 20
-LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
 
-summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_prob = 0.90) {
-  valid <- rowSums(is.finite(curve)) == ncol(curve)
-  if (!any(valid)) return(NULL)
-  z <- curve[valid, , drop = FALSE]
-  bounds <- t(apply(z, 1, linear_hdi, hdi_prob))
-  data.frame(x = grid[valid], mean = rowMeans(z), low = bounds[, 1], high = bounds[, 2],
-    treatment = treatment, tag = tag)
-}
-
-# Curves for one view (issue #142). draws is [nrow(df_track) x draws]: the
-# per-step posterior directedness, one row per recorded step.
-#
-# The step scores of each animal are averaged in equal-width bins along x:
-# each joint draw's value in a bin is the plain mean of that animal's steps
-# whose x falls in the bin. A bin without steps of an animal stays empty, so
-# unsupported ranges and tracking gaps are never bridged and nothing is
-# extrapolated. Equal-animal averaging happens per joint draw. Grid cells with
-# fewer than two contributing animals are dropped. Means and intervals are
-# computed ACROSS the joint draws (never of interval endpoints).
-#
-# With window above 1, the scores are first smoothed with smooth_scores() along
-# the animal's full sequence of recorded steps (missing rows and tracking gaps
-# reset the history). The default, window = 1L, plots the raw step scores.
-make_curves <- function(kind, draws, hdi_prob = 0.90, window = 1L, bin_width = NULL,
-                        min_tags_at_x = 2L) {
-  x <- df_track$dist_to_dest_grad_m
-  in_window <- rep(TRUE, nrow(df_track))
-  if (kind == "steps_from_end") {
-    x <- ave(seq_len(nrow(df_track)), df_track$tag,
-      FUN = function(ii) (seq_along(ii) - length(ii)) * STEP_LENGTH_M)
-    in_window <- x >= -LAST_N_STEPS * STEP_LENGTH_M & x <= 0
-  } else if (kind != "distance") {
-    stop("kind must be 'distance' or 'steps_from_end'")
-  }
-  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") STEP_LENGTH_M else 250
-  if (!(bin_width > 0)) stop("bin_width must be positive")
-  gap <- !is.na(df_track$gap_before) & as.logical(df_track$gap_before)
-  eligible <- in_window & is.finite(x)
-  population <- individual <- list()
-
-  # Per-treatment bin grids (bin centres are the plotting grid), built from
-  # eligible rows; any smoothing ignores the plotting range entirely.
-  grids <- list()
-  for (t in levels(df_track$treatment)) {
-    xs <- x[eligible & df_track$treatment == t]
-    if (!length(xs)) next
-    lo_edge <- floor(min(xs) / bin_width) * bin_width
-    n_bins <- ceiling((max(xs) - lo_edge) / bin_width) + 1L
-    grids[[t]] <- list(lo = lo_edge, n = n_bins,
-      x_mid = lo_edge + bin_width * (seq_len(n_bins) - 1L),  # bin-start labels
-      tot = matrix(0, n_bins, ncol(draws)), cnt = numeric(n_bins))
-  }
-
-  # One pass per animal: smooth in recorded-step order (if window > 1), then bin.
-  tag_rows <- split(seq_len(nrow(df_track)), droplevels(df_track$tag))
-  for (tag in names(tag_rows)) {
-    ii <- tag_rows[[tag]]
-    t <- as.character(df_track$treatment[ii[1]])
-    g <- grids[[t]]
-    if (is.null(g)) next
-    xs <- x[ii]
-    valid <- is.finite(xs) & rowSums(is.finite(draws[ii, , drop = FALSE])) == ncol(draws)
-    sm <- smooth_scores(draws[ii, , drop = FALSE], valid, gap[ii], window)
-    b <- floor((xs - g$lo) / bin_width) + 1L
-    keep <- which(eligible[ii] & valid & b >= 1L & b <= g$n)
-    if (!length(keep)) next
-    bg <- factor(b[keep], levels = seq_len(g$n))
-    cnt <- as.numeric(table(bg))
-    rs <- rowsum(sm[keep, , drop = FALSE], group = bg)
-    sums <- matrix(0, g$n, ncol(draws))
-    sums[match(rownames(rs), as.character(seq_len(g$n))), ] <- as.matrix(rs)
-    have <- cnt > 0
-    tag_curve <- matrix(NA_real_, g$n, ncol(draws))
-    tag_curve[have, ] <- sums[have, , drop = FALSE] / cnt[have]
-
-    individual[[paste(t, tag)]] <- summarize_curve(tag_curve, g$x_mid, t, tag, hdi_prob)
-    g$tot[have, ] <- g$tot[have, , drop = FALSE] + tag_curve[have, , drop = FALSE]
-    g$cnt[have] <- g$cnt[have] + 1
-    grids[[t]] <- g
-  }
-
-  # Equal-animal average per joint draw; minimum-two-animal population rule;
-  # intervals across draws.
-  for (t in names(grids)) {
-    g <- grids[[t]]
-    if (!any(g$cnt > 0)) next
-    curve <- matrix(NA_real_, g$n, ncol(draws))
-    have <- g$cnt > 0
-    curve[have, ] <- g$tot[have, , drop = FALSE] / g$cnt[have]
-    curve[g$cnt < min_tags_at_x, ] <- NA_real_
-    population[[t]] <- summarize_curve(curve, g$x_mid, t, hdi_prob = hdi_prob)
-  }
-  list(population = do.call(rbind, population), individual = do.call(rbind, individual))
+# The mean directedness of each bat in bins of the distance to its destination.
+# steps has one row per step, with tag, treatment and dist_to_dest_grad_m (m), and
+# directedness is [steps x draws]. In each draw, the steps of a bat that fall in a
+# bin are averaged. mean, low and high are the mean and HDI over the draws, and
+# distance is where the bin starts. A bat has one row for every bin from its nearest
+# to its farthest step. A bin without steps is NA, so a line has a gap there.
+individual_curves <- function(steps, directedness, bin_width = 250, hdi_prob = 0.90) {
+  bin_start <- floor(steps$dist_to_dest_grad_m / bin_width) * bin_width
+  usable <- is.finite(bin_start) & rowSums(!is.finite(directedness)) == 0
+  curves <- lapply(split(which(usable), steps$tag[usable], drop = TRUE), function(rows) {
+    starts <- seq(min(bin_start[rows]), max(bin_start[rows]), by = bin_width)
+    curve <- t(vapply(starts, function(start) {
+      in_bin <- rows[bin_start[rows] == start]
+      if (!length(in_bin)) return(c(NA, NA, NA))
+      draws <- colMeans(directedness[in_bin, , drop = FALSE])
+      c(mean(draws), linear_hdi(draws, hdi_prob))
+    }, numeric(3)))
+    data.frame(treatment = steps$treatment[rows[1]], tag = steps$tag[rows[1]], distance = starts,
+      mean = curve[, 1], low = curve[, 2], high = curve[, 3])
+  })
+  do.call(rbind, unname(curves))
 }
 
 # --- the four models ----------------------------------------------------

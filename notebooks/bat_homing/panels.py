@@ -172,28 +172,3 @@ def directedness_figure(flights, heading_evidence, density_data, maps, plots):
         page, plots, flights, heading_evidence, density_data["density_bearings"], maps,
         left=0, top=27, map_height=160, curve_height=69, row_gap=40, label_weight="bold")
     return page.fig
-
-
-def layout_summary(layout, delta_df):
-    """The composite's numerical summary, in the structure of the committed
-    provenance file ``assets/goldshtein-bats-layout-review/bat_layout_review.json``
-    (without its ``fonts`` field)."""
-    return {
-        "inputs_sha256": review.source.INPUT_HASHES,
-        "data_revision": review.source.DATA_REVISION,
-        "n_bats_by_treatment": layout["counts"],
-        "n_model_steps": len(layout["evidence"]),
-        "elpd": layout["scores"],
-        "elpd_difference_vmu_minus_vm": {
-            ("total" if row.row_type == "total" else str(int(row.treatment))): {
-                "delta_elpd": float(row.delta_elpd), "se": float(row.se_delta_elpd)
-            }
-            for row in delta_df.itertuples()
-        },
-        "density_at_zero_by_treatment": layout["density_at_zero_by_treatment"],
-        "density_at_zero_treatment_contrasts": layout["full_contrasts"],
-        "goal_window_half_width_degrees": layout["goal_window_half_width_degrees"],
-        "goal_window_rates": layout["goal_window_groups"],
-        "goal_window_treatment_contrasts": layout["goal_window_contrasts"],
-        "goal_window_pooled_contrast": layout["pooled_goal_window_contrast"],
-    }

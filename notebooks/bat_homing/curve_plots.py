@@ -1,9 +1,6 @@
-"""Directedness curves over distance to destination (population and per
-tag), the alignment panel and the per-individual summaries. Re-exported by
-:mod:`bat_homing.plots`.
+"""Directedness curves of the treatments and of each bat, the alignment panel and
+the per-individual summaries. Re-exported by :mod:`bat_homing.plots`.
 """
-
-import os
 
 import numpy as np
 import pandas as pd
@@ -18,7 +15,8 @@ from .posthoc import (
     format_treatment_name,
 )
 
-from .plot_common import DPI, _save
+from .plot_common import DPI, PALETTE, _save
+from .predictions import TREATMENTS
 
 
 def unsigned_tick_label(val, pos=None):
@@ -108,107 +106,30 @@ def plot_population_curve_smooth_compact(
     _save(fig, save, save_path)
     return fig
 
-def plot_tag_curves_faceted_4panel(
-    out_by_treat,
-    treat_levels,
-    *,
-    xlabel,
-    ylabel="p(goal | step)",
-    invert_x=False,
-    xlim=None,
-    x_tick_abs=False,
-    band_alpha=0.10,
-    line_alpha=0.75,
-    line_lw=0.9,
-    max_tags_per_panel=None,  # None = all tags; else randomly sample
-    seed=123,
-    save=True,
-    save_path=None,
-    fig_w=10.5,
-    fig_h=7.6,
-    palette_name="colorblind",
-):
-    rng = np.random.default_rng(seed)
 
-    # seaborn colorblind palette (stable treatment order)
-    colors = sns.color_palette(palette_name, n_colors=len(treat_levels))
-    treat_to_color = {t: colors[i] for i, t in enumerate(treat_levels)}
+def plot_individual_curves(curves, *, save=True, save_path=None):
+    """The directedness of each bat over the distance to its destination
+    (:func:`bat_homing.directedness.individual_curves`): one panel per treatment, and
+    one line with its HDI per bat. A line has a gap where the bat has no steps."""
+    fig, axes = plt.subplots(2, 2, figsize=(6.4, 4.8), sharey=True)
+    by_treatment = curves.groupby("treatment", observed=True)
+    for ax, name, color, (_, treated) in zip(axes.flat, TREATMENTS, PALETTE, by_treatment, strict=True):
+        ax.axhline(0.5, color="0.90", lw=0.9, ls="--", zorder=0)
+        for _, curve in treated.groupby("tag", observed=True):
+            ax.fill_between(curve["distance"], curve["low"], curve["high"], color=color, alpha=0.1, lw=0)
+            ax.plot(curve["distance"], curve["mean"], color=color, alpha=0.75, lw=0.9)
+        ax.set_title(name, fontsize=10, color=color)
+        ax.set_xlabel("Distance to destination (m)", fontsize=8)
+        ax.set_ylim(0, 1)
+        ax.invert_xaxis()
+        ax.tick_params(labelsize=7)
+        plots.despine(ax)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Directedness", fontsize=8)
+    fig.tight_layout()
+    _save(fig, save, save_path)
+    return fig
 
-    tl = [t for t in treat_levels if t in out_by_treat]
-    pages = [tl[i:i+4] for i in range(0, len(tl), 4)]
-    figs = []
-
-    for p_i, page in enumerate(pages, start=1):
-        fig, axes = plt.subplots(2, 2, figsize=(fig_w, fig_h), dpi=DPI, sharey=True)
-        axes = axes.ravel()
-
-        for ax_i, ax in enumerate(axes):
-            if ax_i >= len(page):
-                ax.axis("off")
-                continue
-
-            t = page[ax_i]
-            block = out_by_treat[t]
-            x = np.asarray(block["x_mid"], float)
-            order = np.argsort(x)
-            x = x[order]
-
-            ax.axhline(0.5, color="0.90", lw=0.9, ls="--", zorder=0)
-
-            c = treat_to_color[t]
-            tags = list(block["tags"].items())
-            tags.sort(key=lambda kv: kv[1].get("n_obs", 0), reverse=True)
-
-            if (max_tags_per_panel is not None) and (len(tags) > int(max_tags_per_panel)):
-                idx = rng.choice(len(tags), size=int(max_tags_per_panel), replace=False)
-                idx = np.sort(idx)
-                tags = [tags[i] for i in idx]
-
-            for tg, s in tags:
-                m = np.asarray(s["mean"], float)[order]
-                lo = np.asarray(s["lo"], float)[order]
-                hi = np.asarray(s["hi"], float)[order]
-
-                # NaNs (from truncation) naturally break lines and bands
-                ax.fill_between(x, lo, hi, color=c, alpha=band_alpha, linewidth=0)
-                ax.plot(x, m, color=c, alpha=line_alpha, lw=line_lw)
-
-            ax.set_ylim(0, 1)
-
-            if xlim is not None:
-                ax.set_xlim(*xlim)
-            if invert_x:
-                ax.invert_xaxis()
-
-            if x_tick_abs:
-                ax.xaxis.set_major_formatter(FuncFormatter(unsigned_tick_label))
-
-            plots.despine(ax)
-            ax.grid(False)
-
-            # --- font sizes ---
-            AXIS_LABEL_FS = 8
-            TICK_LABEL_FS = 6
-            TITLE_FS      = 11
-
-            ax.set_title(block.get("label", str(t)), fontsize=TITLE_FS)
-            ax.set_xlabel(xlabel, fontsize=AXIS_LABEL_FS)
-            if ax_i % 2 == 0:
-                ax.set_ylabel(ylabel, fontsize=AXIS_LABEL_FS)
-
-            ax.tick_params(axis="both", which="major", labelsize=TICK_LABEL_FS)
-            ax.tick_params(axis="both", which="minor", labelsize=TICK_LABEL_FS)
-
-        fig.tight_layout()
-
-        if save:
-            root, ext = os.path.splitext(save_path)
-            save_page = f"{root}_p{p_i}{ext}" if len(pages) > 1 else save_path
-            _save(fig, save, save_page)
-
-        figs.append(fig)
-
-    return figs
 
 def clean_treatment_table(dfp, value_col):
     """Clean ``dfp`` to finite ``value_col`` values and derive a stable

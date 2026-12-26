@@ -219,76 +219,24 @@ individual_ppc_plot <- function(individual_ppc) {
   gt_ind
 }
 
-# Population curves at full size: colorblind-safe bands and lines, dashed
-# 0.5 reference, boxed right legend with formatted treatment names, y on [0,
-# 1].
-curve_plot_full <- function(curves, reverse = FALSE) {
-  x <- curves$population
-  x$treatment <- factor(x$treatment, levels = 1:4)
-  lv <- levels(x$treatment)
-  p <- ggplot(x, aes(x, mean, colour = treatment, fill = treatment,
-    group = treatment)) +
-    geom_ribbon(aes(ymin = low, ymax = high),
-      alpha = 0.20, colour = NA, linewidth = 0) +
-    geom_line(linewidth = 0.5) +
-    geom_hline(yintercept = 0.5, colour = "grey90", linetype = "dashed", linewidth = 0.3) +
-    scale_colour_manual(values = treatment_colors[lv],
-      labels = treatment_names[lv], name = NULL) +
-    scale_fill_manual(values = treatment_colors[lv], name = NULL) +
-    scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2),
-      labels = function(v) sprintf("%.1f", v), expand = c(0, 0.02)) +
-    guides(fill = "none") +
-    labs(x = if (reverse) "Distance to destination (m)" else "Cumulative path distance from end (m)",
-      y = "Mean posterior directedness") +
-    theme_paper(base_size = 9) +
-    theme(legend.position = "right",
-      legend.background = element_blank(),
-      legend.key = element_blank(),
-      legend.text = element_text(size = 8, colour = "black"),
-      legend.margin = margin(2, 2, 2, 2, "mm"),
-      legend.spacing.y = unit(1.3, "lines"))
-  if (reverse) {
-    p <- p + scale_x_reverse(labels = function(v) format(v, trim = TRUE, scientific = FALSE))
-  } else {
-    p <- p + scale_x_continuous(limits = c(-LAST_N_STEPS * STEP_LENGTH_M, 0),
-      labels = function(v) format(abs(v), big.mark = ","))
-  }
-  p
-}
-
-# Per-animal 2x2 grid (Python plot_tag_curves_faceted_4panel): one panel
-# per treatment, animals drawn in the treatment color, 0.5 reference,
-# absolute comma-formatted ticks, y label only on the left column.
-tag_curve_plot <- function(curves, reverse = FALSE) {
-  x <- curves$individual
-  x$treatment <- factor(x$treatment, levels = 1:4)
-  lv <- levels(x$treatment)
-  xlabs <- function(v) format(abs(v), big.mark = ",")
-  panels <- lapply(seq_along(lv), function(k) {
-    t <- lv[k]
-    sub <- x[x$treatment == t, ]
-    p <- ggplot(sub, aes(x, mean, group = tag)) +
-      geom_ribbon(aes(ymin = low, ymax = high),
-        fill = treatment_colors[t], alpha = 0.10, colour = NA, linewidth = 0) +
-      geom_line(colour = treatment_colors[t], alpha = 0.75, linewidth = 0.35) +
+# The directedness of each bat over the distance to its destination
+# (individual_curves in posthoc.R): one panel per treatment, and one line with its
+# HDI per bat. A line has a gap where the bat has no steps.
+individual_curve_plot <- function(curves) {
+  panels <- lapply(1:4, function(t) {
+    ggplot(curves[curves$treatment == t, ], aes(distance, mean, group = tag)) +
       geom_hline(yintercept = 0.5, colour = "grey90", linetype = "dashed", linewidth = 0.3) +
-      scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2),
-        labels = function(v) sprintf("%.1f", v), expand = c(0, 0)) +
-      labs(title = treatment_names[[t]],
-        x = if (reverse) "Distance to destination (m)" else "Cumulative path distance from end (m)",
-        y = if (k == 1L || k == 3L) "Directedness" else "") +
+      geom_ribbon(aes(ymin = low, ymax = high), fill = treatment_colors[[t]], alpha = 0.10) +
+      geom_line(colour = treatment_colors[[t]], alpha = 0.75, linewidth = 0.35) +
+      scale_x_reverse() +
+      scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2), expand = c(0, 0)) +
+      labs(title = treatment_names[[t]], x = "Distance to destination (m)",
+        y = if (t %in% c(1, 3)) "Directedness") +
       theme_paper(base_size = 8) +
-      theme(plot.title = element_text(size = 9, hjust = 0.5),
-        axis.text.y = if (k %% 2L == 0L) element_blank() else element_text())
-    if (reverse) {
-      p <- p + scale_x_reverse(labels = function(v) format(v, trim = TRUE, scientific = FALSE))
-    } else {
-      p <- p + scale_x_continuous(limits = c(-LAST_N_STEPS * STEP_LENGTH_M, 0), labels = xlabs)
-    }
-    p
+      theme(plot.title = element_text(size = 9, hjust = 0.5, colour = treatment_colors[[t]]),
+        axis.text.y = if (t %in% c(2, 4)) element_blank() else element_text())
   })
-  patchwork::wrap_plots(panels[[1]], panels[[2]], panels[[3]], panels[[4]],
-    ncol = 2)
+  patchwork::wrap_plots(panels, ncol = 2)
 }
 
 
