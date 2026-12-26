@@ -144,7 +144,7 @@ bear_activity:
     is a count of detections, not an angle, so the likelihood is binomial.
   section: are-there-two-peaks
   panel:
-    figure: notebooks/bear_activity.ipynb
+    figure: notebooks/bear_activity/bear_activity.ipynb
     cell: 22
     box: [0, 0, 1, 1]
   caption: >-
