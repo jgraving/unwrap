@@ -23,8 +23,8 @@ from jinja2 import ChoiceLoader, DictLoader
 log = logging.getLogger("mkdocs.hooks.nav_icons")
 
 ICON_DIR = Path(material.__file__).parent / "templates" / ".icons"
-# Icons the theme does not have (a locust, a two-peaked density), shared with the dataset cards
-# (``dataset_citations.py``). They are named ``unwrap/<file name>``.
+# Icons the theme does not have (a locust, a trajectory, a two-peaked density), shared with the
+# dataset cards (``dataset_citations.py``). They are named ``unwrap/<file name>``.
 LOCAL_ICONS = Path(__file__).parent / "icons"
 
 # Pages, by source path.
@@ -41,7 +41,7 @@ PAGES = {
     # Foundations
     "sections/foundations.md": "material/view-grid-outline",
     "angle-basics.md": "material/angle-acute",
-    "rediscretization.md": "material/vector-polyline",
+    "rediscretization.md": "unwrap/trajectory",
     "bayes-basics.md": "material/chart-bell-curve-cumulative",
     "regression-basics.md": "material/chart-scatter-plot",
     "heading-windows.md": "material/target",
