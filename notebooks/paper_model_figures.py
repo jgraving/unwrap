@@ -148,7 +148,8 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     """The notebook's black bear model and figure cells, on the stored fit."""
     import bambi as bmb
 
-    from bear_activity import data, plots
+    from bear_activity import data
+    from bear_activity import plots as bear_plots
     from unwrap import cache
 
     if data_root is None:
@@ -162,7 +163,7 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
               for rel, digest in pinned.check_files(data_root, hashes, source).items()}
 
     mpl.rcdefaults()
-    plots.set_style()
+    bear_plots.set_style()
 
     # Cells "Read the authors' occasion table" and the model cell, verbatim.
     bears = data.load_black_bear_occasions(data_root)
@@ -190,8 +191,8 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     bear_model.build()
 
     # Cell "bear_curves = ..." (posterior median and HDI; no random draws).
-    curves = plots.black_bear_activity(bear_model, trace)
-    fig = plots.plot_black_bear_activity(curves, save=False)
+    curves = bear_plots.black_bear_activity(bear_model, trace)
+    fig = bear_plots.plot_black_bear_activity(curves, save=False)
     path = out / "black_bear_activity.pdf"
     save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
