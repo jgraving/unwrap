@@ -61,13 +61,14 @@ aligned by path distance remaining. White cells indicate unavailable steps.
 Treatment curves average the steps of each bat in bins of 200 m, and then the bats
 within each posterior draw, where at least five bats contribute. Their pointwise 90%
 highest-density intervals include the variation between bats. The polar ring
-shows how the score varies with heading under the control population fit. A
-sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
-with bearing error less than 90° and smoothed directedness above 0.5. Only this
-rule uses smoothed scores: a weighted average of the step and up to 29 usable steps
-before it (600 m), with greater weight on recent steps. Solid dots
-and bars mark its median onset and 90% highest-density interval among draws with a
-qualifying bout. Open circles mark bouts beginning at the first usable step.
+shows how the score varies with heading under the control population fit. Solid dots
+and bars mark the onset of directed flight and its 90% highest-density interval: the
+best single split of a flight into undirected steps, then directed steps, computed from
+the mixture's posterior after the fit. It is not a change-point model fitted jointly
+with the mixture. Some flights switch more than once
+([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)), and the
+intervals are too narrow because neighboring steps are correlated. Open circles mark
+flights that are directed from the first usable step.
 
 ## Rendering
 

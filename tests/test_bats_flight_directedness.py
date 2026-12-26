@@ -1,5 +1,5 @@
-"""``bat_homing.figures.bout_onset`` (where a flight's first goalward bout starts)
-and ``population_directedness`` (the treatment curves), and the values of
+"""The change point of a flight (``onset_probability``, ``summarize_onset``,
+``flight_onset``), ``population_directedness`` (the treatment curves), and the values of
 ``flight_directedness``, as drawn by ``draw_directedness_panel``."""
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,19 +15,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
 from bat_homing import figures, posthoc  # noqa: E402
 
-RUN = figures.source.BOUT_STEPS
+
+def test_onset_probability_matches_the_definition():
+    """The likelihood of each split, multiplied out: undirected steps have a log ratio of 0."""
+    log_ratio = np.random.default_rng(1).normal(size=(8, 3))
+    usable = np.ones(8, bool)
+    usable[4] = False
+    likelihood = np.array([[np.exp(log_ratio[t:, s][usable[t:]].sum()) * usable[t] for s in range(3)]
+                           for t in range(8)] + [[1.0] * 3])
+    expected = (likelihood / likelihood.sum(axis=0)).mean(axis=1)
+    np.testing.assert_allclose(posthoc.onset_probability(log_ratio, usable), expected)
 
 
-def test_onset_is_the_start_of_the_first_goalward_bout():
-    n = RUN + 6
-    headings, usable, gaps = np.zeros(n), np.ones(n, bool), np.zeros(n, bool)
-    scores = np.zeros((n, 5))
-    scores[3:] = 0.9
-    indices, kind = figures.bout_onset(scores, headings, usable, gaps)
-    assert list(indices) == [3, 3, 3] and kind == "bout_onset"
-    scores[:] = 0.9
-    assert figures.bout_onset(scores, headings, usable, gaps)[1] == "flight_start"
-    assert figures.bout_onset(scores, headings + np.pi, usable, gaps) is None  # away from the goal
+def test_onset_follows_the_minimum_of_the_running_sum():
+    log_ratio = np.repeat(np.r_[np.full(10, -2.0), np.full(20, 1.0)][:, None], 5, axis=1)
+    usable = np.ones(30, bool)
+    probability = posthoc.onset_probability(log_ratio, usable)
+    assert np.argmax(probability) == np.argmin(np.cumsum(log_ratio[:, 0])) + 1 == 10
+    indices, kind = figures.flight_onset(log_ratio, usable)
+    assert indices[1] == 10 and kind == "change_point"
+    log_ratio[10] = -0.5                          # one step against does not move it far
+    assert figures.flight_onset(log_ratio, usable)[0][1] == 11
+    assert figures.flight_onset(np.ones((30, 5)), usable)[1] == "flight_start"
+    assert figures.flight_onset(-np.ones((30, 5)), usable) is None  # never directed
+
+
+def test_onset_summary_is_the_shortest_interval():
+    probability = np.array([0.05, 0.0, 0.3, 0.6, 0.05, 0.0])
+    assert posthoc.summarize_onset(probability) == (2, 3, 3)
 
 
 def test_population_curve_weights_steps_and_drops_thin_bins():
@@ -42,9 +57,9 @@ def test_population_curve_weights_steps_and_drops_thin_bins():
     assert list(curve["n_tags_by_x"]) == [n_individuals - 1, n_individuals]
 
 
-def test_values_are_raw_and_only_the_onset_is_smoothed():
-    """One step away from the goal shows in the heatmap, and does not end the bout."""
-    n, turn = 2 * RUN, 6
+def test_values_are_raw_and_the_onset_is_the_change_point():
+    """A step away from the goal shows in the heatmap, and the onset stays at the start."""
+    n, turn = 30, 6
     theta = np.zeros(n)
     theta[turn] = np.deg2rad(80)
     steps = pd.DataFrame({"tag": "a", "treatment": 1, "HeadingRadians": theta, "gap_before": 0})
@@ -59,4 +74,4 @@ def test_values_are_raw_and_only_the_onset_is_smoothed():
     assert raw[turn] < 0.5
     (_, *onset, kind), = onsets[1]
     assert kind == "flight_start"
-    np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
+    np.testing.assert_allclose(onset[1], (n - 1) * figures.source.STEP_LENGTH_M / 1000)

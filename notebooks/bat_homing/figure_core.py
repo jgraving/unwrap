@@ -177,8 +177,6 @@ ROOST_LAT, ROOST_LON = 33.112373, 35.584135
 METRIC_EPSG = 32636
 STEP_LENGTH_M = 20.0
 LAST_N_STEPS = round(6600 / STEP_LENGTH_M)  # last 6.6 km of path (330 steps)
-ONSET_WINDOW = round(600 / STEP_LENGTH_M)  # smoothing before bouts are found: 600 m (30 steps)
-BOUT_STEPS = round(300 / STEP_LENGTH_M)  # sustained goalward bout: 300 m (15 steps)
 
 #: The vM/vMU snapshot metadata exactly as the notebook cells recorded
 #: it (validated against the pinned ``.meta.json`` files on load).

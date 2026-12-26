@@ -37,11 +37,12 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
-from unwrap.segmentation import first_segment, smooth_scores, summarize_first_segment  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
-from unwrap.mixture import directed_probability  # noqa: E402
+from unwrap.link.numpy import inverse_logit  # noqa: E402
+from unwrap.mixture import directed_log_ratio, directed_probability  # noqa: E402
 from unwrap.plots import Page  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
+from bat_homing.directedness import onset_probability, summarize_onset  # noqa: E402
 from bat_homing.numerics import step_parameter  # noqa: E402
 from bat_homing.plot_common import INK, PALETTE  # noqa: E402
 from bat_homing.predictions import TREATMENTS  # noqa: E402
@@ -92,8 +93,8 @@ MAP_DROPOUT_COLOR = "#959b9c"
 MAP_DROPOUT_STYLE = (0, (2, 2))
 CONTROL_OUTLINE_STYLE = (0, (2.6, 1.6))
 ONSET_MARKERS = {
-    "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% HDI"),
-    "flight_start": ("white", ONSET_INK, 2.6, "Directed at first usable step of flight"),
+    "change_point": (ONSET_INK, "white", 2.9, "Onset of directed flight and 90% HDI"),
+    "flight_start": ("white", ONSET_INK, 2.6, "Directed from the first usable step"),
 }
 
 
@@ -119,13 +120,6 @@ def map_frame(map_data, tracks, levels):
             "map_ratio": np.ptp(xlim) / np.ptp(ylim)}
 
 
-def onset_kind(start, usable, gaps):
-    """Flag bouts detected at the flight's first usable step."""
-    if start == np.argmax(usable) and not np.any(gaps[:start]):
-        return "flight_start"
-    return "bout_onset"
-
-
 #: Panel d population curve: average the step scores in bins of this
 #: many metres of path, counted back from the end of each flight.
 POPULATION_BIN_M = 200.0
@@ -143,17 +137,16 @@ def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     return directed_probability(centers, mu[:, 0], kappa[:, 0]).mean(axis=1)
 
 
-def bout_onset(smoothed, headings, usable, gaps):
-    """Where a flight's first sustained goalward bout starts: the low end,
-    median and high end (90% HDI) of the step index, among the draws that have
-    such a bout, and its kind (:func:`onset_kind`). None if no draw has one."""
-    toward_goal = usable & (np.abs(headings) < np.pi / 2)
-    onset = summarize_first_segment(
-        first_segment(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
-    if onset["median"] is None:
+def flight_onset(log_ratio, usable):
+    """The change point of one flight from undirected to directed
+    (:func:`bat_homing.directedness.onset_probability`): the low end, median and
+    high end (90% HDI) of the step where directed flight starts, and
+    ``"flight_start"`` if the median is the first usable step, otherwise
+    ``"change_point"``. None if the flight is probably never directed."""
+    onset = summarize_onset(onset_probability(log_ratio, usable), prob=.90)
+    if onset is None:
         return None
-    indices = np.array([onset["lo"], onset["median"], onset["hi"]])
-    return indices, onset_kind(int(indices[1]), usable, gaps)
+    return np.array(onset), "flight_start" if onset[1] == np.argmax(usable) else "change_point"
 
 
 def population_directedness(sums, counts, bin_width_m):
@@ -190,10 +183,8 @@ def flight_directedness(ctx, posthoc, levels):
 
     Returns the mean directedness of every step, and per treatment a heatmap
     (one row per bat, the longest flight first, aligned at the end of the
-    flight), the bout onsets ``(row, early, median, late, kind)`` in km before
-    the end, and the population curve. Only the onsets use smoothed scores
-    (:func:`unwrap.segmentation.smooth_scores`), so that a single step in
-    another direction does not end a bout."""
+    flight), the onsets of directed flight ``(row, early, median, late, kind)``
+    in km before the end (:func:`flight_onset`), and the population curve."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
     posterior = ctx["idata_vmu"].posterior
@@ -224,8 +215,9 @@ def flight_directedness(ctx, posthoc, levels):
             gaps = flight["gap_before"].to_numpy() == 1
             usable = valid & ~gaps
             individual = tag_columns[tag]
-            scores = directed_probability(theta[:, None], mu[:, individual], kappa[:, individual])
-            smoothed = smooth_scores(scores, valid, gaps, source.ONSET_WINDOW)
+            # The log odds of the directedness.
+            log_ratio = directed_log_ratio(theta[:, None], mu[:, individual], kappa[:, individual])
+            scores = inverse_logit(log_ratio)
             means = np.full(len(theta), np.nan)
             means[usable] = scores[usable].mean(axis=1)
             route_scores.loc[flight.index] = means
@@ -237,7 +229,7 @@ def flight_directedness(ctx, posthoc, levels):
             np.add.at(individual_sums[row], bins, scores[usable])
             np.add.at(individual_counts[row], bins, 1)
 
-            onset = bout_onset(smoothed, theta, usable, gaps)
+            onset = flight_onset(log_ratio, usable)
             if onset is not None:
                 steps_left = len(positions) - 1 - np.searchsorted(positions, onset[0])
                 onsets[level].append((row, *(steps_left * (source.STEP_LENGTH_M / 1000)), onset[1]))
@@ -889,7 +881,7 @@ def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.
 
 
 def draw_onsets(ax, onsets):
-    """Mark each bout start's median and conditional 90% HDI."""
+    """Mark the median and 90% HDI of each onset of directed flight."""
     for row, early, median, late, kind in onsets:
         y = row + .5
         ax.hlines(y, late, early, colors="white", linewidth=1.15, zorder=4)
@@ -902,7 +894,7 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
                             map_height, curve_height, row_gap, label_weight="normal"):
     """Route maps coloured by posterior directedness on the left; on the
     right the treatment-mean curves and, below them, each bat's flight as a
-    heatmap row with its bout onset. The keys fill the empty parts of the
+    heatmap row with its onset of directed flight. The keys fill the empty parts of the
     heatmap grid.
 
     ``flights`` is :func:`flight_directedness`'s result and ``maps`` is
