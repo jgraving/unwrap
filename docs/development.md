@@ -148,8 +148,9 @@ bottom of a notebook page.
 
 The example notebooks keep their plotting and data-prep code in helper
 modules next to them, and `website/hooks/helper_source.py` lets a reader see
-that code without leaving the page. Helper names in a cell's code are buttons
-that open the function's source in a popover, with a link to the same lines on
+that code, and the code of the `unwrap` packages, without leaving the page, so
+the notebooks do not print it. The names of these functions in a cell's code
+are buttons that open the function's source in a popover, with a link to the same lines on
 GitHub. Helper names in that source open the functions it calls in turn.
 
 The hook reads the source notebook and the helper files at build time and
