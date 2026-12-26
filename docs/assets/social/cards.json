@@ -1,6 +1,6 @@
 {
-  "angle-basics.md": {
-    "image": "assets/social/angle-basics.png",
+  "circular-data-basics.md": {
+    "image": "assets/social/circular-data-basics.png",
     "title": "Circular data basics",
     "description": "Why angles need their own mean and their own measure of spread."
   },
@@ -74,8 +74,8 @@
     "title": "Visual glossary",
     "description": "Every term used in the docs and the paper, each with a picture and a link."
   },
-  "heading-windows.md": {
-    "image": "assets/social/heading-windows.png",
+  "heading-toward-a-goal.md": {
+    "image": "assets/social/heading-toward-a-goal.png",
     "title": "Probability of heading toward a goal",
     "description": "Combine mean direction and concentration into the chance of heading toward a goal."
   },
@@ -94,18 +94,18 @@
     "title": "Circular diagnostics",
     "description": "R-hat and effective sample size for angular parameters."
   },
-  "math/glmms.md": {
-    "image": "assets/social/math-glmms.png",
+  "math/multilevel-circular-glms.md": {
+    "image": "assets/social/math-multilevel-circular-glms.png",
     "title": "Multilevel circular GLMs",
     "description": "Individual differences in direction and concentration."
   },
-  "math/glms.md": {
-    "image": "assets/social/math-glms.png",
+  "math/circular-glms.md": {
+    "image": "assets/social/math-circular-glms.png",
     "title": "Circular GLMs",
     "description": "Linear predictors for mean direction and for concentration."
   },
-  "math/integrated-directions.md": {
-    "image": "assets/social/math-integrated-directions.png",
+  "math/marginal-von-mises.md": {
+    "image": "assets/social/math-marginal-von-mises.png",
     "title": "Marginal von Mises models",
     "description": "Effects on the agreement between animals, with their mean directions integrated out."
   },
@@ -159,8 +159,8 @@
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
   },
-  "notebooks/periodic_not_circular.ipynb": {
-    "image": "assets/social/example-periodic_not_circular.png",
+  "notebooks/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
     "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
@@ -204,8 +204,8 @@
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
   },
-  "notebooks_r/periodic_not_circular.ipynb": {
-    "image": "assets/social/example-periodic_not_circular.png",
+  "notebooks_r/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
     "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
@@ -228,11 +228,6 @@
     "image": "assets/social/regression-basics.png",
     "title": "Visual guide to circular regression",
     "description": "Separate effects on mean direction and on concentration."
-  },
-  "renamed.md": {
-    "image": "assets/social/renamed.png",
-    "title": "Renamed functions",
-    "description": "The new names of functions that moved or were renamed."
   },
   "reporting.md": {
     "image": "assets/social/reporting.png",

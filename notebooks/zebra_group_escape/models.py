@@ -36,8 +36,8 @@ import numpy as np
 #: 42, 4 x 2,000 draws, tune 2,000, target_accept 0.95, 0 divergences).
 #: The symmetric model set: every predictor of the concentration enters
 #: with an approach interaction and a per-zebra slope, so no predictor gets
-#: more flexibility than another. "Self" has the zebra's own speed;
-#: "+ neighbor speed" adds the group mates' speed; "+ others' motion" adds
+#: more flexibility than another. "+ focal speed" has the zebra's own speed;
+#: "+ neighbor speed" adds the group mates' speed; "+ neighbor distance" adds
 #: the neighbor distance too; "+ neighbor alignment" adds the alignment of
 #: the others. Each step adds one predictor, so leave-one-zebra-out judges
 #: each on its own.
@@ -50,7 +50,7 @@ import numpy as np
 #: target_accept 0.95; the "(linear speed)" variants in MODEL_VARIANTS):
 #: leave-one-zebra-out prefers the quadratic modestly, by +15.8 +/- 9.0 ELPD
 #: for "+ neighbor alignment" (37 of 59 zebras; +8.6 +/- 5.6 without
-#: 083-3), +20 +/- 13 for "Self" and +40 +/- 17 for "+ others' motion".
+#: 083-3), +20 +/- 13 for "+ focal speed" and +40 +/- 17 for "+ neighbor distance".
 #: (All-neighbor predictors.) The total approach effect on the predictive
 #: density at the neighbor direction (heading 0, posthoc.approach_decomposition)
 #: is the same under both forms (+0.433 and +0.437 per radian); the quadratic
@@ -60,15 +60,15 @@ import numpy as np
 #: With the default 3-nearest-neighbor predictors (data.NEIGHBOR_K; same
 #: settings, seed 42), leave-one-zebra-out prefers the quadratic by
 #: +24.8 +/- 13.2 ELPD for "+ neighbor alignment" (34 of 59 zebras; +23.3 +/-
-#: 13.2 without 066-5, its highest Pareto k), +25.9 +/- 17.0 for "Self" (31 of
-#: 59) and +53.7 +/- 19.7 for "+ others' motion" (40 of 59); the total
+#: 13.2 without 066-5, its highest Pareto k), +25.9 +/- 17.0 for "+ focal speed" (31 of
+#: 59) and +53.7 +/- 19.7 for "+ neighbor distance" (40 of 59); the total
 #: approach effect is again the same (+0.916 quadratic, +0.932 linear), and
 #: the direct effect is -0.124 [-0.287, 0.042] with the quadratic against
 #: -0.509 [-0.702, -0.318] with the straight line
 #: (log1p predictors).
 #: With the log-scale predictors (same settings, seed 42) the quadratic no
-#: longer helps: quadratic minus straight line is -3.5 +/- 4.4 ELPD for "Self"
-#: and -1.4 +/- 2.3 for "+ others' motion" (neither has the alignment). So own
+#: longer helps: quadratic minus straight line is -3.5 +/- 4.4 ELPD for "+ focal speed"
+#: and -1.4 +/- 2.3 for "+ neighbor distance" (neither has the alignment). So own
 #: speed enters as a straight line in every model (fit names ``_log_lin``), and
 #: the quadratic is kept as the "(quadratic speed)" sensitivity variants (the
 #: step table keeps ``SpeedSq``). For
@@ -110,13 +110,13 @@ MODELS = {
     "Approach only": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(NO_TERMS),
         "How closely does a zebra follow the neighbor direction, before and after the approach?"),
-    "Self": (
+    "+ focal speed": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(SELF_TERMS),
         "Does a zebra's own speed set how closely it follows the neighbor direction?"),
     "+ neighbor speed": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(SPEED_TERMS),
         "Does the neighbors' speed add to the zebra's own speed?"),
-    "+ others' motion": (
+    "+ neighbor distance": (
         "Heading", "offset(GroupHeading) + Approach + (1 | Track)", concentration_terms(OTHERS_TERMS),
         "Does the neighbor distance add to the zebra's and its neighbors' speed?"),
     "+ neighbor alignment": (
@@ -163,11 +163,11 @@ def kappa_from_eta(eta):
 #: Short codes for the fit-cache file names (``zebra_masked5m_M0`` ...).
 #: "+ neighbor speed" was added after the other three, so it is M3, and
 #: the "Approach only" baseline after that, M4.
-CACHE_CODES = {"Approach only": "M4", "Self": "M0", "+ neighbor speed": "M3", "+ others' motion": "M1",
+CACHE_CODES = {"Approach only": "M4", "+ focal speed": "M0", "+ neighbor speed": "M3", "+ neighbor distance": "M1",
                "+ neighbor alignment": "M2"}
 #: The concentration predictors of each model (own speed as a straight line).
-MODEL_TERMS = {"Approach only": NO_TERMS, "Self": SELF_TERMS, "+ neighbor speed": SPEED_TERMS,
-               "+ others' motion": OTHERS_TERMS,
+MODEL_TERMS = {"Approach only": NO_TERMS, "+ focal speed": SELF_TERMS, "+ neighbor speed": SPEED_TERMS,
+               "+ neighbor distance": OTHERS_TERMS,
                "+ neighbor alignment": ALL_TERMS}
 
 #: The same models with own speed as a quadratic (``SpeedSq`` and its
@@ -191,7 +191,7 @@ ALL_MODELS = {**MODELS, **MODEL_VARIANTS}
 #: offsets (posterior correlation about -0.87 in a short test), so the
 #: chains mix slowly along that ridge. More draws, not new priors or
 #: tuning; the 4 x 2,000 result is recorded in the PR.
-#: target_accept 0.95 for the symmetric 5 m models: at 0.8 "+ others' motion"
+#: target_accept 0.95 for the symmetric 5 m models: at 0.8 "+ neighbor distance"
 #: had 21 divergences, all in one of four chains, with max R-hat 1.002 and min
 #: bulk ESS 1,534 (seed 42, 4 x 2,000, tune 2,000). At 0.95 it had 0
 #: divergences, max R-hat 1.004, min ESS 1,122; "+ neighbor alignment" 0, 1.005
@@ -275,7 +275,7 @@ def build_model(name, df):
 
 
 #: Readable names of the concentration predictors, for :func:`model_table`.
-TERM_LABELS = {"SpeedZ": "own speed", "SpeedSq": "own speed squared",
+TERM_LABELS = {"SpeedZ": "focal speed", "SpeedSq": "focal speed squared",
                "NeighborSpeedZ": "neighbors' speed", "DistanceZ": "neighbor distance",
                "AlignmentZ": "neighbor alignment"}
 
@@ -287,7 +287,7 @@ def model_table(names=None):
     an offset, the approach and a per-zebra offset), so the table lists the
     concentration predictors (each with its approach interaction and a
     per-zebra slope), the predictor each model adds to the one before it,
-    the fit-cache code and the question the model answers.
+    and the question the model answers.
     """
     import pandas as pd
 
@@ -296,8 +296,7 @@ def model_table(names=None):
     for name in names:
         terms = MODEL_TERMS[name]
         added = [t for t in terms if t not in before]
-        rows.append({"model": name, "code": CACHE_CODES[name],
-                     "concentration predictors": ", ".join(
+        rows.append({"model": name, "concentration predictors": ", ".join(
                          ["approach"] + [TERM_LABELS[t] for t in terms]),
                      "adds": ", ".join(TERM_LABELS[t] for t in added) or "-",
                      "question": MODELS[name][3]})

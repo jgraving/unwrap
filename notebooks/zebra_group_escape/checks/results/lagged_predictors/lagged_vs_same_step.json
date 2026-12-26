@@ -2,7 +2,7 @@
   {
     "window": "2s",
     "neighbor_direction": "same_step",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -4122.502029738769,
     "elpd_same_step": -3735.479913853866,
     "delta_elpd": -387.0221158849025,
@@ -34,7 +34,7 @@
   {
     "window": "2s",
     "neighbor_direction": "same_step",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -3752.1118326391556,
     "elpd_same_step": -3151.8001166475583,
     "delta_elpd": -600.3117159915978,
@@ -64,7 +64,7 @@
   {
     "window": "5s",
     "neighbor_direction": "same_step",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -4147.607124365971,
     "elpd_same_step": -3706.874298407591,
     "delta_elpd": -440.7328259583803,
@@ -94,7 +94,7 @@
   {
     "window": "5s",
     "neighbor_direction": "same_step",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -3820.722962263035,
     "elpd_same_step": -3130.5521494047925,
     "delta_elpd": -690.1708128582417,
@@ -124,7 +124,7 @@
   {
     "window": "10s",
     "neighbor_direction": "same_step",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -4061.3867905319953,
     "elpd_same_step": -3680.5556514696814,
     "delta_elpd": -380.831139062313,
@@ -154,7 +154,7 @@
   {
     "window": "10s",
     "neighbor_direction": "same_step",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -3755.6113948719285,
     "elpd_same_step": -3128.484823616197,
     "delta_elpd": -627.1265712557318,
@@ -184,7 +184,7 @@
   {
     "window": "prev",
     "neighbor_direction": "same_step",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -4133.421879412324,
     "elpd_same_step": -3722.9365556031917,
     "delta_elpd": -410.4853238091331,
@@ -216,7 +216,7 @@
   {
     "window": "prev",
     "neighbor_direction": "same_step",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -3800.0459941827044,
     "elpd_same_step": -3145.6573645981966,
     "delta_elpd": -654.3886295845082,
@@ -262,7 +262,7 @@
   {
     "window": "2s",
     "neighbor_direction": "lagged",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -5088.1478223235645,
     "elpd_same_step": -3735.479913853866,
     "delta_elpd": -1352.667908469699,
@@ -292,7 +292,7 @@
   {
     "window": "2s",
     "neighbor_direction": "lagged",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -4729.5052704460495,
     "elpd_same_step": -3151.8001166475583,
     "delta_elpd": -1577.7051537984908,
@@ -336,7 +336,7 @@
   {
     "window": "5s",
     "neighbor_direction": "lagged",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -5602.2512215045135,
     "elpd_same_step": -3706.874298407591,
     "delta_elpd": -1895.376923096923,
@@ -366,7 +366,7 @@
   {
     "window": "5s",
     "neighbor_direction": "lagged",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -5329.065047425746,
     "elpd_same_step": -3130.5521494047925,
     "delta_elpd": -2198.512898020953,
@@ -412,7 +412,7 @@
   {
     "window": "10s",
     "neighbor_direction": "lagged",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -5943.001239223356,
     "elpd_same_step": -3680.5556514696814,
     "delta_elpd": -2262.445587753674,
@@ -444,7 +444,7 @@
   {
     "window": "10s",
     "neighbor_direction": "lagged",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -5677.232938153515,
     "elpd_same_step": -3128.484823616197,
     "delta_elpd": -2548.7481145373185,
@@ -490,7 +490,7 @@
   {
     "window": "prev",
     "neighbor_direction": "lagged",
-    "model": "Self",
+    "model": "+ focal speed",
     "elpd_lagged": -5160.260466044272,
     "elpd_same_step": -3722.9365556031917,
     "delta_elpd": -1437.323910441079,
@@ -522,7 +522,7 @@
   {
     "window": "prev",
     "neighbor_direction": "lagged",
-    "model": "+ others' motion",
+    "model": "+ neighbor distance",
     "elpd_lagged": -4870.180402357114,
     "elpd_same_step": -3145.6573645981966,
     "delta_elpd": -1724.5230377589176,

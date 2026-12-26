@@ -43,8 +43,8 @@ if __package__ in (None, ""):
 import numpy as np
 import pandas as pd
 
-from unwrap.circular import circular_mean, wrap_pi
-from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
+from unwrap.circular import circular_mean, resultant_length, resultant_vectors, wrap_pi
+from unwrap.families import MarginalVonMises, draw_group_directions
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
@@ -283,6 +283,25 @@ def summary_table(idata, individuals):
         row["turn (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
         rows[flight, {"pre": "before", "post": "after"}[period]] = row
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["flight", "approach"])
+
+
+def observed_table(individuals):
+    """What was observed, before any model: one row per flight and period with
+    the number of zebras and steps, how consistent the headings of one zebra
+    are (mean resultant length of each zebra, averaged with its number of
+    steps as weight) and how closely the zebras agree (mean resultant length
+    of their mean directions)."""
+    rows = {}
+    for name in FLIGHT_PERIODS:
+        flight, period = name.split("_")
+        d = individuals[(individuals["Observation"].astype(str) == f"observation{flight}")
+                        & (individuals["Approach"] == PERIODS.index(period))]
+        rows[flight, {"pre": "before", "post": "after"}[period]] = {
+            "zebras": len(d), "steps": int(d["n"].sum()),
+            "within zebras": np.hypot(d["C"], d["S"]).sum() / d["n"].sum(),
+            "between zebras": float(resultant_length(np.arctan2(d["S"], d["C"])))}
+    return pd.DataFrame.from_dict(rows, orient="index").astype(
+        {"zebras": int, "steps": int}).rename_axis(["flight", "approach"])
 
 
 def peak_density(kappa):

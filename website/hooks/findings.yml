@@ -34,7 +34,7 @@ beetle_light_pollution:
   detail: >-
     Each beetle repeats its own bearing only slightly more consistently. What
     changes most is that the beetles agree with each other.
-  section: interpret-the-response-to-artificial-light
+  section: how-does-the-light-change-the-directions
   panel:
     figure: assets/beetles-publication/beetles_publication.pdf
     box: [0.704, 0.062, 0.944, 0.532]
@@ -132,24 +132,25 @@ locust_decision:
     The predicted heading density bulges beyond the random ring at plus and minus
     90 degrees, toward the swarms, and falls inside it at 0 degrees.
 
-periodic_not_circular:
+bear_activity:
   finding: >-
-    Black bears are active around dawn and dusk in spring, but mostly in the
-    evening in fall.
+    Black bears are active in the morning and in the evening in spring, but
+    mostly in the evening in fall.
   short: >-
-    Bears are active at dawn and dusk in spring, and mostly in the evening in
-    fall.
+    Bears are active in the morning and evening in spring, and mostly in the
+    evening in fall.
   detail: >-
     Time of day is periodic, so it enters as sine and cosine terms. The outcome
     is a count of detections, not an angle, so the likelihood is binomial.
-  section: 3-black-bear-activity-through-the-day
+  section: are-there-two-peaks
   panel:
-    figure: notebooks/periodic_not_circular.ipynb
-    cell: 11
+    figure: notebooks/bear_activity/bear_activity.ipynb
+    cell: 22
     box: [0, 0, 1, 1]
   caption: >-
-    Detections per 1,000 camera-hours at a typical site over the day, in spring
-    (orange) and fall (blue).
+    Detections per 1,000 camera-hours over the day, from noon to noon, in spring
+    (orange) and fall (blue): model with two cycles (line and 90% HDI) and
+    observed values (circles). Grey: the model with one daily cycle.
   alt: >-
     In spring the detection curve has two peaks, in the morning and the evening.
     In fall it is lower and has a single evening peak.

@@ -41,6 +41,24 @@ zebra_before_after_checks <- function(fit) {
 # Von Mises density at the mean direction, exp(kappa) / (2 pi I0(kappa)).
 zebra_peak_density <- function(kappa) exp(kappa - log_i0(kappa)) / (2 * pi)
 
+# What was observed, before any model: one row per flight and period with the
+# number of zebras and steps, how consistent the headings of one zebra are (mean
+# resultant length of each zebra, averaged with its number of steps as weight)
+# and how closely the zebras agree (mean resultant length of their mean
+# directions).
+zebra_observed_table <- function(individuals) {
+  do.call(rbind, lapply(ZEBRA_BA_FLIGHTS, function(flight) {
+    do.call(rbind, lapply(0:1, function(x) {
+      d <- individuals[as.character(individuals$Observation) == paste0("observation", flight) &
+                         individuals$Approach == x, ]
+      data.frame(flight = flight, approach = c("before", "after")[x + 1],
+                 zebras = nrow(d), steps = sum(d$n),
+                 "within zebras" = sum(sqrt(d$C^2 + d$S^2)) / sum(d$n),
+                 "between zebras" = resultant_length(atan2(d$S, d$C)), check.names = FALSE)
+    }))
+  }))
+}
+
 # Draws (draw x flight and period) of the mean directions, the two
 # concentrations (between zebras, kappa_mu, and within a zebra with average
 # effects, kappa) and the density at the mean direction for each. direction

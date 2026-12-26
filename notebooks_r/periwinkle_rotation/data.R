@@ -6,7 +6,7 @@ PERIWINKLE_FRAMES <- c(original = "direction_unshifted", rotated = "direction_sh
 PERIWINKLE_ROTATION <- pi / 2
 
 # The periwinkle table from `data_file` (checked against its SHA-256), with
-# log1p(distance) and the headings in both frames: as recorded and rotated
+# distances in cm, log1p(distance) and the headings in both frames: as recorded and rotated
 # by PERIWINKLE_ROTATION, wrapped to [-pi, pi).
 periwinkle_table <- function(data_file) {
   stopifnot(digest::digest(file = data_file, algo = "sha256") ==

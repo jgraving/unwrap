@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.distributions import log_i0  # noqa: E402
+from unwrap.circular import resultant_vectors  # noqa: E402
 from unwrap.families import MarginalVonMises  # noqa: E402
 from zebra_group_escape import before_after  # noqa: E402
 
@@ -67,9 +68,9 @@ def test_zebra_table_sums_the_headings_of_each_zebra_and_period(df_steps):
     table = before_after.individual_table(df_steps)
     assert len(table) == 24 and table["n"].sum() == len(df_steps)
     row = table.iloc[1]
-    own = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
-    assert row["C"] == pytest.approx(np.cos(own["Heading"]).sum())
-    assert row["S"] == pytest.approx(np.sin(own["Heading"]).sum())
+    steps = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
+    assert row["C"] == pytest.approx(np.cos(steps["Heading"]).sum())
+    assert row["S"] == pytest.approx(np.sin(steps["Heading"]).sum())
     assert before_after.individual_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
 
 
@@ -106,11 +107,14 @@ def test_bambi_model_is_the_pymc_model(df_steps):
 def test_notebook_writes_the_model_of_the_pinned_fit(df_steps):
     notebook = json.loads((ROOT / "notebooks/zebra_group_escape/zebra_group_escape.ipynb").read_text(
         encoding="utf-8"))
-    cell, = ["".join(c["source"]) for c in notebook["cells"]
-             if c["cell_type"] == "code" and "family=MarginalVonMises(" in "".join(c["source"])]
+    table, model = [next("".join(c["source"]) for c in notebook["cells"]
+                         if c["cell_type"] == "code" and text in "".join(c["source"]))
+                    for text in ("resultant_vectors(df_steps", "family=MarginalVonMises(")]
     names = {"bmb": bmb, "np": np, "MarginalVonMises": MarginalVonMises, "df_steps": df_steps,
+             "resultant_vectors": resultant_vectors, "before_after": before_after,
              "display": lambda *_: None}
-    exec(cell.split("# Loads the pinned fit")[0], names)
+    exec(table.split("display(")[0], names)
+    exec(model.split("# Loads the pinned fit")[0], names)
     individuals = before_after.individual_table(df_steps)
     pd.testing.assert_frame_equal(names["individuals"], individuals)
     pinned.check_same_model(names["before_after_model"],

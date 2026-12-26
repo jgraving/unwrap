@@ -34,15 +34,12 @@ from .model_comparison import (  # noqa: E402
     group_loo_comparison,
     group_loo_steps,
     gate_table,
+    population_table,
     pareto_k_table,
 )
 from .response_curves import (  # noqa: E402
-    alignment_response,
     speed_density_curves,
     predictor_density_curves,
-    speed_alignment_response,
-    resultant_length_table,
-    observed_alignment_bins,
     observed_alignment_bins_boot,
     approach_effects,
     group_summary_stats,

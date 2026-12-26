@@ -278,8 +278,8 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # Panels c-l: the step-level group models
 # ---------------------------------------------------------------------------
-#: The five cached step-level fits of zebra_group_escape.ipynb ("Approach only", "Self",
-#: "+ neighbor speed", "+ others' motion", "+ neighbor alignment") on 5 m steps, pooled over the
+#: The five cached step-level fits of zebra_group_escape.ipynb ("Approach only", "+ focal speed",
+#: "+ neighbor speed", "+ neighbor distance", "+ neighbor alignment") on 5 m steps, pooled over the
 #: four flights, on a log kappa link: every concentration predictor (own
 #: speed, neighbor speed, neighbor distance, neighbor alignment) has an
 #: approach interaction and a per-zebra slope, and focal speed also enters as

@@ -74,3 +74,35 @@ test_that("a typical beetle with no light-off direction has the uniform mass", {
   expect_equal(dens[, 1], rep(1 / (2 * pi), 2))
   expect_equal(dens[, 2], exp(vonmises_logpdf(3.5, mu[, 2], kappa[, 2])))
 })
+
+test_that("the models with pooled light-off directions and with turns are integrated", {
+  ph <- beetle_posthoc()
+  shared <- list(b_kappa_Intercept = c(1.2, 0.8), b_kappa_Light = c(0.9, 1.4),
+                 sd_Individual__kappa_Intercept = c(0.6, 0.9),
+                 sd_Individual__kappa_Light = c(0.5, 0.3))
+  data <- data.frame(
+    HeadingRadians = c(0.3, -2.0, 1.4, 3.0, 2.7, 2.8, -1.0, 0.1, 3.1, -3.0),
+    Light = c(0, 0, 0, 1, 1, 0, 0, 1, 1, 1),
+    Individual = factor(c(1, 1, 1, 1, 1, 2, 2, 2, 2, 2)))
+  light_on <- ph$light_group_log_lik(beetle_draws(c(shared,
+    list(b_betaon_Intercept = c(2.9, 3.3), kmu_on = c(6, 15)))), data)
+  # A light-off population with almost no concentration is the uniform one.
+  pooled <- function(kmu_off) ph$light_group_log_lik(beetle_draws(c(shared,
+    list(b_beta0_Intercept = c(0.4, -1), b_beta1_Intercept = c(2.5, 4.3),
+         kmu_off = kmu_off, kmu_on = c(6, 15)))), data)
+  expect_equal(pooled(c(1e-9, 1e-9)), light_on, tolerance = 1e-6)
+  expect_gt(max(abs(pooled(c(5, 5)) - light_on)), 0.1)
+  # A turn that is the same for every beetle leaves one shared direction offset
+  # per beetle, which group_marginal_log_likelihood integrates by itself.
+  turn <- ph$turn_group_log_lik(beetle_draws(c(shared,
+    list(b_beta0_Intercept = c(0.4, -1), b_beta1_Intercept = c(2.5, 4.3),
+         kmu_intercept = c(3, 5), kmu_turn = c(400, 400)))), data, n_grid = 256L)
+  x <- data$Light
+  same_turn <- group_marginal_log_likelihood(
+    data$HeadingRadians, as.character(data$Individual),
+    outer(c(0.4, -1), rep(1, 10)) + outer(c(2.5, 4.3), x),
+    outer(shared$b_kappa_Intercept, rep(1, 10)) + outer(shared$b_kappa_Light, x),
+    direction_kappa = c(3, 5), concentration_sigma = shared$sd_Individual__kappa_Intercept,
+    concentration_slopes = list(list(sigma = shared$sd_Individual__kappa_Light, x = x)))
+  expect_equal(unname(turn), unname(same_turn), tolerance = 0.01)
+})

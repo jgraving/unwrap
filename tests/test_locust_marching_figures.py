@@ -135,7 +135,7 @@ def direction_agreement():
 
 @pytest.fixture
 def comparison():
-    """A comparison table with the structure of ``own_direction.json``."""
+    """A comparison table with the structure of ``direction_agreement.json``."""
     rng = np.random.default_rng(8)
     base = rng.normal(-60, 5, 444)
     scores = {name: (base - .1 * i + rng.normal(0, .3, 444)).tolist() for i, name in enumerate(MODELS)}

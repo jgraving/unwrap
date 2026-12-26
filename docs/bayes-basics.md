@@ -29,11 +29,11 @@ $$
 \eta \sim \operatorname{Normal}\!\big(\operatorname{softplus}^{-1}(2),\,1\big).
 $$
 
-The prior on $\mu$ leans weakly toward the cue but allows any direction. The
-prior on $\kappa$ puts 90% of its mass between about 0.7 and 3.4. It
-expects some directional preference, but neither a uniform scatter nor
-near-identical headings. The [prior guide](priors.md)
-explains these choices.
+The prior on $\mu$ is weakly concentrated around the direction of the cue and
+gives every direction some density. The prior on $\kappa$ puts 90% of its mass
+between about 0.7 and 3.4. This gives most of the probability to a moderate
+directional preference, and little to uniform or near-identical headings. The
+[prior guide](priors.md) explains these choices.
 
 ## Prior, likelihood and posterior in parameter space
 
@@ -51,15 +51,15 @@ random draw of $(\mu,\kappa)$.
 
 - The **prior** is a wide band around the whole circle. Any direction is
   possible, at modest concentrations.
-- The **likelihood** asks, for every $(\mu,\kappa)$ pair, how probable the
-  ten observed headings would be if those were the true values. Pairs with
-  $\mu$ near the middle of the headings and a moderate $\kappa$ explain the
-  data best. A large $\kappa$ with the right $\mu$ explains them less well,
-  because it predicts tighter clustering than the beetles showed.
+- The **likelihood** is the probability density of the ten observed headings,
+  calculated for every $(\mu,\kappa)$ pair as if those were the true values.
+  Pairs with $\mu$ near the middle of the headings and a moderate $\kappa$
+  explain the data best. A large $\kappa$ with the right $\mu$ explains them
+  less well, because it predicts tighter clustering than the beetles showed.
 - The **posterior** is the prior multiplied by the likelihood, rescaled so
   that it sums to one. With ten headings the likelihood dominates, so the
-  posterior looks much like it, nudged by the prior toward the cue and
-  toward the prior's preferred concentrations.
+  posterior is close to it. The prior shifts it slightly toward the direction
+  of the cue and toward the concentrations with the highest prior density.
 
 **One parameter at a time.** Summing the joint distribution over $\kappa$
 gives the distribution of $\mu$ alone, and summing over $\mu$ gives the
@@ -133,7 +133,7 @@ of the simulated sets with the same summaries of the observed headings.
 
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
-[MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
+[MRL](circular-data-basics.md#mean-direction-and-mean-resultant-length)
 checks the concentration. Rotating every heading leaves the MRL unchanged,
 so it tests $\kappa$ independently of $\mu$. Here the observed mean of 43°
 sits in the middle of the posterior simulations, and 41% of simulated sets

@@ -8,8 +8,8 @@ PERIWINKLE_LABELS <- c(vm_identity = "von Mises\n(identity)",
                        gaussian = "Normal\n(identity)")
 
 # The three regressions of heading on log1p(distance), as brms formulas,
-# families and priors. Priors are the Python twin's (Bambi's defaults,
-# printed by the Python notebook), except the identity-link intercept,
+# families and priors. Priors are those of the Python version (Bambi's
+# defaults), except the identity-link intercept,
 # which is circular uniform (von Mises with machine-epsilon concentration).
 # Bambi and brms both put the intercept prior on the centred predictor.
 GAUSSIAN_PRIORS <- list(
@@ -33,7 +33,7 @@ periwinkle_spec <- function(name, data, response) {
          stanvars = NULL)
   } else if (name == "gaussian") {
     # Bambi's default priors for the Normal model scale with the response,
-    # so they differ between the frames (values printed by the Python twin).
+    # so they differ between the frames (values printed by Bambi).
     p <- GAUSSIAN_PRIORS[[response]]
     list(formula = bf(form, family = gaussian()),
          prior = c(set_prior(sprintf("normal(%s, %s)", p[1], p[2]), class = "Intercept"),
@@ -41,16 +41,6 @@ periwinkle_spec <- function(name, data, response) {
                    set_prior(sprintf("student_t(4, 0, %s)", p[4]), class = "sigma")),
          stanvars = NULL)
   } else stop("unknown model ", name)
-}
-
-# What varies between the three models: family, mean link and priors. Each
-# regresses the heading on log_distance and is fitted in both frames.
-periwinkle_model_table <- function() {
-  data.frame(model = PERIWINKLE_MODELS,
-    family = c("von Mises (unwrap_von_mises)", "von Mises (brms)", "Normal"),
-    mean_link = c("identity", "2 arctan (tan_half, bounded)", "identity"),
-    priors = c("circular-uniform intercept; Bambi's defaults otherwise",
-               "Bambi's defaults", "Bambi's defaults (scaled to each frame's response)"))
 }
 
 # The saved fit of the model `name` in `frame` (fit cache
@@ -72,27 +62,18 @@ periwinkle_load_fit <- function(frame, name, formula, prior, stanvars, data, see
                   fit_call, data = model_data)
 }
 
-# All six fits, {frame: {model: fit}}, from the fit cache (or sampled with
-# each model's periwinkle_spec). brms's own messages and its divergence
-# warning are silenced: convergence_gate() reports R-hat, ESS and
-# divergences for every fit. `fitted` (list(frame = list(model = fit)))
-# holds fits already loaded, which are reused.
-periwinkle_fit_all <- function(data, seed, chains, iter, warmup, fitted = list()) {
-  fits <- list()
-  for (frame in names(PERIWINKLE_FRAMES)) for (name in PERIWINKLE_MODELS) {
-    if (!is.null(fitted[[frame]][[name]])) {
-      fits[[frame]][[name]] <- fitted[[frame]][[name]]
-      next
-    }
+# The model `name` fitted to the recorded and to the rotated headings:
+# list(original = fit, rotated = fit). `build(response)` returns the formula,
+# priors and Stan variables of the model of the column `response`, which must
+# match the model that the saved fit was sampled from. `sample(model, data)`
+# samples it if there is no saved fit. brms's divergence warning is silenced,
+# because convergence_gate() reports R-hat, ESS and divergences.
+periwinkle_load_frames <- function(name, data, build, sample, seed, iter, warmup) {
+  sapply(names(PERIWINKLE_FRAMES), function(frame) {
     response <- PERIWINKLE_FRAMES[[frame]]
-    spec <- periwinkle_spec(name, data, response)
-    model_data <- data[, c(response, "log_distance")]
-    fits[[frame]][[name]] <- periwinkle_load_fit(frame, name, spec$formula, spec$prior,
-      spec$stanvars, data, seed, iter, warmup,
-      function() suppressWarnings(suppressMessages(brm(spec$formula,
-        data = model_data, prior = spec$prior, stanvars = spec$stanvars,
-        chains = chains, cores = chains, iter = iter, warmup = warmup, seed = seed,
-        backend = "cmdstanr", refresh = 0, silent = 2))))
-  }
-  fits
+    model <- build(response)
+    periwinkle_load_fit(frame, name, model$formula, model$prior, model$stanvars, data,
+      seed, iter, warmup, function() suppressWarnings(suppressMessages(
+        sample(model, data[, c(response, "log_distance")]))))
+  }, simplify = FALSE)
 }

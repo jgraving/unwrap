@@ -11,16 +11,6 @@
 # saved fits. The same list is on the Python and R pages. New scripts are Python only.
 
 beetle_light_pollution:
-  - script: beetle_light_pollution/fit.py
-    drawing: compare
-    question: Which way of describing the beetles' directions predicts a new beetle best?
-    short: >-
-      The model that pools directions only with the light on.
-    answer: >-
-      Fits the study's model and the three it is compared with: directions pooled
-      in both conditions, a pooled direction plus a light effect, and no light
-      effect. The study's model, which pools directions only with the light on,
-      scores best.
   - script: beetle_light_pollution/checks/exact_loio.py
     drawing: leave_out
     question: Do the scores for unusual beetles hold when the model is refitted without them?
@@ -71,7 +61,7 @@ bat_homing:
     answer: >-
       Fits the mixtures with one effect of covered eyes and with no effect of the
       treatments. It scores each mixture by leaving out one bat at a time and
-      integrating over the direction, precision and share of a new bat.
+      integrating over the direction, concentration and mixture weight of a new bat.
   - script: bat_homing/checks/lake_reference.py
     drawing: area
     question: Does the way the lake's direction is measured change the results?
