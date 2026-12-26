@@ -87,23 +87,11 @@ mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)
 array of draws to mean resultant lengths. Convert each draw first and summarise afterwards.
 
 In R, `diagnose_fit` reports the number of divergent transitions and, for
-each parameter, R-hat and bulk effective sample size, with circular versions
-for the parameters you name. `diagnose_fit` does not report tail effective
-sample size, so compute tail ESS separately. For an angle, centre the draws
-on their circular mean and wrap them first, as `diagnose_fit` does:
+each parameter, R-hat and the bulk and tail effective sample sizes, with
+circular versions for the parameters you name:
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
-
-draws <- posterior::as_draws_array(fit)
-
-# An ordinary parameter: iteration by chain matrix of draws
-x <- posterior::extract_variable_matrix(draws, "b_kappa_treatment")
-posterior::ess_tail(x)
-
-# An angle: deviations from the circular mean of all chains pooled
-a <- posterior::extract_variable_matrix(draws, "b_treatment")
-posterior::ess_tail(wrap_pi(a - circular_mean(a)))
 ```
 
 `resultant_length_from_concentration(kappa)` converts concentration draws to mean resultant length. The

@@ -295,7 +295,7 @@ predictor, but halves the number of steps. If successive steps were independent,
 standard deviations would grow by $\sqrt 2\approx1.41$; if they carried no new information, the
 standard deviations would not change. Every refit uses the specification, sampler settings and
 seed of the study's own R fit, and passes the same gates (no divergences, R-hat at most 1.01,
-bulk ESS at least 400; the mixture on its label-ordered quantities, as in its own notebook).
+bulk and tail ESS at least 400; the mixture on its label-ordered quantities, as in its own notebook).
 
 ```{r}
 #| cell-id: "465cfae6"

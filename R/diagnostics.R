@@ -98,11 +98,12 @@ count_divergences <- function(fit) {
 # alongside them and kept as the "divergences" attribute of the result.
 #' Convergence diagnostics for a brms fit
 #'
-#' Prints the number of NUTS divergences and returns mean, SD, R-hat and
-#' bulk ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
+#' Prints the number of NUTS divergences and returns mean, SD, R-hat, and
+#' bulk and tail ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
 #' named in `circular_parameters` are summarised on the circle, with
-#' [circular_rhat()]. With `gate = TRUE` it stops when there is a
-#' divergence, an R-hat of 1.01 or more, or a bulk ESS of 400 or less.
+#' [circular_rhat()] and the ESS of the deviations from their circular mean.
+#' With `gate = TRUE` it stops when there is a divergence, an R-hat of 1.01
+#' or more, or a bulk or tail ESS of 400 or less.
 #'
 #' @param fit A brms fit.
 #' @param circular_parameters Names of angular parameters, such as
@@ -133,24 +134,27 @@ diagnose_fit <- function(fit, circular_parameters = character(), parameters = NU
     p, posterior::extract_variable_matrix(draws_array, p), p %in% circular_parameters)))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
+  out$ess_tail <- round(out$ess_tail, 1)
   if (gate) {
     stopifnot(is.na(divergences) || divergences == 0,
       all(is.finite(out$rhat)), all(out$rhat < 1.01),
-      all(is.finite(out$ess_bulk)), all(out$ess_bulk > 400))
+      all(is.finite(out$ess_bulk)), all(out$ess_bulk > 400),
+      all(is.finite(out$ess_tail)), all(out$ess_tail > 400))
   }
   attr(out, "divergences") <- divergences
   out
 }
 
-# Mean, SD, R-hat and bulk ESS of one parameter's iteration x chain matrix,
+# Mean, SD, R-hat, and bulk and tail ESS of one parameter's iteration x chain matrix,
 # on the circle when `angular`.
 parameter_diagnostics <- function(name, x, angular = FALSE) {
   stopifnot(is.matrix(x), all(is.finite(x)))
+  centred <- if (angular) wrap_pi(x - circular_mean(x)) else x
   data.frame(parameter = name,
     mean = if (angular) circular_mean(x) else mean(x),
     sd = if (angular) circular_sd(x) else sd(as.numeric(x)),
     rhat = if (angular) circular_rhat(x) else posterior::rhat(x),
-    ess_bulk = posterior::ess_bulk(if (angular) wrap_pi(x - circular_mean(x)) else x),
+    ess_bulk = posterior::ess_bulk(centred), ess_tail = posterior::ess_tail(centred),
     row.names = NULL, check.names = FALSE)
 }
 
