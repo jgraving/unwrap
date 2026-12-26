@@ -318,7 +318,7 @@ $$
 \operatorname{logit}(\omega_i)\sim\mathcal N\!\left(\operatorname{logit}(\omega_0),\sigma_\omega^2\right).
 $$
 
-The two population directions have uniform priors, so they contain no information about left and right turns. The priors for the directions and concentrations are those of step 1, used for each of the two directions. The weight adds two priors:
+The priors for the two population directions are uniform, so they contain no information about left and right turns. The priors for the directions and concentrations are those of step 1, used for each of the two directions. The weight adds two priors:
 
 | Parameter | Prior | Why |
 | --- | --- | --- |
