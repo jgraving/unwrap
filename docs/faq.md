@@ -297,7 +297,7 @@ and dusk. The outcome keeps its own likelihood: a count stays Poisson, a
 proportion stays binomial. Use a von Mises model only when the outcome is
 itself a direction. See
 [Periodic predictors](choose-a-model.md#periodic-predictors) and the
-[black bear activity example](notebooks/periodic_not_circular.ipynb).
+[black bear activity example](notebooks/bear_activity.ipynb).
 
 </details>
 

@@ -173,18 +173,18 @@ a concentration can mean for an animal.
 ### Periodic predictors: activity rhythms
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/periodic_not_circular.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/periodic_not_circular.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/bear_activity.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/bear_activity.ipynb">R</a>
 </p>
 
-Time of day repeats every 24 hours, but activity, the quantity of
-interest, is not an angle. The periodicity belongs in the *predictor*, not
-the outcome. Midnight joins the end of one day to the start of the next,
-but that is continuity in time, not two names for the same direction. The
-notebook fits camera-trap detections of American black bears from
-Iannarilli et al. (2025) with a binomial GLMM, not a von Mises model. Its
-24-hour and 12-hour sine and cosine terms of the hour describe spring and
-fall activity, with a random intercept for each camera site.
+Time of day repeats every 24 hours, but the number of detections is not an
+angle. The cycle therefore belongs in the *predictor*, and not in the
+likelihood. The example uses camera-trap detections of American black bears
+from Iannarilli et al. (2025) and fits three binomial models with a random
+intercept for each site. The first treats the hour as an ordinary number,
+and its curve jumps at midnight. The second has one daily cycle, and the
+third adds a 12-hour cycle. Only the third describes the two peaks of
+activity in spring. It also predicts best.
 
 Data: F. Iannarilli, B. D. Gerber, J. Erb, and J. R. Fieberg, "A 'how-to'
 guide for estimating animal diel activity using hierarchical models,"

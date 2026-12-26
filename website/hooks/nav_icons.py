@@ -80,7 +80,7 @@ EXAMPLES = {
     "bat_homing": "material/bat",
     "locust_decision": "material/arrow-decision-outline",
     "correlated_steps": "material/shoe-print",
-    "periodic_not_circular": "material/sine-wave",
+    "bear_activity": "material/sine-wave",
     "normative_mechanistic": "material/scale-balance",
 }
 

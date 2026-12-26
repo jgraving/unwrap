@@ -79,7 +79,7 @@ type, and anything odd in the plots.
   group direction as an offset; multilevel by individual),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
-  `periodic_not_circular` (periodic predictor, non-circular outcome).
+  `bear_activity` (periodic predictor, non-circular outcome).
   Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`;
   a study with its own folder (`locust_decision/`) keeps the notebook and
   its scripts there.

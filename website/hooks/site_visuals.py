@@ -252,7 +252,7 @@ def model_map(base: str) -> str:
       {_question("periodic", "Periodic predictors", "Does the outcome rise and fall over the day or the year?", ART["periodic"])}
       <a class="uw-map__model" href="{b}choose-a-model/#periodic-predictors">{icon("sine-wave")}Sine and cosine terms</a>
       <ul class="uw-map__examples">
-        {_example(b, "periodic", "Black bear activity", "Detections over 24 hours", "periodic_not_circular")}
+        {_example(b, "periodic", "Black bear activity", "Detections over 24 hours", "bear_activity")}
       </ul>
     </div>
   </div>
@@ -278,7 +278,7 @@ EXAMPLES = [
     ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True, None),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
      (18, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
-    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "periodic_not_circular", "periodic-predictors-activity-rhythms", True, None),
+    ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "bear_activity", "periodic-predictors-activity-rhythms", True, None),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (8, 0, "Densities of the first heading and simulated paths to a goal at four concentrations.")),
 ]
@@ -299,7 +299,7 @@ TAGS = {
     "bat_homing": "groups random mixture",
     "locust_decision": "random mixture",
     "correlated_steps": "",
-    "periodic_not_circular": "continuous",
+    "bear_activity": "continuous",
     "normative_mechanistic": "",
 }
 

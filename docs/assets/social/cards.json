@@ -159,8 +159,8 @@
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
   },
-  "notebooks/periodic_not_circular.ipynb": {
-    "image": "assets/social/example-periodic_not_circular.png",
+  "notebooks/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
     "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
@@ -204,8 +204,8 @@
     "title": "Normative and mechanistic interpretations",
     "description": "Why headings follow a von Mises distribution, and which circuits could produce one."
   },
-  "notebooks_r/periodic_not_circular.ipynb": {
-    "image": "assets/social/example-periodic_not_circular.png",
+  "notebooks_r/bear_activity.ipynb": {
+    "image": "assets/social/example-bear_activity.png",
     "title": "Periodic predictors",
     "description": "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle."
   },
