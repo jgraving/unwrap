@@ -216,7 +216,7 @@ def draw(result):
         (f"Goalward, ±{close}°", "goalward", close, (-.27, .07)),
         (f"Goalward, ±{wide}°", "goalward", wide, (-.12, .03)),
         ("Concentration κ", "kappa", None, (-2.6, .5)),
-        ("Mixture weight, p(directed)", "omega", None, (-.08, .07)),
+        ("Mixture weight,\np(directed)", "omega", None, (-.08, .07)),
     ]
     for k, (title, kind, sector, xlim) in enumerate(columns):
         ax = fig.add_subplot(right[k])
