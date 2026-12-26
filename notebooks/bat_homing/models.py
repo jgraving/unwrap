@@ -1,12 +1,13 @@
-"""The two models of the bat homing study, as the pinned fits were sampled.
+"""The models of the bat homing study, as the pinned fits were sampled.
 
 * :func:`vm_model`: the von Mises GLMM in Bambi (treatment and a per-bat
   intercept in both the mean direction and the concentration).
 * :func:`vmu_model`: the von Mises–uniform mixture in PyMC (treatment and
-  per-bat effects on the directed component's direction and concentration
-  and on the mixture weight).
+  per-bat effects on the von Mises component's direction and concentration
+  and on the mixture weight). It can also share one effect among the three
+  treatments with covered eyes, or leave the treatments out.
 
-The notebook writes both models out in Bambi; :mod:`bat_homing.fit` checks them
+The notebook writes the models out in Bambi; :mod:`bat_homing.fit` checks them
 against these definitions before it loads a fit
 (:func:`unwrap.pinned.check_same_model`: the joint log density for the mixture,
 Bambi's printed model for the GLMM), so every loaded fit was sampled from the
@@ -40,6 +41,18 @@ VMU_NAMES = {
     "w_Intercept": "logit_p0", "w_treatment": "beta_treat",
     "w_1|tag_offset": "logit_p_tag", "w_1|tag_sigma": "sigma_p_tag",
 }
+#: The same for the mixture with one effect of covered eyes (``bats_vmu_h2_pooled``).
+#: Without the effects, it also pairs those of the mixture without treatments.
+COVERED_NAMES = {name.replace("treatment", "eyes"): pymc_name
+                 for name, pymc_name in VMU_NAMES.items()}
+
+
+def add_eyes(df_track):
+    """The step table with the column ``eyes``: open for the control, covered
+    for the other three treatments."""
+    covered = df_track["treatment"].astype(str) != "1"
+    return df_track.assign(eyes=pd.Categorical(np.where(covered, "covered", "open"),
+                                               categories=["open", "covered"], ordered=True))
 
 
 def vm_model(df_track):
@@ -87,7 +100,7 @@ def indices(df_track):
 
 
 def uniform_circle():
-    """The mixture's undirected component: the uniform circle, density 1 / (2 pi)."""
+    """The mixture's uniform component, with density 1 / (2 pi)."""
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -102,11 +115,16 @@ def uniform_circle():
         return pm.DensityDist.dist(logp=lambda v: pt.full_like(v, LOG_UNIFORM))
 
 
-def vmu_model(df_track, *, direction_prior=MU_TAG_KAPPA_PRIOR, concentration_sd=1.0,
-              concentration_link="softplus"):
+def vmu_model(df_track, *, treatments="each", direction_prior=MU_TAG_KAPPA_PRIOR,
+              concentration_sd=1.0, concentration_link="softplus"):
     """The von Mises–uniform mixture (``bats_vmu_h2``), unsampled.
 
-    The keywords are for the checks in ``checks/``: the median and log-scale
+    ``treatments`` is ``"each"`` for an effect of every treatment, ``"pooled"``
+    for one effect that the three treatments with covered eyes share
+    (``bats_vmu_h2_pooled``), and ``"none"`` for no effect
+    (``bats_vmu_h2_null``).
+
+    The other keywords are for the checks in ``checks/``: the median and log-scale
     SD of the prior on the between-bat concentration of directions
     (``direction_prior.py``), and the prior SD shared by the concentration's
     intercept, treatment effects and between-bat SD, with its link,
@@ -122,36 +140,44 @@ def vmu_model(df_track, *, direction_prior=MU_TAG_KAPPA_PRIOR, concentration_sd=
                           "log": (np.log, pt.exp)}[concentration_link]
     y = df_track["HeadingRadians"].to_numpy()
     tag_idx, treat_idx, treat_levels = indices(df_track)
+    if treatments == "pooled":
+        treat_idx, treat_levels = (treat_idx > 0).astype(int), [False, True]
+    elif treatments == "none":
+        treat_levels = treat_levels[:1]
     n_tag, n_treat = int(tag_idx.max()) + 1, len(treat_levels)
+
+    def effect(name, prior, **parameters):
+        """The effect of the treatment of each step, zero for the control."""
+        if n_treat == 1:
+            return 0.0
+        effects = prior(name, mu=0.0, shape=n_treat - 1, **parameters)
+        return pt.concatenate([pt.zeros((1,)), effects])[treat]
 
     with pm.Model() as model:
         y_obs = pm.Data("y_obs", y)
         tag = pm.Data("tag", tag_idx)
-        treat = pm.Data("treat", treat_idx)
+        if n_treat > 1:
+            treat = pm.Data("treat", treat_idx)
 
         mu0 = pm.VonMises("mu0", mu=0.0, kappa=1.0)
         mu_tag_kappa = pm.LogNormal("mu_tag_kappa", mu=np.log(direction_prior[0]),
                                     sigma=direction_prior[1])
         mu_tag = pm.VonMises("mu_tag", mu=0.0, kappa=mu_tag_kappa, shape=n_tag)
-        mu_treat = pm.VonMises("mu_treat", mu=0.0, kappa=2.0, shape=n_treat - 1)
-        eta_mu = mu0 + pt.concatenate([pt.zeros((1,)), mu_treat])[treat] + mu_tag[tag]
+        eta_mu = mu0 + effect("mu_treat", pm.VonMises, kappa=2.0) + mu_tag[tag]
         pm.Deterministic("mu", circular_modulo(eta_mu))
 
         eta_kappa0 = pm.Normal("eta_kappa0", mu=link(5.0), sigma=concentration_sd)
         sigma_kappa_tag = pm.HalfNormal("sigma_kappa_tag", sigma=concentration_sd)
         eta_kappa_tag = pm.Normal("eta_kappa_tag", mu=0.0, sigma=1.0, shape=n_tag)
-        kappa_treat = pm.Normal("kappa_treat", mu=0.0, sigma=concentration_sd,
-                                shape=n_treat - 1)
         eta_kappa = (eta_kappa0 + eta_kappa_tag[tag] * sigma_kappa_tag
-                     + pt.concatenate([pt.zeros((1,)), kappa_treat])[treat])
+                     + effect("kappa_treat", pm.Normal, sigma=concentration_sd))
         kappa = pm.Deterministic("kappa", inverse_link(eta_kappa))
 
         logit_p0 = pm.Normal("logit_p0", mu=logit(0.8), sigma=1.0)
         sigma_p_tag = pm.HalfNormal("sigma_p_tag", sigma=1.0)
         logit_p_tag = pm.Normal("logit_p_tag", mu=0.0, sigma=1.0, shape=n_tag)
-        beta_treat = pm.Normal("beta_treat", mu=0.0, sigma=1.0, shape=n_treat - 1)
         logit_p = (logit_p0 + logit_p_tag[tag] * sigma_p_tag
-                   + pt.concatenate([pt.zeros((1,)), beta_treat])[treat])
+                   + effect("beta_treat", pm.Normal, sigma=1.0))
         w = pm.Deterministic("p_goal", pm.math.sigmoid(pt.stack([logit_p, -logit_p], axis=1)))
 
         pm.Mixture("Heading_obs", w=w,

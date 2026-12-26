@@ -66,7 +66,7 @@ for _, row in water.iterrows():
 
 fc = {"type": "FeatureCollection",
       "name": "osm_vector_basemap",
-      "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:OGC:1.1:CRS:84"}},
+      "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:OGC:1.3:CRS84"}},
       "bbox": list(bbox),
       "features": features}
 OUT.parent.mkdir(parents=True, exist_ok=True)

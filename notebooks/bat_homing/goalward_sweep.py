@@ -1,7 +1,7 @@
 """Goalward probability across sector half-widths for the bat vMU fit.
 
 Supplement to the bat homing composite (panel c). For each half-width from
-0° to 90°, integrate the population directed-component (von Mises) heading
+0° to 90°, integrate the population von Mises component's heading
 density over the goal sector (individual offsets set to zero) and take treatment-minus-control
 differences within paired posterior draws. Uses the same pinned fit and the
 same sector integral as ``layout_data``.

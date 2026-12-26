@@ -1,17 +1,10 @@
 # Bats (Goldshtein): post-fit computation.
 #
-# Sourced by notebooks_r/bat_homing/bat_homing.ipynb (no standalone output). R
-# twin of the Python notebook's local posthoc code: the KDE and kappa
-# helpers, the response/likelihood matrices, the summary tables, the PPC
-# simulation helpers and the curve-smoothing machinery. The notebook
-# keeps both models, the seeds and printed diagnostics, and calls the
-# figure builders from plots.R; data.R holds the step table and models.R
-# the fit plumbing.
-
-draw_matrix <- function(fit, parameters) {
-  as.data.frame(posterior::as_draws_df(posterior::subset_draws(
-    posterior::as_draws_array(fit), variable = parameters)))
-}
+# Sourced by notebooks_r/bat_homing/bat_homing.ipynb. The parameter tables and
+# predictive densities of the four models, their comparisons, the summaries of
+# the mixture, the simulated bearings of the model checks, and the directedness
+# along the flights. data.R makes the table of steps, models.R has the priors
+# and loads the fits, and plots.R draws the figures.
 
 # NUTS divergences, then circular R-hat for the angular parameters and
 # linear R-hat for the rest, all below 1.01, and bulk and tail ESS above 400 (the
@@ -20,22 +13,6 @@ bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
   quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
   summary_frame <- diagnose_fit(fit, angular, parameters)
   stopifnot(isTRUE(attr(summary_frame, "divergences") == 0))
-  # Population-level rows in full; the per-tag offsets (r_*, and the
-  # mixture's per-tag direction effects b_mutag_tag*) as their worst case
-  # per term (the offsets themselves are drawn in the figures).
-  individual <- grepl("^(r_|b_mutag_)", summary_frame$parameter)
-  print(summary_frame[!individual, ], row.names = FALSE)
-  if (any(individual)) {
-    term <- sub("_tag[0-9]+$", "",
-      sub("\\[.*\\]$", "", summary_frame$parameter[individual]))
-    by_term <- split(summary_frame[individual, ], factor(term, levels = unique(term)))
-    print(data.frame(term = names(by_term),
-      n = vapply(by_term, nrow, integer(1)),
-      max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
-      min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
-      min_ess_tail = vapply(by_term, function(g) min(g$ess_tail), numeric(1)),
-      row.names = NULL), row.names = FALSE)
-  }
   stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
     all(is.finite(summary_frame$ess_bulk)), all(is.finite(summary_frame$ess_tail)))
   ess <- pmin(summary_frame$ess_bulk, summary_frame$ess_tail)
@@ -59,8 +36,8 @@ bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
 theta_grid <- seq(0, 2 * pi, length.out = 360)
 KAPPA_UNIFORM <- 1e-6
 # Preserve the source post-hoc helpers' near-uniform proxy in display/PPC
-# summaries. The fitted mixture likelihood and responsibilities use the
-# exact uniform-circle density, as in Python c53 and the responsibility helper.
+# summaries. The fitted mixture likelihood and the posterior component
+# probabilities use the exact uniform-circle density, as in Python.
 
 kde_vm <- function(y, theta = theta_grid, kappa = 30) {
   # Matrix form of the grid-point averages: exp(vonmises_logpdf(t, y, kappa))
@@ -68,25 +45,6 @@ kde_vm <- function(y, theta = theta_grid, kappa = 30) {
   # over the observations at each grid point, as the vapply did.
   rowMeans(exp(kappa * cos(outer(theta, y, `-`))) /
     (2 * pi * besselI(kappa, 0, expon.scaled = FALSE)))
-}
-
-estimate_kappa <- function(rbar, n) {
-  rbar <- min(max(rbar, 0), 0.999999999)
-  if (rbar < 0.53) {
-    k <- 2 * rbar + rbar^3 + (5 / 6) * rbar^5
-  } else if (rbar < 0.85) {
-    k <- -0.4 + 1.39 * rbar + 0.43 / (1 - rbar)
-  } else {
-    k <- 1 / (rbar^3 - 4 * rbar^2 + 3 * rbar)
-  }
-  if (n > 1L) {
-    if (k < 2) {
-      k <- if (k > 0) max(k - 2 / (n * k), 0) else 0
-    } else {
-      k <- (n - 1)^3 * k / (n^3 + n)
-    }
-  }
-  k
 }
 
 response_parameters <- function(fit, newdata, mixture = FALSE,
@@ -137,13 +95,20 @@ explicit_loo <- function(fit, mixture = FALSE) {
   loo::loo(ll, r_eff = r_eff)
 }
 
-delta_row <- function(ii, label) {
-  delta <- pointwise_delta[ii]
-  data.frame(label = label, n = length(ii), delta_elpd = sum(delta),
-    se_delta_elpd = if (length(ii) > 1L) sqrt(length(ii) * var(delta)) else NA_real_)
+# The difference in ELPD between two loo objects, with its standard error, in
+# total and for each value of `by`.
+elpd_difference_by <- function(loo_a, loo_b, by) {
+  delta <- loo_a$pointwise[, "elpd_loo"] - loo_b$pointwise[, "elpd_loo"]
+  k <- pmax(loo_a$diagnostics$pareto_k, loo_b$diagnostics$pareto_k)
+  row <- function(ii, label) data.frame(label = label, n = length(ii),
+    delta_elpd = sum(delta[ii]), se_delta_elpd = sqrt(length(ii) * var(delta[ii])),
+    pareto_k_max = max(k[ii]))
+  groups <- split(seq_along(delta), by)
+  do.call(rbind, c(list(row(seq_along(delta), "Total")),
+                   Map(row, groups, names(groups)))) |> `rownames<-`(NULL)
 }
 
-# Directed-component probability within +/- half_width of the goal (0):
+# Probability of the von Mises component within +/- half_width of the goal (0):
 # the shared sector_probability() from R/vonmises.R.
 mass_vm <- function(mu, kappa, half_width) sector_probability(mu, kappa, half_width)
 
@@ -156,7 +121,7 @@ parameter_values <- function(par, j) {
   f_unif <- exp(vonmises_logpdf(0, 0, KAPPA_UNIFORM))
   list(mu = mu, p = p, kappa = k, mrl = resultant_length_from_concentration(k),
     dens0_dir = f_dir, dens0_mix = p * f_dir + (1 - p) * f_unif,
-    # Goalward probability: the directed component's mass within
+    # Goalward probability: the von Mises component's mass within
     # +/-30 and +/-90 deg of the goal (no mixture weight, no uniform part).
     goal30 = mass_vm(mu, k, half_width = pi / 6),
     goal90 = mass_vm(mu, k, half_width = pi / 2),
@@ -168,7 +133,7 @@ parameter_summary <- function(par, grid) {
     values <- parameter_values(par, j)
     do.call(rbind, lapply(names(values), function(q) {
       data.frame(grid[j, , drop = FALSE], quantity = q,
-        as.list(interval_row(values[[q]], angular = q == "mu")))
+        as.list(interval_row(values[[q]], angular = q == "mu", prob = 0.90)))
     }))
   }))
 }
@@ -281,146 +246,195 @@ band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
   data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
     high = bounds[, 2], treatment = treatment, source = source, kind = kind)
 }
-# Panel settings as distances, matching notebooks/bat_homing/figure_core.py.
-STEP_LENGTH_M <- 20
-LAST_N_STEPS <- as.integer(round(6600 / STEP_LENGTH_M))  # last 6.6 km of path (330 steps)
-RECENT_WINDOW <- as.integer(round(600 / STEP_LENGTH_M))  # trailing window W: 600 m (30 steps)
 
-summarize_curve <- function(curve, grid, treatment, tag = NA_character_, hdi_prob = 0.95) {
-  valid <- rowSums(is.finite(curve)) == ncol(curve)
-  if (!any(valid)) return(NULL)
-  z <- curve[valid, , drop = FALSE]
-  bounds <- t(apply(z, 1, linear_hdi, hdi_prob))
-  data.frame(x = grid[valid], mean = rowMeans(z), low = bounds[, 1], high = bounds[, 2],
-    treatment = treatment, tag = tag)
+# The mean directedness of each bat in bins of the distance to its destination.
+# steps has one row per step, with tag, treatment and dist_to_dest_grad_m (m), and
+# directedness is [steps x draws]. In each draw, the steps of a bat that fall in a
+# bin are averaged. mean, low and high are the mean and HDI over the draws, and
+# distance is where the bin starts. A bat has one row for every bin from its nearest
+# to its farthest step. A bin without steps is NA, so a line has a gap there.
+individual_curves <- function(steps, directedness, bin_width = 250, hdi_prob = 0.90) {
+  bin_start <- floor(steps$dist_to_dest_grad_m / bin_width) * bin_width
+  usable <- is.finite(bin_start) & rowSums(!is.finite(directedness)) == 0
+  curves <- lapply(split(which(usable), steps$tag[usable], drop = TRUE), function(rows) {
+    starts <- seq(min(bin_start[rows]), max(bin_start[rows]), by = bin_width)
+    curve <- t(vapply(starts, function(start) {
+      in_bin <- rows[bin_start[rows] == start]
+      if (!length(in_bin)) return(c(NA, NA, NA))
+      draws <- colMeans(directedness[in_bin, , drop = FALSE])
+      c(mean(draws), linear_hdi(draws, hdi_prob))
+    }, numeric(3)))
+    data.frame(treatment = steps$treatment[rows[1]], tag = steps$tag[rows[1]], distance = starts,
+      mean = curve[, 1], low = curve[, 2], high = curve[, 3])
+  })
+  do.call(rbind, unname(curves))
 }
 
-# Curves for one view (issue #142). draws is [nrow(df_track) x draws]: the
-# per-step posterior directedness, one row per recorded step.
-#
-# The trailing exponential filter smooth_scores() is the ONLY smoother:
-# it runs per animal along RECORDED steps over the animal's full sequence
-# (missing rows and tracking gaps reset the history; gap-crossing headings
-# keep their raw score but never enter a window). Only then are the
-# already-smoothed step scores mapped onto the plotting grid by equal-width
-# binning: each joint draw's value in a bin is the plain mean of that
-# animal's smoothed steps whose x falls in the bin. Binning is aggregation
-# over repeated / nonmonotone x values at the SAME x -- not a decay
-# smoother: it fills no bin an animal has no steps in, so unsupported
-# ranges and tracking gaps are never bridged and nothing is extrapolated.
-# Equal-animal averaging happens per joint draw; grid cells with fewer than
-# two contributing animals are dropped; means and intervals are computed
-# ACROSS the smoothed joint draws (never of interval endpoints). W defaults
-# to RECENT_WINDOW (600 m); window = 1L plots the raw step scores.
-make_curves <- function(kind, draws, hdi_prob = 0.90, window = RECENT_WINDOW, bin_width = NULL,
-                        min_tags_at_x = 2L) {
-  x <- df_track$dist_to_dest_grad_m
-  in_window <- rep(TRUE, nrow(df_track))
-  if (kind == "steps_from_end") {
-    x <- ave(seq_len(nrow(df_track)), df_track$tag,
-      FUN = function(ii) (seq_along(ii) - length(ii)) * STEP_LENGTH_M)
-    in_window <- x >= -LAST_N_STEPS * STEP_LENGTH_M & x <= 0
-  } else if (kind != "distance") {
-    stop("kind must be 'distance' or 'steps_from_end'")
-  }
-  if (is.null(bin_width)) bin_width <- if (kind == "steps_from_end") STEP_LENGTH_M else 250
-  if (!(bin_width > 0)) stop("bin_width must be positive")
-  gap <- !is.na(df_track$gap_before) & as.logical(df_track$gap_before)
-  eligible <- in_window & is.finite(x)
-  population <- individual <- list()
+# --- the four models ----------------------------------------------------
+# Every function below takes the fit of any of the four models.
 
-  # Per-treatment bin grids (bin centres are the plotting grid), built from
-  # eligible rows; smoothing itself ignores the plotting range entirely.
-  grids <- list()
-  for (t in levels(df_track$treatment)) {
-    xs <- x[eligible & df_track$treatment == t]
-    if (!length(xs)) next
-    lo_edge <- floor(min(xs) / bin_width) * bin_width
-    n_bins <- ceiling((max(xs) - lo_edge) / bin_width) + 1L
-    grids[[t]] <- list(lo = lo_edge, n = n_bins,
-      x_mid = lo_edge + bin_width * (seq_len(n_bins) - 1L),  # bin-start labels
-      tot = matrix(0, n_bins, ncol(draws)), cnt = numeric(n_bins))
-  }
+bat_draw <- function(fit, name)
+  as.numeric(posterior::extract_variable(posterior::as_draws_array(fit), name))
 
-  # One pass per animal: smooth in recorded-step order, then bin.
-  tag_rows <- split(seq_len(nrow(df_track)), droplevels(df_track$tag))
-  for (tag in names(tag_rows)) {
-    ii <- tag_rows[[tag]]
-    t <- as.character(df_track$treatment[ii[1]])
-    g <- grids[[t]]
-    if (is.null(g)) next
-    xs <- x[ii]
-    valid <- is.finite(xs) & rowSums(is.finite(draws[ii, , drop = FALSE])) == ncol(draws)
-    sm <- smooth_scores(draws[ii, , drop = FALSE], valid, gap[ii], window)
-    b <- floor((xs - g$lo) / bin_width) + 1L
-    keep <- which(eligible[ii] & valid & b >= 1L & b <= g$n)
-    if (!length(keep)) next
-    bg <- factor(b[keep], levels = seq_len(g$n))
-    cnt <- as.numeric(table(bg))
-    rs <- rowsum(sm[keep, , drop = FALSE], group = bg)
-    sums <- matrix(0, g$n, ncol(draws))
-    sums[match(rownames(rs), as.character(seq_len(g$n))), ] <- as.matrix(rs)
-    have <- cnt > 0
-    tag_curve <- matrix(NA_real_, g$n, ncol(draws))
-    tag_curve[have, ] <- sums[have, , drop = FALSE] / cnt[have]
-
-    individual[[paste(t, tag)]] <- summarize_curve(tag_curve, g$x_mid, t, tag, hdi_prob)
-    g$tot[have, ] <- g$tot[have, , drop = FALSE] + tag_curve[have, , drop = FALSE]
-    g$cnt[have] <- g$cnt[have] + 1
-    grids[[t]] <- g
+# Posterior draws of the population parameters: mu, eta_kappa and logit_w are
+# [draws x 4], one column per treatment and before the inverse links. An effect
+# that treatments share is repeated in their columns, and an effect that the
+# model leaves out is zero. logit_w is NULL without a uniform component. The
+# names in the fit are in `names`.
+bat_population_draws <- function(fit, max_draws = NULL) {
+  available <- posterior::variables(posterior::as_draws_array(fit))
+  S <- posterior::ndraws(posterior::as_draws_array(fit))
+  idx <- if (is.null(max_draws) || S <= max_draws) seq_len(S)
+    else round(seq(1, S, length.out = max_draws))
+  read <- function(name) if (name %in% available) bat_draw(fit, name)[idx] else NULL
+  by_treatment <- function(intercept, effect) {
+    draws <- matrix(read(intercept), length(idx), 4L)
+    used <- intercept
+    for (t in 2:4) {
+      name <- intersect(paste0(effect, c(paste0("treat", t), "covered")), available)
+      if (length(name)) draws[, t] <- draws[, t] + read(name)
+      used <- union(used, name)
+    }
+    list(draws = draws, names = if (length(used) == 4L)
+      c(used[1], paste0(effect, "treat2..4")) else used)
   }
-
-  # Equal-animal average per joint draw; minimum-two-animal population rule;
-  # intervals across draws.
-  for (t in names(grids)) {
-    g <- grids[[t]]
-    if (!any(g$cnt > 0)) next
-    curve <- matrix(NA_real_, g$n, ncol(draws))
-    have <- g$cnt > 0
-    curve[have, ] <- g$tot[have, , drop = FALSE] / g$cnt[have]
-    curve[g$cnt < min_tags_at_x, ] <- NA_real_
-    population[[t]] <- summarize_curve(curve, g$x_mid, t, hdi_prob = hdi_prob)
-  }
-  list(population = do.call(rbind, population), individual = do.call(rbind, individual))
+  mixture <- "kmu_tag" %in% available
+  mu <- if (!mixture) by_treatment("b_beta0_Intercept", "b_beta0_") else
+    if ("mu_pop" %in% available) by_treatment("mu_pop", "none") else
+      by_treatment("b_mu0_Intercept",
+                   if ("b_mueffect_covered" %in% available) "b_mueffect_" else "b_mutreat_")
+  kappa <- by_treatment("b_kappa_Intercept", "b_kappa_")
+  w <- if (mixture) by_treatment("b_pgoal_Intercept", "b_pgoal_")
+  list(idx = idx, mu = mu$draws, eta_kappa = kappa$draws, logit_w = w$draws,
+       direction_sd = read("sd_tag__tagshift_Intercept"), direction_kappa = read("kmu_tag"),
+       kappa_sd = read("sd_tag__kappa_Intercept"), w_sd = read("sd_tag__pgoal_Intercept"),
+       names = lapply(list(mu = mu, kappa = kappa, w = w), `[[`, "names"))
 }
 
-# The vM baseline's coefficients for the coefficient panel: the control
-# intercept and the treatment contrasts of mu (circular mean and HDI) and
-# kappa (pre-softplus), one row per treatment and component.
-bat_base_coefficients <- function(fit_vm, treatments, labels) {
-  base_draws <- as.data.frame(posterior::as_draws_df(fit_vm))
-  do.call(rbind, lapply(seq_along(treatments), function(i) {
-    mn <- paste0("b_beta0_", c("Intercept", paste0("treat", 2:4))[i])
-    kn <- paste0("b_kappa_", c("Intercept", paste0("treat", 2:4))[i])
-    mid <- as.list(interval_row(base_draws[[mn]], angular = TRUE))
-    kid <- as.list(interval_row(base_draws[[kn]]))
-    rbind(data.frame(label = labels[i], treatment = treatments[i],
-        comp = "mu", x = mid$mean, low = mid$low, high = mid$high, y = i - 0.16),
-      data.frame(label = labels[i], treatment = treatments[i],
-        comp = "kappa", x = kid$mean, low = kid$low, high = kid$high, y = i + 0.16))
-  }))
+# The population parameters of a model, one row each, as the posterior mean and
+# 90% HDI: the parameters of a typical bat (its own offsets at zero) under each
+# treatment, and the parameters for the differences between bats, which all
+# treatments share. The direction and its SD are in degrees.
+bat_population_table <- function(fit, prob = 0.90) {
+  draws <- bat_population_draws(fit)
+  text <- function(v, digits) sprintf("%.*f (%.*f to %.*f)", digits, v[["mean"]], digits,
+                                      v[["low"]], digits, v[["high"]])
+  linear <- function(x, digits = 1) text(interval_row(x, prob = prob), digits)
+  degrees <- function(x) text(interval_row(x, angular = TRUE, prob = prob) * 180 / pi, 0)
+  row <- function(label, values, names) c(label, values, "", paste(names, collapse = " + "))
+  shared <- function(label, value, name) c(label, rep("", 4), value, name)
+  rows <- list(
+    row("Mean direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
+    row("Within-bat concentration, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
+        draws$names$kappa),
+    if (!is.null(draws$logit_w)) row("Mixture weight, p(directed), \u03c9",
+        apply(plogis(draws$logit_w), 2, linear, digits = 2), draws$names$w),
+    if (!is.null(draws$direction_sd)) shared("Between bats: SD of the mean directions (\u00b0)",
+        linear(draws$direction_sd * 180 / pi, 0), "sd_tag__tagshift_Intercept"),
+    if (!is.null(draws$direction_kappa)) shared(
+        "Between-bat concentration, \u03ba_\u03bc",
+        linear(draws$direction_kappa), "kmu_tag"),
+    shared("Between bats: SD of \u03ba, before softplus", linear(draws$kappa_sd),
+           "sd_tag__kappa_Intercept"),
+    if (!is.null(draws$w_sd)) shared("Between bats: SD of \u03c9, on the logit scale",
+        linear(draws$w_sd), "sd_tag__pgoal_Intercept"))
+  out <- as.data.frame(do.call(rbind, rows))
+  setNames(out, c("Parameter", treatment_names, "All treatments", "Name in the code"))
 }
 
-# The population-level vMU heading density by treatment on a 361-point
-# circle: per-draw mixture density, then its median and HDI across draws.
-bat_polar_pdf <- function(pop_mix, population_grid) {
-  theta <- seq(0, 2 * pi, length.out = 361)
-  do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
-    do.call(rbind, lapply(theta, function(t) {
-      pdf <- pop_mix$p[j, ] * exp(vonmises_logpdf(t, pop_mix$mu[j, ], pop_mix$kappa[j, ])) +
-        (1 - pop_mix$p[j, ]) * exp(vonmises_logpdf(t, 0, KAPPA_UNIFORM))
-      data.frame(treatment = population_grid$treatment[j], theta = t,
-        median = median(pdf), as.list(linear_hdi(pdf)))
+# The convergence checks of a fit in one row, over every parameter (R-hat and
+# ESS on the circle for the directions).
+bat_sampling_checks <- function(fit) {
+  checks <- attr(fit, "checks")
+  data.frame(divergences = attr(checks, "divergences"),
+             "highest R-hat" = sprintf("%.3f", max(checks$rhat)),
+             "lowest bulk ESS" = floor(min(checks$ess_bulk)),
+             "lowest tail ESS" = floor(min(checks$ess_tail)), check.names = FALSE)
+}
+
+# The posterior predictive density of a new bat at the angles `theta`: of its
+# bearings (kind 1) and of its mean direction (kind 2), as the posterior mean
+# and pointwise 90% HDI. In each posterior draw, the first is the average over
+# n_individuals simulated bats, whose directions, concentrations and mixture
+# weights are drawn from the fitted differences between bats.
+bat_new_individual_density <- function(fit, theta, n_draws = 500L, n_individuals = 200L,
+                                       prob = 0.90, seed = 123) {
+  set.seed(seed)
+  draws <- bat_population_draws(fit, n_draws)
+  S <- length(draws$idx)
+  normal <- function(sd) matrix(rnorm(S * n_individuals), S) * sd
+  offset <- if (is.null(draws$direction_kappa)) normal(draws$direction_sd) else
+    t(vapply(draws$direction_kappa, function(k) rvm0(n_individuals, k), numeric(n_individuals)))
+  z_kappa <- normal(draws$kappa_sd)
+  z_w <- if (!is.null(draws$w_sd)) normal(draws$w_sd)
+  do.call(rbind, lapply(1:4, function(t) {
+    mu <- draws$mu[, t] + offset
+    kappa <- softplus(draws$eta_kappa[, t] + z_kappa)
+    w <- if (is.null(z_w)) 1 else plogis(draws$logit_w[, t] + z_w)
+    log_norm <- log(2 * pi) + log_i0(kappa)
+    bearings <- vapply(theta, function(a)
+      rowMeans(w * exp(kappa * cos(a - mu) - log_norm) + (1 - w) / (2 * pi)), numeric(S))
+    directions <- vapply(theta, function(a) {
+      away <- a - draws$mu[, t]
+      if (!is.null(draws$direction_kappa)) return(vonmises_pdf(away, 0, draws$direction_kappa))
+      rowSums(vapply(-2:2, function(turn)  # a Normal distribution wrapped around the circle
+        dnorm(away + 2 * pi * turn, 0, draws$direction_sd), numeric(S)))
+    }, numeric(S))
+    do.call(rbind, lapply(1:2, function(kind) {
+      d <- list(bearings, directions)[[kind]]
+      data.frame(treatment = factor(t, levels = 1:4), kind = kind, theta = theta,
+                 t(apply(d, 2, interval_row, prob = prob)))
     }))
   }))
 }
 
-# The directed component's mean angle by treatment in degrees (circular
-# mean and HDI in radians, scaled for display).
-bat_mu_degrees <- function(pop_mix, population_grid) {
-  do.call(rbind, lapply(seq_len(nrow(population_grid)), function(j) {
-    md <- as.list(interval_row(pop_mix$mu[j, ], angular = TRUE))
-    data.frame(treatment = population_grid$treatment[j], quantity = "mu_deg",
-      mean = md$mean * 180 / pi, low = md$low * 180 / pi, high = md$high * 180 / pi)
+# The density of the bearings of the observed bats `tags` at the angles `theta`,
+# from their own direction, concentration and mixture weight.
+bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, prob = 0.90) {
+  draws <- bat_population_draws(fit, n_draws)
+  offset <- function(name) bat_draw(fit, name)[draws$idx]
+  mixture <- !is.null(draws$logit_w)
+  names_in_fit <- posterior::variables(posterior::as_draws_array(fit))
+  do.call(rbind, lapply(as.character(tags), function(tag) {
+    t <- as.integer(df_track$treatment[match(tag, df_track$tag)])
+    direct <- paste0("b_individualdirection_tag", tag)
+    mu <- if (direct %in% names_in_fit) offset(direct) else draws$mu[, t] +
+      offset(if (mixture) paste0("b_mutag_tag", tag) else
+        sprintf("r_tag__tagshift[%s,Intercept]", tag))
+    kappa <- softplus(draws$eta_kappa[, t] + offset(sprintf("r_tag__kappa[%s,Intercept]", tag)))
+    w <- if (mixture) plogis(draws$logit_w[, t] +
+      offset(sprintf("r_tag__pgoal[%s,Intercept]", tag))) else 1
+    d <- vapply(theta, function(a) w * vonmises_pdf(a, mu, kappa) + (1 - w) / (2 * pi),
+                numeric(length(mu)))
+    data.frame(tag = tag, theta = theta, t(apply(d, 2, interval_row, prob = prob)))
   }))
+}
+
+# The observed density of bearings in the bins between `edges` (radians),
+# averaged over the bats of each treatment, so that every bat counts equally.
+bat_observed_density <- function(df_track, edges) {
+  do.call(rbind, lapply(split(df_track, df_track$treatment), function(d) {
+    by_bat <- vapply(split(d$HeadingRadians, droplevels(d$tag)), function(y)
+      hist(pmin(pmax(y, edges[1]), edges[length(edges)]), breaks = edges, plot = FALSE)$density,
+      numeric(length(edges) - 1L))
+    data.frame(treatment = d$treatment[1], theta = (head(edges, -1) + tail(edges, -1)) / 2,
+               density = rowMeans(by_bat))
+  }))
+}
+
+# The von Mises component of a typical bat in each treatment, and the
+# difference from the control in the density at the goal, calculated within
+# each posterior draw.
+bat_directed_density <- function(fit, theta = seq(-pi, pi, length.out = 361), n_draws = 2000L) {
+  draws <- bat_population_draws(fit, n_draws)
+  density <- function(a, t) vonmises_pdf(a, draws$mu[, t], softplus(draws$eta_kappa[, t]))
+  levels <- names(treatment_names)
+  list(
+    density = do.call(rbind, lapply(1:4, function(t) data.frame(
+      treatment = factor(t, levels = levels), theta = theta,
+      t(vapply(theta, function(a) interval_row(density(a, t), prob = 0.90),
+               interval_row(density(0, 1))))))),
+    difference = do.call(rbind, lapply(1:4, function(t) data.frame(
+      treatment = factor(t, levels = levels),
+      as.list(interval_row(density(0, t) - density(0, 1), prob = 0.90))))))
 }

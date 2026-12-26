@@ -37,23 +37,24 @@ import numpy as np
 from PIL import Image
 from shapely.geometry.polygon import orient
 
-from unwrap.segmentation import first_segment, smooth_scores, summarize_first_segment  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
-from unwrap.mixture import directed_probability  # noqa: E402
+from unwrap.link.numpy import inverse_logit  # noqa: E402
+from unwrap.mixture import directed_log_ratio, directed_probability  # noqa: E402
 from unwrap.plots import Page  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
+from bat_homing.directedness import onset_peaks, onset_probability  # noqa: E402
 from bat_homing.numerics import step_parameter  # noqa: E402
+from bat_homing.plot_common import INK, PALETTE  # noqa: E402
+from bat_homing.predictions import TREATMENTS  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
 )
 
 
-INK = "#222222"
 MAP_FACE = "#f5f6f5"
 HEATMAP_NORM = mpl.colors.TwoSlopeNorm(vmin=0, vcenter=.5, vmax=1)
-PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
-LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
+LABELS = TREATMENTS
 PAGE_W, PAGE_H = 532, 850
 #: Side of the polar diagrams in panel b and of the population curves in panel c.
 MODEL_POLAR_SIZE = 45
@@ -92,8 +93,8 @@ MAP_DROPOUT_COLOR = "#959b9c"
 MAP_DROPOUT_STYLE = (0, (2, 2))
 CONTROL_OUTLINE_STYLE = (0, (2.6, 1.6))
 ONSET_MARKERS = {
-    "bout_onset": (ONSET_INK, "white", 2.9, "Directed bout onset and 90% HDI"),
-    "flight_start": ("white", ONSET_INK, 2.6, "Directed at first usable step of flight"),
+    "change_point": (ONSET_INK, "white", 2.9, "Onset of directed flight and 90% HDI"),
+    "flight_start": ("white", ONSET_INK, 2.6, "Directed from the first usable step"),
 }
 
 
@@ -119,14 +120,7 @@ def map_frame(map_data, tracks, levels):
             "map_ratio": np.ptp(xlim) / np.ptp(ylim)}
 
 
-def onset_kind(start, usable, gaps):
-    """Flag bouts detected at the flight's first usable step."""
-    if start == np.argmax(usable) and not np.any(gaps[:start]):
-        return "flight_start"
-    return "bout_onset"
-
-
-#: Panel d population curve: average the smoothed step scores in bins of this
+#: Panel d population curve: average the step scores in bins of this
 #: many metres of path, counted back from the end of each flight.
 POPULATION_BIN_M = 200.0
 # Population curves are drawn only where at least this many bats contribute,
@@ -143,26 +137,12 @@ def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
     return directed_probability(centers, mu[:, 0], kappa[:, 0]).mean(axis=1)
 
 
-def bout_onset(smoothed, headings, usable, gaps):
-    """Where a flight's first sustained goalward bout starts: the low end,
-    median and high end (90% HDI) of the step index, among the draws that have
-    such a bout, and its kind (:func:`onset_kind`). None if no draw has one."""
-    toward_goal = usable & (np.abs(headings) < np.pi / 2)
-    onset = summarize_first_segment(
-        first_segment(toward_goal[:, None] & (smoothed > .5), source.BOUT_STEPS), prob=.90)
-    if onset["median"] is None:
-        return None
-    indices = np.array([onset["lo"], onset["median"], onset["hi"]])
-    return indices, onset_kind(int(indices[1]), usable, gaps)
-
-
 def population_directedness(sums, counts, bin_width_m):
     """The mean directedness of a treatment's bats over path distance, from
     each bat's summed step scores ``sums`` (bats, bins, draws) and number of
     steps ``counts`` (bats, bins), with bin 0 at the end of the flight.
 
-    The scores are averaged within each bin (aggregation, not a second
-    smoother), so the curve is not dominated by step-to-step changes in which
+    The scores are averaged within each bin, so the curve is not dominated by step-to-step changes in which
     bats contribute. The band adds bat-to-bat variation to the posterior
     uncertainty: each posterior draw is paired with Bayesian bootstrap weights
     over the treatment's bats, so it shows where the mean of a new set of
@@ -191,8 +171,10 @@ def flight_directedness(ctx, posthoc, levels):
 
     Returns the mean directedness of every step, and per treatment a heatmap
     (one row per bat, the longest flight first, aligned at the end of the
-    flight), the bout onsets ``(row, early, median, late, kind)`` in km before
-    the end, and the population curve."""
+    flight), the onsets of directed flight
+    ``(row, onset, start, end, probability, kind)``, one per peak of the onset
+    posterior (:func:`bat_homing.directedness.onset_peaks`), in km before the end,
+    and the population curve."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
     posterior = ctx["idata_vmu"].posterior
@@ -223,23 +205,28 @@ def flight_directedness(ctx, posthoc, levels):
             gaps = flight["gap_before"].to_numpy() == 1
             usable = valid & ~gaps
             individual = tag_columns[tag]
-            scores = directed_probability(theta[:, None], mu[:, individual], kappa[:, individual])
-            smoothed = smooth_scores(scores, valid, gaps, source.RECENT_WINDOW)
+            # The log odds of the directedness.
+            log_ratio = directed_log_ratio(theta[:, None], mu[:, individual], kappa[:, individual])
+            scores = inverse_logit(log_ratio)
             means = np.full(len(theta), np.nan)
-            means[usable] = smoothed[usable].mean(axis=1)
+            means[usable] = scores[usable].mean(axis=1)
             route_scores.loc[flight.index] = means
 
             positions = np.flatnonzero(valid)
             offset = n_steps - len(positions)
             heatmaps[level][row, offset:] = means[positions]
             bins = column_bin[offset + np.flatnonzero(usable[positions])]
-            np.add.at(individual_sums[row], bins, smoothed[usable])
+            np.add.at(individual_sums[row], bins, scores[usable])
             np.add.at(individual_counts[row], bins, 1)
 
-            onset = bout_onset(smoothed, theta, usable, gaps)
-            if onset is not None:
-                steps_left = len(positions) - 1 - np.searchsorted(positions, onset[0])
-                onsets[level].append((row, *(steps_left * (source.STEP_LENGTH_M / 1000)), onset[1]))
+            last_position = len(positions) - 1
+            for step, start, end, probability in onset_peaks(onset_probability(log_ratio, usable)):
+                # Half a step on each side, so that a peak of one step has a length.
+                steps_left = (last_position - np.searchsorted(positions, [step, start, end])
+                              + [0, .5, -.5])
+                onsets[level].append((
+                    row, *(steps_left * (source.STEP_LENGTH_M / 1000)), probability,
+                    "flight_start" if step == np.argmax(usable) else "change_point"))
         population[level] = population_directedness(
             individual_sums, individual_counts, steps_per_bin * source.STEP_LENGTH_M)
     return route_scores, heatmaps, onsets, population
@@ -304,7 +291,7 @@ def draw_treatment_icons(ax, drawings, row_ys, colors, *, active_alpha=.54):
 def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg, *,
                        close_half_width_deg=None, zero_radius=1.0, line_scale=1.0,
                        control=None):
-    """Draw the directed component around a common zero-density reference ring.
+    """Draw the von Mises component around a common zero-density reference ring.
 
     ``control`` is a ``(mean, color)`` pair: the control group's mean density,
     drawn as a dashed outline over a treatment's curve for comparison."""
@@ -887,21 +874,31 @@ def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.
         ax.set_title(title, fontsize=9.1, weight="bold", pad=3)
 
 
+def draw_probability_dot(ax, x, y, probability, *, size, fill, outline, line=.4, **options):
+    """A dot with an area in proportion to ``probability`` (``size`` is its diameter in
+    points for a probability of 1), on a slightly larger dot in the color ``outline``."""
+    diameter = size * np.sqrt(probability)
+    for color, width in ((outline, diameter + 2 * line), (fill, diameter)):
+        ax.plot(x, y, marker="o", ls="none", ms=width, mfc=color, mec="none", **options)
+
+
 def draw_onsets(ax, onsets):
-    """Mark each bout start's median and conditional 90% HDI."""
-    for row, early, median, late, kind in onsets:
-        y = row + .5
-        ax.hlines(y, late, early, colors="white", linewidth=1.15, zorder=4)
-        ax.hlines(y, late, early, colors=ONSET_INK, linewidth=.58, zorder=5)
-        fill, edge, size, _ = ONSET_MARKERS[kind]
-        ax.plot(median, y, marker="o", ms=size, mfc=fill, mec=edge, mew=.5, zorder=6)
+    """Mark each peak of the onset posteriors: a dot, with an area in proportion to the
+    peak's probability, and a bar for its part of the 90% highest density region."""
+    for row, _, start, end, _, _ in onsets:
+        for color, width, zorder in (("white", 1.15, 4), (ONSET_INK, .58, 5)):
+            ax.hlines(row + .5, end, start, colors=color, linewidth=width, zorder=zorder)
+    for row, onset, _, _, probability, kind in onsets:
+        fill, outline, size, _ = ONSET_MARKERS[kind]
+        draw_probability_dot(ax, onset, row + .5, probability, size=size, fill=fill, outline=outline,
+                             zorder=6)
 
 
 def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, maps, *, left, top,
                             map_height, curve_height, row_gap, label_weight="normal"):
     """Route maps coloured by posterior directedness on the left; on the
     right the treatment-mean curves and, below them, each bat's flight as a
-    heatmap row with its bout onset. The keys fill the empty parts of the
+    heatmap row with its onset of directed flight. The keys fill the empty parts of the
     heatmap grid.
 
     ``flights`` is :func:`flight_directedness`'s result and ``maps`` is
@@ -1059,8 +1056,8 @@ def draw_composite(data, delta, flights, plots, *, group_loo, photo_path=None):
 def save_figure(fig, output, stem):
     """Save a vector PDF and rasterize it for the review preview."""
     pdf = output / f"{stem}.pdf"
-    fig.savefig(pdf, metadata={"Title": stem.replace("_", " "),
-                               "CreationDate": None, "ModDate": None})
+    fig.savefig(pdf, dpi=200, metadata={"Title": stem.replace("_", " "),
+                                        "CreationDate": None, "ModDate": None})
     # Imported here so the notebook (which never exports) runs without PyMuPDF.
     import pymupdf
 

@@ -4,7 +4,7 @@
 
 Supplement to panel c of the [bat homing composite](../goldshtein-bats-layout-review/README.md).
 For each sector half-width from 0° to 90°, the goalward probability integrates the
-population density of the directed von Mises component (individual offsets set to
+population density of the von Mises component (individual offsets set to
 zero; uniform component and mixture weight dropped) over the
 sector around the goal, with the same pinned vMU fit and sector integral as the
 composite. Treatment-minus-control differences are computed within paired posterior

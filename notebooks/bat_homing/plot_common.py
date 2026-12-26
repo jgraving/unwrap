@@ -23,6 +23,10 @@ from unwrap import plots
 #: or from the repository root).
 FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
+#: Text and data, and the colors of the four treatments in the order of the fits.
+INK = "#222222"
+PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
+
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
 EXTRA_RC = plots.ARIAL_MATHTEXT
@@ -80,9 +84,8 @@ def carto_auth(source):
 
 
 # ------------------------------------------------------------------
-#: colorbar/axis name of the posterior-directedness view (per step, the
-#: directed component's share of the combined directed + undirected
-#: component densities, baseline weight removed; 0.5 = equal)
+#: Colorbar and axis name of the posterior component probability of each step
+#: with equal prior odds (0.5 = the step is equally likely under both components)
 EVIDENCE_LABEL = "Posterior directedness"
 
 

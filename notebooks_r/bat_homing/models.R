@@ -1,11 +1,12 @@
 # Bats (Goldshtein): the von Mises GLMM and the von Mises-uniform mixture,
 # as the cached fits were sampled.
 #
-# Sourced by notebooks_r/bat_homing/bat_homing.ipynb, which writes both
-# models out; bat_load_vm_fit and bat_load_mix_fit check that the written
-# models generate the same Stan program as the references here before a
-# cached fit is loaded. Also the Stan pieces, the structural checks of the
-# generated programs, the initial values and the fit-data check.
+# Sourced by notebooks_r/bat_homing/bat_homing.ipynb, which writes the
+# models out. The loaders check that a written model generates the Stan program
+# of its saved fit: for the first two models against the references here, and for
+# the mixtures with fewer effects of the treatments against the saved program.
+# Also the Stan pieces, the structural checks of the generated programs, the
+# initial values and the fit-data check.
 
 # --- Stan pieces --------------------------------------------------------
 vector_vm <- stanvar(scode = "
@@ -185,7 +186,7 @@ bat_vm_inits <- function(df_track, base_standata, chains, seed) {
 }
 
 # vMU: b_mu0, b_mutreat, b_mutag, and kmu_tag (30, the middle of its
-# LogNormal(log(30), 0.5) hyperprior); Gaussian random effects and all
+# LogNormal(log(30), 0.5) hyperprior); Gaussian individual-level effects and all
 # kappa/pgoal parameters keep CmdStan defaults.
 bat_mix_inits <- function(df_track, mix_standata, chains, seed) {
   mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circular_mean)
@@ -219,15 +220,26 @@ bat_mix_inits <- function(df_track, mix_standata, chains, seed) {
 }
 
 # --- fit data -----------------------------------------------------------
-# The columns the two models see. The fit cache records their hash, so a
+# The columns that a model sees. The fit cache records their hash, so a
 # snapshot fitted to another step table (an older discretization, filter or
 # lake field, say) is not reused against these steps; bat_check_fit_data
 # also compares the data stored in the fit itself.
-bat_fit_data <- function(df_track) df_track[c("HeadingRadians", "tag", "treat2", "treat3", "treat4")]
+bat_fit_data <- function(df_track, columns = paste0("treat", 2:4))
+  df_track[c("HeadingRadians", "tag", columns)]
 bat_check_fit_data <- function(fit, fit_data) {
   stopifnot(nrow(fit$data) == nrow(fit_data),
     identical(as.character(fit$data$tag), as.character(fit_data$tag)),
     isTRUE(all.equal(fit$data$HeadingRadians, fit_data$HeadingRadians, tolerance = 1e-8)))
+  invisible(fit)
+}
+
+# Stops unless the model written in the notebook generates the Stan program that
+# the saved fit was sampled from. Comments and spaces do not count.
+bat_check_saved_program <- function(fit, form, prior, stanvars, df_track) {
+  plain <- function(code) gsub("[[:space:]]", "", gsub("//[^\n]*", "", as.character(code)))
+  written <- make_stancode(form, data = df_track, prior = prior, stanvars = stanvars)
+  if (!identical(plain(stancode(fit)), plain(written)))
+    stop("the notebook's model does not generate the Stan program of the saved fit")
   invisible(fit)
 }
 
@@ -236,8 +248,8 @@ bat_check_fit_data <- function(fit, fit_data) {
 # (adapt_delta 0.97, the initial values above), then check its data and
 # run the hard diagnostic gates (bat_diagnose_fit).
 bat_load_fit <- function(name, form, prior, stanvars, df_track, inits, seed, iter, warmup,
-                         chains, angular_pattern) {
-  fit_data <- bat_fit_data(df_track)
+                         chains, angular_pattern, columns = paste0("treat", 2:4)) {
+  fit_data <- bat_fit_data(df_track, columns)
   set.seed(123)
   fit <- unwrap_load_fit_cache(name, seed, iter, warmup, data = fit_data)
   if (is.null(fit)) {
@@ -250,8 +262,9 @@ bat_load_fit <- function(name, form, prior, stanvars, df_track, inits, seed, ite
   bat_check_fit_data(fit, fit_data)
   parameters <- posterior::variables(posterior::as_draws_array(fit))
   angular <- parameters[grepl(angular_pattern, parameters)]
-  bat_diagnose_fit(fit, angular = angular)
-  attr(fit, "angular") <- angular
+  # The notebook shows these checks for all models in one table.
+  capture.output(checks <- bat_diagnose_fit(fit, angular = angular))
+  attr(fit, "checks") <- checks
   fit
 }
 
@@ -269,4 +282,50 @@ bat_load_mix_fit <- function(form, prior, df_track, seed, iter, warmup, chains,
   bat_load_fit("bats_fit_mix_h2", form, prior, stanvars, df_track,
     bat_mix_inits(df_track, standata, chains, seed), seed, iter, warmup, chains,
     "^b_(mu0|mutreat|mutag)_")
+}
+
+# The mixture with one effect of covered eyes, with the sampler settings and checks
+# of the mixture with all treatments. The initial values follow bat_mix_inits: the
+# circular means of the bearings, with a small jitter.
+bat_load_eyes_fit <- function(form, prior, df_track, seed, iter, warmup, chains) {
+  y <- df_track$HeadingRadians
+  covered <- df_track$covered
+  center <- circular_mean(y[covered == 0])
+  change <- wrap_pi(circular_mean(y[covered == 1]) - center)
+  tag_covered <- covered[match(levels(df_track$tag), df_track$tag)]
+  tag_offset <- wrap_pi(as.numeric(tapply(y, df_track$tag, circular_mean)) - center -
+                          change * tag_covered)
+  stopifnot(abs(center) < pi - 0.2, abs(change) < pi - 0.5, all(abs(tag_offset) < pi - 0.5))
+  inits <- lapply(seq_len(chains), function(k) {
+    set.seed(seed + k)
+    jitter <- function(x) as.array(x + runif(length(x), -0.08, 0.08))
+    list(b_mu0 = jitter(center), b_mutag = jitter(tag_offset), kmu_tag = 30,
+         b_mueffect = jitter(change))
+  })
+  fit <- bat_load_fit("bats_fit_mix_eyes", form, prior, mix_stanvars, df_track, inits, seed,
+                      iter, warmup, chains, "^b_(mu0|mueffect|mutag)_", columns = "covered")
+  bat_check_saved_program(fit, form, prior, mix_stanvars, df_track)
+}
+
+# The mixture without effects of the treatments samples the direction of each bat
+# directly (b_individualdirection), around the direction of a typical bat (mu_pop).
+# With mu_pop and an offset for every bat, as in the mixtures above, this model
+# failed the convergence checks (R-hat 1.021, bulk ESS 266). The model and its
+# priors are the same.
+centered_stanvars <- mix_stanvars + stanvar(scode = "real mu_pop;", block = "parameters")
+
+bat_load_none_fit <- function(form, prior, df_track, seed, iter, warmup, chains) {
+  y <- df_track$HeadingRadians
+  center <- circular_mean(y)
+  direction <- as.numeric(tapply(y, df_track$tag, circular_mean)[levels(df_track$tag)])
+  # Every bat starts within half a turn of the direction of a typical bat.
+  direction <- center + wrap_pi(direction - center)
+  inits <- lapply(seq_len(chains), function(k) {
+    set.seed(seed + k)
+    jitter <- function(x) x + runif(length(x), -0.08, 0.08)
+    list(mu_pop = jitter(center), b_individualdirection = jitter(direction), kmu_tag = 30)
+  })
+  fit <- bat_load_fit("bats_fit_mix_none", form, prior, centered_stanvars, df_track, inits, seed,
+                      iter, warmup, chains, "^(mu_pop|b_individualdirection_.*)$", columns = NULL)
+  bat_check_saved_program(fit, form, prior, centered_stanvars, df_track)
 }

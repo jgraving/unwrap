@@ -19,7 +19,7 @@ crosses mark release sites, and dashed segments indicate tracking gaps.
 Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
-of a directed von Mises component and an undirected uniform component.
+of a von Mises component and a uniform component.
 Likelihood: the vMU against a
 single von Mises model (vM), compared by PSIS leave-one-out (LOO)
 expected log predictive density (ELPD), which holds out one step at a time.
@@ -39,7 +39,7 @@ filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
 [`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md).
-Panel c shows the directed von Mises component only: the uniform component and the
+Panel c shows the von Mises component only: the uniform component and the
 mixture weight are dropped, so each density and probability is conditional on the
 directed state.
 The contrasts pair draws with individual offsets set to zero. The individual
@@ -55,17 +55,22 @@ Individual intervals lay entirely above 0.5 for 29/29 controls,
 and 9/9 with added anosmia.
 
 **(d)** Directedness compares the directed and undirected heading likelihoods
-under equal prior odds, with 0.5 indicating equal evidence. Step scores were
-smoothed over up to 600 m (30 consecutive usable steps), with greater weight on recent
-steps. Maps and heatmaps show posterior mean scores. Each heatmap row is one bat,
+under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
+show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
-Treatment curves average bats within each posterior draw and show pointwise 90%
-highest-density intervals where at least two bats contribute. The polar ring
-shows how the score varies with heading under the control population fit. A
-sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
-with bearing error less than 90° and smoothed directedness above 0.5. Solid dots
-and bars mark its median onset and 90% highest-density interval among draws with a
-qualifying bout. Open circles mark bouts beginning at the first usable step.
+Treatment curves average the steps of each bat in bins of 200 m, and then the bats
+within each posterior draw, where at least five bats contribute. Their pointwise 90%
+highest-density intervals include the variation between bats. The polar ring
+shows how the score varies with heading under the control population fit. Dots
+mark the onset of directed flight and bars its 90% highest density region. Where the
+posterior has several peaks (at least 100 m apart), each one has its own dot and bar,
+and the area of a dot shows the probability of its peak. The onset is the
+best single split of a flight into undirected steps, then directed steps, computed from
+the mixture's posterior after the fit. It is not a change-point model fitted jointly
+with the mixture. Some flights switch more than once
+([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
+onsets at the first usable step. Six example flights are in
+[`goldshtein-bats-onset-examples`](../goldshtein-bats-onset-examples/README.md).
 
 ## Rendering
 

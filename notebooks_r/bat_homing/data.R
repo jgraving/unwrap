@@ -218,3 +218,20 @@ bat_model_table <- function(track_w_treat) {
   for (t in 2:4) df_track[[paste0("treat", t)]] <- as.integer(df_track$treatment == as.character(t))
   df_track
 }
+
+# The observed bearings of each treatment at two levels, as mean resultant
+# lengths: the bearings within the lowest, median and highest bat, and the mean
+# directions between bats.
+bat_observed_table <- function(df_track) {
+  do.call(rbind, lapply(split(df_track, df_track$treatment), function(d) {
+    bearings <- split(d$HeadingRadians, droplevels(d$tag))
+    within <- vapply(bearings, resultant_length, numeric(1))
+    means <- vapply(bearings, circular_mean, numeric(1))
+    data.frame(treatment = treatment_names[[as.character(d$treatment[1])]],
+               bearings = nrow(d), bats = length(bearings),
+               "within bats: lowest" = min(within), "within bats: median" = median(within),
+               "within bats: highest" = max(within), "between bats" = resultant_length(means),
+               "mean direction (\u00b0)" = circular_mean(means) * 180 / pi,
+               check.names = FALSE)
+  })) |> `rownames<-`(NULL)
+}

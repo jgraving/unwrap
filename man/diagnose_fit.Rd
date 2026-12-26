@@ -18,7 +18,7 @@ diagnose_fit(
 \code{"b_Intercept"}. They are summarized on the circle, with \code{\link[=circular_rhat]{circular_rhat()}}.}
 
 \item{parameters}{Names of the parameters to check. The default is every parameter that
-starts with \code{b_}, \code{sd_}, \code{r_} or \code{kmu_}.}
+starts with \code{b_}, \code{sd_}, \code{r_} or \code{kmu_}, and those in \code{circular_parameters}.}
 
 \item{gate}{Stop if there is a divergent transition, an R-hat of 1.01 or more, or an ESS of
 400 or less.}

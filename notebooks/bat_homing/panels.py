@@ -61,7 +61,7 @@ def map_inputs(track_w_treat, lake_path, plots):
 
 
 def model_selection_figure(delta_df, colors, plots):
-    """Panel b: the two likelihoods as directed and undirected components,
+    """Panel b: the two likelihoods as von Mises and uniform components,
     and below them the vMU-minus-vM ELPD difference, total then per
     treatment (whiskers: SE)."""
     fig = plt.figure(figsize=(3.8, 3.5))
@@ -70,8 +70,8 @@ def model_selection_figure(delta_df, colors, plots):
     review.draw_likelihood_diagrams(ax_vm, ax_vmu)
     fig.text(.16, .93, "von Mises (vM)", fontsize=8, ha="center")
     fig.text(.48, .93, "von Mises–Uniform\nMixture (vMU)", fontsize=7.6, ha="center")
-    fig.legend(handles=[Patch(facecolor=review.DIRECTED_FILL, label="Directed"),
-                        Patch(facecolor=review.UNDIRECTED_FILL, label="Undirected")],
+    fig.legend(handles=[Patch(facecolor=review.DIRECTED_FILL, label="von Mises\n(directed)"),
+                        Patch(facecolor=review.UNDIRECTED_FILL, label="Uniform\n(undirected)")],
                loc="center right", bbox_to_anchor=(.99, .73), frameon=False,
                fontsize=7.2, handlelength=1.2, handletextpad=.45)
     delta_ax = fig.add_axes((.22, .10, .72, .30))
@@ -96,7 +96,7 @@ def predictive_density(idata_mix_full, df_track, posthoc):
 
 def predictive_density_figure(density_data, levels, colors):
     """Panel c: one polar density per treatment (posterior mean, pointwise
-    95% band, around the zero-density ring; the dashed outline repeats the
+    90% HDI, around the zero-density ring; the dashed outline repeats the
     control mean), and below them the paired
     treatment-minus-control differences in density at 0 deg."""
     radius_max = 1 + 1.08 * max(profile["hi"].max()
@@ -133,16 +133,16 @@ def predictive_density_figure(density_data, levels, colors):
 
 def population_summary_figure(res_full, dens_xlim, colors, plots):
     """The population-level vMU summaries by treatment (dot: posterior
-    mean, whisker: 95% HDI): mixture weight, concentration, density at the
-    goal, the goalward probabilities within ±30 and ±90 deg, and alignment."""
+    mean, whisker: HDI): mixture weight, concentration, density at the
+    goal, the goalward probabilities within ±30 and ±90 deg, and the alignment with the goal."""
     specs = [
-        ("p_mean", "p_lo", "p_hi", "Mixture weight", (0, 1), 0.5),
+        ("p_mean", "p_lo", "p_hi", "Mixture weight, p(directed)", (0, 1), 0.5),
         ("kappa_mean", "kappa_lo", "kappa_hi", "Concentration (κ)", None, None),
         ("dens0_dir_mean", "dens0_dir_lo", "dens0_dir_hi",
-         "Predictive density (directed component)", dens_xlim, 1.0 / (2.0 * np.pi)),
+         "Density at the goal (von Mises)", dens_xlim, 1.0 / (2.0 * np.pi)),
         ("goal30_mean", "goal30_lo", "goal30_hi", "Goalward probability (±30°)", (0, 1), 30 / 180),
         ("goal90_mean", "goal90_lo", "goal90_hi", "Goalward probability (±90°)", (0, 1), 90 / 180),
-        ("align0_mean", "align0_lo", "align0_hi", "Alignment", (0, 1), None),
+        ("align0_mean", "align0_lo", "align0_hi", "Alignment with the goal", (0, 1), None),
     ]
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.8))
     axes = axes.ravel()
@@ -150,6 +150,8 @@ def population_summary_figure(res_full, dens_xlim, colors, plots):
         plots.plot_mean_hdi_horizontal_on_ax(
             axes[i], res_full, value_col=value_col, lo_col=lo_col, hi_col=hi_col,
             xlabel=xlabel, xlim=x_limit, vline_x=vline_x, show_y=(i % 3 == 0))
+        if x_limit == (0, 1):
+            axes[i].set_xticks([0, 0.5, 1])
         if i % 3 == 0:
             axes[i].set_yticklabels(res_full["label"].tolist(), fontsize=8)
             for tick, level in zip(axes[i].get_yticklabels(), res_full["treatment"], strict=True):
@@ -170,28 +172,3 @@ def directedness_figure(flights, heading_evidence, density_data, maps, plots):
         page, plots, flights, heading_evidence, density_data["density_bearings"], maps,
         left=0, top=27, map_height=160, curve_height=69, row_gap=40, label_weight="bold")
     return page.fig
-
-
-def layout_summary(layout, delta_df):
-    """The composite's numerical summary, in the structure of the committed
-    provenance file ``assets/goldshtein-bats-layout-review/bat_layout_review.json``
-    (without its ``fonts`` field)."""
-    return {
-        "inputs_sha256": review.source.INPUT_HASHES,
-        "data_revision": review.source.DATA_REVISION,
-        "n_bats_by_treatment": layout["counts"],
-        "n_model_steps": len(layout["evidence"]),
-        "elpd": layout["scores"],
-        "elpd_difference_vmu_minus_vm": {
-            ("total" if row.row_type == "total" else str(int(row.treatment))): {
-                "delta_elpd": float(row.delta_elpd), "se": float(row.se_delta_elpd)
-            }
-            for row in delta_df.itertuples()
-        },
-        "density_at_zero_by_treatment": layout["density_at_zero_by_treatment"],
-        "density_at_zero_treatment_contrasts": layout["full_contrasts"],
-        "goal_window_half_width_degrees": layout["goal_window_half_width_degrees"],
-        "goal_window_rates": layout["goal_window_groups"],
-        "goal_window_treatment_contrasts": layout["goal_window_contrasts"],
-        "goal_window_pooled_contrast": layout["pooled_goal_window_contrast"],
-    }

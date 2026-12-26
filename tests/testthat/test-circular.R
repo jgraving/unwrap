@@ -132,6 +132,12 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
   expect_gt(abs(d$mean[1]), 3)
   capture.output(one <- diagnose_fit(draws, parameters = "b_slope"))
   expect_equal(one$parameter, "b_slope")
+  # an angle is checked whatever its name
+  other <- posterior::rename_variables(draws, mu_pop = "b_angle")
+  capture.output(named <- diagnose_fit(other, "mu_pop"))
+  expect_equal(named$parameter, c("b_slope", "mu_pop"))
+  expect_equal(named[2, c("mean", "sd", "rhat")], d[1, c("mean", "sd", "rhat")],
+               ignore_attr = TRUE)
   # chains that disagree fail the gate, and only the gate
   stuck <- draws
   stuck[, 1, "b_slope"] <- stuck[, 1, "b_slope"] + 1

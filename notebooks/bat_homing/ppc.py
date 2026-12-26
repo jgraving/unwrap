@@ -35,10 +35,10 @@ def tqdm(*args, **kwargs):
     return progress_bar(*args, **kwargs)
 
 def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dict]:
-    """Treatment-minus-control contrasts in the vMU directed component.
+    """Treatment-minus-control contrasts in the vMU's von Mises component.
 
-    The directed-component concentration ``kappa_t = softplus(eta_kappa0 +
-    kappa_treat[t])`` and the directed-step weight ``omega_t =
+    Its concentration ``kappa_t = softplus(eta_kappa0 +
+    kappa_treat[t])`` and its mixture weight ``omega_t =
     expit(logit_p0 + beta_treat[t])``, with individual offsets set to zero,
     are differenced against the reference (control) treatment within each
     posterior draw. Returns, for ``"kappa"`` and ``"omega"``, the reference
@@ -229,7 +229,7 @@ def bootstrap_observed(
 
 def extract_simulation_arrays(idata, n_draws: int, seed: int = 123):
     """
-    Draws ``(S, N)`` of each step's mu, kappa and directed share, for simulation.
+    Draws ``(S, N)`` of each step's mu, kappa and mixture weight, for simulation.
     """
     mu, kappa, p_dir = (stack_draws(step_parameter(idata.posterior, name))
                         for name in ("mu", "kappa", "w"))

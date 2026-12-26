@@ -1,6 +1,6 @@
 """Do the bat results depend on the link for the concentration?
 
-The study puts the concentration of the directed steps on a softplus scale.
+The study puts the concentration of the von Mises component on a softplus scale.
 This check refits the von Mises and uniform mixture with a log link instead,
 once with priors that cover a similar range of concentrations and once with
 wider ones.
@@ -99,14 +99,14 @@ def effects(idata, link):
     mu, kappa, weight = draws.mu, inverse(draws.eta_kappa), expit(draws.logit_p)
 
     def within(degrees):
-        """Probability that a directed step is within ``degrees`` of the goal."""
+        """Goalward probability: the von Mises component within ``degrees`` of the goal."""
         half = np.radians(degrees)
         return vonmises.cdf(half - mu, kappa) - vonmises.cdf(-half - mu, kappa)
 
-    quantities = {"directed steps within 30 degrees of the goal": within(30),
-                  "directed steps within 90 degrees of the goal": within(90),
-                  "concentration of directed steps": kappa,
-                  "share of directed steps": weight}
+    quantities = {"goalward probability within 30 degrees": within(30),
+                  "goalward probability within 90 degrees": within(90),
+                  "concentration": kappa,
+                  "mixture weight p(directed)": weight}
     return {(q, TREATMENTS[t]): x[:, t] - x[:, 0]
             for q, x in quantities.items() for t in range(1, len(TREATMENTS))}
 

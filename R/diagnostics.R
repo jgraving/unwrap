@@ -123,7 +123,7 @@ count_divergences <- function(fit) {
 #' @param circular_parameters Names of the parameters that are angles, such as
 #'   `"b_Intercept"`. They are summarized on the circle, with [circular_rhat()].
 #' @param parameters Names of the parameters to check. The default is every parameter that
-#'   starts with `b_`, `sd_`, `r_` or `kmu_`.
+#'   starts with `b_`, `sd_`, `r_` or `kmu_`, and those in `circular_parameters`.
 #' @param gate Stop if there is a divergent transition, an R-hat of 1.01 or more, or an ESS of
 #'   400 or less.
 #' @return A data frame with one row per parameter and the columns `parameter`, `mean`, `sd`,
@@ -147,7 +147,7 @@ diagnose_fit <- function(fit, circular_parameters = character(), parameters = NU
   draws_array <- posterior::as_draws_array(fit)
   if (is.null(parameters)) {
     available <- posterior::variables(draws_array)
-    parameters <- available[grepl("^(b_|sd_|r_|kmu_)", available)]
+    parameters <- union(available[grepl("^(b_|sd_|r_|kmu_)", available)], circular_parameters)
   }
   stopifnot(length(parameters) > 0L)
   # Preserve iteration x chain shape: flattening loses between-chain
