@@ -139,6 +139,9 @@ by hand.
   (`inspect.getsource`, `cat(readLines(...))`). Its name in the code opens
   the source on the website (`website/hooks/helper_source.py`, checked by
   `tests/test_helper_source.py`).
+- `notebooks/PRESENTATION.md` holds the rules for the text, tables, figures
+  and code of every example notebook, Python and R. Read it before changing
+  what a notebook says or shows.
 - Edit notebooks with `tools/notebook_cells.py`. Never rebuild a notebook
   from displayed tool output, which may be truncated.
 - The Python and R versions of a notebook analyse the same data with the same model. Change
