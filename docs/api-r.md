@@ -121,6 +121,33 @@ log-likelihood of the custom family (with censoring, truncation and
 weights handled as for brms's own von Mises family), so `loo(fit)` works
 once the package is loaded.
 
+### Groups of headings with their mean direction integrated out
+
+`grouped_von_mises(link_kappa = "softplus", link_kappamu = "softplus")` is a
+second family, for groups of headings such as all headings of one individual
+in one condition. Each row of the data is one group: the number of headings
+`n`, and the sums `C` and `S` of their cosines and sines. The group's mean
+direction is integrated out of the likelihood. `mu` is the mean direction of
+the population, `kappa` the concentration of the headings within a group, and
+`kappamu` the concentration of the mean directions between groups (`kappa_mu`
+in Python; brms does not allow an underscore). The predictors can differ
+between groups, but not between the headings of one group.
+
+```r
+groups <- aggregate(cbind(n = 1, C = cos(heading), S = sin(heading)) ~
+                      animal + treatment, data = data, FUN = sum)
+fit <- brm(bf(n | vreal(C, S) ~ treatment,
+              kappa ~ treatment + (1 | animal),
+              kappamu ~ treatment,
+              family = grouped_von_mises()),
+           data = groups, stanvars = stan_grouped_von_mises)
+```
+
+`draw_group_directions(mu, kappa, kappamu, C, S)` draws the mean direction of
+each group after sampling, and `log_lik_grouped_von_mises(i, prep)` gives brms
+the log-likelihood of each group. The
+[zebra example](notebooks_r/zebra_group_escape.ipynb) uses the family.
+
 ### Leave-one-individual-out
 
 These functions match the Python package's leave-one-individual-out

@@ -88,6 +88,13 @@ converged. The notebook initialises every chain from data-derived anchors
 (circular means per condition and per animal) with small jitter. Do the
 same when the posterior straddles the +-pi seam.
 
+When a von Mises offset per individual samples slowly, or the concentration
+between individuals needs a predictor, use `grouped_von_mises()` with
+`stanvars = stan_grouped_von_mises` and one row per individual and condition
+(`n | vreal(C, S) ~ ...`, `kappa ~ ...`, `kappamu ~ ...`). It integrates the
+individual mean directions out, and `draw_group_directions()` draws them
+afterwards. Predictors must be constant within a row.
+
 ## Diagnostics
 
 ```r
