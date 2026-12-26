@@ -131,7 +131,7 @@ treatment_hdi_row <- function(population_kappa, between, flood_mass, condition_c
 # list of draws x beetle matrices ($off, $on).
 floodlight_density_plot <- function(population_density, individual_density,
   condition_colors) {
-  on_colour <- unname(condition_colors[2])
+  # Grey and gold stand for the light, so the change between the conditions is blue.
   rows <- summary_rows(population_density[, 1], population_density[, 2], condition_colors)
   indiv <- individual_points(list(individual_density$off, individual_density$on),
     c("Off", "On"), unname(condition_colors))
@@ -142,9 +142,9 @@ floodlight_density_plot <- function(population_density, individual_density,
     title = "Density at the floodlight", limits = c(0, max(breaks)), breaks = breaks,
     minor = NULL, uniform = 1 / (2 * pi))
   delta <- population_density[, 2] - population_density[, 1]
-  d_rows <- summary_rows(delta, NULL, c(on_colour), label = "On \u2212 off")
+  d_rows <- summary_rows(delta, NULL, PAPER_POSTERIOR, label = "On \u2212 off")
   d_indiv <- individual_points(list(as.matrix(individual_density$on) -
-    as.matrix(individual_density$off)), "On \u2212 off", on_colour)
+    as.matrix(individual_density$off)), "On \u2212 off", PAPER_POSTERIOR)
   lower <- min(0, d_rows$low, d_indiv$value)
   d_breaks <- pretty(c(lower, max(breaks)), n = 5)
   change <- paper_row_panel(d_rows, d_indiv,
@@ -347,7 +347,8 @@ replicated_r_plot <- function(rep_stats, condition_colors) {
 # notebooks/beetle_light_pollution/plots.py): (a) panel g of the paper
 # figure, each model's LOIO ELPD +/- 1 SE across beetles (or the paired
 # differences from the best model where those intervals overlap); (b) each
-# beetle's ELPD difference, treatment minus no treatment. `table` is
+# beetle's ELPD difference, treatment minus no treatment, in blue because grey and
+# gold stand for the light. `table` is
 # compare_group_loo() output (kept for the call signature) and `results` the
 # named list of group_loo_* results (treatment model first, the model without
 # light terms last).
@@ -392,12 +393,11 @@ group_loo_comparison_plot <- function(table, results) {
       title = "a. Model comparison") +
     theme_paper_rows() + theme(plot.title = element_text(hjust = 0))
   d <- data.frame(beetle = as.numeric(results[[1]]$groups), diff = treat - base)
-  d$colour <- ifelse(d$diff > 0, PAPER_TREATMENT, PAPER_REFERENCE)
   p_b <- ggplot(d, aes(beetle, diff)) +
     geom_hline(yintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.7)) +
-    geom_segment(aes(xend = beetle, y = 0, yend = diff, colour = I(colour)),
+    geom_segment(aes(xend = beetle, y = 0, yend = diff), colour = PAPER_POSTERIOR,
       linewidth = pt(1.5)) +
-    geom_point(aes(fill = I(colour)), shape = 21, colour = "white", stroke = 0.45,
+    geom_point(shape = 21, fill = PAPER_POSTERIOR, colour = "white", stroke = 0.45,
       size = 2.2) +
     scale_x_continuous(breaks = sort(d$beetle)) +
     scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +

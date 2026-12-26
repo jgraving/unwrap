@@ -53,6 +53,8 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "beetles"
 # Light OFF is grey, light ON is gold (matches the paper figures).
 OFF = "#9e9e9e"
 ON = "#f4a300"
+#: Differences, between the conditions or between two models: neither light off nor on.
+DIFFERENCE = "#2f64ad"
 
 # Shared by the Python/R notebooks and publication figure. The paper reports
 # south-southwest, not a surveyed azimuth: 202.5 degrees is its nominal compass
@@ -384,7 +386,7 @@ def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals
     else:
         sample = None
     if difference:
-        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, ON)]
+        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, DIFFERENCE)]
     else:
         series = [(row, pop[c],
                    levels[f"{key}_individual"][c] if f"{key}_individual" in levels else None,
@@ -641,10 +643,9 @@ def plot_group_loo_comparison(table, results, *, save=True,
     individual = np.array([int(g) for g in light.groups])
     order = np.argsort(individual)
     individual, diff = individual[order], (light.elpd_i - base.elpd_i)[order]
-    colors = [ON if d > 0 else OFF for d in diff]
     b.axhline(0.0, color=MUTED, lw=0.7, zorder=1)
-    b.vlines(individual, 0, diff, color=colors, linewidth=1.5, zorder=2)
-    b.scatter(individual, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
+    b.vlines(individual, 0, diff, color=DIFFERENCE, linewidth=1.5, zorder=2)
+    b.scatter(individual, diff, color=DIFFERENCE, s=26, zorder=3, edgecolor="white", linewidth=0.45)
     b.set_xticks(individual)
     b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
     b.set_xlabel("Beetle", fontsize=8, color=INK)

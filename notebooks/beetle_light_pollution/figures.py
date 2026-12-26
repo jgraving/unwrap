@@ -41,7 +41,7 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
 
 from beetle_light_pollution.plots import (  # noqa: E402
-    OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
+    OFF, ON, DIFFERENCE, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
     floodlight_estimands, level_summaries, typical_mass,
 )
 from beetle_light_pollution.data import load_model_table  # noqa: E402
@@ -503,14 +503,15 @@ def rows_index(row):
 
 def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                  individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None, categories=True, sample=None):
+                 rect=None, categories=True, sample=None, difference_color=ON):
     """Population posterior mean and HDI, with individual posterior means below it.
 
     Values run horizontally (the measurement is the x-axis label), and the
     light-off and light-on rows are the categories on the y-axis.
     ``uniform`` is the reference level for a uniform heading distribution.
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
-    (draw, beetle) for a difference. ``categories=False`` hides the row
+    (draw, beetle) for a difference, which has the color ``difference_color``.
+    ``categories=False`` hides the row
     labels, for a panel that shares the rows of its left neighbour.
     ``sample`` (condition, draw) is drawn as an open point and interval in
     the strip below each row: a summary of the ten fitted beetles together.
@@ -518,7 +519,7 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
     centre = sum(ROWS) / 2
-    series = [(centre, samples, ON, individuals)] if difference else [
+    series = [(centre, samples, difference_color, individuals)] if difference else [
         (ROWS[0], samples[0], OFF, None if individuals is None else individuals[0]),
         (ROWS[1], samples[1], ON, None if individuals is None else individuals[1])]
     lower, top = lim
@@ -924,12 +925,12 @@ def nice_ticks(top, count=4):
     return tuple(np.round(np.arange(0, top + 1e-9, step), 6))
 
 
-def draw_density_figure(arrays):
+def draw_density_figure(arrays, difference_color=ON):
     """The floodlight-density supplement on a new figure: (a) the predictive
     density at the lamp bearing by condition and (b) its change with the
     light on. Filled points and bars summarise the ten fitted beetles
     (posterior mean, 90% HDI) and small points are each beetle's posterior
-    mean."""
+    mean. The change has the color ``difference_color``."""
     density, individual = arrays["density"], arrays["density_individual"]
     top = max(individual.mean(axis=1).max(), *(linear_hdi_mean(d, HDI_PROB)[2] for d in density))
     ticks = nice_ticks(top)
@@ -940,7 +941,7 @@ def draw_density_figure(arrays):
         (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
          "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
         (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
-         "density_difference", "density_difference_individual", dict(difference=True)),
+         "density_difference", "density_difference_individual", dict(difference=True, difference_color=difference_color)),
     ):
         ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
                           lim=(0.0, ticks[-1]), ticks=ticks,
@@ -1043,9 +1044,10 @@ def summary_panels(idata, *, group_loo_results=None, family="Arial"):
 
 
 def density_figure(idata, *, family="Arial"):
-    """The floodlight-density supplement from a fit."""
+    """The floodlight-density supplement from a fit. Grey and gold stand for the
+    light, so the change between the conditions is blue here."""
     with mpl.rc_context(notebook_style(family)):
-        return draw_density_figure(posterior_arrays(idata.posterior))
+        return draw_density_figure(posterior_arrays(idata.posterior), DIFFERENCE)
 
 
 #: Panel a's part of the composite (x0, y0, x1, y1 as fractions of its width
