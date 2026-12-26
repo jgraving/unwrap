@@ -76,7 +76,7 @@ ASSET_SHA256 = {
     "artwork.json":
         "9da0eb2639fea22d6af64820e1072524de6b159705b42cfe8d12c05e3d851730",
     "basemap_osm.geojson.gz":
-        "f8eecc4a968875ada1dace186651d49239aeb94955a832b453bd63f16c4392d7",
+        "d679b3356c45d192173616572b662e41ed651f2d1a41d88446db83d38f94c96c",
     "goldshtein_tagged_bat_photo.jpg":
         "319b2f1df88100720407fd02669077daa06a28f2c9bd4800bee4f0598913d3d1",
     "image_279.jpeg":
