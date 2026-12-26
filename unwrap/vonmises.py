@@ -1,8 +1,8 @@
-"""The von Mises distribution: density, probabilities, and concentration.
+"""The von Mises distribution: density, probabilities and concentration.
 
-Angles are in radians, and ``kappa`` is the concentration. The Bessel
-functions are the exponentially scaled ones, so every function stays finite
-at any concentration.
+Angles are in radians, and ``kappa`` is the concentration. All functions stay
+finite at high concentrations, because they use exponentially scaled Bessel
+functions.
 """
 
 from numbers import Integral
@@ -25,7 +25,36 @@ __all__ = [
 
 
 def vonmises_pdf(theta, mu, kappa):
-    """Von Mises pdf ``exp(kappa cos(theta-mu)) / (2pi I0(kappa))``."""
+    """Probability density of the von Mises distribution.
+
+    Parameters
+    ----------
+    theta : array_like
+        Angles at which to evaluate the density, in radians.
+    mu : array_like
+        Mean direction, in radians.
+    kappa : array_like
+        Concentration, zero or positive. Zero is the uniform distribution. The
+        three shapes are broadcast.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The density per radian: ``exp(kappa * cos(theta - mu)) / (2π * I0(kappa))``,
+        where ``I0`` is the modified Bessel function of order zero.
+
+    See Also
+    --------
+    vonmises_logpdf : The logarithm of the density.
+    sector_probability : The probability of a range of directions.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.vonmises import vonmises_pdf
+    >>> vonmises_pdf([0, np.pi / 2, np.pi], mu=0.0, kappa=2.0).round(3)
+    array([0.516, 0.07 , 0.009])
+    """
     # The scaled Bessel function keeps this finite for any concentration.
     kappa = np.asarray(kappa, float)
     delta = np.asarray(theta, float) - np.asarray(mu, float)
@@ -33,12 +62,34 @@ def vonmises_pdf(theta, mu, kappa):
 
 
 def vonmises_logpdf(theta, mu, kappa):
-    """Log von Mises density, stable for any ``kappa >= 0``.
+    """Logarithm of the von Mises density.
 
-    ``kappa * cos(theta - mu) - log(2 pi) - log I0(kappa)`` with
-    :func:`log_i0`, so this stays finite at any
-    concentration. The fitted studies use it for per-observation
-    log-likelihoods.
+    Parameters
+    ----------
+    theta : array_like
+        Angles at which to evaluate the density, in radians.
+    mu : array_like
+        Mean direction, in radians.
+    kappa : array_like
+        Concentration, zero or positive. The three shapes are broadcast.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The log density: ``kappa * cos(theta - mu) - log(2π) - log(I0(kappa))``.
+
+    See Also
+    --------
+    vonmises_pdf : The density.
+    log_i0 : The last term.
+
+    Examples
+    --------
+    The log-likelihood of two headings under a mean direction of 0:
+
+    >>> from unwrap.vonmises import vonmises_logpdf
+    >>> round(float(vonmises_logpdf([0.1, -0.4], mu=0.0, kappa=2.0).sum()), 3)
+    -1.492
     """
     theta = np.asarray(theta, float)
     kappa = np.asarray(kappa, float)
@@ -47,19 +98,51 @@ def vonmises_logpdf(theta, mu, kappa):
 
 
 def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0):
-    """Probability that a heading falls within ``half_width`` of ``center``.
+    """Probability that a heading lies within a sector around a direction.
 
-    ``P(|wrap(Y - center)| <= half_width)`` for ``Y`` von Mises with mean
-    direction ``mu`` and concentration ``kappa``, mixed with a uniform
-    component of weight ``uniform_weight``. Angles are in radians and a
-    sector that crosses +/-pi needs no special handling. Uniform headings
-    give ``half_width / pi``. A ``half_width`` of ``pi`` or more covers the
-    whole circle and gives 1.
+    The probability depends on both parameters of the distribution: how far the
+    mean direction is from the center of the sector, and how concentrated the
+    headings are.
 
-    All arguments broadcast, so pass posterior draws of ``mu`` and
-    ``kappa`` (and of ``uniform_weight`` for a mixture) and compute the
-    probability within each draw; take treatment contrasts within draws
-    too, before summarizing.
+    Parameters
+    ----------
+    mu : array_like
+        Mean direction, in radians.
+    kappa : array_like
+        Concentration, zero or positive.
+    half_width : array_like
+        Half the width of the sector, in radians. π or more is the whole circle.
+    center : array_like, default 0.0
+        Direction of the middle of the sector, in radians.
+    uniform_weight : array_like, default 0.0
+        Weight of a uniform component, for a von Mises–uniform mixture. In terms of
+        the directed fraction ``w`` of such a mixture, it is ``1 - w``.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The probability, in the broadcast shape of all arguments. Uniform headings
+        give ``half_width / π``.
+
+    Notes
+    -----
+    Pass the posterior draws of ``mu`` and ``kappa`` to get one probability per
+    draw. Calculate differences between treatments within each draw, before
+    summarizing the draws.
+
+    `Probability of heading toward a goal
+    <https://circularstats.org/unwrap/heading-windows/>`_ explains how to choose
+    the sector.
+
+    Examples
+    --------
+    The probability of a heading within 45° of the goal at 0, for a mean direction
+    that points at the goal and for one that is 90° off:
+
+    >>> import numpy as np
+    >>> from unwrap.vonmises import sector_probability
+    >>> sector_probability([0, np.pi / 2], kappa=2.0, half_width=np.pi / 4).round(2)
+    array([0.67, 0.15])
     """
     mu = np.asarray(mu, float)
     kappa = np.asarray(kappa, float)
@@ -76,21 +159,66 @@ def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)
 
 
 def vonmises_kde(data, points, kappa):
-    """Von Mises kernel density estimate (density per radian).
+    """Kernel density estimate of angles, with von Mises kernels.
 
-    Each ``data`` point contributes a von Mises kernel of concentration
-    ``kappa``; the returned array has the shape of ``points``.
+    Parameters
+    ----------
+    data : array_like
+        Observed angles, in radians.
+    points : array_like
+        Angles at which to evaluate the density, in radians. One dimension.
+    kappa : float
+        Concentration of the kernel. A higher value smooths less.
+
+    Returns
+    -------
+    numpy.ndarray
+        The density per radian at every point.
+
+    See Also
+    --------
+    unwrap.bootstrap.bootstrap_kde : The same estimate with its uncertainty.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.vonmises import vonmises_kde
+    >>> headings = [-0.3, 0.1, 0.2, 2.9]
+    >>> vonmises_kde(headings, [0, np.pi / 2, np.pi], kappa=10).round(3)
+    array([0.75 , 0.   , 0.233])
     """
     return vonmises_pdf(np.asarray(points, float)[:, None], data, kappa).mean(axis=1)
 
 
 def resultant_length_from_concentration(kappa):
-    """Mean resultant length of a von Mises distribution with concentration
-    ``kappa``: ``I1(kappa) / I0(kappa)``.
+    """Mean resultant length of a von Mises distribution.
 
-    It is 0 for uniform headings (``kappa = 0``) and approaches 1 as ``kappa``
-    grows. ``kappa`` is a number or an array of any shape, and infinity gives
-    1. A negative or missing ``kappa`` raises ``ValueError``.
+    Parameters
+    ----------
+    kappa : array_like
+        Concentration, zero or positive. Infinity is allowed.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The mean resultant length ``I1(kappa) / I0(kappa)``, where ``I0`` and
+        ``I1`` are modified Bessel functions. It is 0 for uniform headings
+        (``kappa = 0``) and approaches 1 as ``kappa`` grows.
+
+    Raises
+    ------
+    ValueError
+        If a concentration is negative or NaN.
+
+    See Also
+    --------
+    concentration_from_resultant_length : The inverse.
+
+    Examples
+    --------
+    >>> from unwrap.vonmises import resultant_length_from_concentration
+    >>> resultant_length_from_concentration([0, 1, 5, 50]).round(3)
+    array([0.   , 0.446, 0.893, 0.99 ])
     """
     kappa = np.asarray(kappa, float)
     if not np.all(kappa >= 0):          # NaN fails the comparison too
@@ -102,29 +230,43 @@ def resultant_length_from_concentration(kappa):
 
 
 def concentration_from_resultant_length(R, tolerance=1e-10, max_iterations=1000):
-    """Concentration ``kappa`` of the von Mises distribution with mean
-    resultant length ``R``.
+    """Concentration of the von Mises distribution with a mean resultant length.
 
-    The exact inverse of :func:`resultant_length_from_concentration`, solved
-    numerically by bisection to a relative ``tolerance``, not one of the usual
-    approximations.
+    It solves ``I1(kappa) / I0(kappa) = R`` for ``kappa`` by bisection. Common
+    closed-form formulas only approximate this value.
 
     Parameters
     ----------
-    R : float or array
+    R : array_like
         Mean resultant length, in ``[0, 1)``.
-    tolerance : float
-        Width of the final bracket relative to ``kappa``. Near ``R = 1``,
+    tolerance : float, default 1e-10
+        Accuracy of the solution, relative to ``kappa``. Close to ``R = 1``,
         floating-point precision limits the accuracy.
-    max_iterations : int
-        Limit on the bisection steps.
+    max_iterations : int, default 1000
+        Highest number of bisection steps.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The concentration, in the shape of ``R``.
 
     Raises
     ------
     ValueError
-        If ``R`` is outside ``[0, 1)`` or a solver setting is invalid.
+        If ``R`` is outside ``[0, 1)``, ``tolerance`` is not positive or
+        ``max_iterations`` is not a positive integer.
     RuntimeError
         If the solution is not reached within ``max_iterations``.
+
+    See Also
+    --------
+    resultant_length_from_concentration : The inverse.
+
+    Examples
+    --------
+    >>> from unwrap.vonmises import concentration_from_resultant_length
+    >>> concentration_from_resultant_length([0, 0.5, 0.9]).round(3)
+    array([0.   , 1.159, 5.305])
     """
     if not np.isfinite(tolerance) or tolerance <= 0:
         raise ValueError("tolerance must be finite and positive.")
@@ -164,13 +306,31 @@ def _solve_concentration(R, tolerance, max_iterations):
 
 
 def log_i0(kappa):
-    """Stable ``log(I0(kappa))`` (vectorised).
+    """Logarithm of the modified Bessel function of order zero.
 
-    Uses the exponentially scaled Bessel function:
-    ``i0(k) = i0e(k) * exp(|k|)``, hence ``log i0(k) = log(i0e(k)) + |k|``.
-    The plain ``log(i0(k))`` overflows for ``kappa`` of a few hundred,
-    which matters for the von Mises log-density at the concentrations the
-    fitted studies actually reach.
+    It is the part of the von Mises log density that depends only on the
+    concentration.
+
+    Parameters
+    ----------
+    kappa : array_like
+        Concentration, zero or positive.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        ``log(I0(kappa))``. It stays finite at concentrations where ``I0`` itself
+        overflows.
+
+    See Also
+    --------
+    unwrap.distributions.log_i0 : The same function for PyMC models.
+
+    Examples
+    --------
+    >>> from unwrap.vonmises import log_i0
+    >>> log_i0([10, 1000]).round(3)
+    array([  7.943, 995.627])
     """
     kappa = np.asarray(kappa, float)
     return np.log(i0e(kappa)) + np.abs(kappa)

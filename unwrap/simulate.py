@@ -1,3 +1,4 @@
+"""Simulated data with known parameters, to test a circular regression."""
 import numpy as np
 import pandas as pd
 import pymc as pm
@@ -16,22 +17,48 @@ def generate_circular_regression_data(
     conc_link: str,
     seed: int = 42,
 ) -> pd.DataFrame:
-    """
-    Generates synthetic data for circular regression using PyMC with fixed parameter values.
+    """Simulate headings from a von Mises regression on one predictor.
 
-    Parameters:
-    - num_samples (int): Number of samples to generate.
-    - x_range (tuple): Range (min, max) for the input variable x.
-    - mean_intercept (float): Fixed intercept for the mean.
-    - mean_slope (float): Fixed slope for the mean.
-    - conc_intercept (float): Fixed intercept for the concentration parameter.
-    - conc_slope (float): Fixed slope for the concentration parameter.
-    - mean_link (str): Name of the link function for the mean (from LINKS).
-    - conc_link (str): Name of the link function for the concentration (from LINKS).
-    - seed (int): Random seed for reproducibility.
+    The predictor ``x`` is uniform within ``x_range``. The mean direction is
+    ``mean_intercept + mean_slope * x`` and the concentration
+    ``conc_intercept + conc_slope * x``, each after its inverse link.
 
-    Returns:
-    - pd.DataFrame: DataFrame containing generated x, y, mean, and concentration values.
+    Parameters
+    ----------
+    num_samples : int
+        Number of headings.
+    x_range : tuple of float
+        Lowest and highest value of the predictor.
+    mean_intercept, mean_slope : float
+        Coefficients of the mean direction, in radians.
+    conc_intercept, conc_slope : float
+        Coefficients of the concentration, on the scale of the predictor.
+    mean_link : str
+        Name of the link of the mean direction, such as ``"identity"``.
+    conc_link : str
+        Name of the link of the concentration, such as ``"softplus"``. The module
+        :mod:`unwrap.link` lists the names.
+    seed : int, default 42
+        Seed of the random numbers.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per heading, with the predictor ``x``, the heading ``y`` in radians,
+        and the true ``mean`` and ``concentration`` of its distribution.
+
+    Examples
+    --------
+    >>> from unwrap.simulate import generate_circular_regression_data
+    >>> data = generate_circular_regression_data(
+    ...     200, (-1, 1), mean_intercept=0.5, mean_slope=1.0,
+    ...     conc_intercept=1.0, conc_slope=0.5,
+    ...     mean_link="identity", conc_link="softplus")
+    >>> data.round(2).head(3)
+          x     y  mean  concentration
+    0  0.83  2.01  1.33           1.63
+    1  0.82  0.65  1.32           1.63
+    2  0.75  0.19  1.25           1.60
     """
 
     with pm.Model() as model:

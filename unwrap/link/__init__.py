@@ -1,49 +1,56 @@
-"""Links for circular means, positive concentrations and mixture weights.
+"""Links for mean directions, concentrations and mixture weights.
 
-The functions imported from ``unwrap.link`` use NumPy. For symbolic model
-expressions use ``unwrap.link.pymc``; for Bambi use ``unwrap.link.bambi.LINKS``.
-Importing this package currently loads all three backends.
+An inverse link maps the linear predictor of a regression to a parameter of the
+distribution: :func:`identity` for a mean direction, :func:`softplus` for a
+concentration and :func:`inverse_logit` for a mixture weight. The link is the
+map in the other direction. It puts a value of the parameter on the scale of
+the predictor, for example to choose a prior.
 
-Registry conventions
---------------------
-``NUMPY_LINKS`` and ``PYMC_LINKS`` map names to ``LinksContainer(link, linkinv)``.
-``BAMBI_LINKS`` maps the same names to Bambi Link objects; each combines NumPy
-forward/inverse functions with a symbolic ``linkinv_backend`` for fitting.
+The same functions exist for three uses:
 
-Names and aliases
------------------
-* ``identity``: the default inverse link for the von Mises mean ``mu``. The
-  likelihood depends on ``mu`` only through ``cos(theta - mu)``, so ``mu``
-  needs no constraint; wrap reported values with ``circular_modulo``.
-* ``softplus``: aliases ``logexpm1``, ``log1pexp``. Its forward ``link`` is
-  ``inverse_softplus`` (function alias ``inv_softplus``), the mathematical
-  inverse, for putting a positive value such as a prior ``kappa`` on the
-  predictor scale.
-* ``logit``: for a mixture weight between 0 and 1. Its ``linkinv`` is
-  ``inverse_logit`` (function alias ``inv_logit``).
-* ``modulo``: alias ``mod``; range [0, 2*pi).
-* ``circular_modulo``: aliases ``circ_mod``, ``shifted_modulo``, ``shift_mod``,
-  ``rotated_modulo``, ``rot_mod``; range [-pi, pi).
-* ``rectifier``: alias ``relu``; floor at float64 machine epsilon.
-* ``atan2``: unary angle wrapper with range [-pi, pi].
+- ``unwrap.link`` has NumPy functions, for posterior draws and prior values.
+- ``unwrap.link.pymc`` has PyTensor functions with the same names, for models
+  in PyMC.
+- ``unwrap.link.bambi.LINKS`` has ``bambi.Link`` objects, for
+  ``bmb.Model(link=...)``.
 
-Aliases here are registry keys; not every key is a standalone NumPy function.
-For softplus and logit, ``link`` takes a response parameter in its valid range
-and ``linkinv`` takes an unconstrained predictor. Circular wrappers and rectifier
-use the same function in both slots and have no mathematical inverse.
+``NUMPY_LINKS``, ``PYMC_LINKS`` and ``BAMBI_LINKS`` are dictionaries of the
+links by name. Each entry has ``link`` and ``linkinv``, its inverse:
+
+==================== ======================================== ===============
+Name                 Other names                              Use
+==================== ======================================== ===============
+``identity``                                                  Mean direction
+``softplus``         ``logexpm1``, ``log1pexp``               Concentration
+``logit``                                                     Mixture weight
+``circular_modulo``  ``circ_mod``, ``shifted_modulo``,        Reported angles
+                     ``shift_mod``, ``rotated_modulo``,
+                     ``rot_mod``
+``modulo``           ``mod``                                  Reported angles
+``atan2``                                                     Reported angles
+``rectifier``        ``relu``                                 Concentration
+==================== ======================================== ===============
+
+The functions that wrap angles have no inverse, and neither has ``rectifier``,
+so their entries have the same function as ``link`` and ``linkinv``. As a link
+for the mean direction, wrapping gives the same fit as ``identity``, because
+the von Mises likelihood is periodic.
+
+`Links and wrapping <https://circularstats.org/unwrap/links/>`_ compares the
+links and their gradients.
 
 Examples
 --------
->>> import numpy as np
->>> circular_modulo(np.array([0.0, 2 * np.pi]))
-array([0., 0.])
+A Bambi model with the identity link for the mean direction and softplus for
+the concentration:
 
-Pass Bambi link objects to its existing von Mises family. Bambi's own
-``"identity"`` link is the default for ``mu``::
-
-    from unwrap.link.bambi import LINKS
-    links = {"mu": "identity", "kappa": LINKS["softplus"]}
-    # bmb.Model(..., family="vonmises", link=links)
+>>> import bambi as bmb
+>>> import pandas as pd
+>>> from unwrap.link.bambi import LINKS
+>>> data = pd.DataFrame({"y": [0.1, -0.3, 0.4], "x": [0.0, 1.0, 2.0]})
+>>> model = bmb.Model(
+...     bmb.Formula("y ~ x", "kappa ~ x"), data, family="vonmises",
+...     link={"mu": "identity", "kappa": LINKS["softplus"]})
 """
 
 # Default: NumPy backend functions
