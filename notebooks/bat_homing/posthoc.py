@@ -16,8 +16,8 @@ works as before:
   (population, and one panel per tag);
 * :mod:`.evidence`: the posterior component probability of each step, the same
   with equal prior odds (directedness) and the candidate onset steps;
-* :mod:`.directedness`: the recency-weighted directedness smoothing and
-  its distance-to-destination curves.
+* :mod:`.directedness`: the directedness of each bat averaged in bins, and
+  its curves over the distance to the destination.
 
 The heavy implementations are the annotated notebook cells moved here
 verbatim. The statistical odd choices of the annotated study (e.g. the

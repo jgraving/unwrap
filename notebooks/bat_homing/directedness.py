@@ -1,5 +1,4 @@
-"""Population and per-tag directedness curves over distance to destination, from
-scores smoothed along each flight (:func:`unwrap.segmentation.smooth_scores`).
+"""Population and per-tag directedness curves over distance to destination.
 Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -85,19 +84,18 @@ def directedness_by_bin(
     last_n_steps=150,
     steps_x_units="m",
     step_length_m=20.0,
-    window=10,
+    window=1,
     gap_col="gap_before",
     bin_width_m=None,
     hdi_prob=0.95,
 ):
-    """Smoothed directedness of every animal in bins along the x axis (issue #142).
+    """Directedness of every animal in bins along the x axis (issue #142).
 
-    The trailing exponential filter is the only smoother:
-
-    1. Each animal's scores are smoothed with :func:`unwrap.segmentation.smooth_scores` in
-       recorded-step order, over its full recorded sequence, so the plotted
-       range does not shorten the history of the steps inside it.
-    2. In each joint draw, the smoothed steps that fall in a bin are averaged.
+    1. With ``window`` above 1, each animal's scores are first smoothed with
+       :func:`unwrap.segmentation.smooth_scores` in recorded-step order, over
+       its full recorded sequence, so the plotted range does not shorten the
+       history of the steps inside it. By default they are not smoothed.
+    2. In each joint draw, the steps that fall in a bin are averaged.
        This only combines repeated or nonmonotone x values: a bin with no
        steps of an animal stays empty, so gaps are not bridged and nothing is
        extrapolated.
@@ -112,7 +110,7 @@ def directedness_by_bin(
     x_kind : ``"distance"`` for the column ``dist_col``, or
         ``"steps_from_end"`` for the last ``last_n_steps`` steps, in metres
         (``steps_x_units="m"``, ``step_length_m`` each) or steps.
-    window : the filter's window W, 1 to 30 steps; 1 keeps the raw scores.
+    window : the number of steps to smooth over. 1 (the default) keeps the raw scores.
     gap_col : column that flags steps across a tracking gap, which reset the
         filter; None for no resets.
     bin_width_m : default 250 m of distance, or one step.

@@ -126,7 +126,7 @@ def onset_kind(start, usable, gaps):
     return "bout_onset"
 
 
-#: Panel d population curve: average the smoothed step scores in bins of this
+#: Panel d population curve: average the step scores in bins of this
 #: many metres of path, counted back from the end of each flight.
 POPULATION_BIN_M = 200.0
 # Population curves are drawn only where at least this many bats contribute,
@@ -161,8 +161,7 @@ def population_directedness(sums, counts, bin_width_m):
     each bat's summed step scores ``sums`` (bats, bins, draws) and number of
     steps ``counts`` (bats, bins), with bin 0 at the end of the flight.
 
-    The scores are averaged within each bin (aggregation, not a second
-    smoother), so the curve is not dominated by step-to-step changes in which
+    The scores are averaged within each bin, so the curve is not dominated by step-to-step changes in which
     bats contribute. The band adds bat-to-bat variation to the posterior
     uncertainty: each posterior draw is paired with Bayesian bootstrap weights
     over the treatment's bats, so it shows where the mean of a new set of
@@ -192,7 +191,9 @@ def flight_directedness(ctx, posthoc, levels):
     Returns the mean directedness of every step, and per treatment a heatmap
     (one row per bat, the longest flight first, aligned at the end of the
     flight), the bout onsets ``(row, early, median, late, kind)`` in km before
-    the end, and the population curve."""
+    the end, and the population curve. Only the onsets use smoothed scores
+    (:func:`unwrap.segmentation.smooth_scores`), so that a single step in
+    another direction does not end a bout."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
     posterior = ctx["idata_vmu"].posterior
@@ -224,16 +225,16 @@ def flight_directedness(ctx, posthoc, levels):
             usable = valid & ~gaps
             individual = tag_columns[tag]
             scores = directed_probability(theta[:, None], mu[:, individual], kappa[:, individual])
-            smoothed = smooth_scores(scores, valid, gaps, source.RECENT_WINDOW)
+            smoothed = smooth_scores(scores, valid, gaps, source.ONSET_WINDOW)
             means = np.full(len(theta), np.nan)
-            means[usable] = smoothed[usable].mean(axis=1)
+            means[usable] = scores[usable].mean(axis=1)
             route_scores.loc[flight.index] = means
 
             positions = np.flatnonzero(valid)
             offset = n_steps - len(positions)
             heatmaps[level][row, offset:] = means[positions]
             bins = column_bin[offset + np.flatnonzero(usable[positions])]
-            np.add.at(individual_sums[row], bins, smoothed[usable])
+            np.add.at(individual_sums[row], bins, scores[usable])
             np.add.at(individual_counts[row], bins, 1)
 
             onset = bout_onset(smoothed, theta, usable, gaps)

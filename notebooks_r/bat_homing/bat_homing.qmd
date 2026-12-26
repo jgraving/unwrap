@@ -747,7 +747,9 @@ $$
 
 It is 0.5 when the bearing is equally likely under both components, and close to 0 for a bearing that points away from the bat's mean direction. The guide explains both probabilities [in general](https://circularstats.org/unwrap/math/mixtures/#directedness-equal-prior-odds).
 
-The figure below shows it along the flights, smoothed over up to 600 m of the latest steps. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment with 90% HDIs. Black points mark where the first longer stretch of directed flight toward the goal starts, and open circles mark bats that fly toward the goal from the first step.
+The figure below shows it for each 20 m step of the flights. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment in bins of 200 m, with 90% HDIs.
+
+Black points mark where the first longer stretch of directed flight toward the goal starts (300 m), and open circles mark bats that fly toward the goal from the first step. Only these points use smoothed values, a weighted average over up to 600 m of the latest steps, so that a single step in another direction does not end a stretch.
 
 ```{r}
 #| cell-id: "directedness-routes"
@@ -759,9 +761,7 @@ Directedness increases on average toward the end of the flight in every treatmen
 
 ```{r}
 #| cell-id: "goldshtein-bats-086"
-# The directedness of each step in 2,000 posterior draws. Within a draw, each
-# step becomes a weighted average of itself and up to 29 earlier steps (600 m),
-# with more weight on recent steps. The average starts again after a gap.
+# The directedness of each step in 2,000 posterior draws.
 set.seed(SEED)
 score_ids <- sample.int(n_draws, min(n_draws, if (quick_run) 200L else 2000L))
 directedness <- matrix(NA_real_, nrow = nrow(df_track), ncol = length(score_ids))
@@ -770,6 +770,7 @@ for (start in seq.int(1L, nrow(df_track), by = 128L)) {
   par <- response_parameters(fit_all, df_track[ii, ], mixture = TRUE, draw_ids = score_ids)
   directedness[ii, ] <- plogis(log_evid_ratio(df_track$HeadingRadians[ii], par$mu, par$kappa))
 }
+# The curve of each bat: its average in bins of 250 m, with the 90% HDI.
 curves <- make_curves("distance", directedness)
 ```
 

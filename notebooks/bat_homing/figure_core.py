@@ -177,7 +177,7 @@ ROOST_LAT, ROOST_LON = 33.112373, 35.584135
 METRIC_EPSG = 32636
 STEP_LENGTH_M = 20.0
 LAST_N_STEPS = round(6600 / STEP_LENGTH_M)  # last 6.6 km of path (330 steps)
-RECENT_WINDOW = round(600 / STEP_LENGTH_M)  # trailing window W: 600 m (30 steps)
+ONSET_WINDOW = round(600 / STEP_LENGTH_M)  # smoothing before bouts are found: 600 m (30 steps)
 BOUT_STEPS = round(300 / STEP_LENGTH_M)  # sustained goalward bout: 300 m (15 steps)
 
 #: The vM/vMU snapshot metadata exactly as the notebook cells recorded
@@ -470,7 +470,7 @@ def build_context(data_root):
         max_draws=2000, ci_prob=0.90)
 
     # g (cells 100/104): population directedness vs cumulative path
-    # distance from the end (recency-weighted smoothing over 600 m)
+    # distance from the end
     df_track_with_evi, evi_draws = posthoc.append_evidence_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, ci_prob=0.90)
@@ -480,7 +480,6 @@ def build_context(data_root):
         last_n_steps=LAST_N_STEPS,
         steps_x_units="m",
         step_length_m=STEP_LENGTH_M,
-        window=RECENT_WINDOW,
         gap_col="gap_before",
         hdi_prob=0.90,
         min_tags_at_x=2,
