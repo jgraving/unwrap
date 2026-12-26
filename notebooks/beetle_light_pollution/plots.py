@@ -37,6 +37,7 @@ from unwrap.link.numpy import softplus
 
 from .posthoc import (
     individual_directions,
+    new_individual_density,
     between_agreement,
     population_agreement,
     population_directions,
@@ -146,6 +147,64 @@ def plot_data_polar(df, *, save=True,
     _save(fig, save, save_path)
     return fig
 
+
+
+#: Density drawn at the outer rim of :func:`plot_new_individual`, the same for every
+#: model so that their figures can be compared.
+NEW_INDIVIDUAL_RIM = 1.15
+
+
+def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
+    """The posterior predictive density of the bearings of a new beetle, with
+    the light off (left) and on (right), for any of the four models.
+
+    The curve is drawn outward from the inner ring (posterior mean and
+    pointwise 90% HDI). The dashed ring is the density of uniform directions,
+    1/(2 pi). Open circles on the outer ring are the observed mean directions
+    of the beetles, and the arc marks the sector around the floodlight."""
+    grid = np.linspace(-np.pi, np.pi, 360, endpoint=False)
+    density = new_individual_density(idata.posterior, grid)
+    base, ring = 0.40, 1.0
+    scale = (ring - base) / NEW_INDIVIDUAL_RIM
+    fig, axes = plt.subplots(1, 2, subplot_kw={"projection": "polar"}, figsize=(5.6, 2.95))
+    circle = np.linspace(-np.pi, np.pi, 361)
+    sector = np.linspace(FLOOD_DIR - FLOOD_HALFWIDTH, FLOOD_DIR + FLOOD_HALFWIDTH, 60)
+    for light, (ax, color, name) in enumerate(zip(axes, (OFF, ON), ("Light off", "Light on"))):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_axis_off()
+        ax.plot(circle, np.full_like(circle, ring), lw=0.7, color="#c9c9c9", zorder=1)
+        ax.plot(circle, np.full_like(circle, base + scale / (2 * np.pi)), lw=0.7, ls=(0, (4, 3)),
+                color=MUTED, zorder=1)
+        low, high = np.array([linear_hdi_mean(d, hdi_prob=0.90)[1:] for d in density[light].T]).T
+        plots.ring_density(ax, grid, density[light].mean(axis=0), low, high, color=color,
+                           base=base, scale=scale, alpha=0.3, lw=1.7)
+        means = [circular_mean(g.to_numpy()) for _, g in
+                 df[df["Light"] == light].groupby("Individual", observed=True)["HeadingRadians"]]
+        ax.scatter(means, np.full(len(means), ring), s=26, facecolor="white", edgecolor=color,
+                   linewidth=1.3, zorder=5, clip_on=False)
+        ax.plot(sector, np.full_like(sector, 1.15), color=INK, lw=0.9)
+        for angle in (sector[0], sector[-1]):
+            ax.plot([angle, angle], [1.11, 1.19], color=INK, lw=0.9)
+        for angle, label in zip(np.arange(4) * np.pi / 2, ("N", "E", "S", "W")):
+            ax.text(angle, 1.31 if label == "S" else 1.14, label, ha="center", va="center",
+                    color=MUTED, fontsize=7.5)
+        ax.set_ylim(0, 1.3)
+        ax.set_title(name, fontsize=9, color=INK, pad=7)
+    fig.legend(handles=[
+        Line2D([], [], color=INK, lw=1.7, label="New beetle (mean, 90% HDI)"),
+        Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
+               label="Observed mean direction of a beetle"),
+        Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
+        Line2D([], [], color=INK, lw=0.9, label="Floodlight ±45°"),
+    ], loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
+        columnspacing=1.8, bbox_to_anchor=(0.5, 0.0))
+    if title:
+        fig.suptitle(title, fontsize=9, color=INK, y=0.99)
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.12)
+    if save_path is not None:
+        _save(fig, save, save_path)
+    return fig
 
 
 def ensure_style():
