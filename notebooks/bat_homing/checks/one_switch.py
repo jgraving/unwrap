@@ -4,13 +4,13 @@ The onset of directed flight in the paper figure is a change point: the best
 split of a flight into undirected steps, then directed steps
 (``bat_homing.directedness.onset_probability``). This check looks for flights
 that switch more than once. In each part of a flight, before and from the
-median onset, it finds the stretch with the most evidence against the
+most probable onset, it finds the stretch with the most evidence against the
 split: the largest sum of the steps' mean log odds of the other state. A flight
 counts as having more than one switch if such a stretch has a sum of at least 5
 and at least 15 steps (300 m). Both limits are a choice, and steps are treated
 as independent.
 
-Answer: not for every bat. Of the 67 flights, 17 have such a stretch
+Answer: not for every bat. Of the 67 flights, 18 have such a stretch
 (``results/one_switch.csv``). The onset still marks the best single split of these flights.
 No fit is needed::
 
@@ -55,22 +55,24 @@ def main(argv=None):
     args = parser.parse_args(argv)
     rows = []
     for tag, flight, usable, log_ratio in flight_log_ratios(args.data_root):
-        low, onset, high = posthoc.summarize_onset(posthoc.onset_probability(log_ratio, usable))
+        onset, pieces = posthoc.summarize_onset(posthoc.onset_probability(log_ratio, usable))
         evidence = np.where(usable, log_ratio.mean(axis=1), 0.0)
         before, steps_before = strongest_stretch(evidence[:onset])
         after, steps_after = strongest_stretch(-evidence[onset:])
         rows.append({
             "tag": tag, "treatment": int(flight["treatment"].iloc[0]), "steps": len(flight),
-            "onset_low": low, "onset": onset, "onset_high": high,
+            "onset": onset, "hdi_steps": sum(last - first + 1 for first, last, _ in pieces),
+            "hdi_pieces": len(pieces),
             "directed_before": before, "directed_before_steps": steps_before,
             "undirected_after": after, "undirected_after_steps": steps_after,
             "more_than_one_switch": ((before >= MIN_EVIDENCE and steps_before >= MIN_STEPS)
                                      or (after >= MIN_EVIDENCE and steps_after >= MIN_STEPS))})
     table = pd.DataFrame(rows).sort_values(["treatment", "tag"])
     table.to_csv(args.output, index=False, float_format="%.2f", lineterminator="\n")
-    width = (table["onset_high"] - table["onset_low"]).median() * STEP_LENGTH_M
+    length = table["hdi_steps"].median() * STEP_LENGTH_M
     print(table["more_than_one_switch"].sum(), "of", len(table),
-          f"flights have more than one switch; median width of the 90% HDI {width:.0f} m")
+          f"flights have more than one switch; the 90% HDI has a median length of {length:.0f} m",
+          f"and several pieces in {(table['hdi_pieces'] > 1).sum()} flights")
 
 
 if __name__ == "__main__":

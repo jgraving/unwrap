@@ -139,14 +139,17 @@ def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
 
 def flight_onset(log_ratio, usable):
     """The change point of one flight from undirected to directed
-    (:func:`bat_homing.directedness.onset_probability`): the low end, median and
-    high end (90% HDI) of the step where directed flight starts, and
-    ``"flight_start"`` if the median is the first usable step, otherwise
-    ``"change_point"``. None if the flight is probably never directed."""
+    (:func:`bat_homing.directedness.onset_probability`): the most probable step
+    where directed flight starts, the first and last step of each piece of its 90%
+    highest density region (pieces, 2), and ``"flight_start"`` if the most probable
+    step is the first usable one, otherwise ``"change_point"``. None if the flight is
+    probably never directed."""
     onset = summarize_onset(onset_probability(log_ratio, usable), prob=.90)
     if onset is None:
         return None
-    return np.array(onset), "flight_start" if onset[1] == np.argmax(usable) else "change_point"
+    step, pieces = onset
+    region = np.array([piece[:2] for piece in pieces])
+    return step, region, "flight_start" if step == np.argmax(usable) else "change_point"
 
 
 def population_directedness(sums, counts, bin_width_m):
@@ -183,7 +186,7 @@ def flight_directedness(ctx, posthoc, levels):
 
     Returns the mean directedness of every step, and per treatment a heatmap
     (one row per bat, the longest flight first, aligned at the end of the
-    flight), the onsets of directed flight ``(row, early, median, late, kind)``
+    flight), the onsets of directed flight ``(row, onset, pieces, kind)``
     in km before the end (:func:`flight_onset`), and the population curve."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
@@ -231,8 +234,13 @@ def flight_directedness(ctx, posthoc, levels):
 
             onset = flight_onset(log_ratio, usable)
             if onset is not None:
-                steps_left = len(positions) - 1 - np.searchsorted(positions, onset[0])
-                onsets[level].append((row, *(steps_left * (source.STEP_LENGTH_M / 1000)), onset[1]))
+                step, region, kind = onset
+                step_km = source.STEP_LENGTH_M / 1000
+                last = len(positions) - 1
+                # Half a step on each side, so that a piece of one step has a length.
+                pieces = (last - np.searchsorted(positions, region) + [.5, -.5]) * step_km
+                onsets[level].append((row, (last - np.searchsorted(positions, step)) * step_km,
+                                      pieces, kind))
         population[level] = population_directedness(
             individual_sums, individual_counts, steps_per_bin * source.STEP_LENGTH_M)
     return route_scores, heatmaps, onsets, population
@@ -881,13 +889,15 @@ def draw_goal_direction_fields(axes, data, tracks, xlim, ylim, *, spacing_m=550.
 
 
 def draw_onsets(ax, onsets):
-    """Mark the median and 90% HDI of each onset of directed flight."""
-    for row, early, median, late, kind in onsets:
+    """Mark the most probable onset of directed flight in each row, with a bar for
+    each piece of its 90% highest density region."""
+    for row, onset, pieces, kind in onsets:
         y = row + .5
-        ax.hlines(y, late, early, colors="white", linewidth=1.15, zorder=4)
-        ax.hlines(y, late, early, colors=ONSET_INK, linewidth=.58, zorder=5)
+        for color, width, zorder in (("white", 1.15, 4), (ONSET_INK, .58, 5)):
+            ax.hlines([y] * len(pieces), pieces[:, 1], pieces[:, 0], colors=color,
+                      linewidth=width, zorder=zorder)
         fill, edge, size, _ = ONSET_MARKERS[kind]
-        ax.plot(median, y, marker="o", ms=size, mfc=fill, mec=edge, mew=.5, zorder=6)
+        ax.plot(onset, y, marker="o", ms=size, mfc=fill, mec=edge, mew=.5, zorder=6)
 
 
 def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, maps, *, left, top,

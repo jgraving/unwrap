@@ -62,12 +62,13 @@ Treatment curves average the steps of each bat in bins of 200 m, and then the ba
 within each posterior draw, where at least five bats contribute. Their pointwise 90%
 highest-density intervals include the variation between bats. The polar ring
 shows how the score varies with heading under the control population fit. Solid dots
-and bars mark the onset of directed flight and its 90% highest-density interval: the
+mark the most probable onset of directed flight, and bars its 90% highest density region,
+which has several pieces when the posterior has several peaks. The onset is the
 best single split of a flight into undirected steps, then directed steps, computed from
 the mixture's posterior after the fit. It is not a change-point model fitted jointly
 with the mixture. Some flights switch more than once
 ([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
-flights that are directed from the first usable step. Six example flights are in
+flights whose most probable onset is the first usable step. Six example flights are in
 [`goldshtein-bats-onset-examples`](../goldshtein-bats-onset-examples/README.md).
 
 ## Rendering
