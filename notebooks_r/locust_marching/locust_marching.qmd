@@ -353,7 +353,7 @@ There are now two concentrations (see [multilevel circular GLMs](https://circula
 - $\kappa_i$ is how concentrated the headings of locust $i$ are around its mean direction.
 - $\kappa_{\mu,i}$ is how closely the mean directions of different locusts agree, at the density and order that locust $i$ saw.
 
-The guide explains models with [predictors on both concentrations](https://circularstats.org/unwrap/math/glmms/#predictors-on-both-concentrations). A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the full model in Stan (`direction_agreement.stan`). In Stan we can also [integrate the mean directions $\phi_i$ out of the likelihood](https://circularstats.org/unwrap/math/integrated-directions/) exactly, which makes sampling more efficient. The program draws them from their exact distribution afterwards.
+The guide explains models with [predictors on both concentrations](https://circularstats.org/unwrap/math/glmms/#predictors-on-both-concentrations). A brms formula supports a mean direction for each locust, but not predictors of the concentration $\kappa_\mu$ of these directions, so we write the full model in Stan (`direction_agreement.stan`). In Stan we can also [integrate the mean directions $\phi_i$ out of the likelihood](https://circularstats.org/unwrap/math/integrated-directions/) exactly, which makes sampling more efficient. The guide also shows this kind of model as a brms formula, with a family from `unwrap`. The program draws them from their exact distribution afterwards.
 
 The table lists the priors, with central 90% ranges. The predictors are centered on their means here, so the intercepts describe the average density and order of the headings.
 

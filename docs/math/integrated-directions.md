@@ -82,10 +82,98 @@ towards $\mu$ ([partial pooling](../regression-basics.md)).
 
 ## In code
 
-Bambi and brms formulas sample the mean directions, so the integrated
-likelihood is written in PyMC or Stan. `y` holds the headings in radians and
-`animal` the number of the animal for each heading, from 0 in Python and
-from 1 in R.
+The `unwrap` packages have this likelihood as a model family for Bambi and
+brms. The data have one row for each animal and condition, with the number of
+headings $n$ and the sums $C$ and $S$. The formulas set the predictors of the
+population direction, of the concentration of the headings within animals
+(`kappa`) and of the concentration of the mean directions between animals
+(`kappa_mu`, or `kappamu` in brms). In this example, `y` holds the headings in
+radians, and both concentrations depend on a predictor `order`.
+
+=== "Python (Bambi)"
+
+    ```python
+    import bambi as bmb
+    from unwrap.families import GroupedVonMises, draw_group_directions
+
+    animals = (
+        df.assign(C=np.cos(df["y"]), S=np.sin(df["y"]))
+        .groupby(["animal", "order"], as_index=False)
+        .agg(n=("y", "size"), C=("C", "sum"), S=("S", "sum"))
+    )
+    model = bmb.Model(
+        bmb.Formula(
+            "c(n, C, S) ~ 1",
+            "kappa ~ order + (1 | animal)",
+            "kappa_mu ~ order",
+        ),
+        animals,
+        family=GroupedVonMises({"kappa": "log"}),  # kappa_mu has a softplus link
+        priors={
+            "Intercept": bmb.Prior("VonMises", mu=0, kappa=3),
+            "kappa": {
+                "Intercept": bmb.Prior("Normal", mu=np.log(2), sigma=0.5),
+                "order": bmb.Prior("Normal", mu=0, sigma=1),
+                "1|animal": bmb.Prior(
+                    "Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1)
+                ),
+            },
+            "kappa_mu": {
+                "Intercept": bmb.Prior("Normal", mu=2, sigma=1),
+                "order": bmb.Prior("Normal", mu=0, sigma=2),
+            },
+        },
+    )
+    idata = model.fit(random_seed=1)
+
+    # the mean direction of each animal, one draw per posterior draw
+    model.predict(idata, kind="response_params")
+    post = idata.posterior
+    phi = draw_group_directions(
+        post["mu"].values, post["kappa"].values, post["kappa_mu"].values,
+        animals["C"], animals["S"], seed=1,
+    )
+    ```
+
+=== "R (brms)"
+
+    ```r
+    library(brms)
+    library(unwrap)
+
+    df$C <- cos(df$y)
+    df$S <- sin(df$y)
+    df$n <- 1L
+    animals <- aggregate(cbind(n, C, S) ~ animal + order, df, sum)
+
+    fit <- brm(
+      bf(n | vreal(C, S) ~ 1,
+         kappa ~ order + (1 | animal),
+         kappamu ~ order),
+      data = animals,
+      family = grouped_von_mises(link_kappa = "log"),  # kappamu has a softplus link
+      stanvars = stan_grouped_von_mises,
+      prior = c(
+        prior(von_mises(0, 3), class = Intercept),
+        prior(normal(log(2), 0.5), class = Intercept, dpar = kappa),
+        prior(normal(0, 1), class = b, dpar = kappa),
+        prior(normal(0, 1), class = sd, dpar = kappa),
+        prior(normal(2, 1), class = Intercept, dpar = kappamu),
+        prior(normal(0, 2), class = b, dpar = kappamu)
+      ),
+      init = 0,
+      backend = "cmdstanr"
+    )
+
+    # the mean direction of each animal, one draw per posterior draw
+    draws <- function(dpar) posterior_linpred(fit, dpar = dpar, transform = TRUE)
+    phi <- draw_group_directions(draws("mu"), draws("kappa"), draws("kappamu"),
+                                 animals$C, animals$S)
+    ```
+
+For a model that needs other changes, the likelihood can also be written in
+PyMC or Stan. Here, `y` holds the headings in radians and `animal` the number
+of the animal for each heading, from 0 in Python and from 1 in R.
 
 === "Python (PyMC)"
 
@@ -173,8 +261,8 @@ from 1 in R.
 - The differences between animals in concentration are still sampled, because
   their integral has no closed form.
 
-A model that Bambi or brms supports and that samples without problems does not
-need this. The same integral is used to score a new animal in
+A model with one mean direction per animal that samples without problems does
+not need this. The same integral is used to score a new animal in
 [leave-one-individual-out](glmms.md#leave-one-individual-out), however the
 model was fitted.
 
