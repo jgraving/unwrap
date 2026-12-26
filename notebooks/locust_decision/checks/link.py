@@ -180,7 +180,7 @@ def main(argv=None):
 
     scores = {name: heading_loo(idata, df) for name, idata in fits.items()}
     locust = df["animal_id"].to_numpy()
-    by_locust = (scores["log"]["elpd_i"] - scores[MAIN]["elpd_i"]).groupby(locust).sum()
+    by_individual = (scores["log"]["elpd_i"] - scores[MAIN]["elpd_i"]).groupby(locust).sum()
     tables = {
         "link_fits": pd.DataFrame([{"fit": name, **checks(idata)}
                                    for name, idata in fits.items()]),
@@ -195,9 +195,9 @@ def main(argv=None):
         table = table.round(4)
         print(table.to_string(index=False), end="\n\n")
         table.to_csv(args.out / f"{name}.csv", index=False)
-    top = by_locust.abs().idxmax()
-    print(f"Log minus softplus without locust {top}, which contributes {by_locust[top]:.1f}: "
-          f"{by_locust.drop(top).sum():.1f}")
+    top = by_individual.abs().idxmax()
+    print(f"Log minus softplus without locust {top}, which contributes {by_individual[top]:.1f}: "
+          f"{by_individual.drop(top).sum():.1f}")
 
 
 if __name__ == "__main__":

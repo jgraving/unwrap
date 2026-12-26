@@ -2,7 +2,7 @@
 # goal-relative bearings and the modelling table.
 #
 # Sourced by notebooks_r/bat_homing/bat_homing.ipynb. R twin of
-# notebooks/bat_homing/data.py and posthoc.build_modeling_table.
+# notebooks/bat_homing/data.py.
 
 BAT_FILE_NAMES <- c("all_bats_info.xls", "dataAll_trackDest.xls", "agamon_hula_lake_outline.geojson")
 

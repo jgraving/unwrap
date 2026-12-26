@@ -6,18 +6,19 @@ is on ``sys.path``)::
 
     from locust_marching import data, models, fit, posthoc, plots
 
-* ``data``:    rediscretization of the raw tracks into steps;
+* ``data``:    rediscretization of the raw tracks into steps, and the table
+               that the models are fitted to;
 * ``models``:  the simpler models (Bambi) and the full model (PyMC);
 * ``fit``:     seed, sampler settings, fit-cache keys, loading the pinned
                fits, and a CLI that refits;
-* ``posthoc``: modelling tables, sampling gates, PSIS leave-one-individual-
+* ``posthoc``: sampling gates, PSIS leave-one-individual-
                out, alignment and predictive summaries;
 * ``plots``:   the notebook's figures;
 * ``figures``: the paper figures (CLI; ``composite`` needs no
                Bambi).
 
 ``posthoc`` and ``plots`` only re-export the functions, which are in
-``step_table``, ``direction_agreement``, ``order_density_effects``,
+``direction_agreement``, ``order_density_effects``,
 ``model_comparison`` and ``ppc``, and in ``plot_common``,
 ``trajectory_plots``, ``result_plots`` and ``ppc_plots``.
 

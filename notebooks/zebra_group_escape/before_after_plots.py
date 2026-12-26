@@ -118,13 +118,13 @@ def draw_composite_row(page, q, sizes, *, ring, ring_x, axes, style_bar):
                           linespacing=1.15)
 
 
-def plot_concentrations(idata, zebras, *, save=True,
+def plot_concentrations(idata, individuals, *, save=True,
                         save_path="figures/zebra/zebra_before_after_concentrations.pdf"):
     """``kappa_mu`` (between zebras, left) and ``kappa`` (within a typical
     zebra, right) before and after the approach in each flight, on log axes
     (posterior median, 90% HDI on the log scale), and below them their mean
     resultant lengths (posterior mean, 90% HDI). Intervals are cut at 0.1."""
-    q = ba.quantities(idata, zebras)
+    q = ba.quantities(idata, individuals)
     fig, axes = plt.subplots(2, 2, figsize=(4.6, 3.6), sharex=True, sharey="row")
     for (top, bottom), name, title in zip(
             axes.T, ("kappa_mu", "kappa"), (r"Between zebras ($\kappa_\mu$)", r"Within zebras ($\kappa$)")):

@@ -105,7 +105,7 @@ The Nix environment workflow (`.github/workflows/nix-env.yml`) runs on
 changes to `nix/default.nix`, `nix/`, `renv.lock` or the workflow itself,
 on Ubuntu 24.04 and macOS (Apple silicon). It builds the shell, fails if
 `nix/default.nix` differs from what `nix/gen-env.R` generates, runs
-`nix/smoke.R` and `tests/r/test_fit_cache.R`, and runs the Python tests
+`nix/smoke.R` and `tests/r/test_cache.R`, and runs the Python tests
 in a uv venv on the Nix Python. Like the R environment job, it does not
 gate the Python matrix.
 
@@ -148,18 +148,21 @@ bottom of a notebook page.
 
 The example notebooks keep their plotting and data-prep code in helper
 modules next to them, and `website/hooks/helper_source.py` lets a reader see
-that code without leaving the page. Helper names in a cell's code are buttons
-that open the function's source in a popover, with a link to the same lines on
+that code, and the code of the `unwrap` packages, without leaving the page, so
+the notebooks do not print it. The names of these functions in a cell's code
+are buttons that open the function's source in a popover, with a link to the same lines on
 GitHub. Helper names in that source open the functions it calls in turn.
 
 The hook reads the source notebook and the helper files at build time and
 never imports or runs them. In Python notebooks it follows the `import` and
-`from ... import` statements that name a module under `notebooks/` (a study
-package such as `bat_homing`, or a sibling script such as
+`from ... import` statements that name a module of `unwrap` or a module under
+`notebooks/` (a study package such as `bat_homing`, or a sibling script such as
 `circular_regression_plots`). In R notebooks it reads the files under
 `notebooks_r/` that the notebook `source()`s and takes their top-level
-`name <- function(...)` definitions. Package code (`unwrap`, `R/`) is left to
-the API pages. Nothing needs updating when a helper changes: the next build
+`name <- function(...)` definitions, along with the package files in `R/`. The
+file name of a study's Stan program opens the program.
+`tests/test_helper_source.py` checks that every call to one of our functions
+has a pop-up. Nothing needs updating when a helper changes: the next build
 picks it up.
 
 ### Link previews

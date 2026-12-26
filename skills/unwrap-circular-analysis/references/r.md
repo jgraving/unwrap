@@ -89,9 +89,11 @@ converged. The notebook initialises every chain from data-derived anchors
 same when the posterior straddles the +-pi seam.
 
 When a von Mises offset per individual samples slowly, or the concentration
-between individuals needs a predictor, use `grouped_von_mises()` with
-`stanvars = stan_grouped_von_mises` and one row per individual and condition
-(`n | vreal(C, S) ~ ...`, `kappa ~ ...`, `kappamu ~ ...`). It integrates the
+between individuals needs a predictor, use `marginal_von_mises()` with
+`stanvars = stan_marginal_von_mises` and one row per individual and condition
+(`n | vreal(C, S) ~ ...`, `kappa ~ ...`, `kappamu ~ ...`). Make that table with
+`resultant_vectors(data, "heading", by = c("animal", "treatment"))`, with every
+predictor in `by`. The family integrates the
 individual mean directions out, and `draw_group_directions()` draws them
 afterwards. Predictors must be constant within a row.
 
@@ -102,7 +104,7 @@ diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta0_treat"))
 ```
 
 It reports divergences, circular R-hat (centred on the circular mean) for the named angular
-parameters, linear R-hat for the rest, and bulk ESS. Gates: zero
+parameters, linear R-hat for the rest, and bulk and tail ESS. Gates: zero
 divergences, R-hat below 1.01, bulk and tail ESS at least 400.
 
 ## Predictions and checks

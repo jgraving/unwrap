@@ -81,7 +81,7 @@ def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=30
         d_y = np.array([(eta(gx[0], w) - eta_x[0])[:, 0] for w in gy])   # (H, D)
         mu = b0[draws] + p * b1[draws]
         if backend == "jax":
-            from unwrap import decomposition_jax
+            from .decomposition import jax as decomposition_jax
             dens = decomposition_jax.window_density_grid(eta_x, d_y, mu)
         else:
             dens = np.array([window_density(mu[None, :, None],

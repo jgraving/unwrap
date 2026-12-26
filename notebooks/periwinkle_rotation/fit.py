@@ -10,7 +10,7 @@ metadata, and the pinned snapshots in ``jgraving/unwrap-data``
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256, its fit metadata and its input data, never refit).
 With ``UNWRAP_PY_FIT_CACHE=1`` the fits go through
-:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+:func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 
 Each snapshot keeps the pointwise log-likelihood, which PSIS-LOO reads.
@@ -36,7 +36,7 @@ if __package__ in (None, ""):
     # run as a file: make the study package importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 
 from periwinkle_rotation import data, models
 
@@ -76,9 +76,9 @@ PIN_SHA256 = {
     "fit_cache/periwinkles_rotated_vm_tan2.nc":
         "763b0e8bbc0dd6bf3e8dc1ef5d15e2405e7da3d574f1b7462a01eb06e9634e42",
 }
-#: Input-data fingerprints (:func:`unwrap.fit_cache.data_fingerprint`) of
+#: Input-data fingerprints (:func:`unwrap.cache.data_fingerprint`) of
 #: the pinned fits: the model's response and predictor columns of
-#: :func:`data.load_periwinkle_table`.
+#: :func:`data.load_model_table`.
 PIN_DATA_SHA256 = {
     "periwinkles_original_vm_identity":
         "782e8ccff3a7196990c4929932d50006266c7e47b2d43be3237719774dd2cac4",
@@ -155,8 +155,8 @@ def load_or_fit(frame, name, df, seed=SEED, root=None, *, model=None, fit_fn=Non
             return sample_model(model, seed)
     key, meta = fit_name(frame, name), fit_meta(frame, name, seed)
     cols = df[fit_columns(frame)]
-    if fit_cache.enabled():
-        idata = fit_cache.load_or_fit(key, fit_fn, meta=meta, data=cols, label=key)
+    if cache.enabled():
+        idata = cache.load_or_fit(key, fit_fn, meta=meta, data=cols, label=key)
     else:
         idata = load_pinned(key, meta=meta, data=cols, root=root)
     if model.backend is None:
@@ -186,20 +186,20 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     if not args.dry_run:
-        fit_cache.enable_for_refit()  # before any work
-    df = data.load_periwinkle_table(data_root=args.data_root)
+        cache.enable_for_refit()  # before any work
+    df = data.load_model_table(data_root=args.data_root)
     for frame in data.FRAMES:
         for name in models.MODELS:
             key = fit_name(frame, name)
             print(f"{key}: meta {fit_meta(frame, name)}; data "
-                  f"{fit_cache.data_fingerprint(df[fit_columns(frame)])[:12]}")
+                  f"{cache.data_fingerprint(df[fit_columns(frame)])[:12]}")
             if not args.dry_run:
                 # a refit samples even when a valid snapshot is cached
-                for path in (fit_cache.cache_dir() / f"{key}.nc",
-                             fit_cache.cache_dir() / f"{key}.meta.json"):
+                for path in (cache.cache_dir() / f"{key}.nc",
+                             cache.cache_dir() / f"{key}.meta.json"):
                     path.unlink(missing_ok=True)
                 load_or_fit(frame, name, df)
-                print(f"  saved {fit_cache.cache_dir() / (key + '.nc')}")
+                print(f"  saved {cache.cache_dir() / (key + '.nc')}")
     return 0
 
 

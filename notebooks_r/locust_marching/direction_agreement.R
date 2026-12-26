@@ -4,8 +4,21 @@
 # directions (kappa_mu). R version of direction_agreement_model(integrate=True),
 # direction_agreement_log_lik and direction_agreement_group_loo in notebooks/locust_marching.
 #
-# Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the
-# candidates candidate_rhs and rhs_terms, and the gates LOIO_GATES).
+# Needs the package (R/) and notebooks_r/locust_marching/posthoc.R (the gates
+# LOIO_GATES and gate_table).
+
+# The five predictor sets of the full model, each used for both concentrations
+# (R twin of locust_marching models.MODELS).
+candidate_rhs <- c("Intercept-only" = "1", "Density" = "t_density",
+  "Order" = "t_order", "Density + Order" = "t_density + t_order",
+  "Density x Order" = "t_density * t_order")
+
+rhs_terms <- function(rhs) {
+  if (rhs == "1") return(character())
+  c(if (grepl("t_density", rhs, fixed = TRUE)) "t_density",
+    if (grepl("t_order", rhs, fixed = TRUE)) "t_order",
+    if (grepl("*", rhs, fixed = TRUE)) "t_density:t_order")
+}
 
 DIRECTION_AGREEMENT <- list(seed = 123L, chains = 4L, warmup = 2000L, sampling = 4000L,
                       adapt_delta = 0.95)

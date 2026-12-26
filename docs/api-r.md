@@ -123,7 +123,7 @@ once the package is loaded.
 
 ### Groups of headings with their mean direction integrated out
 
-`grouped_von_mises(link_kappa = "softplus", link_kappamu = "softplus")` is a
+`marginal_von_mises(link_kappa = "softplus", link_kappamu = "softplus")` is a
 second family, for groups of headings such as all headings of one individual
 in one condition. Each row of the data is one group: the number of headings
 `n`, and the sums `C` and `S` of their cosines and sines. The group's mean
@@ -134,17 +134,20 @@ in Python; brms does not allow an underscore). The predictors can differ
 between groups, but not between the headings of one group.
 
 ```r
-groups <- aggregate(cbind(n = 1, C = cos(heading), S = sin(heading)) ~
-                      animal + treatment, data = data, FUN = sum)
+groups <- resultant_vectors(data, "heading", by = c("animal", "treatment"))
 fit <- brm(bf(n | vreal(C, S) ~ treatment,
               kappa ~ treatment + (1 | animal),
               kappamu ~ treatment,
-              family = grouped_von_mises()),
-           data = groups, stanvars = stan_grouped_von_mises)
+              family = marginal_von_mises()),
+           data = groups, stanvars = stan_marginal_von_mises)
 ```
 
+`resultant_vectors(data, angle, by)` makes the table of groups from a table with
+one row per angle in radians. `by` names the columns that define a group,
+and every predictor of the model has to be among them.
+
 `draw_group_directions(mu, kappa, kappamu, C, S)` draws the mean direction of
-each group after sampling, and `log_lik_grouped_von_mises(i, prep)` gives brms
+each group after sampling, and `log_lik_marginal_von_mises(i, prep)` gives brms
 the log-likelihood of each group. The
 [zebra example](notebooks_r/zebra_group_escape.ipynb) uses the family.
 
@@ -258,7 +261,7 @@ jump.
 `diagnose_fit(fit, circular_parameters = character(), parameters = NULL,
 gate = FALSE)` prints the number
 of post-warmup divergent transitions and returns a
-data frame of `parameter`, `mean`, `sd`, `rhat` and `ess_bulk` for every
+data frame of `parameter`, `mean`, `sd`, `rhat`, `ess_bulk` and `ess_tail` for every
 population-level, group-level and `kmu_` parameter. Parameters named in
 `circular_parameters` get the circular mean and SD, `circular_rhat`
 and ESS of the deviations from their circular mean, so
@@ -270,8 +273,8 @@ offsets (e.g. an animal's angular deviation from the population mean
 direction) and mixture means. Python's `circular_summary` uses the same
 convention. [Circular diagnostics](math/diagnostics.md) explains
 why. `parameters` checks only the named parameters, and `gate = TRUE` stops
-when there is a divergence, an R-hat of 1.01 or more, or a bulk ESS of 400 or
-less. The divergence count is also kept in the result's `"divergences"`
+when there is a divergence, an R-hat of 1.01 or more, or a bulk or tail ESS of
+400 or less. The divergence count is also kept in the result's `"divergences"`
 attribute, and `count_divergences(fit)` returns it on its own (`NA` when
 the fit carries no sampler parameters).
 

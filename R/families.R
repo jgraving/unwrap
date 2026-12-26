@@ -236,7 +236,7 @@ posterior_epred_unwrap_von_mises <- function(prep) {
   wrap_pi(prep$dpars$mu)
 }
 
-#' The grouped von Mises family for brms
+#' The marginal von Mises family for brms
 #'
 #' A [brms::custom_family()] for all headings of a group, such as one
 #' individual in one condition, with the group's mean direction integrated
@@ -246,71 +246,72 @@ posterior_epred_unwrap_von_mises <- function(prep) {
 #' allow an underscore in the name, which is `kappa_mu` in Python.)
 #'
 #' Each row of the data is one group: the number of headings `n`, and the
-#' sums `C` and `S` of their cosines and sines. The formula is
+#' sums `C` and `S` of their cosines and sines. [resultant_vectors()] makes this
+#' table from one row per angle. The formula is
 #' `n | vreal(C, S) ~ ...`, with formulas for `kappa` and `kappamu` as for
 #' any parameter. The predictors can differ between groups, but not between
 #' the headings of one group. Use it with
-#' `stanvars = stan_grouped_von_mises`.
+#' `stanvars = stan_marginal_von_mises`.
 #'
 #' `mu` has the `identity` link and is unbounded: the likelihood is periodic.
-#' [log_lik_grouped_von_mises()] gives brms the log-likelihood of each group,
+#' [log_lik_marginal_von_mises()] gives brms the log-likelihood of each group,
 #' and [draw_group_directions()] draws the mean directions after sampling.
 #'
 #' @param link_kappa,link_kappamu Links of the two concentrations.
 #' @return A `customfamily` object.
-#' @seealso [stan_grouped_von_mises], [unwrap_von_mises]
+#' @seealso [stan_marginal_von_mises], [unwrap_von_mises]
 #' @examples
 #' form <- brms::bf(n | vreal(C, S) ~ treatment,
 #'                  kappa ~ treatment + (1 | animal), kappamu ~ treatment,
-#'                  family = grouped_von_mises())
+#'                  family = marginal_von_mises())
 #' @export
-grouped_von_mises <- function(link_kappa = "softplus", link_kappamu = "softplus") {
-  brms::custom_family("grouped_von_mises",
+marginal_von_mises <- function(link_kappa = "softplus", link_kappamu = "softplus") {
+  brms::custom_family("marginal_von_mises",
     dpars = c("mu", "kappa", "kappamu"),
     links = c("identity", link_kappa, link_kappamu),
     lb = c(NA, 0, 0), ub = c(NA, NA, NA),
     type = "int", vars = c("vreal1[n]", "vreal2[n]"),
-    log_lik = log_lik_grouped_von_mises)
+    log_lik = log_lik_marginal_von_mises)
 }
 
-#' Stan function for the grouped von Mises family
+#' Stan function for the marginal von Mises family
 #'
 #' A [brms::stanvar()] that defines
-#' `grouped_von_mises_lpmf(n | mu, kappa, kappamu, C, S)`, the log density of
+#' `marginal_von_mises_lpmf(n | mu, kappa, kappamu, C, S)`, the log density of
 #' the `n` headings of a group with its mean direction integrated out. Pass it
-#' to every [brms::brm()] call that uses [grouped_von_mises()].
+#' to every [brms::brm()] call that uses [marginal_von_mises()].
 #'
 #' @format A `stanvars` object for the `functions` block.
-#' @seealso [grouped_von_mises()]
+#' @seealso [marginal_von_mises()]
 #' @export
-stan_grouped_von_mises <- brms::stanvar(scode = "
+stan_marginal_von_mises <- brms::stanvar(scode = "
   // log I0(x): direct below 500, else the asymptotic series, because Stan's
   // log_modified_bessel_first_kind overflows for large x.
-  real grouped_log_i0(real x) {
+  real marginal_log_i0(real x) {
     if (x < 500) return log(modified_bessel_first_kind(0, x));
     return x - 0.5 * log(2 * pi() * x)
       + log1p(1 / (8 * x) + 9 / (128 * square(x)) + 225 / (3072 * x^3));
   }
-  real grouped_von_mises_lpmf(int n, real mu, real kappa, real kappamu,
+  real marginal_von_mises_lpmf(int n, real mu, real kappa, real kappamu,
                               real C, real S) {
     // the small constant keeps the gradient finite when the length is 0
     real len = sqrt(square(kappa * C + kappamu * cos(mu))
                     + square(kappa * S + kappamu * sin(mu)) + 1e-12);
-    return grouped_log_i0(len) - grouped_log_i0(kappamu)
-      - n * (grouped_log_i0(kappa) + log(2 * pi()));
+    return marginal_log_i0(len) - marginal_log_i0(kappamu)
+      - n * (marginal_log_i0(kappa) + log(2 * pi()));
   }
 ", block = "functions")
 
-#' Log-likelihood of the grouped von Mises family
+#' Log-likelihood of the marginal von Mises family
 #'
-#' brms calls this for [grouped_von_mises()] fits, so `log_lik(fit)` works,
+#' brms calls this for [marginal_von_mises()] fits, so `log_lik(fit)` works,
 #' and `loo(fit)` leaves out one group at a time. You do not call it yourself.
 #'
 #' @param i Observation index.
 #' @param prep A `brmsprep` object.
 #' @return Log-likelihood draws for group `i`.
 #' @export
-log_lik_grouped_von_mises <- function(i, prep) {
+log_lik_marginal_von_mises <- function(i, prep) {
   mu <- brms::get_dpar(prep, "mu", i = i)
   kappa <- brms::get_dpar(prep, "kappa", i = i)
   kappamu <- brms::get_dpar(prep, "kappamu", i = i)
@@ -320,9 +321,49 @@ log_lik_grouped_von_mises <- function(i, prep) {
     prep$data$Y[i] * (log_i0(kappa) + log(2 * pi))
 }
 
-#' Mean direction of each group of a grouped von Mises model
+#' Resultant vector of each group of angles
 #'
-#' Draws the mean directions that [grouped_von_mises()] integrates out, given
+#' Makes the table that [marginal_von_mises()] is fitted to. A group is all
+#' angles that share a mean direction, such as one individual in one
+#' condition. Every predictor of the model has to be in `by`, because it needs
+#' one value per group.
+#'
+#' @param data A data frame with one row per angle.
+#' @param angle Name of the column of angles, in radians.
+#' @param by Names of the columns that define a group.
+#' @return A data frame with one row per group: the columns of `by`, the number
+#'   of angles `n`, and the resultant vector `C` and `S`, the sums of the
+#'   cosines and sines of the angles. The rows are sorted as by
+#'   [stats::aggregate()], with the first column of `by` varying fastest.
+#'   A missing angle or label is an error.
+#' @seealso [marginal_von_mises()], [draw_group_directions()]
+#' @examples
+#' data <- data.frame(individual = c("a", "a", "b", "b", "b"),
+#'                    heading = c(0.1, 0.4, 2.9, -3.1, 3.0))
+#' resultant_vectors(data, "heading", by = "individual")
+#' @export
+resultant_vectors <- function(data, angle, by) {
+  absent <- setdiff(c(angle, by), names(data))
+  if (length(absent)) stop("no column ", paste(absent, collapse = ", "), " in the data")
+  reserved <- intersect(c("n", "C", "S"), by)
+  if (length(reserved)) {
+    stop("rename the columns ", paste(reserved, collapse = ", "), ": the result uses these names")
+  }
+  angles <- data[[angle]]
+  if (any(!is.finite(angles))) {
+    stop(sum(!is.finite(angles)), " angles are missing or infinite; leave them out first")
+  }
+  labels <- as.data.frame(data)[by]
+  if (anyNA(labels)) {
+    stop(sum(!stats::complete.cases(labels)), " angles have no label in ",
+         paste(by, collapse = ", "), "; leave them out first")
+  }
+  stats::aggregate(data.frame(n = 1L, C = cos(angles), S = sin(angles)), by = labels, FUN = sum)
+}
+
+#' Mean direction of each group of a marginal von Mises model
+#'
+#' Draws the mean directions that [marginal_von_mises()] integrates out, given
 #' the other parameters.
 #'
 #' @param mu,kappa,kappamu Posterior draws, as matrices of draws by groups

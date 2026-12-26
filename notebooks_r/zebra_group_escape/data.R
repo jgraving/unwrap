@@ -356,7 +356,7 @@ zebra_flight_arrays <- function(data_dir, obs, frame_max = ZEBRA_FRAME_MAX,
        segments = segments, approach = approach, n_frames = n_frames)
 }
 
-build_zebra_step_table <- function(data_dir,
+build_step_table <- function(data_dir,
                                    step_length = ZEBRA_STEP_LENGTH_M,
                                    observations = ZEBRA_OBSERVATIONS,
                                    frame_max = ZEBRA_FRAME_MAX,
@@ -486,7 +486,7 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   fa <- zebra_flight_arrays(data_dir, observation, scare = scare)
   if (is.null(max_step_s)) {
     if (is.null(step_table))
-      step_table <- build_zebra_step_table(data_dir, neighbor_k = neighbor_k)
+      step_table <- build_step_table(data_dir, neighbor_k = neighbor_k)
     max_step_s <- max(max(step_table$StepSeconds), 60)
   }
   steps <- zebra_centered_steps(fa$pos_x, fa$pos_y, fa$segments, sample_s = sample_s,

@@ -36,7 +36,7 @@ from unwrap.vonmises import sector_probability, resultant_length_from_concentrat
 from unwrap.link.numpy import softplus
 
 from .posthoc import (
-    beetle_directions,
+    individual_directions,
     between_agreement,
     population_agreement,
     population_directions,
@@ -209,7 +209,7 @@ def floodlight_estimands(post, flood_dir=FLOOD_DIR,
     mu = [None if m is None else m.reshape(-1) for m in population_directions(post)]
     kappa = np.stack([softplus(fixed("kappa_Intercept")),
                       softplus(fixed("kappa_Intercept") + fixed("kappa_Light"))])
-    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in beetle_directions(post)])
+    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in individual_directions(post)])
     kappa_ind = np.stack([
         softplus(fixed("kappa_Intercept")[:, None] + offsets("kappa_1|Individual")),
         softplus((fixed("kappa_Intercept") + fixed("kappa_Light"))[:, None]
@@ -484,18 +484,18 @@ def draw_ppc_group_panel(ax, summary, quantity):
     restore_ticks(ax)
 
 
-def draw_ppc_beetle_panel(ax, summary, quantity, condition, beetles):
+def draw_ppc_individual_panel(ax, summary, quantity, condition, individuals):
     """One of the panels c-f of :func:`plot_ppc`: one row per beetle under one
     light ``condition`` (``"off"`` or ``"on"``)."""
     for row in summary[summary["condition"] == condition].itertuples():
         if row.beetle:
-            y = beetles.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
+            y = individuals.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
             draw_ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
-    ax.set_yticks(np.arange(len(beetles)))
+    ax.set_yticks(np.arange(len(individuals)))
     ax.set_yticklabels([])
     ax.invert_yaxis()
     restore_ticks(ax)
-    for y in np.arange(-0.5, len(beetles), 1.0):
+    for y in np.arange(-0.5, len(individuals), 1.0):
         ax.axhline(y, color="0.90", lw=0.5, zorder=0)
     if quantity == "mu":
         ax.set_xlim(0, 360)
@@ -522,10 +522,10 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     return fig
 
 
-def draw_ppc_panels(summary, beetles):
+def draw_ppc_panels(summary, individuals):
     """Draw the six panels of :func:`plot_ppc` from ``summary``, the table
     returned by ``posthoc.ppc_summary``, and return the figure."""
-    n = len(beetles)
+    n = len(individuals)
     fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * n + 2.2)))
     grid = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * n)],
                             wspace=0.45, hspace=0.38)
@@ -541,11 +541,11 @@ def draw_ppc_panels(summary, beetles):
     draw_ppc_group_panel(group_R, summary, "R")
     group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
                 title="Between-individual concentration")
-    draw_ppc_beetle_panel(mu_off, summary, "mu", "off", beetles)
-    draw_ppc_beetle_panel(mu_on, summary, "mu", "on", beetles)
-    draw_ppc_beetle_panel(R_off, summary, "R", "off", beetles)
-    draw_ppc_beetle_panel(R_on, summary, "R", "on", beetles)
-    mu_off.set_yticklabels(beetles)
+    draw_ppc_individual_panel(mu_off, summary, "mu", "off", individuals)
+    draw_ppc_individual_panel(mu_on, summary, "mu", "on", individuals)
+    draw_ppc_individual_panel(R_off, summary, "R", "off", individuals)
+    draw_ppc_individual_panel(R_on, summary, "R", "on", individuals)
+    mu_off.set_yticklabels(individuals)
 
     bottom = mu_off.get_position().y0
     for left, right, label in ((mu_off, mu_on, "Individual mean direction (deg)"),
@@ -581,15 +581,15 @@ def plot_group_loo_comparison(table, results, *, save=True,
     fig = plt.figure(figsize=(6.4, 1.9))
     figures.draw_group_loo(fig, (0.2, 0.24, 0.24, 0.56), summary)
     b = fig.add_axes((0.62, 0.24, 0.36, 0.56))
-    beetle = np.array([int(g) for g in light.groups])
-    order = np.argsort(beetle)
-    beetle, diff = beetle[order], (light.elpd_i - base.elpd_i)[order]
+    individual = np.array([int(g) for g in light.groups])
+    order = np.argsort(individual)
+    individual, diff = individual[order], (light.elpd_i - base.elpd_i)[order]
     colors = [ON if d > 0 else OFF for d in diff]
     b.axhline(0.0, color=MUTED, lw=0.7, zorder=1)
-    b.vlines(beetle, 0, diff, color=colors, linewidth=1.5, zorder=2)
-    b.scatter(beetle, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
-    b.set_xticks(beetle)
-    b.set_xlim(beetle.min() - 0.6, beetle.max() + 0.6)
+    b.vlines(individual, 0, diff, color=colors, linewidth=1.5, zorder=2)
+    b.scatter(individual, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
+    b.set_xticks(individual)
+    b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
     b.set_xlabel("Beetle", fontsize=8, color=INK)
     b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)

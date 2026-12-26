@@ -23,15 +23,15 @@ hac_angular_parameters <- function(fit, study) {
   vars[grepl(pattern, vars)]
 }
 
-# Divergences, max R-hat and min bulk ESS over every b_, sd_, r_ and kmu_
-# parameter (the studies' gates: R-hat <= 1.01, bulk ESS >= 400, no
+# Divergences, max R-hat, and min bulk and tail ESS over every b_, sd_, r_ and
+# kmu_ parameter (the studies' gates: R-hat <= 1.01, bulk and tail ESS >= 400, no
 # divergences), with the worst parameters named.
 hac_gates <- function(fit, study, df = NULL) {
   if (study == "locust_marching") {
-    # also checks the tail ESS and every locust's mean direction
+    # also checks every locust's mean direction
     g <- direction_agreement_gates(fit)
     return(g[c("divergences", "max_rhat", "max_rhat_param", "min_ess_bulk",
-               "min_ess_bulk_param", "passed")])
+               "min_ess_bulk_param", "min_ess_tail", "min_ess_tail_param", "passed")])
   }
   s <- if (study == "locust_decision") hac_mixture_gate_table(fit, df) else
     diagnose_fit(fit, hac_angular_parameters(fit, study))
@@ -39,8 +39,10 @@ hac_gates <- function(fit, study, df = NULL) {
              max_rhat = max(s$rhat), max_rhat_param = s$parameter[which.max(s$rhat)],
              min_ess_bulk = min(s$ess_bulk),
              min_ess_bulk_param = s$parameter[which.min(s$ess_bulk)],
+             min_ess_tail = min(s$ess_tail),
+             min_ess_tail_param = s$parameter[which.min(s$ess_tail)],
              passed = attr(s, "divergences") == 0 && max(s$rhat) <= 1.01 &&
-               min(s$ess_bulk) >= 400)
+               min(s$ess_bulk, s$ess_tail) >= 400)
 }
 
 # The mixture's own gate (locust_decision/posthoc.R diagnose_fit): its raw
@@ -60,10 +62,11 @@ hac_mixture_gate_table <- function(fit, df) {
     z <- if (angular(p)) wrap_pi(x - circular_mean(x)) else x
     data.frame(parameter = p,
                rhat = if (angular(p)) circular_rhat(x) else posterior::rhat(x),
-               ess_bulk = posterior::ess_bulk(z))
+               ess_bulk = posterior::ess_bulk(z), ess_tail = posterior::ess_tail(z))
   }))
   out$rhat <- round(out$rhat, 4)
   out$ess_bulk <- round(out$ess_bulk, 1)
+  out$ess_tail <- round(out$ess_tail, 1)
   attr(out, "divergences") <- count_divergences(fit)
   out
 }
@@ -165,6 +168,7 @@ if (sys.nframe() == 0L) {
               "notebooks_r/locust_marching/direction_agreement.R",
               "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",
+              "notebooks_r/zebra_group_escape/models.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/correlated_steps/data.R",
               "notebooks_r/correlated_steps/models.R",

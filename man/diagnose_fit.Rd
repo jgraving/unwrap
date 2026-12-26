@@ -27,9 +27,10 @@ A data frame with one row per parameter, with the divergence
 count from \code{\link[=count_divergences]{count_divergences()}} in its \code{"divergences"} attribute.
 }
 \description{
-Prints the number of NUTS divergences and returns mean, SD, R-hat and
-bulk ESS for every \code{b_}, \code{sd_}, \code{r_} and \code{kmu_} parameter. Parameters
+Prints the number of NUTS divergences and returns mean, SD, R-hat, and
+bulk and tail ESS for every \code{b_}, \code{sd_}, \code{r_} and \code{kmu_} parameter. Parameters
 named in \code{circular_parameters} are summarised on the circle, with
-\code{\link[=circular_rhat]{circular_rhat()}}. With \code{gate = TRUE} it stops when there is a
-divergence, an R-hat of 1.01 or more, or a bulk ESS of 400 or less.
+\code{\link[=circular_rhat]{circular_rhat()}} and the ESS of the deviations from their circular mean.
+With \code{gate = TRUE} it stops when there is a divergence, an R-hat of 1.01
+or more, or a bulk or tail ESS of 400 or less.
 }

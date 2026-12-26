@@ -10,7 +10,7 @@ names and metadata (:data:`FITS`, :func:`meta`) and the pinned snapshots in
 * :func:`load_or_fit` loads a fit of the PyMC models. By default it is the
   pinned snapshot (downloaded once, checked against its SHA-256, never
   refit). With ``UNWRAP_PY_FIT_CACHE=1`` it goes through
-  :func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+  :func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
   ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 * Run as a script, it refits both models and saves the snapshots::
 
@@ -35,7 +35,7 @@ if __package__ in (None, ""):
 import pandas as pd
 import pymc as pm
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 from unwrap.datasets import ensure_clone, load_locust_decision
 
 from locust_decision import models
@@ -155,13 +155,13 @@ def load_or_fit(kind: str, model, *, fit_fn=None, df=None):
     if df is not None:
         build = {"bimodal": models.build_bimodal, "unimodal": models.build_unimodal}[kind]
         pinned.check_same_model(model, build(df))
-    if not fit_cache.enabled():
+    if not cache.enabled():
         return load_pinned(kind, df=df)
     if fit_fn is None:
         def fit_fn():
             return sample(model)
     return models.name_sorted(
-        fit_cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind),
+        cache.load_or_fit(FITS[kind], fit_fn, meta=meta(kind), label=label(kind),
                               data=None if df is None else df[FIT_COLUMNS]))
 
 
@@ -175,7 +175,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     if not args.dry_run:
-        fit_cache.enable_for_refit()  # before any work
+        cache.enable_for_refit()  # before any work
     df = load_steps(args.data_root)
     missed = []
     built = models.build_models(df)
@@ -184,11 +184,11 @@ def main(argv=None) -> int:
         model = built[kind]
         print(f"{FITS[kind]}: {len(model.free_RVs)} free variables, "
               f"{len(df)} steps, {df['animal_id'].nunique()} animals")
-        print(f"  cache: {fit_cache.cache_dir() / (FITS[kind] + '.nc')}")
+        print(f"  cache: {cache.cache_dir() / (FITS[kind] + '.nc')}")
         print(f"  meta:  {json.dumps(meta(kind), sort_keys=True)}")
         if args.dry_run:
             continue
-        idata = fit_cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
+        idata = cache.load_or_fit(FITS[kind], lambda m=model: sample(m),
                                       meta=meta(kind), label=label(kind), data=df[FIT_COLUMNS])
         check = models.convergence(idata, kind)
         print(f"{FITS[kind]}: {check}", flush=True)

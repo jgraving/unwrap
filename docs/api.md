@@ -234,14 +234,10 @@ directed. `mu` and `kappa` are the directed component's mean direction and
 concentration. It also has a `.dist`. For a regression on any of the three
 parameters, the Bambi family below needs less code.
 
-`TwoVonMisesMixture(name, w, mu1, mu2, kappa1, kappa2, **kwargs)` is the
-two-component mixture with one argument per parameter, as the Bambi family
-below needs them.
-
-`GroupedVonMisesDistribution(name, mu, kappa, kappa_mu, **kwargs)` is the
+`MarginalVonMises(name, mu, kappa, kappa_mu, **kwargs)` is the
 distribution of `(n, C, S)`, the number of a group's headings and the sums of
 their cosines and sines, with the group's mean direction integrated out. It
-is behind the Bambi family `GroupedVonMises`.
+is behind the Bambi family `MarginalVonMises`.
 
 ## Bambi families: `unwrap.families`
 
@@ -253,16 +249,16 @@ replaces any of them. `kappa` and `w` are single parameters when they have
 no formula, with `HalfNormal(10)` and `Beta(2, 2)` priors. An example is in
 [Mixture extensions](math/mixtures.md#implementation).
 
-`TwoVonMises(link=None)` is a mixture of two von Mises components, for
+`VonMisesMixture(link=None)` is a mixture of two von Mises components, for
 headings around two directions. Its parameters are the directions `mu1` (the
 response formula) and `mu2`, the concentrations `kappa1` and `kappa2`, and
 the weight `w` of the first component. Each takes a formula. The links are
 identity, softplus and logit. Without a formula, `mu2` has a uniform prior,
 `kappa1` and `kappa2` `HalfNormal(10)`, and `w` `Beta(2, 2)`. Sort the
-components of the fit with `sort_two_vonmises`. An example is in
+components of the fit with `sort_vonmises_mixture`. An example is in
 [Mixture extensions](math/mixtures.md#implementation).
 
-`GroupedVonMises(link=None)` is for groups of headings, such as all headings
+`MarginalVonMises(link=None)` is for groups of headings, such as all headings
 of one individual in one condition, with each group's mean direction
 integrated out of the likelihood. Each row of the data is one group, and the
 response is `c(n, C, S)`: the number of headings and the sums of their
@@ -273,6 +269,19 @@ takes a formula. The predictors can differ between groups, but not between
 the headings of one group. The links are identity, softplus and softplus.
 Without a formula, `kappa` and `kappa_mu` have `HalfNormal(10)` priors. The
 [zebra example](notebooks/zebra_group_escape.ipynb) uses it.
+
+`resultant_vectors(data, angle, by)` makes that table from a table with one row
+per angle in radians. `by` names the columns that define a group, and every
+predictor of the model has to be among them:
+
+```python
+groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
+model = bmb.Model(
+    bmb.Formula("c(n, C, S) ~ treatment",
+                "kappa ~ treatment + (1 | animal)",
+                "kappa_mu ~ treatment"),
+    groups, family=MarginalVonMises())
+```
 
 `draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None)` draws the mean
 direction of each group after sampling, from posterior draws with the groups
@@ -287,7 +296,7 @@ These functions take posterior draws or numbers as arrays.
 | `vonmises_uniform_logpdf(y, mu, kappa, w)` | Log density of the von Mises–uniform mixture. |
 | `vonmises_mixture_logpdf(y, mu, kappa, w)` | Log density of a mixture of von Mises components, which are the last axis of `mu`, `kappa` and `w`. |
 | `sort_components(fit, by, dim="component", *, start=-np.pi)` | The fit with its components in the same order in every draw, sorted counterclockwise from `start` by the direction `by` (or by a plain value with `start=None`). |
-| `sort_two_vonmises(fit, by="Intercept", *, start=-np.pi)` | The same for a Bambi fit with the `TwoVonMises` family. The result is a fit of the same model, so `model.predict` works on it. |
+| `sort_vonmises_mixture(fit, by="Intercept", *, start=-np.pi)` | The same for a Bambi fit with the `VonMisesMixture` family. The result is a fit of the same model, so `model.predict` works on it. |
 | `mixture_log_density(directions, mu, kappa, w)` | Log density of the mixture at one direction, or its average density over several. |
 | `mixture_alignment(direction, mu, w, kappa=None, *, axial=False)` | Expected cosine between a direction (or an axis) and the headings, or the component means without `kappa`. |
 | `compare_directions(log_densities, *, prob=0.90)` | A table that compares the directions which several hypotheses predict: density with its HDI, and the probability that it is above uniform and that it is the highest. |
@@ -839,7 +848,7 @@ and concentration intercept and slopes. For anything else, pass `effects`,
 a list of `GroupEffect`s (from `unwrap.loo`), and for mixtures the
 component weights' logits as `weight_eta`. `group_marginal_log_likelihood`
 then integrates every listed effect jointly, with the module
-`unwrap.group_integral`, and `loo_group_marginal` takes the same arguments.
+`unwrap.integrals`, and `loo_group_marginal` takes the same arguments.
 
 ```python
 from unwrap.loo import GroupEffect, loo_group_marginal
@@ -974,7 +983,7 @@ earlier fit, and last at the pinned repository and revision.
   the commit of a checkout and whether files differ from it, for the record
   written with a figure.
 
-### Saved fits: `unwrap.fit_cache`
+### Saved fits: `unwrap.cache`
 
 The notebooks save each fit once and reload it on later runs. The cache is
 off unless `UNWRAP_PY_FIT_CACHE=1`. `UNWRAP_PY_FIT_CACHE_DIR` points it at
@@ -1242,7 +1251,7 @@ for row, draws in enumerate(kappa_draws):            # one array per condition
 | `resolve_fonts(directory=None, family="Arial", *, italic=False)` | Register the fonts in `directory` and require `family` without fallback, in regular and bold (and italic). Returns the font files and their SHA-256 for a figure's provenance |
 | `register_pinned_fonts(font_dir, font_hashes, family="Arial")` | Like `resolve_fonts`, but every font file must match its pinned SHA-256, and the faces matplotlib resolves must be those files |
 
-The scripts that write the paper figures also use `unwrap.figure_export`:
+The scripts that write the paper figures also use `unwrap.plots.export`:
 `save_pdf(fig, path, metadata=None)` writes a PDF without a creation date,
 `redirect_save(module, path)` sends one notebook figure to another file,
 `check_pdf_fonts(path)` raises if a PDF holds a face other than Arial

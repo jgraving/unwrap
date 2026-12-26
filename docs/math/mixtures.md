@@ -226,8 +226,8 @@ formula for each component's direction and concentration and for the weight
 
 ```python
 from unwrap.diagnostics import check_convergence
-from unwrap.families import TwoVonMises
-from unwrap.mixture import sort_two_vonmises
+from unwrap.families import VonMisesMixture
+from unwrap.mixture import sort_vonmises_mixture
 from unwrap.prior import CircularUniformPrior
 
 direction = {"Intercept": CircularUniformPrior(), "1|animal": animal_offsets(0.2)}
@@ -240,7 +240,7 @@ model = bmb.Model(
                 "kappa2 ~ 1",
                 "w ~ 1 + (1 | animal)"),
     data,
-    family=TwoVonMises(),
+    family=VonMisesMixture(),
     priors={
         **direction,
         "mu2": direction,
@@ -250,12 +250,12 @@ model = bmb.Model(
               "1|animal": animal_offsets(1)},
     },
 )
-idata = sort_two_vonmises(model.fit())
+idata = sort_vonmises_mixture(model.fit())
 print(check_convergence(idata, angles=["Intercept", "mu2_Intercept"]))
 ```
 
 These priors are the same for both components, so chains can disagree about
-which one is first. `sort_two_vonmises` puts the components in one order in
+which one is first. `sort_vonmises_mixture` puts the components in one order in
 every draw, counterclockwise from a direction you choose. Check convergence
 after that step.
 

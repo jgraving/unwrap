@@ -89,7 +89,7 @@ def softplus_link():
 
 
 def main(argv=None):
-    from unwrap import fit_cache
+    from unwrap import cache
 
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--out", required=True)
@@ -98,7 +98,7 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    df = data.build_zebra_step_table(data_root=None if a.data_root is None else Path(a.data_root))
+    df = data.build_step_table(data_root=None if a.data_root is None else Path(a.data_root))
     log_fit = fit.fit_models(df, [MODEL])[MODEL][1]
     report, elpd = {"steps": len(df), "prior_scale": PRIOR_SCALE, "links": {}}, {}
     report["links"][LOG], elpd[LOG] = summarise_fit(log_fit, df, out, LOG,
@@ -106,7 +106,7 @@ def main(argv=None):
     # The decomposition's JAX backend has the log link built in, so both fits
     # use the NumPy one.
     with softplus_link():
-        fit_cache.enable_for_refit()
+        cache.enable_for_refit()
         softplus_fit = fit.fit_models(df, [MODEL], cache_prefix=CACHE_PREFIX)[MODEL][1]
         report["links"][SOFTPLUS], elpd[SOFTPLUS] = summarise_fit(
             softplus_fit, df, out, SOFTPLUS, backend="numpy")

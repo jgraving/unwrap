@@ -148,7 +148,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
-    df = data.load_beetle_model_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     if args.refit:
         root = args.refit
         for name in SPECS:

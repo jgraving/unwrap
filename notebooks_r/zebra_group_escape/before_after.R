@@ -1,6 +1,6 @@
 # Zebra headings before and after the approach, without the neighbors: the
 # saved fit, its checks, table and figure. The notebook writes the model in
-# brms with the package's family grouped_von_mises(). R version of
+# brms with the package's family marginal_von_mises(). R version of
 # notebooks/zebra_group_escape/before_after.py and before_after_plots.py.
 #
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb after
