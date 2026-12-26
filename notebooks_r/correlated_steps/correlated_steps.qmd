@@ -23,40 +23,29 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Correlated steps
 
-Three of the paper's datasets are trajectories: the two locust experiments, the bats and the
-zebras. Each animal contributes a sequence of steps, and every model in those notebooks treats
-the steps of an animal as conditionally independent given that animal's parameters and the
-step's predictors. Successive headings of a moving animal are not independent, so this notebook
-asks how strongly successive steps are correlated and whether the conclusions depend on it.
+When an animal walks north, its next step probably also goes north. The successive headings of a moving animal are correlated with each other, which is called **[autocorrelation](https://circularstats.org/unwrap/glossary/#autocorrelation)** or directional persistence. The models in our examples assume **conditional independence**: the steps of an animal are independent, once its direction and concentration and the predictors of each step are known. Do the conclusions of these studies depend on this assumption?
 
-It works in four parts. First it compares three common measures of the correlation between
-successive steps, and shows that directed animals look correlated by some of them even when their
-steps are independent. Then it chooses each study's step length from the **turning-angle
-correlation**, the correlation between successive turns, against a null in which each animal's
-turns are shuffled. Next it measures how much correlation the fitted models leave between steps,
-using the **residual autocorrelation**: the autocorrelation of each step's heading minus its
-expectation under the fitted model. Last it refits the models to every second step (and the
-density–order candidates to every third step) and checks whether the estimates and the model
-comparisons change. The beetles, whose observations are separate trials rather than steps, are
-included for comparison.
+We check this for the two locust experiments, the bats and the zebras, in five steps:
 
-The full fits are each study's own pinned R fits, and the refits
-on thinned steps are pinned in [jgraving/unwrap-fits](https://github.com/jgraving/unwrap-fits),
-so with the fit cache pointed at that checkout nothing here is refitted.
+| Question | How we answer it | Answer |
+| --- | --- | --- |
+| How do we measure the correlation between steps? | We compare three measures with a null distribution, from the same steps in random order | Successive headings agree in any directed animal. Only a measure that takes the mean direction of the animal into account shows correlation |
+| How long should a step be? | We rediscretize the tracks into steps of different lengths | At the lengths that we use, successive turns are almost uncorrelated |
+| How much correlation do the models leave? | We calculate the residual autocorrelation | Successive steps remain correlated, with an autocorrelation of 0.42 to 0.75 |
+| Do the estimates depend on it? | We fit the models again to every second step | The estimates hardly change. Only intervals of effects within an animal, as for the zebras, are too narrow |
+| Do the model comparisons depend on it? | We compare the models across animals instead of steps | The ranking stays the same, but the standard errors are 1.6 to 2.2 times as large |
+
+The beetles are included for comparison, because their headings come from separate trials and not from successive steps.
+
+No model is fitted on this page. All fits are saved in [unwrap-fits](https://github.com/jgraving/unwrap-fits). The zebra example with shorter steps is only on the [Python page](https://circularstats.org/unwrap/notebooks/correlated_steps/).
 
 ## Setup
 
-[R setup guide](https://jgraving.github.io/unwrap/getting-started-r/)
+See the [R setup guide](https://circularstats.org/unwrap/getting-started-r/).
 
 ```{r}
 #| cell-id: "89495eca"
-# Setup: check that this notebook's stack is available. The examples
-# are verified against the pinned package set recorded in renv.lock, so
-# this cell deliberately does not auto-install: an unpinned install
-# could silently drift from the verified set. Run the one-time setup on
-# the R setup page first (docs/getting-started-r.md). The bat step table
-# needs readxl, sf, geosphere and Matrix, as in the bat notebook.
-
+# Stop if a package is missing. The R setup guide installs all of them.
 required <- c("brms", "posterior", "loo", "circular", "readxl", "sf",
   "geosphere", "Matrix", "ggplot2", "ragg", "patchwork", "arrow")
 missing <- required[!vapply(required, requireNamespace, logical(1),
@@ -64,7 +53,7 @@ missing <- required[!vapply(required, requireNamespace, logical(1),
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 
 cmdstan_ok <- tryCatch(
   dir.exists(as.character(cmdstanr::cmdstan_path())),
@@ -72,7 +61,7 @@ cmdstan_ok <- tryCatch(
 if (!cmdstan_ok)
   stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
        " R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}
@@ -85,11 +74,7 @@ suppressPackageStartupMessages({
     library(patchwork)
 })
 
-# The repository's R helpers, the study scripts this notebook reuses (the
-# density-order model and leave-one-individual-out, the zebra step table and
-# models) and this notebook's own scripts: data.R (step tables, runs,
-# thinning), models.R (the refits), fit.R (the fit cache), posthoc.R and
-# plots.R.
+# Load the functions of the package, of the studies and of this page.
 repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
     if (file.exists(file.path("..", "R", "families.R"))) ".." else
     if (file.exists(file.path("R", "families.R"))) "." else
@@ -111,23 +96,25 @@ use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 FIG_DIR <- file.path(repo_root, "figures", "correlated_steps")
 dir.create(FIG_DIR, recursive = TRUE, showWarnings = FALSE)
-# An existing unwrap-data checkout can be supplied through UNWRAP_DATA_ROOT;
-# the pinned fits are read from the fit_cache of an unwrap-fits checkout
-# (UNWRAP_R_FIT_CACHE=1, UNWRAP_R_FIT_CACHE_DIR=<checkout>/fit_cache).
+# The data are read from UNWRAP_DATA_ROOT. The saved fits are read from the folder
+# fit_cache of a copy of unwrap-fits, with UNWRAP_R_FIT_CACHE=1 and
+# UNWRAP_R_FIT_CACHE_DIR set to this folder.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT", unset = file.path(repo_root, "unwrap-data"))
 stopifnot(unwrap_fit_cache_enabled())
 options(digits = 4)
 ```
 
-## The step tables
+## The data
 
-Each study's own code builds the table its pinned fit was sampled on. To that table this
-notebook adds where each row sits along the animal's path: a **run** is an uninterrupted
-stretch of steps (a locust's track, a bat's tracking segment, a zebra's steps between tracking
-breaks on one side of the approach, a beetle's trials under one light condition), and two steps
-are *k* apart when they are in the same run and *k* positions apart. Nothing else in the table
-changes, so each predictor keeps its standardization and meaning. The bat table comes from the
-R bat notebook's steps: 13,573, the same number as the Python twin's.
+We use the same tables of steps as the example notebooks, with one row per step:
+
+- **Locust density–order**: locusts that march with a moving crowd whose [density and order](https://circularstats.org/unwrap/notebooks/locust_marching/) were varied.
+- **Locust mixture**: locusts that [choose between two directions](https://circularstats.org/unwrap/notebooks/locust_decision/).
+- **Bats**: bats that [fly home](https://circularstats.org/unwrap/notebooks/bat_homing/) after a displacement, some with covered eyes, a magnet or without their sense of smell.
+- **Zebra, + neighbor alignment**: zebras that [flee with their group](https://circularstats.org/unwrap/notebooks/zebra_group_escape/). The name is that of the full model of the study.
+- **Beetles**: dung beetles that [roll a ball](https://circularstats.org/unwrap/notebooks/beetle_light_pollution/) out of an arena in repeated trials.
+
+Two steps are only successive if there is no gap in the track between them. We call an unbroken series of steps a **run**. A locust has one run. The track of a bat is divided where the tracking stopped, and the track of a zebra also at the start of the approach. For the beetles, a run is the series of trials under one light condition.
 
 ```{r}
 #| cell-id: "f58352f1"
@@ -135,122 +122,86 @@ tables <- lapply(setNames(nm = rownames(HAC_STUDIES)), hac_load_steps)
 hac_study_table(tables)
 ```
 
-## Which measure of correlation?
+## How do we measure the correlation between steps?
 
-Directed animals make the correlation between successive steps easy to misread: an animal that
-keeps heading the same way has successive headings that agree even if each step is drawn
-independently of the last. The density–order locusts at the highest density (64 per m²) show
-this, because the order treatment changes how directed the locusts are while the density stays
-fixed.
+The correlation between successive steps is easy to misread. An animal that always heads north has successive headings that agree, even if each heading is an independent draw around north. The guide explains [three common measures](https://circularstats.org/unwrap/rediscretization/#measuring-the-correlation-between-steps) with simulated animals. Here we compare them on real tracks.
 
-For each order treatment the figure compares three measures with a null in which each locust's
-headings are shuffled among its own steps. The shuffle keeps each locust's headings, and so how
-directed it is, but removes any order among its steps, so the null is what a measure reads for
-equally directed locusts whose steps are independent (200 shuffles; 90% bootstrap intervals over
-locusts for the observed values).
+We use the locusts at the highest density (64 per m²). The order of the crowd differed between these locusts, and locusts in a more ordered crowd are more directed. If a measure shows only correlation between steps, it should not depend on how directed the locusts are.
 
-* The **heading correlation**, the mean cosine of the difference between successive headings,
-  is much higher at high order than at low order, and so is its null: most of it is directedness.
-* The **heading autocorrelation centred per animal** subtracts each locust's mean resultant
-  vector first (the heading autocorrelation of the residual autocorrelation section below). Its
-  null stays at zero at every order, so what it measures is correlation between steps.
-* The **turning-angle correlation**, the correlation between the sines of successive turns, has
-  a null below zero that falls further as the locusts become more directed. Two successive turns
-  share a heading, so for independent, concentrated headings their correlation approaches −1/2.
-  A second null shuffles each locust's turns instead: it keeps the persistence of the headings
-  but makes successive turns independent, and it stays close to zero (at
-  most 0.09).
+For each order, we compare the measured value with a **permutation null**: the values that we get when the steps of each locust are shuffled into random order (200 times). Shuffling does not change how directed a locust is, but removes any correlation between its steps, so the null shows what a measure gives for independent steps.
 
-So each measure has its own job. The turning-angle correlation, against the turns-shuffled null,
-says whether the steps oversample the path, and so chooses the step length. The centred or
-residual autocorrelation, against the headings-shuffled null, measures the correlation between
-steps that is left.
+The figure below shows, from left to right:
+
+- **a. Directedness**: the mean resultant length of the headings of each locust, averaged over locusts.
+- **b. Heading correlation**: the mean cosine of the angle between successive headings.
+- **c. Heading autocorrelation, centered per animal**: the same agreement, after subtracting the mean vector of each locust.
+- **d. Turning-angle correlation**: the correlation between the sines of successive turns. A turn is the change of the heading from one step to the next.
+
+Blue points are the data, with 90% bootstrap intervals over locusts. The light grey band is the 90% range of the null for shuffled headings. In panel d, the darker band is the null when the turns are shuffled instead.
 
 ```{r}
 #| cell-id: "cb9e1d40"
 la <- tables$locust_marching
 comparison <- hac_metric_comparison(la[la$density == HAC_COMPARISON_DENSITY, ])
+save_figure(hac_plot_metric_comparison(comparison), "metric_comparison", width = 7.2, height = 2.6)
+
 hac_metric_comparison_table(comparison)
 ```
 
-```{r}
-#| cell-id: "8d1e6a2a"
-save_figure(hac_plot_metric_comparison(comparison), "metric_comparison", width = 7.2, height = 2.6)
-```
+The three measures answer different questions:
 
-## Choosing the step length
+- The **heading correlation** increases from 0.41 to 0.87 with order, but so does its value for shuffled headings, from 0.05 to 0.78. Most of it shows how directed the locusts are.
+- The **heading autocorrelation, centered per animal** is close to 0 for shuffled headings at every order. The measured values are 0.33 to 0.52, so successive steps are correlated, and about equally at every order.
+- The **turning-angle correlation** is negative for shuffled headings (down to −0.45). When one step points too far to the left, the next one usually turns back to the right. When the turns are shuffled instead, the correlation is close to 0 (at most 0.09). Values above this range mean that successive turns go in the same direction. The steps then **oversample** the path: they are shorter than the turns of the animal, so one turn is recorded several times.
 
-Rediscretizing a track at a fixed step length
-([Rediscretizing trajectories](https://circularstats.org/unwrap/rediscretization/)) sets how far
-apart successive headings are, but it does not make them independent. When steps are much
-shorter than the scale on which the animal turns, successive turns belong to the same curve and
-are positively correlated. Following Benhamou (2004), we use the shortest step at which the
-turning-angle correlation is no longer above the turns-shuffled null: the steps then no longer
-oversample the path, and the step is as short, and so keeps as many headings, as it can.
+We therefore use the turning-angle correlation to choose the step length, and the centered autocorrelation to measure the correlation that remains.
 
-The sweep cuts each animal's recorded track into steps at a range of step lengths (no model is
-fitted) and computes the turning-angle correlation. Where the first step starts is arbitrary, so
-each track is cut from ten starting points along its first step. The correlation is taken for each
-animal and start, then averaged over starts and over animals. Its 90% interval comes from
-resampling animals and blocks of their paths, and the null is the 90% range with each animal's
-turns shuffled (1,000 draws each). An animal needs at least ten pairs of successive turns, so long
-steps leave out animals with short tracks. The turns use each step's direction of travel. The
-goal-relative heading of the bat model would add the change in the goal bearing to every turn.
+## How long should a step be?
+
+All tracks were [rediscretized](https://circularstats.org/unwrap/rediscretization/) into steps of equal length. When the steps are much shorter than the turns of the animal, each turn is spread over several steps, and successive turns go in the same direction. Following [Benhamou (2004)](https://doi.org/10.1016/j.jtbi.2004.03.016), a step is long enough when the turning-angle correlation is not above the null for shuffled turns, so the steps no longer oversample the path. The shortest step that is long enough keeps the most headings.
+
+We cut the recorded tracks into steps of many different lengths and calculate the turning-angle correlation for each length. This needs no model. Where the first step starts is arbitrary, so we average over ten starting points. An animal needs at least ten pairs of successive turns, so animals with short tracks drop out when the steps are long. The guide describes [the calculation](https://circularstats.org/unwrap/rediscretization/#checking-a-step-length).
+
+In the figure below, points are the turning-angle correlation, averaged over animals, with a 90% bootstrap interval. The grey band is the 90% range for shuffled turns. The dashed line is the step length of the study (BL: body lengths). The table compares this length with the shortest one that lies within the range for shuffled turns.
 
 ```{r}
 #| cell-id: "3d474102"
 sweeps <- lapply(setNames(nm = HAC_SWEEP_STUDIES), function(k)
   suppressMessages(hac_step_length_sweep(k)))
-hac_sweep_table(sweeps)
-```
+save_figure(hac_plot_step_length_choice(sweeps), "supp_step_length_choice", width = 7.2,
+            height = 2.6)
 
-```{r}
-#| cell-id: "dc65003b"
 hac_first_null_step_table(sweeps)
 ```
 
-```{r}
-#| cell-id: "b1068c88"
-save_figure(hac_plot_step_length_choice(sweeps), "supp_step_length_choice", width = 7.2,
-            height = 2.6)
-```
+In all studies, the correlation is positive for short steps and decreases as the steps get longer.
 
-The turning-angle correlation is positive at short steps and falls to the turns-shuffled null as
-the steps get longer. For the density–order locusts and the bats it then goes below the null, as
-later turns correct earlier ones. Two studies use a step length at which it has reached the null: 9 body lengths for the density–order locusts, which reach
-it at 8, and 20 m for the bats. The other two are just above it. The mixture locusts have a
-correlation of 0.05 at 9 body lengths, against an upper edge of the null near 0, and reach the null at about
-14, where a third of the animals have too few turns. We use the same step length for both locust
-studies. The mixture refitted to every second step, 18 body lengths apart, gives nearly the same
-directions and weights (see Estimates on every second step). The zebras have a correlation of 0.02 at 5 m, against an upper edge near 0.005,
-and reach the null at about 6 m. A step length that passes does not make successive headings
-independent, so the rest of this notebook measures the correlation that remains and its effect on
-the estimates.
+The step lengths of the density–order locusts (9 body lengths) and the bats (20 m) are long enough. The other two are slightly too short:
 
-The zebra worked example, which compares the zebra model refitted at 2 m with the 5 m fits, is
-in the Python twin of this notebook.
+- For the **zebras**, the correlation at 5 m is 0.02 [−0.01, 0.06], just above the range for shuffled turns. At 6 m it is within the range.
+- For the **mixture locusts**, the correlation at 9 body lengths is 0.05 [−0.02, 0.12]. It is within the range only from 14 body lengths, where almost a third of the locusts have too few turns to be included. We keep 9 body lengths, so that both locust studies use the same step.
 
-## Residual autocorrelation
+Steps that are long enough are still not independent. The turning-angle correlation only shows that the steps are not shorter than the turns.
 
-Raw heading autocorrelation is high whenever animals are directed: two headings drawn
-independently from a concentrated von Mises distribution point the same way. The dependence that
-matters is the part the fitted model does not explain. For step $t$ write the observed heading as
-the unit vector $\mathbf u_t=(\cos y_t,\sin y_t)$ and its expectation under the model as
-$\mathbb E[\mathbf u_t]=A_1(\kappa_t)(\cos\mu_t,\sin\mu_t)$, with $A_1(\kappa)=I_1(\kappa)/I_0(\kappa)$
-and $\mu_t,\kappa_t$ the step's fitted mean and concentration (for a mixture, the weighted sum
-over components; a uniform component adds nothing). The residual
-$\mathbf e_t=\mathbf u_t-\mathbb E[\mathbf u_t]$ has mean zero under the model, and its lag-$k$
-autocorrelation is
+## How much correlation do the models leave?
+
+A model explains part of the agreement between successive steps. If a locust keeps its own mean direction, for example, two of its headings agree because of that direction. The assumption of the model concerns only the rest: once the mean direction and the concentration are known, successive headings should be independent.
+
+We therefore calculate the **residual autocorrelation**, which is the autocorrelation of what the model does not explain. For step $t$, the heading $y_t$ is the unit vector $\mathbf u_t=(\cos y_t,\sin y_t)$. The model with mean direction $\mu_t$ and concentration $\kappa_t$ expects the vector
 
 $$
-\rho_k=\frac{\sum_t \mathbf e_t^\top\mathbf e_{t+k}}{\sum_t\lVert\mathbf e_t\rVert^2},
+\mathbb E[\mathbf u_t]=\frac{I_1(\kappa_t)}{I_0(\kappa_t)}(\cos\mu_t,\sin\mu_t),
 $$
 
-summed over the pairs of steps $k$ apart. We compute $\rho_k$ for 300 posterior draws and compare
-it with a null in which each animal's steps are permuted (200 permutations). The null is not
-exactly zero, because each animal's parameters are estimated from the same steps. For comparison,
-the **heading autocorrelation** is the same ratio for headings centred on each animal's mean
-resultant vector, with a bootstrap over animals.
+where the ratio of Bessel functions $I_1/I_0$ is the [mean resultant length](https://circularstats.org/unwrap/math/von-mises/) of a von Mises distribution. For a mixture, the expected vector is the weighted mean over its components. The residual is $\mathbf e_t=\mathbf u_t-\mathbb E[\mathbf u_t]$, and the autocorrelation at **lag** $k$, for steps that are $k$ steps apart, is
+
+$$
+\rho_k=\frac{\sum_t \mathbf e_t^\top\mathbf e_{t+k}}{\sum_t\lVert\mathbf e_t\rVert^2}.
+$$
+
+It is 0 when the residuals are independent, and 1 when they are identical.
+
+The figure below shows it for each study against the distance between the steps. Blue points are the residual autocorrelation (mean and 90% interval over 300 posterior draws). The dashed lines are its 90% range when the steps of each animal are shuffled. For comparison, open circles are the autocorrelation of the headings centered per animal, with a 90% bootstrap interval over animals. The table lists the values for successive steps.
 
 ```{r}
 #| cell-id: "717e3e03"
@@ -258,143 +209,134 @@ full <- lapply(setNames(nm = names(tables)), hac_load_full)
 acf <- lapply(setNames(nm = names(tables)), function(k)
   list(residual = hac_residual_acf(k, full[[k]], tables[[k]]),
        heading = hac_heading_acf(k, tables[[k]])))
-```
+save_figure(hac_plot_autocorrelation(acf), "supp_autocorrelation", width = 7.2, height = 2.5)
 
-```{r}
-#| cell-id: "c768941d"
 hac_lag1_table(acf)
 ```
 
-```{r}
-#| cell-id: "6b8c6f1c"
-save_figure(hac_plot_autocorrelation(acf), "supp_autocorrelation", width = 7.2, height = 2.5)
-```
+Successive steps remain correlated in every study with tracks. The autocorrelation is 0.51 for the density–order locusts, 0.63 for the mixture locusts, 0.75 for the bats and 0.42 for the zebras, and it decreases with the distance between the steps.
 
-Some dependence between successive steps remains in every trajectory dataset, as expected
-for animals that hold a direction over many steps, and it decays with the separation between
-steps. The zebra model's step-level predictors (the neighbors' direction, alignment, distance
-and speed) absorb much of it: the zebra residual autocorrelation is well below the heading
-autocorrelation and stays above the null up to a separation of 6 steps (30 m). Successive beetle trials are only weakly
-dependent.
+In the locusts and the bats, the residuals are as correlated as the centered headings. Their models describe a mean direction for each animal, but no predictor that changes from step to step. In the zebras, the model explains a large part: the autocorrelation decreases from 0.78 for the headings to 0.42 for the residuals, because the model includes the direction, alignment, distance and speed of the neighbors at every step. It is above the range for shuffled steps up to a distance of 30 m.
 
-If the steps were independent, the stated intervals of effects that vary between the steps of an
-animal would be right. With residual autocorrelations $\rho_k$ they are too narrow by about the
-square root of the design effect $1+2\sum_k\rho_k$:
+Successive trials of the beetles are only weakly correlated (0.19 [0.15, 0.23]).
+
+### What does this mean for the intervals?
+
+If a model treats correlated steps as independent, it counts more information than there is, and its intervals are too narrow. This is called **pseudoreplication**: $n$ correlated steps contain as much information as a smaller number of independent steps, the effective sample size. For the mean of a series of steps, they are too narrow by a factor of $\sqrt{1+2\sum_k\rho_k}$. The term under the root is called the **design effect**. It is the number of steps divided by the effective sample size. We calculate it for the zebras from the first four distances:
 
 ```{r}
 #| cell-id: "86a5798e"
-zebra <- acf$zebra_group_escape$residual
-de <- hac_design_effect(zebra$mean[1:4])
-cat(sprintf("zebra, lags 1-4: %s; design effect %.2f, interval factor %.2f\n",
-            paste(sprintf("%.2f", zebra$mean[1:4]), collapse = " "), de[1], de[2]))
+residual <- acf$zebra_group_escape$residual$mean[1:4]
+design <- hac_design_effect(residual)
+cat("Autocorrelation at 5, 10, 15 and 20 m:", sprintf("%.2f", residual), "\n")
+cat(sprintf("Design effect %.1f, intervals too narrow by a factor of %.1f\n",
+            design[["design_effect"]], design[["interval_factor"]]))
 ```
 
-## Estimates on every second step
+The factor of about 1.6 is a rough guide to how much too narrow an interval can be, when it depends only on differences between the steps of an animal. Most effects in our studies also depend on differences between animals. The next section shows how much each effect depends on the number of steps.
 
-Refitting to every second step keeps the step length, and so the meaning of every heading and
-predictor, but halves the number of steps. If successive steps were independent, the posterior
-standard deviations would grow by $\sqrt 2\approx1.41$; if they carried no new information, the
-standard deviations would not change. Every refit uses the specification, sampler settings and
-seed of the study's own R fit, and passes the same gates (no divergences, R-hat at most 1.01,
-bulk and tail ESS at least 400; the mixture on its label-ordered quantities, as in its own notebook).
+## Do the estimates change with every second step?
+
+We **thin** the data: we fit each model again to every second step, with the same model and the same priors. The length of a step does not change, so the parameters keep their meaning. For the density–order locusts, we also fit the other half of the steps. All fits also have the sampler settings and the random seed of the original fit.
+
+This shows two things. If an estimate changes, the conclusion depends on which steps we use. And the width of the interval shows where its precision comes from. We compare the posterior standard deviation (SD) with that of the fit to all steps:
+
+- A ratio close to 1 means that the precision depends on the number of **animals**. Correlated steps then hardly affect the interval.
+- A ratio close to $\sqrt2\approx1.41$ means that the precision depends on the number of **steps**. The model treats half the steps as half the information, whether they are correlated or not. If the steps are correlated, the interval is too narrow.
+
+The first table lists the saved fits that this page uses. The second one shows that the fits to every second step converged.
 
 ```{r}
 #| cell-id: "465cfae6"
-# What varies between the refits: each is its study's own model, priors,
-# sampler settings and seed on a thinned step table.
-print(hac_refit_table())
-# The refits on every second step (and the locust density-order model on the other
-# half), with their sampling gates.
-every2 <- hac_load_every_second(tables)
+invisible(capture.output(  # hide the progress reports
+  every2 <- suppressMessages(hac_load_every_second(tables))))
 thinned <- every2$thinned
-other_half <- every2$other_half
-every2$gates
+stopifnot(all(every2$gates$passed))
+hac_refit_table()
+hac_sampling_table(every2$gates)
 ```
+
+The table below shows the ratio of the posterior SDs, every second step divided by all steps. Each row is a group of parameters, with its smallest and largest ratio.
 
 ```{r}
 #| cell-id: "38235a1b"
-effects <- do.call(rbind, lapply(names(HAC_EVERY2), function(k) {
-  fits <- list("All steps" = full[[k]], "Every 2nd step" = thinned[[k]])
-  if (k == "locust_marching") fits[["Other half"]] <- other_half
-  hac_effect_table(k, fits)
-}))
-ratios <- hac_sd_ratios(effects)
-ratios <- ratios[ratios$fit == "Every 2nd step", ]
-aggregate(ratio ~ study + kind, ratios, function(x) round(c(min = min(x), median = median(x),
-                                                            max = max(x)), 2))
+effects <- do.call(rbind, lapply(names(HAC_EVERY2), function(k)
+  hac_effect_table(k, list("All steps" = full[[k]], "Every 2nd step" = thinned[[k]]))))
+hac_sd_ratio_table(effects)
 ```
 
-Effects estimated from differences between animals (the bat treatments and the locust mixture's
-population concentrations) keep almost the same posterior standard deviation, because their
-precision is set by the number of animals. The density–order effects, the mixture's mode
-directions and its SDs of concentration between locusts widen by at most about a fifth. Effects estimated from variation between the steps of an
-animal (the zebra's step-level predictors) widen by up to about $\sqrt 2$, so their stated
-intervals assume more independent information than the steps hold. The figure below shows that the estimates themselves keep their sign and size.
+For the bats and the locusts, the ratios are close to 1 (at most 1.2). Each bat and each density–order locust has only one treatment, so the effects of the treatments are estimated from differences between animals. The directions of the mixture locusts are averages over locusts. The precision of these estimates depends mostly on the number of animals.
 
-## Model comparisons
+For the zebras, the ratios are 1.19 to 1.48 for the effects on the concentration. The approach and the neighbors change from step to step within a zebra, so these effects depend much more on the number of steps. Their intervals are too narrow, by a factor of up to about 1.6.
 
-Leave-one-individual-out cross-validation (density–order locusts, zebras) already treats the
-animal as the unit: a held-out animal's steps are predicted jointly from the other animals, and
-the standard errors of the differences are computed across animals. Refitting the five
-density–order candidates to every third step checks that the ranking does not depend on the
-dependence between steps.
+The figure below shows the estimates themselves (posterior mean and 90% interval), from all steps in blue and from every second step in amber. In each panel, the upper axis shows the concentration and, for the bats, the share of directed steps *p*(directed). The lower axis shows the mean direction. "nbr" stands for neighbor.
+
+```{r}
+#| cell-id: "estimates-figure"
+save_figure(hac_plot_thinning(effects), "estimates_every_second_step", width = 7.2, height = 7)
+```
+
+The estimates have the same sign and a similar size with every second step. With all steps, order increases the concentration within locusts by 0.85 [0.76, 0.94], and with every second step by 0.87 [0.77, 0.98]. The two directions of the mixture locusts are −87° and 80° with all steps, and −86° and 82° with every second step.
+
+There are two exceptions to keep in mind:
+
+- **Zebras, approach × speed.** This effect is 0.17 [0.03, 0.29] with all steps and 0.12 [−0.06, 0.30] with every second step, so its interval then includes 0.
+- **Differences between mixture locusts in κ.** The SDs are smaller with every second step (1.9 and 1.2 instead of 2.4 and 1.8). Correlated steps can make animals look more different than they are.
+
+## Do the model comparisons change?
+
+For the density–order locusts and the zebras, we compare the models with [leave-one-individual-out](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) cross-validation. The score is the expected log predictive density (ELPD) of all steps of a new animal, and its standard error is calculated across animals. This comparison does not count steps as independent observations.
+
+The steps still affect the fits. We therefore fit the five density–order models again to every third step and compare them in the same way. The table and the figure below show the difference in ELPD from the best model, with its standard error.
 
 ```{r}
 #| cell-id: "29c70716"
-every3 <- hac_thinned_candidates(tables$locust_marching)
-do.call(rbind, lapply(names(every3), function(n)
-  cbind(model = n, hac_gates(every3[[n]], "locust_marching"))))
-```
-
-```{r}
-#| cell-id: "39d15d75"
+every3 <- suppressMessages(hac_thinned_candidates(tables$locust_marching))
 options(mc.cores = 4L)
-loio <- list("All steps" = direction_agreement_comparison(hac_load_density_order_candidates())$table,
-             "Every 3rd step" = direction_agreement_comparison(every3)$table)
-merge(loio[[1]][, c("model", "delta_elpd", "se_delta_elpd")],
-      loio[[2]][, c("model", "delta_elpd", "se_delta_elpd")],
-      by = "model", suffixes = c("_all", "_every3"), sort = FALSE)
+group_loo <- list(
+  "All steps" = direction_agreement_comparison(hac_load_density_order_candidates())$table,
+  "Every 3rd step" = direction_agreement_comparison(every3)$table)
+save_figure(hac_plot_group_loo(group_loo), "group_loo", width = 5.4, height = 2.3)
+
+hac_group_loo_table(group_loo)
 ```
 
-```{r}
-#| cell-id: "4f9e3aac"
-effects3 <- hac_effect_table("locust_marching", list("Every 3rd step" = every3[["Density x Order"]]))
-save_figure(hac_plot_thinning(rbind(effects, effects3), loio), "supp_thinning_robustness",
-            width = 7.2, height = 9.6)
-```
+The ranking does not change. The differences are smaller with every third step, because there are fewer headings to predict. The model with the interaction of density and order is still the best one, 8 ELPD (standard error 5) ahead of the model without it. With all steps, it is 12 ELPD ahead (standard error 6).
 
-The bat and locust-mixture comparisons use step-level PSIS-LOO, whose usual standard error
-treats the steps as independent. Summing the pointwise differences within each animal before
-computing the standard error across animals gives a standard error that respects the
-dependence:
+### Comparisons that remove single steps
+
+Two other comparisons use [leave-one-out cross-validation](https://circularstats.org/unwrap/glossary/#leave-one-out-cross-validation-loo-cv) for **single steps**: two directions against one direction for the mixture locusts, and the von Mises–uniform mixture against the von Mises model for the bats. The usual standard error of the difference treats the steps as independent.
+
+We calculate a second standard error, across animals: we add up the differences of all steps of an animal, and use the variation of these sums between animals. The table and the figure below compare the two standard errors. A positive difference means that the mixture predicts better.
 
 ```{r}
 #| cell-id: "e268616f"
-# explicit_loo prints each loo object; keep only the table.
-invisible(capture.output(se <- hac_se_table(rbind(
-  hac_mixture_se_rows(tables$locust_decision, full$locust_decision,
-                      hac_load_full("locust_decision_unimodal"), repo_root),
-  hac_bat_se_rows(tables$bat_homing, full$bat_homing, hac_load_full("bat_homing_vm"),
-                  repo_root)))))
-se
+invisible(capture.output(  # hide the progress reports
+  se <- hac_se_table(rbind(
+    hac_mixture_se_rows(tables$locust_decision, full$locust_decision,
+                        hac_load_full("locust_decision_unimodal"), repo_root),
+    hac_bat_se_rows(tables$bat_homing, full$bat_homing, hac_load_full("bat_homing_vm"),
+                    repo_root)))))
+save_figure(hac_plot_standard_errors(se), "standard_errors", width = 5.4, height = 2.4)
+
+hac_standard_error_table(se)
 ```
 
-## Summary
+Across animals, the standard error is 1.6 times as large for the locusts and 2.2 times as large for the bats.
 
-* Directed animals look correlated from step to step even when their steps are independent.
-  Comparing each measure with a shuffled null separates directedness from correlation: the
-  heading correlation mostly measures directedness, the centred and residual autocorrelations
-  measure correlation between steps, and the turning-angle correlation measures whether the
-  steps oversample the path.
-* The turning-angle correlation has reached the turns-shuffled null at the step lengths of the
-  density–order locusts and the bats. The zebras and the mixture locusts are a little above it,
-  and the mixture locusts reach it only at about 14 body lengths.
-* Some correlation remains between steps at the paper's step lengths, and it decays with the
-  separation between steps.
-* The estimates that support the paper's conclusions have the same sign and similar size on every
-  second step, and effects estimated from differences between animals keep their precision.
-* Effects estimated from variation within an animal have intervals that are too narrow by up to
-  the square root of the design effect; models that represent the dependence directly
-  (state-space or autoregressive heading models) are a natural extension.
-* Leave-one-individual-out rankings are unchanged on thinned steps, and the step-level PSIS-LOO
-  comparisons hold with standard errors computed over animals.
+The conclusions stay the same. Two directions predict the headings of the locusts better, by 142 ELPD (standard error 28). The von Mises–uniform mixture predicts the headings of the bats better, by 188 ELPD (standard error 48). Within the treatments, the evidence is weaker, at 2.1 to 2.5 standard errors. For the nine bats with added anosmia, the difference is within one standard error of 0 (2 ± 5), so the two models predict equally well.
+
+## What this means
+
+**For the studies.** Successive steps are correlated in all four studies, and the models explain only part of this. The main results do not depend on it. They have the same sign and a similar size with half of the steps, and the ranking of the models stays the same when the animals are the independent units. The intervals of the zebra effects are the exception. They are too narrow, by a factor of up to about 1.6, because these effects are estimated from the steps within each zebra.
+
+**For your own tracks.**
+
+1. Choose the step length with the turning-angle correlation, and not with the correlation between headings.
+2. Calculate the residual autocorrelation of the fitted model.
+3. Fit the model again to every second step. Look at the estimates and at the ratio of the posterior SDs.
+4. Compare models by leaving out whole animals, or calculate the standard errors across animals.
+
+The function `step_length_correlation()` of the package calculates the turning-angle correlation for a range of step lengths. The guide shows [how to use it](https://circularstats.org/unwrap/rediscretization/#checking-a-step-length).
+
+**What these checks cannot show.** They do not correct the intervals. A model that describes the correlation directly, for example with an autoregressive heading or a hidden state, could do this. In movement ecology, such models are known as correlated random walks and hidden Markov models. Their coefficients would then have another meaning: they describe a heading given the previous one (a conditional effect), and not the overall (marginal) effect on direction and concentration.
