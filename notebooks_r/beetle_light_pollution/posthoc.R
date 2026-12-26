@@ -135,16 +135,14 @@ group_loo_baseline <- function(fit_base, data, cores = 1L) {
     cores = cores)
 }
 
-# Treatment model: S x G log-likelihood with all of a beetle's own terms
-# integrated out (twin of Python's condition_group_log_likelihood). Given
-# its two concentration offsets, the held-out beetle's light-off direction
-# returns to its circular-uniform prior and its light-on offset to the von
-# Mises population around betaon (concentration kmu_on), both in closed
-# form:
-#   int prod_j VM(y_j | u, k) du / (2 pi) = I0(k |sum_j e^{i y_j}|) /
-#     (2 pi I0(k))^n_off,
-#   int prod_j VM(y_j | betaon + b, k) VM(b | 0, kmu) db =
-#     I0(|kmu + k sum_j e^{i (y_j - betaon)}|) / (I0(kmu) (2 pi I0(k))^n_on).
+# "Pooled light-on only" and "Pooled per treatment": S x G log-likelihood with
+# all of a beetle's own terms integrated out (twin of Python's
+# condition_group_log_likelihood). Given its two concentration offsets, the
+# held-out beetle's direction in each condition returns to that condition's
+# von Mises population (centre m, concentration kmu), in closed form:
+#   int prod_j VM(y_j | m + b, k) VM(b | 0, kmu) db =
+#     I0(|kmu + k sum_j e^{i (y_j - m)}|) / (I0(kmu) (2 pi I0(k))^n).
+# With no shared light-off direction, kmu is 0 and the population is uniform.
 # The concentration predictor is the same for every exit of a beetle in one
 # condition, so each block needs only the sums of cos and sin of its exits.
 # The two concentration offsets, Normal(0, sd), are integrated by tensor
@@ -156,8 +154,15 @@ light_group_log_lik <- function(fit, data, n_nodes = 48L, chunk = 1000L) {
   x <- data$Light
   g <- as.character(data$Individual)
   labels <- sort(unique(g))
-  on <- beetle_draw(fit, "b_betaon_Intercept")
   kmu <- beetle_draw(fit, "kmu_on")
+  if ("kmu_off" %in% posterior::variables(posterior::as_draws_array(fit))) {
+    off <- beetle_draw(fit, "b_beta0_Intercept")
+    on <- off + beetle_draw(fit, "b_beta1_Intercept")
+    kmu_off <- beetle_draw(fit, "kmu_off")
+  } else {
+    on <- beetle_draw(fit, "b_betaon_Intercept")
+    off <- kmu_off <- 0 * on
+  }
   e_off <- beetle_draw(fit, "b_kappa_Intercept")
   e_on <- e_off + beetle_draw(fit, "b_kappa_Light")
   sd0 <- beetle_draw(fit, "sd_Individual__kappa_Intercept")
@@ -170,35 +175,66 @@ light_group_log_lik <- function(fit, data, n_nodes = 48L, chunk = 1000L) {
   z1 <- rep(gh$z, times = Q)
   logw <- rep(gh$logw, each = Q) + rep(gh$logw, times = Q)
   log_2pi <- log(2 * pi)
+  block <- function(y, centre, kmu, k) {
+    C <- kmu + k * colSums(cos(outer(y, centre, "-")))
+    Sn <- k * colSums(sin(outer(y, centre, "-")))
+    log_i0(sqrt(C * C + Sn * Sn)) - log_i0(kmu) - length(y) * (log_2pi + log_i0(k))
+  }
   out <- matrix(NA_real_, S, length(labels), dimnames = list(NULL, labels))
   for (j in seq_along(labels)) {
     yo <- y[g == labels[j] & x == 0]
     yn <- y[g == labels[j] & x == 1]
-    r_off <- Mod(sum(exp(1i * yo)))
     for (s0 in seq(1L, S, by = chunk)) {
       s <- s0:min(S, s0 + chunk - 1L)
       # The light-off block depends on z0 only: draws x Q, then repeated
       # over z1 to draws x node pairs.
-      k_off <- softplus(e_off[s] + outer(sd0[s], gh$z))
-      ll <- (log_i0(k_off * r_off) -
-        length(yo) * (log_2pi + log_i0(k_off)))[, rep(seq_len(Q), each = Q), drop = FALSE]
-      if (length(yn)) {
-        k_on <- softplus(e_on[s] + outer(sd0[s], z0) + outer(sd1[s], z1))
-        cn <- colSums(cos(outer(yn, on[s], "-")))
-        sn <- colSums(sin(outer(yn, on[s], "-")))
-        C <- kmu[s] + k_on * cn
-        Sn <- k_on * sn
-        ll <- ll + log_i0(sqrt(C * C + Sn * Sn)) - log_i0(kmu[s]) -
-          length(yn) * (log_2pi + log_i0(k_on))
-      }
+      ll <- block(yo, off[s], kmu_off[s], softplus(e_off[s] + outer(sd0[s], gh$z)))
+      ll <- ll[, rep(seq_len(Q), each = Q), drop = FALSE]
+      if (length(yn))
+        ll <- ll + block(yn, on[s], kmu[s],
+          softplus(e_on[s] + outer(sd0[s], z0) + outer(sd1[s], z1)))
       out[s, j] <- log_sum_exp_rows(sweep(ll, 2, logw, "+"))
     }
   }
   out
 }
 
-group_loo_light <- function(fit, data, n_nodes = 48L, threshold = 0.7) {
-  ll <- light_group_log_lik(fit, data, n_nodes)
+# "Pooled contrast": the turn of the held-out beetle, VM(0, kmu_turn), acts on
+# its light-on exits only and is integrated by the trapezoid rule on n_grid
+# angles (exponentially accurate for a smooth periodic integrand). At each
+# angle group_marginal_log_likelihood integrates the rest (twin of Python's
+# light_group_log_likelihood).
+turn_group_log_lik <- function(fit, data, n_grid = 32L, n_nodes = 8L, cores = 1L) {
+  x <- data$Light
+  mu <- outer(beetle_draw(fit, "b_beta0_Intercept"), rep(1, length(x))) +
+    outer(beetle_draw(fit, "b_beta1_Intercept"), x)
+  eta <- outer(beetle_draw(fit, "b_kappa_Intercept"), rep(1, length(x))) +
+    outer(beetle_draw(fit, "b_kappa_Light"), x)
+  kmu_turn <- beetle_draw(fit, "kmu_turn")
+  log_norm <- log(2 * pi) + log_i0(kmu_turn)
+  total <- NULL
+  for (turn in seq(-pi, pi, length.out = n_grid + 1L)[-(n_grid + 1L)]) {
+    ll <- group_marginal_log_likelihood(
+      data$HeadingRadians, as.character(data$Individual),
+      sweep(mu, 2, turn * x, "+"), eta,
+      direction_kappa = beetle_draw(fit, "kmu_intercept"),
+      concentration_sigma = beetle_draw(fit, "sd_Individual__kappa_Intercept"),
+      concentration_slopes = list(list(
+        sigma = beetle_draw(fit, "sd_Individual__kappa_Light"), x = x)),
+      n_nodes = n_nodes, cores = cores) + kmu_turn * cos(turn) - log_norm
+    if (is.null(total)) total <- ll else {
+      top <- pmax(total, ll)
+      total[] <- top + log1p(exp(pmin(total, ll) - top))
+    }
+  }
+  total + log(2 * pi / n_grid)
+}
+
+# Leave-one-beetle-out ELPD of the three models with the light.
+group_loo_light <- function(fit, data, threshold = 0.7, cores = 1L) {
+  turns <- "kmu_turn" %in% posterior::variables(posterior::as_draws_array(fit))
+  ll <- if (turns) turn_group_log_lik(fit, data, cores = cores) else
+    light_group_log_lik(fit, data)
   r_eff <- loo::relative_eff(exp(ll), chain_id = beetle_chain_id(fit))
   res <- loo::loo(ll, r_eff = r_eff)
   group_loo_totals(list(elpd_i = res$pointwise[, "elpd_loo"],
@@ -218,23 +254,110 @@ group_loo_by_individual <- function(results) {
   out[order(as.numeric(out$beetle)), , drop = FALSE]
 }
 
-# The 40 per-beetle offsets of a diagnose_fit summary (four terms x ten
-# beetles), worst case per term: the number of offsets, the highest R-hat
-# and the lowest bulk and tail ESS. Returns the table and the rows that are not
-# per-beetle offsets.
-beetle_offset_diagnostics <- function(summary_frame) {
-  term <- sub("\\[[0-9]+,", "[", sub("Individual[0-9]+$", "Individual",
-                                      summary_frame$parameter))
-  per_individual <- term != summary_frame$parameter
-  by_term <- split(summary_frame[per_individual, ],
-                   factor(term[per_individual], levels = unique(term[per_individual])))
-  list(offsets = data.frame(term = names(by_term),
-         n = vapply(by_term, nrow, integer(1)),
-         max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
-         min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
-         min_ess_tail = vapply(by_term, function(g) min(g$ess_tail), numeric(1)),
-         row.names = NULL),
-       population = summary_frame[!per_individual, ])
+# ---------------------------------------------------------------------
+# Tables and predictions of the four models
+# ---------------------------------------------------------------------
+
+# The convergence checks of a fit in one row: divergences, the highest R-hat
+# and the lowest bulk and tail ESS over every parameter (circular for the
+# directions).
+beetle_sampling_checks <- function(fit) {
+  draws <- posterior::as_draws_array(fit)
+  parameters <- grep("^(b_|sd_|r_|kmu_)", posterior::variables(draws), value = TRUE)
+  directions <- grep("^b_(beta0|bias0|beta1|turn|boff|bon|thetaoff|betaon)_", parameters,
+                     value = TRUE)
+  checks <- do.call(rbind, lapply(parameters, function(p) parameter_diagnostics(
+    p, posterior::extract_variable_matrix(draws, p), p %in% directions)))
+  data.frame(divergences = count_divergences(fit),
+             "highest R-hat" = sprintf("%.3f", max(checks$rhat)),
+             "lowest bulk ESS" = floor(min(checks$ess_bulk)),
+             "lowest tail ESS" = floor(min(checks$ess_tail)), check.names = FALSE)
+}
+
+# The population parameters of a model, one row each: what the parameter
+# describes, its posterior mean and 90% HDI on a readable scale (directions in
+# degrees clockwise from north, concentrations as kappa), and its names in the
+# code. Parameters that add up are added draw by draw.
+beetle_population_table <- function(fit, prob = 0.9) {
+  available <- posterior::variables(posterior::as_draws_array(fit))
+  has_light <- "b_kappa_Light" %in% available
+  condition <- if (has_light) "light off" else "both conditions"
+  row <- function(label, names, scale = "value") list(label = label, names = names, scale = scale)
+  between <- "Concentration between beetles, \u03ba_\u03bc: "
+  within <- "Concentration within a typical beetle, \u03ba: "
+  rows <- list(
+    row(paste0("Mean direction between beetles, ", condition), "b_beta0_Intercept", "direction"),
+    row("Mean direction between beetles, light on",
+        c("b_beta0_Intercept", "b_beta1_Intercept"), "direction"),
+    row("Mean direction between beetles, light on", "b_betaon_Intercept", "direction"),
+    row(paste0(between, condition), "kmu_intercept"),
+    row("Concentration of the beetles' turns, \u03ba_turn", "kmu_turn"),
+    row(paste0(between, "light off"), "kmu_off"),
+    row(paste0(between, "light on"), "kmu_on"),
+    row(paste0(within, condition), "b_kappa_Intercept", "softplus"),
+    row(paste0(within, "light on"), c("b_kappa_Intercept", "b_kappa_Light"), "softplus"),
+    row("Differences between beetles in \u03ba, before softplus (SD)",
+        "sd_Individual__kappa_Intercept"),
+    row("Differences between beetles in the change of \u03ba with the light, before softplus (SD)",
+        "sd_Individual__kappa_Light"))
+  rows <- Filter(function(r) all(r$names %in% available), rows)
+  out <- do.call(rbind, lapply(rows, function(r) {
+    draws <- Reduce(`+`, lapply(r$names, function(name) beetle_draw(fit, name)))
+    if (r$scale == "softplus") draws <- softplus(draws)
+    v <- interval_row(draws, r$scale == "direction", prob)[c("mean", "low", "high")]
+    if (r$scale == "direction") {
+      v <- v * 180 / pi
+      v <- sprintf("%.0f\u00b0", v - 360 * floor(v[["mean"]] / 360))
+    } else v <- sprintf("%.1f", v)
+    data.frame(Parameter = r$label, Mean = v[1], HDI = paste(v[2], "to", v[3]),
+               name = paste(r$names, collapse = " + "))
+  }))
+  setNames(out, c("Parameter", "Mean", sprintf("%.0f%% HDI", 100 * prob), "Name in the code"))
+}
+
+# The predictive density of the bearings of a new beetle at the angles `theta`,
+# for any of the four models (twin of Python's new_individual_density): per posterior
+# draw, the average over n_individuals simulated beetles of their von Mises
+# densities, with their offsets drawn from the fitted distributions. With no
+# shared light-off direction it is exactly 1 / (2 pi). Returns the mean and
+# the pointwise HDI per condition.
+beetle_new_individual_density <- function(fit, theta, n_draws = 1000L, n_individuals = 200L,
+                                      prob = 0.9, seed = 20261220) {
+  set.seed(seed)
+  available <- posterior::variables(posterior::as_draws_array(fit))
+  S <- length(beetle_draw(fit, "b_kappa_Intercept"))
+  idx <- round(seq(1, S, length.out = min(n_draws, S)))
+  has <- function(name) name %in% available
+  fixed <- function(name) beetle_draw(fit, name)[idx]
+  size <- length(idx) * n_individuals
+  offsets <- function(name) matrix(brms::rvon_mises(size, 0, rep(fixed(name), n_individuals)),
+                                   length(idx))
+  normal <- function(name) matrix(rnorm(size, 0, rep(fixed(name), n_individuals)), length(idx))
+  z0 <- normal("sd_Individual__kappa_Intercept")
+  kappa <- list(softplus(fixed("b_kappa_Intercept") + z0))
+  if (has("b_kappa_Light"))
+    kappa[[2]] <- softplus(fixed("b_kappa_Intercept") + fixed("b_kappa_Light") + z0 +
+                             normal("sd_Individual__kappa_Light"))
+  mu <- if (!has("b_kappa_Light")) list(fixed("b_beta0_Intercept") + offsets("kmu_intercept"))
+    else if (has("kmu_turn")) {
+      base <- fixed("b_beta0_Intercept") + offsets("kmu_intercept")
+      list(base, base + fixed("b_beta1_Intercept") + offsets("kmu_turn"))
+    } else if (has("kmu_off")) {
+      list(fixed("b_beta0_Intercept") + offsets("kmu_off"),
+           fixed("b_beta0_Intercept") + fixed("b_beta1_Intercept") + offsets("kmu_on"))
+    } else list(NULL, fixed("b_betaon_Intercept") + offsets("kmu_on"))
+  curves <- lapply(seq_along(mu), function(c) {
+    if (is.null(mu[[c]]))
+      return(data.frame(theta = theta, mean = 1 / (2 * pi), low = 1 / (2 * pi),
+                        high = 1 / (2 * pi)))
+    log_norm <- log(2 * pi) + log_i0(kappa[[c]])
+    d <- vapply(theta, function(t)
+      rowMeans(exp(kappa[[c]] * cos(t - mu[[c]]) - log_norm)), numeric(length(idx)))
+    data.frame(theta = theta, t(apply(d, 2, interval_row, prob = prob)))
+  })
+  if (length(curves) == 1L) curves[[2]] <- curves[[1]]
+  do.call(rbind, lapply(1:2, function(c) cbind(curves[[c]],
+    condition = factor(condition_labels[c], levels = condition_labels))))
 }
 
 # ---------------------------------------------------------------------

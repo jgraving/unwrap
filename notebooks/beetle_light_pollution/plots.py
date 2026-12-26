@@ -37,6 +37,7 @@ from unwrap.link.numpy import softplus
 
 from .posthoc import (
     individual_directions,
+    new_individual_density,
     between_agreement,
     population_agreement,
     population_directions,
@@ -52,6 +53,8 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "beetles"
 # Light OFF is grey, light ON is gold (matches the paper figures).
 OFF = "#9e9e9e"
 ON = "#f4a300"
+#: Differences, between the conditions or between two models: neither light off nor on.
+DIFFERENCE = "#2f64ad"
 
 # Shared by the Python/R notebooks and publication figure. The paper reports
 # south-southwest, not a surveyed azimuth: 202.5 degrees is its nominal compass
@@ -146,6 +149,64 @@ def plot_data_polar(df, *, save=True,
     _save(fig, save, save_path)
     return fig
 
+
+
+#: Density drawn at the outer rim of :func:`plot_new_individual`, the same for every
+#: model so that their figures can be compared.
+NEW_INDIVIDUAL_RIM = 1.15
+
+
+def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
+    """The posterior predictive density of the bearings of a new beetle, with
+    the light off (left) and on (right), for any of the four models.
+
+    The curve is drawn outward from the inner ring (posterior mean and
+    pointwise 90% HDI). The dashed ring is the density of uniform directions,
+    1/(2 pi). Open circles on the outer ring are the observed mean directions
+    of the beetles, and the arc marks the sector around the floodlight."""
+    grid = np.linspace(-np.pi, np.pi, 360, endpoint=False)
+    density = new_individual_density(idata.posterior, grid)
+    base, ring = 0.40, 1.0
+    scale = (ring - base) / NEW_INDIVIDUAL_RIM
+    fig, axes = plt.subplots(1, 2, subplot_kw={"projection": "polar"}, figsize=(5.6, 2.95))
+    circle = np.linspace(-np.pi, np.pi, 361)
+    sector = np.linspace(FLOOD_DIR - FLOOD_HALFWIDTH, FLOOD_DIR + FLOOD_HALFWIDTH, 60)
+    for light, (ax, color, name) in enumerate(zip(axes, (OFF, ON), ("Light off", "Light on"))):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_axis_off()
+        ax.plot(circle, np.full_like(circle, ring), lw=0.7, color="#c9c9c9", zorder=1)
+        ax.plot(circle, np.full_like(circle, base + scale / (2 * np.pi)), lw=0.7, ls=(0, (4, 3)),
+                color=MUTED, zorder=1)
+        low, high = np.array([linear_hdi_mean(d, hdi_prob=0.90)[1:] for d in density[light].T]).T
+        plots.ring_density(ax, grid, density[light].mean(axis=0), low, high, color=color,
+                           base=base, scale=scale, alpha=0.3, lw=1.7)
+        means = [circular_mean(g.to_numpy()) for _, g in
+                 df[df["Light"] == light].groupby("Individual", observed=True)["HeadingRadians"]]
+        ax.scatter(means, np.full(len(means), ring), s=26, facecolor="white", edgecolor=color,
+                   linewidth=1.3, zorder=5, clip_on=False)
+        ax.plot(sector, np.full_like(sector, 1.15), color=INK, lw=0.9)
+        for angle in (sector[0], sector[-1]):
+            ax.plot([angle, angle], [1.11, 1.19], color=INK, lw=0.9)
+        for angle, label in zip(np.arange(4) * np.pi / 2, ("N", "E", "S", "W")):
+            ax.text(angle, 1.31 if label == "S" else 1.14, label, ha="center", va="center",
+                    color=MUTED, fontsize=7.5)
+        ax.set_ylim(0, 1.3)
+        ax.set_title(name, fontsize=9, color=INK, pad=7)
+    fig.legend(handles=[
+        Line2D([], [], color=INK, lw=1.7, label="New beetle (mean, 90% HDI)"),
+        Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
+               label="Observed mean direction of a beetle"),
+        Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
+        Line2D([], [], color=INK, lw=0.9, label="Floodlight ±45°"),
+    ], loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
+        columnspacing=1.8, bbox_to_anchor=(0.5, 0.0))
+    if title:
+        fig.suptitle(title, fontsize=9, color=INK, y=0.99)
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.12)
+    if save_path is not None:
+        _save(fig, save, save_path)
+    return fig
 
 
 def ensure_style():
@@ -325,7 +386,7 @@ def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals
     else:
         sample = None
     if difference:
-        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, ON)]
+        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, DIFFERENCE)]
     else:
         series = [(row, pop[c],
                    levels[f"{key}_individual"][c] if f"{key}_individual" in levels else None,
@@ -569,10 +630,8 @@ def plot_group_loo_comparison(table, results, *, save=True,
     """(a) LOIO ELPD of each model, drawn as panel g of the publication
     figure (each model's ELPD ± 1 SE, or the paired differences from the
     best model where those intervals overlap); (b) each beetle's ELPD
-    difference, treatment minus no treatment. ``table`` and ``results`` are
-    ``posthoc.group_loo_comparison``'s outputs (treatment model first in
-    ``results``, the baseline last; an additive-offsets entry between them
-    is not drawn); ``table`` is kept for the call signature."""
+    difference, the first model minus the last one in ``results``. ``table``
+    and ``results`` are the outputs of ``posthoc.group_loo_comparison``."""
     from . import figures
 
     names = list(results)
@@ -584,14 +643,13 @@ def plot_group_loo_comparison(table, results, *, save=True,
     individual = np.array([int(g) for g in light.groups])
     order = np.argsort(individual)
     individual, diff = individual[order], (light.elpd_i - base.elpd_i)[order]
-    colors = [ON if d > 0 else OFF for d in diff]
     b.axhline(0.0, color=MUTED, lw=0.7, zorder=1)
-    b.vlines(individual, 0, diff, color=colors, linewidth=1.5, zorder=2)
-    b.scatter(individual, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
+    b.vlines(individual, 0, diff, color=DIFFERENCE, linewidth=1.5, zorder=2)
+    b.scatter(individual, diff, color=DIFFERENCE, s=26, zorder=3, edgecolor="white", linewidth=0.45)
     b.set_xticks(individual)
     b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
     b.set_xlabel("Beetle", fontsize=8, color=INK)
-    b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
+    b.set_ylabel("ELPD difference\n(from no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
     plots.despine(b)

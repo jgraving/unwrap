@@ -70,6 +70,20 @@ FITS_PIN_SHA256 = {
     "fit_cache/beetles_pooled_light_off_fit.nc":
         "81666f63e597bfcd3a8396954a4e018ae7234b461edeb6b2f296c0d128773742",
 }
+#: Fits without one beetle, for the two beetles whose PSIS score is
+#: unreliable (Pareto k above 0.7): ``(model name, beetle)`` and the file.
+#: Written by ``checks/exact_loio.py``.
+REFITS_PIN_REVISION = "08d89ca89a1ac5e0f0d0b35c321b608ca7e619bc"
+REFITS = {
+    ("Pooled per treatment", "3"): "fit_cache/beetles_loio_refit_pooled_without_3.nc",
+    ("No treatment", "6"): "fit_cache/beetles_loio_refit_baseline_without_6.nc",
+}
+REFITS_PIN_SHA256 = {
+    "fit_cache/beetles_loio_refit_pooled_without_3.nc":
+        "bb9c231ccecf315253f176df3a954018ff6f4a2e4e5a881b63e23133e4f6ae36",
+    "fit_cache/beetles_loio_refit_baseline_without_6.nc":
+        "583ad7924a034a68fdd5c941d2d461e96f9c8c0e53af9ed944542abf34d57cf4",
+}
 #: Input-data fingerprints (:func:`unwrap.cache.data_fingerprint`) of
 #: the pinned fits, whose metadata record none: the modelling table
 #: (:func:`data.load_model_table`, 196 rows) built from
@@ -143,6 +157,17 @@ def load_pinned(name, *, meta, data, label=None, root=None):
             hashes=FITS_PIN_SHA256, revision=FITS_PIN_REVISION, repo=pinned.FITS_REPO, **check)
     return pinned.load_fit(name, root=root or pinned_root(), hashes=PIN_SHA256,
                            revision=PIN_REVISION, **check)
+
+
+def load_refits(root=None):
+    """The pinned fits without one beetle, ``{(model name, beetle): fit}``
+    (:data:`REFITS`), for ``posthoc.group_loo_comparison``."""
+    import arviz as az
+
+    root = pinned.fetch(root or Path.home() / ".cache" / "unwrap-fits" / REFITS_PIN_REVISION,
+                        REFITS_PIN_SHA256, REFITS_PIN_REVISION, download=True,
+                        repo=pinned.FITS_REPO)
+    return {key: az.from_netcdf(root / relative) for key, relative in REFITS.items()}
 
 
 def load_or_fit(name, fit_fn, *, meta, data, label=None):
