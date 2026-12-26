@@ -4,8 +4,8 @@ The onset of directed flight in the paper figure is a change point: the best
 split of a flight into undirected steps, then directed steps
 (``bat_homing.directedness.onset_probability``). This check looks for flights
 that switch more than once. In each part of a flight, before and from the
-most probable onset (the strongest peak), it finds the stretch with the most evidence against the
-split: the largest sum of the steps' mean log odds of the other state. A flight
+most probable onset (the strongest peak), it finds the stretch with the most
+evidence against the split: the largest sum of the steps' mean log odds of the other state. A flight
 counts as having more than one switch if such a stretch has a sum of at least 5
 and at least 15 steps (300 m). Both limits are a choice, and steps are treated
 as independent.

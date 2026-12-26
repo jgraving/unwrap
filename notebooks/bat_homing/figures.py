@@ -173,7 +173,8 @@ def flight_directedness(ctx, posthoc, levels):
     (one row per bat, the longest flight first, aligned at the end of the
     flight), the onsets of directed flight
     ``(row, onset, start, end, probability, kind)``, one per peak of the onset
-    posterior (:func:`bat_homing.directedness.onset_peaks`), in km before the end, and the population curve."""
+    posterior (:func:`bat_homing.directedness.onset_peaks`), in km before the end,
+    and the population curve."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
     posterior = ctx["idata_vmu"].posterior
@@ -1055,8 +1056,8 @@ def draw_composite(data, delta, flights, plots, *, group_loo, photo_path=None):
 def save_figure(fig, output, stem):
     """Save a vector PDF and rasterize it for the review preview."""
     pdf = output / f"{stem}.pdf"
-    fig.savefig(pdf, metadata={"Title": stem.replace("_", " "),
-                               "CreationDate": None, "ModDate": None})
+    fig.savefig(pdf, dpi=200, metadata={"Title": stem.replace("_", " "),
+                                        "CreationDate": None, "ModDate": None})
     # Imported here so the notebook (which never exports) runs without PyMuPDF.
     import pymupdf
 
