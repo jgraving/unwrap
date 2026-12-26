@@ -96,8 +96,9 @@ bat_homing:
     Bats with blocked or disrupted senses are less precise, but still head for home.
   detail: >-
     Every group keeps a strong pull toward home. In the bats with covered eyes,
-    directed headings spread more widely around it.
-  section: goal-directedness-and-precision-across-treatments
+    directed headings spread more widely around it. The evidence is limited,
+    because bats of the same treatment also differ a lot.
+  section: how-do-the-treatments-change-homing
   panel:
     figure: assets/goldshtein-bats-layout-review/bat_composite.pdf
     box: [0.238, 0.313, 0.896, 0.464]
