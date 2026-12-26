@@ -51,7 +51,7 @@ def sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)
 
     ``P(|wrap(Y - center)| <= half_width)`` for ``Y`` von Mises with mean
     direction ``mu`` and concentration ``kappa``, mixed with a uniform
-    component of weight ``uniform_weight``. Angles are in radians and a
+    component whose mixture weight is ``uniform_weight``. Angles are in radians and a
     sector that crosses +/-pi needs no special handling. Uniform headings
     give ``half_width / pi``. A ``half_width`` of ``pi`` or more covers the
     whole circle and gives 1.

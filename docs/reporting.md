@@ -134,8 +134,9 @@ A change in concentration at two levels:
 
 > Individual beetles held consistent bearings in both conditions (mean
 > resultant length within beetles: 0.89 [0.87, 0.91] with the light off and
-> 0.92 [0.90, 0.94] with the light on). Agreement between beetles rose from
-> 0.28 [0.22, 0.35] to 0.89 [0.86, 0.93].
+> 0.92 [0.90, 0.94] with the light on). The beetles' mean directions agreed much
+> more closely with the light on (mean resultant length between beetles: 0.28
+> [0.22, 0.35] with the light off and 0.89 [0.86, 0.93] with the light on).
 
 A prediction on the scale of the behavior:
 

@@ -288,11 +288,11 @@ predictor scale.
 With repeated headings there are two concentrations, and a cue can change
 either one.
 
-- **Within individuals**, $\kappa$ is how closely an animal's headings
-  follow its own mean direction. Raising it makes each animal more
+- **Within individuals**, the concentration $\kappa$ describes how closely an
+  animal's headings follow its own mean direction. Raising it makes each animal more
   consistent.
-- **Between individuals**, $\kappa_\mu$ is how closely the animals' mean
-  directions agree with each other. Raising it brings the animals onto a
+- **Between individuals**, the concentration $\kappa_\mu$ describes how closely
+  the animals' mean directions agree with each other. Raising it brings the animals onto a
   shared direction.
 
 ![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)

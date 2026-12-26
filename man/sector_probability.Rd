@@ -20,7 +20,7 @@ sector_probability(
 
 \item{center}{Direction of the sector's centre.}
 
-\item{uniform_weight}{Weight of a uniform component, between 0 and 1.}
+\item{uniform_weight}{Mixture weight of the uniform component, between 0 and 1.}
 
 \item{n}{Minimum number of quadrature nodes.}
 }
@@ -30,7 +30,8 @@ Numeric values with the dimensions of \code{mu}.
 \description{
 The probability that a heading falls within \code{half_width} of \code{center},
 for a von Mises heading with mean direction \code{mu} and concentration
-\code{kappa} mixed with a uniform component of weight \code{uniform_weight}.
+\code{kappa}, mixed with a uniform component whose mixture weight is
+\code{uniform_weight}.
 Angles are in radians, and a sector that crosses \code{+-pi} needs no special
 handling. Uniform headings give \code{half_width / pi}, and a \code{half_width} of
 \code{pi} or more gives 1.

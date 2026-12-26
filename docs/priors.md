@@ -63,12 +63,12 @@ at both ends of your design before choosing one.
 
 In a [hierarchical model](math/multilevel-circular-glms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
-animal **means** together. The observation-level $\kappa$ describes scatter
-among **headings** given an animal's mean. Each animal can repeat its own
+animal **mean directions** together. The concentration within animals, $\kappa$,
+describes the scatter of an animal's **headings** around its mean direction. Each animal can repeat its own
 heading reliably even if the animals move in different directions.
 
-![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg#only-light)
-![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment-dark.svg#only-dark)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals.svg#only-light)
+![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals-dark.svg#only-dark)
 
 *Each implied density averages over its whole hyperprior, so it shows
 how far a new animal's baseline direction could sit from the population
@@ -117,22 +117,23 @@ them an LKJ prior, the standard prior on a correlation matrix in PyMC and Stan.
 
 ## Mixture weights for individual animals
 
-In a [two-component mixture](math/mixtures.md), an animal with weight
-$\omega_i=0.5$ chooses either component equally often. One with
-$\omega_i=0.98$ usually uses the same component. A prior on the logit of
+In a [two-component mixture](math/mixtures.md), $\omega_i$ is the
+mixture weight of component 1 for animal $i$. An animal with $\omega_i=0.5$
+moves in the directions of both components equally often. One with
+$\omega_i=0.98$ almost always moves in the direction of component 1. A prior on the logit of
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with mixture weight 0.50 has two equal peaks, while mixture weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with mixture weight 0.50 has two equal peaks, while mixture weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
 
-*Both directional components have concentration 6 and centers at −90° and
-+90°. Only the weight differs.*
+*Both von Mises components have concentration 6. The mean direction is +90° for
+component 1 and −90° for component 2. Only the mixture weight differs.*
 
 Use tighter Normal offsets on the logit scale when you expect each animal
 to switch between strategies, and wider or heavier-tailed offsets when
 you expect different animals to commit to different strategies. A baseline prior
-centered at $\operatorname{logit}(0.9)$ gives a median weight of 0.9 when
+centered at $\operatorname{logit}(0.9)$ gives a median mixture weight of 0.9 when
 one strategy is expected to dominate. Mixtures with more than two
 components are much harder to specify and fit, and are not covered here;
 see [More than two components](math/mixtures.md#more-than-two-components).
@@ -174,6 +175,6 @@ At baseline the median simulated [mean resultant length](circular-data-basics.md
 covers the directional consistency you would expect in a group of that
 size, then repeat with your predictor range and trial counts. For a hierarchical
 model, draw each animal's offset once and reuse it for all of its trials.
-For a mixture, also check the fraction of animals with weights below 0.1
-or above 0.9. These checks need no observations or fitted chains.
+For a mixture, also check the fraction of animals with mixture weights below
+0.1 or above 0.9. These checks need no observations or fitted chains.
 The [MCMC explainer](mcmc.md) shows how observed headings then update a prior.

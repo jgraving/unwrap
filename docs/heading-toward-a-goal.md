@@ -56,9 +56,9 @@ P\big(|\operatorname{wrap}(Y-a)|\le\delta\big)=\int_{-\delta}^{\delta}
 $$
 
 Integrating over offsets from the goal handles a sector that crosses ±180°.
-If a fraction $w$ of headings is undirected (a
-[von Mises–uniform mixture](math/mixtures.md)), the probability is
-$(1-w)\,P + w\,\delta/180°$.
+In a [von Mises–uniform mixture](math/mixtures.md), where the von Mises
+component has the mixture weight $\omega$, the probability is
+$\omega\,P + (1-\omega)\,\delta/180°$.
 
 Compute it **within each posterior draw**, using $\mu$ and $\kappa$ from
 the same draw, then summarize the draws with a mean and a 90% HDI. For a
@@ -89,7 +89,8 @@ summarizing.
     effect <- p_on - p_off   # paired within draws
     ```
 
-Both functions accept `uniform_weight` for a mixture and keep the shape of
+Both functions accept `uniform_weight`, the mixture weight $1-\omega$ of the
+uniform component, and keep the shape of
 the draws, so a draws × individuals matrix gives one probability per
 individual and draw. `vonmises_pdf` gives the
 [density at the goal](#the-density-at-the-goal) instead. See the
@@ -208,8 +209,8 @@ Two things differ from a sector probability when you report it:
 
 ## Say which animal the prediction is for
 
-![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals.svg#only-light)
-![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals-dark.svg#only-dark)
+![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (mean resultant length of the six mean bearings R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals.svg#only-light)
+![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (mean resultant length of the six mean bearings R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals-dark.svg#only-dark)
 
 In a [multilevel model](math/multilevel-circular-glms.md), each animal has its own direction
 and concentration. Animals can each be consistent and still disagree with

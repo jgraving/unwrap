@@ -181,9 +181,10 @@ directions afterwards.
 
 When some headings are directed and the rest are uniform, use the Bambi
 family `unwrap.families.VonMisesUniform()`, with formulas for the mean
-direction, `kappa` and the directed fraction `w`. `docs/math/mixtures.md` has
-a full example. `unwrap.mixture.summarize_directed` gives each heading's
-probability of being directed. Do not write this mixture out by hand.
+direction, `kappa` and the mixture weight `w` of the von Mises component.
+`docs/math/mixtures.md` has a full example. `unwrap.mixture.summarize_directed`
+gives the responsibility of the von Mises component for each heading (the
+probability that the heading came from it). Do not write this mixture out by hand.
 
 For headings around two directions, use the Bambi family
 `unwrap.families.VonMisesMixture()`, with formulas for `mu1`, `mu2`, `kappa1`,
@@ -193,8 +194,8 @@ summarizing either component.
 
 For more directions, or components that share parameters, write the model in
 PyMC with
-`unwrap.distributions.VonMisesMixture` (weights sum to one, means in
-radians, concentrations positive), and use `unwrap.link.pymc` for links
+`unwrap.distributions.VonMisesMixture` (mixture weights sum to one, mean
+directions in radians, concentrations positive), and use `unwrap.link.pymc` for links
 inside the graph. Follow
 `notebooks/bat_homing/bat_homing.ipynb` (von Mises plus uniform) or
 `notebooks/locust_decision/locust_decision.ipynb` (two directions),

@@ -13,8 +13,9 @@ hypotheses in one table.
 For the von Mises–uniform mixture,
 :func:`directed_log_ratio` compares how well its two components explain a
 heading, :func:`directed_probability` adds the mixture weight and gives the
-probability that a heading is directed, and :func:`summarize_directed`
-summarizes both over the draws of any fit.
+responsibility of the von Mises component (the probability that the heading came
+from it), and :func:`summarize_directed` summarizes both over the draws of any
+fit.
 
 The matching distributions for a model are in :mod:`unwrap.distributions`,
 and the Bambi family in :mod:`unwrap.families`.
@@ -49,7 +50,7 @@ LOG_UNIFORM = -np.log(2 * np.pi)
 def vonmises_uniform_logpdf(y, mu, kappa, w):
     """Log density at ``y`` of ``w * VonMises(mu, kappa) + (1 - w) * Uniform``.
 
-    ``w`` is the weight of the directed (von Mises) component. The arguments
+    ``w`` is the mixture weight of the von Mises component. The arguments
     broadcast against each other.
     """
     w = np.asarray(w, float)
@@ -275,19 +276,19 @@ def directed_log_ratio(y, mu, kappa):
     density under the uniform one: ``kappa * cos(y - mu) - log I0(kappa)``.
 
     Zero means that both explain the heading equally well, and a positive
-    value favours the directed component. The mixture weight does not enter.
+    value favours the von Mises component. The mixture weight does not enter.
     """
     kappa = np.asarray(kappa, float)
     return kappa * np.cos(np.asarray(y, float) - np.asarray(mu, float)) - log_i0(kappa)
 
 
 def directed_probability(y, mu, kappa, w=0.5):
-    """Probability that heading ``y`` came from the directed component of a
-    von Mises–uniform mixture with directed weight ``w``.
+    """Probability that heading ``y`` came from the von Mises component of a
+    von Mises–uniform mixture, whose mixture weight is ``w``.
 
-    This is the component's responsibility. With the default ``w=0.5`` it
-    compares the components alone, which makes headings of animals or groups
-    with different weights comparable.
+    This is the responsibility of the von Mises component. The default ``w=0.5``
+    gives both components equal weight, which makes headings of animals or groups
+    with different mixture weights comparable.
     """
     w = np.asarray(w, float)
     with np.errstate(divide="ignore"):
@@ -304,7 +305,7 @@ def summarize_directed(y, mu, kappa, w=0.5, *, prob=0.90):
 
     Returns ``(table, draws)``. The table has a row per heading: ``mean``,
     the ``prob`` HDI as ``lo`` and ``hi``, and ``favoured``, the posterior
-    probability that the directed component explains the heading better than
+    probability that the von Mises component explains the heading better than
     the uniform one. ``draws`` has shape ``(draws, headings)``.
     """
     y = np.asarray(y, float).reshape(-1)

@@ -30,7 +30,8 @@ vonmises_pdf <- function(theta, mu, kappa) exp(vonmises_logpdf(theta, mu, kappa)
 #'
 #' The probability that a heading falls within `half_width` of `center`,
 #' for a von Mises heading with mean direction `mu` and concentration
-#' `kappa` mixed with a uniform component of weight `uniform_weight`.
+#' `kappa`, mixed with a uniform component whose mixture weight is
+#' `uniform_weight`.
 #' Angles are in radians, and a sector that crosses `+-pi` needs no special
 #' handling. Uniform headings give `half_width / pi`, and a `half_width` of
 #' `pi` or more gives 1.
@@ -46,7 +47,7 @@ vonmises_pdf <- function(theta, mu, kappa) exp(vonmises_logpdf(theta, mu, kappa)
 #' @param mu,kappa Mean direction (radians) and concentration.
 #' @param half_width Half-width of the sector, in radians.
 #' @param center Direction of the sector's centre.
-#' @param uniform_weight Weight of a uniform component, between 0 and 1.
+#' @param uniform_weight Mixture weight of the uniform component, between 0 and 1.
 #' @param n Minimum number of quadrature nodes.
 #' @return Numeric values with the dimensions of `mu`.
 #' @examples

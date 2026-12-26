@@ -106,7 +106,7 @@ def expected_vector(mu, kappa, w=1.0):
     """The mean vector of a heading, as a complex number: ``w`` times the mean
     resultant length of a von Mises distribution, in the direction ``mu``.
 
-    ``w`` is the weight of the directed component of a von Mises-uniform
+    ``w`` is the mixture weight of the von Mises component of a von Mises-uniform
     mixture. For a mixture of several von Mises components, sum the result
     over them.
     """

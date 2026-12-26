@@ -22,9 +22,9 @@ model adds.
 | V test | Are the headings directed toward an expected direction? | Mean direction `heading ~ 1` compared with the target, or the predicted probability of a heading near the target | How far the mean direction is from the target and how much probability falls near the target |
 | Watson-Williams test | Do two or more groups share a mean direction? | A treatment effect on mean direction: `heading ~ treatment` | The size of the angular difference with an interval. Adding `kappa ~ treatment` removes the assumption of equal concentration across groups |
 | Wallraff test, or a test of equal concentration | Are two groups equally dispersed? | A treatment effect on concentration: `kappa ~ treatment` | The size of the change, estimated together with the change in direction |
-| Second-order tests on animal means (Moore, Hotelling) | Do animals agree with each other? | Animal-specific effects: `(1 | animal)` | Every trial is used. Animals with few trials are pooled toward the population, and between-animal agreement is estimated directly |
+| Second-order tests on animal means (Moore, Hotelling) | Do animals agree with each other? | Animal-specific effects: `(1 | animal)` | Every trial is used. Animals with few trials are pooled toward the population, and the concentration between animals is estimated directly |
 | Circular-linear correlation | Does direction change with a continuous variable? | A slope: `heading ~ x`, `kappa ~ x` | Separate slopes for direction and concentration, and predictions at any value of `x` |
-| Tests of unimodality, or fitting a mixture to pooled headings | Is there more than one preferred direction, or an undirected fraction? | A [mixture GLM](math/mixtures.md) | Component directions and weights that can vary with predictors and among animals |
+| Tests of unimodality, or fitting a mixture to pooled headings | Is there more than one preferred direction, or are some headings undirected? | A [mixture GLM](math/mixtures.md) | The mixture weight, mean direction and concentration of each component, which can vary with predictors and among animals |
 
 The model for a two-group repeated-measures experiment answers the first five
 of these tests, from the Rayleigh test to the second-order tests, in one fit:
@@ -73,7 +73,7 @@ grouping. A model becomes worth the extra work when any of these holds:
 - You want to know how large an effect is, and not only whether one exists.
 - A treatment could change direction, concentration, or both.
 - You have a continuous predictor, or more than one predictor.
-- Headings may have more than one mode, or an undirected fraction.
+- Headings may have more than one peak, or some of them may be undirected.
 
 Next, [choose a model](choose-a-model.md) for your design, or see
 [how to report a fitted model](reporting.md).

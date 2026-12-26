@@ -55,7 +55,7 @@ among animals, and `(1 | animal)` lets baseline concentration vary. This
 design assumes the cue varies within animals, so that each animal's
 response can be estimated. Choose the grouping to match the experiment.
 These group effects act on the predictor scale. The
-[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
+[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
 explains how they differ from circular offsets, which you specify
 explicitly in PyMC.
 
@@ -229,9 +229,9 @@ with pm.Model():
 ```
 
 `VonMisesUniformMixture(name, w, mu, kappa, **kwargs)` creates the von
-Mises–uniform mixture, for headings of which only a fraction `w` are
-directed. `mu` and `kappa` are the directed component's mean direction and
-concentration. It also has a `.dist`. For a regression on any of the three
+Mises–uniform mixture, for headings of which only some are directed. `mu` and
+`kappa` are the mean direction and concentration of the von Mises component,
+and `w` is its mixture weight. It also has a `.dist`. For a regression on any of the three
 parameters, the Bambi family below needs less code.
 
 `MarginalVonMises(name, mu, kappa, kappa_mu, **kwargs)` is the
@@ -243,16 +243,16 @@ is behind the Bambi family `MarginalVonMises`.
 
 `VonMisesUniform(link=None)` is the von Mises–uniform mixture as a Bambi
 family. The mean direction `mu` (the response formula), the concentration
-`kappa` and the directed fraction `w` each take predictors and
-group-specific terms. The links are identity, softplus and logit, and `link`
+`kappa` and the mixture weight `w` of the von Mises component each take
+predictors and group-specific terms. The links are identity, softplus and logit, and `link`
 replaces any of them. `kappa` and `w` are single parameters when they have
 no formula, with `HalfNormal(10)` and `Beta(2, 2)` priors. An example is in
 [Mixture extensions](math/mixtures.md#implementation).
 
 `VonMisesMixture(link=None)` is a mixture of two von Mises components, for
-headings around two directions. Its parameters are the directions `mu1` (the
+headings around two directions. Its parameters are the mean directions `mu1` (the
 response formula) and `mu2`, the concentrations `kappa1` and `kappa2`, and
-the weight `w` of the first component. Each takes a formula. The links are
+the mixture weight `w` of component 1. Each takes a formula. The links are
 identity, softplus and logit. Without a formula, `mu2` has a uniform prior,
 `kappa1` and `kappa2` `HalfNormal(10)`, and `w` `Beta(2, 2)`. Sort the
 components of the fit with `sort_vonmises_mixture`. An example is in
@@ -303,9 +303,9 @@ These functions take posterior draws or numbers as arrays.
 | `mixture_log_density(directions, mu, kappa, w)` | Log density of the mixture at one direction, or its average density over several. |
 | `mixture_alignment(direction, mu, w, kappa=None, *, axial=False)` | Expected cosine between a direction (or an axis) and the headings, or the component means without `kappa`. |
 | `compare_directions(log_densities, *, prob=0.90)` | A table that compares the directions which several hypotheses predict: density with its HDI, and the probability that it is above uniform and that it is the highest. |
-| `directed_probability(y, mu, kappa, w=0.5)` | Probability that a heading came from the directed component. The default `w` compares the components without the fitted weight. |
-| `directed_log_ratio(y, mu, kappa)` | Log density of the directed component minus that of the uniform one. |
-| `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with each heading's posterior mean probability, its HDI and the posterior probability that the directed component explains it better, and the draws. |
+| `directed_probability(y, mu, kappa, w=0.5)` | Responsibility of the von Mises component: the probability that a heading came from it. The default `w` gives both components equal weight instead of the fitted mixture weight. |
+| `directed_log_ratio(y, mu, kappa)` | Log density of the von Mises component minus that of the uniform component. |
+| `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with the posterior mean and HDI of this responsibility for each heading, and the posterior probability that the von Mises component explains it better than the uniform component, and the draws. |
 
 A mixture of several von Mises components has the same likelihood when two of
 them swap, so chains can have the components in a different order (label
@@ -655,7 +655,7 @@ for the von Mises–uniform mixture.
 | Method | Result |
 | --- | --- |
 | `density(data, theta)` | Predictive density of a heading at `theta`, `(draws, rows, len(theta))` |
-| `resultant_length(data)` | Agreement of all headings, within and between groups, `(draws, rows)` |
+| `resultant_length(data)` | Mean resultant length of all headings, within and between groups, `(draws, rows)` |
 | `alignment(data, direction=0.0)` | Expected cosine between the headings and `direction`, `(draws, rows)` |
 | `resultant(data)` | Mean resultant vector, as complex numbers `(draws, rows)` |
 | `parameters(data)` | Each group's `mu`, `kappa` (and `w`), `(draws, groups, rows)` |
@@ -668,8 +668,8 @@ from unwrap.population import SimulatedGroups
 
 groups = SimulatedGroups(model, idata)
 conditions = pd.DataFrame({"treatment": ["control", "treated"]})
-agreement = groups.resultant_length(conditions)
-low, high = linear_hdi(agreement[:, 1] - agreement[:, 0], 0.9)
+length = groups.resultant_length(conditions)
+low, high = linear_hdi(length[:, 1] - length[:, 0], 0.9)
 ```
 
 `data` needs the model's predictors only. The same groups appear in every
@@ -851,14 +851,15 @@ concentration slopes. A direction offset does not depend on `n_nodes`.
 The arguments above cover one von Mises likelihood with a direction offset
 and concentration intercept and slopes. For anything else, pass `effects`,
 a list of `GroupEffect`s (from `unwrap.loo`), and for mixtures the
-component weights' logits as `weight_eta`. `group_marginal_log_likelihood`
+logits of the mixture weights as `weight_eta`. `group_marginal_log_likelihood`
 then integrates every listed effect jointly, with the module
 `unwrap.integrals`, and `loo_group_marginal` takes the same arguments.
 
 ```python
 from unwrap.loo import GroupEffect, loo_group_marginal
 
-# von Mises-uniform mixture with direction, concentration and weight offsets
+# von Mises-uniform mixture with offsets on the mean direction,
+# the concentration and the mixture weight
 res = loo_group_marginal(
     idata, bat_id, mu=mu, eta=eta, weight_eta=logit,       # without the bat's own effects
     effects=[GroupEffect("mu", kappa="mu_bat_kappa"),         # b ~ VonMises(0, kappa)
@@ -870,7 +871,7 @@ res.info                                                    # rule used and its 
 | Element | Supported |
 | --- | --- |
 | Likelihood | von Mises; von Mises–uniform mixture (`weight_eta` with one component); mixtures of K von Mises components (`mu`, `eta`, `weight_eta` of shape `(chain, draw, observation, K)`), with a uniform component if `uniform=True` |
-| Target (`GroupEffect.target`) | `"mu"` (mean direction), `"kappa"` (concentration predictor, before the inverse link), `"weight"` (a component's logit), of any `component` |
+| Target (`GroupEffect.target`) | `"mu"` (mean direction), `"kappa"` (concentration predictor, before the inverse link), `"weight"` (the logit of a component's mixture weight), of any `component` |
 | Form | intercept (`x=None`) or slope on a covariate `x` (one value per observation) |
 | Population | Normal (`sigma`) for any effect; von Mises (`kappa`) for a direction intercept |
 | Correlation | Normal effects of one factor may be correlated: `effect_cholesky`, the `(chain, draw, En, En)` Cholesky factor of their covariance in the order listed (an `lkj` prior) |
@@ -879,7 +880,7 @@ res.info                                                    # rule used and its 
 The rule is chosen from the number of effects (`info["rule"]`):
 
 - a von Mises direction intercept with concentration intercept and slopes and nothing else: the closed-form direction integral of the original path, unchanged;
-- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a weight goes to 0 or 1, and at each of those nodes a rule over the direction effects: points around the whole circle, closest together near the group's own direction, for an intercept, and adaptive Gauss–Hermite quadrature (`n_b` nodes) for a slope. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
+- up to 3 effects: a nested rule around each draw's and group's mode, a sinh-mapped trapezoid rule over the concentration and mixture-weight effects (`n_t` nodes per axis, out to `reach` population SDs), which covers the long tails where a mixture weight goes to 0 or 1, and at each of those nodes a rule over the direction effects: points around the whole circle, closest together near the group's own direction, for an intercept, and adaptive Gauss–Hermite quadrature (`n_b` nodes) for a slope. On the bat homing model (three effects, up to 614 observations per bat) it agrees with a brute-force grid to about 1e-3 per draw;
 - more than 3 effects: defensive importance sampling with randomized quasi-Monte Carlo points (`n_qmc`, default 4096) around the mode, on two independent point sets. It warns, and `info["qmc_max_diff"]` is the largest per-draw difference between the two sets. Raise `n_qmc` if it exceeds `qmc_tol` (default 0.01).
 
 These run in JAX (on a GPU if JAX has one) when JAX is installed, and in

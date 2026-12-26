@@ -135,8 +135,8 @@ sensory deprivation change how directly the bats head for the goal?
 Selecting "homing" flights by a straightness threshold would bias the
 comparison, because the treatments may change straightness. Instead, the
 model uses every goal-relative bearing in a von Mises–uniform mixture. Each
-step comes either from a directed von Mises component (goal-directed
-"exploitation") or from a uniform component (search, or "exploration"). The
+step comes either from the von Mises component (goal-directed
+"exploitation") or from the uniform component (search, or "exploration"). The
 mixture is compared with a single von Mises distribution.
 
 Data: A. Goldshtein et al., "Acoustic cognitive map-based navigation in
@@ -158,7 +158,7 @@ headings near the forward march direction, as the locust aligns with
 wide-field motion. Vectorial encoding predicts a choice: the locust commits to
 one swarm or the other and turns left or right. A hierarchical two-component
 von Mises mixture fitted to all the headings represents both: each locust has
-two mean directions, and a weight for each. If optic flow dominates, the
+two mean directions, and a mixture weight for each. If optic flow dominates, the
 headings concentrate near the forward direction. If the locusts commit to a
 swarm, the two mean directions are to the left and to the right.
 

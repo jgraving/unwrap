@@ -223,9 +223,9 @@ link, centre the intercept at $\log 2\approx0.69$ for the same median.
 
 ## Mixture weights: logit
 
-A [mixture](math/mixtures.md) has a third kind of parameter, the weight
-$\omega$ of a component, which must lie between 0 and 1. The logit link maps a
-weight to the predictor scale, and its inverse maps the predictor back:
+A [mixture](math/mixtures.md) has a third kind of parameter, the mixture weight
+$\omega$ of a component, which must lie between 0 and 1. The logit link maps it
+to the predictor scale, and its inverse maps the predictor back:
 
 $$
 \operatorname{logit}(\omega) = \log\frac{\omega}{1-\omega},
@@ -235,11 +235,13 @@ $$
 
 The inverse logit is also called the logistic or sigmoid function. In the bat
 example ([Python](notebooks/bat_homing.ipynb) ·
-[R](notebooks_r/bat_homing.ipynb)), $\omega$ is the probability that a step
-is directed and not random. In the two-direction locust example
+[R](notebooks_r/bat_homing.ipynb)), $\omega$ is the mixture weight of the von Mises
+component, the probability that a step is directed and not random. In the
+two-direction locust example
 ([Python](notebooks/locust_decision.ipynb) ·
-[R](notebooks_r/locust_decision.ipynb)), it is the probability that a
-heading comes from one direction and not the other. The logit link is
+[R](notebooks_r/locust_decision.ipynb)), it is the mixture weight of
+component 1, the probability that a heading comes from this component and not
+from the other. The logit link is
 not for $\kappa$, which can be larger than 1.
 
 The derivative is
@@ -249,7 +251,7 @@ $$
 $$
 
 It is largest at $\omega=0.5$, where $\eta_\omega=0$, and falls towards zero
-as the weight approaches 0 or 1. When almost all headings come from one
+as the mixture weight approaches 0 or 1. When almost all headings come from one
 component, the data contain little information about how large
 $\lvert\eta_\omega\rvert$ is, and the prior has more influence on the
 posterior. [Mixture weights for individual
@@ -258,10 +260,10 @@ it.
 
 A coefficient adds to the log odds of the component, so it multiplies the odds
 $\omega/(1-\omega)$ by its exponential. The same coefficient changes $\omega$ less
-near 0 or 1 than near 0.5, so report predicted weights at chosen predictor
-values. To place a prior, centre the intercept at the logit of the weight you
-expect. For example, $\operatorname{logit}(0.8)\approx1.39$ gives a prior median
-weight of 0.8.
+near 0 or 1 than near 0.5, so report predicted mixture weights at chosen
+predictor values. To place a prior, centre the intercept at the logit of the
+mixture weight you expect. For example, $\operatorname{logit}(0.8)\approx1.39$ gives a prior median
+mixture weight of 0.8.
 
 `unwrap.link` has both functions, as `logit` and `inverse_logit` (alias
 `inv_logit`). In R, use `qlogis` for the logit and `plogis` for its inverse, and

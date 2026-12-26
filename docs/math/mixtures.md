@@ -1,19 +1,23 @@
 # Mixture extensions
 
-A single von Mises distribution has one preferred direction. Some data
-instead combine directed and undirected headings, or contain competing
-preferred directions. Mixtures extend the [GLM](circular-glms.md) and [multilevel GLM](multilevel-circular-glms.md)
-framework by combining observation densities with estimated weights.
-This chapter covers the two mixtures used in the worked examples: a
-directed component plus a uniform one, and two von Mises components.
+A single von Mises distribution has one peak, at its mean direction. Some data
+instead combine directed and undirected headings, or headings toward two
+different directions. A mixture describes such data with two component
+distributions, and its **mixture weight** $\omega$ is the probability that a
+heading comes from the first of them. Mixtures extend the [GLM](circular-glms.md)
+and [multilevel GLM](multilevel-circular-glms.md) framework: the weight gets its own
+linear predictor, like the mean direction and the concentration.
+This chapter covers the two mixtures used in the worked examples: a von Mises
+component with a uniform component, and two von Mises components.
 
 Here $\mathcal{M}$ denotes the [von Mises density](von-mises.md), $n$ indexes
 observations, and $i$ identifies an animal.
 
 ## Directed and undirected headings: von Mises–uniform
 
-The von Mises–uniform mixture (vMU) combines a directional component and a
-uniform component:
+The von Mises–uniform mixture (vMU) combines a **von Mises component**, which
+describes the directed headings, and a **uniform component**, which describes
+the undirected ones:
 
 $$
 p(y_n\mid\Theta)
@@ -21,14 +25,17 @@ p(y_n\mid\Theta)
 +(1-\omega_n)\frac{1}{2\pi}.
 $$
 
-$\omega_n$ is the probability that an observation comes from the directed
-component, and $1-\omega_n$ is the probability of the uniform component.
-$\kappa_n$ describes consistency **within the directed component**. The model
-can therefore separate a change in the prevalence of directed headings from
-a change in their precision, rather than making one concentration absorb both.
+$\omega_n$ is the mixture weight of the von Mises component: the probability
+that an observation comes from it. The mixture weight of the uniform component
+is $1-\omega_n$. At $\omega_n=1$ all headings are directed, and at
+$\omega_n=0$ all are uniform. $\mu_n$ and $\kappa_n$ are the mean direction and
+the concentration **of the von Mises component**. The model can therefore
+separate a change in how often headings are directed ($\omega_n$) from a change
+in how closely the directed headings follow their mean direction ($\kappa_n$).
+A single von Mises distribution has only one concentration for both.
 
 Use the same identity and softplus links for $\mu_n$ and $\kappa_n$.
-For the weight, define a linear predictor with coefficients $\boldsymbol{\gamma}$:
+For the mixture weight, define a linear predictor with coefficients $\boldsymbol{\gamma}$:
 
 $$
 \begin{aligned}
@@ -41,38 +48,40 @@ $$
 The inverse-logit, also called the sigmoid, maps an unconstrained prediction
 to a probability between zero and one. Its forward link is
 $\operatorname{logit}(\omega)=\log[\omega/(1-\omega)]$.
-Predictors can change mean direction, directed-component concentration, and
-the directed fraction separately.
+Each predictor can therefore change the mean direction, the concentration and
+the mixture weight of the von Mises component separately.
 
 ### Which component could have generated an observation?
 
-Let $w_n=1$ denote the directed component and $w_n=0$ the uniform component.
+Let $z_n=1$ denote the von Mises component and $z_n=0$ the uniform component.
 For a particular parameter draw $\Theta$,
 
 $$
-P(w_n=1\mid y_n,\Theta)
+P(z_n=1\mid y_n,\Theta)
 =\frac{\omega_n\mathcal{M}(y_n\mid\mu_n,\kappa_n)}
 {\omega_n\mathcal{M}(y_n\mid\mu_n,\kappa_n)+(1-\omega_n)/(2\pi)}.
 $$
 
-This **responsibility** is a probability of component membership under the
-model. Evaluate it for each posterior draw and summarize across draws to
+This is the **responsibility** of the von Mises component for heading $y_n$: the
+probability that this one heading came from it. The mixture weight $\omega_n$ is
+the same probability before the heading is known. Evaluate it for each posterior draw and summarize across draws to
 include parameter uncertainty. A component's biological interpretation
 depends on the experiment, and membership alone does not establish a behavioral
-mechanism. If $\kappa_n$ is near zero, the directed component also becomes
-nearly uniform, making its weight difficult to distinguish from concentration.
+mechanism. If $\kappa_n$ is near zero, the von Mises component also becomes
+nearly uniform, so the data cannot distinguish a low mixture weight from a low
+concentration.
 
-![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
-![Left: a ring plot of a von Mises–uniform mixture. The blue directed component has weight 0.6, mean 30° and concentration 6, stacked on the grey uniform component, a constant band of weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the probability that a heading came from the directed component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
+![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The black outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu.svg#only-light)
+![Left: a ring plot of a von Mises–uniform mixture. The blue von Mises component has mixture weight 0.6, mean direction 30° and concentration 6, stacked on the grey uniform component, a constant band with mixture weight 0.4. The light outline is the mixture density. Forty simulated headings sit on the rim. Right: the responsibility of the von Mises component, plotted against heading. It is near 0.9 around 30° and falls to almost zero beyond about 90° away.](../assets/mixture-vmu-dark.svg#only-dark)
 
-Headings near the directed mean are most likely, but never certain, to come
-from the directed component, because the uniform component has density in
-every direction. Far from the mean, membership in the uniform component is
-nearly certain.
+Headings near the mean direction are most likely, but never certain, to come
+from the von Mises component, because the uniform component has density in
+every direction. Headings far from the mean direction almost certainly come
+from the uniform component.
 
 ## Two competing directions: a two-component von Mises mixture
 
-For two directional components,
+For two von Mises components,
 
 $$
 \begin{aligned}
@@ -82,12 +91,15 @@ p(y_n\mid\Theta)
 \end{aligned}
 $$
 
-Each component has a mean direction and concentration, with its own predictor
-effects if needed. The weight uses the same inverse-logit mapping as above.
+$\omega_n$ is the mixture weight of component 1, and $1-\omega_n$ that of
+component 2. Each component has a mean direction and concentration, with its own
+predictor effects if needed. The mixture weight uses the same inverse-logit
+mapping as above.
 Two components need not produce two visibly separate peaks if they overlap.
 They describe candidate directional processes, and the fitted density should
-be checked against the observations. The mean of the whole mixture can lie
-between its preferred directions or be undefined when their effects cancel.
+be checked against the observations. The mean direction of the whole mixture can
+lie between the mean directions of the two components, or be undefined when the
+components cancel.
 Inspect the predictive density and component-specific predictions as well.
 
 ![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component.svg#only-light)
@@ -95,8 +107,9 @@ Inspect the predictive density and component-specific predictions as well.
 
 ## Add animal differences to a mixture
 
-Mixture weights can vary among animals alongside component means and
-concentrations. For example, a hierarchical weight model is
+Mixture weights can vary among animals, as can the mean directions and
+concentrations of the components. For example, a hierarchical model of the
+mixture weight is
 
 $$
 \begin{aligned}
@@ -107,16 +120,17 @@ c_i&\sim\mathcal{N}(0,\tau_\omega^2),\\
 $$
 
 $c_i$ is an animal-specific offset and $\tau_\omega$ its population standard
-deviation, with a suitable hyperprior. Component means and concentrations
-can have the same partially pooled coefficients described for [multilevel GLMs](multilevel-circular-glms.md).
+deviation, with a suitable hyperprior. The mean directions and concentrations
+of the components can have the same partially pooled coefficients described for [multilevel GLMs](multilevel-circular-glms.md).
 
 Repeated observations help distinguish animals that each mix between two
 directions from animals that consistently choose different directions.
-Priors on the weight offsets matter: narrow distributions favor similar
-weights among animals, while wider distributions allow weights close to
+Priors on the offsets $c_i$ matter: narrow distributions favor similar
+mixture weights among animals, while wider distributions allow weights close to
 zero or one. Check what those priors imply on the probability scale.
-This mixture specifies component probabilities for observations. Temporal
-persistence or transitions between states require additional structure.
+The mixture treats the component of each observation as independent of the one
+before it, given $\omega_{in}$. Temporal persistence or transitions between
+states require additional structure.
 
 ## More than two components
 
@@ -127,20 +141,20 @@ model. Problems that are manageable with two components become severe:
 
 - **Label switching and identifiability.** The number of equivalent
   relabellings grows with the number of components, and components with
-  similar means and concentrations are only weakly identified by the data.
+  similar mean directions and concentrations are only weakly identified by the data.
 - **Multimodal posteriors.** Chains can settle in different modes, so
   convergence diagnostics and posterior summaries become hard to trust.
 - **Collapsing or overlapping components.** Two components can merge into
-  one direction, or one can take almost no weight or a concentration near
+  one direction, or one can get a mixture weight or a concentration near
   zero, leaving parameters the data barely inform.
-- **Prior sensitivity.** Priors on weights, directions and concentrations
+- **Prior sensitivity.** Priors on mixture weights, mean directions and concentrations
   shape which configurations the sampler explores, and their joint
   implications on the circle are hard to anticipate.
 - **Exceptional data.** Even when such a model can be fitted, estimating
   more than two components reliably takes exceptionally good data: many
   headings, usually many animals, and components that are well separated
-  in direction. Each extra component needs its own direction,
-  concentration and weight to be informed by the observations.
+  in direction. The observations must inform the mean direction,
+  concentration and mixture weight of every extra component.
 
 If an experiment seems to call for more than two directions, first check
 whether a two-component or von Mises–uniform model, or a different design,
@@ -162,8 +176,8 @@ density. Ordering angles requires a stated reference direction, because on a
 circle neither of two directions comes first.
 
 Fixing one component to uniform removes the vMU model's label symmetry, but
-the weight and the concentration are still weakly identified when the two
-components are similar, for example when the directed component has a
+the mixture weight and the concentration are still weakly identified when the
+two components are similar, for example when the von Mises component has a
 concentration near zero. For either mixture, compare predictions with observed
 angular distributions at both animal and population levels before assigning
 biological meaning.
@@ -172,8 +186,9 @@ biological meaning.
 
 The von Mises–uniform mixture is a
 [Bambi family](../api.md#bambi-families-unwrapfamilies). Its three
-parameters, the mean direction, the concentration `kappa` and the directed
-fraction `w`, each take a formula with predictors and animal-specific terms:
+parameters are the mean direction, the concentration `kappa` and the mixture
+weight `w` of the von Mises component. Each takes a formula with predictors and
+animal-specific terms:
 
 ```python
 import bambi as bmb
@@ -206,7 +221,7 @@ idata = model.fit()
 ```
 
 [`summarize_directed`](../api.md#mixtures-unwrapmixture) then gives the
-probability that each heading came from the directed component:
+responsibility of the von Mises component for each heading:
 
 ```python
 from unwrap.mixture import summarize_directed
@@ -221,8 +236,8 @@ The [bat homing notebook](../notebooks/bat_homing.ipynb) writes the same
 kind of model out in PyMC.
 
 The mixture of two von Mises components is a Bambi family too. It has a
-formula for each component's direction and concentration and for the weight
-`w` of the first component:
+formula for each component's mean direction and concentration and for the
+mixture weight `w` of component 1:
 
 ```python
 from unwrap.diagnostics import check_convergence

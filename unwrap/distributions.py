@@ -46,9 +46,9 @@ class VonMisesMixture:
     w : tensor_like of float
         The mixture weights, with each element in [0, 1] and sum(w) = 1.
     mu : tensor_like of float
-        The component means (angles, in radians).
+        The mean directions of the components, in radians.
     kappa : tensor_like of float
-        The concentration parameters for the components.
+        The concentrations of the components.
     """
 
     def __new__(cls, name, w, mu, kappa, **kwargs):
@@ -74,11 +74,11 @@ class VonMisesUniformMixture:
     Parameters
     ----------
     w : tensor_like of float
-        Weight of the directed component, in [0, 1].
+        Mixture weight of the von Mises component, in [0, 1].
     mu : tensor_like of float
-        Mean direction of the directed component, in radians.
+        Mean direction of the von Mises component, in radians.
     kappa : tensor_like of float
-        Concentration of the directed component.
+        Concentration of the von Mises component.
 
     ``VonMisesUniformMixture(name, w, mu, kappa)`` is a variable in a model
     context, and ``VonMisesUniformMixture.dist(w, mu, kappa)`` the unnamed
