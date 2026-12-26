@@ -134,7 +134,7 @@ def predictive_density_figure(density_data, levels, colors):
 def population_summary_figure(res_full, dens_xlim, colors, plots):
     """The population-level vMU summaries by treatment (dot: posterior
     mean, whisker: HDI): mixture weight, concentration, density at the
-    goal, the goalward probabilities within ±30 and ±90 deg, and the mean cosine to the goal."""
+    goal, the goalward probabilities within ±30 and ±90 deg, and the alignment with the goal."""
     specs = [
         ("p_mean", "p_lo", "p_hi", "Mixture weight, p(directed)", (0, 1), 0.5),
         ("kappa_mean", "kappa_lo", "kappa_hi", "Concentration (κ)", None, None),
@@ -142,7 +142,7 @@ def population_summary_figure(res_full, dens_xlim, colors, plots):
          "Density at the goal (von Mises)", dens_xlim, 1.0 / (2.0 * np.pi)),
         ("goal30_mean", "goal30_lo", "goal30_hi", "Goalward probability (±30°)", (0, 1), 30 / 180),
         ("goal90_mean", "goal90_lo", "goal90_hi", "Goalward probability (±90°)", (0, 1), 90 / 180),
-        ("align0_mean", "align0_lo", "align0_hi", "Mean cosine to the goal", (0, 1), None),
+        ("align0_mean", "align0_lo", "align0_hi", "Alignment with the goal", (0, 1), None),
     ]
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.8))
     axes = axes.ravel()

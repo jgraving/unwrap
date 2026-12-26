@@ -544,7 +544,7 @@ typical_individual_plot <- function(table, density_limits) {
     panel("dens0_dir", "Density at the goal (von Mises)", 1 / (2 * pi), density_limits),
     panel("goal30", "Goalward probability (\u00b130\u00b0)", 30 / 180, c(0, 1)),
     panel("goal90", "Goalward probability (\u00b190\u00b0)", 90 / 180, c(0, 1)),
-    panel("align0", "Mean cosine to the goal", NULL, c(0, 1)))
+    panel("align0", "Alignment with the goal", NULL, c(0, 1)))
   for (i in c(2, 3, 5, 6)) panels[[i]] <- panels[[i]] + theme(axis.text.y = element_blank())
   patchwork::wrap_plots(panels, ncol = 3)
 }
@@ -557,5 +557,5 @@ individual_summary_plot <- function(new_individuals, individuals, density_limits
     panel("p", "Mixture weight, p(directed)", 0.5, c(0, 1)),
     panel("kappa", "Concentration (\u03ba)"),
     panel("dens0_mix", "Predictive density (1/rad)", 1 / (2 * pi), density_limits),
-    panel("align0", "Mean cosine to the goal", NULL, c(0, 1)), ncol = 1)
+    panel("align0", "Alignment with the goal", NULL, c(0, 1)), ncol = 1)
 }
