@@ -23,33 +23,23 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Periwinkles: a periodic likelihood does not depend on where the angles start
 
-An angle has no natural zero. Compass bearings count from north, but a
-heading could just as well be measured from the shoreline or from the
-direction an animal was released in. A model for directions should give the
-same answer whichever origin is chosen.
+A heading can be measured from north, from the shoreline, or from any other direction. This choice is arbitrary, so the conclusions of a circular regression should not depend on it.
 
-We check this with the blue periwinkle data of Fisher (1993, Appendix B.20):
-31 small snails (*Nodilittorina unifasciata*) were moved downshore from the
-height where they normally live, and the direction and distance each one
-travelled were recorded. Three otherwise identical regressions of heading on
-distance are fitted twice, once to the recorded headings and once after
-rotating every heading by $\pi/2$:
+We test this with the headings of 31 small blue periwinkles (*Nodilittorina unifasciata*). The snails were moved down the shore, below the height at which they normally live, and the distance and the heading that each one moved were recorded ([Fisher 1993](https://doi.org/10.1017/CBO9780511564345), Appendix B.20). We ask how the heading changes with the distance. We fit each model twice: to the headings as they were recorded, and to the same headings after adding 90° to all of them.
 
-* a von Mises model with the identity link for the mean direction (the
-  repository's `unwrap_von_mises` family: the likelihood is periodic in
-  $\mu$, so no wrapping link is needed);
-* a von Mises model with the bounded link $\mu = 2\arctan(\eta)$ (brms's
-  `von_mises` family with its default `tan_half` link);
-* a Normal model that treats the angles as ordinary numbers.
+| Question | Model | Same answer for the recorded and the rotated headings? |
+| --- | --- | --- |
+| What happens if we treat headings as ordinary numbers? | Normal | No. After the rotation, the estimated direction is far from the observed headings. |
+| Is it enough to use a circular distribution? | von Mises, 2·arctan link | No. After the rotation, the sampler does not converge. |
+| What if the mean direction can move freely around the circle? | von Mises, identity link | Yes. |
 
-A periodic likelihood gives the same science in both frames. The bounded
-link and the linear treatment do not. This is the R twin of
-`notebooks/periwinkle_rotation/periwinkle_rotation.ipynb`, with the same data,
-models and priors in brms.
+All three models have the same predictor. They differ in the distribution of the headings and in the link for the mean direction.
+
+With the last model, the snails that moved farthest headed about 74°, and the snails that moved only a few centimeters headed about 137°.
 
 ## Setup
 
-[R setup guide](https://jgraving.github.io/unwrap/getting-started-r/)
+See the [R setup guide](https://circularstats.org/unwrap/getting-started-r/).
 
 ```{r}
 #| cell-id: "934308f6"
@@ -59,13 +49,13 @@ models and priors in brms.
 # could silently drift from the verified set. Run the one-time setup on
 # the R setup page first (docs/getting-started-r.md).
 
-required <- c("brms", "posterior", "loo", "ggplot2", "ragg", "digest")
+required <- c("brms", "posterior", "loo", "ggplot2", "ragg", "digest", "scales")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 
 cmdstan_ok <- tryCatch(
   dir.exists(as.character(cmdstanr::cmdstan_path())),
@@ -73,7 +63,7 @@ cmdstan_ok <- tryCatch(
 if (!cmdstan_ok)
   stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
        " R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}
@@ -85,9 +75,8 @@ suppressPackageStartupMessages({
     library(ggplot2)
 })
 
-# The repository's R helpers (custom brms family + circular statistics)
-# and this study's data, model, post-hoc and figure code, found from any of the
-# directories the notebook may be run from.
+# The R functions of unwrap, and the code for this example in the folder
+# notebooks_r/periwinkle_rotation/.
 repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
     if (file.exists(file.path("..", "R", "families.R"))) ".." else
     if (file.exists(file.path("R", "families.R"))) "." else
@@ -115,151 +104,261 @@ data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
 
 ## The data
 
-Each row is one periwinkle: the distance it travelled and its heading in
-radians. `log_distance` = log1p(distance) is the predictor, as in the paper.
-`direction_unshifted` is the heading wrapped to $[-\pi, \pi)$ and
-`direction_shifted` the same heading rotated by $\pi/2$. The file is
-checked against the SHA-256 the Python twin pins
-(`notebooks/periwinkle_rotation/data.py`).
+Each row is one snail. `distance` is the distance it moved, in centimeters, and `direction` is its heading in radians, clockwise from north. We add three columns:
+
+- `log_distance` is log(1 + distance), the predictor of all models. With the logarithm, the same *relative* change in distance has about the same effect at short and at long distances.
+- `direction_unshifted` is the recorded heading, between −π and π (−180° and 180°).
+- `direction_shifted` is the heading after adding π/2 (90°), also between −π and π.
 
 ```{r}
 #| cell-id: "8abe17c2"
-# The 31 headings and distances, with the headings in both frames (as
-# recorded and rotated by pi/2; periwinkle_table, in data.R).
 data <- periwinkle_table(file.path(ensure_data("periwinkles"), "periwinkles.csv"))
-cat(nrow(data), "periwinkles; distance", min(data$distance), "to", max(data$distance), "\n")
 head(data)
 ```
 
-## Three models, fitted in two frames
+The figure below shows both versions of the headings against the distance. They contain the same information, because the difference between any two headings is the same.
 
-For periwinkle $i$ with predictor $x_i$ = log1p(distance), all three
-models share the linear predictor $\eta_i = \beta_0 + \beta_1 x_i$:
+```{r}
+#| cell-id: "headings-figure"
+save_figure(headings_plot(data), "periwinkles_headings", 5.6, 2.6)
+```
+
+The top and the bottom of each panel are the same direction: −180° and 180° are both the end and the start of the circle. We call this place the **seam**. In the recorded headings, only a few snails lie close to it. After the rotation, the seam runs through the middle of the data. Headings that differ by a few degrees are now at opposite ends of the axis.
+
+## What happens if we treat headings as ordinary numbers?
+
+The first model is an ordinary linear regression. For snail $i$ with heading $y_i$ and distance $d_i$:
 
 $$
 \begin{aligned}
-\text{von Mises, identity:}\quad & y_i \sim \operatorname{VM}(\eta_i, \kappa),\\
-\text{von Mises, 2arctan:}\quad & y_i \sim \operatorname{VM}(2\arctan\eta_i, \kappa),\\
-\text{Normal:}\quad & y_i \sim \operatorname{Normal}(\eta_i, \sigma).
+y_i &\sim \mathrm{Normal}(\mu_i,\sigma),\\
+\mu_i &= \beta_0+\beta_1\log(1+d_i).
 \end{aligned}
 $$
 
-The von Mises density depends on $\mu$ only through $\cos(y-\mu)$, so
-rotating every heading by $\pi/2$ is absorbed by $\beta_0$ with nothing
-else changing. The 2arctan link keeps $\mu$ inside $(-\pi, \pi)$, so a
-mean direction near $\pm\pi$ can be reached only as $\eta \to \pm\infty$;
-the Normal model has no notion that $-\pi$ and $\pi$ are the same
-direction.
+- $\mu_i$ is the mean direction of snails that move the distance $d_i$.
+- $\beta_1$ is the change of the mean direction with the distance, in radians per unit of $\log(1+d)$.
+- $\sigma$ is the standard deviation of the headings around the mean direction.
 
-The priors are the Python twin's, which are Bambi's defaults
-(`models.R`, `periwinkle_spec`): the identity-link intercept is circular
-uniform, $\kappa$ has a half Student-$t$(4, 0, 1) prior and no predictors,
-and the Normal model's priors scale with each frame's response. Each fit
-uses seed 42 and four chains of 1000 warm-up and 1000 draws. With
-`UNWRAP_R_FIT_CACHE=1` the fits are read from (or saved to) the fit cache.
+We use the default priors of the Python package Bambi, so that the Python and the R version of this example fit the same models. Bambi calculates them from the mean and the standard deviation of the headings and of the predictor. They are therefore different for the recorded and for the rotated headings. The table lists them with central 90% ranges.
+
+| Parameter | Recorded headings | Rotated headings | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction at the average of $\log(1+d)$ | Normal(1.29, 12.4), −1093° to 1241° | Normal(0.43, 26.7), −2495° to 2544° | Very wide: several turns around the circle. | `Intercept` |
+| Change with distance, $\beta_1$ | Normal(0, 3.34), −314° to 314° | Normal(0, 7.20), −679° to 679° | No expected direction of the change, and very wide. | `b_log_distance` |
+| Standard deviation, $\sigma$ | HalfStudentT(4, 1.22), 5° to 193° | HalfStudentT(4, 2.62), 10° to 418° | From almost identical headings to headings all around the circle. | `sigma` |
 
 ```{r}
-#| cell-id: "3f85bdd0"
-# What varies: the family and the mean link. Each model regresses the
-# heading on log1p(distance) and is fitted in both frames.
-periwinkle_model_table()
+#| cell-id: "normal-fit"
+normal_model <- function(response) {
+  priors <- list(
+    direction_unshifted =
+      prior(normal(1.2944, 12.3842), class = "Intercept") +
+      prior(normal(0, 3.336), class = "b") +
+      prior(student_t(4, 0, 1.2159), class = "sigma"),
+    direction_shifted =
+      prior(normal(0.433, 26.7332), class = "Intercept") +
+      prior(normal(0, 7.2012), class = "b") +
+      prior(student_t(4, 0, 2.6248), class = "sigma"))
+  list(formula = bf(as.formula(paste(response, "~ log_distance")), family = gaussian()),
+       prior = priors[[response]])
+}
+
+sample_model <- function(model, model_data) {
+  brm(model$formula, data = model_data, prior = model$prior, stanvars = model$stanvars,
+      chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
+      backend = "cmdstanr", refresh = 0, silent = 2)
+}
+
+# Fits the model to the recorded headings (direction_unshifted) and to the
+# rotated headings (direction_shifted). Reads the saved fits, after checking
+# that they were sampled from this model, or samples them: 4 chains of 1,000
+# draws after 1,000 warmup steps.
+fits_normal <- periwinkle_load_frames("gaussian", data, normal_model, sample_model,
+                                      SEED, ITER, WARMUP)
+gate_normal <- convergence_gate(lapply(fits_normal, function(fit) list(gaussian = fit)))
+check_gate(gate_normal)
+estimates_table(fits_normal, "gaussian")
 ```
+
+Both fits converged. The table shows the posterior mean and the 90% highest-density interval (HDI) of each estimate. The estimates from the rotated headings are rotated back by 90°, so the two columns should be equal. They are not. At 100 cm, the mean direction is 85° [51°, 116°] with the recorded headings, and −27° [−96°, 45°] with the rotated headings.
+
+The figure below shows the **posterior predictive density**: how likely a new snail is to head in each direction, after moving a given distance. A value of 1 is the density of headings spread evenly around the circle. We wrap the Normal density onto the circle, so that a heading of 190° counts as −170°. The solid line is the mean direction, the dashed lines are its 90% HDI, and open circles are the observed headings.
+
+```{r}
+#| cell-id: "normal-figure"
+save_figure(predictive_density_plot(fits_normal, "gaussian", data),
+            "periwinkles_density_normal", 6.4, 2.8)
+```
+
+After the rotation, the headings of the snails lie at both ends of the axis, and the model places the mean direction between them, on the opposite side of the circle. It also needs a standard deviation of 2.7 radians (155°), so the predicted headings are almost uniform. Nothing in the output warns about this, because the sampler converged.
+
+The recorded headings are affected too, although less. The model predicts that snails that move only 5 cm head 54° [3°, 101°], and that the heading tends to *increase* with distance (slope 0.19 [−0.22, 0.61]). The two snails with headings close to −160° pull the line down at short distances. On the circle, these headings are close to the other snails that head toward 170°.
+
+The next model uses a distribution for which −180° and 180° are the same direction.
+
+## Is it enough to use a circular distribution?
+
+The [von Mises distribution](https://circularstats.org/unwrap/angle-basics/#from-summaries-to-a-model) is defined on the circle. It depends on the heading only through $\cos(y_i-\mu_i)$, so it has no seam. Many circular regressions combine it with a link function that keeps the mean direction between −180° and 180°:
+
+$$
+\begin{aligned}
+y_i &\sim \mathrm{VonMises}(\mu_i,\kappa),\\
+\mu_i &= 2\arctan(\eta_i),\\
+\eta_i &= \beta_0+\beta_1\log(1+d_i).
+\end{aligned}
+$$
+
+- $\mu_i$ is again the mean direction of snails that move the distance $d_i$.
+- $\eta_i$ is the linear predictor. The link $2\arctan$ turns it into a direction: $\eta=0$ is 0°, $\eta=1$ is 90°, and ±180° is reached only when $\eta$ goes to $\pm\infty$.
+- $\kappa$ is the concentration of the headings around the mean direction. It replaces $\sigma$, and a higher value means more similar headings.
+
+The priors are again the defaults of Bambi. They do not depend on the headings, so they are the same for the recorded and the rotated headings.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Linear predictor at the average of $\log(1+d)$ | Normal(0, 10.2) | −16.8 to 16.8 (−173° to 173°) | Allows almost every direction, but favors directions close to 180°. | `Intercept` |
+| Change of the linear predictor with distance, $\beta_1$ | Normal(0, 2.74) | −4.5 to 4.5 | No expected direction of the change, and very wide. | `b_log_distance` |
+| Concentration, $\kappa$ | HalfStudentT(4, 1) | 0.07 to 2.8 (mean resultant length 0.03 to 0.79) | From almost uniform headings to clearly directed headings. | `kappa` |
+
+```{r}
+#| cell-id: "arctan-fit"
+# brms calls this link "tan_half", and has it in its own von Mises family.
+arctan_model <- function(response) {
+  list(formula = bf(as.formula(paste(response, "~ log_distance")),
+                    family = von_mises(link = "tan_half")),
+       prior = prior(normal(0, 10.1849), class = "Intercept") +
+         prior(normal(0, 2.7435), class = "b") +
+         prior(student_t(4, 0, 1), class = "kappa"))
+}
+
+fits_arctan <- periwinkle_load_frames("vm_tan2", data, arctan_model, sample_model,
+                                      SEED, ITER, WARMUP)
+gate_arctan <- convergence_gate(lapply(fits_arctan, function(fit) list(vm_tan2 = fit)))
+check_gate(gate_arctan)
+estimates_table(fits_arctan, "vm_tan2", gate_arctan)
+```
+
+With the recorded headings, the model converges, and the mean direction now decreases with distance, from 135° [117°, 151°] at 5 cm to 64° [40°, 87°] at 100 cm.
+
+With the rotated headings, the sampler did not converge: $\hat R$ is 1.70 (above our limit of 1.01), and the effective sample size is 6 (below our limit of 400). We do not report estimates from this fit. The figure below shows its predictions only to explain what went wrong.
+
+```{r}
+#| cell-id: "arctan-figure"
+save_figure(predictive_density_plot(fits_arctan, "vm_tan2", data, gate_arctan),
+            "periwinkles_density_arctan", 6.4, 2.8)
+```
+
+The seam is no longer in the distribution, but it is still in the link. After the rotation, the mean direction of most snails is close to 180°. The model can only reach it with a very large positive or negative $\eta$. To move from 170° to −170°, a change of 20° on the circle, $\eta$ has to go from 11.4 to −11.4, and passes through every other direction on the way. Large positive and large negative values of $\eta$ then describe almost the same directions, and the sampler does not move between them reliably. The estimated line for the rotated headings is almost flat at most distances, and stays close to the seam of the link. In the figure, this seam is at 90°, because we rotated the headings back.
+
+A different sampler setting would not solve this, because the problem depends on where the headings lie relative to 0°. The last model removes the link.
+
+## What if the mean direction can move freely around the circle?
+
+The von Mises distribution gives the same probability for $\mu$ and $\mu+360°$. The mean direction therefore does not have to stay between −180° and 180°, and we can use the linear predictor directly. This is the [identity link](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link):
+
+$$
+\begin{aligned}
+y_i &\sim \mathrm{VonMises}(\mu_i,\kappa),\\
+\mu_i &= \beta_0+\beta_1\log(1+d_i).
+\end{aligned}
+$$
+
+The parameters have the same meaning as in the Normal model, with the concentration $\kappa$ in place of $\sigma$. Rotating all headings by 90° adds 90° to $\beta_0$, and changes nothing else.
+
+| Parameter | Prior | 90% range | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction at the average of $\log(1+d)$ | Circular uniform | All directions | Every direction is equally likely, so the prior does not depend on the rotation. | `Intercept` |
+| Change with distance, $\beta_1$ | Normal(0, 2.74) | −259° to 259° | As in the previous model. Here it is a change of the direction itself, in radians. | `b_log_distance` |
+| Concentration, $\kappa$ | HalfStudentT(4, 1) | 0.07 to 2.8 (mean resultant length 0.03 to 0.79) | As in the previous model. | `kappa` |
+
+These default priors are weak. The guide explains how to [choose priors](https://circularstats.org/unwrap/priors/) for your own data.
 
 ```{r}
 #| cell-id: "aef2915c"
-# The von Mises regression with the identity mean link on the recorded
-# headings, written out: the unwrap_von_mises family (the likelihood is
-# periodic in mu, so no wrapping link is needed), a circular-uniform
-# intercept and Bambi's default priors on the slope and the concentration,
-# as in the Python twin.
-form_identity <- bf(direction_unshifted ~ log_distance, family = unwrap_von_mises)
-prior_identity <-
-  prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept") +
-  prior(normal(0, 2.7435), class = "b") +
-  prior(student_t(4, 0, 1), class = "kappa")
-model_data <- data[, c("direction_unshifted", "log_distance")]
+# unwrap_von_mises is the von Mises family of unwrap, with the identity link.
+# A von Mises prior with a concentration of almost 0 is circular uniform.
+identity_model <- function(response) {
+  list(formula = bf(as.formula(paste(response, "~ log_distance")), family = unwrap_von_mises),
+       prior = prior("unwrap_von_mises(0, 2.220446049250313e-16)", class = "Intercept") +
+         prior(normal(0, 2.7435), class = "b") +
+         prior(student_t(4, 0, 1), class = "kappa"),
+       stanvars = stan_unwrap_fun + modulo_circular_fun)
+}
 
-# Reads the saved fit (after checking that its Stan code is that of the
-# model it was sampled from), or samples it with brm(). The helper then
-# reads the other five fits.
-fit_identity <- periwinkle_load_fit("original", "vm_identity", form_identity, prior_identity,
-  stan_unwrap_fun + modulo_circular_fun, data, SEED, ITER, WARMUP,
-  function() brm(form_identity, data = model_data, prior = prior_identity,
-                 stanvars = stan_unwrap_fun + modulo_circular_fun,
-                 chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
-                 backend = "cmdstanr", refresh = 0, silent = 2))
-fits <- periwinkle_fit_all(data, SEED, CHAINS, ITER, WARMUP,
-                           fitted = list(original = list(vm_identity = fit_identity)))
-fits$original$vm_identity$formula
+fits_identity <- periwinkle_load_frames("vm_identity", data, identity_model, sample_model,
+                                        SEED, ITER, WARMUP)
+gate_identity <- convergence_gate(lapply(fits_identity, function(fit) list(vm_identity = fit)))
+check_gate(gate_identity)
+estimates_table(fits_identity, "vm_identity")
 ```
 
-### Check convergence
-
-Each fit's scalar parameters must reach $\hat R \le 1.01$ and a bulk
-effective sample size of at least 400 with no divergent transitions. The
-identity-link intercept is an angle, so it gets the circular $\hat R$ and
-ESS.
-
-The rotated 2arctan fit is expected not to converge. Rotating the headings
-puts the mean directions next to the bound of the link, which the sampler can
-reach only by sending $\eta$ towards infinity. It fails here as it does in
-Python, so the figures mark it as not converged.
-
-The mean direction of every fit is computed from its coefficients, and the
-second check confirms that the likelihood evaluated at it reproduces brms's
-pointwise log-likelihood for each fit.
+Both fits converged. The intercept is an angle, so we check it with the [circular $\hat R$](https://circularstats.org/unwrap/math/diagnostics/). The estimates from the recorded and the rotated headings are now the same, apart from differences of about 1° because each fit has its own random draws.
 
 ```{r}
-#| cell-id: "f2045a07"
-gate <- convergence_gate(fits)
-check_gate(gate)
-for (frame in names(fits)) for (name in names(fits[[frame]]))
-  check_mean_direction(frame, name, fits[[frame]][[name]], data)
-cat("Mean directions reproduce the log-likelihood of all six fits.\n")
+#| cell-id: "identity-figure"
+save_figure(predictive_density_plot(fits_identity, "vm_identity", data),
+            "periwinkles_density_identity", 6.4, 2.8)
 ```
 
-## Fitted mean direction in both frames
+The two panels are the same. The mean direction is 137° [107°, 167°] after 5 cm and 74° [57°, 91°] after 100 cm. At the shortest distances, the interval crosses the seam at the top of the panel and continues at the bottom.
 
-Rows are the frames and columns the models. Each panel shows the headings
-and the 90% highest-density interval of the fitted mean direction against
-distance. The rotated fits are drawn rotated back by $\pi/2$, so the two
-rows should match if a model does not depend on the origin. The
-identity-link von Mises column is the same in both rows; the 2arctan fit
-fails in the rotated frame, and the Normal model moves to the wrong side of
-the circle.
+The headings of the snails that moved less than about 30 cm vary more than the headings of the others. The model does not describe this, because it has the same concentration $\kappa$ at every distance.
+
+## Which model predicts the headings best?
+
+We compare the models by [leave-one-out cross-validation](https://circularstats.org/unwrap/glossary/#leave-one-out-cross-validation-loo-cv): how well a model predicts the heading of a snail that was not used to fit it. The figure below shows the difference in the expected log predictive density (ELPD) from the best model that converged, separately for the recorded and the rotated headings. Lower values are worse, and the bars show one standard error of the difference.
 
 ```{r}
-#| cell-id: "6abecd60"
-save_figure(fitted_means_plot(fits, data, gate), "periwinkles_rotation_lines", 7.2, 4.2)
+#| cell-id: "eb433e34"
+fits <- sapply(names(PERIWINKLE_FRAMES), function(frame)
+  list(vm_identity = fits_identity[[frame]], vm_tan2 = fits_arctan[[frame]],
+       gaussian = fits_normal[[frame]]), simplify = FALSE)
+gate <- rbind(gate_identity, gate_arctan, gate_normal)
+
+elpd <- do.call(rbind, lapply(names(fits), function(frame)
+  elpd_diff_vs_best(fits[[frame]], frame, gate)))
+save_figure(elpd_plot(elpd), "periwinkles_rotation_elpd", 6, 2.8)
+
+data.frame("Headings" = HEADINGS[elpd$frame], "Model" = model_label(elpd$model),
+           "ELPD" = round(elpd$elpd, 1), "Difference" = round(elpd$diff, 1),
+           "Standard error" = round(elpd$se, 1), "Converged" = elpd$converged,
+           "Snails with Pareto k > 0.7" = elpd$k_over_0.7,
+           check.names = FALSE, row.names = NULL)
 ```
 
-## Residual bias
+- **The identity link predicts equally well in both cases** (ELPD −33.9 and −33.9).
+- **The Normal model is much worse, and depends on the rotation.** Its ELPD is 22.7 lower than that of the best model with the recorded headings (standard error 7.3), and 41.8 lower with the rotated headings (standard error 5.3).
+- **With the recorded headings, the two von Mises models predict about equally well** (difference 1.4, standard error 1.1). The 2·arctan link is a problem when the headings are close to the seam, and not for every dataset.
 
-For each posterior draw, the circular mean of the residuals (observed
-heading minus fitted mean direction) measures the model's systematic bias.
-Both frames are compared with the recorded headings. The identity-link
-von Mises bias stays centred on zero in both frames. The Normal model's
-residuals in the rotated frame pile up near $\pm\pi$.
+For up to one snail per fit, the Pareto $\hat k$ is above 0.7, so its contribution to the ELPD is only approximate. This is too little to explain the difference between the Normal and the von Mises models. The ELPD of the 2·arctan model with rotated headings is not reliable, because the sampler did not converge.
+
+## Do the predictions point in the right direction?
+
+As a check against the data, we calculate the residual of each snail, which is the observed heading minus the mean direction of the model, and take the circular mean over all snails. It should be close to 0. The figure below shows its posterior distribution for each model, in radians (3.14 is 180°).
 
 ```{r}
 #| cell-id: "089b41b7"
 save_figure(bias_plot(fits, data, gate), "periwinkles_rotation_residuals", 6, 2.8)
 ```
 
-## Predictive accuracy (PSIS-LOO)
+With the identity link, the mean residual is centered on 0 for the recorded and the rotated headings. The Normal model is off by about 15° with the recorded headings, and by about 140° with the rotated headings: it predicts headings that point almost away from the snails.
 
-Each model's expected log predictive density, estimated by Pareto-smoothed
-leave-one-out cross-validation, minus that of the best converged model in
-the same frame, with the standard error of the paired difference. The
-identity-link model keeps its ELPD after rotation while the Normal model
-loses about twenty more. A few observations have Pareto $\hat k$ above 0.7
-(`k_over_0.7`).
+## What this means
+
+**For the snails.** Snails that moved only a few centimeters headed about 137°, and snails that moved a meter headed about 74°. The headings turned by about 60° over this range, and the 90% HDI of the slope excludes 0. The data do not show why. Each snail was recorded only once, so a snail that stops early and a snail that turns while it moves look the same.
+
+**For the analysis.** A Normal model for angles can give a wrong direction without any warning. A circular distribution alone does not solve this if the link function still has a seam. With the von Mises distribution and the identity link, the result does not depend on the direction from which headings are measured, and no seam has to be chosen. We therefore use this combination in all other examples.
+
+**What the data cannot show.** There are only 31 snails, and 7 of them moved less than 25 cm, so the mean direction at short distances is uncertain. The model assumes one concentration for all distances. The [regression guide](https://circularstats.org/unwrap/regression-basics/) shows how to let the concentration change with a predictor.
+
+## The figure in the paper
+
+The supplement of the *unwrap* paper shows the six fits of the Python version of this example in one figure, with headings in radians. Panels a and b show the mean direction and its 90% HDI, for the recorded headings ("Original") and for the rotated headings, panel c shows the mean residual, and panel d the difference in ELPD.
 
 ```{r}
-#| cell-id: "eb433e34"
-elpd <- do.call(rbind, lapply(names(fits), function(frame)
-  elpd_diff_vs_best(fits[[frame]], frame, gate)))
-save_figure(elpd_plot(elpd), "periwinkles_rotation_elpd", 6, 2.8)
-transform(elpd[, c("frame", "model", "elpd", "diff", "se", "k_over_0.7", "converged")],
-          elpd = round(elpd, 2), diff = round(diff, 2), se = round(se, 2))
+#| cell-id: "paper-figure"
+source(file.path(repo_root, "notebooks_r", "paper_style.R"))
+show_paper_image(file.path(repo_root, "assets", "periwinkle-rotation",
+                           "periwinkles_multipanel.png"), width = 1600)
 ```
