@@ -628,10 +628,8 @@ def plot_group_loo_comparison(table, results, *, save=True,
     """(a) LOIO ELPD of each model, drawn as panel g of the publication
     figure (each model's ELPD ± 1 SE, or the paired differences from the
     best model where those intervals overlap); (b) each beetle's ELPD
-    difference, treatment minus no treatment. ``table`` and ``results`` are
-    ``posthoc.group_loo_comparison``'s outputs (treatment model first in
-    ``results``, the baseline last; an additive-offsets entry between them
-    is not drawn); ``table`` is kept for the call signature."""
+    difference, the first model minus the last one in ``results``. ``table``
+    and ``results`` are the outputs of ``posthoc.group_loo_comparison``."""
     from . import figures
 
     names = list(results)
@@ -650,7 +648,7 @@ def plot_group_loo_comparison(table, results, *, save=True,
     b.set_xticks(individual)
     b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
     b.set_xlabel("Beetle", fontsize=8, color=INK)
-    b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
+    b.set_ylabel("ELPD difference\n(from no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
     plots.despine(b)

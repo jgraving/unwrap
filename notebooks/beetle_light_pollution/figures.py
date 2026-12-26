@@ -1077,17 +1077,13 @@ def schematic(*, family="Arial"):
 
 
 def group_loo_summary_from_results(results):
-    """:func:`group_loo_summary` from the notebook's ``posthoc.group_loo_comparison``
-    results (the treatment model first, the baseline last, and the
-    additive-offsets model between them when it was scored) instead of the
-    pinned per-beetle tables."""
-    values = list(results.values())
-    elpd = {"light": np.asarray(values[0].elpd_i, float)}
-    if len(values) > 2:
-        elpd["additive"] = np.asarray(values[1].elpd_i, float)
-    elpd["baseline"] = np.asarray(values[-1].elpd_i, float)
+    """:func:`group_loo_summary` from the scores of
+    ``posthoc.group_loo_comparison``, by model name, instead of the pinned
+    per-beetle tables."""
+    key_of = {label: key for key, label in GROUP_LOO_MODELS}
+    elpd = {key_of[name]: np.asarray(score.elpd_i, float) for name, score in results.items()}
     best = max(elpd, key=lambda m: elpd[m].sum())
-    n = elpd["light"].size
+    n = elpd[best].size
     out = {}
     for m, values in elpd.items():
         diff = values - elpd[best]
