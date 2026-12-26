@@ -97,7 +97,10 @@ experimental design.
 Bambi's standard group-effect formulas, such as `(1 + cue | animal)`, specify
 group effects on the predictor scale. They do not by themselves replace an
 offset prior with a von Mises distribution. Circular offset constructions can
-be specified explicitly in PyMC to match the intended model.
+be specified explicitly in PyMC to match the intended model. A
+[marginal von Mises model](integrated-directions.md) has von Mises offsets
+that are integrated out of the likelihood. The `unwrap` packages have it as a
+family for Bambi and brms formulas, and it often samples more efficiently.
 
 ## Predictors on both concentrations
 
@@ -122,6 +125,9 @@ small effect on the other.
 
 ![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations.svg#only-light)
 ![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations-dark.svg#only-dark)
+
+The [marginal von Mises family](integrated-directions.md#in-code) fits this
+model with a Bambi or brms formula for each concentration.
 
 Both panels show the density at the center of the distribution, so they
 share a scale and can be compared directly. The dashed line is the density
@@ -210,7 +216,7 @@ rest of that animal's headings stay in, so the score measures prediction
 for an animal the model has already seen. To compare models by how well
 they predict a **new** animal, leave out all of animal $i$'s headings
 $\mathbf{y}_i$ and score them with the animal's offsets drawn from the
-population:
+population ([Merkle et al., 2019](https://doi.org/10.1007/s11336-019-09679-0)):
 
 $$
 p(\mathbf{y}_i\mid\boldsymbol\theta)=\iint\prod_{j}
@@ -249,7 +255,9 @@ circle on equally spaced angles, close enough together for the group's
 headings.
 
 These integrals give each animal's score under every posterior draw from
-one fit to all the data. Pareto smoothed importance sampling (PSIS)
+one fit to all the data. Pareto smoothed importance sampling (PSIS;
+[Vehtari et al., 2017](https://doi.org/10.1007/s11222-016-9696-4),
+[2024](https://arxiv.org/abs/1507.02646))
 reweights those draws to approximate the fit that would result without that
 animal, which avoids refitting the model once per animal. The
 approximation is unreliable for an animal that strongly influences the

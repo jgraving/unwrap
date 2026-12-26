@@ -1,5 +1,6 @@
 """Three estimates of the population's heading density: the model, a histogram and a KDE."""
 import numpy as np
+import pandas as pd
 
 from unwrap.bootstrap import bootstrap_histogram, bootstrap_kde
 from unwrap.intervals import linear_hdi
@@ -86,3 +87,38 @@ def population_validation_stats(trace_bimodal, df):
         **bootstrap_histogram_stats(df),
         **bootstrap_kde_stats(df),
     }
+
+
+def population_table(trace):
+    """Mean and 90% HDI of the population parameters of either model
+    (``bambi_fit.component_parameters``). Directions are in degrees, the
+    concentrations are values of kappa, and the SDs are on the scale of the link
+    (softplus for the concentrations and logit for the weight)."""
+    from unwrap.circular import circular_mean
+    from unwrap.intervals import circ_hdi, linear_hdi_mean
+
+    post = trace["posterior"]
+    rows = {}
+
+    def add(label, values, direction=False):
+        x = np.ravel(np.asarray(values))
+        if direction:
+            low, high = np.ravel(circ_hdi(x, HDI_PROB))
+            rows[label] = np.degrees([circular_mean(x), low, high])
+        else:
+            rows[label] = linear_hdi_mean(x, HDI_PROB)
+
+    if "mu_pop_sorted" in post:
+        for k, side in enumerate(("Direction 1", "Direction 2")):
+            add(f"{side}: mean direction (degrees)", post["mu_pop_sorted"][..., k], direction=True)
+            add(f"{side}: concentration between locusts, κ_μ", post["mu_kappa_sorted"][..., k])
+            add(f"{side}: concentration within locusts, κ", post["kappa_pop_sorted"][..., k])
+            add(f"{side}: SD of κ between locusts", post["kappa_sigma_sorted"][..., k])
+        add("Weight of direction 1, ω", post["weights_pop_sorted"][..., 0])
+        add("SD of ω between locusts", post["logit_sigma"])
+    else:
+        add("Mean direction μ₀ (degrees)", post["mu_pop"], direction=True)
+        add("Concentration between locusts, κ_μ", post["mu_kappa"])
+        add("Concentration within locusts, κ₀", np.logaddexp(0.0, post["kappa_log_pop"]))
+        add("SD of κ between locusts, σ_κ", post["kappa_sigma"])
+    return pd.DataFrame(rows, index=["mean", "low", "high"]).T
