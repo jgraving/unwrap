@@ -23,11 +23,9 @@ include it with one field and not with another.
         --font-dir /path/to/arial-fonts
 """
 import argparse
-from functools import partial
 import json
 from pathlib import Path
 import sys
-from unittest.mock import patch
 
 import matplotlib as mpl
 mpl.use("Agg")
@@ -40,13 +38,12 @@ NB = Path(__file__).resolve().parents[2]
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
 
-from unwrap import datasets  # noqa: E402
 from unwrap.circular import circular_mean  # noqa: E402
 from unwrap.intervals import linear_hdi  # noqa: E402
 from unwrap.link.numpy import circular_modulo  # noqa: E402
 from unwrap.plots import plot_interval  # noqa: E402
 
-from bat_homing import figure_core as core  # noqa: E402
+from bat_homing import figure_core as core, posthoc  # noqa: E402
 from bat_homing.data import wrap_deg  # noqa: E402
 from bat_homing.goalward_sweep import HALF_WIDTHS, population_parameters, sweep  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
@@ -60,15 +57,6 @@ FIELDS = ("harmonic", "smoothed_distance", "average_direction")
 FIELD_COLORS = {"harmonic": "#2f64ad", "smoothed_distance": "#9e9e9e",
                 "average_direction": "#c8702a"}
 INK = "#222222"
-
-
-def import_bat_modules(root):
-    """The notebook helpers, imported with the pinned lake outline."""
-    configured = partial(datasets.bat_homing_lake_outline_path, data_root=root)
-    with patch.object(datasets, "bat_homing_lake_outline_path", configured):
-        from bat_homing import data as preprocess
-        from bat_homing import plots, posthoc
-    return preprocess, posthoc, plots, configured()
 
 
 def degree_ranges(mask):
@@ -142,12 +130,8 @@ def contrast_signs(path):
 
 def field_summary(root, lake_field):
     """Every compared quantity for one lake field, and its step table."""
-    preprocess, posthoc, plots, lake_path = import_bat_modules(root)
-    with (patch.object(core, "import_notebook_modules",
-                       return_value=(preprocess, posthoc, plots)),
-          patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
-        track, df_track, _ = core.model_table(root, lake_field)
-        idata_vm, idata_vmu = core.restored_fits(root, df_track, lake_field)
+    track, df_track, _ = core.model_table(root, lake_field)
+    idata_vm, idata_vmu = core.restored_fits(root, df_track, lake_field)
     delta = posthoc.elpd_diff_total_and_by_treatment(
         idata_vmu=idata_vmu, idata_vm=idata_vm, df_fit=df_track,
         treat_col="treatment", treat_name_col="treatmentName", var_name=None)
