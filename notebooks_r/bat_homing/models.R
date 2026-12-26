@@ -186,7 +186,7 @@ bat_vm_inits <- function(df_track, base_standata, chains, seed) {
 }
 
 # vMU: b_mu0, b_mutreat, b_mutag, and kmu_tag (30, the middle of its
-# LogNormal(log(30), 0.5) hyperprior); Gaussian random effects and all
+# LogNormal(log(30), 0.5) hyperprior); Gaussian individual-level effects and all
 # kappa/pgoal parameters keep CmdStan defaults.
 bat_mix_inits <- function(df_track, mix_standata, chains, seed) {
   mix_treat_mean <- tapply(df_track$HeadingRadians, df_track$treatment, circular_mean)

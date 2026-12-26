@@ -404,14 +404,14 @@ bat_population_table <- function(fit, prob = 0.90) {
   shared <- function(label, value, name) c(label, rep("", 4), value, name)
   rows <- list(
     row("Mean direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
-    row("Concentration within a bat, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
+    row("Within-bat concentration, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
         draws$names$kappa),
     if (!is.null(draws$logit_w)) row("Mixture weight, p(directed), \u03c9",
         apply(plogis(draws$logit_w), 2, linear, digits = 2), draws$names$w),
     if (!is.null(draws$direction_sd)) shared("Between bats: SD of the mean directions (\u00b0)",
         linear(draws$direction_sd * 180 / pi, 0), "sd_tag__tagshift_Intercept"),
     if (!is.null(draws$direction_kappa)) shared(
-        "Concentration between bats, \u03ba_\u03bc",
+        "Between-bat concentration, \u03ba_\u03bc",
         linear(draws$direction_kappa), "kmu_tag"),
     shared("Between bats: SD of \u03ba, before softplus", linear(draws$kappa_sd),
            "sd_tag__kappa_Intercept"),

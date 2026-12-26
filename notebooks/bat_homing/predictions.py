@@ -96,7 +96,7 @@ def population_table(idata, hdi_prob=0.90):
 
     rows = {"Mean direction relative to the goal, μ (°)":
             ([degrees(c) for c in draws.mu.T], names("")),
-            "Concentration within a bat, κ":
+            "Within-bat concentration, κ":
             ([linear(softplus(c)) for c in draws.eta_kappa.T], names("kappa_"))}
     if draws.logit_w is not None:
         rows["Mixture weight, p(directed), ω"] = (
@@ -106,7 +106,7 @@ def population_table(idata, hdi_prob=0.90):
         shared["Between bats: SD of the mean directions (°)"] = (
             linear(np.rad2deg(draws.direction_sd), 0), "1|tag_sigma")
     else:
-        shared["Concentration between bats, κ_μ"] = (
+        shared["Between-bat concentration, κ_μ"] = (
             linear(draws.direction_kappa), "1|tag_kappa")
     shared["Between bats: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
     if draws.w_sd is not None:

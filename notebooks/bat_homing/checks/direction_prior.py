@@ -1,4 +1,4 @@
-"""How wide should the prior on the concentration between bats be?
+"""How wide should the prior on the between-bat concentration be?
 
 The bats' mean directions are pooled with a von Mises population whose
 concentration has a LogNormal prior with median 30. This check fits the
@@ -43,7 +43,7 @@ def build(width, df_track):
 
 
 def summarise(idata):
-    """Concentration between bats and each direction shift: mean and 90% HDI."""
+    """Between-bat concentration and each direction shift: mean and 90% HDI."""
     kappa = idata.posterior["mu_tag_kappa"].values.ravel()
     rows = [("concentration of between-bat directions", kappa.mean(), *linear_hdi(kappa, 0.9))]
     shifts = idata.posterior["mu_treat"].values

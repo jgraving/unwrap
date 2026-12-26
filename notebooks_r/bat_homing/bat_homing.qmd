@@ -36,7 +36,7 @@ We keep every bearing of the flight, and describe it with a **von Mises–unifor
 | Does it matter which senses are disturbed? | Mixture, control vs eye cover | As above, with the same effect for the three treatments with covered eyes |
 | Is there an effect of the treatments at all? | Mixture, no treatment | As above, without an effect of the treatments |
 
-We compare the first two models by how well they predict single bearings, and the three mixtures by how well they predict a new bat. Then we use the mixture with all treatments to estimate how each treatment changes the mixture weight and the concentration.
+We compare the first two models by how well they predict single bearings, and the three mixtures by how well they predict a new bat. Then we use the mixture with all treatments to describe how directed and how precise the flights are.
 
 ## Setup
 
@@ -171,7 +171,7 @@ head(raw_track_df[c("tag", "time", "lat", "lon")])
 
 ## Preparing the trajectories
 
-We [rediscretize](https://circularstats.org/unwrap/rediscretization/) each track into steps of 20 m, measured in a straight line, and use the bearing of each step. A step then stands for the same distance in every flight, however often the position was recorded. The mixture weight that we estimate below therefore describes a share of the distance flown, and not of the time. A track is split where the recording has a large gap.
+We [rediscretize](https://circularstats.org/unwrap/rediscretization/) each track into steps of 20 m, measured in a straight line, and use the bearing of each step. A step then stands for the same distance in every flight, however often the position was recorded. The share of directed bearings that we estimate below is therefore a share of the distance flown, and not of the time. A track is split where the recording has a large gap.
 
 ```{r}
 #| cell-id: "goldshtein-bats-012"
@@ -260,7 +260,7 @@ $$
 
 - $\mu_i$ is the mean direction of a bat relative to the goal. $\beta_t$ allows the average bat of a treatment to fly to one side of the goal.
 - $\kappa_i$ is the concentration of the bearings **within a bat**. It is high when a bat flies precisely in its own direction.
-- $b_i$ and $a_i$ are the offsets (random effects) of bat $i$ from the average direction and concentration of its treatment. $\sigma_\mu$ and $\sigma_\kappa$ are their standard deviations **between bats**. The offsets are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling): the estimate of each bat is pulled toward the average of its treatment, and more strongly for bats with few steps.
+- $b_i$ and $a_i$ are the individual-level effects: the offsets of bat $i$ from the average direction and concentration of its treatment. The mixed-model literature calls them random effects. $\sigma_\mu$ and $\sigma_\kappa$ are their standard deviations **between bats**. The offsets are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling): the estimate of each bat is pulled toward the average of its treatment, and more strongly for bats with few steps.
 
 The control is the reference, so $\beta_t$ and $\alpha_t$ are 0 for it. The [softplus link](https://circularstats.org/unwrap/links/#softplus) keeps the concentration positive. The [mean direction](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link) needs no link.
 
@@ -271,7 +271,7 @@ The table lists the priors, with central 90% ranges.
 | Direction of the control, $\beta_0$ | VonMises(0, 1) | −127° to 127° | A weak preference for the goal. | `b_beta0_Intercept` |
 | Change of direction in each treatment, $\beta_t$ | VonMises(0, 2) | −81° to 81° | Large changes are possible, but a reversal is unlikely. | `b_beta0_treat2`, `b_beta0_treat3`, `b_beta0_treat4` |
 | Differences between bats in direction, $\sigma_\mu$ | HalfNormal(10.5°) | 0.7° to 20.5° | Bats fly to the same goal. | `sd_tag__tagshift_Intercept` |
-| Concentration within a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(3), 1) | 1.5 to 4.6 (mean resultant length 0.61 to 0.88) | Covers searching and straight flight. | `b_kappa_Intercept` |
+| Within-bat concentration of a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(3), 1) | 1.5 to 4.6 (mean resultant length 0.61 to 0.88) | Covers searching and straight flight. | `b_kappa_Intercept` |
 | Change of the concentration in each treatment, before softplus, $\alpha_t$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_treat2`, `b_kappa_treat3`, `b_kappa_treat4` |
 | Differences between bats in the concentration, before softplus, $\sigma_\kappa$ | HalfNormal(1) | 0.06 to 2.0 | Allows bats that differ little or strongly. | `sd_tag__kappa_Intercept` |
 
@@ -283,7 +283,7 @@ formula_single <- bf(HeadingRadians ~ mu,
   nlf(mu ~ beta0 + tagshift),
   beta0 ~ 0 + Intercept + treat2 + treat3 + treat4,
   tagshift ~ 0 + (1 | tag),
-  kappa ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # concentration within a bat
+  kappa ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # within-bat concentration
   family = unwrap_von_mises)
 
 # brms has no von Mises prior, so these priors are added to the log density in Stan.
@@ -348,7 +348,7 @@ $$
 
 - $\omega_i$ is the **mixture weight** of the von Mises component, *p*(directed): the probability that a bearing of the bat is directed. A weight of 1 means that every bearing comes from the von Mises component. The weight is low when a bat explores for a large part of its flight. The uniform component has the weight $1-\omega_i$.
 - $\kappa_i$ is now the **concentration** of the von Mises component only. It describes how precise the bat is during directed travel.
-- $\kappa_\mu$ is the **concentration between bats**. It is high when the mean directions of different bats, relative to the goal, agree closely.
+- $\kappa_\mu$ is the **between-bat concentration**. It is high when the mean directions of different bats, relative to the goal, agree closely.
 
 The table lists the priors, with central 90% ranges.
 
@@ -356,8 +356,8 @@ The table lists the priors, with central 90% ranges.
 | --- | --- | --- | --- | --- |
 | Direction of the control, $\beta_0$ | VonMises(0, 1) | −127° to 127° | A weak preference for the goal. | `b_mu0_Intercept` |
 | Change of direction in each treatment, $\beta_t$ | VonMises(0, 2) | −81° to 81° | Large changes are possible, but a reversal is unlikely. | `b_mutreat_treat2`, `b_mutreat_treat3`, `b_mutreat_treat4` |
-| Concentration between bats, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The [Python scripts at the end of this page](#more-scripts) compare it with narrower priors. | `kmu_tag` |
-| Concentration within a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.83 to 0.92) | Higher than before, because the uniform component describes exploration. | `b_kappa_Intercept` |
+| Between-bat concentration, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The [Python scripts at the end of this page](#more-scripts) compare it with narrower priors. | `kmu_tag` |
+| Within-bat concentration of a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.83 to 0.92) | Higher than before, because the uniform component describes exploration. | `b_kappa_Intercept` |
 | Change of the concentration in each treatment, before softplus, $\alpha_t$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_treat2`, `b_kappa_treat3`, `b_kappa_treat4` |
 | Mixture weight of a typical control bat, *p*(directed), $\omega$ | inverse logit of Normal(logit(0.8), 1) | 0.44 to 0.95 | Most of a flight should be directed. | `b_pgoal_Intercept` |
 | Change of the mixture weight in each treatment, on the logit scale, $\gamma_t$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_pgoal_treat2`, `b_pgoal_treat3`, `b_pgoal_treat4` |
@@ -385,7 +385,7 @@ formula_all <- bf(HeadingRadians ~ mu,
   mu0 ~ 1,
   mutreat ~ 0 + treat2 + treat3 + treat4,
   mutag ~ 0 + tag,
-  kappa ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # concentration within a bat
+  kappa ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # within-bat concentration
   pgoal ~ 0 + Intercept + treat2 + treat3 + treat4 + (1 | tag),  # mixture weight, p(directed)
   family = unwrap_vmu)
 priors_all <- typical_priors + change_prior(c("treat2", "treat3", "treat4")) +
@@ -401,7 +401,7 @@ bat_population_table(fit_all)
 
 A typical bat flies in a directed way for almost the whole flight: the mixture weight, *p*(directed), is 0.94 to 0.98 in all four treatments. But bats differ strongly (the SD on the logit scale is 2.2), so some bats explore for a large part of their flight.
 
-The concentration is higher than in the first model, because it now describes only the von Mises component: 3.8 [3.3, 4.3] in the control, and 2.3 to 3.2 in the other treatments. The figure below shows the same four bats as before, with the fit of the first model as a dashed line.
+The concentration is higher than in the first model, because it now describes only directed travel: 3.8 [3.3, 4.3] in the control, and 2.3 to 3.2 in the other treatments. The figure below shows the same four bats as before, with the fit of the first model as a dashed line.
 
 ```{r}
 #| cell-id: "mixture-individual-figure"
@@ -477,8 +477,8 @@ The table lists the priors, with central 90% ranges.
 | --- | --- | --- | --- | --- |
 | Direction of the control, $\beta_0$ | VonMises(0, 1) | −127° to 127° | A weak preference for the goal. | `b_mu0_Intercept` |
 | Change of direction with covered eyes, $\beta_1$ | VonMises(0, 2) | −81° to 81° | Large changes are possible, but a reversal is unlikely. | `b_mueffect_covered` |
-| Concentration between bats, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The [Python scripts at the end of this page](#more-scripts) compare it with narrower priors. | `kmu_tag` |
-| Concentration within a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.83 to 0.92) | Higher than before, because the uniform component describes exploration. | `b_kappa_Intercept` |
+| Between-bat concentration, $\kappa_\mu$ | LogNormal($\log 30$, 0.5) | 13 to 68 | Favors similar directions. The [Python scripts at the end of this page](#more-scripts) compare it with narrower priors. | `kmu_tag` |
+| Within-bat concentration of a typical control bat, $\kappa$ | softplus of Normal(softplus$^{-1}$(5), 1) | 3.4 to 6.6 (mean resultant length 0.83 to 0.92) | Higher than before, because the uniform component describes exploration. | `b_kappa_Intercept` |
 | Change of the concentration with covered eyes, before softplus, $\alpha_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_kappa_covered` |
 | Mixture weight of a typical control bat, *p*(directed), $\omega$ | inverse logit of Normal(logit(0.8), 1) | 0.44 to 0.95 | Most of a flight should be directed. | `b_pgoal_Intercept` |
 | Change of the mixture weight with covered eyes, on the logit scale, $\gamma_1$ | Normal(0, 1) | −1.6 to 1.6 | No expected increase or decrease. | `b_pgoal_covered` |
@@ -515,7 +515,7 @@ p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta), df_tr
 save_figure(p_eyes, "new_bat_eyes", 7.4, 5.2)
 ```
 
-With covered eyes, the concentration within a bat is lower: 2.7 [2.2, 3.2], compared with 4.0 [3.5, 4.6] in the control. The mixture weight, *p*(directed), is the same (0.96), and both groups fly toward the goal. The predictive density of a new bat is therefore lower at the goal with covered eyes, and wider.
+With covered eyes, directed travel is less precise: the concentration is 2.7 [2.2, 3.2], compared with 4.0 [3.5, 4.6] in the control. The mixture weight, *p*(directed), is the same (0.96), and both groups fly toward the goal. The predictive density of a new bat is therefore lower at the goal with covered eyes, and wider.
 
 ## Is there an effect of the treatments at all?
 
@@ -635,7 +635,7 @@ data.frame(treatment = treatment_names[as.character(goalward$treatment)],
            round(goalward[c("mean", "low", "high")], 2), row.names = NULL)
 ```
 
-Covered eyes hardly change the mixture weight, but they reduce the concentration: their directed travel is less precise. A directed bearing of a typical control bat points to within 30° of the goal with a probability of 0.66 [0.62, 0.69]. With covered eyes this is 0.58 [0.51, 0.65], with the magnet 0.57 [0.48, 0.64], and with anosmia 0.51 [0.43, 0.61]. Nearly all directed bearings point to within 90° of the goal in every treatment (0.93 to 0.99).
+Covered eyes hardly change how often bats fly in a directed way (the mixture weight), but they make directed travel less precise (the concentration). A directed bearing of a typical control bat points to within 30° of the goal with a probability of 0.66 [0.62, 0.69]. With covered eyes this is 0.58 [0.51, 0.65], with the magnet 0.57 [0.48, 0.64], and with anosmia 0.51 [0.43, 0.61]. Nearly all directed bearings point to within 90° of the goal in every treatment (0.93 to 0.99).
 
 ### Differences between bats
 
@@ -783,7 +783,7 @@ save_figure(p_curves, "directedness_by_individual", 6.4, 4.8)
 
 ## What the treatments do to homing
 
-All groups fly toward the goal, and a typical bat is directed for more than 90% of the distance. Covered eyes do not make the bats explore more. They lower the concentration of the von Mises component: during directed travel, the bearings vary more around the direction to the goal. This fits bats that still know the direction to the goal without vision, but follow it less closely.
+All groups fly toward the goal, and a typical bat is directed for more than 90% of the distance. Covered eyes do not make the bats explore more. They make directed travel less precise: its bearings spread more widely around the direction to the goal. This fits bats that still know the direction to the goal without vision, but follow it less closely.
 
 The evidence for this effect is limited. The estimates differ from the control in all three treatments with covered eyes, but an effect of the treatments improves the prediction of a new bat by only 2.7 ELPD (SE 2.6). The magnet and anosmia have no clear effect in addition to the covered eyes. Bats of the same treatment differ so much that more bats, and not longer flights, would be needed to answer this.
 
