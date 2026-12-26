@@ -8,7 +8,8 @@ from scipy.stats import vonmises
 
 from unwrap.integrals.direction import normal_direction_integral
 from unwrap.loo import (
-    GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal,
+    GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal, psis_group_loo,
+    relative_efficiency,
 )
 
 
@@ -140,6 +141,29 @@ def test_loo_group_marginal_end_to_end():
     in_sample = logsumexp(ll, axis=0) - np.log(ll.shape[0])
     assert np.all(res.elpd_i <= in_sample + 1e-9)
     assert np.all(in_sample - res.elpd_i < 0.2)
+
+
+def test_psis_uses_the_efficiency_of_each_groups_likelihood():
+    """Autocorrelated draws have a relative efficiency below 1, and each group
+    is smoothed with its own, as if it were scored alone with that value."""
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=(4, 1000, 3))
+    for t in range(1, 1000):  # AR(1) with a different correlation per group
+        x[:, t] = [0.0, 0.5, 0.9] * x[:, t - 1] + np.sqrt(1 - np.square([0, 0.5, 0.9])) * x[:, t]
+    log_lik = -2 - 0.3 * x ** 2
+    res = psis_group_loo(log_lik, ["a", "b", "c"])
+    r_eff = relative_efficiency(log_lik)
+    np.testing.assert_allclose(res.info["r_eff"], r_eff)
+    assert 0.8 < r_eff[0] < 1.3 and r_eff[2] < r_eff[1] < r_eff[0] and r_eff[2] < 0.3
+    for i in range(3):
+        two = az.from_dict({"posterior": {"_": x[..., 0]},
+                            "log_likelihood": {"group": log_lik[..., [i, (i + 1) % 3]]}})
+        alone = az.loo(two, pointwise=True, reff=float(r_eff[i]))
+        np.testing.assert_allclose([res.elpd_i[i], res.pareto_k[i]],
+                                   [alone.elpd_i.values[0], alone.pareto_k.values[0]])
+    np.testing.assert_allclose(res.loo.elpd, res.elpd)
+    # one chain: no estimate, as in ArviZ
+    np.testing.assert_array_equal(relative_efficiency(log_lik[:1]), 1)
 
 
 def test_needs_refit_lists_high_k_groups():

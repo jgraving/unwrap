@@ -2,65 +2,69 @@
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc",
   "fits_repository": "jgraving/unwrap-fits",
-  "fits_revision": "dcfcec20bc1a08e8eeb6bb07029c415538fa21e0",
+  "fits_revision": "08d89ca89a1ac5e0f0d0b35c321b608ca7e619bc",
   "inputs_sha256": {
     "beetle_security_light/SecurityLightBergsig.txt": "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
     "fit_cache/beetles_light_fit.nc": "f3efe31f9af4bf16b76e3a85df815736ff89166a4bb59f4776d7f7638397bd1d",
     "fit_cache/beetles_light_fit.meta.json": "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
-    "fit_cache/beetles_loio_light.csv": "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
-    "fit_cache/beetles_loio_pooled.csv": "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
-    "fit_cache/beetles_loio_additive.csv": "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
-    "fit_cache/beetles_loio_baseline.csv": "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62"
+    "fit_cache/beetles_loio_light.csv": "b589e8423a27904dcc24ea9bd7641c72bcaa79463f4f17210acb8f9b69c5d6fe",
+    "fit_cache/beetles_loio_pooled.csv": "77e18eacaa3f6cdf506bea50bc8421e1228711b6f05833b5f0ba5ad77c411752",
+    "fit_cache/beetles_loio_additive.csv": "aaf2d38f74d8e80be052d5b4e57ebae3d56ee78f1c9953254ae0d4361300c8ef",
+    "fit_cache/beetles_loio_baseline.csv": "3f289f66997c20ef4a9655fc9720710de8b1a60396210e8a29b97852354e03de"
   },
   "loio": {
     "light": {
-      "elpd": -157.5604123439548,
-      "se": 17.806870687687496,
+      "elpd": -157.56997598248995,
+      "se": 17.809328621075824,
       "delta_elpd": 0.0,
       "se_delta_elpd": 0.0,
-      "max_pareto_k": 0.6090574108565743,
+      "max_pareto_k": 0.6823109890548066,
       "n_pareto_k_above_0.7": 0,
       "exact_refits": []
     },
     "pooled": {
-      "elpd": -166.19972792739537,
-      "se": 17.940448040337007,
-      "delta_elpd": -8.639315583440576,
-      "se_delta_elpd": 4.485021880509565,
-      "max_pareto_k": 0.8502501809999464,
+      "elpd": -166.10627807436043,
+      "se": 17.906834200885697,
+      "delta_elpd": -8.536302091870473,
+      "se_delta_elpd": 4.436415191978481,
+      "max_pareto_k": 0.8268659580049696,
       "n_pareto_k_above_0.7": 1,
-      "exact_refits": []
+      "exact_refits": [
+        "3"
+      ]
     },
     "additive": {
-      "elpd": -180.49978741848847,
-      "se": 16.719766380948478,
-      "delta_elpd": -22.939375074533654,
-      "se_delta_elpd": 7.44580337573488,
-      "max_pareto_k": 0.7409877298161786,
-      "n_pareto_k_above_0.7": 1,
+      "elpd": -180.4894252014105,
+      "se": 16.71314487473785,
+      "delta_elpd": -22.919449218920526,
+      "se_delta_elpd": 7.4547458318858615,
+      "max_pareto_k": 0.5841819936054714,
+      "n_pareto_k_above_0.7": 0,
       "exact_refits": []
     },
     "baseline": {
-      "elpd": -271.69242299111875,
-      "se": 33.182362723521635,
-      "delta_elpd": -114.13201064716398,
-      "se_delta_elpd": 30.120624617656805,
-      "max_pareto_k": 0.698721466866483,
-      "n_pareto_k_above_0.7": 0,
-      "exact_refits": []
+      "elpd": -271.79721772990484,
+      "se": 33.13557710329671,
+      "delta_elpd": -114.2272417474149,
+      "se_delta_elpd": 30.080574777172995,
+      "max_pareto_k": 0.7835119834342895,
+      "n_pareto_k_above_0.7": 1,
+      "exact_refits": [
+        "6"
+      ]
     }
   },
-  "code_revision": "d0d7b8342eaddfb508d5bc3b90efaed5642e24ef",
+  "code_revision": "ab387ef85628e15257eb1ce13adb1af34b1f4e3e",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "0b6fdab50ba9634deb551967594211f0941da5e2cf7e03b067a516edaed09a44",
+    "notebooks/beetle_light_pollution/figures.py": "6b674b4861ffa9753b24c78a6733335050e36c435c820dff22dc98de93bf5a5b",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "74f4141c7c71cc0b02b9b107ad7d1981ed628dc56ab8f2a23d5707ff5c72abb6",
+    "notebooks/beetle_light_pollution/plots.py": "7b8a6df63f5bd584b90ec0ea4ff4f89864b01b3e627cd2b8b2afc1f486785f2e",
     "notebooks/beetle_light_pollution/data.py": "71420d998dd3e784b785f9cc2a4c7749c75777ef1e5c9124711ec119f76e509e",
-    "unwrap/circular.py": "93886ba70f262b63e78785710c53abe9aeb2a7636eb728bf3641d3b65ceceb6c",
-    "unwrap/bessel.py": "2fac0a114d83b63cf05c02f26a62863a426ed038284aa972cb6ff4e3d04a27f8",
-    "unwrap/link/numpy.py": "818e7fd6d3bb860aa312c32f6d0c362549f359a11ff9ac9a2af0d0ada0e62ec1"
+    "unwrap/circular.py": "3404c2d93de2f58532b0c96778b2d571e879096cb90eb504ffc073880265a5a4",
+    "unwrap/vonmises.py": "04ae1408d17578e15cafa30da383612dc9b570b0d5b5994a47c0b560d247caa2",
+    "unwrap/link/numpy.py": "f1168f6f67979625c5c44149ddc6779b06f8767e825ff305cf4697148d145033"
   },
   "python": "3.12.3",
   "packages": {
@@ -68,7 +72,7 @@
     "scipy": "1.18.1",
     "pandas": "3.1.2",
     "matplotlib": "3.11.2",
-    "arviz": "1.3.0",
+    "arviz": "1.4.0",
     "xarray": "2026.12.0",
     "h5netcdf": "1.9.0",
     "h5py": "3.16.0",
@@ -77,11 +81,11 @@
   "font_family": "Arial",
   "fonts": {
     "normal": {
-      "file": "Arial.TTF",
+      "file": "arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arialbd.TTF",
+      "file": "arialbd.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -129,21 +133,21 @@
     },
     "mass": {
       "off": {
-        "mean": 0.24999999999999997,
-        "hdi_low": 0.24999999999999992,
-        "hdi_high": 0.24999999999999992
+        "mean": 0.25,
+        "hdi_low": 0.25,
+        "hdi_high": 0.25
       },
       "on": {
-        "mean": 0.9296852706359532,
-        "hdi_low": 0.8936664093631451,
-        "hdi_high": 0.9686848158279282
+        "mean": 0.9296852706359534,
+        "hdi_low": 0.8936664093631458,
+        "hdi_high": 0.968684815827928
       }
     },
     "difference": {
       "on_minus_off": {
         "mean": 0.6796852706359534,
-        "hdi_low": 0.6436664093631452,
-        "hdi_high": 0.7186848158279283
+        "hdi_low": 0.6436664093631458,
+        "hdi_high": 0.718684815827928
       }
     },
     "density": {
@@ -167,27 +171,27 @@
     },
     "mass_individual": {
       "off": [
-        0.0025722069440912917,
-        0.28588009948219695,
-        0.0006935224311094637,
-        0.6251012439821573,
-        0.007983615505901496,
-        0.3065744546790603,
-        0.6724488412226839,
+        0.002572206944091285,
+        0.2858800994821967,
+        0.0006935224311094617,
+        0.625101243982158,
+        0.007983615505901478,
+        0.3065744546790609,
+        0.6724488412226838,
         0.8877234779703973,
-        0.0005670113859765315,
-        0.15395200486484045
+        0.0005670113859765198,
+        0.1539520048648403
       ],
       "on": [
-        0.9279332631031098,
-        0.9237489890037374,
-        0.6903520243985561,
-        0.937727999207804,
+        0.9279332631031101,
+        0.9237489890037375,
+        0.6903520243985559,
+        0.9377279992078046,
         0.962520024700119,
-        0.6787401419369994,
-        0.758589065705357,
-        0.8947946059696896,
-        0.7580665884396343,
+        0.678740141937,
+        0.7585890657053573,
+        0.89479460596969,
+        0.7580665884396344,
         0.9452709457294965
       ]
     },
@@ -220,14 +224,14 @@
   },
   "supplement_caption": "Floodlight attraction summarized as predictive density at the lamp bearing. The same fit and posterior draws as panels e and f of the main figure, evaluated at the 202.5\u00b0 sector center instead of integrated over \u00b145\u00b0. (a) Predictive density per radian by condition; the dashed line marks the uniform density 1/(2\u03c0). (b) The paired draw-wise difference, on minus off. Large points and bars show population-level posterior means and 90% highest-density intervals (individual offsets set to zero); small points show each beetle's posterior mean, from its own fitted direction and concentration.",
   "outputs_sha256": {
-    ".svg": "d33d1cef01f0bfe11877420d07fd227d5e7d35d2a04edfa830be528fa35e1cbf",
-    ".pdf": "70e5643c1a1aac1856acda2350e5db700b77119a5678ffb2e9a363de92b31990",
-    ".png": "6e2d2219e34d2ded0e408cc82e3fa7215f32cbd5ac1270532a5b3cae87347f61",
-    ".html": "96015c1eef3949e6401c74d7f0dae23af5a484a08928e648dd5dfeebe1b8f891"
+    ".svg": "b019aa5ec695fdd4cc70130e23392d6c663c4be7a83e732d5a0b3482ab98e6a0",
+    ".pdf": "b89670c7e3940c08dff084a5e261f08a52925b378dd84045071153b136b030b3",
+    ".png": "b9470989313f87d6fdaefaaf4d160592387cafc8cdf36c71d53a467eaa33ad45",
+    ".html": "1588b567132e1f8af1476e5934e764cfe9818d175ec156db78c12833ee50c432"
   },
   "supplement_outputs_sha256": {
     ".svg": "b9ebff6b42937d680949f0d0caff510901bc1adef5b871bb57a72cbb924e1d0d",
-    ".pdf": "c87ba3a33261dcb88bb223a9816cb02f15c95ced8b47a14e6928c2f73ae74e8c",
+    ".pdf": "dc61c8b17ca8264898a0de8737502f6759f030855b671d0dc292fdd378e14b9a",
     ".png": "d13a30aea5aa92ed5c10e32655048fbec28303bc3a53e8b4f009e1d59979aa40"
   }
 }

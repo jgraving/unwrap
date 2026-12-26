@@ -14,7 +14,8 @@
   concentration offsets are integrated over their population distributions
   (:func:`group_marginal_log_likelihood`) and PSIS reweights the full-data
   posterior. Groups with Pareto k above 0.7 are listed, since their scores
-  are unreliable.
+  are unreliable. :func:`psis_group_loo` does the PSIS part for a
+  log-likelihood of the groups that you computed yourself.
 """
 from dataclasses import replace
 
@@ -38,6 +39,8 @@ __all__ = [
     "compare_elpd",
     "group_marginal_log_likelihood",
     "loo_group_marginal",
+    "psis_group_loo",
+    "relative_efficiency",
     "GroupLOO",
 ]
 
@@ -217,6 +220,12 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=Non
         limit[name] = own if threshold is None else threshold
         if elpd[name].isna().any():
             raise ValueError(f"{name!r} has {int(elpd[name].isna().sum())} missing scores")
+        if not np.isfinite(elpd[name]).all():
+            raise ValueError(f"{name!r} has {int((~np.isfinite(elpd[name])).sum())} infinite scores")
+        if not elpd[name].index.is_unique:
+            repeated = elpd[name].index[elpd[name].index.duplicated()].unique()
+            raise ValueError(f"{name!r} lists {len(repeated)} labels more than once, such as "
+                             f"{repeated[0]!r}")
         first = elpd[names[0]]
         if elpd[name].size != first.size:
             raise ValueError(f"{name!r} has {elpd[name].size} scores and {names[0]!r} {first.size}")
@@ -502,6 +511,56 @@ class GroupLOO:
                 f"pareto_k>{self.threshold:g}: {self.needs_refit.size})")
 
 
+def relative_efficiency(log_lik):
+    """Relative efficiency of the likelihood draws of each group: their
+    effective sample size over the number of draws, as ``loo::relative_eff``
+    in R. ``log_lik`` is ``(chain, draw, group)``. PSIS smooths a longer tail
+    of the importance weights when the draws are autocorrelated."""
+    log_lik = np.asarray(log_lik, float)
+    if log_lik.shape[0] == 1:  # as ArviZ, which needs chains to estimate it
+        return np.ones(log_lik.shape[2])
+    likelihood = np.exp(log_lik - log_lik.max(axis=(0, 1), keepdims=True))
+    ess = az.ess(xr.DataArray(likelihood, dims=("chain", "draw", "group")), method="mean")
+    return np.asarray(ess) / (log_lik.shape[0] * log_lik.shape[1])
+
+
+def psis_group_loo(log_lik, groups, *, threshold=0.7, info=None):
+    """PSIS leave-one-group-out from the log-likelihood of each group.
+
+    Parameters
+    ----------
+    log_lik : (chain, draw, group) array
+        Log-likelihood of all of a group's observations together, with the
+        group's own effects integrated out, as from
+        :func:`group_marginal_log_likelihood` with the chains kept apart.
+    groups : (group,) labels.
+    threshold : float
+        Pareto k above which a group's score counts as unreliable.
+    info : dict, optional
+        Kept as ``result.info``.
+
+    Returns
+    -------
+    GroupLOO
+        Each group is smoothed with the :func:`relative_efficiency` of its
+        own likelihood, which is in ``result.info["r_eff"]``.
+    """
+    groups = np.asarray(groups)
+    log_lik = xr.DataArray(np.asarray(log_lik, float), dims=("chain", "draw", "group"),
+                           coords={"group": groups})
+    r_eff = relative_efficiency(log_lik)
+    smoothed = [log_lik.isel(group=[i]).azstats.psislw(r_eff=float(r), dim=["chain", "draw"])
+                for i, r in enumerate(r_eff)]  # ArviZ negates the log-likelihood itself
+    log_weights, pareto_k = (xr.concat(parts, dim="group") for parts in zip(*smoothed))
+    by_group = az.from_dict({"posterior": {"_": np.zeros(log_lik.shape[:2])},
+                             "log_likelihood": {"group": log_lik.values}},
+                            dims={"group": ["group"]}, coords={"group": groups})
+    loo = az.loo(by_group, pointwise=True, var_name="group", reff=float(r_eff.mean()),
+                 log_weights=log_weights, pareto_k=pareto_k)
+    return GroupLOO(loo.elpd_i, loo.pareto_k, groups, log_lik, loo, threshold,
+                    {**(info or {}), "r_eff": r_eff})
+
+
 def _posterior_value(idata, value):
     """``value`` with one row per draw, (S, ...): a posterior variable name, a
     ``(chain, draw, ...)`` array, or an array that is flat already. None stays
@@ -627,11 +686,5 @@ def loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_na
         effect_cholesky=per_draw(effect_cholesky), return_info=True, **options)
 
     sizes = idata.posterior.sizes
-    shape = (sizes["chain"], sizes["draw"])
-    log_lik = xr.DataArray(ll.reshape(*shape, labels.size), dims=("chain", "draw", "group"),
-                           coords={"group": labels})
-    by_group = az.from_dict({"posterior": {"_": np.zeros(shape)},
-                             "log_likelihood": {"group": log_lik.values}},
-                            dims={"group": ["group"]}, coords={"group": labels})
-    elpd_i, k, loo = loo_pointwise(by_group, var_name="group")
-    return GroupLOO(elpd_i, k, labels, log_lik, loo, threshold, info)
+    return psis_group_loo(ll.reshape(sizes["chain"], sizes["draw"], labels.size), labels,
+                          threshold=threshold, info=info)

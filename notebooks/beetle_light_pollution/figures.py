@@ -65,8 +65,10 @@ INPUT_HASHES = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
 }
-#: The treatment fit and the LOIO ELPD per beetle (``fit.py --group-loo``), from
-#: jgraving/unwrap-fits at :data:`fit.FITS_PIN_REVISION`.
+#: jgraving/unwrap-fits commit of :data:`FITS_HASHES`: the treatment fit (the
+#: file that ``fit.py`` pins) and the leave-one-beetle-out ELPD per beetle, with exact
+#: refits where Pareto k exceeds 0.7 (``checks/exact_loio.py``).
+FITS_REVISION = "08d89ca89a1ac5e0f0d0b35c321b608ca7e619bc"
 FIT_NAME = "beetles_light_fit"
 FITS_HASHES = {
     "fit_cache/beetles_light_fit.nc":
@@ -74,13 +76,13 @@ FITS_HASHES = {
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
     "fit_cache/beetles_loio_light.csv":
-        "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+        "b589e8423a27904dcc24ea9bd7641c72bcaa79463f4f17210acb8f9b69c5d6fe",
     "fit_cache/beetles_loio_pooled.csv":
-        "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
+        "77e18eacaa3f6cdf506bea50bc8421e1228711b6f05833b5f0ba5ad77c411752",
     "fit_cache/beetles_loio_additive.csv":
-        "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
+        "aaf2d38f74d8e80be052d5b4e57ebae3d56ee78f1c9953254ae0d4361300c8ef",
     "fit_cache/beetles_loio_baseline.csv":
-        "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
+        "3f289f66997c20ef4a9655fc9720710de8b1a60396210e8a29b97852354e03de",
 }
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
@@ -163,10 +165,8 @@ CAPTION = (
 def prepare_inputs(root, *, download=False):
     """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
-    from beetle_light_pollution import fit
-
     pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
-    return pinned.fetch(root, FITS_HASHES, fit.FITS_PIN_REVISION, download=download,
+    return pinned.fetch(root, FITS_HASHES, FITS_REVISION, download=download,
                         repo=pinned.FITS_REPO)
 
 
@@ -1164,16 +1164,10 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
-def pinned_fits_revision():
-    from beetle_light_pollution import fit
-
-    return fit.FITS_PIN_REVISION
-
-
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-root", type=Path,
-                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{pinned_fits_revision()[:8]}")
+                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{FITS_REVISION[:8]}")
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
     parser.add_argument("--font-dir", type=Path, help="Directory containing licensed Arial regular/bold fonts.")
@@ -1197,7 +1191,7 @@ def main_composite(argv=None):
         raise ValueError("The pinned dataset does not match the ten-beetle figure design.")
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "fits_repository": pinned.FITS_REPO, "fits_revision": pinned_fits_revision(),
+        "fits_repository": pinned.FITS_REPO, "fits_revision": FITS_REVISION,
         "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
         "loio": group_loo, "code_revision": pinned.code_revision(REPO),
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in

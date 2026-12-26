@@ -325,30 +325,6 @@ def panel_b_drawings(asset) -> dict:
 # ---------------------------------------------------------------------------
 # Data and fits
 # ---------------------------------------------------------------------------
-def import_notebook_modules(data_root):
-    """Import the notebook's sibling modules (like the notebook cell 2).
-
-    Satisfies the plots module's import-time call of
-    ``bat_homing_lake_outline_path()`` (which clones the default unwrap-data
-    cache when missing) by leaving it an existing checkout marker when
-    the real checkout is absent: an empty ``.git`` directory makes
-    ``ensure_clone`` trust the location in place, and every real read
-    below uses the pinned data root, which the lake path is re-pointed
-    at here.
-    """
-    from unwrap import datasets
-
-    default_root = datasets.default_data_root() / "unwrap-data"
-    if not default_root.exists():
-        (default_root / ".git").mkdir(parents=True)
-    from . import data as pre
-    from . import posthoc
-    from . import plots
-    plots.LAKE_GEOJSON = str(datasets.bat_homing_lake_outline_path(
-        data_root=Path(data_root)))
-    return pre, posthoc, plots
-
-
 def load_snapshot(root, name, expect, data=None):
     """Load and validate one pinned fit snapshot (issue-#130 format).
 
@@ -392,7 +368,7 @@ def model_table(data_root, lake_field="harmonic"):
                                  load_bat_homing_tracks)
 
     root = Path(data_root)
-    pre, _, _ = import_notebook_modules(root)
+    from . import data as pre
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
     rediscretized = pre.bat_steps(raw_track_df)
@@ -429,7 +405,7 @@ def restored_fits(data_root, df_track, lake_field="harmonic"):
     import pymc as pm
 
     root = Path(data_root)
-    _, posthoc, plots = import_notebook_modules(root)
+    from . import plots, posthoc
     names = FIELD_FITS[lake_field]
     tag_codes, tag_idx = np.unique(df_track["tag"].to_numpy(), return_inverse=True)
     treat_idx = pd.Categorical(df_track["treatment"]).codes
@@ -471,7 +447,8 @@ def build_context(data_root):
     artwork.
     """
     root = Path(data_root)
-    pre, posthoc, plots = import_notebook_modules(root)
+    from . import data as pre
+    from . import plots, posthoc
     track_w_treat, df_track, meta_df = model_table(root, "harmonic")
     treatment_order = (
         df_track["treatment"].cat.categories.tolist()

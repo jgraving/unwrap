@@ -18,7 +18,7 @@ from unwrap.diagnostics import check_convergence
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.loo import (
-    GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
+    compare_elpd, group_marginal_log_likelihood, loo_group_marginal, psis_group_loo,
 )
 from unwrap.posterior import crosscheck_vonmises_loglike, graph_free_rvs, graph_response_params
 from scipy.special import logsumexp
@@ -508,23 +508,6 @@ def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk
         n_nodes=n_nodes, backend=backend, chunk=chunk, kappa_link=kappa_link)
 
 
-def psis_group_loo(idata, ll, labels, threshold=0.7):
-    """PSIS leave-one-group-out from each group's marginal log-likelihood ``ll``
-    (draws, groups), with the same smoothing and output as
-    :func:`unwrap.loo.loo_group_marginal`."""
-    import arviz as az
-
-    nc, nd = int(idata.posterior.sizes["chain"]), int(idata.posterior.sizes["draw"])
-    ll_c = ll.reshape(nc, nd, labels.size)
-    tmp = az.from_dict({"posterior": {"_": np.zeros((nc, nd))},
-                        "log_likelihood": {"group": ll_c}},
-                       dims={"group": ["group"]}, coords={"group": labels})
-    elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
-    import xarray as xr
-    ll_da = xr.DataArray(ll_c, dims=("chain", "draw", "group"), coords={"group": labels})
-    return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
-
-
 def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="softplus"):
     """PSIS LOIO of a light model: the treatment model
     (:func:`condition_group_log_likelihood`) or the additive model
@@ -538,7 +521,8 @@ def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link
     else:
         ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
                                                 backend=backend)
-    return psis_group_loo(idata, ll, labels)
+    sizes = idata.posterior.sizes
+    return psis_group_loo(ll.reshape(sizes["chain"], sizes["draw"], labels.size), labels)
 
 
 def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,

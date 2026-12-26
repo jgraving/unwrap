@@ -49,6 +49,9 @@ def test_other_fonts_are_refused(tmp_path):
     assert len(names) == 1 and names[0].startswith("DejaVuSans")
     with pytest.raises(ValueError, match="non-Arial fonts"):
         export.check_pdf_fonts(path)
+    with pytest.raises(ValueError, match="non-Arial fonts"):  # another family
+        export.check_pdf_fonts(path, also=("DejaVuSansMono",))
+    assert export.check_pdf_fonts(path, also=("DejaVuSans",)) == names
 
 
 @pytest.mark.parametrize("lo, hi, expected", [

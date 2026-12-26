@@ -281,7 +281,7 @@ def test_two_component_family_with_constant_parameters(two_directions):
         assert_allclose(post[name], value)
 
 
-def test_sort_two_vonmises_needs_the_same_terms():
+def test_sort_vonmises_mixture_needs_the_same_terms():
     draws = ("chain", "draw"), np.zeros((1, 3))
     terms = ["Intercept", "mu2_Intercept", "x", "kappa1", "kappa2", "w"]
     fit = xr.DataTree.from_dict({"posterior": xr.Dataset({name: draws for name in terms})})
@@ -289,7 +289,7 @@ def test_sort_two_vonmises_needs_the_same_terms():
         sort_vonmises_mixture(fit)
 
 
-def test_sort_two_vonmises_takes_predictors_named_like_the_weight():
+def test_sort_vonmises_mixture_takes_predictors_named_like_the_weight():
     """A predictor ``w_x`` of a direction is not a term of the weight ``w``."""
     values = {"Intercept": [1.0, -1.0], "mu2_Intercept": [-1.0, 1.0],
               "w_x": [5.0, 6.0], "mu2_w_x": [6.0, 5.0],

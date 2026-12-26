@@ -1,6 +1,9 @@
 """Where the loaders look for the study data when no ``data_root`` is given."""
 
+import os
+from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -32,3 +35,14 @@ def test_argument_wins_over_the_environment(tmp_path, monkeypatch, no_git):
     (tmp_path / "a" / "unwrap-data" / ".git").mkdir(parents=True)
     monkeypatch.setenv("UNWRAP_DATA_ROOT", str(tmp_path / "b"))
     assert datasets.ensure_clone(data_root=tmp_path / "a").root == tmp_path / "a" / "unwrap-data"
+
+
+def test_importing_the_bat_plots_needs_no_dataset(tmp_path):
+    for package in ("arviz", "joblib", "seaborn", "shapely", "tqdm"):
+        pytest.importorskip(package)
+    notebooks = Path(__file__).resolve().parents[1] / "notebooks"
+    empty = tmp_path / "data"
+    subprocess.run([sys.executable, "-c",
+                    "from bat_homing import figures, layout_data, plots"], check=True, cwd=notebooks,
+                   env={**os.environ, "UNWRAP_DATA_ROOT": str(empty), "MPLBACKEND": "Agg"})
+    assert not empty.exists()

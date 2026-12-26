@@ -765,6 +765,7 @@ mathematics is in
 | Function | Result |
 | --- | --- |
 | `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", weight_eta=None, effects=None, effect_cholesky=None, threshold=0.7, **options)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object. `options` are the other arguments of `group_marginal_log_likelihood` |
+| `psis_group_loo(log_lik, groups, *, threshold=0.7, info=None)` | The same `GroupLOO` result from a `(chain, draw, group)` array of log-likelihoods that already have the group's effects integrated out, for models scored with their own code |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
