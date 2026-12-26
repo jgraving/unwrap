@@ -61,7 +61,7 @@ at both ends of your design before choosing one.
 
 ## Between-animal concentration of mean directions
 
-In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
+In a [hierarchical model](math/multilevel-circular-glms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
 animal **means** together. The observation-level $\kappa$ describes scatter
 among **headings** given an animal's mean. Each animal can repeat its own
@@ -169,7 +169,7 @@ for value, sample in zip(x, mrl.T):
     print(f"x={value:+.0f}  median MRL {median:.2f}  (90% range {lower:.2f}–{upper:.2f})")
 ```
 
-At baseline the median simulated [mean resultant length](angle-basics.md) is
+At baseline the median simulated [mean resultant length](circular-data-basics.md) is
 0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
 covers the directional consistency you would expect in a group of that
 size, then repeat with your predictor range and trial counts. For a hierarchical

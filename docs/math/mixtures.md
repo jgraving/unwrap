@@ -2,7 +2,7 @@
 
 A single von Mises distribution has one preferred direction. Some data
 instead combine directed and undirected headings, or contain competing
-preferred directions. Mixtures extend the [GLM](glms.md) and [multilevel GLM](glmms.md)
+preferred directions. Mixtures extend the [GLM](circular-glms.md) and [multilevel GLM](multilevel-circular-glms.md)
 framework by combining observation densities with estimated weights.
 This chapter covers the two mixtures used in the worked examples: a
 directed component plus a uniform one, and two von Mises components.
@@ -108,7 +108,7 @@ $$
 
 $c_i$ is an animal-specific offset and $\tau_\omega$ its population standard
 deviation, with a suitable hyperprior. Component means and concentrations
-can have the same partially pooled coefficients described for [multilevel GLMs](glmms.md).
+can have the same partially pooled coefficients described for [multilevel GLMs](multilevel-circular-glms.md).
 
 Repeated observations help distinguish animals that each mix between two
 directions from animals that consistently choose different directions.

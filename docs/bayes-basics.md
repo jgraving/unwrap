@@ -133,7 +133,7 @@ of the simulated sets with the same summaries of the observed headings.
 
 Choose summaries that probe different parts of the model. The circular mean
 checks the mean direction. The
-[MRL](angle-basics.md#mean-direction-and-mean-resultant-length)
+[MRL](circular-data-basics.md#mean-direction-and-mean-resultant-length)
 checks the concentration. Rotating every heading leaves the MRL unchanged,
 so it tests $\kappa$ independently of $\mu$. Here the observed mean of 43°
 sits in the middle of the posterior simulations, and 41% of simulated sets

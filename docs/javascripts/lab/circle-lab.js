@@ -760,7 +760,7 @@
     lede.append(h("span", {}, "Bayesian circular regression"), " ", h("span", {}, "in Python and R"));
     left.appendChild(lede);
     const cta = h("div", { class: "uw-hero__cta" });
-    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
+    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="circular-data-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
@@ -1786,16 +1786,16 @@
   const FLOW = [
     { id: "design", slug: "1-design-collect-and-preprocess", title: "Design, collect and preprocess",
       text: "Decide what one heading is, which animals and conditions you measure, and how often each animal is measured. For tracked animals, each track is resampled at a fixed step length and the direction of each step is one heading.",
-      links: [["Circular data basics", "angle-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
+      links: [["Circular data basics", "circular-data-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
     { id: "model", slug: "2-specify-the-model-and-fit-it", title: "Specify the model and fit it",
       text: "Write one formula for the mean direction and one for the concentration, with individual effects when animals are measured more than once. Choose priors, then sample the posterior with MCMC.",
       links: [["Visual guide to circular regression", "regression-basics/"], ["Choosing priors", "priors/"], ["MCMC explorer", "mcmc/"]] },
     { id: "check", slug: "3-check-evaluate-and-compare", title: "Check, evaluate and compare",
       text: "Check that the chains agree, using the circular R-hat for angles. Compare what the model predicts with the headings you observed, and compare candidate models by how well they predict animals left out of the fit. If a check fails, go back and change the model.",
-      links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/glmms/#leave-one-individual-out"]] },
+      links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/multilevel-circular-glms/#leave-one-individual-out"]] },
     { id: "interpret", slug: "4-summarize-and-interpret", title: "Summarize and interpret",
       text: "Report effects on scales a reader can use: mean directions in degrees, concentration as mean resultant length, and predictions for the population and for individual animals, each with an interval. The results then suggest the next experiment.",
-      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-windows/"], ["Worked examples", "examples/"]] },
+      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-toward-a-goal/"], ["Worked examples", "examples/"]] },
   ];
   function flowArt(i) {
     const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });

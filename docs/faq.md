@@ -101,7 +101,7 @@ back to degrees only for reporting and figures.
 Summaries must be taken on the circle too: the average of 179° and −179°
 is 180°, not 0°. Use `circular_mean` and the mean resultant length rather than
 an ordinary mean and standard deviation. See
-[Circular data basics](angle-basics.md).
+[Circular data basics](circular-data-basics.md).
 
 </details>
 
@@ -119,7 +119,7 @@ A compass bearing converts to a mathematical angle as
 $\theta_{\mathrm{cart}}=\pi/2-\theta_{\mathrm{compass}}$. Mixing the two
 silently mirrors part of your data. State the convention when you report
 the results, for example "degrees clockwise from north". See
-[Choose a reference and convert to radians](angle-basics.md#choose-a-reference-and-convert-to-radians).
+[Choose a reference and convert to radians](circular-data-basics.md#choose-a-reference-and-convert-to-radians).
 
 </details>
 
@@ -137,7 +137,7 @@ from unwrap.link.numpy import circular_modulo
 relative = circular_modulo(np.deg2rad(heading_deg - cue_deg))
 ```
 
-The [angle basics page](angle-basics.md#choose-a-reference-and-convert-to-radians)
+The [angle basics page](circular-data-basics.md#choose-a-reference-and-convert-to-radians)
 has the worked example. When the reference changes from one observation to
 the next, such as the direction of the rest of the group, there are two
 options: subtract it from each heading, or enter it as an offset in the
@@ -182,7 +182,7 @@ repeat its own preferred direction reliably while animals differ from each
 other. Treating every heading as a separate animal overstates how much
 data you have and gives intervals that are too narrow.
 
-Use a [multilevel model](math/glmms.md) with animal-specific effects, such
+Use a [multilevel model](math/multilevel-circular-glms.md) with animal-specific effects, such
 as `(1 | animal)` on the mean direction and on the concentration. Then:
 
 - every heading is used,
@@ -275,7 +275,7 @@ among animals. Watch for label switching when two components have the same
 form, and compare the mixture with a single von Mises model (see "How do I
 compare models?" below). These patterns can all have the same low mean
 resultant length; see [A low MRL does not tell you which pattern you
-have](angle-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
+have](circular-data-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
 
 </details>
 
@@ -362,7 +362,7 @@ report it in one of these forms as well:
 - **Probability of a heading within a sector** around a goal, which
   combines direction and concentration. Above about $\kappa=5$ the mean
   resultant length barely changes but this probability keeps climbing.
-  See [Probability of heading toward a goal](heading-windows.md).
+  See [Probability of heading toward a goal](heading-toward-a-goal.md).
 
 Give $\kappa$ too if readers will reuse it. See
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation).
@@ -401,7 +401,7 @@ All three come from the same fit and give different answers:
 
 The reference animal is not the average over animals, because averaging
 spreads the headings and softplus is curved. Say which one you report.
-See [Choose the level of prediction](math/glmms.md#choose-the-level-of-prediction)
+See [Choose the level of prediction](math/multilevel-circular-glms.md#choose-the-level-of-prediction)
 and [Predicting for known and new animals](regression-basics.md#predicting-for-known-and-new-animals).
 
 </details>
@@ -454,7 +454,7 @@ models differ in.
   animals and not for new animals. `loo_group_marginal` does this from one
   fit, in Python and R, and `compare_elpd` (`compare_group_loo` in R) ranks
   the models. See
-  [leave-one-individual-out](math/glmms.md#leave-one-individual-out) and the
+  [leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out) and the
   [zebra example](notebooks/zebra_group_escape.ipynb).
 
 Both use Pareto smoothed importance sampling to avoid refitting. Report

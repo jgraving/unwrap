@@ -17,7 +17,7 @@ values. This lets the same regression
 framework describe both reorientation and changes in directional
 consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
 multilevel GLMs estimate, and the
-[GLM chapter](math/glms.md) for the equations.
+[GLM chapter](math/circular-glms.md) for the equations.
 
 ## Why gradients matter
 

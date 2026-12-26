@@ -82,7 +82,7 @@ length is called $L$.
    $\operatorname{atan2}(\Delta y, \Delta x)$ in the package's Cartesian
    convention (zero along $+x$, anticlockwise). The figures on this page
    show compass bearings instead, as described in
-   [Angle basics](angle-basics.md).
+   [Angle basics](circular-data-basics.md).
 
 The step length is always a straight-line distance between consecutive
 kept points, not a distance measured along the recorded track. Taking the

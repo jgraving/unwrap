@@ -2,7 +2,7 @@
 
 Repeated observations can reveal whether each animal keeps a consistent
 heading and whether different animals agree. A multilevel GLM (also called a
-hierarchical model) extends the [GLM](glms.md) with animal- or
+hierarchical model) extends the [GLM](circular-glms.md) with animal- or
 group-specific departures from population effects.
 
 ## Add individual effects to the regression coefficients
@@ -98,7 +98,7 @@ Bambi's standard group-effect formulas, such as `(1 + cue | animal)`, specify
 group effects on the predictor scale. They do not by themselves replace an
 offset prior with a von Mises distribution. Circular offset constructions can
 be specified explicitly in PyMC to match the intended model. A
-[marginal von Mises model](integrated-directions.md) has von Mises offsets
+[marginal von Mises model](marginal-von-mises.md) has von Mises offsets
 that are integrated out of the likelihood. The `unwrap` packages have it as a
 family for Bambi and brms formulas, and it often samples more efficiently.
 
@@ -126,7 +126,7 @@ small effect on the other.
 ![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations.svg#only-light)
 ![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations-dark.svg#only-dark)
 
-The [marginal von Mises family](integrated-directions.md#in-code) fits this
+The [marginal von Mises family](marginal-von-mises.md#in-code) fits this
 model with a Bambi or brms formula for each concentration.
 
 Both panels show the density at the center of the distribution, so they
