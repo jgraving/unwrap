@@ -319,12 +319,12 @@ def shrinkage(phone=False):
 
 
 def within_between():
-    """One cue acting on each individual's concentration, on the agreement
+    """One cue acting on each individual's concentration, on the concentration
     between individuals, or on both."""
     low, high = (1.5, 0.8), (8.0, 12.0)  # (within, between) without and with an effect
     cases = [("No cue", low[0], low[1], GREY),
-             ("More consistent\nindividuals", high[0], low[1], AMBER),
-             ("Closer agreement\nbetween individuals", low[0], high[1], AMBER),
+             ("Higher concentration\nwithin individuals", high[0], low[1], AMBER),
+             ("Higher concentration\nbetween individuals", low[0], high[1], AMBER),
              ("Both", high[0], high[1], AMBER)]
     n = 7
     scale, rim = 0.75, 1.92
@@ -347,9 +347,9 @@ def within_between():
     save(fig, "regression-within-between",
          "A cue can act within individuals, between them, or both",
          "Four ring plots of the headings of seven individuals, with their mean directions as "
-         "dots inside the ring. No cue: broad curves with widely spread means. More "
-         "consistent individuals: narrow curves with the same spread of means. Closer "
-         "agreement between individuals: broad curves whose means sit close together near 0°. "
+         "dots inside the ring. No cue: broad curves with widely spread means. Higher "
+         "concentration within individuals: narrow curves with the same spread of means. Higher "
+         "concentration between individuals: broad curves whose means sit close together near 0°. "
          "Both: narrow curves close together near 0°.")
 
 

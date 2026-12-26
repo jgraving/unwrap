@@ -160,7 +160,7 @@ hac_effects <- function(study, fit) {
                                                                    draws = as.numeric(x))
   if (study == "locust_marching") {
     # kappa: the concentration of a locust's headings around its own mean
-    # direction; kappa_mu: the agreement between locusts' mean directions
+    # direction; kappa_mu: the concentration between locusts
     labels <- c(t_order = "order", t_density = "density", "t_density:t_order" = "density × order")
     for (s in list(c("κ", "kappa_slope"), c("κ_μ", "kmu_slope")))
       for (t in names(labels))

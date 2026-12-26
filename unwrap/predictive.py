@@ -33,9 +33,10 @@ def simulate_headings(mu, kappa, w=1.0, *, seed=0):
     """Simulated headings in ``[-pi, pi)``, one per element of ``mu``.
 
     ``mu`` and ``kappa`` are the parameters of each observation in each
-    posterior draw, with the observations in the last dimension. ``w`` below 1 is the weight of
-    the directed component of a von Mises-uniform mixture. A fitted Bambi
-    model simulates its own: ``model.predict(idata, kind="response")``.
+    posterior draw, with the observations in the last dimension. ``w`` is the
+    mixture weight of the von Mises component in a von Mises-uniform mixture,
+    and 1 means no uniform component. A fitted Bambi model simulates its own:
+    ``model.predict(idata, kind="response")``.
     """
     rng = np.random.default_rng(seed)
     mu, kappa, w = broadcast_draws(mu, kappa, w)

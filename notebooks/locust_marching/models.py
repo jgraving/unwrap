@@ -60,7 +60,7 @@ MEAN_DIRECTION_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), int
                          f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g})")
 
 
-#: The priors of the agreement between animals in :func:`direction_agreement_model`,
+#: The priors of the concentration between animals in :func:`direction_agreement_model`,
 #: recorded in the metadata of its fits.
 AGREEMENT_PRIORS = ("intercept Normal(inverse_softplus(2), 1), slopes and interaction "
                     f"Normal(0, {SLOPE_PRIORS['t_order'][1]:g})")
