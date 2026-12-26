@@ -41,12 +41,12 @@
 #' # a smooth path, whose bends are longer than the shortest step
 #' set.seed(1)
 #' path <- function() {
-#'   bend <- stats::filter(rnorm(3000, 0, 0.03), rep(1, 30), circular = TRUE)
+#'   bend <- stats::filter(rnorm(10000, 0, 0.03), rep(1, 10), circular = TRUE)
 #'   heading <- cumsum(bend)
 #'   cbind(cumsum(cos(heading)), cumsum(sin(heading)))
 #' }
 #' paths <- replicate(3, path(), simplify = FALSE)
-#' step_length_correlation(paths, c(5, 60), n_starts = 2, n_draws = 100)
+#' step_length_correlation(paths, c(2, 80), n_starts = 2, n_draws = 100)
 #' @export
 step_length_correlation <- function(trajectories, step_lengths, n_starts = 10L, min_pairs = 10L,
                                     block_steps = 4, n_draws = 1000L, prob = 0.9, seed = 0) {

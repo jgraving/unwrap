@@ -39,6 +39,7 @@
 #'   [Circular diagnostics](https://circularstats.org/unwrap/math/diagnostics/)
 #' @examples
 #' # two chains with the same direction, a whole turn apart
+#' set.seed(1)
 #' x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
 #' circular_rhat(x)
 #' posterior::rhat(x)
@@ -74,6 +75,7 @@ circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 #' @return The standard error in radians.
 #' @seealso [circular_rhat()]
 #' @examples
+#' set.seed(1)
 #' x <- matrix(rnorm(2000, pi, 0.1), ncol = 4)
 #' circular_mcse(x)
 #' @export
@@ -190,6 +192,7 @@ parameter_diagnostics <- function(name, x, angular = FALSE) {
 #' @return A ggplot.
 #' @seealso [diagnose_fit()]
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' set.seed(1)
 #' draws <- data.frame(.chain = rep(1:2, each = 200), .iteration = rep(1:200, 2),
 #'                     b_Intercept = wrap_pi(rnorm(400, pi, 0.2)))
 #' trace_plot(draws, "b_Intercept", angular = "b_Intercept")

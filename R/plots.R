@@ -216,6 +216,7 @@ save_figure <- function(plot, name, width = 8, height = 4) {
 #' @seealso [circular_band()]
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' x <- seq(-1, 1, length.out = 50)
+#' set.seed(1)
 #' draws <- outer(rnorm(200, 3, 0.1), x, `+`)
 #' band <- circular_band(draws)
 #' curve <- wrapped_band(x, band$center, band$low, band$high)

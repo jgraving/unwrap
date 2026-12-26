@@ -724,6 +724,7 @@ VertHist = function(data, # numerical data vector
 #' @param denstype Levels of the contours: `"relative"` or `"normalised"`.
 #' @return Nothing. It draws on the current plot.
 #' @examplesIf requireNamespace("MASS", quietly = TRUE)
+#' set.seed(1)
 #' draws <- data.frame(Intercept = rnorm(500, 0.5, 0.2), Intercept_kappa = rnorm(500, 2, 0.3))
 #' plot(NULL, xlim = c(-1, 1), ylim = c(-1, 1), asp = 1, xlab = "", ylab = "")
 #' Draws2Cont(draws, x_string = "sin(Intercept) * circular::A1(softplus(Intercept_kappa))",
@@ -793,6 +794,7 @@ Draws2Cont = function(draws,
 #' @return A named vector of R-hat values.
 #' @seealso [diagnose_fit()] for the complete table
 #' @examples
+#' set.seed(1)
 #' draws <- array(rnorm(2000, pi, 0.1), dim = c(500, 2, 2),
 #'                dimnames = list(NULL, NULL, c("b_betai1", "b_betai2")))
 #' UnwrapRhats(draws)

@@ -789,15 +789,15 @@ def step_length_correlation(trajectories, step_lengths, *, n_starts=10, min_pair
     >>> import numpy as np
     >>> from unwrap.autocorrelation import step_length_correlation
     >>> rng = np.random.default_rng(1)
-    >>> turn = rng.normal(0, 0.03, (5, 3000))
-    >>> bend = np.array([np.convolve(t, np.ones(30), mode="same") for t in turn])
+    >>> turn = rng.normal(0, 0.03, (3, 10000))
+    >>> bend = np.array([np.convolve(t, np.ones(10), mode="same") for t in turn])
     >>> heading = np.cumsum(bend, axis=1)
     >>> paths = np.cumsum(np.stack([np.cos(heading), np.sin(heading)], -1), axis=1)
-    >>> table = step_length_correlation(list(paths), [5, 60], n_draws=200)
+    >>> table = step_length_correlation(list(paths), [2, 80], n_draws=200)
     >>> print(table[["step_length", "r", "null_hi", "passes"]].round(2).to_string(index=False))
-     step_length     r  null_hi  passes
-             5.0  0.87     0.03   False
-            60.0 -0.10     0.10    True
+     step_length    r  null_hi  passes
+             2.0 0.87     0.01   False
+            80.0 0.01     0.14    True
     """
     pieces = [[trajectory] if getattr(trajectory, "ndim", 0) == 2 else list(trajectory)
               for trajectory in trajectories]

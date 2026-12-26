@@ -333,6 +333,7 @@ log_lik_marginal_von_mises <- function(i, prep) {
 #' @seealso [marginal_von_mises()], [resultant_vectors()]
 #' @examples
 #' # 1000 draws for a group of 10 headings around 0.5
+#' set.seed(1)
 #' heading <- rnorm(10, 0.5, 0.3)
 #' draws <- draw_group_directions(mu = matrix(0, 1000, 1), kappa = matrix(8, 1000, 1),
 #'                                kappamu = matrix(1, 1000, 1),

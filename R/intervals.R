@@ -57,6 +57,7 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
 #'   sequence.
 #' @examples
 #' x <- seq(-1, 1, length.out = 5)
+#' set.seed(1)
 #' draws <- outer(rnorm(200, 3, 0.1), x, `+`)      # one slope, 200 intercepts
 #' band <- circular_band(draws)
 #' round(band$center, 1)

@@ -182,6 +182,10 @@ def _plain(nodes) -> str:
     return "".join(out)
 
 
+# Opens its page, although the file defines what it needs before it.
+_FIRST = {"unwrap_von_mises"}
+
+
 class RReference:
     """The help files of the R package, grouped by the file in ``R/`` that
     documents them."""
@@ -206,7 +210,7 @@ class RReference:
                 self.where[name] = page
         for page, topics in self.pages.items():
             code = (ROOT / "R" / f"{page}.R").read_text(encoding="utf-8")
-            topics.sort(key=lambda t: min(self._position(code, n) for n in t[0]))
+            topics.sort(key=lambda t: (not _FIRST & set(t[0]), min(self._position(code, n) for n in t[0])))
 
     @staticmethod
     def _position(code: str, name: str) -> int:
