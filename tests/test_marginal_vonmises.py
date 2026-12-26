@@ -9,7 +9,7 @@ from scipy.integrate import quad
 bmb = pytest.importorskip("bambi")
 
 from unwrap import distributions  # noqa: E402
-from unwrap.families import MarginalVonMises, draw_group_directions  # noqa: E402
+from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors  # noqa: E402
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_logpdf  # noqa: E402
 
 
@@ -128,3 +128,30 @@ def test_group_directions_follow_their_distribution_given_the_headings():
     weight = np.exp(kappa * (C * np.cos(grid) + S * np.sin(grid)) + kappa_mu * np.cos(grid - mu))
     expected = (np.exp(1j * grid) * weight).sum() / weight.sum()
     assert abs(np.exp(1j * draws).mean() - expected) < 0.01
+
+
+def test_resultant_vectors_has_one_row_per_group():
+    data = pd.DataFrame({"animal": pd.Categorical(["b", "a", "b", "a", "b"], categories=["a", "b", "c"]),
+                         "treatment": [1, 0, 1, 0, 0], "heading": [0.1, 3.0, 0.5, -3.0, 2.0],
+                         "speed": 1.0}, index=[0, 0, 1, 1, 2])
+    table = resultant_vectors(data, "heading", by=["animal", "treatment"])
+    assert list(table.columns) == ["animal", "treatment", "n", "C", "S"]
+    assert table[["animal", "treatment"]].to_numpy().tolist() == [["a", 0], ["b", 0], ["b", 1]]
+    expected = [sums(np.array(h)) for h in ([3.0, -3.0], [2.0], [0.1, 0.5])]
+    np.testing.assert_allclose(table[["n", "C", "S"]].to_numpy(float), expected)
+    assert table["n"].dtype.kind == "i"
+    assert resultant_vectors(data, "heading", by="treatment")["n"].tolist() == [3, 2]
+
+
+@pytest.mark.parametrize("column, value, message", [
+    ("heading", np.nan, "1 angles are missing"), ("animal", None, "1 angles have no label")])
+def test_resultant_vectors_refuses_missing_values(column, value, message):
+    data = pd.DataFrame({"animal": ["a", "a", "b"], "heading": [0.1, 0.2, 0.3]})
+    data.loc[1, column] = value
+    with pytest.raises(ValueError, match=message):
+        resultant_vectors(data, "heading", by="animal")
+
+
+def test_resultant_vectors_refuses_a_group_column_named_like_a_sum():
+    with pytest.raises(ValueError, match="rename"):
+        resultant_vectors(pd.DataFrame({"C": [1], "heading": [0.1]}), "heading", by="C")
