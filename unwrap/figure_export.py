@@ -72,10 +72,13 @@ def pdf_fonts(path) -> list[str]:
     return sorted({name.split("+", 1)[-1] for name in names})
 
 
-def check_pdf_fonts(path) -> list[str]:
-    """:func:`pdf_fonts`, raising ``ValueError`` if any is not an Arial face."""
+def check_pdf_fonts(path, *, also=()) -> list[str]:
+    """:func:`pdf_fonts`, raising ``ValueError`` if any is not an Arial face or
+    a face of the families in ``also``, such as ``("DejaVuSansMono",)`` for a
+    figure that shows code."""
     names = pdf_fonts(path)
-    other = [name for name in names if not name.startswith("Arial")]
+    other = [name for name in names if name.split("-")[0] not in also
+             and not name.startswith("Arial")]
     if other:
         raise ValueError(f"{Path(path).name}: non-Arial fonts {other} (AGENTS.md: Arial only)")
     return names

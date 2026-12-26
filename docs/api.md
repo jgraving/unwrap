@@ -238,6 +238,11 @@ parameters, the Bambi family below needs less code.
 two-component mixture with one argument per parameter, as the Bambi family
 below needs them.
 
+`GroupedVonMisesDistribution(name, mu, kappa, kappa_mu, **kwargs)` is the
+distribution of `(n, C, S)`, the number of a group's headings and the sums of
+their cosines and sines, with the group's mean direction integrated out. It
+is behind the Bambi family `GroupedVonMises`.
+
 ## Bambi families: `unwrap.families`
 
 `VonMisesUniform(link=None)` is the von Mises–uniform mixture as a Bambi
@@ -256,6 +261,22 @@ identity, softplus and logit. Without a formula, `mu2` has a uniform prior,
 `kappa1` and `kappa2` `HalfNormal(10)`, and `w` `Beta(2, 2)`. Sort the
 components of the fit with `sort_two_vonmises`. An example is in
 [Mixture extensions](math/mixtures.md#implementation).
+
+`GroupedVonMises(link=None)` is for groups of headings, such as all headings
+of one individual in one condition, with each group's mean direction
+integrated out of the likelihood. Each row of the data is one group, and the
+response is `c(n, C, S)`: the number of headings and the sums of their
+cosines and sines. `mu` (the response formula) is the mean direction of the
+population, `kappa` the concentration of the headings within a group, and
+`kappa_mu` the concentration of the mean directions between groups. Each
+takes a formula. The predictors can differ between groups, but not between
+the headings of one group. The links are identity, softplus and softplus.
+Without a formula, `kappa` and `kappa_mu` have `HalfNormal(10)` priors. The
+[zebra example](notebooks/zebra_group_escape.ipynb) uses it.
+
+`draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None)` draws the mean
+direction of each group after sampling, from posterior draws with the groups
+on the last axis.
 
 ## Mixtures: `unwrap.mixture`
 
@@ -769,6 +790,7 @@ mathematics is in
 | Function | Result |
 | --- | --- |
 | `loo_group_marginal(idata, group, *, mu, eta=None, kappa=None, y=None, var_name=None, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", weight_eta=None, effects=None, effect_cholesky=None, threshold=0.7, **options)` | A `GroupLOO` result: `elpd`, `se`, per-group `elpd_i` and `pareto_k`, `groups` (sorted labels), `needs_refit` (groups with `pareto_k > threshold`), `log_lik` (`(chain, draw, group)`) and the ArviZ `loo` object. `options` are the other arguments of `group_marginal_log_likelihood` |
+| `psis_group_loo(log_lik, groups, *, threshold=0.7, info=None)` | The same `GroupLOO` result from a `(chain, draw, group)` array of log-likelihoods that already have the group's effects integrated out, for models scored with their own code |
 | `group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None, direction_sigma=None, concentration_sigma=None, concentration_slopes=None, kappa_link="softplus", n_nodes=40, chunk=256, method="adaptive", backend="numpy", float32=False)` | `(ll, labels)`: the `(S, G)` log-likelihood of each group with its offsets integrated out, for a refit or a custom PSIS |
 
 `mu` and `eta` (or `kappa`) are each observation's mean direction and
@@ -903,8 +925,8 @@ if that variable is set. Later calls read the local files. Every loader takes
 | Loader | Data |
 | --- | --- |
 | `load_beetle_light_pollution(data_root=None, *, sep="\t")` | Dung-beetle security-light trials: `Experiment`, `Beetle`, `Trial`, `Heading` (degrees) |
-| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus` |
-| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames). Only needed to reproduce the block preprocessing |
+| `load_zebra_group_escape(data_root=None, *, columns_only=None)` | Zebra group-escape bearings in 10 s blocks: `Track`, `Observation`, `Condition`, `HeadingRadians`, `PostStimulus`. Copies downloaded before December 2026 have wrong conditions and give a warning: update them with `ensure_clone(update=True)` |
+| `load_zebra_group_escape_raw(data_root=None, *, sort=True, tracks=None)` | Raw per-frame zebra bearings (about 3.9 million frames), with `pre_scare` true before each flight's own approach frame. Only needed to reproduce the block preprocessing |
 | `load_zebra_group_escape_postures(data_root=None, *, observation="observation088", tracks=None)` | Zebra keypoint positions per frame, in UTM 37N metres |
 | `load_zebra_group_escape_mosaic(data_root=None, *, xlim=None, ylim=None, max_side_px=4000)` | Aerial orthomosaic drawn under the trajectories of the zebra escape map, as `(img, extent)` for `ax.imshow` |
 | `load_bat_homing_tracks(data_root=None, *, columns_only=None)` | Bat homing tracks, one row per tracking fix |

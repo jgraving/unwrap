@@ -855,15 +855,15 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     if before_after_fit is not None:
         from zebra_group_escape import before_after
 
-        steps = before_after.cell_groups(df)
+        zebras = before_after.zebra_table(df)
         idata = az.from_netcdf(before_after_fit)
         checks = before_after.sampling_checks(idata)
         if not checks["passed"]:
             raise ValueError(f"The before/after fit fails its checks: {checks}")
-        extra["before_after"] = (steps, before_after.quantities(idata, steps))
+        extra["before_after"] = before_after.quantities(idata, zebras)
         extra["before_after_summary"] = {
             "fit_sha256": hashlib.sha256(Path(before_after_fit).read_bytes()).hexdigest(),
-            "checks": checks, "flights": before_after.summarize(idata, steps)}
+            "checks": checks, "flights": before_after.summarize(idata, zebras)}
     return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -2229,12 +2229,12 @@ def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf
     :mod:`before_after` to the step table ``df``. Returns the figure."""
     from zebra_group_escape import before_after, before_after_plots, plots
 
-    steps = before_after.cell_groups(df)
+    zebras = before_after.zebra_table(df)
     x0, y0, x1, y1 = G_BA_RING_X[0] - 70.0, 36.0, G_BA_R[1][2] + 8.0, 196.0
     with standalone_rc():
         page = page_window(x0, y0, x1, y1)
         before_after_plots.draw_composite_row(
-            page, (steps, before_after.quantities(idata, steps)), FS, ring=G_BA_RING,
+            page, before_after.quantities(idata, zebras), FS, ring=G_BA_RING,
             ring_x=G_BA_RING_X, axes=G_BA_R, style_bar=style_panel_axes)
     plots._save(page.fig, save_path is not None, save_path)
     return page.fig
