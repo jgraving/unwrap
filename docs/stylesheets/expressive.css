@@ -956,6 +956,7 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .uw-art__line--axis { stroke: var(--uw-outline-variant); stroke-width: 1; }
 .uw-art__band { fill: var(--uw-fig-blue); opacity: .16; }
 .uw-art__dot { fill: var(--uw-fig-obs); }
+.uw-art__dot--a { fill: var(--uw-fig-blue); }
 .uw-art__dot--b { fill: var(--uw-fig-amber); }
 
 /* ---- Getting-started map (website/hooks/site_visuals.py) ---- */
@@ -1531,3 +1532,19 @@ html.uw-figview-open, html.uw-figview-open body { overflow: hidden !important; }
   .uw-map__lane--wide li:has(.uw-map__thumb) > :last-child { grid-column: 3; }
   .md-typeset .uw-map .uw-map__lane--wide .uw-map__thumb { grid-row: auto; }
 }
+
+/* ---- "More scripts for this example" cards (website/hooks/checks.py) ---- */
+.uw-checks .uw-card__art { display: grid; place-items: center; padding: .5rem; background: var(--uw-surface-c); }
+.uw-checks .uw-card__art .uw-art { width: 5.4rem; height: 5.4rem; }
+.md-typeset .uw-checks .uw-card__finding, .md-typeset .uw-checks .uw-card__body > .uw-card__text { flex: none; font-size: .74rem; line-height: 1.45; font-weight: 400; color: var(--uw-on-surface); }
+.uw-checks .uw-btn-row { margin-top: auto; padding-top: .3rem; }
+.md-typeset details.uw-checks__more { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: inherit; }
+.md-typeset details.uw-checks__more > summary { display: inline-flex; align-items: center; gap: .4rem; margin: 0; padding: .1rem 0; min-height: 0; background: none; border: 0; font: 600 .66rem/1.4 var(--uw-font); color: var(--uw-primary); }
+.md-typeset details.uw-checks__more > summary::before,
+.md-typeset details.uw-checks__more > summary::-webkit-details-marker { display: none; }
+.md-typeset details.uw-checks__more > summary::after { content: ""; position: static; width: .34rem; height: .34rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; background: none; -webkit-mask-image: none; mask-image: none; transform: rotate(45deg) translate(-.08rem, -.08rem); transition: transform .3s var(--uw-spring-fast); }
+.md-typeset details.uw-checks__more[open] > summary::after { transform: rotate(-135deg) translate(-.08rem, -.08rem); }
+.md-typeset details.uw-checks__more > summary:hover { text-decoration: underline; }
+.md-typeset details.uw-checks__more > summary:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 2px; }
+.md-typeset details.uw-checks__more > .uw-card__text { margin: .3rem 0 .1rem; }
+:root[data-uw-motion="reduce"] .md-typeset details.uw-checks__more > summary::after { transition: none; }
