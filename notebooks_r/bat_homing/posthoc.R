@@ -36,8 +36,8 @@ bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
 theta_grid <- seq(0, 2 * pi, length.out = 360)
 KAPPA_UNIFORM <- 1e-6
 # Preserve the source post-hoc helpers' near-uniform proxy in display/PPC
-# summaries. The fitted mixture likelihood and responsibilities use the
-# exact uniform-circle density, as in Python c53 and the responsibility helper.
+# summaries. The fitted mixture likelihood and the posterior component
+# probabilities use the exact uniform-circle density, as in Python.
 
 kde_vm <- function(y, theta = theta_grid, kappa = 30) {
   # Matrix form of the grid-point averages: exp(vonmises_logpdf(t, y, kappa))

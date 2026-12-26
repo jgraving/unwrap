@@ -1,5 +1,5 @@
-"""Per-step probability that a bat's heading is directed, and the directional
-evidence (the same without the mixture weight).
+"""The posterior component probability of each step (the probability that it came
+from the von Mises component), and the same with equal prior odds (directedness).
 Re-exported by :mod:`bat_homing.posthoc`. The mixture's formulas are in
 :mod:`unwrap.mixture`.
 """
@@ -19,13 +19,12 @@ from .numerics import (
 
 # Two views of each step, both from unwrap.mixture.summarize_directed:
 #
-# * the probability that the step came from the von Mises component, with each
-#   bat's fitted mixture weight (``p_goal_post_*``);
-# * the directional evidence, which leaves the weight out, so 0.5 means that
-#   both components explain the step equally well (``evi_*``). It is NOT the
-#   fitted probability of a directed flight: mean direction, concentration and their
-#   uncertainty still differ across bats, and only the explicit baseline odds
-#   are standardized away.
+# * the posterior component probability, with each bat's fitted mixture weight
+#   (``p_goal_post_*``);
+# * the directedness, with equal prior odds (a weight of 0.5), so 0.5 means that
+#   both components explain the step equally well (``evi_*``). It is not the
+#   fitted probability that the step is directed: it leaves out how often the bat
+#   is directed. The mean direction and concentration still differ between bats.
 
 
 def per_step_draws(idata, names, *, max_draws=1200, seed=123):
@@ -43,8 +42,8 @@ def per_step_draws(idata, names, *, max_draws=1200, seed=123):
 
 def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
                             max_draws=1200, hdi_prob=0.95):
-    """``df_track`` with the probability that each step came from the
-    von Mises component (``p_goal_post_mean``, ``_lo`` and ``_hi``), and its draws."""
+    """``df_track`` with the posterior component probability of
+    each step (``p_goal_post_mean``, ``_lo`` and ``_hi``), and its draws."""
     y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
     mu, kappa, w = per_step_draws(idata, ("mu", "kappa", "w"), max_draws=max_draws)
     table, draws = summarize_directed(y, mu, kappa, w, prob=hdi_prob)
@@ -56,10 +55,10 @@ def append_pgoal_post_to_df(df_track, idata, *, y_col="HeadingRadians",
 
 def append_evidence_to_df(df_track, idata, *, y_col="HeadingRadians",
                           max_draws=1200, seed=123, ci_prob=0.90):
-    """``df_track`` with each step's directional evidence (``evi_post_mean``,
+    """``df_track`` with the directedness of each step (``evi_post_mean``,
     ``_lo`` and ``_hi``), the posterior probability that the
     von Mises component explains the step better than the uniform one
-    (``evi_logb_gt0``), and the draws of the evidence."""
+    (``evi_logb_gt0``), and the draws of the directedness."""
     y = pd.to_numeric(df_track[y_col], errors="coerce").to_numpy(float)
     mu, kappa = per_step_draws(idata, ("mu", "kappa"), max_draws=max_draws, seed=seed)
     table, draws = summarize_directed(y, mu, kappa, prob=ci_prob)

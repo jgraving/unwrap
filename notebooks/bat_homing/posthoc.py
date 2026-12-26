@@ -14,8 +14,8 @@ works as before:
   convergence checks of any of the four models;
 * :mod:`.ppc`: the hierarchical bootstrap posterior predictive checks
   (population, and one panel per tag);
-* :mod:`.evidence`: the per-step posterior responsibility of the goal
-  component, the directional evidence and the candidate onset steps;
+* :mod:`.evidence`: the posterior component probability of each step, the same
+  with equal prior odds (directedness) and the candidate onset steps;
 * :mod:`.directedness`: the recency-weighted directedness smoothing and
   its distance-to-destination curves.
 

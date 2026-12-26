@@ -106,42 +106,6 @@ PANEL_B_Y_MAX = 252.0               # panel g top edge, generous cap
 #: chrome, not to the notebook figures).
 PANEL_LETTERS = tuple(f"{c}." for c in "abcdefgh")
 
-CAPTION = (
-    "Hierarchical von Mises-Uniform mixture modeling of sensory-deprivation "
-    "homing trajectories in bats. Free-flying bats were translocated within "
-    "their home range and tracked during homing flights to a known goal "
-    "(either the roost \"Home\" or the Agamon Hula Lake region). Step "
-    "headings were converted to a circular bearing error by subtracting the "
-    "instantaneous distance-minimizing target bearing so that y=0 indicates "
-    "perfect alignment toward the goal and y=+/-pi indicates movement "
-    "directly away from the goal. We fit a hierarchical von Mises-Uniform "
-    "mixture (vMU) in which each step is generated either by a von "
-    "Mises component or by a uniform component, allowing "
-    "treatments to affect the mean direction mu and the "
-    "concentration kappa of the von Mises component, and its mixture "
-    "weight omega. (a) Representative trajectories for roost and lake goals "
-    "with translocation locations and signal dropouts indicated (scale bar, "
-    "1000 m). (b) A photo of a tagged bat, with the four treatment-sense "
-    "combinations indicated. (c) Predictive model comparison using "
-    "PSIS-LOO expected log predictive density (ELPD), contrasting a "
-    "unimodal von Mises likelihood with the vMU; higher ELPD indicates "
-    "better expected out-of-sample predictive performance. "
-    "(d) ELPD difference (vMU minus von Mises), shown overall and within "
-    "each treatment group. (e) Posterior predictive density at the goal "
-    "direction (y*=0) under the fitted vMU, reported by treatment; the "
-    "dashed vertical line indicates the uniform baseline density 1/(2pi). "
-    "(f) Treatment-level densities of the von Mises component on the "
-    "circle (posterior mean and interval band). "
-    "(g) Responsibility of the von Mises component along flights as a "
-    "function of cumulative path distance from the endpoint (computed post "
-    "hoc by smoothing posterior step-wise responsibilities); shaded bands "
-    "indicate posterior uncertainty. (h) Example trajectories (one per "
-    "treatment) colored by the posterior mean responsibility of the von Mises "
-    "component. Additional per-flight posterior "
-    "predictive checks, sensitivity analyses, and supplementary trajectory "
-    "summaries are provided in the Supplementary Figures."
-)
-
 # ---------------------------------------------------------------------------
 # Measured layout of the reference original (page points, measured from
 # notebooks/assets/goldshtein_bats_figure/reference.pdf by the Inkscape pass).
