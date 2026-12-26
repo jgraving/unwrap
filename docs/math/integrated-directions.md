@@ -1,10 +1,67 @@
-# Integrating out individual mean directions
+# Marginal von Mises models
 
-In a [multilevel model](glmms.md) with a mean direction for each animal, the
-mean directions can be sampled with the other parameters or integrated out of
-the likelihood. When they have a von Mises distribution, the integral has an
-exact solution. Both versions are the same model with the same posterior, but
-the integrated version usually samples more efficiently.
+A marginal von Mises model describes repeated headings from many animals with
+two concentrations:
+
+- $\kappa$ is the concentration of the headings **within** an animal. It is
+  high when the headings of an animal vary little around its own mean
+  direction.
+- $\kappa_\mu$ is the concentration of the mean directions **between**
+  animals. It is high when different animals move in similar directions.
+
+The figure below shows why a model needs both. On the left, each animal moves in
+a consistent direction, but the animals do not agree on one. On the right, the
+animals agree on a direction, but the headings of each animal vary a lot.
+
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
+
+In a marginal model, $\kappa$, $\kappa_\mu$ and the mean direction of the
+population can each depend on predictors, such as a treatment or the density of
+the group. The `unwrap` packages have the model as a family for Bambi
+(`MarginalVonMises`) and brms (`marginal_von_mises`), with one formula for each
+of the three.
+
+"Marginal" means that the mean direction of each animal is not a parameter that
+the sampler has to estimate. The likelihood averages over all directions that
+the animal could have. For von Mises distributions this average has an exact
+formula, so nothing is approximated: the
+[multilevel model](glmms.md#circular-offsets-between-animal-alignment) that
+samples every mean direction has the same posterior. The marginal model has
+fewer parameters and usually samples more efficiently. The mean direction of
+each animal can still be calculated after sampling.
+
+## When to use it
+
+Use a marginal von Mises model when you have several headings per animal and
+
+- you ask whether a predictor changes the **agreement between animals**, for
+  example whether animals move in more similar directions after a disturbance;
+- you want to separate this agreement from how closely each animal keeps to its
+  own direction;
+- a model that samples a mean direction for each animal is slow or does not
+  converge. This happens with many animals, and when the animals move in almost
+  the same direction, so that $\kappa_\mu$ is very large.
+
+The groups do not have to be animals. They can be recordings, colonies or
+flocks, or each animal in each condition.
+
+The data have **one row for each group**, which holds the number of its
+headings and the sums of their cosines and sines. A predictor can differ
+between rows, but not between the headings of one row. With one row per animal,
+the integrated direction is a random intercept. With one row per animal and
+condition, each animal has a separate direction in every condition. Other
+individual effects, such as random slopes, are sampled as usual.
+
+Use another model when
+
+- a predictor changes from heading to heading, such as speed at each step: a
+  [multilevel GLM](glmms.md), or a model in PyMC or Stan if $\kappa_\mu$ also
+  depends on a continuous predictor;
+- there is only one heading per animal, which cannot separate $\kappa$ from
+  $\kappa_\mu$: a [circular GLM](glms.md);
+- some headings are undirected, or animals choose between directions: a
+  [mixture](mixtures.md).
 
 ## The model
 
@@ -12,20 +69,14 @@ Animal $i$ has $n_i$ headings $y_{ij}$, a mean direction $\phi_i$ and a
 concentration $\kappa_i$:
 
 $$
-\phi_i\sim\operatorname{VM}(\mu,\kappa_\mu),
+\phi_i\sim\operatorname{VM}(\mu_i,\kappa_{\mu,i}),
 \qquad
 y_{ij}\sim\operatorname{VM}(\phi_i,\kappa_i).
 $$
 
-$\kappa_i$ is the concentration of the headings within animal $i$, and
-$\kappa_\mu$ is the concentration of the mean directions between animals (see
-[Circular offsets](glmms.md#circular-offsets-between-animal-alignment)).
-Both can depend on predictors, and $\mu$ can too.
-
-Sampling the model directly adds one parameter $\phi_i$ for each animal. This
-can be slow when there are many animals, and when $\kappa_\mu$ is very large:
-the mean directions are then almost identical, and the sampler has to move
-$\kappa_\mu$ and all $\phi_i$ together.
+The population direction $\mu_i$ and both concentrations can depend on
+predictors with one value per animal. The equations below leave out the index
+of $\mu$ and $\kappa_\mu$.
 
 ## The integral
 
@@ -94,7 +145,7 @@ radians, and both concentrations depend on a predictor `order`.
 
     ```python
     import bambi as bmb
-    from unwrap.families import GroupedVonMises, draw_group_directions
+    from unwrap.families import MarginalVonMises, draw_group_directions
 
     animals = (
         df.assign(C=np.cos(df["y"]), S=np.sin(df["y"]))
@@ -108,7 +159,7 @@ radians, and both concentrations depend on a predictor `order`.
             "kappa_mu ~ order",
         ),
         animals,
-        family=GroupedVonMises({"kappa": "log"}),  # kappa_mu has a softplus link
+        family=MarginalVonMises({"kappa": "log"}),  # kappa_mu has a softplus link
         priors={
             "Intercept": bmb.Prior("VonMises", mu=0, kappa=3),
             "kappa": {
@@ -141,18 +192,16 @@ radians, and both concentrations depend on a predictor `order`.
     library(brms)
     library(unwrap)
 
-    df$C <- cos(df$y)
-    df$S <- sin(df$y)
-    df$n <- 1L
-    animals <- aggregate(cbind(n, C, S) ~ animal + order, df, sum)
+    animals <- aggregate(cbind(n = 1, C = cos(y), S = sin(y)) ~ animal + order,
+                         data = df, FUN = sum)
 
     fit <- brm(
       bf(n | vreal(C, S) ~ 1,
          kappa ~ order + (1 | animal),
          kappamu ~ order),
       data = animals,
-      family = grouped_von_mises(link_kappa = "log"),  # kappamu has a softplus link
-      stanvars = stan_grouped_von_mises,
+      family = marginal_von_mises(link_kappa = "log"),  # kappamu has a softplus link
+      stanvars = stan_marginal_von_mises,
       prior = c(
         prior(von_mises(0, 3), class = Intercept),
         prior(normal(log(2), 0.5), class = Intercept, dpar = kappa),
@@ -171,7 +220,10 @@ radians, and both concentrations depend on a predictor `order`.
                                  animals$C, animals$S)
     ```
 
-For a model that needs other changes, the likelihood can also be written in
+The [Python](../api.md#bambi-families-unwrapfamilies) and
+[R](../api-r.md) references describe the arguments.
+
+For a model that the family does not cover, the likelihood can also be written in
 PyMC or Stan. Here, `y` holds the headings in radians and `animal` the number
 of the animal for each heading, from 0 in Python and from 1 in R.
 
@@ -243,35 +295,28 @@ of the animal for each heading, from 0 in Python and from 1 in R.
     }
     ```
 
-## When the exact integral applies
+## Beyond the family
 
-- The mean directions, or the offsets of the animals from the population
-  direction, have a **von Mises** distribution. A Normal offset has no closed
-  form.
-- The concentrations and the population direction can have any predictors. If
-  they change between the headings of one animal, write
-  $\phi_i$ as an offset from the population direction $\mu_{ij}$, and replace
+The exact integral also covers some models that the family does not have:
+
+- Predictors that change between the headings of an animal. Write $\phi_i$ as
+  an offset from the population direction $\mu_{ij}$, and replace
   $\kappa_i C_i$ and $\kappa_i S_i$ by
   $\sum_j\kappa_{ij}\cos(y_{ij}-\mu_{ij})$ and
-  $\sum_j\kappa_{ij}\sin(y_{ij}-\mu_{ij})$. These sums then depend on the
-  parameters and are calculated at every step of the sampler.
-- Each heading depends on **one** integrated direction. If an animal has one
-  direction in each condition and these are independent, each condition has its
-  own integral.
-- The differences between animals in concentration are still sampled, because
-  their integral has no closed form.
-
-A model with one mean direction per animal that samples without problems does
-not need this. The same integral is used to score a new animal in
-[leave-one-individual-out](glmms.md#leave-one-individual-out), however the
-model was fitted.
+  $\sum_j\kappa_{ij}\sin(y_{ij}-\mu_{ij})$. These sums depend on the
+  parameters and are calculated at every step of the sampler, so this version
+  needs PyMC or Stan.
+- [Leave-one-individual-out](glmms.md#leave-one-individual-out), which uses the
+  same integral to score a new animal, however the model was fitted.
 
 ## Examples
 
-The full model of the locust marching example
-([Python](../notebooks/locust_marching.ipynb) ·
-[R](../notebooks_r/locust_marching.ipynb)) and the before and after model of
-the zebra example ([Python](../notebooks/zebra_group_escape.ipynb) ·
-[R](../notebooks_r/zebra_group_escape.ipynb)) integrate out the mean
-directions. The locust page also compares the results with a fit that samples
-them.
+- The zebra example ([Python](../notebooks/zebra_group_escape.ipynb) ·
+  [R](../notebooks_r/zebra_group_escape.ipynb)) uses the family. It has one row
+  per zebra and period, and compares both concentrations before and after an
+  approach.
+- The locust marching example ([Python](../notebooks/locust_marching.ipynb) ·
+  [R](../notebooks_r/locust_marching.ipynb)) writes the same likelihood in PyMC
+  and Stan. Both concentrations depend on the order and density of the group.
+  The page also compares the results with a fit that samples the mean
+  directions.

@@ -106,8 +106,8 @@
   },
   "math/integrated-directions.md": {
     "image": "assets/social/math-integrated-directions.png",
-    "title": "Integrating out directions",
-    "description": "The exact likelihood without a sampled direction for each animal."
+    "title": "Marginal von Mises models",
+    "description": "Effects on the agreement between animals, with their mean directions integrated out."
   },
   "math/mixtures.md": {
     "image": "assets/social/math-mixtures.png",
