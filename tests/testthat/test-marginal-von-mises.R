@@ -45,3 +45,23 @@ test_that("group directions follow their distribution given the headings", {
   expect_equal(resultant_length(draws[, 1]),
                resultant_length_from_concentration(sqrt(a^2 + b^2)), tolerance = 0.01)
 })
+
+test_that("heading_sums has one row per group, sorted as by aggregate", {
+  data <- data.frame(animal = c("b", "a", "b", "a", "b"), treatment = c(1, 0, 1, 0, 0),
+                     heading = c(0.1, 3, 0.5, -3, 2))
+  table <- heading_sums(data, "heading", by = c("animal", "treatment"))
+  by_hand <- aggregate(cbind(n = 1, C = cos(heading), S = sin(heading)) ~ animal + treatment,
+                       data = data, FUN = sum)
+  by_hand$n <- as.integer(by_hand$n)
+  expect_identical(table, by_hand)
+  expect_identical(heading_sums(data, "heading", by = "treatment")$n, c(3L, 2L))
+})
+
+test_that("heading_sums refuses missing values and unknown or reserved columns", {
+  data <- data.frame(animal = c("a", "a", NA), heading = c(0.1, 0.2, 0.3), C = 1)
+  expect_error(heading_sums(data, "heading", "animal"), "1 headings have no label")
+  expect_error(heading_sums(transform(data, heading = NA_real_), "heading", "C"), "rename")
+  expect_error(heading_sums(data, "angle", "animal"), "no column angle")
+  data$heading[1] <- NA
+  expect_error(heading_sums(data, "heading", "animal"), "1 headings are missing")
+})

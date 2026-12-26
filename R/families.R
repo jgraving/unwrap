@@ -246,7 +246,8 @@ posterior_epred_unwrap_von_mises <- function(prep) {
 #' allow an underscore in the name, which is `kappa_mu` in Python.)
 #'
 #' Each row of the data is one group: the number of headings `n`, and the
-#' sums `C` and `S` of their cosines and sines. The formula is
+#' sums `C` and `S` of their cosines and sines. [heading_sums()] makes this
+#' table from one row per heading. The formula is
 #' `n | vreal(C, S) ~ ...`, with formulas for `kappa` and `kappamu` as for
 #' any parameter. The predictors can differ between groups, but not between
 #' the headings of one group. Use it with
@@ -318,6 +319,45 @@ log_lik_marginal_von_mises <- function(i, prep) {
   y <- kappa * prep$data$vreal2[i] + kappamu * sin(mu)
   log_i0(sqrt(x^2 + y^2)) - log_i0(kappamu) -
     prep$data$Y[i] * (log_i0(kappa) + log(2 * pi))
+}
+
+#' One row per group of headings
+#'
+#' Makes the table that [marginal_von_mises()] is fitted to. A group is all
+#' headings that share a mean direction, such as one individual in one
+#' condition. Every predictor of the model has to be in `by`, because it needs
+#' one value per group.
+#'
+#' @param data A data frame with one row per heading.
+#' @param heading Name of the column of headings, in radians.
+#' @param by Names of the columns that define a group.
+#' @return A data frame with the columns of `by`, the number of headings `n`,
+#'   and the sums `C` and `S` of their cosines and sines. The rows are sorted
+#'   as by [stats::aggregate()], with the first column of `by` varying fastest.
+#'   A missing heading or label is an error.
+#' @seealso [marginal_von_mises()], [draw_group_directions()]
+#' @examples
+#' data <- data.frame(individual = c("a", "a", "b", "b", "b"),
+#'                    heading = c(0.1, 0.4, 2.9, -3.1, 3.0))
+#' heading_sums(data, "heading", by = "individual")
+#' @export
+heading_sums <- function(data, heading, by) {
+  absent <- setdiff(c(heading, by), names(data))
+  if (length(absent)) stop("no column ", paste(absent, collapse = ", "), " in the data")
+  reserved <- intersect(c("n", "C", "S"), by)
+  if (length(reserved)) {
+    stop("rename the columns ", paste(reserved, collapse = ", "), ": the result uses these names")
+  }
+  angles <- data[[heading]]
+  if (any(!is.finite(angles))) {
+    stop(sum(!is.finite(angles)), " headings are missing or infinite; leave them out first")
+  }
+  labels <- as.data.frame(data)[by]
+  if (anyNA(labels)) {
+    stop(sum(!stats::complete.cases(labels)), " headings have no label in ",
+         paste(by, collapse = ", "), "; leave them out first")
+  }
+  stats::aggregate(data.frame(n = 1L, C = cos(angles), S = sin(angles)), by = labels, FUN = sum)
 }
 
 #' Mean direction of each group of a marginal von Mises model
