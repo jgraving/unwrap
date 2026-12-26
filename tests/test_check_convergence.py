@@ -91,3 +91,8 @@ def test_a_missing_value_is_the_worst_of_its_variable():
     worst = check_convergence(broken, angles=["direction"]).by_variable()
     assert np.isnan(worst.loc["direction", "max_r_hat"])
     assert np.isfinite(worst.loc["slope", "max_r_hat"])
+
+
+def test_a_check_of_no_parameters_is_refused():
+    with pytest.raises(ValueError, match="no parameter is left"):
+        check_convergence(fit(), exclude=".*")
