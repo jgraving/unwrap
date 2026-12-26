@@ -17,7 +17,7 @@ individual between one model and the next.
 ``--fits-root <dir>``, a checkout of unwrap-fits or an empty directory, first
 rewrites the checked-in table that the figure draws (``model_comparison.json``)
 from the two individual-direction fits and their held-out scores. The full model's scores are in
-``own_direction.json`` (``figure_direction_agreement.py``), and its ``kappa_mu`` is
+``direction_agreement.json`` (``figure_direction_agreement.py``), and its ``kappa_mu`` is
 computed from the pinned fit that the main figure uses.
 
     python notebooks/locust_marching/figure_model_comparison.py \\
@@ -256,7 +256,8 @@ def main(argv=None):
     rows = differences(scores)
     provenance = {"script": "notebooks/locust_marching/figure_model_comparison.py",
                   "inputs_sha256": {**F.INPUT_HASHES, TABLE.name: F.sha256(TABLE),
-                                    "own_direction.json": F.sha256(F.ASSETS / "own_direction.json")},
+                                    "direction_agreement.json":
+                                        F.sha256(F.ASSETS / "direction_agreement.json")},
                   "fits_repository": F.pinned.FITS_REPO, "fits_revision": F.FIT_REVISION,
                   "font_family": "Arial", "fonts": fonts,
                   "elpd_difference_from_full": {k: {"delta": d, "se": s} for k, (d, s) in rows.items()},
