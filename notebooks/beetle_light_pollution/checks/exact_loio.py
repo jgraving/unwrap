@@ -65,12 +65,12 @@ def held_out_elpd(kind, idata, held_out):
     return float(logsumexp(log_lik) - np.log(log_lik.size))
 
 
-def refit_without(kind, beetle, df, *, fit_model=None):
-    """Refit ``kind`` without ``beetle``. Returns ``(idata, checks)``, the last
+def refit_without(kind, individual, df, *, fit_model=None):
+    """Refit ``kind`` without ``individual``. Returns ``(idata, checks)``, the last
     refit and the convergence check of each attempt. The last one passed, or
     both attempts failed."""
     _, build, sampler, angles = MODELS[kind]
-    kept = df.loc[df["Individual"].astype(str) != beetle].copy()
+    kept = df.loc[df["Individual"].astype(str) != individual].copy()
     kept["Individual"] = kept["Individual"].cat.remove_unused_categories()
     fit_model = fit_model or (lambda table, **kw: build(table).fit(**kw, progressbar=False))
     checks = []
@@ -94,7 +94,7 @@ def main():
     if not (args.out or args.list):
         ap.error("--out is required")
 
-    df = data.load_beetle_model_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     fits = {"light": fit.load_or_fit_treatment(models.treatment_model(df)),
             "pooled": fit.load_or_fit_pooled(models.pooled_offsets_model(df)),
             "additive": fit.load_or_fit_additive(models.additive_offsets_model(df)),
@@ -115,25 +115,25 @@ def main():
                                   "pareto_k": r.pareto_k, "method": "psis"}).set_index("beetle")
               for kind, r in results.items()}
     refits = []
-    for kind, beetle in to_refit:
-        print(f"exact refit: {kind} without beetle {beetle}", flush=True)
+    for kind, individual in to_refit:
+        print(f"exact refit: {kind} without beetle {individual}", flush=True)
         start = time.time()
-        idata, checks = refit_without(kind, beetle, df)
-        idata.to_netcdf(args.out / f"beetles_loio_refit_{kind}_without_{beetle}.nc")
-        record = {"model": kind, "beetle": beetle,
-                  "pareto_k": float(frames[kind].loc[beetle, "pareto_k"]),
-                  "elpd_psis": float(frames[kind].loc[beetle, "elpd"]),
+        idata, checks = refit_without(kind, individual, df)
+        idata.to_netcdf(args.out / f"beetles_loio_refit_{kind}_without_{individual}.nc")
+        record = {"model": kind, "beetle": individual,
+                  "pareto_k": float(frames[kind].loc[individual, "pareto_k"]),
+                  "elpd_psis": float(frames[kind].loc[individual, "elpd"]),
                   "seconds": round(time.time() - start), "checks": checks}
         if not checks[-1]["passed"]:
             (args.out / "failed_refit.json").write_text(json.dumps(record, indent=1, default=float))
-            raise SystemExit(f"{kind} without beetle {beetle} failed its convergence check twice; "
+            raise SystemExit(f"{kind} without beetle {individual} failed its convergence check twice; "
                              f"see {args.out / 'failed_refit.json'}")
-        held_out = df.loc[df["Individual"].astype(str) == beetle].copy()
+        held_out = df.loc[df["Individual"].astype(str) == individual].copy()
         held_out["Individual"] = held_out["Individual"].astype(str)
         record["elpd_exact"] = held_out_elpd(kind, idata, held_out)
         print(json.dumps(record, indent=1, default=float), flush=True)
         refits.append(record)
-        frames[kind].loc[beetle, ["elpd", "method"]] = [record["elpd_exact"], "exact_refit"]
+        frames[kind].loc[individual, ["elpd", "method"]] = [record["elpd_exact"], "exact_refit"]
 
     for kind, frame in frames.items():
         frame.to_csv(args.out / f"beetles_loio_{kind}.csv")

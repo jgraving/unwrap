@@ -168,6 +168,7 @@ if (sys.nframe() == 0L) {
               "notebooks_r/locust_marching/direction_agreement.R",
               "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",
+              "notebooks_r/zebra_group_escape/models.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
               "notebooks_r/correlated_steps/data.R",
               "notebooks_r/correlated_steps/models.R",

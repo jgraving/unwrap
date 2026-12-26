@@ -14,10 +14,10 @@ from __future__ import annotations
 import numpy as np
 import xarray as xr
 
-from unwrap import fit_cache
+from unwrap import cache
 from unwrap.circular import wrap_pi
 from unwrap.link.numpy import softplus
-from unwrap.mixture import sort_two_vonmises
+from unwrap.mixture import sort_vonmises_mixture
 from unwrap.posterior import graph_log_likelihood
 
 from . import fit, models
@@ -137,15 +137,15 @@ def load_fit(kind, model, df, fit_fn=None):
     sorted by the population's direction in every draw.
     """
     check_same_model(kind, model, df)
-    if fit_cache.enabled():
+    if cache.enabled():
         name = f"{fit.FITS[kind]}_bambi"
-        idata = fit_cache.load_or_fit(name, fit_fn, meta={**fit.meta(kind), "model": name},
+        idata = cache.load_or_fit(name, fit_fn, meta={**fit.meta(kind), "model": name},
                                       label=f"direction {kind} fit in Bambi ({name})",
                                       data=df[fit.FIT_COLUMNS])
     else:
         idata = to_bambi(kind, fit.load_pinned(kind, df=df), model)
     if kind == "bimodal":
-        idata = sort_two_vonmises(idata)
+        idata = sort_vonmises_mixture(idata)
     return graph_log_likelihood(idata, model)
 
 

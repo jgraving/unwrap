@@ -1,7 +1,7 @@
 """Load-or-save fit cache for model fits (issue #130, bats part).
 
 Used by the example notebooks and the paper figure scripts:
-``from unwrap import fit_cache``.
+``from unwrap import cache``.
 
 Environment control
 -------------------
@@ -632,7 +632,7 @@ def load_snapshot(name: str, *, expect: dict | None = None,
         raise MissingDataHash(
             f"snapshot '{name}' predates input-data hashing, so it can't be "
             f"checked against the current data. If you know it was fit to "
-            f"this data, keep it with fit_cache.stamp_data_hash('{name}', "
+            f"this data, keep it with cache.stamp_data_hash('{name}', "
             f"data) or {ENV_ADOPT}=1; otherwise it is refit"
         )
     obj = xarray.open_datatree(snap)

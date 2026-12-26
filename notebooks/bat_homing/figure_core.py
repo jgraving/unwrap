@@ -328,23 +328,23 @@ def panel_b_drawings(asset) -> dict:
 def load_snapshot(root, name, expect, data=None):
     """Load and validate one pinned fit snapshot (issue-#130 format).
 
-    Reuses the notebooks' own ``fit_cache.load_snapshot`` (sha256 of the
+    Reuses the notebooks' own ``cache.load_snapshot`` (sha256 of the
     netCDF file, the caller-supplied fit metadata, and the posterior
     variable layout) pointed at the pinned data root's ``fit_cache/``.
     When the snapshot records the fingerprint of its input data, ``data``
     (the :func:`fit_data` frame) is checked against it: exactly, or, when
     the hash differs by floating-point drift between machines, row by row
     against the input rows stored beside the snapshot
-    (``<name>.rows.json.gz``; see ``fit_cache.load_snapshot``).
+    (``<name>.rows.json.gz``; see ``cache.load_snapshot``).
     """
-    from unwrap import fit_cache
+    from unwrap import cache
 
     directory = Path(root) / "fit_cache"
     checks = {}
     stored = json.loads((directory / f"{name}.meta.json").read_text())
     if data is not None and "data_sha256" in stored:
-        checks = {"data_sha256": fit_cache.data_fingerprint(data), "data": data}
-    return fit_cache.load_snapshot(name, expect=expect, directory=directory, **checks)
+        checks = {"data_sha256": cache.data_fingerprint(data), "data": data}
+    return cache.load_snapshot(name, expect=expect, directory=directory, **checks)
 
 
 #: The lake target fields and the pinned vM / vMU snapshots fit to each
@@ -369,10 +369,9 @@ def model_table(data_root, lake_field="harmonic"):
 
     root = Path(data_root)
     from . import data as pre
-    from . import posthoc
     meta_df = load_bat_homing_info(data_root=root)
     raw_track_df = load_bat_homing_tracks(data_root=root)
-    rediscretized = pre.bat_steps(raw_track_df)
+    rediscretized = pre.homing_steps(raw_track_df)
     merged = pre.merge_tag_metadata(rediscretized, meta_df)
     track_w_treat = pre.add_dist_and_angle_to_destination(
         merged,
@@ -383,7 +382,7 @@ def model_table(data_root, lake_field="harmonic"):
         lake_domain_margin_m=None,
         lake_field=lake_field,
     ).copy()
-    df_track = posthoc.build_modeling_table(track_w_treat)
+    df_track = pre.build_modeling_table(track_w_treat)
     return track_w_treat, df_track, meta_df
 
 

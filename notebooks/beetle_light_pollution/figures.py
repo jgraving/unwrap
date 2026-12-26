@@ -44,16 +44,16 @@ from beetle_light_pollution.plots import (  # noqa: E402
     OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
     floodlight_estimands, level_summaries, typical_mass,
 )
-from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
+from beetle_light_pollution.data import load_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402
-    beetle_directions, between_agreement, fitted_beetle_density, free_light_off,
-    new_beetle_density, pooled_light_off,
+    individual_directions, between_agreement, fitted_individual_density, free_light_off,
+    new_individual_density, pooled_light_off,
     population_directions,
 )
 from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi_mean
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts, redirect_save
+from unwrap.plots.export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts, ring_density
 
@@ -214,9 +214,9 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         out["between_sample"] = levels["between"]
         out["between"] = np.stack(levels["between_population"])
     out["mu"] = [None if m is None else m.ravel() for m in population_directions(post)]
-    out["predictive"] = (new_beetle_density(post, PREDICTIVE_THETA)
+    out["predictive"] = (new_individual_density(post, PREDICTIVE_THETA)
                          if free_light_off(post) or pooled_light_off(post)
-                         else fitted_beetle_density(post, PREDICTIVE_THETA))
+                         else fitted_individual_density(post, PREDICTIVE_THETA))
     return out
 
 
@@ -313,7 +313,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
     ball_shift = position - linear @ np.array(pose["anchor"])
     body_shift = (position + size * np.array(pose["rest"])
                   - linear @ np.array(pose["abdomen"]))
-    beetle = ET.Element(f"{{{SVG}}}g", id=f"{prefix}-beetle-{index}",
+    individual = ET.Element(f"{{{SVG}}}g", id=f"{prefix}-beetle-{index}",
                         attrib={"data-source-pose": str(pose["ball"])})
 
     def add_part(number, shift):
@@ -324,7 +324,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
             # Adjust individual legs in the source pose's coordinates,
             # retaining its filled-triangle silhouette and stroke weight.
             part.set("d", pose["leg_shapes"][number])
-        beetle.append(part)
+        individual.append(part)
 
     add_part(pose["ball"], ball_shift)
     # Keep the five visible leg silhouettes of each original view. Far-side
@@ -334,7 +334,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
         add_part(number, body_shift)
     for number in pose["body"]:
         add_part(number, body_shift)
-    return beetle, linear @ np.array(pose["head"]) + body_shift
+    return individual, linear @ np.array(pose["head"]) + body_shift
 
 
 def arena_vector(condition):
@@ -357,14 +357,14 @@ def arena_vector(condition):
     # Original path IDs and foreground sprite anchors in SVG coordinates.
     path_ids = ("path3", "path4", "path23", "path24")
     bearings = FLOOD_DIR + np.deg2rad([-40, -12, 13, 40])
-    beetles = []
+    individuals = []
     for index, (path_id, bearing) in enumerate(zip(path_ids, bearings)):
         rim = ARENA_CENTRE + ARENA_RADII * np.array([np.sin(bearing), -np.cos(bearing)])
         radial = rim - ARENA_CENTRE
         direction = radial / np.linalg.norm(radial)
         depth = (rim[1] - ARENA_CENTRE[1]) / ARENA_RADII[1]
         size = 0.94 + 0.08 * depth
-        beetle, trail_end = rolling_beetle(original, prefix, index, rim, radial, size)
+        individual, trail_end = rolling_beetle(original, prefix, index, rim, radial, size)
         # Two gentle cubic curves reach the back of each beetle. Monotone
         # progress along the exit ray avoids loops when the path is short.
         target = trail_end - ARENA_CENTRE
@@ -377,9 +377,9 @@ def arena_vector(condition):
         path = deepcopy(original[f"{prefix}-{path_id}"])
         path.set("d", f"M {coordinates[0]} C {' '.join(coordinates[1:4])} C {' '.join(coordinates[4:])}")
         root.append(path)
-        beetles.append((rim[1], beetle))
-    for _, beetle in sorted(beetles, key=lambda item: item[0]):
-        root.append(beetle)
+        individuals.append((rim[1], individual))
+    for _, individual in sorted(individuals, key=lambda item: item[0]):
+        root.append(individual)
     return root
 
 
@@ -590,13 +590,13 @@ def group_loo_summary(root):
     frames = {m: pd.read_csv(Path(root) / f"fit_cache/beetles_loio_{m}.csv", dtype={"beetle": str})
               for m, _ in GROUP_LOO_MODELS
               if (Path(root) / f"fit_cache/beetles_loio_{m}.csv").exists()}
-    beetles = frames["light"]["beetle"].to_numpy()
+    individuals = frames["light"]["beetle"].to_numpy()
     for m, f in frames.items():
-        if not (f["beetle"].to_numpy() == beetles).all():
+        if not (f["beetle"].to_numpy() == individuals).all():
             raise ValueError(f"beetles_loio_{m}.csv lists the beetles in a different order")
     elpd = {m: f["elpd"].to_numpy(float) for m, f in frames.items()}
     best = max(elpd, key=lambda m: elpd[m].sum())
-    n = beetles.size
+    n = individuals.size
     out = {}
     for m, f in frames.items():
         diff = elpd[m] - elpd[best]
@@ -1109,7 +1109,7 @@ def paper_figure(idata, df, *, group_loo_results=None, family="Arial"):
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", group_loo=None):
     import cairosvg
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -1175,7 +1175,7 @@ def main_composite(argv=None):
     args = parser.parse_args(argv)
     fonts = resolve_fonts(args.font_dir, args.font_family)
     data_root = prepare_inputs(args.data_root, download=args.download)
-    df = load_beetle_model_table(data_root=data_root)
+    df = load_model_table(data_root=data_root)
     fit_path = data_root / "fit_cache" / f"{FIT_NAME}.nc"
     with xr.open_dataset(fit_path, group="posterior", engine="h5netcdf") as dataset:
         post = dataset.load()
@@ -1270,11 +1270,11 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
-                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
+                "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
-                "unwrap/pinned.py", "unwrap/figure_export.py")
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
 def render_ppc(data_root, out_dir):
@@ -1284,7 +1284,7 @@ def render_ppc(data_root, out_dir):
     from beetle_light_pollution import models, plots
     from unwrap.posterior import graph_log_likelihood
 
-    df = load_beetle_model_table(data_root=data_root)
+    df = load_model_table(data_root=data_root)
     model_treat = models.treatment_model(df)
     model_treat.build()  # the PyMC graph, without sampling
     idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / f"{FIT_NAME}.nc")

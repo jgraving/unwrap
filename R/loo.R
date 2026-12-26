@@ -37,7 +37,7 @@ wrapped_normal_logpdf <- function(b, sd) {
 
 # log int exp(C cos b + S sin b) Normal(b | 0, sd) db: a Normal direction
 # offset, integrated over the circle on equally spaced angles, as many as the
-# integrand needs (unwrap.group_integral.normal_direction, which explains the
+# integrand needs (unwrap.integrals.direction, which explains the
 # rule). C and Sn are S x G matrices and sd one value per row; -Inf where they
 # are not finite. With `moments`, also the derivatives by C and Sn: the means
 # of cos b and sin b and their variances and covariance.
@@ -164,7 +164,7 @@ scan_two_modes <- function(scan) {
 }
 
 # Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
-# (as adaptive_group_ll in unwrap/group_integral/adaptive.py for one
+# (as adaptive_group_ll in unwrap/integrals/adaptive/__init__.py for one
 # dimension). Units u are observations (w = 1, the default) or whole groups
 # with their sufficient statistics: cos_r, sin_r (S x U) are the unit's sums
 # of cos(y - mu) and sin(y - mu), eta (S x U) its linear predictor and w
@@ -365,7 +365,7 @@ sobol_points <- function(n, d, seed) {
 }
 
 # Points of the defensive QMC rule (as qmc_points in
-# unwrap/group_integral/adaptive.py): Student-t (df) points for each of
+# unwrap/integrals/adaptive/__init__.py): Student-t (df) points for each of
 # n_modes modes, each from its own scrambled Sobol sequence, and standard
 # normal points for the prior part.
 qmc_points <- function(n_points, d, df, seed, n_modes) {
@@ -380,7 +380,7 @@ qmc_points <- function(n_points, d, df, seed, n_modes) {
 }
 
 # log of the group integral by defensive importance sampling (as
-# defensive_qmc in unwrap/group_integral/adaptive.py): the proposal mixes a
+# defensive_qmc in unwrap/integrals/adaptive/__init__.py): the proposal mixes a
 # Student-t on each mode (theta = mode + L u, from the curvature there) with
 # n_points points and the population distribution N(0, diag(sd^2)) with a
 # quarter as many, so the prior part keeps the estimate sound when the
@@ -451,7 +451,7 @@ defensive_qmc_ll <- function(value, modes, sd, n_points, d, df = 3, seed = 0L) {
 }
 
 # Largest concentration at which a node of the adaptive group integral is
-# evaluated (KAPPA_MAX in unwrap/group_integral/adaptive.py): beyond it k
+# evaluated (KAPPA_MAX in unwrap/integrals/adaptive/__init__.py): beyond it k
 # cos(.) and log I0(k) cancel to within rounding, so the sum is noise that
 # can come out hugely positive, while the true log-likelihood there is far
 # below anything that matters. Such nodes are dropped.
@@ -459,7 +459,7 @@ KAPPA_MAX_NODE <- 1e8
 
 # Adaptive quadrature over d independent Normal concentration effects
 # theta ~ N(0, diag(sd^2)) (an intercept and/or slopes, X[, j] the covariate
-# of effect j), as adaptive_group_ll in unwrap/group_integral/adaptive.py:
+# of effect j), as adaptive_group_ll in unwrap/integrals/adaptive/__init__.py:
 # Newton's method for each draw's and group's mode, then adaptive
 # Gauss-Hermite with n_nodes per dimension (rule = "gauss_hermite") or the
 # sinh-mapped trapezoid rule (rule = "sinh") on theta = mode + L u, L from

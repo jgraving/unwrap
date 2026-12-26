@@ -98,6 +98,7 @@ repo_root <- if (file.exists(file.path("..", "R", "families.R"))) {
 }
 
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
+source(file.path(repo_root, "notebooks_r", "periodic_not_circular_data.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "periodic_not_circular_plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
@@ -135,9 +136,9 @@ Iannarilli et al. (2025) estimate the daily activity of American black bears (*U
 #| cell-id: "16f409b9"
 # Read the authors' occasion table (pinned commit, MD5-checked) and add the
 # 24-hour and 12-hour harmonics of the hour of day.
-bears <- load_black_bear_occasions()
-cat(nrow(bears), "rows:", nlevels(bears$Site), "sites x 24 hours x 2 seasons\n")
-aggregate(cbind(success, trials) ~ Season, data = bears, FUN = sum)
+occasions <- load_black_bear_occasions()
+cat(nrow(occasions), "rows:", nlevels(occasions$Site), "sites x 24 hours x 2 seasons\n")
+aggregate(cbind(success, trials) ~ Season, data = occasions, FUN = sum)
 ```
 
 ## 2. A trigonometric binomial model
@@ -156,31 +157,31 @@ Priors: Normal(−6, 2) on the intercept (a few detections per 1,000 camera-hour
 
 ```{r}
 #| cell-id: "8f9304c8"
-bear_form <- bf(success | trials(trials) ~
+form <- bf(success | trials(trials) ~
   (cos24 + sin24 + cos12 + sin12) * Season + (1 | Site))
-bear_priors <- (
+priors <- (
   prior("normal(-6, 2)", class = "Intercept") +
   prior("normal(0, 1)", class = "b") +
   prior("normal(0, 1)", class = "sd")  # half-normal: sd is bounded below at 0
 )
 # 4000 iterations with 2000 warmup. At 2000/1000
 # (seed 42) b_Intercept failed the R-hat gate: 1.0116, bulk ESS 587, 0 divergences.
-BEAR_ITER <- 4000L
-BEAR_WARMUP <- 2000L
+ITER <- 4000L
+WARMUP <- 2000L
 set.seed(42)
-bear_fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, BEAR_ITER,
-  BEAR_WARMUP, data = bears)
-if (is.null(bear_fit)) {
-  bear_fit <- brm(bear_form, data = bears, family = binomial(), prior = bear_priors,
-    backend = "cmdstanr", chains = CHAINS, iter = BEAR_ITER, warmup = BEAR_WARMUP,
+fit <- unwrap_load_fit_cache("periodic_black_bear_fit", 42L, ITER,
+  WARMUP, data = occasions)
+if (is.null(fit)) {
+  fit <- brm(form, data = occasions, family = binomial(), prior = priors,
+    backend = "cmdstanr", chains = CHAINS, iter = ITER, warmup = WARMUP,
     cores = CHAINS, seed = 42, refresh = 0)
-  unwrap_save_fit_cache("periodic_black_bear_fit", bear_fit, 42L, BEAR_ITER,
-    BEAR_WARMUP, data = bears)
+  unwrap_save_fit_cache("periodic_black_bear_fit", fit, 42L, ITER,
+    WARMUP, data = occasions)
 }
 # Hard gates (in diagnose_fit): no divergences, R-hat < 1.01, bulk and tail ESS > 400.
-bear_parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(bear_fit)),
+parameters <- grep("^(b_|sd_)", posterior::variables(posterior::as_draws_array(fit)),
   value = TRUE)
-diagnose_fit(bear_fit, parameters = bear_parameters, gate = TRUE)
+diagnose_fit(fit, parameters = parameters, gate = TRUE)
 ```
 
 ## 3. Black bear activity through the day
@@ -190,8 +191,8 @@ Fitted detections per 1,000 camera-hours for a typical site (random intercept ze
 
 ```{r}
 #| cell-id: "1b588628"
-bear_curves <- black_bear_activity(bear_fit)
-save_figure(black_bear_plot(bear_curves), "black_bear_activity_r", 4.2, 2.6)
+curves <- black_bear_activity(fit)
+save_figure(black_bear_plot(curves), "black_bear_activity_r", 4.2, 2.6)
 ```
 
 In spring, bears are recorded mostly around dawn and dusk. At a typical site the curve peaks at about 3 detections per 1,000 camera-hours near 08:00 and about 3.6 near 19:00, with a dip around midday and few detections in the middle of the night. In fall the morning peak is gone, and activity rises to a single evening peak of about 1.7 near 20:00. Iannarilli et al. (2025) report the same patterns by maximum likelihood. The site standard deviation is about 0.9 on the logit scale, so some cameras record bears several times as often as others.

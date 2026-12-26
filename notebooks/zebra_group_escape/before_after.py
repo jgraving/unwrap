@@ -1,7 +1,7 @@
 """Before and after the approach: a simple model of the zebras' step headings.
 
 It describes the compass headings of the 5 m steps (``Heading`` of
-:func:`data.build_zebra_step_table`) before and after the approach, without
+:func:`data.build_step_table`) before and after the approach, without
 the neighbors, for zebra i in flight f and period p::
 
     direction_ip ~ vonMises(mu_fp, kappa_mu_fp)
@@ -14,9 +14,9 @@ the neighbors, for zebra i in flight f and period p::
 * ``kappa_ip``: how closely a zebra's steps follow its own mean direction
   (within zebras).
 
-The model is written in Bambi with :func:`unwrap.families.GroupedVonMises`,
+The model is written in Bambi with :func:`unwrap.families.MarginalVonMises`,
 whose likelihood has the zebras' mean directions integrated out. One row of
-the data is one zebra in one period (:func:`zebra_table`).
+the data is one zebra in one period (:func:`individual_table`).
 :func:`unwrap.families.draw_group_directions` draws the directions afterwards.
 Written with a direction per zebra in Bambi's ``vonmises`` family, the model
 did not sample: after the approach the zebras' directions are so similar that
@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import circular_mean, wrap_pi
-from unwrap.families import GroupedVonMises, draw_group_directions
+from unwrap.families import MarginalVonMises, draw_group_directions
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
@@ -104,7 +104,7 @@ PIN_SHA256 = "cf5ebe7644278be60b542c513598148a83242c705ffcdbbd39a5775acd7731d6"
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 
-def zebra_table(df, every=1):
+def individual_table(df, every=1):
     """One row per zebra and period, from every ``every``-th step: the flight
     (``Observation``), the period (``Condition``, and ``Approach``, 0 before and
     1 after), the zebra (``Track``), its number of headings ``n`` and the sums
@@ -122,8 +122,8 @@ def agreement_link(agreement):
     return "log" if AGREEMENT_PRIORS[agreement][0] == "LogNormal" else "identity"
 
 
-def build_model(zebras, agreement="main", by_flight=False):
-    """The Bambi model on the table ``zebras`` from :func:`zebra_table`."""
+def build_model(individuals, agreement="main", by_flight=False):
+    """The Bambi model on the table ``individuals`` from :func:`individual_table`."""
     import bambi as bmb
 
     if by_flight:
@@ -141,8 +141,8 @@ def build_model(zebras, agreement="main", by_flight=False):
         bmb.Formula("c(n, C, S) ~ 0 + Observation:Condition",
                     f"kappa ~ {kappa_rhs} + (1 + Approach | Track)",
                     f"kappa_mu ~ {kappa_mu_rhs}"),
-        zebras,
-        family=GroupedVonMises({"kappa": "log", "kappa_mu": link}),
+        individuals,
+        family=MarginalVonMises({"kappa": "log", "kappa_mu": link}),
         priors={
             "Observation:Condition": bmb.Prior("Normal", mu=0, sigma=DIRECTION_SD),
             "kappa": {
@@ -177,16 +177,16 @@ def level_draws(post, name, levels):
     return stack_draws(post[name])[:, [names.index(v) for v in levels]]
 
 
-def quantities(idata, zebras, agreement="main", seed=SEED):
+def quantities(idata, individuals, agreement="main", seed=SEED):
     """Posterior draws per flight and period: ``mu`` (radians), ``kappa_mu``
     and ``kappa`` (of a zebra with average concentration effects), each an
     array of draws by :data:`FLIGHT_PERIODS`, and ``direction`` and
-    ``kappa_zebra``, ``flight and period -> (zebras, draws by zebra)`` for the
-    zebras in the table ``zebras`` from :func:`zebra_table`. ``agreement`` is
+    ``kappa_individual``, ``flight and period -> (zebras, draws by zebra)`` for the
+    zebras in the table ``individuals`` from :func:`individual_table`. ``agreement`` is
     the prior of the fit, as in :func:`build_model`."""
     post = idata.posterior
     out = {"mu": wrap_pi(level_draws(post, "Observation:Condition", LEVELS)),
-           "direction": {}, "kappa_zebra": {}}
+           "direction": {}, "kappa_individual": {}}
     if "kappa_Observation:Condition" in post:
         log_kappa = level_draws(post, "kappa_Observation:Condition", LEVELS)
         kappa_mu = level_draws(post, "kappa_mu_Observation:Condition", LEVELS)
@@ -199,14 +199,14 @@ def quantities(idata, zebras, agreement="main", seed=SEED):
     out["kappa_mu"] = np.exp(kappa_mu) if agreement_link(agreement) == "log" else kappa_mu
     for i, name in enumerate(FLIGHT_PERIODS):
         flight, period = name.split("_")
-        rows = zebras[(zebras["Observation"].astype(str) == f"observation{flight}")
-                      & (zebras["Approach"] == PERIODS.index(period))].sort_values("Track")
+        rows = individuals[(individuals["Observation"].astype(str) == f"observation{flight}")
+                      & (individuals["Approach"] == PERIODS.index(period))].sort_values("Track")
         tracks = rows["Track"].astype(str).tolist()
         effect = level_draws(post, "kappa_1|Track", tracks)
         if period == "post":
             effect = effect + level_draws(post, "kappa_Approach|Track", tracks)
         kappa = np.exp(log_kappa[:, [i]] + effect)
-        out["kappa_zebra"][name] = (tracks, kappa)
+        out["kappa_individual"][name] = (tracks, kappa)
         out["direction"][name] = (tracks, draw_group_directions(
             out["mu"][:, [i]], kappa, out["kappa_mu"][:, [i]], rows["C"], rows["S"], seed=seed + i))
     return out
@@ -247,10 +247,10 @@ def load_fit(df, model=None, root=None):
     from zebra_group_escape import fit
 
     if model is not None:
-        pinned.check_same_model(model, build_model(zebra_table(df), by_flight=True),
+        pinned.check_same_model(model, build_model(individual_table(df), by_flight=True),
                                 Path(PIN_FILE).stem)
     path = fetch_fit(root)
-    pinned.check_table(path.parents[1], df, fit.ZEBRA_STEP_TABLE_SHA256, rows_hashes=fit.PIN_ROWS_SHA256,
+    pinned.check_table(path.parents[1], df, fit.STEP_TABLE_SHA256, rows_hashes=fit.PIN_ROWS_SHA256,
                        revision=fit.ROWS_REVISION, download=True, label=Path(PIN_FILE).stem,
                        repo=pinned.FITS_REPO)
     print(f"Pinned fit: zebra before/after <- unwrap-fits {PIN_REVISION[:8]}")
@@ -263,7 +263,7 @@ def log_hdi(x):
     return tuple(np.exp(linear_hdi(np.log(x), HDI_PROB)))
 
 
-def summary_table(idata, zebras):
+def summary_table(idata, individuals):
     """The model's estimates with one row per flight and period: the
     concentrations between (``kappa_mu``) and within zebras (``kappa``), each
     with its mean resultant length, and the turn in mean direction with the
@@ -272,7 +272,7 @@ def summary_table(idata, zebras):
     def text(center, low, high, digits):
         return f"{center:.{digits}f} [{low:.{digits}f}, {high:.{digits}f}]"
 
-    q = quantities(idata, zebras)
+    q = quantities(idata, individuals)
     rows = {}
     for k, name in enumerate(FLIGHT_PERIODS):
         flight, period = name.split("_")
@@ -293,12 +293,12 @@ def peak_density(kappa):
     return vonmises_pdf(0.0, 0.0, kappa)
 
 
-def summarize(idata, zebras, agreement="main"):
+def summarize(idata, individuals, agreement="main"):
     """The mean direction, both concentrations (also as mean resultant
     lengths and as the density at the mean direction, in rad^-1) and their
     change with the approach, per flight; mean, median and 90% HDI.
     ``P_increase`` is the posterior probability of an increase."""
-    q = quantities(idata, zebras, agreement)
+    q = quantities(idata, individuals, agreement)
     out = {}
     for i, f in enumerate(FLIGHTS):
         a, b = 2 * i, 2 * i + 1
@@ -380,21 +380,21 @@ def main(argv=None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
 
     sampling = {**SAMPLING, "draws": args.draws}
-    df = data.build_zebra_step_table(data_root=args.data_root)
+    df = data.build_step_table(data_root=args.data_root)
     (args.out / "zebra_before_after_raw.json").write_text(
         json.dumps(raw_summaries(df, data_root=args.data_root), indent=1) + "\n")
     for name in args.only:
         agreement, every, by_flight = FITS[name]
-        zebras = zebra_table(df, every)
+        individuals = individual_table(df, every)
         options = dict(random_seed=SEED, cores=args.cores, progressbar=False, **sampling)
         stem = f"zebra_before_after_{name}_integrated"
-        idata = build_model(zebras, agreement, by_flight).fit(**options)
+        idata = build_model(individuals, agreement, by_flight).fit(**options)
         if args.draws != SAMPLING["draws"]:
             stem += f"_{args.draws}_draws"
         idata.to_netcdf(args.out / f"{stem}.nc")
         result = {"agreement_prior": AGREEMENT_PRIORS[agreement],
-                  "every": every, "by_flight": by_flight, "steps": int(zebras["n"].sum()), "seed": SEED, "sampling": sampling,
-                  "checks": sampling_checks(idata), "flights": summarize(idata, zebras, agreement)}
+                  "every": every, "by_flight": by_flight, "steps": int(individuals["n"].sum()), "seed": SEED, "sampling": sampling,
+                  "checks": sampling_checks(idata), "flights": summarize(idata, individuals, agreement)}
         (args.out / f"{stem}.json").write_text(json.dumps(result, indent=1) + "\n")
         print(name, result["steps"], "steps", json.dumps(result["checks"]), flush=True)
     return 0

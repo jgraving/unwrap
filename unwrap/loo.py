@@ -25,9 +25,9 @@ import pandas as pd
 import xarray as xr
 
 from unwrap.cells import label_cells
-from unwrap.group_integral.effects import GroupEffect  # noqa: F401  (public here)
-from unwrap.group_integral.general import general_log_likelihood
-from unwrap.group_integral.single_vonmises import single_vonmises_log_likelihood
+from unwrap.integrals.effects import GroupEffect  # noqa: F401  (public here)
+from unwrap.integrals.general import general_log_likelihood
+from unwrap.integrals.vonmises import single_vonmises_log_likelihood
 from unwrap.link.numpy import inverse_softplus
 
 __all__ = [
@@ -400,7 +400,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     Notes
     -----
     **One von Mises component** with a direction offset and concentration
-    effects (:mod:`unwrap.group_integral.single_vonmises`).
+    effects (:mod:`unwrap.integrals.vonmises`).
     ``method="adaptive"`` (default) finds the mode of each draw's and group's
     integrand by Newton's method and places the nodes around it on the scale
     of the curvature there (Liu and Pierce 1994, Biometrika 81:624), by
@@ -428,7 +428,7 @@ def group_marginal_log_likelihood(y, group, mu, eta, *, direction_kappa=None,
     that does not fit.
 
     **General group effects**, whenever ``effects``, ``weight_eta`` or several
-    components are given (:mod:`unwrap.group_integral.engine`). The integral
+    components are given (:mod:`unwrap.integrals.engine`). The integral
     is taken around each draw's and group's mode, by ``rule``:
 
     * ``"nested"``, the default up to 3 effects, with at most 2 direction and

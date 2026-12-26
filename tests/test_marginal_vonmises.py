@@ -8,8 +8,8 @@ from scipy.integrate import quad
 
 bmb = pytest.importorskip("bambi")
 
-from unwrap.distributions import GroupedVonMisesDistribution  # noqa: E402
-from unwrap.families import GroupedVonMises, draw_group_directions  # noqa: E402
+from unwrap import distributions  # noqa: E402
+from unwrap.families import MarginalVonMises, draw_group_directions  # noqa: E402
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_logpdf  # noqa: E402
 
 
@@ -31,7 +31,7 @@ def model(groups):
     built = bmb.Model(
         bmb.Formula("c(n, C, S) ~ treatment", "kappa ~ treatment + (1 | animal)",
                     "kappa_mu ~ treatment"),
-        groups, family=GroupedVonMises({"kappa": "log"}), center_predictors=False,
+        groups, family=MarginalVonMises({"kappa": "log"}), center_predictors=False,
         priors={"Intercept": bmb.Prior("VonMises", mu=0, kappa=1e-6),
                 "treatment": bmb.Prior("VonMises", mu=0, kappa=2.0)})
     built.build()
@@ -61,12 +61,12 @@ def test_density_is_the_integral_over_the_mean_direction(mu, kappa, kappa_mu):
                       + vonmises_logpdf(direction, mu, kappa_mu))
 
     expected = np.log(quad(joint, -np.pi, np.pi, points=[mu, 1.0], epsabs=0, epsrel=1e-10)[0])
-    dist = GroupedVonMisesDistribution.dist(mu, kappa, kappa_mu)
+    dist = distributions.MarginalVonMises.dist(mu, kappa, kappa_mu)
     assert pm.logp(dist, sums(headings)).eval() == pytest.approx(expected, abs=1e-7)
 
 
 def test_density_is_finite_at_large_concentrations():
-    dist = GroupedVonMisesDistribution.dist(0.0, 500.0, 1e6)
+    dist = distributions.MarginalVonMises.dist(0.0, 500.0, 1e6)
     assert np.isfinite(pm.logp(dist, sums(np.full(200, 0.01))).eval())
 
 
@@ -78,14 +78,14 @@ def test_every_parameter_takes_a_formula(model, groups):
 
 
 def test_concentrations_without_a_formula_are_single_parameters(groups):
-    built = bmb.Model("c(n, C, S) ~ 1", groups, family=GroupedVonMises())
+    built = bmb.Model("c(n, C, S) ~ 1", groups, family=MarginalVonMises())
     built.build()
     assert {"kappa", "kappa_mu"} <= {v.name for v in built.backend.model.free_RVs}
 
 
 def test_unknown_link_is_an_error():
     with pytest.raises(ValueError, match="unknown parameters in link"):
-        GroupedVonMises({"w": "logit"})
+        MarginalVonMises({"w": "logit"})
 
 
 def test_log_likelihood_of_a_fit(model, groups):
@@ -96,7 +96,7 @@ def test_log_likelihood_of_a_fit(model, groups):
     log_lik = next(iter(idata["log_likelihood"].data_vars.values()))
     assert log_lik.shape == (2, 30, len(groups))
     row = 3
-    expected = pm.logp(GroupedVonMisesDistribution.dist(
+    expected = pm.logp(distributions.MarginalVonMises.dist(
         *(post[k].values[1, 7, row] for k in ("mu", "kappa", "kappa_mu"))),
         groups[["n", "C", "S"]].to_numpy()[row]).eval()
     assert log_lik.values[1, 7, row] == pytest.approx(expected)

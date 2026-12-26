@@ -7,16 +7,16 @@ integrated <- function(y, mu, kappa, kappamu) {
   log(integrate(joint, -pi, pi, rel.tol = 1e-10)$value)
 }
 
-fake_grouped_prep <- function(mu, kappa, kappamu, y) {
+fake_marginal_prep <- function(mu, kappa, kappamu, y) {
   structure(list(dpars = list(mu = mu, kappa = kappa, kappamu = kappamu),
                  ndraws = nrow(mu),
                  data = list(Y = length(y), vreal1 = sum(cos(y)), vreal2 = sum(sin(y))),
-                 family = grouped_von_mises()), class = "brmsprep")
+                 family = marginal_von_mises()), class = "brmsprep")
 }
 
 test_that("the log-likelihood is the integral over the mean direction", {
   mu <- matrix(c(0.4, -3, 2)); kappa <- matrix(c(2, 0.3, 6)); kappamu <- matrix(c(5, 0.1, 20))
-  expect_equal(as.numeric(log_lik_grouped_von_mises(1, fake_grouped_prep(mu, kappa, kappamu, headings))),
+  expect_equal(as.numeric(log_lik_marginal_von_mises(1, fake_marginal_prep(mu, kappa, kappamu, headings))),
                mapply(function(m, k, km) integrated(headings, m, k, km), mu, kappa, kappamu),
                tolerance = 1e-7)
 })
@@ -25,9 +25,9 @@ test_that("brms writes Stan code with a formula for every parameter", {
   data <- data.frame(n = c(5, 6, 7, 8), C = c(1, 2, 3, 4), S = c(0, 1, 0, 1),
                      x = c(0, 1, 0, 1), animal = c("a", "a", "b", "b"))
   form <- brms::bf(n | vreal(C, S) ~ x, kappa ~ x + (1 | animal), kappamu ~ x,
-                   family = grouped_von_mises(link_kappa = "log"))
-  code <- brms::make_stancode(form, data = data, stanvars = stan_grouped_von_mises)
-  expect_match(code, paste0("grouped_von_mises_lpmf(Y[n] | mu[n], kappa[n], kappamu[n], ",
+                   family = marginal_von_mises(link_kappa = "log"))
+  code <- brms::make_stancode(form, data = data, stanvars = stan_marginal_von_mises)
+  expect_match(code, paste0("marginal_von_mises_lpmf(Y[n] | mu[n], kappa[n], kappamu[n], ",
                             "vreal1[n], vreal2[n])"), fixed = TRUE)
   expect_match(code, "kappa = exp(kappa)", fixed = TRUE)
   expect_match(code, "kappamu = log1p_exp(kappamu)", fixed = TRUE)

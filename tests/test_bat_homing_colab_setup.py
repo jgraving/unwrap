@@ -37,13 +37,6 @@ def _colab_files():
     raise AssertionError("no install_colab(scripts=...) call in the notebook")
 
 
-def test_notebook_imports_the_fit_cache_from_the_package():
-    # ``import fit_cache`` needs the repository's notebooks/ shim, which
-    # Colab does not have.
-    for source in _code_cells():
-        assert "\nimport fit_cache" not in "\n" + source
-
-
 def test_listed_files_are_enough_to_import_the_renderer(tmp_path):
     for module in ("geopandas", "shapely", "PIL", "scipy", "matplotlib"):
         pytest.importorskip(module)
@@ -68,7 +61,7 @@ def test_listed_files_are_enough_to_import_the_renderer(tmp_path):
 
         from bat_homing import figures
         from bat_homing.figure_core import ASSET_DIR, load_artwork
-        from unwrap import fit_cache
+        from unwrap import cache
 
         assert ASSET_DIR.parent.parent == __import__("pathlib").Path({str(staged)!r})
         for name in ("artwork.json", "basemap_osm.geojson.gz",
@@ -76,13 +69,7 @@ def test_listed_files_are_enough_to_import_the_renderer(tmp_path):
             assert (ASSET_DIR / name).is_file(), name
         load_artwork()
         assert figures.OSM_BASEMAP_PATH.is_file()
-        assert callable(fit_cache.load_or_fit)
-        try:
-            import fit_cache as shim  # noqa: F401
-        except ImportError:
-            pass
-        else:
-            raise AssertionError("the repository's fit_cache shim is visible")
+        assert callable(cache.load_or_fit)
     """)
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env["MPLBACKEND"] = "Agg"

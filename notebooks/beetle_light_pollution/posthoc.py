@@ -55,7 +55,7 @@ def pooled_light_off(post):
     return "off|Individual" in post and not free_light_off(post)
 
 
-def beetle_values(post, name):
+def individual_values(post, name):
     """``post[name]`` as (chain, draw, beetle)."""
     da = post[name]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
@@ -77,33 +77,33 @@ def population_directions(post):
     return circular_modulo(a), circular_modulo(a + population_draws(post, "Light"))  # pooled, additive
 
 
-def beetle_directions(post):
+def individual_directions(post):
     """Each fitted beetle's mean direction with the light off and on, two
     (chain, draw, beetle) arrays."""
     if free_light_off(post):
-        off = beetle_values(post, OFF_DIRECTIONS)
-        on = population_draws(post, ON_DIRECTION)[..., None] + beetle_values(post, ON_OFFSETS)
+        off = individual_values(post, OFF_DIRECTIONS)
+        on = population_draws(post, ON_DIRECTION)[..., None] + individual_values(post, ON_OFFSETS)
         return circular_modulo(off), circular_modulo(on)
     a, b = population_draws(post, "Intercept")[..., None], population_draws(post, "Light")[..., None]
     if pooled_light_off(post):
-        return (circular_modulo(a + beetle_values(post, "off|Individual")),
-                circular_modulo(a + b + beetle_values(post, ON_OFFSETS)))
-    base = beetle_values(post, "1|Individual")
+        return (circular_modulo(a + individual_values(post, "off|Individual")),
+                circular_modulo(a + b + individual_values(post, ON_OFFSETS)))
+    base = individual_values(post, "1|Individual")
     return (circular_modulo(a + base),
-            circular_modulo(a + b + base + beetle_values(post, "Light|Individual")))
+            circular_modulo(a + b + base + individual_values(post, "Light|Individual")))
 
 
 def between_agreement(post):
     """Agreement among the fitted beetles in each condition, per draw, shape
     (2, S): the resultant length of their mean directions. It summarises
     these ten beetles only (an observed-sample estimand)."""
-    off, on = beetle_directions(post)
+    off, on = individual_directions(post)
     n = off.shape[-1]
     return np.stack([resultant_length(off.reshape(-1, n), axis=1),
                      resultant_length(on.reshape(-1, n), axis=1)])
 
 
-def fitted_beetle_density(post, theta, *, n_draws=1000):
+def fitted_individual_density(post, theta, *, n_draws=1000):
     """The heading density averaged over the fitted beetles, each with its
     own direction and concentration, at bearings ``theta``, for ``n_draws``
     evenly spaced posterior draws: shape (2, n_draws, len(theta)), light off
@@ -112,11 +112,11 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
 
     S = post.sizes["chain"] * post.sizes["draw"]
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
-    mu = [d.reshape(S, -1)[idx] for d in beetle_directions(post)]
+    mu = [d.reshape(S, -1)[idx] for d in individual_directions(post)]
     a0 = population_draws(post, "kappa_Intercept").reshape(-1)[idx, None]
     a1 = population_draws(post, "kappa_Light").reshape(-1)[idx, None]
-    o0 = beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
-    o1 = beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
+    o0 = individual_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
+    o1 = individual_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
     kappa = [softplus(a0 + o0), softplus(a0 + a1 + o0 + o1)]
     out = np.empty((2, idx.size, theta.size))
     for c in range(2):
@@ -126,9 +126,9 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     return out
 
 
-def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=20261220):
+def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=20261220):
     """The predictive heading density of a new beetle at bearings ``theta``:
-    per posterior draw, the average over ``n_beetles`` simulated beetles of
+    per posterior draw, the average over ``n_individuals`` simulated beetles of
     their von Mises densities, with concentration offsets drawn from their
     fitted Normal distributions and direction offsets from each condition's
     population of directions. With no light-off population direction (the
@@ -143,8 +143,8 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
     def fixed(name):
         return population_draws(post, name).reshape(-1)[idx]
 
-    z0 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_1|Individual_sigma")[:, None]
-    z1 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_Light|Individual_sigma")[:, None]
+    z0 = rng.standard_normal((idx.size, n_individuals)) * fixed("kappa_1|Individual_sigma")[:, None]
+    z1 = rng.standard_normal((idx.size, n_individuals)) * fixed("kappa_Light|Individual_sigma")[:, None]
     a0, a1 = fixed("kappa_Intercept")[:, None], fixed("kappa_Light")[:, None]
     kappa = [softplus(a0 + z0), softplus(a0 + a1 + z0 + z1)]
     population = population_directions(post)
@@ -155,9 +155,9 @@ def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=2026122
             continue
         centre = population[c].reshape(-1)[idx]
         if not (free_light_off(post) or pooled_light_off(post)):
-            raise ValueError("new_beetle_density needs the treatment or pooled model")
+            raise ValueError("new_individual_density needs the treatment or pooled model")
         k_mu = population_draws(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
-        mu = centre[:, None] + vonmises.rvs(k_mu[:, None], size=(idx.size, n_beetles),
+        mu = centre[:, None] + vonmises.rvs(k_mu[:, None], size=(idx.size, n_individuals),
                                        random_state=rng)
         for s in range(idx.size):
             out[c, s] = vonmises.pdf(theta[:, None], kappa[c][s][None, :],
@@ -295,19 +295,19 @@ def ppc_summary(ppc, hdi_prob=0.90):
     """
     rows = []
 
-    def add(beetle, condition, source, mu, R):
+    def add(individual, condition, source, mu, R):
         mu, R = mu[~np.isnan(mu)], R[~np.isnan(R)]
         if mu.size:
-            rows.append((beetle, condition, source, *circ_hdi_centered(mu, hdi_prob),
+            rows.append((individual, condition, source, *circ_hdi_centered(mu, hdi_prob),
                          *linear_hdi_mean(R, hdi_prob=hdi_prob)))
 
     for condition in ("off", "on"):
         add("", condition, "bootstrap", ppc["bootG"][f"mu_{condition}"], ppc["bootG"][f"R_{condition}"])
         add("", condition, "posterior", ppc[f"mu_pop_{condition}_draw"], ppc[f"R_group_{condition}_draw"])
-        for j, beetle in enumerate(ppc["indivs"]):
-            add(beetle, condition, "bootstrap",
-                ppc[f"boot_mu_{condition}"][beetle], ppc[f"boot_R_{condition}"][beetle])
-            add(beetle, condition, "posterior",
+        for j, individual in enumerate(ppc["indivs"]):
+            add(individual, condition, "bootstrap",
+                ppc[f"boot_mu_{condition}"][individual], ppc[f"boot_R_{condition}"][individual])
+            add(individual, condition, "posterior",
                 ppc[f"mu_{condition}_draw"][:, j], ppc[f"R_{condition}_draw"][:, j])
     return pd.DataFrame(rows, columns=["beetle", "condition", "source", "mu_mean", "mu_low", "mu_high",
                                        "R_mean", "R_low", "R_high"])
@@ -541,7 +541,7 @@ def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
     return compare_elpd(results), results
 
 
-def group_loo_by_beetle(results):
+def group_loo_by_individual(results):
     """Per-beetle ELPD of each model, their difference and Pareto k."""
     names = list(results)
     first = results[names[0]]

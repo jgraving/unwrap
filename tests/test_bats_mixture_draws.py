@@ -30,17 +30,17 @@ def flat(post, name):
 
 
 def test_control_comes_first_and_bats_add_scaled_offsets(post):
-    draws = mixture_draws(post, 4, bats=True)
+    draws = mixture_draws(post, 4, individuals=True)
     np.testing.assert_allclose(draws.eta_kappa[:, [0]], flat(post, "eta_kappa0"))
     np.testing.assert_allclose(draws.logit_p[:, [2]],
                                flat(post, "logit_p0") + flat(post, "beta_treat")[:, [1]])
-    mu, eta_kappa, _ = draws.of_bat(3, 4)
+    mu, eta_kappa, _ = draws.of_individual(3, 4)
     direction = flat(post, "mu0")[:, 0] + flat(post, "mu_treat")[:, 2] + flat(post, "mu_tag")[:, 4]
     np.testing.assert_allclose(np.exp(1j * mu), np.exp(1j * direction))
     np.testing.assert_allclose(
         eta_kappa, flat(post, "eta_kappa0")[:, 0] + flat(post, "kappa_treat")[:, 2]
         + flat(post, "sigma_kappa_tag")[:, 0] * flat(post, "eta_kappa_tag")[:, 4])
-    steps = draws.of_bat(np.array([0, 3]), np.array([1, 4]))
+    steps = draws.of_individual(np.array([0, 3]), np.array([1, 4]))
     np.testing.assert_allclose(steps[1][:, 1], eta_kappa)
 
 

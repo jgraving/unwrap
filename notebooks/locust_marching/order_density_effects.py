@@ -7,7 +7,7 @@ import pandas as pd
 from unwrap.intervals import linear_hdi, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 
-from .step_table import design_matrix, factor_levels
+from .data import design_matrix, factor_levels, mean_direction_table
 
 
 def population_draws(idata, df, X):
@@ -130,7 +130,6 @@ def observed_resultant_lengths(df, min_steps=10):
     headings, averaged over the locusts with at least ``min_steps`` steps
     (with few steps it is biased upwards), and ``between`` that of the
     locusts' mean directions (:func:`observed_agreement`)."""
-    from .step_table import mean_direction_table
 
     g = df.assign(z=np.exp(1j * df["y"])).groupby("animal_id", observed=True).agg(
         z=("z", "mean"), n=("z", "size"), t_order=("t_order", "first"))

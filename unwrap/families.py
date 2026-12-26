@@ -2,22 +2,22 @@
 
 :func:`VonMisesUniform` is the von Mises–uniform mixture (vMU): some headings
 are directed and the rest are uniform around the circle.
-:func:`TwoVonMises` is the mixture of two von Mises components: headings
-around two directions. :func:`GroupedVonMises` is the von Mises distribution
+:func:`VonMisesMixture` is the mixture of two von Mises components: headings
+around two directions. :func:`MarginalVonMises` is the von Mises distribution
 of a whole group of headings (all headings of one individual, for example),
 with the group's mean direction integrated out.
 """
 import bambi as bmb
 import numpy as np
+import pytensor.tensor as pt
 import xarray as xr
 
+from unwrap import distributions
 from unwrap.circular import wrap_pi
-from unwrap.distributions import (
-    GroupedVonMisesDistribution, TwoVonMisesMixture, VonMisesUniformMixture)
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior
 
-__all__ = ["VonMisesUniform", "TwoVonMises", "GroupedVonMises", "draw_group_directions"]
+__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "draw_group_directions"]
 
 
 def VonMisesUniform(link=None):
@@ -39,17 +39,19 @@ def VonMisesUniform(link=None):
     Without a formula of their own, ``kappa`` and ``w`` are single parameters
     with the priors ``HalfNormal(10)`` and ``Beta(2, 2)``.
     """
-    family = _family("vonmises_uniform", "VonMisesUniformMixture", VonMisesUniformMixture,
+    family = _family("vonmises_uniform", "VonMisesUniformMixture",
+                     distributions.VonMisesUniformMixture,
                      {"mu": "identity", "kappa": LINKS["softplus"], "w": "logit"}, link)
     family.set_default_priors({"kappa": bmb.Prior("HalfNormal", sigma=10.0),
                                "w": bmb.Prior("Beta", alpha=2.0, beta=2.0)})
     return family
 
 
-def TwoVonMises(link=None):
+def VonMisesMixture(link=None):
     """Bambi family of a mixture of two von Mises components, for headings
     around two directions.
 
+    It is :class:`unwrap.distributions.VonMisesMixture` with two components.
     Its parameters are the mean directions ``mu1`` (the response formula) and
     ``mu2``, the concentrations ``kappa1`` and ``kappa2``, and the weight ``w``
     of the first component. Each takes its own formula, with predictors and
@@ -60,7 +62,7 @@ def TwoVonMises(link=None):
                         "mu2 ~ x + (1 | animal)",
                         "kappa1 ~ x", "kappa2 ~ x",
                         "w ~ x + (1 | animal)"),
-            data, family=TwoVonMises(), priors=priors)
+            data, family=VonMisesMixture(), priors=priors)
 
     The links are identity for the directions, softplus for the
     concentrations and logit for ``w``; ``link`` replaces any of them. Without
@@ -70,9 +72,9 @@ def TwoVonMises(link=None):
 
     The two components can swap without changing the likelihood. Unless the
     priors tell them apart, put them in one order with
-    :func:`unwrap.mixture.sort_two_vonmises` before looking at the fit.
+    :func:`unwrap.mixture.sort_vonmises_mixture` before looking at the fit.
     """
-    family = _family("two_vonmises", "TwoVonMisesMixture", TwoVonMisesMixture,
+    family = _family("vonmises_mixture", "VonMisesMixture", _TwoComponents,
                      {"mu1": "identity", "mu2": "identity", "kappa1": LINKS["softplus"],
                       "kappa2": LINKS["softplus"], "w": "logit"}, link)
     family.set_default_priors({"mu2": CircularUniformPrior(),
@@ -82,7 +84,27 @@ def TwoVonMises(link=None):
     return family
 
 
-def GroupedVonMises(link=None):
+class _TwoComponents:
+    """:class:`unwrap.distributions.VonMisesMixture` with one argument per
+    parameter of each component, as Bambi passes them. ``w`` is the weight of
+    the first component."""
+
+    def __new__(cls, name, w, mu1, mu2, kappa1, kappa2, **kwargs):
+        return distributions.VonMisesMixture(
+            name, *cls._by_component(w, mu1, mu2, kappa1, kappa2), **kwargs)
+
+    @classmethod
+    def dist(cls, w, mu1, mu2, kappa1, kappa2, **kwargs):
+        return distributions.VonMisesMixture.dist(
+            *cls._by_component(w, mu1, mu2, kappa1, kappa2), **kwargs)
+
+    @staticmethod
+    def _by_component(w, mu1, mu2, kappa1, kappa2):
+        w, mu1, mu2, kappa1, kappa2 = pt.broadcast_arrays(w, mu1, mu2, kappa1, kappa2)
+        return [pt.stack(pair, axis=-1) for pair in ((w, 1 - w), (mu1, mu2), (kappa1, kappa2))]
+
+
+def MarginalVonMises(link=None):
     """Bambi family of the headings of a group, such as all headings of one
     individual in one condition, with the group's mean direction integrated out.
 
@@ -104,7 +126,7 @@ def GroupedVonMises(link=None):
             bmb.Formula("c(n, C, S) ~ treatment",
                         "kappa ~ treatment + (1 | animal)",
                         "kappa_mu ~ treatment"),
-            groups, family=GroupedVonMises(), priors=priors)
+            groups, family=MarginalVonMises(), priors=priors)
 
     ``mu`` (the response formula) is the mean direction of the population,
     ``kappa`` the concentration of the headings within a group, and
@@ -120,9 +142,9 @@ def GroupedVonMises(link=None):
     ``kappa_mu`` does not slow it down. :func:`draw_group_directions` draws
     them afterwards.
     """
-    family = _family("grouped_vonmises", "GroupedVonMises", GroupedVonMisesDistribution,
+    family = _family("marginal_vonmises", "MarginalVonMises", distributions.MarginalVonMises,
                      {"mu": "identity", "kappa": LINKS["softplus"],
-                      "kappa_mu": LINKS["softplus"]}, link, _GroupedFamily)
+                      "kappa_mu": LINKS["softplus"]}, link, _MarginalFamily)
     family.set_default_priors({"kappa": bmb.Prior("HalfNormal", sigma=10.0),
                                "kappa_mu": bmb.Prior("HalfNormal", sigma=10.0)})
     return family
@@ -130,7 +152,7 @@ def GroupedVonMises(link=None):
 
 def draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None):
     """Mean direction of each group, drawn given the parameters of a
-    :func:`GroupedVonMises` model.
+    :func:`MarginalVonMises` model.
 
     ``mu``, ``kappa`` and ``kappa_mu`` are posterior draws with the groups on
     the last axis, and ``C`` and ``S`` the sums of the cosines and sines of
@@ -142,7 +164,7 @@ def draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None):
     return wrap_pi(np.random.default_rng(seed).vonmises(np.arctan2(y, x), np.hypot(x, y)))
 
 
-class _GroupedFamily(bmb.Family):
+class _MarginalFamily(bmb.Family):
     def posterior_predictive(self, model, posterior, random_seed=None, **kwargs):
         """The sums of ``n`` simulated headings for each group, from a new mean
         direction in every draw. ``n`` is the observed number."""

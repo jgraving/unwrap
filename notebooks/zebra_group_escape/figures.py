@@ -60,7 +60,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
 import numpy as np
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts, redirect_save, restore_jpeg_images
+from unwrap.plots.export import check_pdf_fonts, redirect_save, restore_jpeg_images
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import Page
 from unwrap.plots import register_pinned_fonts, resolve_fonts
@@ -734,7 +734,7 @@ def prepare_inputs(root, *, download=False):
 
 
 def prepare_step_inputs(root, *, download=False):
-    """Check every file the step table reads against :data:`ZEBRA_DATA_INPUTS`.
+    """Check every file the step table reads against :data:`DATA_INPUTS`.
 
     The composite scores the step table of all four flights against the
     group fits, so the 066, 074 and 083 tracks are pinned as well as the
@@ -744,11 +744,11 @@ def prepare_step_inputs(root, *, download=False):
     file is missing or changed, or when the species list names a track file
     that is not pinned. Returns the checked hashes.
     """
-    root = pinned.fetch(root, ZEBRA_DATA_INPUTS, SUPP_DATA_REVISION, download=download)
-    unpinned = sorted(set(zebra_files_read(root)) - set(ZEBRA_DATA_INPUTS))
+    root = pinned.fetch(root, DATA_INPUTS, SUPP_DATA_REVISION, download=download)
+    unpinned = sorted(set(data_files_read(root)) - set(DATA_INPUTS))
     if unpinned:
         raise ValueError(f"zebra step table reads unpinned files: {unpinned}")
-    return dict(sorted(ZEBRA_DATA_INPUTS.items()))
+    return dict(sorted(DATA_INPUTS.items()))
 
 
 def check_assets():
@@ -775,7 +775,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     where pinned), must have zero
     divergences and pass the notebook's gate (bulk ESS >= 400 and R-hat
     <= 1.01 on every estimate). The step table is rebuilt from the pinned
-    positions and bearings (the notebook's ``build_zebra_step_table``),
+    positions and bearings (the notebook's ``build_step_table``),
     model selection is PSIS leave-one-zebra-out from the draws
     (``posthoc.group_loo_comparison``), and the
     panel summaries come from ``posthoc.group_summary_stats``.
@@ -788,7 +788,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import posthoc
+    from zebra_group_escape import models, posthoc
     from zebra_group_escape.summary_cache import SummaryCache, table_hash
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
@@ -803,10 +803,10 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
         if expected is not None and fit_hashes[name] != expected:
             raise ValueError(f"Checksum mismatch: {path}")
 
-    df = preprocess.build_zebra_step_table(data_root=Path(root))
+    df = preprocess.build_step_table(data_root=Path(root))
     cache = SummaryCache(cache_dir, {"fits": fit_hashes, "steps": table_hash(df)})
     fits, gates = {}, {}
-    for name, code in ((n, posthoc.CACHE_CODES[n]) for n in posthoc.MODELS):
+    for name, code in ((n, models.CACHE_CODES[n]) for n in models.MODELS):
         idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
         gate = cache(posthoc.fit_gate, idata, model=name)
         if gate["divergences"] or gate["flagged"]:
@@ -855,15 +855,15 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     if before_after_fit is not None:
         from zebra_group_escape import before_after
 
-        zebras = before_after.zebra_table(df)
+        flight_individuals = before_after.individual_table(df)
         idata = az.from_netcdf(before_after_fit)
         checks = before_after.sampling_checks(idata)
         if not checks["passed"]:
             raise ValueError(f"The before/after fit fails its checks: {checks}")
-        extra["before_after"] = before_after.quantities(idata, zebras)
+        extra["before_after"] = before_after.quantities(idata, flight_individuals)
         extra["before_after_summary"] = {
             "fit_sha256": hashlib.sha256(Path(before_after_fit).read_bytes()).hexdigest(),
-            "checks": checks, "flights": before_after.summarize(idata, zebras)}
+            "checks": checks, "flights": before_after.summarize(idata, flight_individuals)}
     return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
             "decomposition": decomposition,
             "align_rel": align_rel, "speed_rel": speed_rel,
@@ -991,7 +991,7 @@ def load_step_panel(root):
     """The focal zebra's step through the pre-approach callout frame, for b.
 
     Rebuilds flight 088's smoothed centres and per-frame bearings as
-    ``data.build_zebra_step_table`` does, takes the focal zebra's 5 m step
+    ``data.build_step_table`` does, takes the focal zebra's 5 m step
     that spans :data:`G_STEP_FRAME`, and ranks the other zebras by mean log
     distance over the step (``data.neighbor_features``). The values drawn
     are the step table's; the recomputed neighbor direction, alignment and
@@ -1022,7 +1022,7 @@ def load_step_panel(root):
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
     bearings = data.frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
 
-    steps = data.build_zebra_step_table(observations=(OBS,), data_root=root)
+    steps = data.build_step_table(observations=(OBS,), data_root=root)
     step = steps[(steps["Track"] == FOCAL_TRACK) & (steps["FrameStart"] <= G_STEP_FRAME)
                  & (steps["FrameEnd"] >= G_STEP_FRAME)].iloc[0]
     a, b = int(step["FrameStart"]), int(step["FrameEnd"])
@@ -1645,7 +1645,7 @@ def draw_group_panels(page, g, sizes):
     ax_a = corner_axes(page, G_TS_ALIGN, zorder=5, sharex=ax_s)
     ax_f = corner_axes(page, G_TS_FOLLOW, zorder=5, sharex=ax_s)
     plots.draw_time_series(ax_s, ax_a, g["speeds"], g["group_ts"], ax_d=ax_d, ax_f=ax_f,
-                           lw_zebra=0.35, lw_median=1.6)
+                           lw_individual=0.35, lw_median=1.6)
     # The time axis ends at the whole minute where the data end (10 min),
     # with no margin past it.
     # It starts where the data start.
@@ -2229,12 +2229,12 @@ def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf
     :mod:`before_after` to the step table ``df``. Returns the figure."""
     from zebra_group_escape import before_after, before_after_plots, plots
 
-    zebras = before_after.zebra_table(df)
+    individuals = before_after.individual_table(df)
     x0, y0, x1, y1 = G_BA_RING_X[0] - 70.0, 36.0, G_BA_R[1][2] + 8.0, 196.0
     with standalone_rc():
         page = page_window(x0, y0, x1, y1)
         before_after_plots.draw_composite_row(
-            page, before_after.quantities(idata, zebras), FS, ring=G_BA_RING,
+            page, before_after.quantities(idata, individuals), FS, ring=G_BA_RING,
             ring_x=G_BA_RING_X, axes=G_BA_R, style_bar=style_panel_axes)
     plots._save(page.fig, save_path is not None, save_path)
     return page.fig
@@ -2639,17 +2639,17 @@ SUPP_STEM = "zebra_group_escape_supplements"
 SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png", "zebra_joint_density.png")
 #: The zebra figures' draws and bootstraps use the posthoc functions'
 #: default seeds (recorded in the provenance file).
-ZEBRA_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
+SUPP_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
                "ppc_individual_alignment": 123, "individual_density_curves": 11,
                "predictor_density_curves": 1}
 #: "+ neighbor alignment", the model whose PPC and curves the paper shows.
-ZEBRA_BEST = "+ neighbor alignment"
-ZEBRA_MIN_SPEED = G_MIN_SPEED
+BEST_MODEL = "+ neighbor alignment"
+SUPP_MIN_SPEED = G_MIN_SPEED
 PNG_DPI = 150
 
 #: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
 #: only the best model is read).
-ZEBRA_FIT_INPUTS = {f"{GROUP_FIT_PREFIX}_M2{ext}": GROUP_FIT_HASHES[f"{GROUP_FIT_PREFIX}_M2{ext}"]
+FIT_INPUTS = {f"{GROUP_FIT_PREFIX}_M2{ext}": GROUP_FIT_HASHES[f"{GROUP_FIT_PREFIX}_M2{ext}"]
                     for ext in (".nc", ".meta.json")}
 #: Files under --font-dir.
 FONT_INPUTS = {
@@ -2658,10 +2658,10 @@ FONT_INPUTS = {
     "arialbi.ttf": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
     "ariali.ttf": "70ade233175a6a6675e4501461af9326e6f78b1ffdf787ca0da5ab0fc8c9cfd6",
 }
-#: Files under --data-root read by data.build_zebra_step_table:
+#: Files under --data-root read by data.build_step_table:
 #: the approach frames, the species list, and the postures and bearings of
 #: every Grevy's zebra track of the four flights.
-ZEBRA_DATA_INPUTS = {
+DATA_INPUTS = {
     "zebra_bearings/postures/observation066-0.parquet":
         "c1dcc099b9498fc475df78ed8de1084ada7fa4cf1ca8ad270e1f6354ffaabd87",
     "zebra_bearings/postures/observation066-1.parquet":
@@ -2905,8 +2905,8 @@ ZEBRA_DATA_INPUTS = {
 }
 
 
-def zebra_files_read(root):
-    """The per-track files ``build_zebra_step_table`` reads (from spp_ids.csv)."""
+def data_files_read(root):
+    """The per-track files ``build_step_table`` reads (from spp_ids.csv)."""
     from zebra_group_escape import data as preprocess
 
     files = ["zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"]
@@ -2950,20 +2950,20 @@ def rasterize(pdf, png):
 # ---------------------------------------------------------------------------
 # Zebras
 # ---------------------------------------------------------------------------
-def render_zebra(data_root, fit_dir, out_dir, only):
+def render_figures(data_root, fit_dir, out_dir, only):
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import plots, posthoc, ppc_plots, result_plots
+    from zebra_group_escape import models, plots, posthoc, ppc_plots, result_plots
 
-    code = posthoc.CACHE_CODES[ZEBRA_BEST]
+    code = models.CACHE_CODES[BEST_MODEL]
     if code != "M2":
-        raise SystemExit(f"{ZEBRA_BEST!r} maps to {code}, not the pinned M2 fit")
-    df = preprocess.build_zebra_step_table(data_root=Path(data_root))
+        raise SystemExit(f"{BEST_MODEL!r} maps to {code}, not the pinned M2 fit")
+    df = preprocess.build_step_table(data_root=Path(data_root))
     best = az.from_netcdf(Path(fit_dir) / f"{GROUP_FIT_PREFIX}_{code}.nc")
-    gate = posthoc.fit_gate(best, model=ZEBRA_BEST)
+    gate = posthoc.fit_gate(best, model=BEST_MODEL)
     if gate["divergences"] or gate["flagged"]:
-        raise SystemExit(f"{ZEBRA_BEST}: {gate['divergences']} divergences, "
+        raise SystemExit(f"{BEST_MODEL}: {gate['divergences']} divergences, "
                          f"{gate['flagged']} estimates fail the notebook gate")
     plots.set_style()
     results = {}
@@ -2989,7 +2989,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
             # The inputs load_group_context computes.
             effects = posthoc.approach_effects(best, df)
             individuals = posthoc.individual_density_curves(best, df)
-            speed_curves = posthoc.speed_density_curves(best, df, min_speed=ZEBRA_MIN_SPEED)
+            speed_curves = posthoc.speed_density_curves(best, df, min_speed=SUPP_MIN_SPEED)
             distance_curves = posthoc.predictor_density_curves(best, df, predictor="distance")
             pdf = Path(tmp) / "zebra_density_curves.pdf"
             with redirect_save(result_plots, pdf):
@@ -3006,7 +3006,7 @@ def render_zebra(data_root, fit_dir, out_dir, only):
             plt.close(fig)
             results["zebra_joint_density.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
             rasterize(pdf, Path(out_dir) / "zebra_joint_density.png")
-    return {"figures": results, "model": ZEBRA_BEST, "fit": f"zebra_masked5m_{code}",
+    return {"figures": results, "model": BEST_MODEL, "fit": f"zebra_masked5m_{code}",
             "n_steps": int(len(df)),
             "gate": {k: (float(v) if isinstance(v, float) else int(v))
                      for k, v in gate.items() if k in ("divergences", "flagged",
@@ -3027,13 +3027,13 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/response_curves.py",
                 "notebooks/zebra_group_escape/joint_density.py",
                 "notebooks/zebra_group_escape/ppc.py",
-                "notebooks/zebra_group_escape/decomposition.py",
+                "notebooks/zebra_group_escape/decomposition/__init__.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
-                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
+                "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
-                "unwrap/pinned.py", "unwrap/figure_export.py")
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
 def main_supplements(argv=None):
@@ -3054,15 +3054,15 @@ def main_supplements(argv=None):
     # Every pinned input is checked before any work.
     fonts = register_pinned_fonts(args.font_dir, FONT_INPUTS)
     inputs = {"fonts": fonts["files_sha256"]}
-    zebra = [f for f in only if f.startswith("zebra")]
-    if zebra:
+    individual = [f for f in only if f.startswith("zebra")]
+    if individual:
         inputs.setdefault("data_root", {}).update(
-            check_files(args.data_root, ZEBRA_DATA_INPUTS, "zebra data inputs"))
+            check_files(args.data_root, DATA_INPUTS, "zebra data inputs"))
         # The pinned species list decides which track files are read: all pinned.
-        unpinned = sorted(set(zebra_files_read(args.data_root)) - set(ZEBRA_DATA_INPUTS))
+        unpinned = sorted(set(data_files_read(args.data_root)) - set(DATA_INPUTS))
         if unpinned:
             raise SystemExit(f"zebra step table reads unpinned files: {unpinned}")
-        inputs["zebra_fit_dir"] = check_files(fit_dir, ZEBRA_FIT_INPUTS, "zebra fits")
+        inputs["zebra_fit_dir"] = check_files(fit_dir, FIT_INPUTS, "zebra fits")
     inputs["data_root"] = dict(sorted(inputs.get("data_root", {}).items()))
 
     out_dir = args.output_dir
@@ -3076,11 +3076,11 @@ def main_supplements(argv=None):
               "rasterization": {"tool": "pdftoppm", "dpi": PNG_DPI},
               "seeds": {}, "details": {}}
     timings = {}
-    if zebra:
+    if individual:
         t = time.perf_counter()
-        info = render_zebra(args.data_root, fit_dir, out_dir, zebra)
+        info = render_figures(args.data_root, fit_dir, out_dir, individual)
         timings["zebra"] = time.perf_counter() - t
-        record["seeds"]["zebra"] = ZEBRA_SEEDS
+        record["seeds"]["zebra"] = SUPP_SEEDS
         for name, fig_info in info.pop("figures").items():
             record["details"][name] = {**info, **fig_info}
     record["outputs_sha256"] = {f: sha256(out_dir / f) for f in only}

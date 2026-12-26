@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.distributions import log_i0  # noqa: E402
-from unwrap.families import GroupedVonMises  # noqa: E402
+from unwrap.families import MarginalVonMises  # noqa: E402
 from zebra_group_escape import before_after  # noqa: E402
 
 #: ``{Bambi name: PyMC name}`` of the reported model.
@@ -41,13 +41,13 @@ def df_steps():
     return df
 
 
-def pymc_model(zebras, kappa_mu_sd=2.0):
+def pymc_model(individuals, kappa_mu_sd=2.0):
     """The model written out in PyMC."""
     levels = before_after.LEVELS
-    level = [levels.index(f"{o}, {c}") for o, c in zip(zebras["Observation"], zebras["Condition"])]
-    names = sorted(zebras["Track"].unique())
-    zebra = [names.index(t) for t in zebras["Track"]]
-    n, C, S, after = (zebras[c].to_numpy(float) for c in ("n", "C", "S", "Approach"))
+    level = [levels.index(f"{o}, {c}") for o, c in zip(individuals["Observation"], individuals["Condition"])]
+    names = sorted(individuals["Track"].unique())
+    zebra = [names.index(t) for t in individuals["Track"]]
+    n, C, S, after = (individuals[c].to_numpy(float) for c in ("n", "C", "S", "Approach"))
     with pm.Model() as model:
         mu = pm.Normal("mu", 0, 2 * np.pi, shape=8)
         log_kappa = pm.Normal("log_kappa", np.log(2), 1, shape=8)
@@ -64,13 +64,13 @@ def pymc_model(zebras, kappa_mu_sd=2.0):
 
 
 def test_zebra_table_sums_the_headings_of_each_zebra_and_period(df_steps):
-    table = before_after.zebra_table(df_steps)
+    table = before_after.individual_table(df_steps)
     assert len(table) == 24 and table["n"].sum() == len(df_steps)
     row = table.iloc[1]
     own = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
     assert row["C"] == pytest.approx(np.cos(own["Heading"]).sum())
     assert row["S"] == pytest.approx(np.sin(own["Heading"]).sum())
-    assert before_after.zebra_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
+    assert before_after.individual_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
 
 
 def test_the_prior_of_the_mean_directions_is_uniform_on_the_circle():
@@ -96,10 +96,10 @@ def same_density(model, reference):
 
 
 def test_bambi_model_is_the_pymc_model(df_steps):
-    zebras = before_after.zebra_table(df_steps)
-    model = before_after.build_model(zebras, by_flight=True)
-    np.testing.assert_allclose(*same_density(model, pymc_model(zebras)))
-    ours, theirs = same_density(model, pymc_model(zebras, kappa_mu_sd=1.0))
+    individuals = before_after.individual_table(df_steps)
+    model = before_after.build_model(individuals, by_flight=True)
+    np.testing.assert_allclose(*same_density(model, pymc_model(individuals)))
+    ours, theirs = same_density(model, pymc_model(individuals, kappa_mu_sd=1.0))
     assert (abs(ours - theirs) > 0.1).all()
 
 
@@ -107,20 +107,20 @@ def test_notebook_writes_the_model_of_the_pinned_fit(df_steps):
     notebook = json.loads((ROOT / "notebooks/zebra_group_escape/zebra_group_escape.ipynb").read_text(
         encoding="utf-8"))
     cell, = ["".join(c["source"]) for c in notebook["cells"]
-             if c["cell_type"] == "code" and "family=GroupedVonMises(" in "".join(c["source"])]
-    names = {"bmb": bmb, "np": np, "GroupedVonMises": GroupedVonMises, "df_steps": df_steps,
+             if c["cell_type"] == "code" and "family=MarginalVonMises(" in "".join(c["source"])]
+    names = {"bmb": bmb, "np": np, "MarginalVonMises": MarginalVonMises, "df_steps": df_steps,
              "display": lambda *_: None}
     exec(cell.split("# Loads the pinned fit")[0], names)
-    zebras = before_after.zebra_table(df_steps)
-    pd.testing.assert_frame_equal(names["zebras"], zebras)
+    individuals = before_after.individual_table(df_steps)
+    pd.testing.assert_frame_equal(names["individuals"], individuals)
     pinned.check_same_model(names["before_after_model"],
-                            before_after.build_model(zebras, by_flight=True))
+                            before_after.build_model(individuals, by_flight=True))
 
 
 @pytest.mark.parametrize("agreement, by_flight", [("main", True), ("main", False), ("locust", True)])
 def test_quantities_match_the_predicted_parameters(df_steps, agreement, by_flight):
-    zebras = before_after.zebra_table(df_steps)
-    model = before_after.build_model(zebras, agreement, by_flight)
+    individuals = before_after.individual_table(df_steps)
+    model = before_after.build_model(individuals, agreement, by_flight)
     model.build()
     graph, rng, post = model.backend.model, np.random.default_rng(1), {}
     for rv in [*graph.free_RVs, *graph.deterministics]:
@@ -132,15 +132,15 @@ def test_quantities_match_the_predicted_parameters(df_steps, agreement, by_fligh
             abs(rng.normal(0.5, 0.3, (2, 10, *map(len, coords.values())))),
             dims=("chain", "draw", *dims), coords={"chain": range(2), "draw": range(10), **coords})
     idata = xr.DataTree.from_dict({"posterior": xr.Dataset(post)})
-    q = before_after.quantities(idata, zebras, agreement)
+    q = before_after.quantities(idata, individuals, agreement)
     model.predict(idata, kind="response_params")
     predicted = idata["posterior"]
-    for i, row in zebras.iterrows():
+    for i, row in individuals.iterrows():
         name = f"{row['Observation'][-3:]}_{before_after.PERIODS[row['Approach']]}"
         k = before_after.FLIGHT_PERIODS.index(name)
-        tracks, kappa = q["kappa_zebra"][name]
+        tracks, kappa = q["kappa_individual"][name]
         for ours, theirs in ((kappa[:, tracks.index(row["Track"])], "kappa"),
                              (q["kappa_mu"][:, k], "kappa_mu"), (q["mu"][:, k], "mu")):
             np.testing.assert_allclose(ours, predicted[theirs].values[..., i].reshape(-1))
         assert q["direction"][name][1].shape == kappa.shape
-    assert before_after.summary_table(idata, zebras).shape == (8, 5) if agreement == "main" else True
+    assert before_after.summary_table(idata, individuals).shape == (8, 5) if agreement == "main" else True

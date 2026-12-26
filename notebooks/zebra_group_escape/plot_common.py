@@ -72,7 +72,7 @@ def despine(ax):
 ESTIMATE_COLOR = COLORBLIND[0]       # posterior estimates (blue of the same palette)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
-#: Display names of the models (``posthoc.MODELS`` keys, which also
+#: Display names of the models (``models.MODELS`` keys, which also
 #: name the fit caches, stay as they are).
 MODEL_LABELS = {"Approach only": "Approach only", "Self": "+ Focal speed",
                 "+ neighbor speed": "+ Neighbor speed",

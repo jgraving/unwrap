@@ -20,7 +20,7 @@ if str(NOTEBOOKS) not in sys.path:
     sys.path.insert(0, str(NOTEBOOKS))
 
 from locust_decision import bambi_fit, models  # noqa: E402
-from unwrap.families import TwoVonMises  # noqa: E402
+from unwrap.families import VonMisesMixture  # noqa: E402
 from unwrap.link.bambi import LINKS  # noqa: E402
 from unwrap.link.numpy import inverse_softplus  # noqa: E402
 
@@ -39,7 +39,7 @@ def df():
 def notebook_models(df):
     """The models of the notebook's own cells, on the small table."""
     cells = json.loads((NOTEBOOKS / "locust_decision/locust_decision.ipynb").read_text("utf-8"))["cells"]
-    names = {"bmb": bmb, "np": np, "df": df, "TwoVonMises": TwoVonMises, "LINKS": LINKS,
+    names = {"bmb": bmb, "np": np, "df": df, "VonMisesMixture": VonMisesMixture, "LINKS": LINKS,
              "inverse_softplus": inverse_softplus}
     for start in ("one_direction_model = bmb.Model(", "two_direction_model = bmb.Model("):
         source, = ["".join(c["source"]) for c in cells

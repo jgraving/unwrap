@@ -2,16 +2,16 @@
 (notebooks/zebra_group_escape/zebra_group_escape.ipynb).
 
 The notebook models spatial steps with time-aligned group predictors,
-built from the raw positions and bearings by :func:`build_zebra_step_table`
+built from the raw positions and bearings by :func:`build_step_table`
 (see that function for the method). The block-averaged table below,
-:func:`load_zebra_model_table`, is the original escape-response table; the
+:func:`load_model_table`, is the original escape-response table; the
 notebook and the paper figures no longer read it.
 
 The study fits a hierarchical von Mises GLM to block-averaged body
 orientations of a focal group of Grevy's zebra recorded by an overhead drone
 at the Mpala Conservancy. The preprocessed table (one row per 10 s window,
 per track and condition) is published in the ``jgraving/unwrap-data``
-repository; :func:`load_zebra_model_table` pulls it end to end through
+repository; :func:`load_model_table` pulls it end to end through
 :func:`unwrap.datasets.load_zebra_group_escape` (the data repository is
 shallow-cloned to ``~/.cache/unwrap-data`` on first use; afterwards the load
 resolves to local files with no network access).
@@ -114,7 +114,7 @@ def standardized_alignment(alignment):
     return (v - v.mean()) / v.std(ddof=1)
 
 
-def load_zebra_model_table():
+def load_model_table():
     """Load the block-averaged bearings table (end to end).
 
     Returns
@@ -450,7 +450,7 @@ def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_F
     return tracks, positions, bearings, segments, approach
 
 
-def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
+def build_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
                            min_neighbors=MIN_NEIGHBORS, data_root=None,
@@ -594,7 +594,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     centred on that moment (:func:`centered_steps`; none while it stands, or
     across a tracking gap). Each step is measured with the step table's
     code, on the same masked and smoothed tracks: speed is the step length
-    over its duration (as in :func:`build_zebra_step_table`), and the
+    over its duration (as in :func:`build_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
     step's frames (:func:`neighbor_features`, which also computes the
@@ -620,7 +620,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     scare = load_scare_frames(data_root)[observation]
     tracks, positions, bearings, segments, _ = flight_arrays(observation, data_root)
     if max_step_s is None:
-        table = build_zebra_step_table(data_root=data_root, neighbor_k=neighbor_k)
+        table = build_step_table(data_root=data_root, neighbor_k=neighbor_k)
         max_step_s = max(float(table["StepSeconds"].max()), 60.0)
     steps = centered_steps(positions, segments, sample_s=sample_s, max_step_s=max_step_s)
     steps["Track"] = np.asarray(tracks, dtype=object)[steps["Track"].to_numpy(int)]

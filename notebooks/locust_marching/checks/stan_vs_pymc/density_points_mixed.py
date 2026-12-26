@@ -8,7 +8,7 @@ def load(name):
     src=subprocess.check_output(["git","-C","unwrap","show",f"origin/locust-own-direction:notebooks/locust_marching/{name}.py"],text=True)
     m=types.ModuleType("locust_marching."+name); m.__file__="unwrap/notebooks/locust_marching/x.py"; m.__package__="locust_marching"; sys.modules[m.__name__]=m; import locust_marching; setattr(locust_marching,name,m); exec(compile(src,name,"exec"),m.__dict__); return m
 own=load("own_direction"); L=load("own_direction_link")
-df=pd.read_pickle("df.pkl"); t=own.locust_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
+df=pd.read_pickle("df.pkl"); t=own.individual_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
 import pymc as pm, pytensor.tensor as pt
 def build(t):
     T=L.TERMS; X=(t[T]-own.centre(t,T)).to_numpy(); n,C,S=(t[c].to_numpy(float) for c in("n","C","S")); I0=lambda x: pt.log(pt.ive(0,x))+x

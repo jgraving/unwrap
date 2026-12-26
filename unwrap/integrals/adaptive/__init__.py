@@ -2,7 +2,7 @@
 
 For one von Mises likelihood, a group's effects are a direction offset, which
 has a closed form (von Mises) or is summed over the circle (Normal,
-:mod:`unwrap.group_integral.normal_direction`), and ``d`` Normal effects
+:mod:`unwrap.integrals.direction`), and ``d`` Normal effects
 ``theta`` on the concentration (an intercept and slopes).
 :func:`adaptive_group_ll` integrates ``theta`` numerically around the mode of
 each draw and group (adaptive quadrature; Liu and Pierce 1994, Biometrika
@@ -16,9 +16,9 @@ each draw and group (adaptive quadrature; Liu and Pierce 1994, Biometrika
    the integrand over them, for each mode. With ``rule="qmc"``,
    :func:`defensive_qmc` replaces this step.
 
-:mod:`unwrap.group_integral.adaptive_jax` is the same algorithm in JAX, without
+:mod:`unwrap.integrals.adaptive.jax` is the same algorithm in JAX, without
 the Normal direction offset. General group effects
-(mixtures, slopes on the direction) use :mod:`unwrap.group_integral.engine`.
+(mixtures, slopes on the direction) use :mod:`unwrap.integrals.engine`.
 
 Shapes: ``s`` draws, ``G`` groups, ``U`` units and ``d`` effects. A unit is
 an observation, or a whole group summarized by its sums (see
@@ -32,8 +32,8 @@ from scipy.special import expit, gammaln, i0e, i1e, logsumexp
 
 from unwrap.vonmises import log_i0
 
-from .backend import LOG_2PI
-from .normal_direction import normal_direction_integral
+from ..backend import LOG_2PI
+from ..direction import normal_direction_integral
 
 #: Largest concentration at which a node is evaluated (see
 #: :meth:`GroupIntegrand.value`).

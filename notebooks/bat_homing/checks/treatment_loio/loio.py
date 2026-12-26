@@ -35,8 +35,8 @@ args = ap.parse_args()
 
 df = common.build_step_table()
 y, tags = df["HeadingRadians"].to_numpy(), df["tag"].astype(str).to_numpy()
-bats = pd.DataFrame({"tag": tags, "treatment": common.design(df, "full")["full_idx"]}).groupby("tag")
-n_steps, treatment = bats.size(), bats["treatment"].first()
+individuals = pd.DataFrame({"tag": tags, "treatment": common.design(df, "full")["full_idx"]}).groupby("tag")
+n_steps, treatment = individuals.size(), individuals["treatment"].first()
 print("bats", len(n_steps), "steps per bat: median", int(n_steps.median()), "max", n_steps.max())
 
 
