@@ -11,7 +11,7 @@ the pinned snapshots in ``jgraving/unwrap-fits`` (:data:`PIN_REVISION`,
   and ``..._by_order``), density x order in Bambi with a mean direction for
   each animal;
 * the direction-agreement models (``locust_density_own_direction_<terms>``), the
-  five candidates in PyMC, in which the agreement between animals depends on
+  five candidates in PyMC, in which the between-animal concentration depends on
   the stimulus too. The study reports the fits with the animals' directions
   integrated out (``..._integrated``) and checks them against the same models
   with every direction sampled.
@@ -139,8 +139,8 @@ DIRECTION_AGREEMENT = "locust_density_own_direction"
 
 
 #: The Bambi models with a mean direction for each animal
-#: (``models.individual_direction_model``): one agreement for all stimuli, or
-#: one per order level.
+#: (``models.individual_direction_model``): one between-animal concentration
+#: for all stimuli, or one per order level.
 INDIVIDUAL_DIRECTION = "locust_density_individual_direction"
 INDIVIDUAL_DIRECTION_BY_ORDER = f"{INDIVIDUAL_DIRECTION}_by_order"
 
@@ -279,7 +279,7 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
         name, lambda: uncentre_intercepts(
             model, fit_hierarchical(model, seed=seed, sampler=sampler_settings(name))),
         meta=step_meta(name, seed), data=df[FIT_COLUMNS],
-        label="a mean direction for each locust, one agreement "
+        label="a mean direction for each locust, one between-locust concentration "
               + ("per order level" if by_order else "for all stimuli"))
 
 

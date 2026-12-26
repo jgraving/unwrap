@@ -50,7 +50,7 @@ formula = bmb.Formula(
 `(1 + cue | individual)` lets the direction without the cue and the response to it vary between
 individuals, and `(1 | individual)` the concentration. The response of an individual can only be
 estimated if it was tested with and without the cue. [Multilevel circular
-GLMs](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment) explains how
+GLMs](math/multilevel-circular-glms.md#circular-offsets-between-animal-concentration) explains how
 these effects differ from circular offsets.
 
 ### Explicit models with PyMC

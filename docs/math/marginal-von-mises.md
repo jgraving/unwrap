@@ -6,7 +6,7 @@ closely do the animals agree on a direction? A treatment can change one without
 the other. If all headings are pooled, the two cannot be separated, because either
 change makes the pooled headings more or less concentrated.
 
-A [multilevel model](multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
+A [multilevel model](multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 separates the two. Each animal has its own mean direction, and the model has a
 concentration at each level:
 
@@ -20,8 +20,8 @@ In the figure below, the animals on the left each move in a consistent
 direction, but do not agree on one. The animals on the right agree on a
 direction, but the headings of each animal vary a lot.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment.svg#only-light)
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (alignment 0.5). Right: each animal's headings are broad (concentration 2), but all six animals share almost the same mean direction (alignment 15). Simulated headings sit on the outer rim.](../assets/glmm-alignment-dark.svg#only-dark)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between-dark.svg#only-dark)
 
 The difficulty is fitting this model. The usual way is to sample the mean
 direction of every animal with MCMC, together with the other parameters. The
@@ -55,8 +55,9 @@ as a treatment or the density of the group.
 
 Use a marginal von Mises model when you have several headings per animal and
 
-- you ask whether a predictor changes the **agreement between animals**, for
-  example whether animals move in more similar directions after a disturbance;
+- you ask whether a predictor changes the **between-animal concentration**, for
+  example whether animals agree more closely on a direction after a
+  disturbance;
 - you want to separate this agreement from how closely each animal keeps to its
   own direction;
 - a model that samples a mean direction for each animal is slow or does not
@@ -69,9 +70,9 @@ flocks, or each animal in each condition.
 The data have **one row for each group**, which holds the number of its
 headings and the sums of their cosines and sines. A predictor can differ
 between rows, but not between the headings of one row. With one row per animal,
-the integrated direction is a random intercept. With one row per animal and
-condition, each animal has a separate direction in every condition. Other
-individual effects, such as random slopes, are sampled as usual.
+the integrated direction is an individual-level intercept. With one row per
+animal and condition, each animal has a separate direction in every condition.
+Other individual-level effects, such as slopes, are sampled as usual.
 
 Use another model when
 

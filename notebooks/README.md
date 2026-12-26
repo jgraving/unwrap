@@ -166,8 +166,8 @@ example's docs page lists them with what they found.
 
 A change in **mean direction** describes reorientation. A change in
 **concentration** describes greater or lower directional consistency. In a
-hierarchical model, consistency within animals and alignment between animals
-are distinct quantities. Read the notebook's figure descriptions to see which
+multilevel model, the within-animal concentration and the between-animal
+concentration are distinct quantities. Read the notebook's figure descriptions to see which
 level is being summarised.
 
 For the statistical framework and biological context, see the

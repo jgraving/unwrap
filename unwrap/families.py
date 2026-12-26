@@ -27,9 +27,10 @@ __all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises",
 def VonMisesUniform(link=None):
     """Bambi family of the von Mises–uniform mixture.
 
-    A fraction ``w`` of the headings is directed: von Mises around the mean
-    direction ``mu`` with concentration ``kappa``. The other headings are uniform
-    around the circle.
+    A heading comes from the von Mises component with probability ``w``, its mixture
+    weight, and otherwise from the uniform component. The von Mises component has the
+    mean direction ``mu`` and the concentration ``kappa``, and describes the directed
+    headings.
 
     Parameters
     ----------
@@ -100,7 +101,7 @@ def VonMisesMixture(link=None):
     bambi.Family
         The family. Its parameters are the mean directions ``mu1`` (the formula of
         the response) and ``mu2``, the concentrations ``kappa1`` and ``kappa2``,
-        and the weight ``w`` of the first component. Without a formula, ``mu2`` has
+        and the mixture weight ``w`` of component 1. Without a formula, ``mu2`` has
         a uniform prior, ``kappa1`` and ``kappa2`` have the prior
         ``HalfNormal(10)`` and ``w`` has the prior ``Beta(2, 2)``.
 
@@ -149,8 +150,8 @@ def VonMisesMixture(link=None):
 
 class _TwoComponents:
     """:class:`unwrap.distributions.VonMisesMixture` with one argument per
-    parameter of each component, as Bambi passes them. ``w`` is the weight of
-    the first component."""
+    parameter of each component, as Bambi passes them. ``w`` is the mixture
+    weight of component 1."""
 
     def __new__(cls, name, w, mu1, mu2, kappa1, kappa2, **kwargs):
         return distributions.VonMisesMixture(

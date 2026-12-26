@@ -33,7 +33,7 @@
     "peak_difference": -0.290279,
     "difference_at_90_degrees": -0.074229
   },
-  "between_individual_agreement": {
+  "between_individual_mean_resultant_length": {
     "disagree": 0.065001,
     "agree": 0.94772
   }

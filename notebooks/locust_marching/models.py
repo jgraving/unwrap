@@ -3,15 +3,15 @@
 ``locust_marching.ipynb``, ``fit.py`` and ``figures.py`` build the
 models from here, so they cannot drift apart:
 
-* :func:`mean_direction_model`: one mean direction per animal, so the
-  concentration is how closely the animals agree with each other;
+* :func:`mean_direction_model`: one mean direction per animal, so its
+  concentration is the between-animal concentration;
 * :func:`individual_direction_model`: every step, with a mean direction and
-  a concentration for each animal, as a Bambi formula. The agreement between
-  the animals' mean directions is one value for all stimuli or one for each
+  a concentration for each animal, as a Bambi formula. The between-animal
+  concentration, ``kappa_mu``, is one value for all stimuli or one for each
   order level;
 * :func:`direction_agreement_model`: the full model in PyMC, in which the
-  agreement depends on density and order like the concentration does, for
-  each of the five right-hand sides in :data:`MODELS`.
+  between-animal concentration depends on density and order like the
+  within-animal concentration does, for each of the five right-hand sides in :data:`MODELS`.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ SLOPE_PRIORS = {
 #: ``kappa``, how concentrated an animal's headings are around its own mean
 #: direction, has a log link in the models of every heading. Held-out animals
 #: are predicted better than with softplus (jgraving/unwrap#578), while the
-#: agreement ``kappa_mu`` between animals is described better by softplus.
+#: concentration ``kappa_mu`` between animals is described better by softplus.
 #: Priors on the log scale: SD of the intercept, which is centred on log(2),
 #: SD of the slopes and interaction, and scale of the HalfNormal prior on the
 #: between-animal SD.
@@ -60,7 +60,7 @@ MEAN_DIRECTION_PRIORS = (f"slopes Normal(0, {SLOPE_PRIORS['t_order'][1]:g}), int
                          f"Normal(0, {SLOPE_PRIORS['t_density:t_order'][1]:g})")
 
 
-#: The priors of the agreement between animals in :func:`direction_agreement_model`,
+#: The priors of the between-animal concentration in :func:`direction_agreement_model`,
 #: recorded in the metadata of its fits.
 AGREEMENT_PRIORS = ("intercept Normal(inverse_softplus(2), 1), slopes and interaction "
                     f"Normal(0, {SLOPE_PRIORS['t_order'][1]:g})")
@@ -81,7 +81,7 @@ def formula_terms(rhs):
 def mean_direction_model(means):
     """Density x order on the direction and concentration of one mean
     direction per animal (``data.mean_direction_table``). There is one
-    observation per animal, so there are no random effects."""
+    observation per animal, so there are no individual-level effects."""
     mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
     k_priors = {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)}
     for term, (s_mu, s_k) in SLOPE_PRIORS.items():
@@ -99,7 +99,7 @@ def mean_direction_model(means):
     return model
 
 
-#: Scale of the HalfNormal prior on the agreement ``kappa_mu`` of
+#: Scale of the HalfNormal prior on the between-animal concentration of
 #: :func:`individual_direction_model`.
 AGREEMENT_SCALE = 5.0
 

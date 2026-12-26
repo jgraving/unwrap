@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="187.2pt" height="140.4pt" viewBox="0 0 187.2 140.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">The mixture density is the sum of a directed von Mises component with weight 0.6 and a flat uniform component with weight 0.4.</desc>
+ <desc id="desc">The mixture density is the sum of a von Mises component with mixture weight 0.6 and a flat uniform component with mixture weight 0.4.</desc>
  <title id="title">A von Mises–uniform mixture</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -3547,7 +3547,7 @@ L 11.7 126.431982
 " style="fill: none; stroke: #f4a300; stroke-width: 1.1; stroke-linecap: round"/>
    </g>
    <g id="text_2">
-    <!-- 0.6 × directed -->
+    <!-- 0.6 × von Mises -->
     <g style="fill: #222222" transform="translate(16.9 128.706982) scale(0.065 -0.065)">
      <defs>
       <path id="ArialMT-13" d="M 266 2259
@@ -3631,53 +3631,113 @@ L 881 900
 L 503 1278
 z
 " transform="scale(0.015625)"/>
-      <path id="ArialMT-47" d="M 2575 0
-L 2575 419
-Q 2259 -75 1647 -75
-Q 1250 -75 917 144
-Q 584 363 401 755
-Q 219 1147 219 1656
-Q 219 2153 384 2558
-Q 550 2963 881 3178
-Q 1213 3394 1622 3394
-Q 1922 3394 2156 3267
-Q 2391 3141 2538 2938
-L 2538 4581
-L 3097 4581
-L 3097 0
-L 2575 0
-z
-M 797 1656
-Q 797 1019 1065 703
-Q 1334 388 1700 388
-Q 2069 388 2326 689
-Q 2584 991 2584 1609
-Q 2584 2291 2321 2609
-Q 2059 2928 1675 2928
-Q 1300 2928 1048 2622
-Q 797 2316 797 1656
+      <path id="ArialMT-59" d="M 1344 0
+L 81 3319
+L 675 3319
+L 1388 1331
+Q 1503 1009 1600 663
+Q 1675 925 1809 1294
+L 2547 3319
+L 3125 3319
+L 1869 0
+L 1344 0
 z
 " transform="scale(0.015625)"/>
-      <path id="ArialMT-46" d="M 2588 1216
-L 3141 1144
-Q 3050 572 2676 248
-Q 2303 -75 1759 -75
-Q 1078 -75 664 370
-Q 250 816 250 1647
-Q 250 2184 428 2587
-Q 606 2991 970 3192
-Q 1334 3394 1763 3394
-Q 2303 3394 2647 3120
-Q 2991 2847 3088 2344
-L 2541 2259
-Q 2463 2594 2264 2762
-Q 2066 2931 1784 2931
-Q 1359 2931 1093 2626
-Q 828 2322 828 1663
-Q 828 994 1084 691
-Q 1341 388 1753 388
-Q 2084 388 2306 591
-Q 2528 794 2588 1216
+      <path id="ArialMT-52" d="M 213 1659
+Q 213 2581 725 3025
+Q 1153 3394 1769 3394
+Q 2453 3394 2887 2945
+Q 3322 2497 3322 1706
+Q 3322 1066 3130 698
+Q 2938 331 2570 128
+Q 2203 -75 1769 -75
+Q 1072 -75 642 372
+Q 213 819 213 1659
+z
+M 791 1659
+Q 791 1022 1069 705
+Q 1347 388 1769 388
+Q 2188 388 2466 706
+Q 2744 1025 2744 1678
+Q 2744 2294 2464 2611
+Q 2184 2928 1769 2928
+Q 1347 2928 1069 2612
+Q 791 2297 791 1659
+z
+" transform="scale(0.015625)"/>
+      <path id="ArialMT-51" d="M 422 0
+L 422 3319
+L 928 3319
+L 928 2847
+Q 1294 3394 1984 3394
+Q 2284 3394 2536 3286
+Q 2788 3178 2913 3003
+Q 3038 2828 3088 2588
+Q 3119 2431 3119 2041
+L 3119 0
+L 2556 0
+L 2556 2019
+Q 2556 2363 2490 2533
+Q 2425 2703 2258 2804
+Q 2091 2906 1866 2906
+Q 1506 2906 1245 2678
+Q 984 2450 984 1813
+L 984 0
+L 422 0
+z
+" transform="scale(0.015625)"/>
+      <path id="ArialMT-30" d="M 475 0
+L 475 4581
+L 1388 4581
+L 2472 1338
+Q 2622 884 2691 659
+Q 2769 909 2934 1394
+L 4031 4581
+L 4847 4581
+L 4847 0
+L 4263 0
+L 4263 3834
+L 2931 0
+L 2384 0
+L 1059 3900
+L 1059 0
+L 475 0
+z
+" transform="scale(0.015625)"/>
+      <path id="ArialMT-56" d="M 197 991
+L 753 1078
+Q 800 744 1014 566
+Q 1228 388 1613 388
+Q 2000 388 2187 545
+Q 2375 703 2375 916
+Q 2375 1106 2209 1216
+Q 2094 1291 1634 1406
+Q 1016 1563 777 1677
+Q 538 1791 414 1992
+Q 291 2194 291 2438
+Q 291 2659 392 2848
+Q 494 3038 669 3163
+Q 800 3259 1026 3326
+Q 1253 3394 1513 3394
+Q 1903 3394 2198 3281
+Q 2494 3169 2634 2976
+Q 2775 2784 2828 2463
+L 2278 2388
+Q 2241 2644 2061 2787
+Q 1881 2931 1553 2931
+Q 1166 2931 1000 2803
+Q 834 2675 834 2503
+Q 834 2394 903 2306
+Q 972 2216 1119 2156
+Q 1203 2125 1616 2013
+Q 2213 1853 2448 1751
+Q 2684 1650 2818 1456
+Q 2953 1263 2953 975
+Q 2953 694 2789 445
+Q 2625 197 2315 61
+Q 2006 -75 1616 -75
+Q 969 -75 630 194
+Q 291 463 197 991
 z
 " transform="scale(0.015625)"/>
      </defs>
@@ -3687,14 +3747,15 @@ z
      <use xlink:href="#ArialMT-3" transform="translate(139 0)"/>
      <use xlink:href="#ArialMT-ee" transform="translate(166.78125 0)"/>
      <use xlink:href="#ArialMT-3" transform="translate(225.1875 0)"/>
-     <use xlink:href="#ArialMT-47" transform="translate(252.96875 0)"/>
-     <use xlink:href="#ArialMT-4c" transform="translate(308.578125 0)"/>
-     <use xlink:href="#ArialMT-55" transform="translate(330.796875 0)"/>
-     <use xlink:href="#ArialMT-48" transform="translate(364.09375 0)"/>
-     <use xlink:href="#ArialMT-46" transform="translate(419.703125 0)"/>
-     <use xlink:href="#ArialMT-57" transform="translate(469.703125 0)"/>
-     <use xlink:href="#ArialMT-48" transform="translate(497.484375 0)"/>
-     <use xlink:href="#ArialMT-47" transform="translate(553.09375 0)"/>
+     <use xlink:href="#ArialMT-59" transform="translate(252.96875 0)"/>
+     <use xlink:href="#ArialMT-52" transform="translate(302.96875 0)"/>
+     <use xlink:href="#ArialMT-51" transform="translate(358.578125 0)"/>
+     <use xlink:href="#ArialMT-3" transform="translate(414.1875 0)"/>
+     <use xlink:href="#ArialMT-30" transform="translate(441.96875 0)"/>
+     <use xlink:href="#ArialMT-4c" transform="translate(525.265625 0)"/>
+     <use xlink:href="#ArialMT-56" transform="translate(547.484375 0)"/>
+     <use xlink:href="#ArialMT-48" transform="translate(597.484375 0)"/>
+     <use xlink:href="#ArialMT-56" transform="translate(653.09375 0)"/>
     </g>
    </g>
    <g id="line2d_8">
@@ -3726,27 +3787,6 @@ L 634 1613
 L 2069 1613
 z
 " transform="scale(0.015625)"/>
-      <path id="ArialMT-51" d="M 422 0
-L 422 3319
-L 928 3319
-L 928 2847
-Q 1294 3394 1984 3394
-Q 2284 3394 2536 3286
-Q 2788 3178 2913 3003
-Q 3038 2828 3088 2588
-Q 3119 2431 3119 2041
-L 3119 0
-L 2556 0
-L 2556 2019
-Q 2556 2363 2490 2533
-Q 2425 2703 2258 2804
-Q 2091 2906 1866 2906
-Q 1506 2906 1245 2678
-Q 984 2450 984 1813
-L 984 0
-L 422 0
-z
-" transform="scale(0.015625)"/>
       <path id="ArialMT-49" d="M 556 0
 L 556 2881
 L 59 2881
@@ -3767,28 +3807,6 @@ L 1763 2881
 L 1116 2881
 L 1116 0
 L 556 0
-z
-" transform="scale(0.015625)"/>
-      <path id="ArialMT-52" d="M 213 1659
-Q 213 2581 725 3025
-Q 1153 3394 1769 3394
-Q 2453 3394 2887 2945
-Q 3322 2497 3322 1706
-Q 3322 1066 3130 698
-Q 2938 331 2570 128
-Q 2203 -75 1769 -75
-Q 1072 -75 642 372
-Q 213 819 213 1659
-z
-M 791 1659
-Q 791 1022 1069 705
-Q 1347 388 1769 388
-Q 2188 388 2466 706
-Q 2744 1025 2744 1678
-Q 2744 2294 2464 2611
-Q 2184 2928 1769 2928
-Q 1347 2928 1069 2612
-Q 791 2297 791 1659
 z
 " transform="scale(0.015625)"/>
      </defs>

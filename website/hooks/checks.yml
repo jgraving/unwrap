@@ -34,7 +34,7 @@ beetle_light_pollution:
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: beetle_light_pollution/checks/direction_prior.py
     drawing: prior
-    question: Can the prior on the agreement between beetles be weaker?
+    question: Can the prior on the between-beetle concentration be weaker?
     short: >-
       Not when directions are pooled in both conditions. Those models do not
       converge.
@@ -102,11 +102,11 @@ bat_homing:
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: bat_homing/checks/direction_prior.py
     drawing: prior
-    question: How wide should the prior on the agreement between bats be?
+    question: How wide should the prior on the between-bat concentration be?
     short: >-
       The widest of the three tested. The treatment effects barely change.
     answer: >-
-      The narrow prior used at first held the agreement well above what the data
+      The narrow prior used at first held it well above what the data
       support, so the study now uses the widest of the three tested. The
       treatment effects barely change.
     results:
@@ -212,9 +212,9 @@ locust_marching:
     answer: >-
       The effects hardly do, but the predictions do. For the concentration of a
       locust's headings, the log link predicts a new locust much better than
-      softplus (ELPD +62.8, SE 15.0). For the agreement between locusts, softplus is
+      softplus (ELPD +62.8, SE 15.0). For the between-locust concentration, softplus is
       slightly better. The study uses that combination. No effect that excludes zero
-      changes sign, but with a log link for the agreement, density also has a clear
+      changes sign, but with a log link for it, density also has a clear
       effect on it at order 0.2.
     results:
       - locust_marching/checks/results/link_fits.csv
@@ -258,10 +258,10 @@ locust_decision:
     drawing: link
     question: Do the results depend on the link for the concentration?
     short: >-
-      No. The directions, their concentrations and their weights are nearly the
+      No. The mean directions, concentrations and mixture weights are nearly the
       same.
     answer: >-
-      No. With a log link the directions, their concentrations and their weights are
+      No. With a log link the mean directions, concentrations and mixture weights are
       nearly the same as with softplus, and the two links predict the headings
       equally well. Both fits here have the narrower prior that the study used
       first, because the log-link model misses the sampling checks with the
@@ -273,7 +273,7 @@ locust_decision:
     fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
     drawing: prior
-    question: How wide can the prior on the agreement between locusts' directions be?
+    question: How wide can the prior on the between-locust concentration be?
     short: >-
       An SD of 0.3, the only one tested with which both models pass the sampling
       checks.

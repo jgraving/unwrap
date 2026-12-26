@@ -40,7 +40,7 @@ vonmises_pdf <- function(theta, mu, kappa) exp(vonmises_logpdf(theta, mu, kappa)
 #' @param half_width Half the width of the sector, in radians. The sector can
 #'   cross `pi`. A value of `pi` or more gives 1.
 #' @param center Direction of the middle of the sector, in radians.
-#' @param uniform_weight Weight of the uniform component, from 0 to 1.
+#' @param uniform_weight Mixture weight of the uniform component, from 0 to 1.
 #' @param n Smallest number of nodes of the integral.
 #' @return Probabilities, with the dimensions of `mu`, such as a matrix of draws by
 #'   individuals. Uniform headings give `half_width / pi`.

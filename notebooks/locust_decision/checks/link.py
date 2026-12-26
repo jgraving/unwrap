@@ -66,8 +66,8 @@ SOFTPLUS_REVISION = "be2165860614681a11fa5fe6045bb39e31670d31"
 def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5,
                    direction_sd=models.DIRECTION_SD):
     """``models.build_bimodal(df)`` with another link for the concentration, or
-    other prior SDs: of the population concentrations, of the concentrations
-    between locusts, and of the log concentration of the locusts' directions
+    other prior SDs: of the population concentrations, of the between-locust
+    concentrations, and of the log concentration of the locusts' directions
     around the population's. The defaults are the study's model."""
     inverse = {"softplus": pt.softplus, "log": pt.exp}[link]
     centre = {"softplus": models.inverse_softplus(2.0), "log": np.log(2.0)}[link]
@@ -128,7 +128,7 @@ def checks(idata):
 
 def estimates(idata):
     """Population estimates with their 90% intervals: the two directions in
-    degrees, their concentrations and the weight of the first."""
+    degrees, their concentrations and the mixture weight of component 1."""
     draws = {v: idata.posterior[f"{v}_pop_sorted"].to_numpy().reshape(-1, 2)
              for v in ("mu", "kappa", "weights")}
     out = {}

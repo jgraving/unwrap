@@ -30,8 +30,8 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/link/` | Inverse links. `numpy.py` and `pymc.py` are parallel NumPy and PyTensor implementations, and `bambi.py` combines them into `LINKS` for `bmb.Model(link=...)`. The registry names and aliases are in the `unwrap/link/__init__.py` docstring. |
 | `unwrap/prior.py` | Bambi prior: `CircularUniformPrior()` (von Mises with machine-epsilon concentration). |
 | `unwrap/distributions.py` | PyMC helpers: `CircularUniform`, `VonMisesMixture`, `VonMisesUniformMixture`, `MarginalVonMises`. |
-| `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the directed fraction `w`, `VonMisesMixture` (two directions), with formulas for `mu1`, `mu2`, `kappa1`, `kappa2` and `w`, and `MarginalVonMises` (one row per group of headings, with its mean direction integrated out), with formulas for `mu`, `kappa` and `kappa_mu`. |
-| `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `VonMisesMixture` fit, `sort_vonmises_mixture` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the probability that a heading is directed (`directed_probability`, `summarize_directed`). |
+| `unwrap/families.py` | Bambi families: `VonMisesUniform` (vMU), with formulas for the mean direction, `kappa` and the mixture weight `w` of the von Mises component, `VonMisesMixture` (two directions), with formulas for `mu1`, `mu2`, `kappa1`, `kappa2` and `w`, and `MarginalVonMises` (one row per group of headings, with its mean direction integrated out), with formulas for `mu`, `kappa` and `kappa_mu`. |
+| `unwrap/mixture.py` | Mixture densities, `sort_components` and, for a `VonMisesMixture` fit, `sort_vonmises_mixture` (label switching), the density and alignment at the directions that hypotheses predict (`compare_directions`) and, for the vMU, the posterior component probability of each heading (`directed_probability`, `summarize_directed`). |
 | `unwrap/segmentation.py` | Runs of consecutive steps that a model supports: `find_segments` for a table, `first_segment` and `summarize_first_segment` for posterior draws, `smooth_scores` along a trajectory. |
 | `unwrap/targets.py` | Direction and distance to a point (`direction_to_point`) or to an area with an edge such as a lake (`direction_field`, with four definitions, and `direction_to_area`). |
 | `unwrap/circular.py` | Angles: wrapping (`wrap_pi`, `wrap_0_2pi`), `circ_dist`, circular mean, mean resultant length, and `resultant_vectors`, one row per group of angles with its count and resultant vector (the table for `MarginalVonMises`). |
@@ -41,7 +41,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `unwrap/posterior.py` | Posterior draws as arrays (`stack_draws`, `stack_posterior_1d`). `graph_response_params` / `graph_log_likelihood` wrap Bambi's response parameters and log-likelihood, and `graph_free_rvs` prepares a fit for direct graph evaluation (see "Known pitfalls"). |
 | `unwrap/cells.py` | `label_cells`: labels (treatment, individual, bin) into cells of rows, for every `by=` argument. |
 | `unwrap/predictive.py` | `predictive_check`: a summary of the observed headings against headings simulated from the model, per cell (condition, individual, bin), with bootstrap and predictive intervals. `simulate_headings` and `quantile_bins`. |
-| `unwrap/population.py` | `SimulatedGroups`: headings, densities and agreement of groups simulated from the population of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
+| `unwrap/population.py` | `SimulatedGroups`: headings, densities and mean resultant lengths of groups simulated from the population of any fitted Bambi model with `mu` and `kappa` (and a mixture's `w`). |
 | `unwrap/mediation.py` | `split_effect`: a treatment's effect split into a direct part and one per mediator (causal Shapley values), for any model whose response can be predicted for a table of predictors. |
 | `unwrap/bootstrap.py` | Bootstraps of one sample (`bootstrap_statistic`, `bootstrap_mean`, `bootstrap_mean_vector`) and of groups and the headings within them (`hierarchical_bootstrap`, `resample_groups`), and of histograms and kernel densities of either (`bootstrap_histogram`, `bootstrap_kde`). |
 | `unwrap/loo.py` | Model comparison: `loo_pointwise`, `elpd_diff_from_pointwise`, `pareto_k_report`, `elpd_by_group`, `compare_elpd` (any models, overall or within treatments or individuals), and leave-one-individual-out: `loo_group_marginal` (PSIS with each group's direction and concentration offsets integrated out, with k̂ and the groups above 0.7), `group_marginal_log_likelihood`, `psis_group_loo` (the PSIS step for a table of log-likelihoods per draw and group). The R versions (with `compare_group_loo` for the comparison) are in `R/loo.R`. General group effects (`GroupEffect`: mixture weights, slopes, correlated effects) go to `unwrap/integrals/`, which has no R version. |
@@ -123,6 +123,14 @@ by hand.
 - Start a name with an underscore only when it is internal and that matters, as
   for a private helper of a public package module. Nothing outside its file may
   use it. Functions of the examples have plain names.
+- Every model component and parameter has one standard name for definitions,
+  tables, figure labels and docstrings: "mixture weight" (of a named
+  component), "von Mises component", "uniform component", "posterior component
+  probability" (of one heading, also called the responsibility),
+  "within-individual concentration", "between-individual concentration" and
+  "individual-level effect" (not "random effect"). Prose can use natural
+  alternatives when it is clear what they refer to. The table is in
+  `notebooks/PRESENTATION.md`, "Names of model components".
 - A comment or docstring says what the code does or what a value is. Do not
   write "the table behind the figure" or "the code behind X": name the function,
   module, example or file you refer to.

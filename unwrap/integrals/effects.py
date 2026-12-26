@@ -63,8 +63,8 @@ class GroupEffect:
 
     Examples
     --------
-    Offsets of the individuals in the mean direction and in the weight of the directed
-    component:
+    Offsets of the individuals in the mean direction and in the mixture weight of the
+    von Mises component:
 
     >>> from unwrap.loo import GroupEffect
     >>> effects = [GroupEffect("mu", kappa="1|individual_kappa"),

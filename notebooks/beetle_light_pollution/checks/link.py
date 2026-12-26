@@ -123,7 +123,7 @@ def effects(idata, link):
         "concentration, light off": kappa_off,
         "concentration, light on": kappa_on,
         "concentration, on minus off": kappa_on - kappa_off,
-        "agreement between beetles, on minus off": agreement_on - agreement_off,
+        "resultant length between beetles, on minus off": agreement_on - agreement_off,
         "resultant length within a beetle, on minus off": within_on - within_off,
     }
 

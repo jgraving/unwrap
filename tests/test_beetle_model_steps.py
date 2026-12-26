@@ -64,7 +64,7 @@ def test_population_table_has_a_row_per_parameter(name, rows):
     table = posthoc.population_table(fit)
     assert len(table) == rows and table.index.is_unique
     label = "both conditions" if name == "none" else "light on"
-    assert table.loc[f"Mean direction between beetles, {label}", "Mean"] == "172°"
+    assert table.loc[f"Mean direction of the population, {label}", "Mean"] == "172°"
 
 
 def test_observed_table_measures_both_levels():

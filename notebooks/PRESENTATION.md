@@ -60,7 +60,7 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 
 ## Technical terms
 
-- Use the standard term of the field for every method, model and mechanism: ring attractor, circular Kalman filter, partial pooling, random slope, mediator, mixture weight, bifurcation, optomotor response.
+- Use the standard term of the field for every method, model and mechanism: ring attractor, circular Kalman filter, partial pooling, individual-level slope, mediator, mixture weight, bifurcation, optomotor response.
 - Explain the term where it first appears on the page: what it is, how it works and what it does in this example. Then keep using the term.
 - Never replace a term with a paraphrase, not even in a table or a caption. "A ring of neurons" is not an explanation of a ring attractor. It leaves out what makes it one: the recurrent connections that stabilize a single bump of activity.
 - An explanation adds information. If a sentence says less than the term, it is too simple.
@@ -73,7 +73,31 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 | The animal suddenly turns to one goal | The path bifurcates: above a critical angle between the goals, the animal commits to one of them |
 | Locusts with few headings are estimated partly from the others | Partial pooling: locusts with few headings are estimated partly from the others |
 | The part of the effect that acts through speed | The indirect effect, mediated by speed: the approach changes the speed, and the speed changes the headings |
-| The share of directed bearings | The mixture weight, which is the share of bearings from the directed component |
+| The share of directed bearings | The mixture weight of the von Mises component, which is the probability that a bearing comes from this component |
+
+## Names of model components
+
+Every component and parameter has one standard name. Use it where the reader looks things up: definitions, equations, tables, figure labels, captions, code comments and docstrings.
+
+| Component or parameter | Symbol | Standard name | Say what it is | Also fine in prose |
+| --- | --- | --- | --- | --- |
+| The components of a von Mises–uniform mixture | | von Mises component, uniform component | They describe the directed and the undirected headings | Directed component, undirected component |
+| The components of a mixture of two von Mises distributions | | Component 1, component 2 | Say which direction each one describes | The left and the right component |
+| Probability that a heading comes from a component, before the heading is known | ω (`w` in the code) | Mixture weight of the von Mises component, or of component 1 | Say what a weight of 1 means, for example that all headings are directed | Weight, how often headings are directed |
+| Probability that one observed heading came from a component, given its angle | P(z = 1 \| y) | Posterior component probability of the von Mises component | It is calculated for each heading, from the mixture weight and the density of each component at its angle. Say once that it is also called the responsibility | Probability that this heading came from the von Mises component |
+| The same with equal prior odds, ω = 0.5 instead of the fitted weight | | Directedness of a heading, or posterior directedness | It compares how well the components explain the heading. 0.5 means equally well | How directed a step is |
+| Direction around which headings cluster | μ | Mean direction, of an individual or of the population | | Preferred direction, average direction |
+| How closely an individual's headings follow its mean direction | κ | Within-individual concentration | High κ means that the headings vary little | Precision, consistency |
+| How closely the individuals' mean directions agree | κ_μ | Between-individual concentration | High κ_μ means that different individuals move in similar directions | Agreement between individuals |
+| The concentration on a scale from 0 to 1 | R | Mean resultant length | Say whether it is within or between individuals | |
+| The difference between an individual and the population | | Individual-level effect: an offset, or an individual-level intercept or slope | Say once that the mixed-model literature calls it a random effect | Group-, site- or animal-level effect, animal-specific offset |
+
+- In prose, use the name that reads best, as long as it is clear which component or parameter it refers to: "the light makes the beetles agree on a direction", "sensory deprivation makes the bats less precise".
+- Write "within-bat" or "between-locust concentration" when the page is about one species. Use the longer form where the sentence reads better with it: "the concentration within a typical beetle is 3.4".
+- Do not call individual-level effects "random". In a Bayesian model every parameter is a random variable. Keep the word where it is part of a name in Bambi or brms.
+- Do not use a name that is wrong or that readers cannot look up: "directed fraction" for a mixture weight, "agreement R" for a mean resultant length, "random deviations" for offsets, "mode" for a component (a mode is a peak of a density).
+- "Alignment" is for neighbors in a group at one moment, and for the mean cosine to a named direction ("alignment with the goal").
+- A figure label for a mixture weight shows which component a weight of 1 stands for: "Mixture weight, p(directed)".
 
 ## Language
 
@@ -92,7 +116,7 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 | We average over both | The score integrates over the mean direction and the concentration of the new locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
-| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the concentration within animals and the concentration between animals as separate parameters |
+| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the within-animal concentration and the between-animal concentration as separate parameters |
 | The model is not told that locusts turn left and right | The priors contain no information about left and right turns |
 | The model sees more data than there is | The likelihood counts correlated headings as independent, so the intervals are too narrow |
 | The positive `kmu_slope[t_density]` shows | The slope of κ_μ for density is positive, so |

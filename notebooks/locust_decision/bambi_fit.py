@@ -6,8 +6,8 @@ the two have the same joint log density, and then gives the saved draws the
 names that Bambi uses, so nothing is sampled again.
 
 :func:`component_parameters` turns a Bambi fit into the parameters that the
-tables and figures read: the direction, concentration and weight of each
-component, for the population and for each locust.
+tables and figures read: the mean direction, concentration and mixture weight
+of each component, for the population and for each locust.
 """
 from __future__ import annotations
 
@@ -204,7 +204,7 @@ def component_parameters(idata):
 
 
 def component_weights(logit):
-    """Weights of the two components from the logit of the first one's."""
+    """Mixture weights of both components, from the logit of component 1's."""
     from scipy.special import expit
 
     return np.stack([expit(logit), expit(-logit)], axis=-1)

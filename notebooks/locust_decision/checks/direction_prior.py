@@ -1,4 +1,4 @@
-"""How wide can the prior on the agreement between locusts' directions be?
+"""How wide can the prior on the between-locust concentration be?
 
 The locusts' directions vary around the population's with a concentration that
 has a ``LogNormal(log 30, SD)`` prior. The study uses an SD of 0.3

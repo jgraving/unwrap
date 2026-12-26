@@ -84,19 +84,18 @@ type, and anything odd in the plots.
   a study with its own folder (`locust_decision/`) keeps the notebook and
   its scripts there.
 - Decide what each predictor should affect: `mu` (does the preferred
-  direction change?), `kappa` (does consistency change?), or both.
-  These are separate biological claims. Model both when the question is
-  about either, unless the data are too thin.
+  direction change?), `kappa` (does consistency change?), or both. These
+  are separate biological claims. Model both when the question is about
+  either, unless the data are too thin.
 - Repeated measures need group effects. Fitting a model without them
   treats correlated observations as independent and overstates certainty.
   Use the sampling design to decide what varies by group: a baseline
   direction, a treatment response, a baseline concentration. Closely
   spaced steps of one trajectory may also need thinning or a model of
   time dependence.
-- Consider a mixture only when the question or the plots call for it
-  (for example a goal-directed component plus a uniform component, or
-  two preferred directions). Compare it with the unimodal model using
-  PSIS-LOO and posterior predictive checks.
+- Consider a mixture only when the question or the plots call for it (for example a
+  goal-directed component plus a uniform component, or two preferred directions).
+  Compare it with the unimodal model using PSIS-LOO and posterior predictive checks.
 
 **Checkpoint:** state the formula for `mu` and for `kappa`, the group
 structure, and which example it follows, in a sentence each.
@@ -118,7 +117,7 @@ structure, and which example it follows, in a sentence each.
   `kappa` `k`. There is no reciprocal-softplus link. Softplus is the
   default, but compare it with a log link when concentration changes
   strongly across a predictor. Mixture weights use the logit link.
-- Between-animal concentration of mean directions (`kappa_mu`): large
+- Between-animal concentration, of their mean directions (`kappa_mu`): large
   values pool animals together. LogNormal hyperpriors are typical.
   Gaussian group effects on `kappa` take half-Normal scales, and in
   Python they usually need `noncentered=True`.
@@ -160,6 +159,11 @@ plainly whether the model is fit for interpretation.
 - Keep apart the precision of the estimated mean direction (posterior
   uncertainty), the consistency of headings (`kappa`), and agreement
   between animals (`kappa_mu`). They answer different questions.
+- In a mixture, call `w` the mixture weight and say which component it
+  belongs to (the von Mises component, or component 1). Use the standard
+  names in definitions, tables and labels. In prose, "directed component",
+  "precision", "consistency" or "preferred direction" are fine when it is
+  clear what they refer to.
 - Say what the design cannot support, and list limitations from the fit
   or the checks.
 

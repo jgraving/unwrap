@@ -23,7 +23,7 @@ cross \code{pi}. A value of \code{pi} or more gives 1.}
 
 \item{center}{Direction of the middle of the sector, in radians.}
 
-\item{uniform_weight}{Weight of the uniform component, from 0 to 1.}
+\item{uniform_weight}{Mixture weight of the uniform component, from 0 to 1.}
 
 \item{n}{Smallest number of nodes of the integral.}
 }

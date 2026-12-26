@@ -215,7 +215,7 @@ def plot_polar_pdfs(idata, df, *, save=True,
 
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "between": ("#2f64ad", "o", "between individuals: agreement\nof locusts' mean directions"),
+    "between": ("#2f64ad", "o", "between individuals: concentration\nof locusts' mean directions"),
     "within": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
 }
 

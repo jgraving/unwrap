@@ -37,7 +37,7 @@ def black_bear_activity(model, trace, hours=None, prob=0.90):
 
     The detection probability per one-hour occasion is predicted from the
     stored posterior with the site effect left out (``include_group_specific
-    =False``), so each curve is for a site whose random intercept is zero.
+    =False``), so each curve is for a site whose offset is zero.
     Returns a DataFrame with ``Season``, ``Time``, the posterior ``median``
     and the ``low``/``high`` HDI bounds (the posterior of a probability at a
     fixed time is unimodal, so an HDI is a fair summary here).
