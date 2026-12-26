@@ -3,8 +3,8 @@
 # Sourced by notebooks_r/locust_decision/locust_decision.ipynb
 # (no standalone output). R twin of notebooks/locust_decision/posthoc.py: the von
 # Mises mixture math and KDE helpers, the posterior state extraction
-# and convergence diagnostics, the PSIS-LOO helper, the hypothesis and
-# alignment summary builders, and the PSOCK posterior-predictive
+# and convergence diagnostics, the PSIS-LOO helper, the parameter
+# and hypothesis tables, and the PSOCK posterior-predictive
 # simulation. The notebook keeps the data, the preprocessing, the fits
 # (and their fit-cache names), the seeds and the printed post-hoc
 # tables, and calls the figure builders from
@@ -357,21 +357,11 @@ hypothesis_arrays <- function(state, clip = FALSE) {
   list(forward = forward, perpendicular = log_add_exp(left, right) - log(2))
 }
 
-hypothesis_interval <- function(x, mode = c("density", "elpd", "alignment")) {
-  mode <- match.arg(mode)
-  if (mode == "elpd") {
-    center <- mean(x)
-    error <- 1.96 * sd(x) / sqrt(length(x))
-    return(c(center = center, low = center - error, high = center + error))
-  }
-  bounds <- linear_hdi(x)
-  if (mode == "density") {
-    return(c(center = exp(median(x)), low = exp(unname(bounds[1])), high = exp(unname(bounds[2]))))
-  }
-  c(center = mean(x), low = unname(bounds[1]), high = unname(bounds[2]))
-}
-
-make_hyp_table <- function(arrays, mode, pooled = FALSE) {
+# One row per hypothesis and locust (and the mean over locusts, `Pooled`):
+# median and 90% HDI of the predictive density in the hypothesis's direction,
+# and the posterior probability that the lateral density is higher. `arrays`
+# holds log densities (hypothesis_arrays).
+make_hyp_table <- function(arrays, pooled = FALSE) {
   f <- arrays$forward
   p <- arrays$perpendicular
   stopifnot(is.matrix(f), identical(dim(f), dim(p)))
@@ -381,18 +371,53 @@ make_hyp_table <- function(arrays, mode, pooled = FALSE) {
     p <- rbind(p, colMeans(p))
     labels <- c(labels, "Pooled")
   }
+  interval <- function(x) exp(c(median(x), linear_hdi(x, 0.9)))
   do.call(rbind, lapply(seq_len(nrow(f)), function(i) {
-    z <- rbind(hypothesis_interval(f[i, ], mode), hypothesis_interval(p[i, ], mode))
+    z <- rbind(interval(f[i, ]), interval(p[i, ]))
     data.frame(individual = labels[i], hypothesis = c("Optic flow", "Vec. encoding"),
       center = z[, 1], low = z[, 2], high = z[, 3],
       probability = mean(p[i, ] > f[i, ]), row.names = NULL)
   }))
 }
 
-alignment_arrays <- function(state) {
-  w <- state$weight
-  stopifnot(is.matrix(w), identical(dim(w), dim(state$muone)))
-  list(forward = w * cos(state$muone) + (1 - w) * cos(state$mutwo),
-       perpendicular = w * cos(2 * (state$muone - pi / 2)) +
-         (1 - w) * cos(2 * (state$mutwo - pi / 2)))
+# The comparison of the two hypotheses for the population: the predictive
+# density in each direction and their ratio (median and 90% HDI).
+hypothesis_table <- function(arrays) {
+  forward <- exp(as.numeric(arrays$forward))
+  lateral <- exp(as.numeric(arrays$perpendicular))
+  rows <- list("Forward, 0\u00b0 (optic flow)" = forward,
+               "Lateral, \u00b190\u00b0 (vectorial encoding)" = lateral,
+               "Lateral / forward" = lateral / forward)
+  data.frame(density = names(rows), round(t(vapply(rows, function(x)
+    c(median = median(x), linear_hdi(x, 0.9)), c(median = 0, low = 0, high = 0))), 2),
+    row.names = NULL)
+}
+
+# Mean and 90% HDI of the population parameters of either model (extract_state).
+# Directions are in degrees, the concentrations are values of kappa, and the SDs
+# are on the scale of the link (softplus for the concentrations and logit for
+# the weight).
+population_table <- function(state) {
+  q <- state$quantities
+  names <- if (is.null(state$mutwo)) {
+    c("Mean direction \u03bc\u2080 (degrees)" = "mu_pop",
+      "Concentration between locusts, \u03ba_\u03bc" = "mu_kappa",
+      "Concentration within locusts, \u03ba\u2080" = "kappa_pop",
+      "SD of \u03ba between locusts, \u03c3_\u03ba" = "kappa_sigma")
+  } else {
+    c(unlist(lapply(1:2, function(k) stats::setNames(
+        sprintf(c("mu_pop_sorted[%d]", "mu_kappa_sorted[%d]", "kappa_pop_sorted[%d]",
+                  "kappa_sigma_sorted[%d]"), k),
+        sprintf(c("Direction %d: mean direction (degrees)",
+                  "Direction %d: concentration between locusts, \u03ba_\u03bc",
+                  "Direction %d: concentration within locusts, \u03ba",
+                  "Direction %d: SD of \u03ba between locusts"), k)))),
+      "Weight of direction 1, \u03c9" = "weights_pop_sorted",
+      "SD of \u03c9 between locusts" = "logit_sigma")
+  }
+  rows <- vapply(names, function(n) {
+    row <- interval_row(q[[n]], angular = is_direction(n), prob = 0.9)
+    if (is_direction(n)) row * 180 / pi else row
+  }, c(mean = 0, low = 0, high = 0))
+  data.frame(parameter = names(names), round(t(rows), 2), row.names = NULL)
 }

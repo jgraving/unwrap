@@ -79,6 +79,7 @@ plugins:
           - math/von-mises.md: The von Mises likelihood
           - math/glms.md: Circular GLMs
           - math/glmms.md: Multilevel circular GLMs
+          - math/integrated-directions.md: Marginal von Mises models, with individual mean directions integrated out of the likelihood exactly, in Bambi, brms, PyMC and Stan
           - math/mixtures.md: Mixture extensions
           - math/diagnostics.md: Circular diagnostics (R-hat and ESS for angles) and which parameters need them
           - links.md: Identity and positive inverse links, wrapping for reporting, their gradients, and why they matter for HMC/NUTS
@@ -188,6 +189,7 @@ nav:
       - Von Mises distribution: math/von-mises.md
       - Circular GLMs: math/glms.md
       - Multilevel circular GLMs: math/glmms.md
+      - Marginal von Mises models: math/integrated-directions.md
       - Mixture extensions: math/mixtures.md
       - Circular diagnostics: math/diagnostics.md
       - Links and wrapping: links.md
