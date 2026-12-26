@@ -616,6 +616,10 @@ LOCUST_LIKE = {"truth": "one direction", "kappa": 1.5, "rho": 0.7, "agreement": 
                "spread": 1.5, "n_ind": 51, "n_steps": 47}
 BAT_LIKE = {"truth": "one direction", "kappa": 2.0, "rho": 0.8, "agreement": 6.0,
             "spread": 1.5, "n_ind": 67, "n_steps": 203}
+#: The correlation measured in these datasets, around each animal's own mean, is
+#: 0.50 and 0.67, below the 0.63 and 0.75 of the data. With these values it is
+#: 0.64 and 0.76.
+LOCUST_CORRELATION, BAT_CORRELATION = 0.82, 0.86
 
 
 def cells(**factors):
@@ -634,11 +638,11 @@ STUDIES = {
                        cells(truth=["two directions"], separation=[60, 90, 120, 180],
                              weight=[0.5, 0.8])
                        + cells(truth=["one direction"], kappa=[TWO_KAPPA], rho=CORRELATIONS)
-                       + [LOCUST_LIKE]),
+                       + [LOCUST_LIKE, {**LOCUST_LIKE, "rho": LOCUST_CORRELATION}]),
     "part_directed": (run_part_directed,
                       cells(truth=["part directed"], kappa=[1.0, 2.0, 4.0], weight=[0.3, 0.6, 0.9])
                       + cells(truth=["one direction"], kappa=[2.0], rho=CORRELATIONS)
-                      + [BAT_LIKE]),
+                      + [BAT_LIKE, {**BAT_LIKE, "rho": BAT_CORRELATION}]),
     "correlated_steps": (run_correlated_steps, cells(rho=CORRELATIONS, effect=[True, False])),
 }
 

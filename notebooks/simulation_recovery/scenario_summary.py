@@ -65,8 +65,10 @@ def tables(entries):
             for kind, rows in kinds.items():
                 models = [r["model"] for r in rows]
                 good = all(ok[f] for f in fits_compared(name, study, models))
+                # The standard error over individuals has a column of its own.
                 selection += [{**key, "comparison": name, "unit": kind, "passed": good,
-                               "best": models[0], **r} for r in rows]
+                               "best": models[0], **r,
+                               "se_delta": r.get("se_delta_group", r["se_delta"])} for r in rows]
     return tuple(pd.DataFrame(t) for t in (checks, params, selection))
 
 
