@@ -89,55 +89,28 @@ PDF_METADATA = {"CreationDate": None, "ModDate": None, "Creator": None,
 # vonmises_navigation.pdf  (normative_mechanistic.ipynb)
 # ---------------------------------------------------------------------------
 def vonmises_navigation(out: Path) -> dict:
+    import normative_mechanistic_models as models
     import normative_mechanistic_plots as plots
 
     mpl.rcdefaults()
     plots.set_style()
     mpl.rcParams.update(ARIAL_MATHTEXT)
 
-    # Cell "Von Mises steering policy" / "Config", verbatim.
-    def goal_heading(x, y):
-        d = y - x
-        return np.arctan2(d[1], d[0])
+    # The simulation of the notebook.
+    start = np.array([0, 0], dtype=np.float32)
+    target = np.array([0, 10], dtype=np.float32)
+    kappas, seed = [0, 0.5, 2, 5], 12345
+    angles, outlines = models.policy_outlines(kappas, models.goal_direction(start, target))
+    paths = [models.simulate_paths(kappa, seed + i, start, target)
+             for i, kappa in enumerate(kappas)]
 
-    def vonmises_pdf(theta, mu, kappa):
-        return np.exp(kappa * np.cos(theta - mu)) / (2.0 * np.pi * np.i0(kappa))
-
-    x_start = np.array([0.0, 0.0], dtype=np.float32)
-    target = np.array([0.0, 10.0], dtype=np.float32)
-    kappas = np.array([0, 0.5, 2, 5], dtype=np.float32)
-    T_steps, step_len, num_traj, rng_seed = 300, 0.15, 10, 12345
-    R_policy, amp = 1.75, 1.0
-
-    # Cell "Top row" / "Bottom row", verbatim.
-    theta_grid = np.linspace(0, 2 * np.pi, 1024, endpoint=False)
-    mu0 = goal_heading(x_start, target)
-    radials = []
-    for kappa in kappas:
-        pdf = vonmises_pdf(theta_grid, mu=mu0, kappa=float(kappa)).astype(np.float32)
-        radials.append(R_policy + amp * (pdf - pdf.min()) / (pdf.max() - pdf.min() + 1e-12))
-
-    trajectories = []
-    for i, kappa in enumerate(kappas):
-        rng = np.random.default_rng(rng_seed + i)
-        M = num_traj
-        pos = np.empty((T_steps + 1, M, 2), dtype=np.float32)
-        pos[0, :, :] = x_start[None, :]
-        for t in range(T_steps):
-            x_t = pos[t]
-            mu_t = np.arctan2(target[None, 1] - x_t[:, 1], target[None, 0] - x_t[:, 0])
-            th_t = rng.vonmises(mu=mu_t, kappa=float(kappa), size=M).astype(np.float32)
-            pos[t + 1] = x_t + np.stack([np.cos(th_t), np.sin(th_t)], axis=-1) * step_len
-        trajectories.append(pos)
-
-    fig = plots.plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
-                                R_policy=R_policy, amp=amp, label_column=1,
-                                top_target=False, save=False)
+    fig = plots.plot_navigation(start, target, kappas, angles, outlines, paths,
+                                label_column=1, top_target=False, save=False)
     path = out / "vonmises_navigation.pdf"
     save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
     return {"source": "notebooks/normative_mechanistic.ipynb via normative_mechanistic_plots.plot_navigation",
-            "seeds": {"trajectories": [rng_seed + i for i in range(len(kappas))]},
+            "seeds": {"trajectories": [seed + i for i in range(len(kappas))]},
             "inputs": {}}
 
 

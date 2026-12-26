@@ -1,64 +1,41 @@
-# Normative and mechanistic interpretations of heading: figure construction.
+# Normative and mechanistic interpretations of heading: figures.
 #
-# Sourced by notebooks_r/normative_mechanistic.ipynb (no standalone
-# output). R twin of notebooks/normative_mechanistic_plots.py: the
-# two-row navigation figure (exact density as a radial modulation of
-# the policy plane on top, the Monte-Carlo trajectories below), the
-# heading-belief figure (circular Kalman filter and ring attractor), the
-# spin-model paths and the two-goal mixture figure. The notebook defines
-# the models and runs every simulation; only the figure construction
-# lives here.
+# Sourced by notebooks_r/normative_mechanistic.ipynb after
+# normative_mechanistic_models.R, which holds the simulations. The Python
+# version is notebooks/normative_mechanistic_plots.py.
 
-navigation_panels <- function(x_start, target, kappas, theta_grid, radials,
-  trajectories, T_steps, num_traj, mu0, R_policy, amp) {
-  policy_panels <- trajectory_panels <- vector("list", length(kappas))
-  # Policy panels follow the Python twin (normative_mechanistic_plots.py,
-  # plot_navigation): the density curve is embedded in the policy plane as
-  # x_start + radius * cos/sin(theta) - the same plane as the trajectory
-  # panels below - with the policy circle (radius R_policy around the
-  # start), a dot at the start and the goal-direction marker drawn
-  # directly, instead of a separate polar panel.
-  Rmax_policy <- R_policy + amp
-  ref_ring <- data.frame(
-    x = x_start[1] + R_policy * cos(seq(0, 2 * pi, length.out = 361L)),
-    y = x_start[2] + R_policy * sin(seq(0, 2 * pi, length.out = 361L)))
-  for (i in seq_along(kappas)) {
-    polar <- data.frame(x = x_start[1] + radials[[i]] * cos(theta_grid),
-      y = x_start[2] + radials[[i]] * sin(theta_grid))
-    policy_panels[[i]] <- ggplot(polar, aes(x, y)) +
-      geom_path(aes(group = 1), colour = "black", linewidth = 0.6) +
-      geom_path(data = ref_ring, inherit.aes = FALSE, aes(x, y),
-        colour = "black", alpha = 0.95, linewidth = 0.3) +
-      annotate("point", x = x_start[1], y = x_start[2], colour = "black", size = 2) +
-      annotate("point",
-        x = x_start[1] + (R_policy + amp + 0.22) * cos(mu0),
-        y = x_start[2] + (R_policy + amp + 0.22) * sin(mu0),
-        colour = "black", shape = 17, size = 2.5) +
-      scale_x_continuous(limits = x_start[1] + c(-1, 1) * (Rmax_policy + 0.3),
-        expand = c(0, 0)) +
-      scale_y_continuous(limits = x_start[2] + c(-1, 1) * (Rmax_policy + 0.3),
-        expand = c(0, 0)) +
-      coord_equal() +
-      labs(title = paste("kappa =", kappas[i]), x = "", y = "Policy density") +
-      theme_void(base_size = 12)
-    pos <- trajectories[[i]]
-    seg <- do.call(rbind, lapply(seq_len(num_traj), function(j) {
-      data.frame(iteration = seq_len(T_steps), trajectory = factor(j),
-        x = pos[-(T_steps + 1L), j, 1], y = pos[-(T_steps + 1L), j, 2],
-        xend = pos[-1L, j, 1], yend = pos[-1L, j, 2])
-    }))
-    # Segments encode consecutive time points explicitly: no sorting of an
-    # x/y path can change a trajectory's temporal order.
-    trajectory_panels[[i]] <- ggplot(seg, aes(x, y, colour = trajectory)) +
-      geom_segment(aes(xend = xend, yend = yend), linewidth = 0.3, alpha = 0.9) +
-      annotate("point", x = x_start[1], y = x_start[2], colour = "black", size = 2) +
-      annotate("point", x = target[1], y = target[2], colour = "black", shape = 17, size = 2.5) +
+# One column per concentration: the density of the first heading, drawn outward
+# from a ring around the start (top), and the simulated paths (bottom).
+navigation_figure <- function(start, target, kappas, outlines, paths, ring_radius = 1.75) {
+  outer <- max(vapply(outlines$radii, max, numeric(1)))
+  mu <- atan2(target[2] - start[2], target[1] - start[1])
+  goal_mark <- start + (outer + 0.4) * c(cos(mu), sin(mu))
+  around <- function(angles, radius) data.frame(x = start[1] + radius * cos(angles),
+                                                y = start[2] + radius * sin(angles))
+  ring <- around(seq(0, 2 * pi, length.out = 361L), ring_radius)
+  marks <- list(theme_void(base_size = 9),
+    theme(plot.title = element_text(hjust = 0.5), legend.position = "none"),
+    annotate("point", x = start[1], y = start[2], size = 1.2))
+  densities <- lapply(seq_along(kappas), function(i) {
+    ggplot(around(outlines$angles, outlines$radii[[i]]), aes(x, y)) +
+      geom_path(data = ring, linewidth = 0.3) + geom_path(linewidth = 0.5) + marks +
+      annotate("point", x = goal_mark[1], y = goal_mark[2], shape = 17, size = 1.6) +
+      coord_equal(xlim = start[1] + c(-1, 1) * (outer + 0.7),
+                  ylim = start[2] + c(-1, 1) * (outer + 0.7), expand = FALSE) +
+      labs(title = paste("κ =", kappas[i]))
+  })
+  path_panels <- lapply(paths, function(positions) {
+    n_paths <- dim(positions)[2]
+    steps <- data.frame(x = as.vector(positions[, , 1]), y = as.vector(positions[, , 2]),
+                        path = factor(rep(seq_len(n_paths), each = dim(positions)[1])))
+    ggplot(steps, aes(x, y, colour = path)) +
+      geom_path(linewidth = 0.25, alpha = 0.9) + marks +
+      annotate("point", x = target[1], y = target[2], shape = 17, size = 1.6) +
       scale_colour_manual(values = c("#1F77B4", "#FF7F0E", "#2CA02C", "#D62728", "#9467BD",
         "#8C564B", "#E377C2", "#7F7F7F", "#BCBD22", "#17BECF")) +
-      coord_equal(xlim = c(-7.5, 7.5), ylim = c(-3.5, 10.8)) +
-      theme_void(base_size = 12) + theme(legend.position = "none")
-  }
-  list(policy = policy_panels, trajectory = trajectory_panels)
+      coord_equal(xlim = c(-7.5, 7.5), ylim = c(-3.5, 10.8), expand = FALSE)
+  })
+  patchwork::wrap_plots(c(densities, path_panels), ncol = length(kappas))
 }
 
 # --- Shared style ---------------------------------------------------------------
