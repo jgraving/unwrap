@@ -1,14 +1,14 @@
-"""How much of a treatment's effect each mediator carries.
+"""How much of a treatment's effect passes through each mediator.
 
-A treatment can change a response directly and through other variables that
-it also changes, its mediators. :func:`split_effect` splits the total effect
-into the direct part and one part per mediator, for any model whose response
-can be predicted for a table of predictor values.
+A treatment can change a response directly and through other variables that it
+also changes, its mediators. :func:`split_effect` splits the total effect into a
+direct part and one part per mediator, for any model whose response can be
+predicted for a table of predictors.
 
-It takes three steps: draw pairs of a control and a treated observation
-(:class:`CounterfactualPairs`), predict the response with every subset of the
-treatment and its mediators moved to their treated values, and divide the
-total change among them with causal Shapley values (:func:`shapley_split`).
+It does so in three steps: it draws pairs of a control and a treated observation
+(:class:`CounterfactualPairs`), predicts the response with every subset of the
+treatment and the mediators at their treated values, and divides the total
+change with causal Shapley values (:func:`shapley_split`).
 """
 from dataclasses import dataclass, field
 from itertools import combinations
@@ -31,10 +31,46 @@ def subsets(names):
 
 
 class CounterfactualPairs:
-    """``n_pairs`` random pairs of a control and a treated row of ``data``.
+    """Random pairs of a control and a treated observation.
 
-    :meth:`table` gives the predictors of the pairs with some of the factors
-    at their treated values. See :func:`split_effect` for the arguments.
+    :func:`split_effect` makes the pairs and predicts the response for them.
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+        The observations.
+    treatment : str
+        Column of the treatment.
+    mediators : dict of str to str or list of str
+        The column of each mediator, or several columns that move together.
+    levels : tuple
+        The control value and the treated value of the treatment.
+    n_pairs : int
+        Number of pairs.
+    within : {'interventional', 'conditional'}
+        How a mediator that is not moved behaves while others are. See
+        :func:`split_effect`.
+    n_match : int
+        Number of similar control observations to choose from with
+        ``within="conditional"``.
+    seed : int or numpy.random.Generator
+        Seed of the pairs.
+
+    Attributes
+    ----------
+    control, treated : numpy.ndarray
+        Rows of ``data`` that form the pairs.
+    mediators : dict of str to list of str
+        The columns of each mediator.
+    levels : tuple
+        The control value and the treated value.
+
+    Raises
+    ------
+    KeyError
+        If a column is not in the data.
+    ValueError
+        If a level of the treatment has no rows, or an argument is not valid.
     """
 
     def __init__(self, data, treatment, mediators, *, levels=(0, 1), n_pairs=800,
@@ -82,9 +118,25 @@ class CounterfactualPairs:
             self.unmoved[moved] = control[nearest[np.arange(len(pick)), pick]]
 
     def table(self, moved=()):
-        """The rows of the pairs with the factors in ``moved`` at their
-        treated values. ``"Direct"`` moves the treatment itself. Columns that
-        are neither the treatment nor a mediator keep the control row's."""
+        """Predictors of the pairs, with some factors at their treated values.
+
+        Parameters
+        ----------
+        moved : iterable of str
+            The factors to take from the treated observation: names of mediators, and
+            ``"Direct"`` for the treatment itself. The others keep their control values.
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per pair, with the columns of the data. Columns that are neither the
+            treatment nor a mediator have the values of the control observation.
+
+        Raises
+        ------
+        KeyError
+            If a factor is unknown.
+        """
         moved = frozenset(moved)
         unknown = moved - set(self.mediators) - {DIRECT}
         if unknown:
@@ -103,13 +155,45 @@ class CounterfactualPairs:
 
 
 def shapley_split(responses, mediators):
-    """Each factor's share of the total effect, per posterior draw.
+    """Divide a total effect among the treatment and its mediators.
 
-    ``responses[S]`` is the response with the factors ``S`` (a frozenset of
-    names) at their treated values, for every subset of ``mediators`` and
-    ``"Direct"``. ``"Direct"`` gets the two-player Shapley value of the
-    treatment against the mediators as one block, and each mediator its
-    Shapley value within the block, averaged over the treatment off and on.
+    Parameters
+    ----------
+    responses : dict of frozenset to numpy.ndarray
+        The response for every subset of ``mediators`` and ``"Direct"``: the key is
+        the set of factors at their treated values, the value the posterior draws.
+    mediators : iterable of str
+        Names of the mediators.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray
+        The part of each factor in every draw, ``"Direct"`` first. The parts sum to
+        the total effect.
+
+    See Also
+    --------
+    split_effect : Computes the responses as well.
+
+    Notes
+    -----
+    ``"Direct"`` gets the Shapley value of the treatment against all mediators as
+    one block. Each mediator gets its Shapley value within the block, averaged over
+    the treatment at its control and at its treated value.
+
+    Examples
+    --------
+    A response that rises by 1 with the treatment and by 2 with the mediator, plus 1
+    when both change:
+
+    >>> import numpy as np
+    >>> from unwrap.mediation import shapley_split
+    >>> responses = {frozenset(): np.array([0.0]),
+    ...              frozenset({"Direct"}): np.array([1.0]),
+    ...              frozenset({"speed"}): np.array([2.0]),
+    ...              frozenset({"Direct", "speed"}): np.array([4.0])}
+    >>> shapley_split(responses, ["speed"])
+    {'Direct': array([1.5]), 'speed': array([2.5])}
     """
     mediators = list(mediators)
     none, block, direct = frozenset(), frozenset(mediators), frozenset({DIRECT})
@@ -131,12 +215,32 @@ def shapley_split(responses, mediators):
 
 @dataclass
 class EffectSplit:
-    """The result of :func:`split_effect`.
+    """The effect of a treatment, split into its parts.
 
-    ``contributions`` has the posterior draws of each factor's part of the
-    effect, ``"Direct"`` first, and ``responses`` those of the response with
-    each subset of factors at its treated values. ``pairs`` are the pairs of
-    rows (:class:`CounterfactualPairs`) that the responses are averaged over.
+    :func:`split_effect` returns it. All effects are arrays with one value per
+    posterior draw, and :meth:`table` summarizes them.
+
+    Parameters
+    ----------
+    responses : dict of frozenset to numpy.ndarray
+        The response with each subset of the factors at their treated values.
+    pairs : CounterfactualPairs
+        The pairs of observations that the responses are averaged over.
+
+    Attributes
+    ----------
+    contributions : dict of str to numpy.ndarray
+        The part of each factor, ``"Direct"`` first.
+    control : numpy.ndarray
+        The response without the treatment.
+    treated : numpy.ndarray
+        The response with the treatment and its effects on the mediators.
+    total : numpy.ndarray
+        The total effect, ``treated - control``.
+    direct : numpy.ndarray
+        The part that does not pass through the mediators.
+    indirect : numpy.ndarray
+        The part of all mediators together, ``total - direct``.
     """
     responses: dict
     pairs: CounterfactualPairs
@@ -152,12 +256,12 @@ class EffectSplit:
 
     @property
     def treated(self):
-        """The response with the treatment and its effects on the mediators."""
+        """The response with the treatment and its effects on the mediators, per draw."""
         return self.responses[frozenset(self.contributions)]
 
     @property
     def total(self):
-        """The treatment's total effect, per draw."""
+        """The total effect of the treatment, per draw."""
         return self.treated - self.control
 
     @property
@@ -171,8 +275,20 @@ class EffectSplit:
         return self.total - self.direct
 
     def table(self, prob=0.90):
-        """Posterior mean, ``prob`` HDI and share of the total effect: one row
-        per factor, then the total and the indirect effect."""
+        """Summarize the parts of the effect.
+
+        Parameters
+        ----------
+        prob : float
+            Probability mass of the highest density interval (HDI).
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per ``factor``, then the total and the indirect effect, with the
+            posterior ``mean``, its HDI (``lo``, ``hi``) and ``share``, the mean divided
+            by the mean of the total effect.
+        """
         rows = []
         for name, draws in [*self.contributions.items(), ("Total", self.total),
                             ("Indirect", self.indirect)]:
@@ -189,53 +305,89 @@ def split_effect(response, data, treatment, mediators, *, levels=(0, 1), n_pairs
     Parameters
     ----------
     response : callable
-        Takes a table with the columns of ``data`` and returns the posterior
-        draws of the response, ``(draws,)`` averaged over the table's rows or
-        ``(draws, rows)``, also with chains and draws in separate dimensions,
-        ``(chains, draws, rows)``. Every call must use the same draws in the same
-        order. To predict for groups that were not in the data, use a method of
-        :class:`unwrap.population.SimulatedGroups`, for example
+        A function that takes a table with the columns of ``data`` and returns
+        posterior draws of the response: ``(draws,)``, averaged over the rows of the
+        table, or ``(draws, rows)`` or ``(chains, draws, rows)``. Every call must
+        use the same draws in the same order. For groups that were not in the data,
+        use a method of :class:`unwrap.population.SimulatedGroups`, such as
         ``groups.alignment``.
     data : pandas.DataFrame
         The observations.
     treatment : str
         Column of the treatment.
-    mediators : dict
-        Name of each mediator and its column, or a list of columns that move
-        together (a variable and its square, or two that are hard to
-        separate).
+    mediators : dict of str to str or list of str
+        The column of each mediator, under the name to report. Give a list of
+        columns that move together, such as a variable and its square.
     levels : tuple
-        The treatment's control and treated values.
+        The control value and the treated value of the treatment.
     n_pairs : int
         Number of random pairs of a control and a treated observation.
-    within : str
+    within : {'interventional', 'conditional'}
         How a mediator that is not moved behaves while others are.
-        ``"interventional"`` (the default) keeps the control observation's
-        value, so a mediator without its own effect on the response gets zero
-        even when it is correlated with others. ``"conditional"`` takes it
-        from a control observation that resembles the treated one in the
-        moved mediators (one of the ``n_match`` nearest, by the first column
-        of each), so correlated mediators share credit. The direct, indirect
-        and total effects are the same under both.
+        ``"interventional"`` keeps the value of the control observation. A mediator
+        without an effect on the response then gets zero, even when it is correlated
+        with one that has an effect. ``"conditional"`` takes the value from a control
+        observation that resembles the treated one in the moved mediators, so
+        correlated mediators share the effect.
+    n_match : int
+        With ``within="conditional"``, the number of most similar control
+        observations to choose from. Similarity is measured by the first column of
+        each mediator.
     seed : int or numpy.random.Generator
-        Fixes the pairs.
+        Seed of the pairs.
 
     Returns
     -------
     EffectSplit
-        Its ``table()`` summarizes the split.
+        The parts of the effect in every posterior draw. Its method ``table``
+        summarizes them.
+
+    Raises
+    ------
+    KeyError
+        If a column is not in the data.
+    ValueError
+        If a level of the treatment has no rows, or ``response`` returns an array of
+        the wrong shape.
+
+    See Also
+    --------
+    unwrap.population.SimulatedGroups : Predictions for new groups.
 
     Notes
     -----
-    This is the causal Shapley value (Heskes et al. 2020, arXiv:2011.01625)
-    for the order treatment, mediators, response, with no known order among
-    the mediators. The mediators move together from the values of a control
-    to those of a treated observation, which keeps their joint distribution,
-    and share their block's part of the effect. The parts add up to the total
-    in every posterior draw. They are causal effects only if nothing
-    unmeasured drives the treatment, the mediators and the response together,
-    and the split among the mediators is an attribution, because their order
-    is unknown. The response is predicted ``2 ** (mediators + 1)`` times.
+    The parts are causal Shapley values
+    (`Heskes et al. 2020 <https://arxiv.org/abs/2011.01625>`_) for the order
+    treatment, mediators, response, with no known order among the mediators. The
+    mediators move together from the values of a control observation to those of a
+    treated one, which keeps their joint distribution.
+
+    - The parts sum to the total effect in every posterior draw.
+    - The direct, indirect and total effects do not depend on ``within``.
+    - The parts are causal effects only if nothing unmeasured affects the treatment,
+      the mediators and the response together. The split among the mediators is an
+      attribution, because their order is not known.
+    - The response is predicted ``2 ** (number of mediators + 1)`` times.
+
+    Examples
+    --------
+    A response that depends on the treatment and on speed, which the treatment also
+    raises. Here ``response`` returns one draw:
+
+    >>> import numpy as np, pandas as pd
+    >>> from unwrap.mediation import split_effect
+    >>> rng = np.random.default_rng(1)
+    >>> treated = np.repeat([0, 1], 200)
+    >>> data = pd.DataFrame({"treated": treated, "speed": rng.normal(treated, 0.1)})
+    >>> def response(table):
+    ...     return (0.5 * table["treated"] + 1.5 * table["speed"]).to_numpy()[None, :]
+    >>> split = split_effect(response, data, "treated", {"Speed": "speed"})
+    >>> split.table()[["factor", "mean", "share"]].round(2)
+         factor  mean  share
+    0    Direct   0.5   0.25
+    1     Speed   1.5   0.75
+    2     Total   2.0   1.00
+    3  Indirect   1.5   0.75
     """
     pairs = CounterfactualPairs(data, treatment, mediators, levels=levels, n_pairs=n_pairs,
                                 within=within, n_match=n_match, seed=seed)

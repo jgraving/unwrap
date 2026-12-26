@@ -1,20 +1,11 @@
-"""Segmentation: runs of consecutive steps that a model or a rule supports.
+"""Runs of consecutive steps that a model or a rule supports.
 
-A trajectory often mixes stretches of directed travel with exploration. A score
-per step, such as the probability that its heading is directed
-(:func:`unwrap.mixture.summarize_directed`), says which steps belong to which.
-:func:`find_segments` finds the runs of steps with enough support,
-:func:`first_segment` finds the first one in every posterior draw,
-:func:`summarize_first_segment` reports when it starts, and :func:`smooth_scores`
-averages the scores over the last few steps first.
+A trajectory often mixes stretches of directed movement with exploration. Given
+one score per step, such as the probability that its heading is directed
+(:func:`unwrap.mixture.summarize_directed`), these functions find the stretches.
 
-These are rules applied to scores that a model already gave. They describe a
-trajectory. They are not a model of when an individual changes its behavior, and
-they do not look for change points. A segment here is also not the ``segment_id``
-of :func:`unwrap.trajectory.rediscretize_latlon`, which numbers the stretches
-between gaps in a recording.
-
-The R version is ``R/segmentation.R``.
+They apply rules to scores that a model already gave. They are not a model of
+when an individual changes its behavior, and they do not estimate change points.
 """
 
 from __future__ import annotations
@@ -46,35 +37,53 @@ def step_flags(values, n, name):
 
 
 def smooth_scores(scores, valid=None, gap_before=None, window=10):
-    """Average the scores over the most recent steps, with more weight on the
-    latest ones.
+    """Average the scores of a trajectory over its most recent steps.
 
-    The score of step ``i`` becomes the weighted mean of steps ``i``,
-    ``i - 1``, ... up to ``window`` steps back, with weights ``decay ** age``
-    and ``decay = 1 - 2 / (1 + sqrt(window))``. Fewer steps are averaged at the
-    start of a trajectory and after a break. ``window=1`` returns the scores.
-
-    Give the steps in the order they were recorded. Smooth the posterior draws
-    first and summarize them afterwards, so every draw stays one trajectory.
+    The score of a step becomes the weighted mean of that step and of the steps
+    before it, up to ``window`` steps. Later steps have more weight.
 
     Parameters
     ----------
-    scores : array (steps,) or (steps, draws)
-        Scores of the steps of one trajectory.
-    valid : array of bool (steps,), optional
-        ``False`` marks a step without a usable score. It keeps its score and
-        ends the average. By default, the steps with a missing score.
-    gap_before : array of bool (steps,), optional
-        ``True`` marks a step whose heading spans a gap in the recording. It
-        keeps its score, but is never averaged, and the average starts again at
-        the next step.
+    scores : array_like
+        Scores of the steps of one trajectory, in the order they were recorded:
+        ``(steps,)``, or ``(steps, draws)`` to smooth every posterior draw.
+    valid : array_like of bool, optional
+        One value per step. ``False`` marks a step without a usable score. It keeps
+        its score, and the average starts again after it. By default these are the
+        steps with a missing score.
+    gap_before : array_like of bool, optional
+        One value per step. ``True`` marks a step whose heading spans a gap in the
+        recording. It keeps its score and is never averaged, and the average starts
+        again at the next step.
     window : int
-        The largest number of steps to average.
+        The largest number of steps to average. ``window=1`` returns the scores.
 
     Returns
     -------
-    array
+    numpy.ndarray
         The smoothed scores, in the shape of ``scores``.
+
+    Raises
+    ------
+    ValueError
+        If ``window`` is below 1 or an argument has the wrong shape.
+
+    See Also
+    --------
+    find_segments : Runs of steps with enough support.
+
+    Notes
+    -----
+    A step that lies ``age`` steps back has the weight ``decay ** age``, with
+    ``decay = 1 - 2 / (1 + sqrt(window))``. To summarize posterior draws, smooth
+    them first and summarize them afterwards, so that every draw stays one
+    trajectory.
+
+    Examples
+    --------
+    >>> from unwrap.segmentation import smooth_scores
+    >>> smooth_scores([0, 0, 1, 1, 1], window=3).round(2)
+    array([0.  , 0.  , 0.75, 0.95, 1.  ])
     """
     if isinstance(window, (bool, np.bool_)) or not isinstance(window, (int, np.integer)) \
             or window < 1:
@@ -106,37 +115,61 @@ def smooth_scores(scores, valid=None, gap_before=None, window=10):
 
 def find_segments(support, *, group=None, gap_before=None, threshold=0.5, min_length=5,
                   average=None):
-    """The runs of consecutive steps whose support reaches a threshold.
+    """Find the runs of consecutive steps whose support reaches a threshold.
 
     Parameters
     ----------
-    support : array (steps,)
-        Support for each step, such as the column ``favoured`` of
-        :func:`unwrap.mixture.summarize_directed`. ``True`` and ``False`` also
-        work. The steps of a group must be in the order they were recorded. A
-        step with missing support ends a segment.
-    group : array (steps,), optional
-        The trajectory of each step. A segment never spans two of them.
-    gap_before : array of bool (steps,), optional
+    support : array_like
+        Support for each step, in the order the steps of a group were recorded, such
+        as the column ``favoured`` of :func:`unwrap.mixture.summarize_directed`.
+        ``True`` and ``False`` also work. A step with missing support ends a
+        segment.
+    group : array_like, optional
+        The trajectory of each step. A segment never spans two trajectories.
+    gap_before : array_like of bool, optional
         ``True`` marks a step after a gap in the recording. A segment ends before
         it, and a new one can start at it.
     threshold : float
         A step is supported if its support is at least this.
     min_length : int
         The smallest number of steps in a segment.
-    average : dict of str to array (steps,), optional
-        Other values to average over each segment, ignoring missing ones. For
-        example, ``{"toward": np.abs(y) < np.pi / 4}`` gives the share of a
-        segment's headings within 45° of the reference direction.
+    average : dict of str to array_like, optional
+        Other values to average over each segment, with missing values left out. For
+        example, ``{"toward": np.abs(y) < np.pi / 4}`` gives the share of the
+        headings of a segment that lie within 45° of the direction 0.
 
     Returns
     -------
-    DataFrame
-        One row per segment: ``group`` (if given), ``start`` and ``end`` (the
-        positions of its first and last step in ``support``, from 0),
-        ``length`` (steps), ``at_start`` (whether it starts at the group's
-        first step, so its true start may lie before the recording),
-        ``mean_support`` and the columns of ``average``.
+    pandas.DataFrame
+        One row per segment:
+
+        - ``group``: its trajectory, if ``group`` is given;
+        - ``start``, ``end``: positions of its first and last step in ``support``,
+          from 0;
+        - ``length``: number of steps;
+        - ``at_start``: whether it starts at the first step of the trajectory, so
+          that its true start may lie before the recording;
+        - ``mean_support``: mean support of its steps;
+        - one column per entry of ``average``.
+
+    Raises
+    ------
+    ValueError
+        If an argument has the wrong length or ``group`` has missing values.
+
+    See Also
+    --------
+    first_segment : The start of the first segment in every posterior draw.
+    smooth_scores : Average the support over several steps first.
+
+    Examples
+    --------
+    >>> from unwrap.segmentation import find_segments
+    >>> support = [0.2, 0.9, 0.8, 0.9, 0.7, 0.1, 0.9, 0.3, 0.8, 0.9, 0.9]
+    >>> find_segments(support, min_length=3)
+       start  end  length  at_start  mean_support
+    0      1    4       4     False      0.825000
+    1      8   10       3     False      0.866667
     """
     min_length = check_min_length(min_length)
     support = np.asarray(support, dtype=float)
@@ -181,22 +214,43 @@ def find_segments(support, *, group=None, gap_before=None, threshold=0.5, min_le
 
 
 def first_segment(supported, min_length=5):
-    """Where the first segment starts in every posterior draw.
+    """Find where the first segment starts in every posterior draw.
 
     Parameters
     ----------
-    supported : array of bool (steps, draws)
-        Whether each step is supported in each draw, for one trajectory with
-        its steps in the order they were recorded. Set a step that cannot be
-        used, such as one that spans a gap, to ``False``: it ends a segment.
+    supported : array_like of bool
+        Whether each step is supported in each draw, ``(steps, draws)``, for one
+        trajectory with its steps in the order they were recorded. Set a step that
+        cannot be used, such as one that spans a gap, to ``False``. It ends a
+        segment.
     min_length : int
         The smallest number of consecutive supported steps in a segment.
 
     Returns
     -------
-    array of int (draws,)
-        Position of the first step of the first segment, from 0, and -1 in draws
-        without a segment.
+    numpy.ndarray of int
+        Position of the first step of the first segment in each draw, from 0, or -1
+        in a draw without a segment.
+
+    Raises
+    ------
+    ValueError
+        If ``supported`` is not a boolean array with two dimensions.
+
+    See Also
+    --------
+    summarize_first_segment : Summarize the starts.
+    find_segments : All segments, from one value per step.
+
+    Examples
+    --------
+    Three draws of the same trajectory:
+
+    >>> import numpy as np
+    >>> from unwrap.segmentation import first_segment
+    >>> supported = np.array([[0, 1, 0], [1, 1, 0], [1, 1, 1], [1, 0, 0]], dtype=bool)
+    >>> first_segment(supported, min_length=3)
+    array([ 1,  0, -1])
     """
     min_length = check_min_length(min_length)
     supported = np.asarray(supported)
@@ -212,11 +266,31 @@ def first_segment(supported, min_length=5):
 
 
 def summarize_first_segment(starts, *, prob=0.90):
-    """When the first segment starts, over the draws of :func:`first_segment`.
+    """Summarize when the first segment starts over posterior draws.
 
-    Returns a dictionary with ``probability`` (the share of draws with a segment)
-    and, over those draws, the ``median`` start and its HDI (``lo``, ``hi``).
-    All three are steps of the trajectory, and ``None`` if no draw has a segment.
+    Parameters
+    ----------
+    starts : array_like of int
+        Start of the first segment in each draw, from :func:`first_segment`.
+    prob : float
+        Probability mass of the highest density interval (HDI).
+
+    Returns
+    -------
+    dict
+        ``probability``, the share of draws with a segment, and over these draws the
+        ``median`` start and its HDI, ``lo`` and ``hi``. The last three are steps of
+        the trajectory, and ``None`` if no draw has a segment.
+
+    See Also
+    --------
+    first_segment : The start in every draw.
+
+    Examples
+    --------
+    >>> from unwrap.segmentation import summarize_first_segment
+    >>> summarize_first_segment([1, 2, 2, 2, 3, -1, -1, 2, 1, 2])
+    {'probability': 0.8, 'median': 2, 'lo': 1, 'hi': 3}
     """
     starts = np.asarray(starts)
     found = starts[starts >= 0]
