@@ -58,8 +58,9 @@ and 9/9 with added anosmia.
 under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
 show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
-Treatment curves average bats within each posterior draw and show pointwise 90%
-highest-density intervals where at least two bats contribute. The polar ring
+Treatment curves average the steps of each bat in bins of 200 m, and then the bats
+within each posterior draw, where at least five bats contribute. Their pointwise 90%
+highest-density intervals include the variation between bats. The polar ring
 shows how the score varies with heading under the control population fit. A
 sustained goalward bout begins at the first of 15 consecutive usable steps (300 m)
 with bearing error less than 90° and smoothed directedness above 0.5. Only this
