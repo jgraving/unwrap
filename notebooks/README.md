@@ -144,7 +144,7 @@ The bat homing study is in `bat_homing/`: `data.py` (the
 rediscretized tracks and the target bearings), `posthoc.py`, `plots.py`,
 and the paper figure's code: `figure_core.py` and `layout_data.py` (pinned
 inputs, fits and the numbers drawn), `figures.py` (the composite) and
-`goalward_sweep.py` (its supplement). `checks/treatment_loio/` holds the scripts
+`goalward_sweep.py` and `onset_examples.py` (its supplements). `checks/treatment_loio/` holds the scripts
 that fit the mixtures with one shared effect and with none, and compute the
 leave-one-bat-out comparison that the notebook and the figure show. Its scores
 per bat are in `checks/results/treatment_loio.csv`, which the R notebook reads. Its R version is in `../notebooks_r/bat_homing/`.

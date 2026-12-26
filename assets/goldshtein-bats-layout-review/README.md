@@ -67,7 +67,8 @@ best single split of a flight into undirected steps, then directed steps, comput
 the mixture's posterior after the fit. It is not a change-point model fitted jointly
 with the mixture. Some flights switch more than once
 ([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
-flights that are directed from the first usable step.
+flights that are directed from the first usable step. Six example flights are in
+[`goldshtein-bats-onset-examples`](../goldshtein-bats-onset-examples/README.md).
 
 ## Rendering
 

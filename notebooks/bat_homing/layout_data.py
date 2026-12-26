@@ -1,6 +1,7 @@
 """Load verified bat tracks and posterior summaries for the revised layout."""
 
 import numpy as np
+import pandas as pd
 
 from . import figure_core as core
 from .numerics import mixture_draws, step_parameter
@@ -174,3 +175,33 @@ def assemble_layout_data(ctx, posthoc, plots, lake_path):
         **population,
         **individual_predictions(posterior, observed, posthoc, population["density_bearings"]),
     }
+
+
+def flight_log_ratios(data_root):
+    """Each flight's steps with their evidence for directed flight in the pinned mixture.
+
+    Yields, per bat, its tag, its steps with a heading in recorded order (rows of
+    the study's track table), which of them are usable (not across a tracking gap),
+    and the log odds of the directedness of each step in every posterior draw
+    (steps, draws), as :func:`bat_homing.directedness.onset_probability` needs them.
+    """
+    from unwrap.mixture import directed_log_ratio
+
+    from . import figure_core as core, posthoc
+    from .numerics import step_parameter
+
+    tracks, observed, _ = core.model_table(data_root)
+    idata = core.load_snapshot(data_root, core.FIELD_FITS["harmonic"]["vmu"],
+                               core.VMU_SNAPSHOT_META, core.fit_data(observed))
+    # One direction and concentration per bat, in the order of the fit.
+    tags, first = np.unique(observed["tag"].to_numpy(), return_index=True)
+    treatments = pd.Categorical(observed["treatment"]).codes[first]
+    idata = posthoc.restore_per_obs_deterministics(idata, np.arange(len(tags)), treatments)
+    mu, kappa = (posthoc.stack_draws(step_parameter(idata.posterior, name)) for name in ("mu", "kappa"))
+    for i, tag in enumerate(tags):
+        flight = tracks[tracks["tag"] == tag]
+        heading = observed["HeadingRadians"].reindex(flight.index).to_numpy()
+        found = np.isfinite(heading)
+        flight = flight[found]
+        yield (tag, flight, flight["gap_before"].to_numpy() != 1,
+               directed_log_ratio(heading[found][:, None], mu[:, i], kappa[:, i]))
