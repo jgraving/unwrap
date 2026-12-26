@@ -132,7 +132,7 @@ locust_decision:
     The predicted heading density bulges beyond the random ring at plus and minus
     90 degrees, toward the swarms, and falls inside it at 0 degrees.
 
-periodic_not_circular:
+bear_activity:
   finding: >-
     Black bears are active in the morning and in the evening in spring, but
     mostly in the evening in fall.
@@ -144,7 +144,7 @@ periodic_not_circular:
     is a count of detections, not an angle, so the likelihood is binomial.
   section: are-there-two-peaks
   panel:
-    figure: notebooks/periodic_not_circular.ipynb
+    figure: notebooks/bear_activity.ipynb
     cell: 22
     box: [0, 0, 1, 1]
   caption: >-

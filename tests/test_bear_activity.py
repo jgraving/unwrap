@@ -7,12 +7,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
-import periodic_not_circular_posthoc as posthoc  # noqa: E402
-import periodic_not_circular_preprocess as preprocess  # noqa: E402
+from bear_activity import data, posthoc  # noqa: E402
 
 
 def test_only_the_harmonics_repeat_at_midnight():
-    values = preprocess.hour_predictors([0, 24])
+    values = data.hour_predictors([0, 24])
     for name in ("cos24", "sin24", "cos12", "sin12"):
         assert values[name][0] == pytest.approx(values[name][1])
     assert list(values["hour"]) == [-1, 1]

@@ -313,7 +313,7 @@ datasets:
       Hourly camera-trap detections of American black bears (*Ursus
       americanus*) at 100 sites in northern Minnesota, springs and falls of
       2016 to 2018.
-    notebooks: [periodic_not_circular]
+    notebooks: [bear_activity]
     folder: black_bears/
     licence: CC BY 4.0
     loaders: [load_black_bear_activity]

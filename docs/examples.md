@@ -173,8 +173,8 @@ backwards from likelihood to behavior.
 ### Periodic predictors: activity rhythms
 
 <p class="unwrap-lang-row">
-  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/periodic_not_circular.ipynb">Python</a>
-  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/periodic_not_circular.ipynb">R</a>
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/bear_activity.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/bear_activity.ipynb">R</a>
 </p>
 
 Time of day repeats every 24 hours, but the number of detections is not an

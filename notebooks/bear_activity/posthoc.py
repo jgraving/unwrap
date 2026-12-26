@@ -1,13 +1,13 @@
 """Predictions, summaries and checks of the black bear models.
 
-The notebook ``periodic_not_circular.ipynb`` defines and fits the models. This
+The notebook ``bear_activity.ipynb`` defines and fits the models. This
 module predicts the detections over the day from any of them.
 """
 import numpy as np
 import pandas as pd
 from scipy.special import expit, logit
 
-from periodic_not_circular_preprocess import hour_predictors
+from bear_activity.data import hour_predictors
 from unwrap.intervals import circ_hdi_centered, linear_hdi
 
 SEASONS = ("Spring", "Fall")

@@ -1,4 +1,4 @@
-"""Data for the black bear section of the periodic_not_circular notebook.
+"""Data for the black bear activity example.
 
 The camera-trap data come from Iannarilli, Gerber, Erb and Fieberg (2025),
 "A 'how-to' guide for estimating animal diel activity using hierarchical

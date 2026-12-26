@@ -1,8 +1,8 @@
 # Periodic predictors: predictions, summaries and checks of the black bear models.
 #
-# Sourced by notebooks_r/periodic_not_circular.ipynb after
-# periodic_not_circular_data.R. R version of
-# notebooks/periodic_not_circular_posthoc.py.
+# Sourced by notebooks_r/bear_activity/bear_activity.ipynb after
+# data.R. R version of
+# notebooks/bear_activity/posthoc.py.
 
 SEASONS <- c("Spring", "Fall")
 

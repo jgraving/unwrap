@@ -318,7 +318,7 @@ def render(paper=False, theme="light"):
         parts.extend(notebook_links(right - 70, y, notebook))
     side_examples = (
         (mixture, (("Bat homing", "bat_homing"), ("Locust decision-making", "locust_decision"))),
-        (periodic, (("Black bear activity", "periodic_not_circular"),)),
+        (periodic, (("Black bear activity", "bear_activity"),)),
     )
     for x, examples in side_examples:
         parts.append(card(x - COLUMN_WIDTH / 2, 353, COLUMN_WIDTH, 77))

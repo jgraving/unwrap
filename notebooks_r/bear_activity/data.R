@@ -1,7 +1,7 @@
 # Periodic predictors: the black bear data and the harmonics of the hour.
 #
-# Sourced by notebooks_r/periodic_not_circular.ipynb. R version of
-# notebooks/periodic_not_circular_preprocess.py.
+# Sourced by notebooks_r/bear_activity/bear_activity.ipynb. R version of
+# notebooks/bear_activity/data.py.
 
 # Black bear camera-trap occasions from Iannarilli, Gerber, Erb and Fieberg
 # (2025), CC BY 4.0. The table is a byte-for-byte copy of the authors' file

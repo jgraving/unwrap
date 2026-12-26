@@ -4,7 +4,7 @@
   ``normative_mechanistic.ipynb`` (exact densities plus seeded Monte-Carlo
   trajectories; no model fit is involved).
 * ``black_bear_activity.pdf``: the black bear figure of
-  ``periodic_not_circular.ipynb``. The model is rebuilt from the pinned
+  ``bear_activity.ipynb``. The model is rebuilt from the pinned
   occasion table, and the posterior is the stored fit
   ``fit_cache/periodic_black_bear_fit.nc`` from ``jgraving/unwrap-fits``
   (both checked against SHA-256, and the table against the rows the fit
@@ -13,7 +13,7 @@
 
 The figures are drawn by the notebooks' own helpers
 (``normative_mechanistic_plots.plot_navigation`` and
-``periodic_not_circular_plots.plot_black_bear_activity``) with the
+``bear_activity.plots.plot_black_bear_activity``) with the
 notebooks' arguments. Differences from the notebook run, all for reproducibility:
 
 * mathtext is set in Arial (``mathtext.fontset = "custom"``), as the
@@ -60,7 +60,7 @@ sys.path.insert(0, str(HERE))
 
 FIGURES = ("vonmises_navigation", "black_bear_activity")
 
-#: The black bear fit of periodic_not_circular.ipynb, published in
+#: The black bear fit of bear_activity.ipynb, published in
 #: jgraving/unwrap-fits after the fits moved there (jgraving/unwrap#467),
 #: and the occasion table it was fit to, from unwrap-data.
 BEAR_FITS_REPO = "jgraving/unwrap-fits"
@@ -142,14 +142,13 @@ def vonmises_navigation(out: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# black_bear_activity.pdf  (periodic_not_circular.ipynb)
+# black_bear_activity.pdf  (bear_activity.ipynb)
 # ---------------------------------------------------------------------------
 def black_bear_activity(out: Path, data_root: Path) -> dict:
     """The notebook's black bear model and figure cells, on the stored fit."""
     import bambi as bmb
 
-    import periodic_not_circular_plots as plots
-    import periodic_not_circular_preprocess as preprocess
+    from bear_activity import data, plots
     from unwrap import cache
 
     if data_root is None:
@@ -166,7 +165,7 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     plots.set_style()
 
     # Cells "Read the authors' occasion table" and the model cell, verbatim.
-    bears = preprocess.load_black_bear_occasions(data_root)
+    bears = data.load_black_bear_occasions(data_root)
     bear_priors = {
         "Intercept": bmb.Prior("Normal", mu=-6, sigma=2),
         "common": bmb.Prior("Normal", mu=0, sigma=1),
@@ -196,8 +195,8 @@ def black_bear_activity(out: Path, data_root: Path) -> dict:
     path = out / "black_bear_activity.pdf"
     save_pdf(fig, path, PDF_METADATA)
     plt.close(fig)
-    return {"source": "notebooks/periodic_not_circular.ipynb via "
-                      "periodic_not_circular_plots.plot_black_bear_activity",
+    return {"source": "notebooks/bear_activity/bear_activity.ipynb via "
+                      "bear_activity.plots.plot_black_bear_activity",
             "fit_meta": BEAR_META, "inputs": inputs}
 
 

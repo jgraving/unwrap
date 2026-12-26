@@ -1,4 +1,4 @@
-"""Figure helpers for the periodic_not_circular example notebook.
+"""Figures of the black bear activity example.
 
 The notebook keeps the statistical code (loading the black bear data,
 building and fitting the binomial model); this module holds the matplotlib
@@ -6,7 +6,7 @@ building and fitting the binomial model); this module holds the matplotlib
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
 figures render at display resolution (100 dpi) in the notebook cell and are
-saved as 300 dpi vector files under ``<repo>/figures/periodic_not_circular/``.
+saved as 300 dpi vector files under ``<repo>/figures/bear_activity/``.
 Every public figure function accepts a ``save`` flag (on by default) and an
 explicit repo-relative ``save_path`` (the notebook always passes it); the
 written files are gitignored.
@@ -20,10 +20,10 @@ from unwrap import plots
 from unwrap.intervals import linear_hdi
 
 #: Publication figures for this study live in
-#: <repo>/figures/periodic_not_circular/, anchored on this file's location
+#: <repo>/figures/bear_activity/, anchored on this file's location
 #: so the output does not depend on the kernel cwd (the notebook may run
 #: from notebooks/ or from the repository root).
-FIG_DIR = Path(__file__).resolve().parent.parent / "figures" / "periodic_not_circular"
+FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bear_activity"
 
 
 set_style, _save = plots.study_style(FIG_DIR)
@@ -43,7 +43,7 @@ def black_bear_activity(model, trace, hours=None, prob=0.90):
     fixed time is unimodal, so an HDI is a fair summary here).
     """
     import pandas as pd
-    from periodic_not_circular_preprocess import harmonics
+    from bear_activity.data import harmonics
 
     if hours is None:
         hours = np.linspace(0, 24, 241)
@@ -65,7 +65,7 @@ def black_bear_activity(model, trace, hours=None, prob=0.90):
 
 
 def plot_black_bear_activity(curves, *, save=True,
-                             save_path="figures/periodic_not_circular/black_bear_activity.pdf"):
+                             save_path="figures/bear_activity/black_bear_activity.pdf"):
     """Black bear activity over the day in spring and fall: posterior
     median and 90% HDI of the hourly detection probability at a typical
     site, drawn per 1,000 camera-hours. ``curves`` is the output of

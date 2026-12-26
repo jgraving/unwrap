@@ -1,7 +1,7 @@
 # Periodic predictors: figures.
 #
-# Sourced by notebooks_r/periodic_not_circular.ipynb. R version of
-# notebooks/periodic_not_circular_plots.py.
+# Sourced by notebooks_r/bear_activity/bear_activity.ipynb. R version of
+# notebooks/bear_activity/plots.py.
 
 BEAR_COLORS <- c(Spring = "#f4a300", Fall = "#2f64ad")
 BEAR_GREY <- "#9e9e9e"

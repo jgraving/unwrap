@@ -33,6 +33,8 @@ plugins:
         notebooks_r/goldshtein_bats.md: notebooks_r/bat_homing.ipynb
         notebooks/heading_autocorrelation.md: notebooks/correlated_steps.ipynb
         notebooks_r/heading_autocorrelation.md: notebooks_r/correlated_steps.ipynb
+        notebooks/periodic_not_circular.md: notebooks/bear_activity.ipynb
+        notebooks_r/periodic_not_circular.md: notebooks_r/bear_activity.ipynb
         notebooks/von_mises_policy.md: notebooks/normative_mechanistic.ipynb
         notebooks_r/von_mises_policy.md: notebooks_r/normative_mechanistic.ipynb
   - llmstxt:
@@ -216,8 +218,8 @@ nav:
           - Python: notebooks/correlated_steps.ipynb
           - R: notebooks_r/correlated_steps.ipynb
       - Periodic predictors:
-          - Python: notebooks/periodic_not_circular.ipynb
-          - R: notebooks_r/periodic_not_circular.ipynb
+          - Python: notebooks/bear_activity.ipynb
+          - R: notebooks_r/bear_activity.ipynb
       - Normative and mechanistic interpretations:
           - Python: notebooks/normative_mechanistic.ipynb
           - R: notebooks_r/normative_mechanistic.ipynb
