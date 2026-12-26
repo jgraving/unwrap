@@ -25,15 +25,15 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 How do locusts use their neighbors to choose where to go? In the virtual-reality experiments of [Sayin et al. (2025)](https://doi.org/10.1126/science.adq7832), juvenile desert locusts walked on a motion-compensating ball between two virtual groups, one on each side, both marching forward. This setup separates two hypotheses:
 
-- **Optic flow** (optomotor steering) predicts that the locust marches forward with the groups, near $0^\circ$.
-- **Vectorial encoding** ([Sridhar et al. 2021](https://doi.org/10.1073/pnas.2102157118)) predicts that a locust between two targets that are far enough apart turns toward one of them, near $\pm90^\circ$.
+- **Optic flow** is the pattern of motion that the moving groups produce on the eyes of the locust. In an **optomotor response**, an animal turns and moves with this pattern. This hypothesis predicts that the locust aligns with the direction in which its neighbors move and marches forward with the groups, near $0^\circ$.
+- **Vectorial encoding** ([Sridhar et al. 2021](https://doi.org/10.1073/pnas.2102157118)) means that the nervous system represents each neighbor or group as a vector that points to its **bearing**, the direction in which it is seen, and not to where it is moving. In the model of this process, neurons that represent similar bearings excite each other and those that represent different bearings inhibit each other, as in a ring attractor. When two targets are close together, the animal **compromises** and heads between them. Above a critical angle between them, it **commits** to one target (a bifurcation). The two groups here are far enough apart, so this hypothesis predicts turns toward one of them, near $\pm90^\circ$. The [example about normative and mechanistic interpretations](https://circularstats.org/unwrap/notebooks/normative_mechanistic/) simulates such models.
 
-Left and right turns cancel in a circular mean, so we model the whole distribution of headings with a [mixture of two von Mises distributions](https://circularstats.org/unwrap/math/mixtures/#two-competing-directions-a-two-component-von-mises-mixture) for each locust. The directions of the two components are estimated from the data and are not tied to either hypothesis. We then compare the fitted density in the forward and lateral directions.
+The hypotheses therefore differ in the shape of the distribution: **unimodal**, with one peak straight ahead, or **[bimodal](https://circularstats.org/unwrap/glossary/#unimodal-bimodal-and-axial)**, with a peak on each side. Left and right turns cancel in a circular mean, so we model the whole distribution of headings with a [mixture of two von Mises distributions](https://circularstats.org/unwrap/math/mixtures/#two-competing-directions-a-two-component-von-mises-mixture) for each locust. The directions of the two components are estimated from the data and are not tied to either hypothesis. We then compare the fitted density in the forward and lateral directions.
 
 We fit two models of increasing complexity and then use the second one to test the hypotheses:
 
 1. **Does each locust have one preferred direction?** Model 1 has one mean direction and one concentration for each locust.
-2. **Does each locust switch between two preferred directions?** Model 2 has two mean directions for each locust, with a concentration for each and a weight for how often the locust uses them.
+2. **Does each locust switch between two preferred directions?** Model 2 has two mean directions for each locust, with a concentration for each and a **mixture weight** for how often the locust uses them.
 3. **Which hypothesis agrees with the headings?** We compare the predictive density of Model 2 in the direction that each hypothesis predicts.
 
 Both models are written in brms, with custom families for the von Mises distribution and the mixture.
@@ -199,7 +199,7 @@ head(df)
 head(summary_table)
 ```
 
-Each locust contributes between **2 and 144 headings**. In a [multilevel model](https://circularstats.org/unwrap/math/glmms/), locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own.
+Each locust contributes between **2 and 144 headings**. In a [multilevel model](https://circularstats.org/unwrap/math/glmms/), locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own ([partial pooling](https://circularstats.org/unwrap/glossary/#partial-pooling)).
 
 ```{r}
 #| cell-id: "locust-r-014"
@@ -310,7 +310,7 @@ y_{ij}\sim\omega_i\,\operatorname{vonMises}(\mu_{i,1},\kappa_{i,1})
 +(1-\omega_i)\,\operatorname{vonMises}(\mu_{i,2},\kappa_{i,2}).
 $$
 
-The weight $\omega_i$ is the proportion of headings of locust $i$ that belong to its first direction. We parameterize the model to allow every parameter to vary between locusts:
+The mixture weight $\omega_i$ is the proportion of headings of locust $i$ that belong to the first **component**, which has its own direction and concentration. We parameterize the model to allow every parameter to vary between locusts:
 
 $$
 \mu_{i,k}\sim\operatorname{vonMises}(\mu_{0,k},\kappa_{\mu,k}),\qquad
@@ -437,7 +437,7 @@ p_elpd <- elpd_plot(elpd_table)
 save_figure(p_elpd, "locust_bimodal_unimodal_elpd", 4, 2)
 ```
 
-The model with two directions predicts the headings better by 142 ELPD, with a standard error of 18 over headings and 28 over locusts. It predicts 40 of the 51 locusts better. Individual locusts therefore switch between two directions, and the two peaks are not only a mixture of left-turning and right-turning locusts. The figure above shows the comparison for all headings, and the next one for each locust.
+The model with two directions predicts the headings better by 142 ELPD, with a standard error of 18 over headings and 28 over locusts. It predicts 40 of the 51 locusts better. The headings of individual locusts are therefore bimodal: they switch between two directions, and the two peaks are not only a mixture of left-turning and right-turning locusts. The figure above shows the comparison for all headings, and the next one for each locust.
 
 ```{r}
 #| cell-id: "locust-r-029"
@@ -467,7 +467,7 @@ save_figure(p_elpd_individual + p_delta,
 
 ## The population's headings
 
-The figure below shows the posterior predictive density of the headings from the model with two directions, for a typical locust. A typical locust has the population values of all parameters. The headings form two broad peaks, toward the left and right groups, with few headings straight ahead. The model follows the two peaks and the low density between them.
+The figure below shows the posterior predictive density of the headings from the model with two directions, for a typical locust. A typical locust has the population values of all parameters. The distribution is bimodal: the headings form two broad peaks, toward the left and right groups, with few headings straight ahead. The model follows the two peaks and the low density between them.
 
 The histogram and the kernel density of the data give every locust the same weight. Their intervals come from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) that resamples locusts, and then headings within each locust.
 
@@ -681,7 +681,7 @@ Locusts between two virtual groups turn toward one group or the other instead of
 
 ### Order of the two directions
 
-The two directions of the model have no fixed order, so they [can swap](https://circularstats.org/unwrap/math/mixtures/#component-labels-and-interpretation) between posterior draws without changing the likelihood. We sort them by the population direction in every draw. Direction 1 is always the one with the smaller angle.
+The two components of the mixture are **exchangeable**: they have no fixed order, so their labels [can swap](https://circularstats.org/unwrap/math/mixtures/#component-labels-and-interpretation) between posterior draws without changing the likelihood. This is called **label switching**. We sort them by the population direction in every draw. Direction 1 is always the one with the smaller angle.
 
 ### Sampling the directions
 

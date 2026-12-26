@@ -120,3 +120,49 @@ def test_elpd_reference_skips_unconverged_fits(table):
     gate = {("original", m): {"passed": m != best} for m in models.MODELS}
     diffs, best2 = posthoc.elpd_diff_vs_best(by_model, "original", gate)
     assert best2 != best and diffs[best2] == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("name", models.MODELS)
+def test_predictive_density_averages_the_model_over_draws(table, name):
+    idata = _idata(name, "direction_shifted", table, np.random.default_rng(7))
+    distances, directions = np.array([2.0, 40.0]), np.linspace(-np.pi, np.pi, 9)
+    density = posthoc.predictive_density("rotated", name, idata, distances, directions)
+    mu = posthoc.mean_direction_draws("rotated", name, idata, np.log1p(distances))
+    for row, direction in zip(density, directions):
+        if name == "gaussian":
+            sigma = idata.posterior["sigma"].values.reshape(-1, 1)
+            direct = sum(norm.pdf(direction + 2 * np.pi * turn, mu, sigma)
+                         for turn in range(-5, 6))
+        else:
+            direct = vonmises.pdf(direction, idata.posterior["kappa"].values.reshape(-1, 1),
+                                  loc=mu)
+        np.testing.assert_allclose(row, direct.mean(axis=0), atol=1e-10)
+
+
+def test_estimates_table_rotates_back_and_marks_unconverged_fits(table):
+    rng = np.random.default_rng(8)
+    by_frame = {"original": (None, _idata("vm_identity", "direction_unshifted", table, rng)),
+                "rotated": (None, _idata("vm_identity", "direction_shifted", table, rng,
+                                         intercept=0.4 + data.ROTATION))}
+    out = posthoc.estimates_table(by_frame, "vm_identity")
+    first = [out.loc["Mean direction at 20 cm", c].split("°")[0]
+             for c in ("Recorded headings", "Rotated headings")]
+    assert abs(int(first[0]) - int(first[1])) <= 1
+    gate = {("original", "vm_identity"): {"passed": True},
+            ("rotated", "vm_identity"): {"passed": False}}
+    out = posthoc.estimates_table(by_frame, "vm_identity", gate)
+    assert set(out["Rotated headings"]) == {"did not converge"}
+
+
+def test_load_frames_passes_the_model_and_the_sampler(table, monkeypatch):
+    calls = {}
+
+    def load_or_fit(frame, name, df, root=None, *, model=None, fit_fn=None):
+        calls[frame] = (name, model, fit_fn())
+        return model, "fit"
+
+    monkeypatch.setattr(fit, "load_or_fit", load_or_fit)
+    out = fit.load_frames("gaussian", table, lambda response: response.upper(),
+                          lambda model: f"sampled {model}")
+    assert out == {f: (r.upper(), "fit") for f, r in data.FRAMES.items()}
+    assert calls["rotated"] == ("gaussian", "DIRECTION_SHIFTED", "sampled DIRECTION_SHIFTED")

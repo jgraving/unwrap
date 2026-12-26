@@ -1,34 +1,19 @@
-# Circular regression: figure construction.
-#
-# Sourced by notebooks_r/circular_regression.ipynb (no standalone
-# output). R twin of notebooks/circular_regression_plots.py: the
-# notebook keeps the fit, the diagnostic values and the posterior
-# computation; only the plot construction lives here.
+# Circular regression: figures. R version of
+# notebooks/circular_regression_plots.py. Sourced by circular_regression.ipynb
+# after paper_style.R and circular_regression_posthoc.R.
+
+DENSITY_COLORS <- c("Constant concentration" = "#8a8a8a", "Changing concentration" = "#2f64ad",
+                    "Control" = "#8a8a8a", "Treated" = "#d48f00")
+TRUTH_COLOR <- "#3a3a3a"  # true values and observations
 
 bearing_degrees <- function(theta) (pi/2 + wrap_pi(theta - pi/2)) * 180/pi
 
 # wrapped_band() for angles in degrees, on an axis from `lower`.
 wrapped_deg <- function(..., lower = -90) wrapped_band(..., lower = lower, period = 360)
 
-# Draws occupy rows. Center angles before taking quantiles so a band can
-# cross the signed-angle boundary at 180 degrees (equal-tailed version,
-# used by the replicated-data figure, twin of the Python direction_summary).
-direction_band <- function(x, draws) {
-  center <- Arg(colMeans(exp(1i * draws)))
-  deviations <- wrap_pi(sweep(draws, 2, center, "-"))
-  offsets <- apply(deviations, 2, quantile, probs = c(0.05, 0.95)) * 180/pi
-  value <- bearing_degrees(center)
-  data.frame(x, value, low = value + offsets[1, ], high = value + offsets[2, ])
-}
+minus_labels <- function(v) sub("-", "\u2212", format(v, trim = TRUE, drop0trailing = TRUE))
 
-linear_band <- function(x, draws) {
-  q <- apply(draws, 2, quantile, probs = c(0.05, 0.5, 0.95))
-  data.frame(x, value = q[2, ], low = q[1, ], high = q[3, ])
-}
-
-# Median with the shortest (HDI) interval, as the Python twin's predictions
-# figure draws the concentration band (linear_hdi); the PPC figure keeps
-# the equal-tailed linear_band above.
+# Median with the shortest (HDI) interval of the draws at each cue strength.
 hdi_band <- function(x, draws) {
   q <- t(apply(draws, 2, function(z) {
     iv <- as.numeric(linear_hdi(z, prob = 0.90))
@@ -37,104 +22,164 @@ hdi_band <- function(x, draws) {
   data.frame(x, value = q[, 3], low = q[, 1], high = q[, 2])
 }
 
-cue_facets <- function(p, labels) {
-  p + facet_wrap(~ panel, scales = "free_y", labeller = as_labeller(labels)) +
-    scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
-    labs(x = "Cue strength (x)", y = NULL) +
-    theme(legend.position = "bottom", panel.grid = element_blank(),
-          strip.background = element_blank(), strip.text = element_text(face = "bold"))
+
+cue_axis <- function() {
+  list(scale_x_continuous(breaks = seq(-1, 1, by = 0.5), labels = minus_labels),
+       labs(x = "Cue strength (x)"), theme_paper(9), theme(legend.position = "bottom"))
 }
 
+direction_axis <- function() {
+  list(scale_y_continuous(breaks = seq(-90, 270, 90), labels = minus_labels),
+       coord_cartesian(ylim = c(-90, 270), expand = FALSE, xlim = c(-1.07, 1.07), clip = "off"),
+       labs(y = "Direction (degrees)"))
+}
+
+# The headings with the mean direction at each cue strength (left), and the
+# mean resultant length (right).
+headings_plot <- function(data) {
+  observed <- do.call(rbind, lapply(split(data, data$x), function(rows) {
+    v <- mean(exp(1i * rows$y))
+    data.frame(x = rows$x[1], direction = bearing_degrees(Arg(v)), length = Mod(v))
+  }))
+  key <- c("Heading of one animal" = 16, "All animals at one cue strength" = 21)
+  left <- ggplot(observed, aes(x)) +
+    geom_point(data = data, aes(y = bearing_degrees(y), shape = names(key)[1]),
+               colour = "#666666", alpha = 0.3, size = 0.9) +
+    geom_point(aes(y = direction, shape = names(key)[2]), fill = "white",
+               colour = TRUTH_COLOR, size = 2.2) +
+    scale_shape_manual(values = key, breaks = names(key), name = NULL) +
+    cue_axis() + direction_axis()
+  right <- ggplot(observed, aes(x, length)) +
+    geom_point(shape = 21, fill = "white", colour = TRUTH_COLOR, size = 2.2) +
+    cue_axis() + coord_cartesian(ylim = c(0, 1), expand = FALSE, xlim = c(-1.07, 1.07)) +
+    labs(y = "Mean resultant length")
+  patchwork::wrap_plots(left, right, guides = "collect") & theme(legend.position = "bottom")
+}
+
+# Posterior predictive density of a heading at a few cue strengths, as ring
+# plots. `predictions` maps a name in DENSITY_COLORS to list(mu, kappa), draws
+# by cue. `observed` maps such a name to its rows of the data, and `true` is a
+# list of list(mu, kappa) with the values that generated the data. Curves are
+# the posterior mean and the pointwise 90% HDI, open circles the observed
+# density in bins of 30 degrees, and dashed lines the true density.
+predictive_density_plot <- function(cues, predictions, observed, true) {
+  base <- 0.6
+  scale <- 0.75
+  theta <- seq(0, 2 * pi, length.out = 361)
+  panel <- function(j) factor(paste("Cue strength", minus_labels(cues[j])),
+                              levels = paste("Cue strength", minus_labels(cues)))
+  each_cue <- function(f) do.call(rbind, lapply(seq_along(cues), function(j)
+    data.frame(f(j), cue = panel(j))))
+  curves <- do.call(rbind, lapply(names(predictions), function(name) each_cue(function(j)
+    cbind(predictive_density(theta, predictions[[name]]$mu[, j], predictions[[name]]$kappa[, j]),
+          name = name))))
+  breaks <- seq(0, 2 * pi, length.out = 13)
+  points <- do.call(rbind, lapply(names(observed), function(name) each_cue(function(j) {
+    angles <- observed[[name]]$y[abs(observed[[name]]$x - cues[j]) < 1e-9] %% (2 * pi)
+    count <- hist(angles, breaks = breaks, plot = FALSE)$counts
+    data.frame(theta = breaks[-1] - pi / 12, density = count / length(angles) / (pi / 6),
+               name = name)
+  })))
+  truth <- do.call(rbind, lapply(seq_along(true), function(k) each_cue(function(j)
+    data.frame(theta, density = vonmises_pdf(theta, true[[k]]$mu[j], true[[k]]$kappa[j]),
+               set = k))))
+  curves$name <- factor(curves$name, levels = names(predictions))
+  ggplot(curves, aes(theta)) +
+    paper_ring(ring = 1.25, rmax = 1.42, crosshair = FALSE) +
+    annotate("path", x = theta, y = base, colour = PAPER_RING, linewidth = pt(0.7)) +
+    geom_text(data = data.frame(theta = c(0, 0.5, 1, 1.5) * pi,
+                label = c("0\u00b0", "90\u00b0", "180\u00b0", "\u221290\u00b0")),
+              aes(theta, 1.4, label = label), size = 2.3, colour = PAPER_MUTED, family = "Arial") +
+    geom_ribbon(aes(ymin = base + scale * low, ymax = base + scale * high, fill = name),
+                alpha = 0.25, show.legend = FALSE) +
+    geom_path(aes(y = base + scale * mean, colour = name), linewidth = pt(1.5)) +
+    geom_path(data = truth, aes(y = base + scale * density, group = set, linetype = "True density"),
+              colour = TRUTH_COLOR, linewidth = pt(0.9)) +
+    geom_point(data = points, aes(y = base + scale * density, colour = name,
+                                  shape = "Observed density"), fill = "white", size = 1.4) +
+    facet_wrap(~ cue, nrow = 1) +
+    scale_colour_manual(values = DENSITY_COLORS, breaks = names(predictions), name = NULL,
+                        aesthetics = c("colour", "fill")) +
+    scale_shape_manual(values = c("Observed density" = 21), name = NULL) +
+    scale_linetype_manual(values = c("True density" = "42"), name = NULL) +
+    guides(colour = guide_legend(order = 1, override.aes = list(shape = NA)),
+           shape = guide_legend(order = 2), linetype = guide_legend(order = 3)) +
+    theme(legend.position = "bottom", legend.text = element_text(size = 8),
+          strip.text = element_text(size = 9, margin = margin(b = 4)))
+}
+
+# The mean direction and the concentration over the range of the cue, with
+# their 90% HDI, the headings and the true values.
 predictions_plot <- function(data, grid_x, pred, true_mu, true_kappa) {
   degrees <- 180 / pi
   band <- circular_band(pred$mu, prob = 0.90)
-  fitted <- wrapped_deg(grid_x, degrees * band$center, degrees * band$low,
-    degrees * band$high)
+  fitted <- wrapped_deg(grid_x, degrees * band$center, degrees * band$low, degrees * band$high)
   truth <- wrapped_deg(grid_x, degrees * unwrap_angles(true_mu))
   kappa <- transform(hdi_band(grid_x, pred$kappa), truth = true_kappa)
-  observed <- data.frame(x = data$x, value = bearing_degrees(data$y))
-  colours <- c("Individual headings" = "#616161", "Fitted" = "#2f64ad",
-    "90% HDI" = "#2f64ad", "Generating curve" = "#3a3a3a")
-  linetypes <- c("Individual headings" = 1, "Fitted" = 1, "90% HDI" = 1,
-    "Generating curve" = 2)
-  cue_axes <- function(p) p +
-    scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
-    labs(x = "Cue strength (x)") +
-    theme_classic(base_size = 10) +
-    theme(panel.grid.major.y = element_line(colour = "grey90",
-      linewidth = 0.5), panel.grid.minor = element_blank(),
-      plot.title = element_text(size = 11))
-  p_bearing <- ggplot() +
-    geom_point(data = observed, aes(x, value), size = 1, alpha = 0.25,
-      colour = "#616161") +
-    geom_ribbon(data = fitted, aes(x, ymin = low, ymax = high, group = piece),
-      fill = "#2f64ad", alpha = 0.24) +
-    geom_line(data = fitted, aes(x, value, group = piece), colour = "#2f64ad",
-      linewidth = 0.9) +
-    geom_line(data = truth, aes(x, value, group = piece), colour = "#3a3a3a",
-      linetype = 2, linewidth = 0.7) +
-    scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
-    coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
-    labs(title = "Where do animals point?", y = "Bearing (degrees)")
-  p_kappa <- ggplot(kappa, aes(x, value)) +
+  lines <- scale_linetype_manual(values = c("Estimate and 90% HDI" = "solid", "True value" = "42"),
+                                 name = NULL)
+  left <- ggplot(fitted, aes(x, group = piece)) +
+    geom_point(data = data, aes(x, bearing_degrees(y)), inherit.aes = FALSE, colour = "#666666",
+               alpha = 0.3, size = 0.9) +
     geom_ribbon(aes(ymin = low, ymax = high), fill = "#2f64ad", alpha = 0.24) +
-    geom_line(colour = "#2f64ad", linewidth = 0.9) +
-    geom_line(aes(y = truth), colour = "#3a3a3a", linetype = 2,
-      linewidth = 0.7) +
-    coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
-    labs(title = "How tightly do they align?", y = "Concentration (\u03ba)")
-  # One-row legend strip mirroring the twin's handles: the observed
-  # points, the fitted line, the HDI band (a faint thick segment stands
-  # in for the filled interval) and the dashed generating curve.
-  strip_data <- data.frame(x = c(0, 1), y = 0)
-  legend_plot <- ggplot() +
-    geom_point(data = data.frame(x = 0, y = 0),
-      aes(x, y, colour = "Individual headings"), size = 1.5) +
-    geom_line(data = strip_data,
-      aes(x, y, colour = "Fitted", linetype = "Fitted"), linewidth = 0.9) +
-    geom_line(data = strip_data,
-      aes(x, y, colour = "90% HDI", linetype = "90% HDI"), linewidth = 3,
-      alpha = 0.24) +
-    geom_line(data = strip_data,
-      aes(x, y, colour = "Generating curve", linetype = "Generating curve"),
-      linewidth = 0.7) +
-    scale_colour_manual(name = NULL, breaks = names(colours),
-      values = colours) +
-    scale_linetype_manual(name = NULL,
-      breaks = c("Fitted", "90% HDI", "Generating curve"),
-      values = linetypes[c("Fitted", "90% HDI", "Generating curve")]) +
-    # The strip data sits outside these limits: it exists only to
-    # register the legend keys and stays clipped away.
-    coord_cartesian(xlim = c(-10, -9), ylim = c(-10, -9)) +
-    guides(colour = guide_legend(nrow = 1, keywidth = grid::unit(1.6, "cm"),
-      override.aes = list(linetype = c(1, 1, 1, 2))), linetype = "none") +
-    theme_void(base_size = 9) +
-    theme(legend.position = "bottom", legend.key = element_blank(),
-      legend.margin = margin())
-  patchwork::wrap_plots(
-    patchwork::wrap_plots(cue_axes(p_bearing), cue_axes(p_kappa), ncol = 2),
-    legend_plot, ncol = 1, heights = c(10, 1.2))
+    geom_line(aes(y = value, linetype = "Estimate and 90% HDI"), colour = "#2f64ad",
+              linewidth = 0.8) +
+    geom_line(data = truth, aes(y = value, linetype = "True value"), colour = TRUTH_COLOR,
+              linewidth = 0.5) +
+    lines + cue_axis() + direction_axis() + labs(title = "Mean direction")
+  right <- ggplot(kappa, aes(x)) +
+    geom_ribbon(aes(ymin = low, ymax = high), fill = "#2f64ad", alpha = 0.24) +
+    geom_line(aes(y = value, linetype = "Estimate and 90% HDI"), colour = "#2f64ad",
+              linewidth = 0.8) +
+    geom_line(aes(y = truth, linetype = "True value"), colour = TRUTH_COLOR, linewidth = 0.5) +
+    lines + cue_axis() + coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
+    labs(title = "Concentration", y = "Concentration (\u03ba)")
+  patchwork::wrap_plots(left, right, guides = "collect") & theme(legend.position = "bottom")
 }
 
+# ELPD of the model with a constant concentration minus that of the model with
+# a changing concentration, at each cue strength (elpd_difference()).
+elpd_by_cue_plot <- function(table) {
+  ggplot(table, aes(x, delta_elpd)) +
+    geom_hline(yintercept = 0, linetype = "42", colour = TRUTH_COLOR, linewidth = 0.3) +
+    geom_errorbar(aes(ymin = delta_elpd - se_delta, ymax = delta_elpd + se_delta), width = 0.05,
+                  colour = "#8a8a8a", linewidth = 0.6) +
+    geom_point(colour = "#8a8a8a", size = 1.8) +
+    scale_y_continuous(labels = minus_labels) + cue_axis() + labs(y = "ELPD difference")
+}
+
+# Observed mean direction and mean resultant length of the animals at each cue
+# strength, with the 90% predictive interval of each model. `predicted` maps a
+# model's name to its replicated mean vectors (replicated_vectors()).
 ppc_plot <- function(levels, observed, predicted) {
-  mu <- transform(direction_band(levels, Arg(predicted)), panel = "A",
-                  observed = bearing_degrees(Arg(observed)))
-  alignment <- transform(linear_band(levels, Mod(predicted)), panel = "B", observed = Mod(observed))
-  intervals <- rbind(mu, alignment)
-  limits <- data.frame(x = 0, value = c(-90, 270, 0, 1), panel = c("A", "A", "B", "B"))
-  p <- ggplot(intervals, aes(x, value)) +
-    geom_blank(data = limits) +
-    geom_linerange(aes(ymin = low, ymax = high), colour = "#2f64ad", linewidth = 1.2) +
-    geom_point(aes(shape = "Predictive center"), size = 2, colour = "#2f64ad") +
-    geom_point(aes(y = observed, shape = "Observed group"), size = 2.6,
-               fill = "#3a3a3a", colour = "white", stroke = 0.3) +
-    scale_shape_manual(values = c("Predictive center" = 16, "Observed group" = 23),
-                       name = NULL) +
-    labs(caption = "Bars enclose 90% of replicated groups at the same cue strength.")
-  cue_facets(p, c(A = "Group mean bearing (degrees)", B = "Group mean resultant length"))
+  intervals <- do.call(rbind, lapply(seq_along(predicted), function(i) {
+    v <- predicted[[i]]
+    center <- Arg(colMeans(v / Mod(v)))
+    off <- apply(wrap_pi(sweep(Arg(v), 2, center, "-")), 2, quantile, probs = c(0.05, 0.95))
+    len <- apply(Mod(v), 2, quantile, probs = c(0.05, 0.5, 0.95))
+    middle <- bearing_degrees(center)
+    data.frame(x = levels + 0.05 * (i - (length(predicted) + 1) / 2), name = names(predicted)[i],
+      panel = rep(c("direction", "length"), each = length(levels)),
+      low = c(middle + off[1, ] * 180 / pi, len[1, ]), center = c(middle, len[2, ]),
+      high = c(middle + off[2, ] * 180 / pi, len[3, ]))
+  }))
+  intervals$name <- factor(intervals$name, levels = names(predicted))
+  points <- data.frame(x = levels, panel = rep(c("direction", "length"), each = length(levels)),
+                       value = c(bearing_degrees(Arg(observed)), Mod(observed)))
+  one <- function(which) ggplot(intervals[intervals$panel == which, ], aes(x, colour = name)) +
+    geom_errorbar(aes(ymin = low, ymax = high), width = 0.04, linewidth = 0.6) +
+    geom_point(aes(y = center), size = 1.5) +
+    geom_point(data = points[points$panel == which, ], aes(x, value, shape = "Observed"),
+               inherit.aes = FALSE, fill = "white", colour = TRUTH_COLOR, size = 2) +
+    scale_colour_manual(values = DENSITY_COLORS, breaks = names(predicted), name = NULL,
+                        labels = paste(names(predicted), "(90% predictive interval)")) +
+    scale_shape_manual(values = c(Observed = 21), name = NULL) + cue_axis()
+  patchwork::wrap_plots(one("direction") + direction_axis(),
+    one("length") + coord_cartesian(ylim = c(0, 1), expand = FALSE, xlim = c(-1.07, 1.07)) +
+      labs(y = "Mean resultant length"), guides = "collect") & theme(legend.position = "bottom")
 }
 
-# Two groups along the cue (twin of the Python plot_treatment): bearing
+# Two groups along the cue : bearing
 # with each group's fitted curve and 90% HDI, the turn from control to
 # treated, and each group's concentration. group_pred holds, for each
 # group name, list(mu = draws x grid, kappa = draws x grid); true_mu and
@@ -171,17 +216,11 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
     transform(hdi_band(grid_x, group_pred[[g]]$kappa), truth = true_kappa[[g]],
       group = g)))
 
-  cue_axes <- function(p) p +
-    scale_x_continuous(breaks = seq(-1, 1, by = 0.5)) +
-    labs(x = "Cue strength (x)") +
-    theme_classic(base_size = 10) +
-    theme(panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.5),
-      panel.grid.minor = element_blank(), plot.title = element_text(size = 11),
-      legend.position = "bottom")
+  cue_axes <- function(p) p + cue_axis()
   group_scales <- list(
     scale_colour_manual(name = NULL, values = lines,
-      labels = c(control = "Control (fitted, 90% HDI)",
-        treated = "Treated (fitted, 90% HDI)")),
+      labels = c(control = "Control (estimate and 90% HDI)",
+        treated = "Treated (estimate and 90% HDI)")),
     scale_fill_manual(values = fills, guide = "none"))
 
   p_bearing <- ggplot() +
@@ -194,9 +233,9 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
     geom_line(data = truth, aes(x, value, group = piece), colour = "#3a3a3a",
       linetype = 2, linewidth = 0.5) +
     group_scales +
-    scale_y_continuous(breaks = c(-90, 0, 90, 180, 270)) +
+    scale_y_continuous(breaks = seq(-90, 270, 90), labels = minus_labels) +
     coord_cartesian(ylim = c(-90, 270), expand = FALSE) +
-    labs(title = "Where do animals point?", y = "Bearing (degrees)")
+    labs(title = "Mean direction", y = "Direction (degrees)")
   p_turn <- ggplot() +
     geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
     geom_ribbon(data = turn, aes(x, ymin = low, ymax = high, group = piece),
@@ -205,9 +244,9 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
       linewidth = 0.9) +
     geom_line(data = turn_truth, aes(x, value, group = piece),
       colour = "#3a3a3a", linetype = 2, linewidth = 0.5) +
-    scale_y_continuous(breaks = c(-180, -90, 0, 90, 180)) +
+    scale_y_continuous(breaks = seq(-180, 180, 90), labels = minus_labels) +
     coord_cartesian(ylim = c(-180, 180), expand = FALSE) +
-    labs(title = "Turn from control to treated",
+    labs(title = "Difference in direction",
       y = "Treated minus control (degrees)")
   p_kappa <- ggplot(kappa, aes(x, value)) +
     geom_ribbon(aes(ymin = low, ymax = high, fill = group), alpha = 0.3) +
@@ -216,25 +255,11 @@ treatment_plot <- function(data, grid_x, group_pred, turn_draws, true_mu,
       linewidth = 0.5) +
     group_scales +
     coord_cartesian(ylim = c(0, max(kappa$high) * 1.05), expand = FALSE) +
-    labs(title = "How tightly do they align?",
+    labs(title = "Concentration",
       y = "Concentration (κ)",
-      caption = "Dashed: generating curves.")
+      caption = "Dashed: true values.")
   patchwork::wrap_plots(cue_axes(p_bearing), cue_axes(p_turn),
     cue_axes(p_kappa), ncol = 3) +
     patchwork::plot_layout(guides = "collect") &
     theme(legend.position = "bottom")
-}
-
-# Show a committed PNG of the repository (a paper figure) at `width`
-# inches, through the same show_figure() path as the plots, so it renders
-# both in Jupyter and in plain R / Quarto.
-show_paper_png <- function(path, name, width = 7) {
-  img <- png::readPNG(path)
-  aspect <- dim(img)[1] / dim(img)[2]
-  p <- ggplot2::ggplot() +
-    ggplot2::annotation_raster(img, 0, 1, 0, 1) +
-    ggplot2::scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
-    ggplot2::scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
-    ggplot2::theme_void()
-  show_figure(p, name, width, width * aspect, raster = TRUE)
 }
