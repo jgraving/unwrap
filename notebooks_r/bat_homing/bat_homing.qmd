@@ -233,7 +233,7 @@ save_figure(p_goal, "bats_goal_direction_fields", width = 3.6, height = 4.2)
 
 ### Bearings within and between bats
 
-The table shows the bearings at two levels, measured by the [mean resultant length](https://circularstats.org/unwrap/angle-basics/#mean-direction-and-mean-resultant-length), which is 0 for bearings spread evenly around the circle and 1 for identical bearings. *Within bats* describes the bearings of one bat, for the lowest, median and highest bat. *Between bats* describes the mean directions of different bats.
+The table shows the bearings at two levels, measured by the [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length), which is 0 for bearings spread evenly around the circle and 1 for identical bearings. *Within bats* describes the bearings of one bat, for the lowest, median and highest bat. *Between bats* describes the mean directions of different bats.
 
 ```{r}
 #| cell-id: "observed-table"
@@ -469,9 +469,7 @@ $$
 \end{aligned}
 $$
 
-The rest of the model and the priors are the same as before. The table repeats them.
-
-The table lists the priors, with central 90% ranges.
+The rest of the model and the priors are the same as before. The table repeats them, with central 90% ranges.
 
 | Parameter | Prior | 90% range | Reason | Name in the code |
 | --- | --- | --- | --- | --- |
@@ -560,7 +558,7 @@ do.call(rbind, lapply(list(
 
 ### Which effects of the treatments predict a new bat best?
 
-The treatments were applied to whole bats. To test their effect, we therefore ask how well each mixture predicts all bearings of a **new bat**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) cross-validation. We remove one bat, predict its bearings from the fit to the others, and repeat this for every bat. The mean direction, the concentration and the mixture weight of the new bat are unknown, so the score integrates over their estimated distributions between bats. The integrals take hours on a GPU, and the R package cannot calculate them for a mixture, so we load the scores of the Python models. The Python and R models have the same priors.
+The treatments were applied to whole bats. To test their effect, we therefore ask how well each mixture predicts all bearings of a **new bat**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one bat, predict its bearings from the fit to the others, and repeat this for every bat. The mean direction, the concentration and the mixture weight of the new bat are unknown, so the score integrates over their estimated distributions between bats. The integrals take hours on a GPU, and the R package cannot calculate them for a mixture, so we load the scores of the Python models. The Python and R models have the same priors.
 
 ```{r}
 #| cell-id: "loio-figure"
