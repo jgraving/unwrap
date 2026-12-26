@@ -35,9 +35,7 @@ from matplotlib.transforms import offset_copy
 from unwrap import plots
 
 from .posthoc import (
-    alignment_response,
     group_summary_stats,
-    observed_alignment_bins,
 )
 
 from .plot_common import (  # noqa: E402
@@ -81,9 +79,7 @@ from .ppc_plots import (  # noqa: E402
 )
 from .result_plots import (  # noqa: E402
     plot_loo_comparison,
-    plot_alignment_response,
     plot_alignment_by_flight,
-    plot_speed_alignment,
     DECOMPOSITION_ROWS,
     NEGATIVE_COLOR,
     MEDIATOR_ALPHA,

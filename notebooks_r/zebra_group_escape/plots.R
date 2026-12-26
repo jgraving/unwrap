@@ -2,8 +2,7 @@
 #
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb (no standalone output). R twin
 # of the model figures of notebooks/zebra_group_escape/plots.py: the LOO comparison,
-# the alignment response, alignment and speed together, the approach
-# decomposition, the group / individual summary and the posterior
+# the density against each predictor, the approach decomposition, the group / individual summary and the posterior
 # predictive check. Figures are
 # set in Arial (AGENTS.md); orange is before the approach, purple after.
 
@@ -48,91 +47,48 @@ zebra_loo_plot <- function(loo_table) {
     zebra_theme()
 }
 
-# Shades of a colour from light to dark (as color_shades in
-# notebooks/zebra_group_escape/plot_common.py): n levels.
-zebra_shades <- function(color, n) {
-  if (n == 1L) return(color)
-  f <- seq(0.45, 1.25, length.out = n)
-  rgb <- grDevices::col2rgb(color)[, 1] / 255
-  vapply(f, function(k) {
-    v <- if (k <= 1) 1 - k * (1 - rgb) else rgb * (2 - k)
-    grDevices::rgb(v[1], v[2], v[3])
-  }, "")
-}
-
-# Alignment and speed together (twin of Python's plot_speed_alignment): rows
-# are before and after the approach; left, mean resultant length against
-# neighbor alignment at fixed speeds; right, against speed (log axis) at
-# fixed alignments. Darker shades are faster or more aligned; bands are 90%
-# HDIs.
-zebra_speed_alignment_plot <- function(resp) {
-  panel <- function(cond, which) {
-    df <- resp[resp$condition == cond & resp$panel == which, ]
-    lev <- sort(unique(df$level))
-    df$lev <- factor(df$level, levels = rev(lev),
-                     labels = if (which == "by_speed") paste(rev(lev), "m/s") else rev(lev))
-    cols <- setNames(rev(zebra_shades(zebra_condition_colors[[cond]], length(lev))),
-                     levels(df$lev))
-    p <- ggplot(df, aes(x, mean, colour = lev, fill = lev)) +
+# Posterior predictive density at the neighbor direction against speed, neighbor
+# distance and neighbor alignment (zebra_density_response): posterior mean and
+# 90% HDI before and after the approach. The dashed line is the uniform density.
+zebra_density_response_plot <- function(response) {
+  labels <- c(pre = "Before the approach", post = "After the approach")
+  top <- max(response$high)
+  panel <- function(name, xlab, scale, ylab = NULL) {
+    ggplot(response[response$predictor == name, ],
+           aes(value, mean, colour = condition, fill = condition)) +
+      geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed", linewidth = 0.3,
+                 colour = "grey50") +
       geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-      geom_line(linewidth = 0.6) +
-      scale_colour_manual(values = cols, name = if (which == "by_speed") "Speed" else "Alignment") +
-      scale_fill_manual(values = cols, name = if (which == "by_speed") "Speed" else "Alignment") +
-      scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0")) +
-      labs(y = "Heading concentration\n(resultant length)") +
-      zebra_theme() + theme(legend.key.size = grid::unit(0.3, "cm"))
-    if (which == "by_speed") {
-      p + scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-                             labels = c("0", "0.5", "1.0")) +
-        labs(x = "Neighbor alignment",
-             title = if (cond == "pre-approach") "Pre-approach" else "Post-approach") +
-        theme(plot.title = element_text(hjust = 0, face = "bold",
-                                        colour = zebra_condition_colors[[cond]]))
-    } else {
-      p + scale_x_log10(limits = c(0.02, 10), breaks = c(0.03, 0.1, 0.3, 1, 3, 10),
-                        labels = c("0.03", "0.1", "0.3", "1", "3", "10")) +
-        labs(x = "Speed (m/s)")
-    }
+      geom_line(linewidth = 0.6) + scale +
+      scale_y_continuous(limits = c(0, top), expand = expansion(mult = c(0, 0.03))) +
+      scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
+                          labels = labels, name = NULL) +
+      scale_fill_manual(values = zebra_condition_colors, guide = "none") +
+      labs(x = xlab, y = ylab) + zebra_theme()
   }
-  patchwork::wrap_plots(panel("pre-approach", "by_speed"), panel("pre-approach", "by_alignment"),
-                        panel("post-approach", "by_speed"), panel("post-approach", "by_alignment"),
-                        ncol = 2)
+  patchwork::wrap_plots(
+    panel("speed", "Speed (m/s)", scale_x_log10(breaks = c(0.03, 0.1, 0.3, 1, 3, 10),
+                                                labels = c("0.03", "0.1", "0.3", "1", "3", "10")),
+          "Predictive density\n(per radian)"),
+    panel("distance", "Neighbor distance (m)", scale_x_log10(breaks = c(1, 3, 10, 30))),
+    panel("alignment", "Neighbor alignment",
+          scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0"))),
+    nrow = 1, guides = "collect") & theme(legend.position = "bottom")
 }
 
-# Mean resultant length against group alignment, before and after the
-# approach: posterior mean and 90% HDI band, with observed binned values
-# (open markers sized by the number of steps).
-zebra_alignment_plot <- function(response, bins) {
-  ggplot(response, aes(alignment, mean, colour = condition, fill = condition)) +
-    geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.8) +
-    geom_point(data = bins, aes(alignment, R, size = n, shape = condition),
-               fill = NA, stroke = 0.5, inherit.aes = FALSE,
-               colour = zebra_condition_colors[bins$condition]) +
-    scale_colour_manual(values = zebra_condition_colors,
-                        breaks = c("pre-approach", "post-approach"), name = NULL) +
-    scale_fill_manual(values = zebra_condition_colors,
-                      breaks = c("pre-approach", "post-approach"), name = NULL) +
-    scale_shape_manual(values = c("pre-approach" = 0, "post-approach" = 1),
-                       guide = "none") +
-    scale_size_area(max_size = 3, guide = "none") +
-    scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)) +
-    labs(x = "Neighbor alignment", y = "Mean resultant length A(κ)") +
-    zebra_theme() +
-    theme(legend.position = "top")
-}
-
-# Mean resultant length against neighbor alignment in each flight (R version of
-# Python's plot_alignment_by_flight), from zebra_alignment_by_flight. Top: a
+# Predictive density at the mean direction against neighbor alignment in each
+# flight (R version of Python's plot_alignment_by_flight), from zebra_alignment_by_flight. Top: a
 # typical zebra, posterior mean and 90% HDI. Bottom: the posterior mean of every
-# zebra.
+# zebra. The dashed line is the uniform density.
 zebra_alignment_by_flight_plot <- function(summary) {
   labels <- c(pre = "Before the approach", post = "After the approach")
   panels <- function(p, ylab, xlab) p + facet_wrap(~flight, nrow = 1) +
     scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
                        labels = c("0", "0.5", "1.0")) +
-    scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-                       labels = c("0", "0.5", "1.0")) +
+    geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed", linewidth = 0.3,
+               colour = "grey50") +
+    scale_y_continuous(limits = c(0, max(summary$band$high, summary$curves$density)),
+                       expand = expansion(mult = c(0, 0.03))) +
     scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
                         labels = labels, name = NULL) +
     scale_fill_manual(values = zebra_condition_colors, guide = "none") +
@@ -141,10 +97,10 @@ zebra_alignment_by_flight_plot <- function(summary) {
   top <- panels(ggplot(summary$band, aes(alignment, mean, colour = condition,
                                          fill = condition)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.6), "Typical zebra\n(resultant length)", NULL)
-  bottom <- panels(ggplot(summary$curves, aes(alignment, R, colour = condition,
+    geom_line(linewidth = 0.6), "Typical zebra\ndensity (per radian)", NULL)
+  bottom <- panels(ggplot(summary$curves, aes(alignment, density, colour = condition,
                                               group = interaction(condition, Track))) +
-    geom_line(linewidth = 0.3, alpha = 0.6), "Each zebra\n(resultant length)",
+    geom_line(linewidth = 0.3, alpha = 0.6), "Each zebra\ndensity (per radian)",
     "Neighbor alignment") + theme(strip.text = element_blank()) + guides(colour = "none")
   patchwork::wrap_plots(top, bottom, ncol = 1, guides = "collect") &
     theme(legend.position = "bottom")
