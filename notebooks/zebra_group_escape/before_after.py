@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import circular_mean, wrap_pi
-from unwrap.families import MarginalVonMises, aggregate_angles, draw_group_directions
+from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
 from unwrap.intervals import linear_hdi
 from unwrap.posterior import stack_draws
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
@@ -111,7 +111,7 @@ def individual_table(df, every=1):
     ``C`` and ``S`` of their cosines and sines."""
     d = df.sort_values(["Track", "Approach", "Step"])
     d = d[d.groupby(["Track", "Approach"], observed=True).cumcount() % every == 0]
-    return aggregate_angles(d, "Heading", by=["Observation", "Condition", "Approach", "Track"])
+    return resultant_vectors(d, "Heading", by=["Observation", "Condition", "Approach", "Track"])
 
 
 def agreement_link(agreement):

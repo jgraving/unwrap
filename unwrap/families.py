@@ -18,7 +18,7 @@ from unwrap.circular import wrap_pi
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior
 
-__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "aggregate_angles",
+__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "resultant_vectors",
            "draw_group_directions"]
 
 
@@ -119,9 +119,9 @@ def MarginalVonMises(link=None):
 
     Each row of the data is one group. The response has three columns: the
     number of headings ``n`` and the sums ``C`` and ``S`` of their cosines and
-    sines. :func:`aggregate_angles` makes this table::
+    sines. :func:`resultant_vectors` makes this table::
 
-        groups = aggregate_angles(data, "heading", by=["animal", "treatment"])
+        groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
         model = bmb.Model(
             bmb.Formula("c(n, C, S) ~ treatment",
                         "kappa ~ treatment + (1 | animal)",
@@ -150,9 +150,9 @@ def MarginalVonMises(link=None):
     return family
 
 
-def aggregate_angles(data, angle, by):
-    """One row per group of angles, the table that :func:`MarginalVonMises`
-    is fitted to.
+def resultant_vectors(data, angle, by):
+    """Resultant vector of each group of angles, the table that
+    :func:`MarginalVonMises` is fitted to.
 
     ``data`` has one row per angle, ``angle`` names its column of angles in
     radians, and ``by`` names the columns that define a group, as one name
@@ -160,11 +160,11 @@ def aggregate_angles(data, angle, by):
     individual in one condition. Every predictor of the model has to be in
     ``by``, because it needs one value per group::
 
-        groups = aggregate_angles(data, "heading", by=["animal", "treatment"])
+        groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
 
-    Returns the columns of ``by``, the number of angles ``n``, and the sums
-    ``C`` and ``S`` of their cosines and sines, sorted by the columns of ``by``.
-    A missing angle or label is an error.
+    Returns one row per group, sorted by the columns of ``by``: these columns,
+    the number of angles ``n``, and the resultant vector ``(C, S)``, the sums of
+    the cosines and sines of the angles. A missing angle or label is an error.
     """
     by = [by] if isinstance(by, str) else list(by)
     reserved = {"n", "C", "S"} & set(by)

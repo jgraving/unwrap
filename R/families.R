@@ -246,7 +246,7 @@ posterior_epred_unwrap_von_mises <- function(prep) {
 #' allow an underscore in the name, which is `kappa_mu` in Python.)
 #'
 #' Each row of the data is one group: the number of headings `n`, and the
-#' sums `C` and `S` of their cosines and sines. [aggregate_angles()] makes this
+#' sums `C` and `S` of their cosines and sines. [resultant_vectors()] makes this
 #' table from one row per angle. The formula is
 #' `n | vreal(C, S) ~ ...`, with formulas for `kappa` and `kappamu` as for
 #' any parameter. The predictors can differ between groups, but not between
@@ -321,7 +321,7 @@ log_lik_marginal_von_mises <- function(i, prep) {
     prep$data$Y[i] * (log_i0(kappa) + log(2 * pi))
 }
 
-#' One row per group of angles
+#' Resultant vector of each group of angles
 #'
 #' Makes the table that [marginal_von_mises()] is fitted to. A group is all
 #' angles that share a mean direction, such as one individual in one
@@ -331,17 +331,18 @@ log_lik_marginal_von_mises <- function(i, prep) {
 #' @param data A data frame with one row per angle.
 #' @param angle Name of the column of angles, in radians.
 #' @param by Names of the columns that define a group.
-#' @return A data frame with the columns of `by`, the number of angles `n`,
-#'   and the sums `C` and `S` of their cosines and sines. The rows are sorted
-#'   as by [stats::aggregate()], with the first column of `by` varying fastest.
+#' @return A data frame with one row per group: the columns of `by`, the number
+#'   of angles `n`, and the resultant vector `C` and `S`, the sums of the
+#'   cosines and sines of the angles. The rows are sorted as by
+#'   [stats::aggregate()], with the first column of `by` varying fastest.
 #'   A missing angle or label is an error.
 #' @seealso [marginal_von_mises()], [draw_group_directions()]
 #' @examples
 #' data <- data.frame(individual = c("a", "a", "b", "b", "b"),
 #'                    heading = c(0.1, 0.4, 2.9, -3.1, 3.0))
-#' aggregate_angles(data, "heading", by = "individual")
+#' resultant_vectors(data, "heading", by = "individual")
 #' @export
-aggregate_angles <- function(data, angle, by) {
+resultant_vectors <- function(data, angle, by) {
   absent <- setdiff(c(angle, by), names(data))
   if (length(absent)) stop("no column ", paste(absent, collapse = ", "), " in the data")
   reserved <- intersect(c("n", "C", "S"), by)

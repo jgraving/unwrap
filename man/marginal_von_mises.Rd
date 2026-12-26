@@ -22,7 +22,7 @@ allow an underscore in the name, which is \code{kappa_mu} in Python.)
 }
 \details{
 Each row of the data is one group: the number of headings \code{n}, and the
-sums \code{C} and \code{S} of their cosines and sines. \code{\link[=aggregate_angles]{aggregate_angles()}} makes this
+sums \code{C} and \code{S} of their cosines and sines. \code{\link[=resultant_vectors]{resultant_vectors()}} makes this
 table from one row per angle. The formula is
 \code{n | vreal(C, S) ~ ...}, with formulas for \code{kappa} and \code{kappamu} as for
 any parameter. The predictors can differ between groups, but not between
