@@ -199,12 +199,13 @@ are not covered: the integral assumes independent Normal effects.
 | `circular_mean(a)` | Circular mean, in `[-pi, pi]` |
 | `circular_sd(a, m = circular_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
 | `resultant_length(a)` | Mean resultant length `R` |
+| `resultant_vectors(data, angle, by)` | A data frame with one row per group of angles: the columns in `by`, the number of angles `n`, and the sums `C` and `S` of their cosines and sines |
 | `resultant_length_from_concentration(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
 | `concentration_from_resultant_length(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density per radian. Keeps the dimensions of `mu` |
 | `vonmises_logpdf(theta, mu, kappa)` | Its logarithm, stable for large `kappa` |
 | `vmu(m)`, `vm_ctrl` | A mean direction as the `circular` package takes it (radians, `[0, 2pi)`), and the matching `control.circular` list, for calls to that package |
-| `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-windows.md) |
+| `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-toward-a-goal.md) |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
 | `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi)`. For posterior predictive checks |
 | `linear_hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |

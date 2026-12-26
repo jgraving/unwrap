@@ -153,3 +153,26 @@ def test_locust_effects_cover_both_concentrations():
     assert np.isclose(t.loc["κ: density", "mean"], 0.4, atol=0.01)
     assert np.isclose(t.loc["κ_μ: order", "mean"], 3.0, atol=0.01)
     assert t.loc["μ: population", "kind"] == "mu"
+
+
+def test_sd_ratio_table_groups_every_effect():
+    """Each row holds the smallest and largest ratio of one group of parameters."""
+    names = {"locust_decision": ["κ, mode 1", "κ SD, mode 1", "μ, mode 1"],
+             "bat_homing": ["κ: eye cover", "κ: + magnet", "p(directed): eye cover",
+                            "μ: eye cover", "σ: tag κ"]}
+    rows = [{"study": s, "effect": e, "kind": "kappa", "fit": fit, "sd": sd}
+            for s, effects in names.items() for e in effects
+            for fit, sd in (("All steps", 1.0), ("Every 2nd step", 2.0 if "magnet" in e else 1.0))]
+    table = posthoc.sd_ratio_table(pd.DataFrame(rows))
+    assert len(table) == 7
+    row = table.loc[("Bats", "Effects of the treatments on κ")]
+    assert (row["smallest ratio"], row["largest ratio"]) == (1.0, 2.0)
+    assert table.loc[("Locust mixture", "Differences between locusts in κ (SD)"), "largest ratio"] == 1.0
+
+
+def test_refit_table_describes_every_refit():
+    from correlated_steps import models
+
+    table = models.refit_table()
+    assert list(table["saved fit"]) == list(models.REFITS)
+    assert set(table["model"]) <= set(models.MODEL_LABELS.values())

@@ -23,8 +23,8 @@ from jinja2 import ChoiceLoader, DictLoader
 log = logging.getLogger("mkdocs.hooks.nav_icons")
 
 ICON_DIR = Path(material.__file__).parent / "templates" / ".icons"
-# Icons the theme does not have (a locust, a two-peaked density), shared with the dataset cards
-# (``dataset_citations.py``). They are named ``unwrap/<file name>``.
+# Icons the theme does not have (a locust, a trajectory, a two-peaked density), shared with the
+# dataset cards (``dataset_citations.py``). They are named ``unwrap/<file name>``.
 LOCAL_ICONS = Path(__file__).parent / "icons"
 
 # Pages, by source path.
@@ -40,20 +40,20 @@ PAGES = {
     "coding-agents.md": "material/robot-outline",
     # Foundations
     "sections/foundations.md": "material/view-grid-outline",
-    "angle-basics.md": "material/angle-acute",
-    "rediscretization.md": "material/vector-polyline",
+    "circular-data-basics.md": "material/angle-acute",
+    "rediscretization.md": "unwrap/trajectory",
     "bayes-basics.md": "material/chart-bell-curve-cumulative",
     "regression-basics.md": "material/chart-scatter-plot",
-    "heading-windows.md": "material/target",
+    "heading-toward-a-goal.md": "material/target",
     "priors.md": "material/tune-variant",
     "mcmc.md": "material/dice-5-outline",
     "glossary.md": "material/book-open-variant-outline",
     # Mathematical guide
     "sections/math.md": "material/view-grid-outline",
     "math/von-mises.md": "material/chart-bell-curve",
-    "math/glms.md": "material/function-variant",
-    "math/glmms.md": "material/account-group-outline",
-    "math/integrated-directions.md": "material/math-integral",
+    "math/circular-glms.md": "material/function-variant",
+    "math/multilevel-circular-glms.md": "material/account-group-outline",
+    "math/marginal-von-mises.md": "material/math-integral",
     "math/mixtures.md": "unwrap/mixture",
     "math/diagnostics.md": "material/stethoscope",
     "links.md": "material/link-variant",
@@ -65,7 +65,6 @@ PAGES = {
     "api.md": "material/language-python",
     "api-r.md": "material/language-r",
     "api-matlab.md": "material/code-braces",
-    "renamed.md": "material/rename-outline",
     "development.md": "material/wrench-outline",
 }
 
@@ -80,7 +79,7 @@ EXAMPLES = {
     "bat_homing": "material/bat",
     "locust_decision": "material/arrow-decision-outline",
     "correlated_steps": "material/shoe-print",
-    "periodic_not_circular": "material/sine-wave",
+    "bear_activity": "material/sine-wave",
     "normative_mechanistic": "material/scale-balance",
 }
 

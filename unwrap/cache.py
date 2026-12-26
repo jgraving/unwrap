@@ -799,7 +799,7 @@ def load_or_fit(name: str, fit_fn, *, meta: dict | None = None,
         obj = load_snapshot(name, expect=meta, data_sha256=data_sha256,
                             adopt=_truthy(ENV_ADOPT),
                             data=data if _is_frame(data) else None)
-        print(f"FIT-CACHE hit: {lbl} <- {_snapshot_files(name)[0]}")
+        print(f"FIT-CACHE hit: {lbl} <- {_snapshot_files(name)[0].name}")
         return obj
     except FileNotFoundError:
         print(f"FIT-CACHE miss: {lbl}; fitting now and saving "

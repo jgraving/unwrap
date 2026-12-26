@@ -34,7 +34,7 @@ def _code(notebook):
     return [(c.get("id"), "".join(c["source"])) for c in notebook["cells"] if c["cell_type"] == "code"]
 
 
-def _own_modules(tree):
+def _package_imports(tree):
     """Names that the notebook's imports bind to unwrap or a study: {name: is a module}."""
     studies = {p.stem for p in (ROOT / "notebooks").iterdir()} | {"unwrap"}
     out = {}
@@ -54,9 +54,9 @@ def test_python_calls_open_their_source(path):
     notebook = json.loads(path.read_text("utf-8"))
     cells = hook._python_cells(notebook, hook.PyIndex())
     trees = {i: ast.parse(hook._MAGIC.sub("", source)) for i, source in _code(notebook)}
-    own = {}
+    imported = {}
     for tree in trees.values():
-        own.update(_own_modules(tree))
+        imported.update(_package_imports(tree))
     missing = []
     for cell, tree in trees.items():
         links = cells.get(cell, ((), {}))[1]
@@ -64,9 +64,9 @@ def test_python_calls_open_their_source(path):
             if not isinstance(node, ast.Call):
                 continue
             f = node.func
-            if isinstance(f, ast.Name) and own.get(f.id) is False and ("name", f.id) not in links:
+            if isinstance(f, ast.Name) and imported.get(f.id) is False and ("name", f.id) not in links:
                 missing.append(f.id)
-            elif (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and own.get(f.value.id)
+            elif (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and imported.get(f.value.id)
                   and ("attr", f.value.id, f.attr) not in links):
                 missing.append(f"{f.value.id}.{f.attr}")
     assert not missing

@@ -2,6 +2,8 @@
 
 These rules apply to every example notebook, in Python and in R. The reader is a biologist who knows some statistics. They have not seen our code, our earlier models or our test runs.
 
+**Use the technical term, and explain it.** Plain writing means that a term is explained, and never that it is replaced with something vaguer. See [Technical terms](#technical-terms).
+
 ## Order of the page
 
 1. **Question and answer.** Open with the biological question, the experiment and a short box with what we found.
@@ -56,13 +58,31 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 - A notebook adds only what differs from the guide, with one sentence of context before the link.
 - Use the terms of the guide, such as "rediscretize", and cite the original papers for methods.
 
+## Technical terms
+
+- Use the standard term of the field for every method, model and mechanism: ring attractor, circular Kalman filter, partial pooling, random slope, mediator, mixture weight, bifurcation, optomotor response.
+- Explain the term where it first appears on the page: what it is, how it works and what it does in this example. Then keep using the term.
+- Never replace a term with a paraphrase, not even in a table or a caption. "A ring of neurons" is not an explanation of a ring attractor. It leaves out what makes it one: the recurrent connections that stabilize a single bump of activity.
+- An explanation adds information. If a sentence says less than the term, it is too simple.
+- Use the term that readers would search for, and that the cited papers use.
+- Link to the [glossary](../docs/glossary.md) or the guide for statistical terms, in addition to the short explanation on the page.
+
+| Too vague | Write |
+| --- | --- |
+| A ring of neurons with one bump of activity | A ring attractor: a recurrent network of heading-direction cells, in which cells with similar preferred directions excite each other and all others are inhibited, so that a single bump of activity is stable |
+| The animal suddenly turns to one goal | The path bifurcates: above a critical angle between the goals, the animal commits to one of them |
+| Locusts with few headings are estimated partly from the others | Partial pooling: locusts with few headings are estimated partly from the others |
+| The part of the effect that acts through speed | The indirect effect, mediated by speed: the approach changes the speed, and the speed changes the headings |
+| The share of directed bearings | The mixture weight, which is the share of bearings from the directed component |
+
 ## Language
 
-- Write short, direct sentences with ordinary technical words.
+- Write short, direct sentences. Keep the technical terms, and explain them (see above).
 - Name things instead of pointing at them. Avoid "both", "the two" or "these quantities" when the reader has to work out what is meant.
 - When you compare, say what is compared, in which direction and by how much. "Similar" is not enough.
 - State a result with its numbers and its interval, and then say what it means for the animals.
 - Do not claim more than the model shows, for example about the mechanism.
+- Do not describe a model, a prior or a sampler as if it were a person. It does not know, see, learn, tell things apart or get told anything. Say what it does statistically: it estimates, predicts, represents, decomposes, weights or averages over. Common usage such as "the model predicts" is fine.
 
 | Avoid | Write |
 | --- | --- |
@@ -72,6 +92,9 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 | We average over both | The score integrates over the mean direction and the concentration of the new locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
+| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the concentration within animals and the concentration between animals as separate parameters |
+| The model is not told that locusts turn left and right | The priors contain no information about left and right turns |
+| The model sees more data than there is | The likelihood counts correlated headings as independent, so the intervals are too narrow |
 | The positive `kmu_slope[t_density]` shows | The slope of κ_μ for density is positive, so |
 
 ## Checks and saved fits
@@ -87,4 +110,5 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 - [ ] Every prior is listed with a reason
 - [ ] Every number in the text matches the output of the last run
 - [ ] Every general topic links to the guide
+- [ ] Every method, model and mechanism has its standard name, with an explanation at first use
 - [ ] The Python and R pages have the same structure, text and figures

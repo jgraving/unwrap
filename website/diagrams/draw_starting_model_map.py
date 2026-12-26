@@ -250,7 +250,7 @@ def render(paper=False, theme="light"):
         card(488, 49, 216, 55),
         text(130, 65, "Learn the foundations", size=12.5, bold=True, anchor="middle"),
         link("entry-biology", 130, 81, "Biological questions", "choose-a-model/#start-from-your-data-and-question", size=11.65, anchor="middle"),
-        link("entry-angles", 41, 96, "Angles", "angle-basics/", size=11.65),
+        link("entry-angles", 41, 96, "Angles", "circular-data-basics/", size=11.65),
         text(85, 96, "·", size=11.65, color=MUTED),
         link("entry-glms", 95, 96, "GLMs", "regression-basics/", size=11.65),
         text(131, 96, "·", size=11.65, color=MUTED),
@@ -295,7 +295,7 @@ def render(paper=False, theme="light"):
     # Model cards.
     parts.extend([
         card(glm - 91, 308, 182, 25, emphasis=True),
-        link("model-glmm", glm, 325, labels["model_card"], "math/glmms/", size=13.2, anchor="middle"),
+        link("model-glmm", glm, 325, labels["model_card"], "math/multilevel-circular-glms/", size=13.2, anchor="middle"),
         card(mixture - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
         link("model-mixture", mixture, 325, labels["mixture_card"], "math/mixtures/#add-animal-differences-to-a-mixture", size=12.6, anchor="middle"),
         card(periodic - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
@@ -318,7 +318,7 @@ def render(paper=False, theme="light"):
         parts.extend(notebook_links(right - 70, y, notebook))
     side_examples = (
         (mixture, (("Bat homing", "bat_homing"), ("Locust decision-making", "locust_decision"))),
-        (periodic, (("Black bear activity", "periodic_not_circular"),)),
+        (periodic, (("Black bear activity", "bear_activity"),)),
     )
     for x, examples in side_examples:
         parts.append(card(x - COLUMN_WIDTH / 2, 353, COLUMN_WIDTH, 77))
@@ -466,7 +466,7 @@ def render_web(theme="light"):
     entries = (
         ("Learn the foundations", [
             ("entry-biology", "Biological questions", "choose-a-model/#start-from-your-data-and-question"),
-            ("entry-angles", "Angles", "angle-basics/"),
+            ("entry-angles", "Angles", "circular-data-basics/"),
             ("entry-glms", "GLMs", "regression-basics/"),
             ("entry-bayes", "Bayesian basics", "bayes-basics/")]),
         ("Set up to run a notebook", [
@@ -529,7 +529,7 @@ def render_web(theme="light"):
 
     # Models and their worked examples.
     m0 = t_end + 26
-    parts += pill(lx, m0, col, labels["model_card"], "model-glmm", "math/glmms/")
+    parts += pill(lx, m0, col, labels["model_card"], "model-glmm", "math/multilevel-circular-glms/")
     parts += pill(rx, m0, col, labels["mixture_card"], "model-mixture",
                   "math/mixtures/#add-animal-differences-to-a-mixture")
     e0 = m0 + 56

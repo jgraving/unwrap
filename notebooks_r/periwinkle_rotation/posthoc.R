@@ -28,6 +28,57 @@ mean_direction_draws <- function(frame, name, fit, x) {
   mean_direction(name, cf$intercept, cf$slope, x) - frame_offset(frame)
 }
 
+# Posterior predictive density per radian (directions x distances) of a new
+# heading in the original frame: the model's density averaged over the draws,
+# with the Normal density wrapped onto the circle. The density of one draw is
+# a Fourier series in the heading, (1 + 2 sum_n rho_n cos(n (y - mu))) / (2 pi),
+# with rho_n = I_n(kappa) / I_0(kappa) for the von Mises and
+# exp(-n^2 sigma^2 / 2) for the wrapped Normal distribution, so averaging the
+# coefficients over the draws averages the density.
+predictive_density <- function(frame, name, fit, distances, directions, n_terms = 40) {
+  mu <- mean_direction_draws(frame, name, fit, log1p(distances))
+  cf <- coef_draws(fit)
+  total <- matrix(1, length(directions), length(distances))
+  for (n in seq_len(n_terms)) {
+    rho <- if (name == "gaussian") exp(-0.5 * (n * cf$sigma)^2) else
+      besselI(cf$kappa, n, TRUE) / besselI(cf$kappa, 0, TRUE)
+    moment <- colMeans(rho * exp(-1i * n * mu))
+    total <- total + 2 * Re(outer(exp(1i * n * directions), moment))
+  }
+  total / (2 * pi)
+}
+
+# Estimates of the model `name` from the recorded and the rotated headings:
+# posterior mean and 90% HDI, with the mean directions rotated back. `fits`
+# is periwinkle_load_frames().
+estimates_table <- function(fits, name, gate = NULL, distances = c(5, 20, 100)) {
+  text <- function(v, digits, unit = "") {
+    v <- gsub("-", "\u2212", sprintf("%.*f%s", digits, v, unit))
+    sprintf("%s [%s, %s]", v[1], v[2], v[3])
+  }
+  linear <- function(x) text(c(mean(x), as.numeric(linear_hdi(x, prob = 0.9))), 2)
+  spread <- if (name == "gaussian") "sigma" else "kappa"
+  columns <- lapply(names(fits), function(frame) {
+    if (!is.null(gate) && !converged(gate, frame, name))
+      return(rep("did not converge", length(distances) + 2))
+    mu <- mean_direction_draws(frame, name, fits[[frame]], log1p(distances))
+    cf <- coef_draws(fits[[frame]])
+    c(apply(mu, 2, function(draws) {
+        center <- circular_mean(draws)
+        hdi <- center + as.numeric(linear_hdi(wrap_pi(draws - center), prob = 0.9))
+        text(wrap_pi(c(center, hdi)) * 180 / pi, 0, "\u00b0")
+      }), linear(cf$slope), linear(cf[[spread]]))
+  })
+  data.frame(
+    "Parameter" = c(sprintf("Mean direction at %d cm", distances),
+      if (name == "vm_tan2") "Slope before the link" else "Slope, radians",
+      if (name == "gaussian") "Standard deviation, \u03c3 (radians)" else
+        "Concentration, \u03ba"),
+    "Recorded headings" = columns[[1]], "Rotated headings" = columns[[2]],
+    "Name in the code" = c(rep("", length(distances)), "b_log_distance", spread),
+    check.names = FALSE)
+}
+
 # Check the mean direction against the fit: brms's pointwise
 # log-likelihood must equal the density evaluated at it.
 check_mean_direction <- function(frame, name, fit, data, tol = 1e-6) {
@@ -45,6 +96,10 @@ check_mean_direction <- function(frame, name, fit, data, tol = 1e-6) {
                       "log-likelihood (max difference ", signif(err, 3), ")")
   err
 }
+
+# The model's name on one line, for tables and printed checks.
+model_label <- function(name) gsub("\n", " ", unname(PERIWINKLE_LABELS[name]))
+HEADINGS <- c(original = "recorded", rotated = "rotated")
 
 # Gate: R-hat <= 1.01, bulk and tail ESS >= 400 and no divergences on the scalar
 # parameters; the identity-link intercept is an angle (circular R-hat/ESS).
@@ -81,8 +136,8 @@ check_gate <- function(gate) {
     g <- gate[i, ]
     verdict <- if (g$passed) "pass" else if (g$should_converge) "FAIL" else
       "did not converge (expected)"
-    cat(sprintf("%-8s %-12s R-hat %.3f (%s), bulk ESS %.0f, tail ESS %.0f, divergences %d: %s\n",
-                g$frame, g$model, g$rhat, g$param, g$ess, g$ess_tail, g$divergences, verdict))
+    cat(sprintf("%s, %s headings: R-hat %.3f (%s), bulk ESS %.0f, tail ESS %.0f, divergences %d: %s\n",
+                model_label(g$model), HEADINGS[[g$frame]], g$rhat, g$param, g$ess, g$ess_tail, g$divergences, verdict))
   }
   bad <- gate$should_converge & !gate$passed
   if (any(bad)) stop("convergence gate failed for ",
@@ -106,8 +161,7 @@ pointwise_elpd <- function(fit) {
 }
 
 # Each model's ELPD minus the best converged model's in one frame, with
-# the SE of the paired difference sqrt(n var(d)) (Python's
-# unwrap.loo.elpd_diff_from_pointwise).
+# the SE of the paired difference sqrt(n var(d)).
 elpd_diff_vs_best <- function(by_model, frame, gate) {
   loo_by_model <- lapply(by_model, pointwise_elpd)
   elpd <- lapply(loo_by_model, `[[`, "elpd")

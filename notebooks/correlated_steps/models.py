@@ -111,23 +111,26 @@ def build(refit: Refit, df):
     raise KeyError(refit.study)
 
 
-def refit_table(names=None):
-    """What varies between the refits: one row per refit in :data:`REFITS`.
+#: The model names of :data:`REFITS` in words.
+MODEL_LABELS = {"": "No predictors", "t_density": "Density", "t_order": "Order",
+                "t_density + t_order": "Density + Order", "t_density * t_order": "Density × Order",
+                "bimodal": "Two directions per locust", "vmu": "von Mises–uniform mixture",
+                "+ neighbor alignment": "+ neighbor alignment"}
 
-    Each refit is its study's own model (builder, priors, sampler settings and
-    seed) on a thinned step table; the table lists the study, the model, the
-    thinning (every ``every``-th step from ``offset``) and any change from the
-    study's own settings.
-    """
+
+def refit_table(names=None):
+    """The refits in :data:`REFITS`, one row each: the study, the model, the
+    steps it was fitted to and the name of the saved fit."""
     import pandas as pd
 
-    names = list(REFITS) if names is None else list(names)
+    from correlated_steps import data
+
+    every = {1: "all", 2: "every 2nd", 3: "every 3rd"}
     rows = []
-    for name in names:
+    for name in (REFITS if names is None else names):
         r = REFITS[name]
-        rows.append({"refit": name, "study": r.study, "model": r.model or "intercept only",
-                     "steps kept": f"every {r.every}" + (f" from {r.offset}" if r.offset else ""),
-                     "change": "; ".join(filter(None, [
-                         f"{r.draws} draws per chain" if r.draws else "",
-                         f"{r.step_length:g} m steps" if r.step_length else ""])) or "-"})
+        rows.append({"study": data.STUDIES[r.study].title, "model": MODEL_LABELS[r.model],
+                     "steps": every[r.every] + (", the other half" if r.offset else "")
+                     + (f", {r.step_length:g} m long" if r.step_length else ""),
+                     "saved fit": name})
     return pd.DataFrame(rows)

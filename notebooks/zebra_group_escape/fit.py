@@ -146,9 +146,15 @@ def fit_name(name, cache_prefix=CACHE_PREFIX):
     return f"{cache_prefix}_{models.CACHE_CODES[name]}"
 
 
+#: Names of two models in the metadata of the saved fits, from before they were
+#: renamed.
+SAVED_NAMES = {"+ focal speed": "Self", "+ neighbor distance": "+ others' motion"}
+
+
 def fit_meta(name, df, seed=SEED, cache_prefix=CACHE_PREFIX):
     response, mu_rhs, kappa_rhs, _ = models.ALL_MODELS[name]
-    return {"model": f"{cache_prefix} {name}",
+    base, bracket, variant = name.partition(" (")
+    return {"model": f"{cache_prefix} {SAVED_NAMES.get(base, base)}{bracket}{variant}",
             "formula": f"{response} ~ {mu_rhs} | kappa ~ {kappa_rhs}",
             "seed": int(seed), "n_obs": int(len(df)), **models.MODEL_SAMPLING}
 

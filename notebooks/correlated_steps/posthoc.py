@@ -248,6 +248,38 @@ def sd_ratios(table, full="All steps"):
     return ratios.reset_index()
 
 
+#: The parameters of :func:`effects` in words, by study and start of the name.
+PARAMETER_GROUPS = {
+    "locust_marching": (("κ_μ:", "Effects of order and density on κ_μ, between locusts"),
+                        ("κ:", "Effects of order and density on κ, within locusts"),
+                        ("μ:", "Mean direction of the population"),
+                        ("σ:", "Differences between locusts in κ (SD)")),
+    "locust_decision": (("κ SD", "Differences between locusts in κ (SD)"),
+                        ("κ,", "Concentration κ around each of the two directions"),
+                        ("μ,", "The two mean directions")),
+    "bat_homing": (("κ:", "Effects of the treatments on κ"),
+                   ("p(directed):", "Effects of the treatments on the share of directed steps"),
+                   ("μ:", "Effects of the treatments on the mean direction"),
+                   ("σ:", "Differences between bats (SD)")),
+    "zebra_group_escape": (("κ:", "Effects of the approach and the neighbors on κ"),
+                           ("μ:", "Effect of the approach on the mean direction"))}
+
+
+def parameter_group(study, effect):
+    """The description in :data:`PARAMETER_GROUPS` of an effect of :func:`effects`."""
+    return next(text for start, text in PARAMETER_GROUPS[study] if effect.startswith(start))
+
+
+def sd_ratio_table(table, fit="Every 2nd step"):
+    """:func:`sd_ratios` of one thinned fit, as the smallest and largest ratio
+    in each group of parameters."""
+    ratios = sd_ratios(table)
+    ratios["parameters"] = [parameter_group(s, e) for s, e in zip(ratios["study"], ratios["effect"])]
+    ratios["study"] = [data.STUDIES[s].title for s in ratios["study"]]
+    return (ratios.groupby(["study", "parameters"])[fit].agg(["min", "max"])
+            .rename(columns={"min": "smallest ratio", "max": "largest ratio"}))
+
+
 # ----------------------------------------------------------------------
 # Model comparisons
 # ----------------------------------------------------------------------
@@ -257,8 +289,10 @@ def group_loo_ranking(fits, df):
     from locust_marching import posthoc as la_posthoc
 
     table, _ = la_posthoc.direction_agreement_comparison(fits, df)
-    return table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
-                                 "se_delta": "se_delta_elpd"})
+    table = table.rename(columns={"model": "pretty_name", "delta": "delta_elpd",
+                                  "se_delta": "se_delta_elpd"})
+    table["pretty_name"] = table["pretty_name"].replace("Intercept-only", "No predictors")
+    return table
 
 
 def se_by_animal(elpd_a, elpd_b, animal):
@@ -306,6 +340,14 @@ def sampling_summary(idata, max_size=1000):
             "min_ess_tail": round(check.min_ess_tail)}
 
 
+def sampling_table(fits):
+    """:func:`sampling_summary` of several fits (``{label: idata}``), one row per fit."""
+    table = pd.DataFrame({label: sampling_summary(idata) for label, idata in fits.items()}).T
+    return (table.astype({"divergences": int, "min_ess_bulk": int, "min_ess_tail": int})
+            .rename(columns={"max_rhat": "highest R-hat", "min_ess_bulk": "lowest bulk ESS",
+                             "min_ess_tail": "lowest tail ESS"}))
+
+
 def pointwise_elpd(idata):
     from unwrap.loo import loo_pointwise
 
@@ -343,6 +385,9 @@ def bat_se_rows(df, vmu, vm):
 
 
 def se_table(rows):
+    """The rows of :func:`mixture_se_rows` and :func:`bat_se_rows` with
+    ``ratio``, the ELPD difference over its standard error across animals, and
+    ``inflation``, that standard error over the one across steps."""
     t = pd.DataFrame(rows)
     t["ratio"] = t["delta_elpd"] / t["se_animal"]
     t["inflation"] = t["se_animal"] / t["se_step"]
@@ -557,14 +602,14 @@ def zebra_effect_table(fits):
 # Notebook tables
 # ----------------------------------------------------------------------
 def study_table(tables):
-    """One row per study: its step length, steps, animals, runs and the
-    pairs of steps one step apart."""
+    """One row per study: the distance between successive steps, the steps,
+    animals and unbroken runs of steps, and the pairs of successive steps."""
     return pd.DataFrame([
         {"study": data.STUDIES[k].title,
-         "step": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
+         "distance between steps": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
          "steps": len(df), "animals": df["animal"].nunique(), "runs": df["run"].nunique(),
-         "pairs 1 step apart": len(data.steps(df).pairs()[0])}
-        for k, df in tables.items()]).set_index("study")
+         "pairs of successive steps": len(data.steps(df).pairs()[0])}
+        for k, df in tables.items()]).set_index("study").replace({"1 trials": "1 trial"})
 
 
 def metric_comparison_table(comparison):
@@ -584,19 +629,16 @@ def metric_comparison_table(comparison):
             .pivot(index="order", columns="label", values="cell")[list(METRICS.values())])
 
 
-def sweep_table(sweeps):
-    """The step-length sweeps of every study, one block per study."""
-    return pd.concat({data.STUDIES[k].title: t.set_index("step_length")[
-        ["turning", "turning_lo", "turning_hi", "turns_null", "turns_null_hi", "animals"]]
-        for k, t in sweeps.items()})
-
-
 def first_null_step_table(sweeps):
     """Each study's step length against the shortest one at which the
     turning-angle correlation reaches the turns-shuffled null."""
     return pd.DataFrame([
-        {"study": data.STUDIES[k].title, "used": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
-         "shortest step at the turns-shuffled null":
+        {"study": data.STUDIES[k].title,
+         "step length in the study": f"{data.STUDIES[k].spacing:g} {data.STUDIES[k].unit}",
+         "turning-angle correlation at this length": "{:.2f} [{:.2f}, {:.2f}]".format(
+             *t.set_index("step_length").loc[data.STUDIES[k].spacing,
+                                             ["turning", "turning_lo", "turning_hi"]]),
+         "shortest step in the range of shuffled turns":
              f"{t.loc[t['turning'] <= t['turns_null_hi'], 'step_length'].min():g} {data.STUDIES[k].unit}"}
         for k, t in sweeps.items()]).set_index("study")
 
@@ -608,29 +650,40 @@ def zebra_step_table(sweep, zebra_step, lengths=(2.0, 5.0)):
     ``sweep`` is the zebra step-length sweep and ``zebra_step`` the result of
     ``figures.compute_zebra_step_length``."""
     z = sweep.set_index("step_length").loc[list(lengths)]
-    return pd.DataFrame({
-        "steps": z["steps"],
-        "median step (s)": z["median_step_s"],
-        "post-approach steps per zebra (median)": z["median_post_steps"],
-        f"zebras with ≥ {MIN_POST_STEPS} post-approach steps":
+    table = pd.DataFrame({
+        "steps": z["steps"].astype(str),
+        "median duration of a step (s)": z["median_step_s"].map("{:.1f}".format),
+        "steps per zebra after the approach (median)": z["median_post_steps"].map("{:.0f}".format),
+        f"zebras with at least {MIN_POST_STEPS} steps after the approach":
             z["zebras_keeping_min_post_steps"].astype(str) + " of "
             + z["zebras_with_post_steps"].astype(str),
-        "turning-angle correlation": z["turning"],
-        "residual autocorrelation, lag 1":
-            [zebra_step["residual"][k].iloc[0]["mean"] for k in z.index],
-        "residual autocorrelation, 10 m apart":
-            [zebra_step["residual"][k].iloc[1]["mean"] for k in z.index],
-    })
+        "turning-angle correlation": z["turning"].map("{:.2f}".format),
+        "residual autocorrelation, successive steps":
+            [f"{zebra_step['residual'][k].iloc[0]['mean']:.2f}" for k in z.index],
+        "residual autocorrelation, steps 10 m apart":
+            [f"{zebra_step['residual'][k].iloc[1]['mean']:.2f}" for k in z.index],
+    }).T
+    return table.set_axis([f"{length:g} m steps" for length in lengths], axis=1)
+
+
+def standard_error_table(se):
+    """:func:`se_table` with its columns in words."""
+    return se.set_index(["data", "subset"]).rename(columns={
+        "delta_elpd": "ELPD difference", "se_step": "SE across steps",
+        "se_animal": "SE across animals", "ratio": "difference / SE across animals",
+        "inflation": "SE across animals / SE across steps"})
 
 
 def lag1_table(acf):
-    """The lag-1 residual autocorrelation against its permutation null, and
-    the lag-1 heading autocorrelation, of every study (90% intervals)."""
+    """Autocorrelation of successive steps in every study, with 90% intervals:
+    what the model leaves, its range for shuffled steps, and the headings
+    around each animal's mean direction."""
     def fmt(t, col=""):
         return (f"{t[col + 'mean'].iloc[0]:.2f} "
                 f"[{t[col + 'lo'].iloc[0]:.2f}, {t[col + 'hi'].iloc[0]:.2f}]")
 
     return pd.DataFrame([
-        {"study": data.STUDIES[k].title, "residual, lag 1": fmt(r),
-         "null, lag 1": fmt(r, "null_"), "heading, lag 1": fmt(h)}
+        {"study": data.STUDIES[k].title, "left by the model": fmt(r),
+         "left by the model, steps shuffled": fmt(r, "null_"),
+         "headings around each animal's mean": fmt(h)}
         for k, (r, h) in acf.items()]).set_index("study")
