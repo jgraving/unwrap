@@ -198,9 +198,9 @@ fit_model <- function(name, formula, prior, data, init = NULL) {
         init = init, control = list(adapt_delta = 0.9), backend = "cmdstanr", refresh = 0, silent = 2))
 }
 
-# brms names: Intercept is the mean direction at the average cue (here x = 0), and
-# b holds the slope.
-start <- list(Intercept = circular_mean(data$y), b = array(0, dim = 1))
+# Names in brms: Intercept is the mean direction at the average cue (here x = 0), b holds
+# the slope, and Intercept_kappa is the concentration before softplus (its prior mean).
+start <- list(Intercept = circular_mean(data$y), b = array(0, dim = 1), Intercept_kappa = 2)
 fit_constant <- fit_model("constant", bf(y ~ x, kappa ~ 1, family = unwrap_von_mises),
                           prior_constant, data, init = rep(list(start), CHAINS))
 diagnose_fit(fit_constant, circular_parameters = "b_Intercept", gate = TRUE)
@@ -336,7 +336,7 @@ data.frame(model = c("Changing concentration", "Constant concentration"),
            pareto_k_max = round(c(elpd_changing$pareto_k_max, elpd_constant$pareto_k_max), 1))
 ```
 
-The model with a changing concentration predicts the headings better: the ELPD of the model with a constant concentration is much lower, by several standard errors. The difference comes from the weak and the strong cues, where the constant concentration is too high or too low. In the middle of the range, the two models predict about equally well.
+The model with a changing concentration predicts the headings better: the ELPD of the model with a constant concentration is 51 lower, with a standard error of 9. The difference comes from the weak and the strong cues, where the constant concentration is too high or too low. In the middle of the range, the two models predict about equally well.
 
 ## Do simulated animals look like the observed ones?
 
@@ -473,7 +473,7 @@ save_figure(treatment_plot(data_treatment, grid_x, curves,
   wrap_pi(true$treated$mu - true$control$mu)), "treatment", 10, 3.7)
 ```
 
-At the weakest cue, the control and the treated animals head in similar directions: the difference is −10° [−25°, 5°]. It grows to −112° [−119°, −104°] at the strongest cue, so the treated animals turn much less with the cue. The concentration of the treated animals is lower at every cue strength.
+At the weakest cue, the control and the treated animals head in similar directions: the difference is −10° [−24°, 5°]. It grows to −112° [−120°, −105°] at the strongest cue, so the treated animals turn much less with the cue. The concentration of the treated animals is lower at every cue strength.
 
 Most intervals contain the true value, but not all of them. The estimated difference in concentration at $x=0$ is −0.57 [−0.78, −0.35], and the true difference is −0.81. This is expected: about one in ten 90% intervals misses the true value, even if the model is correct. The Python and the R version of this page simulate different headings, so their estimates differ as well.
 
