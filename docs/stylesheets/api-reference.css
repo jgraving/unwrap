@@ -1,0 +1,56 @@
+/* The API reference (docs/reference/): Python pages from mkdocstrings and R
+   pages from website/hooks/api_reference.py, which use the same classes. */
+
+/* Names: code, like everywhere else a function is named. */
+.md-typeset .doc-heading { margin-top: 0; font-stretch: normal; letter-spacing: 0; }
+.md-typeset h2.doc-heading { font-size: 1.15rem; }
+.md-typeset h3.doc-heading { margin: 0 0 .6rem; font-size: .95rem; }
+.md-typeset .doc-children .doc-children > .doc-object + .doc-object { margin-top: 1.4rem; }
+.md-typeset .doc-heading .doc-object-name,
+.md-typeset .doc-heading code {
+  padding: 0;
+  background: none;
+  color: var(--uw-on-surface);
+  font-family: var(--md-code-font-family);
+  font-size: 1em;
+  font-weight: 650;
+}
+.md-typeset .doc-heading .doc-labels code { color: var(--md-default-fg-color--light); font-size: .7rem; font-weight: 400; }
+
+/* A rule between the entries of a page. */
+.md-typeset h2.doc-heading { margin-top: 2.4rem; padding-top: 1.4rem; border-top: 1px solid var(--uw-outline-variant); }
+.md-typeset .doc-class .doc-children { margin-top: 1.2rem; padding-left: 1rem; border-left: 2px solid var(--uw-outline-variant); }
+
+/* Source button and link to the other language. */
+.md-typeset .uw-api-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.3rem 0 .8rem; }
+.md-typeset .uw-api-row > * {
+  padding: .1rem .65rem;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: var(--uw-shape-full);
+  color: var(--uw-primary);
+  font-size: .68rem;
+  line-height: 1.7;
+  text-decoration: none;
+}
+.md-typeset .uw-api-row > *:hover { background: color-mix(in srgb, var(--uw-primary) 10%, transparent); }
+.md-typeset .uw-api-row code { padding: 0; background: none; color: inherit; font-size: .95em; }
+
+/* Signature. */
+.md-typeset .doc-signature > pre { margin: 0; }
+.md-typeset .doc-signature > pre > code { border-left: 3px solid var(--uw-primary); border-radius: 4px var(--uw-shape-s) var(--uw-shape-s) 4px; }
+.md-typeset .doc-signature { margin: 0 0 1em; }
+
+/* Parameters, returned values and errors: one hanging paragraph each. */
+.md-typeset .doc-section-title { display: block; margin: 1.1rem 0 .3rem; color: var(--uw-on-surface); font-weight: 650; }
+.md-typeset p:has(> .doc-section-title) { margin: 0; }
+.md-typeset p:has(> .doc-section-title) + ul { margin: 0; }
+.md-typeset li.doc-section-item { list-style: none; margin: 0 0 .45rem .1rem; padding-left: 1.2rem; text-indent: -1.2rem; }
+.md-typeset li.doc-section-item > * { text-indent: 0; }
+.md-typeset li.doc-section-item .doc-md-description,
+.md-typeset li.doc-section-item .doc-md-description > p:first-child { display: inline; }
+.md-typeset li.doc-section-item b code { padding: 0; background: none; color: var(--uw-on-surface); }
+
+/* "See also" lists and notes. */
+.md-typeset .doc-notes > ul { margin: 0; }
+.md-typeset .doc-notes > ul > li { list-style: none; margin: 0 0 .45rem .1rem; }
+.md-typeset .doc-notes > p:first-child { margin-top: 0; }
