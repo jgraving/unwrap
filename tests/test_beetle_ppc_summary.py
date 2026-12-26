@@ -26,7 +26,7 @@ def test_one_row_per_beetle_condition_and_source():
                 f"boot_R_{condition}": {b: around(0.5) for b in beetles},
                 f"mu_{condition}_draw": around(0, (400, 2)), f"R_{condition}_draw": around(0.5, (400, 2))}
     ppc["boot_mu_off"]["2"] = ppc["boot_R_off"]["2"] = nothing
-    table = ppc_summary(ppc).set_index(["beetle", "condition", "source"])
+    table = ppc_summary(ppc).set_index(["individual", "condition", "source"])
     assert len(table) == 2 * 3 * 2 - 1 and ("2", "off", "bootstrap") not in table.index
     group = table.loc[("", "off", "bootstrap")]
     np.testing.assert_allclose([abs(group["mu_mean"]), group["R_mean"]], [np.pi, 0.5], atol=0.03)

@@ -475,7 +475,7 @@ def draw_ppc_point(ax, row, y, quantity, *, ms, mew, lw):
 def draw_ppc_group_panel(ax, summary, quantity):
     """Panel a or b of :func:`plot_ppc`: all beetles together, light off above
     light on, each with the data just above the model."""
-    for row in summary[summary["beetle"] == ""].itertuples():
+    for row in summary[summary["individual"] == ""].itertuples():
         model = row.source == "posterior"
         y = (row.condition == "on") + (0.12 if model else -0.12)
         draw_ppc_point(ax, row, y, quantity, ms=3.2, mew=0.9, lw=1.2 if model else 1.0)
