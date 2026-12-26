@@ -138,20 +138,20 @@ brms. The data have one row for each animal and condition, with the number of
 headings $n$ and the sums $C$ and $S$. The formulas set the predictors of the
 population direction, of the concentration of the headings within animals
 (`kappa`) and of the concentration of the mean directions between animals
-(`kappa_mu`, or `kappamu` in brms). In this example, `y` holds the headings in
-radians, and both concentrations depend on a predictor `order`.
+(`kappa_mu`, or `kappamu` in brms). `resultant_vectors` makes this
+table from the headings, and its argument `by` has to include every predictor.
+In this example, `y` holds the headings in radians, and both concentrations
+depend on a predictor `order`.
 
 === "Python (Bambi)"
 
     ```python
     import bambi as bmb
-    from unwrap.families import MarginalVonMises, draw_group_directions
+    import numpy as np
 
-    animals = (
-        df.assign(C=np.cos(df["y"]), S=np.sin(df["y"]))
-        .groupby(["animal", "order"], as_index=False)
-        .agg(n=("y", "size"), C=("C", "sum"), S=("S", "sum"))
-    )
+    from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
+
+    animals = resultant_vectors(df, "y", by=["animal", "order"])
     model = bmb.Model(
         bmb.Formula(
             "c(n, C, S) ~ 1",
@@ -192,8 +192,7 @@ radians, and both concentrations depend on a predictor `order`.
     library(brms)
     library(unwrap)
 
-    animals <- aggregate(cbind(n = 1, C = cos(y), S = sin(y)) ~ animal + order,
-                         data = df, FUN = sum)
+    animals <- resultant_vectors(df, "y", by = c("animal", "order"))
 
     fit <- brm(
       bf(n | vreal(C, S) ~ 1,
