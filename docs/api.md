@@ -32,13 +32,13 @@ import bambi as bmb
 formula = bmb.Formula("heading ~ cue", "kappa ~ cue")
 ```
 
-`heading` and `cue` are columns in your data, holding headings in radians
-and a treatment indicator or category. `heading ~ cue` asks whether the cue
-changes mean direction, and `kappa ~ cue` asks whether it changes
-directional consistency. The formula only specifies the relationships. Pass
-it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for the mean direction, `softplus` for concentration) and
-suitable priors, as in the
-[circular regression tutorial](notebooks/circular_regression.ipynb).
+`heading` and `cue` are columns in your data, holding headings in radians and
+a treatment indicator or category. `heading ~ cue` estimates the effect of the
+cue on the mean direction, and `kappa ~ cue` its effect on the concentration
+(directional consistency). The formula only specifies the relationships. Pass
+it to `bmb.Model` with `family="vonmises"`, the links below (`identity` for
+the mean direction, `softplus` for concentration) and suitable priors, as in
+the [circular regression tutorial](notebooks/circular_regression.ipynb).
 
 When each animal is measured several times, add animal-specific effects to
 make a multilevel GLM:
@@ -55,7 +55,7 @@ among animals, and `(1 | animal)` lets baseline concentration vary. This
 design assumes the cue varies within animals, so that each animal's
 response can be estimated. Choose the grouping to match the experiment.
 These group effects act on the predictor scale. The
-[multilevel GLM chapter](math/glmms.md#circular-offsets-between-animal-alignment)
+[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-between-animal-alignment)
 explains how they differ from circular offsets, which you specify
 explicitly in PyMC.
 
@@ -192,10 +192,10 @@ from unwrap.prior import CircularUniformPrior
 priors = {"Intercept": CircularUniformPrior(), "x": bmb.Prior("Normal", mu=0, sigma=1)}
 ```
 
-For the concentration, use an ordinary Normal prior on the linear predictor
-and let the softplus link keep `kappa` positive. `inverse_softplus` gives the
-location for a target concentration:
-`bmb.Prior("Normal", mu=inverse_softplus(3.0), sigma=1)`.
+For the concentration, use an ordinary Normal prior on the linear predictor.
+The softplus link keeps `kappa` positive. `inverse_softplus` gives the
+location for a target concentration: `bmb.Prior("Normal",
+mu=inverse_softplus(3.0), sigma=1)`.
 
 See [Choosing priors](priors.md) for how to pick values.
 
@@ -308,8 +308,9 @@ These functions take posterior draws or numbers as arrays.
 | `summarize_directed(y, mu, kappa, w=0.5, prob=0.90)` | A table with each heading's posterior mean probability, its HDI and the posterior probability that the directed component explains it better, and the draws. |
 
 A mixture of several von Mises components has the same likelihood when two of
-them swap, so chains can disagree about which is first. Sort the components
-before checking convergence or summarizing one of them:
+them swap, so chains can have the components in a different order (label
+switching). Sort the components before checking convergence or summarizing one
+of them:
 
 ```python
 from unwrap.diagnostics import check_convergence
@@ -438,7 +439,7 @@ Use `wrap_0_2pi` on a mean that goes on an axis from 0 to `2*pi`.
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density, for any concentration |
 | `vonmises_logpdf(theta, mu, kappa)` | Von Mises log density, stable for any `kappa >= 0` |
 | `vonmises_kde(data, points, kappa)` | Kernel density estimate (per radian) at `points`, with von Mises kernels of concentration `kappa` |
-| `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-windows.md) |
+| `sector_probability(mu, kappa, half_width, center=0.0, *, uniform_weight=0.0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and broadcasts over posterior draws. See [Probability of heading toward a goal](heading-toward-a-goal.md) |
 
 The two conversions are exact inverses, not approximations. The first uses
 exponentially scaled Bessel functions, so large values stay finite, and
@@ -798,7 +799,7 @@ draw it integrates the group's direction and concentration offsets out of
 the group's joint log-likelihood, and Pareto smoothed importance sampling
 then reweights the posterior towards the fit without that group. The
 mathematics is in
-[Multilevel circular GLMs](math/glmms.md#leave-one-individual-out).
+[Multilevel circular GLMs](math/multilevel-circular-glms.md#leave-one-individual-out).
 
 | Function | Result |
 | --- | --- |

@@ -34,7 +34,7 @@ beetle_light_pollution:
   detail: >-
     Each beetle repeats its own bearing only slightly more consistently. What
     changes most is that the beetles agree with each other.
-  section: interpret-the-response-to-artificial-light
+  section: how-does-the-light-change-the-directions
   panel:
     figure: assets/beetles-publication/beetles_publication.pdf
     box: [0.704, 0.062, 0.944, 0.532]
@@ -144,7 +144,7 @@ bear_activity:
     is a count of detections, not an angle, so the likelihood is binomial.
   section: are-there-two-peaks
   panel:
-    figure: notebooks/bear_activity.ipynb
+    figure: notebooks/bear_activity/bear_activity.ipynb
     cell: 22
     box: [0, 0, 1, 1]
   caption: >-

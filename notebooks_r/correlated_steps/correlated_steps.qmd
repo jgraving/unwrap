@@ -222,7 +222,7 @@ Successive trials of the beetles are only weakly correlated (0.19 [0.15, 0.23]).
 
 ### What does this mean for the intervals?
 
-If a model treats correlated steps as independent, it counts more information than there is, and its intervals are too narrow. This is called **pseudoreplication**: $n$ correlated steps contain as much information as a smaller number of independent steps, the effective sample size. For the mean of a series of steps, they are too narrow by a factor of $\sqrt{1+2\sum_k\rho_k}$. The term under the root is called the **design effect**. It is the number of steps divided by the effective sample size. We calculate it for the zebras from the first four distances:
+If correlated steps are modeled as independent, the likelihood overstates the amount of information in the data, and the intervals are too narrow. This is called **pseudoreplication**: $n$ correlated steps contain as much information as a smaller number of independent steps, the effective sample size. For the mean of a series of steps, they are too narrow by a factor of $\sqrt{1+2\sum_k\rho_k}$. The term under the root is called the **design effect**. It is the number of steps divided by the effective sample size. We calculate it for the zebras from the first four distances:
 
 ```{r}
 #| cell-id: "86a5798e"
@@ -242,7 +242,7 @@ We **thin** the data: we fit each model again to every second step, with the sam
 This shows two things. If an estimate changes, the conclusion depends on which steps we use. And the width of the interval shows where its precision comes from. We compare the posterior standard deviation (SD) with that of the fit to all steps:
 
 - A ratio close to 1 means that the precision depends on the number of **animals**. Correlated steps then hardly affect the interval.
-- A ratio close to $\sqrt2\approx1.41$ means that the precision depends on the number of **steps**. The model treats half the steps as half the information, whether they are correlated or not. If the steps are correlated, the interval is too narrow.
+- A ratio close to $\sqrt2\approx1.41$ means that the precision depends on the number of **steps**. In a likelihood of independent steps, half the steps contain half the information, whether they are correlated or not. If the steps are correlated, the interval is too narrow.
 
 The first table lists the saved fits that this page uses. The second one shows that the fits to every second step converged.
 
@@ -285,7 +285,7 @@ There are two exceptions to keep in mind:
 
 ## Do the model comparisons change?
 
-For the density–order locusts and the zebras, we compare the models with [leave-one-individual-out](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) cross-validation. The score is the expected log predictive density (ELPD) of all steps of a new animal, and its standard error is calculated across animals. This comparison does not count steps as independent observations.
+For the density–order locusts and the zebras, we compare the models with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. The score is the expected log predictive density (ELPD) of all steps of a new animal, and its standard error is calculated across animals. This comparison does not count steps as independent observations.
 
 The steps still affect the fits. We therefore fit the five density–order models again to every third step and compare them in the same way. The table and the figure below show the difference in ELPD from the best model, with its standard error.
 

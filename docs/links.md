@@ -17,7 +17,7 @@ values. This lets the same regression
 framework describe both reorientation and changes in directional
 consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
 multilevel GLMs estimate, and the
-[GLM chapter](math/glms.md) for the equations.
+[GLM chapter](math/circular-glms.md) for the equations.
 
 ## Why gradients matter
 
@@ -248,11 +248,13 @@ $$
 \frac{\partial \omega}{\partial \eta_\omega} = \omega(1-\omega) \le \tfrac14.
 $$
 
-It is largest at $\omega=0.5$, where $\eta_\omega=0$, and falls towards zero as
-the weight approaches 0 or 1. When almost all headings come from one component,
-the data say little about how large $\lvert\eta_\omega\rvert$ is, and the prior
-matters more. [Mixture weights for individual animals](priors.md#mixture-weights-for-individual-animals)
-shows how to choose it.
+It is largest at $\omega=0.5$, where $\eta_\omega=0$, and falls towards zero
+as the weight approaches 0 or 1. When almost all headings come from one
+component, the data contain little information about how large
+$\lvert\eta_\omega\rvert$ is, and the prior has more influence on the
+posterior. [Mixture weights for individual
+animals](priors.md#mixture-weights-for-individual-animals) shows how to choose
+it.
 
 A coefficient adds to the log odds of the component, so it multiplies the odds
 $\omega/(1-\omega)$ by its exponential. The same coefficient changes $\omega$ less

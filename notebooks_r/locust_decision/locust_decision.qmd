@@ -199,7 +199,7 @@ head(df)
 head(summary_table)
 ```
 
-Each locust contributes between **2 and 144 headings**. In a [multilevel model](https://circularstats.org/unwrap/math/glmms/), locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own ([partial pooling](https://circularstats.org/unwrap/glossary/#partial-pooling)).
+Each locust contributes between **2 and 144 headings**. In a [multilevel model](https://circularstats.org/unwrap/math/multilevel-circular-glms/), locusts with few headings are estimated partly from the other locusts, and locusts with many headings mostly from their own ([partial pooling](https://circularstats.org/unwrap/glossary/#partial-pooling)).
 
 ```{r}
 #| cell-id: "locust-r-014"
@@ -226,7 +226,7 @@ y_{ij}\sim\operatorname{vonMises}(\mu_i,\kappa_i),\qquad
 \operatorname{softplus}^{-1}(\kappa_i)\sim\mathcal N\!\left(\operatorname{softplus}^{-1}(\kappa_0),\sigma_\kappa^2\right).
 $$
 
-This is a [multilevel model](https://circularstats.org/unwrap/math/glmms/) with two concentrations:
+This is a [multilevel model](https://circularstats.org/unwrap/math/multilevel-circular-glms/) with two concentrations:
 
 - $\kappa_i$ is the concentration **within** locust $i$: how close its headings are to its own mean direction. The population value is $\kappa_0$, and $\sigma_\kappa$ is the standard deviation between locusts on the scale of the [softplus link](https://circularstats.org/unwrap/links/).
 - $\kappa_\mu$ is the concentration **between** locusts: how close the mean directions of different locusts are to the population direction $\mu_0$.
@@ -297,7 +297,7 @@ save_figure(state_trace_plot(state_unimodal,
 population_table(state_unimodal)
 ```
 
-The population direction is close to straight ahead, but this does not mean that locusts march straight ahead. Left and right turns cancel in the mean. The model accounts for the turns with a low concentration at each level. The concentration between locusts is far below the range that the prior expects, because locusts that turn left and locusts that turn right share one population direction.
+The population direction is close to straight ahead, but this does not mean that locusts march straight ahead. Left and right turns cancel in the mean. The model accounts for the turns with a low concentration at each level. The concentration between locusts is far below the 90% range of its prior, because locusts that turn left and locusts that turn right share one population direction.
 
 ## Step 2: does each locust switch between two directions?
 
@@ -318,7 +318,7 @@ $$
 \operatorname{logit}(\omega_i)\sim\mathcal N\!\left(\operatorname{logit}(\omega_0),\sigma_\omega^2\right).
 $$
 
-The two population directions have uniform priors, so the model is not told that locusts turn left and right. The priors for the directions and concentrations are those of step 1, used for each of the two directions. The weight adds two priors:
+The priors for the two population directions are uniform, so they contain no information about left and right turns. The priors for the directions and concentrations are those of step 1, used for each of the two directions. The weight adds two priors:
 
 | Parameter | Prior | Why |
 | --- | --- | --- |
@@ -630,7 +630,7 @@ save_figure(p_individual_predictive, "individual_predictive_both_models", 7.2, 8
 
 ## Comparing the two hypotheses
 
-We compare the [density](https://circularstats.org/unwrap/heading-windows/#the-density-at-the-goal) that the model with two directions predicts for a typical locust, $f_0$, at the directions of the two hypotheses. Optic flow predicts headings straight ahead (0°). Vectorial encoding predicts headings toward one of the groups (−90° or 90°), so we take the mean density of these two directions:
+We compare the [density](https://circularstats.org/unwrap/heading-toward-a-goal/#the-density-at-the-goal) that the model with two directions predicts for a typical locust, $f_0$, at the directions of the two hypotheses. Optic flow predicts headings straight ahead (0°). Vectorial encoding predicts headings toward one of the groups (−90° or 90°), so we take the mean density of these two directions:
 
 $$
 p_{\to}=f_0(0),\qquad

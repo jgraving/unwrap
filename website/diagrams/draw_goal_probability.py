@@ -1,4 +1,4 @@
-"""Regenerate the cartoon figures for docs/heading-windows.md and the paper.
+"""Regenerate the cartoon figures for docs/heading-toward-a-goal.md and the paper.
 
 Run from the repository root with Arial installed (see AGENTS.md):
 

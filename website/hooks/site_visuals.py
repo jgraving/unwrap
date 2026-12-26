@@ -222,7 +222,7 @@ def model_map(base: str) -> str:
 <div class="uw-map" role="group" aria-label="Getting started map">
   <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
   <div class="uw-map__row uw-map__row--3">
-    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "angle-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
+    {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "circular-data-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
     {_step("robot-outline", "Use an agent", _buttons(b, ("Copy the prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>
@@ -233,7 +233,7 @@ def model_map(base: str) -> str:
         {_question("treatment", "Treatment groups", "Does direction or consistency differ between conditions?", ART["treatment"])}
         {_question("continuous", "Continuous predictors", "How does direction or consistency change along a gradient?", ART["continuous"])}
       </div>
-      <a class="uw-map__model" href="{b}math/glmms/">{icon("function-variant")}Multilevel GLM</a>
+      <a class="uw-map__model" href="{b}math/multilevel-circular-glms/">{icon("function-variant")}Multilevel GLM</a>
       <ul class="uw-map__examples">
         {_example(b, "treatment", "Beetle light pollution", "Treatment groups", "beetle_light_pollution")}
         {_example(b, "continuous", "Locust marching", "Continuous predictors", "locust_marching")}
@@ -397,20 +397,20 @@ SECTIONS = {
         ("Use an agent", "coding-agents/", "One prompt that sets up an agent to analyse your own data.", "robot-outline"),
     ],
     "foundations": [
-        ("Circular data basics", "angle-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
+        ("Circular data basics", "circular-data-basics/", "Why angles need their own mean and their own measure of spread.", "fig:angle-basics"),
         ("Rediscretizing trajectories", "rediscretization/", "Turn a tracked path into steps of equal length before modeling headings.", "fig:rediscretization-why"),
         ("Bayesian basics", "bayes-basics/", "How a prior and the observed headings combine into a posterior.", "fig:bayes-update"),
         ("Visual guide to circular regression", "regression-basics/", "Separate effects on mean direction and on concentration.", "fig:regression-cue-effects"),
-        ("Probability of heading toward a goal", "heading-windows/", "Combine mean direction and concentration into the chance of heading toward a goal.", "fig:goal-aim-scatter"),
+        ("Probability of heading toward a goal", "heading-toward-a-goal/", "Combine mean direction and concentration into the chance of heading toward a goal.", "fig:goal-aim-scatter"),
         ("Choosing priors", "priors/", "Priors for directions, concentrations and mixture weights.", "fig:prior-angles"),
         ("MCMC explorer", "mcmc/", "Watch MCMC chains sample the posterior of circular models.", "pair:mcmc/card"),
         ("Visual glossary", "glossary/", "Every term used in the docs and the paper, each with a picture and a link.", "fig:glossary/mean-resultant-length"),
     ],
     "math": [
         ("Von Mises distribution", "math/von-mises/", "The density, its mean direction and its concentration.", "fig:von-mises-density"),
-        ("Circular GLMs", "math/glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
-        ("Multilevel circular GLMs", "math/glmms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
-        ("Marginal von Mises models", "math/integrated-directions/", "Effects on the agreement between animals, with their mean directions integrated out.", "fig:glmm-prediction-levels"),
+        ("Circular GLMs", "math/circular-glms/", "Linear predictors for mean direction and for concentration.", "fig:glm-linear-predictors"),
+        ("Multilevel circular GLMs", "math/multilevel-circular-glms/", "Individual differences in direction and concentration.", "fig:glmm-alignment"),
+        ("Marginal von Mises models", "math/marginal-von-mises/", "Effects on the agreement between animals, with their mean directions integrated out.", "fig:glmm-prediction-levels"),
         ("Mixture extensions", "math/mixtures/", "Directed and undirected headings, or two preferred directions.", "fig:mixture-vmu"),
         ("Circular diagnostics", "math/diagnostics/", "R-hat and effective sample size for angular parameters.", "fig:diagnostics-rhat"),
         ("Links and wrapping", "links/", "Link functions for the two parameters, and wrapping for reports.", "fig:link-circular"),
@@ -419,7 +419,6 @@ SECTIONS = {
         ("Python API", "api/", "Functions in the Python package.", "language-python"),
         ("R API", "api-r/", "Functions in the R package.", "language-r"),
         ("MATLAB", "api-matlab/", "The MATLAB examples.", "code-braces"),
-        ("Renamed functions", "renamed/", "The new names of functions that moved or were renamed.", "rename-outline"),
         ("Development", "development/", "Set up the repository, run the tests and build the docs.", "wrench-outline"),
     ],
 }

@@ -205,7 +205,7 @@ are not covered: the integral assumes independent Normal effects.
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density per radian. Keeps the dimensions of `mu` |
 | `vonmises_logpdf(theta, mu, kappa)` | Its logarithm, stable for large `kappa` |
 | `vmu(m)`, `vm_ctrl` | A mean direction as the `circular` package takes it (radians, `[0, 2pi)`), and the matching `control.circular` list, for calls to that package |
-| `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-windows.md) |
+| `sector_probability(mu, kappa, half_width, center = 0, uniform_weight = 0)` | Probability that a heading falls within `half_width` of `center`, with an optional uniform component. Handles sectors across ±π and keeps the dimensions of `mu` (draws x individuals). See [Probability of heading toward a goal](heading-toward-a-goal.md) |
 | `softplus(x)` | Stable `log(1 + exp(x))`, the concentration inverse link |
 | `simulate_angles(mu, kappa)` | One von Mises draw per cell of the matrices `mu` and `kappa` (same dimensions), wrapped to `[-pi, pi)`. For posterior predictive checks |
 | `linear_hdi(x, prob = 0.95)` | Shortest interval of linear draws, as `c(low, high)` |
