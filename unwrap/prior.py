@@ -2,6 +2,8 @@
 import bambi as bmb
 from unwrap.distributions import CircularUniform
 
+__all__ = ["CircularUniformPrior"]
+
 
 def CircularUniformPrior():
     """Uniform prior on the circle, for a mean direction in a Bambi model.

@@ -13,7 +13,10 @@ import pytensor
 import pytensor.tensor as pt
 import numpy as np
 
-# Define a very small concentration value (effectively uniform on the circle)
+__all__ = ["CircularUniform", "VonMisesUniformMixture", "VonMisesMixture", "MarginalVonMises",
+           "log_i0"]
+
+# A very small concentration, which makes a von Mises uniform on the circle.
 EPS = np.finfo(float).eps
 
 

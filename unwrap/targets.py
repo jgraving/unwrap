@@ -1,22 +1,20 @@
-"""Direction from a position to a target: a point, or an area with an edge such
-as a lake or a coast.
+"""Direction from a position to a target: a point, or an area such as a lake.
 
-A heading becomes informative when it is measured from the direction to
-something: a nest, a roost, a shoreline. :func:`direction_to_point` gives that
-direction for a point. An area has no single direction, so
-:func:`direction_field` offers four definitions of it, and
-:func:`direction_to_area` evaluates one at any position.
+Headings are often measured from the direction to something, such as a nest, a
+roost or a shoreline. :func:`direction_to_point` gives that direction for a point. An
+area has no single direction, so :func:`direction_field` offers four definitions of
+it, and :func:`direction_to_area` evaluates one at any position.
 
-Coordinates are planar and share one unit. Project latitude and longitude
-first, for example to UTM with ``geopandas``. Directions come as unit vectors
-and as angles in radians: ``direction`` counterclockwise from the x axis, as in
-:func:`unwrap.trajectory.trajectory_steps`, and ``bearing`` clockwise from the
-y axis (north), as in :func:`unwrap.trajectory.rediscretize_latlon`. Subtract the
-one that matches the headings, and wrap the difference with
-:func:`unwrap.circular.wrap_pi`.
+Coordinates are planar and share one unit. Project latitude and longitude first, for
+example to UTM with ``geopandas``. The results have two angles in radians.
+``direction`` is counterclockwise from the x axis, as in
+:func:`unwrap.trajectory.trajectory_steps`. ``bearing`` is clockwise from the y axis
+(north), as in :func:`unwrap.trajectory.rediscretize_latlon`. Subtract the one that
+matches your headings, and wrap the difference with :func:`unwrap.circular.wrap_pi`.
 
-Areas need shapely: ``pip install "unwrap-circular[trajectory]"``. The R version
-is ``R/targets.R``.
+The functions for areas need shapely: ``pip install "unwrap-circular[trajectory]"``.
+The guide `Heading toward a goal <https://circularstats.org/unwrap/heading-windows/>`_
+explains the analysis.
 """
 
 from __future__ import annotations
@@ -59,18 +57,37 @@ def direction_to_point(x, y, target):
 
     Parameters
     ----------
-    x, y : array (n,)
+    x, y : array_like
         Positions.
-    target : tuple of float, or of arrays (n,)
-        The ``x`` and ``y`` of the point, or of one point per position.
+    target : tuple
+        The x and y coordinate of the point: two numbers, or two arrays with one point
+        per position.
 
     Returns
     -------
-    DataFrame
-        A row per position: the unit vector (``dx``, ``dy``), its angle as
-        ``direction`` (counterclockwise from the x axis) and ``bearing``
-        (clockwise from the y axis), and the ``distance``. The direction is
-        missing at the point itself.
+    pandas.DataFrame
+        One row per position:
+
+        - ``dx``, ``dy``: the unit vector to the point;
+        - ``direction``: its angle, counterclockwise from the x axis;
+        - ``bearing``: its angle, clockwise from the y axis;
+        - ``distance``: the distance to the point.
+
+        The direction is missing at the point itself.
+
+    See Also
+    --------
+    direction_to_area : The direction to an area.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from unwrap.targets import direction_to_point
+    >>> table = direction_to_point([0.0, 0.0], [0.0, 5.0], target=(3.0, 4.0))
+    >>> table["distance"].round(3).tolist()
+    [5.0, 3.162]
+    >>> np.degrees(table["bearing"]).round(1).tolist()
+    [36.9, 108.4]
     """
     x, y = check_positions(x, y)
     to_x = np.asarray(target[0], dtype=float) - x
@@ -86,13 +103,25 @@ def direction_to_point(x, y, target):
 
 @dataclass(frozen=True)
 class DirectionField:
-    """The direction to an area at every position, made by
-    :func:`direction_field` and evaluated by :func:`direction_to_area`.
+    """The direction to an area at every position.
 
-    ``x`` and ``y`` are the coordinates of the grid's columns and rows,
-    ``values`` the field on it and ``dx``, ``dy`` its downhill unit vectors
-    (rows by columns). For the method ``"average"``, ``x`` and ``y`` are the
-    points that cover the area. The method ``"nearest"`` has none of them.
+    :func:`direction_field` makes it, and :func:`direction_to_area` evaluates it.
+
+    Attributes
+    ----------
+    method : str
+        The definition of the direction.
+    area : shapely.Polygon or shapely.MultiPolygon
+        The area.
+    resolution : float or None
+        Spacing of the grid.
+    x, y : numpy.ndarray or None
+        Coordinates of the columns and rows of the grid, or for the method ``"average"``
+        the points that cover the area.
+    values : numpy.ndarray or None
+        The potential or the smoothed distance on the grid, rows by columns.
+    dx, dy : numpy.ndarray or None
+        The unit vectors to the area on the grid, rows by columns.
     """
 
     method: str
@@ -109,53 +138,72 @@ def direction_field(area, x, y, *, method="harmonic", resolution=None, margin=No
                     smoothing=None, round_to=None):
     """Define the direction to an area, for positions around it.
 
-    ``method`` says what "toward the area" means:
-
-    ``"harmonic"``
-        Downhill in a potential that is 0 in the area and 1 on the edge of the
-        grid (the solution of Laplace's equation between them). The direction
-        varies smoothly, reaches the edge of the area at a right angle and is
-        drawn by the whole edge, not only by its nearest point.
-    ``"smoothed_distance"``
-        Downhill in the distance to the area, smoothed with a Gaussian. It is
-        close to the nearest point, without the jumps where that point switches
-        from one part of the edge to another.
-    ``"average"``
-        The circular mean of the directions to all of the area, near and far
-        parts alike. Far away it points at the middle.
-    ``"nearest"``
-        Straight at the nearest point of the area.
-
     Parameters
     ----------
-    area : shapely Polygon or MultiPolygon
-        The target, in the same planar coordinates as the positions.
-    x, y : array
-        Positions that the field has to cover. ``"harmonic"`` and
-        ``"smoothed_distance"`` are computed on a grid around them and the
-        area. Compute the field once from all positions, then use it for each
-        table or map.
-    method : str
-        One of the four above.
-    resolution : float
+    area : shapely.Polygon or shapely.MultiPolygon
+        The area, in the coordinates of the positions.
+    x, y : array_like
+        Positions that the grid has to cover. Compute the field once from all positions,
+        and use it for every table and map.
+    method : {'harmonic', 'smoothed_distance', 'average', 'nearest'}
+        What the direction to the area is. See Notes.
+    resolution : float, optional
         Spacing of the grid, in the unit of the coordinates. Every method but
-        ``"nearest"`` needs it. Choose it well below the size of the details
-        of the edge that matter. Halving it takes four times the memory.
+        ``"nearest"`` needs it. Choose it well below the size of the details of the edge
+        that matter. Half the spacing takes four times the memory.
     margin : float, optional
-        Distance between the outermost position and the edge of the grid, by
-        default a tenth of the longer side. The harmonic direction depends on
-        it near the edge of the grid.
+        Distance between the outermost position and the edge of the grid. The default is
+        a tenth of the longer side. The harmonic direction depends on it near the edge of
+        the grid.
     smoothing : float, optional
-        Standard deviation of the Gaussian of ``"smoothed_distance"``, in the
-        unit of the coordinates. Three grid cells by default.
+        Standard deviation of the Gaussian of ``"smoothed_distance"``, in the unit of the
+        coordinates. The default is three grid cells.
     round_to : float, optional
-        Move the edges of the grid outward to whole multiples of this, so the
-        grid stays the same when the outermost positions change a little.
+        Move the edges of the grid outward to whole multiples of this. The grid then stays
+        the same if the outermost positions change a little.
 
     Returns
     -------
     DirectionField
-        For :func:`direction_to_area`.
+        The field, for :func:`direction_to_area`.
+
+    Raises
+    ------
+    ValueError
+        If ``area`` is empty, ``resolution`` is missing, or no grid point lies in the
+        area.
+    ImportError
+        If shapely is not installed.
+
+    See Also
+    --------
+    direction_to_area : Evaluate the field at positions.
+    direction_to_point : The direction to a point.
+
+    Notes
+    -----
+    - ``"harmonic"``: downhill in a potential that is 0 in the area and 1 at the edge of
+      the grid, the solution of Laplace's equation between them. The direction changes
+      smoothly, depends on the whole edge of the area and meets it at a right angle.
+    - ``"smoothed_distance"``: downhill in the distance to the area, smoothed with a
+      Gaussian. It is close to the direction to the nearest point, without the jumps
+      where the nearest point switches from one part of the edge to another.
+    - ``"average"``: the circular mean of the directions to all of the area. Far away it
+      is the direction to the middle.
+    - ``"nearest"``: the direction to the nearest point of the area.
+
+    Examples
+    --------
+    A square lake with sides of 2 km, seen from the west and the southwest:
+
+    >>> import numpy as np
+    >>> from shapely.geometry import box
+    >>> from unwrap.targets import direction_field, direction_to_area
+    >>> x, y = np.array([-4.0, -4.0]), np.array([0.0, -4.0])
+    >>> field = direction_field(box(-1, -1, 1, 1), x, y, method="nearest")
+    >>> table = direction_to_area(x, y, field)
+    >>> np.degrees(table["direction"]).round(1).tolist()
+    [0.0, 45.0]
     """
     if method not in METHODS:
         raise ValueError(f"method must be one of {METHODS}, got {method!r}")
@@ -302,28 +350,41 @@ def direction_to_area(x, y, target, *, distance=True):
 
     Parameters
     ----------
-    x, y : array (n,)
+    x, y : array_like
         Positions.
     target : DirectionField
-        The definition of the direction (:func:`direction_field`).
+        The definition of the direction, from :func:`direction_field`.
     distance : bool
         Also measure the distances.
 
     Returns
     -------
-    DataFrame
-        A row per position: the unit vector (``dx``, ``dy``), its angle as
-        ``direction`` (counterclockwise from the x axis) and ``bearing``
-        (clockwise from the y axis), and with ``distance=True``
+    pandas.DataFrame
+        One row per position:
 
-        * ``distance``: the shortest distance to the edge of the area;
-        * ``distance_along``: the distance to the area along the direction, 0
-          in the area and missing where the straight line misses it.
+        - ``dx``, ``dy``: the unit vector to the area;
+        - ``direction``: its angle, counterclockwise from the x axis;
+        - ``bearing``: its angle, clockwise from the y axis;
+        - ``distance``: the shortest distance to the edge of the area;
+        - ``distance_along``: the distance to the area along the direction. It is 0 in
+          the area and missing if the straight line misses it.
 
-        The direction is missing outside the grid of the field. In the area,
-        only ``"average"`` has a direction everywhere, and the methods with a
-        grid only next to the edge. A grid is only as precise as its
-        resolution there.
+        The direction is missing outside the grid of the field. Inside the area, only
+        ``"average"`` has a direction everywhere, and the methods with a grid only next to
+        the edge.
+
+    See Also
+    --------
+    direction_field : Define the direction.
+
+    Examples
+    --------
+    >>> from shapely.geometry import box
+    >>> from unwrap.targets import direction_field, direction_to_area
+    >>> field = direction_field(box(-1, -1, 1, 1), [-4], [0], method="nearest")
+    >>> direction_to_area([-4], [0], field)[["direction", "distance", "distance_along"]]
+       direction  distance  distance_along
+    0        0.0       3.0             3.0
     """
     x, y = check_positions(x, y)
     vectors = {"average": average_vectors, "nearest": nearest_vectors}.get(

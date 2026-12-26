@@ -5,6 +5,8 @@ import pymc as pm
 from typing import Tuple, Union
 from unwrap.link.pymc import LINKS
 
+__all__ = ["generate_circular_regression_data"]
+
 
 def generate_circular_regression_data(
     num_samples: int,
