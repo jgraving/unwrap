@@ -23,15 +23,15 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Circular regression with unwrap (R)
 
-When a directional cue gets stronger, animals can change the direction in which they head, head in more similar directions, or do both. A circular regression separates the two: the **mean direction** and the **concentration** of the headings can each depend on a predictor.
+When a directional cue gets stronger, animals can change the direction in which they head, head in more similar directions, or do both. A circular regression separates the two: the **mean direction** and the **concentration** of the headings can each depend on a predictor. The models on this page are [generalized linear models](https://circularstats.org/unwrap/glossary/#generalized-linear-model-glm) (GLMs) with a von Mises likelihood.
 
 This page shows the whole analysis, from the data to the result. We simulate an experiment, so we know the true values and can check whether the models recover them. We build up three models:
 
 | Question | Model | What depends on the cue |
 | --- | --- | --- |
-| Does the direction change with the cue? | Constant concentration | The mean direction |
-| Do the headings also become more similar? | Changing concentration | The mean direction and the concentration |
-| Does a treatment change the effect of the cue? | Two groups | The mean direction and the concentration, separately for control and treated animals |
+| Does the direction change with the cue? | Constant concentration (homoscedastic) | The mean direction |
+| Do the headings also become more similar? | Changing concentration (heteroscedastic) | The mean direction and the concentration |
+| Does a treatment change the effect of the cue? | Two groups, with an interaction between cue and treatment | The mean direction and the concentration, separately for control and treated animals |
 
 If you are new to circular data, first read about [angles and mean directions](https://circularstats.org/unwrap/angle-basics/) and [how to read a circular regression](https://circularstats.org/unwrap/regression-basics/).
 
@@ -166,7 +166,7 @@ y_i &\sim \mathrm{VonMises}(\mu_i,\kappa),\\
 \end{aligned}
 $$
 
-- $\mu_i$ is the mean direction at cue strength $x_i$. $\beta_0$ is the mean direction at $x=0$, and $\beta_1$ is the change of the direction when $x$ increases by 1.
+- $\mu_i$ is the mean direction at cue strength $x_i$. $\beta_0$ is the intercept, the mean direction at $x=0$, and $\beta_1$ is the slope, the change of the direction when $x$ increases by 1.
 - $\kappa$ is the concentration of the headings **between animals** that are tested with the same cue. In this model, it is the same at every cue strength.
 
 The mean direction [needs no link function](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link), because the von Mises distribution repeats after a full turn. The [softplus link](https://circularstats.org/unwrap/links/#softplus) keeps the concentration positive. The [periwinkle example](https://circularstats.org/unwrap/notebooks/periwinkle_rotation/) shows what goes wrong with a Normal distribution or another link.
@@ -179,7 +179,7 @@ The table lists the priors, with central 90% ranges.
 | Change of direction, $\beta_1$ | Normal(0, π/2) | −148° to 148° | Allows a turn of up to about 300° over the whole range of the cue, in both directions. | `b_x` |
 | Concentration, $\kappa$ | softplus of Normal(2, 0.5) | 1.4 to 2.9 (mean resultant length 0.58 to 0.80) | Headings that are clearly directed, but not identical. | `b_kappa_Intercept` |
 
-We start every chain at the circular mean of all headings, with no change of direction (`start`). When we used random starting values instead, some chains got stuck at a slope of about −113°, which turns the wrong way. That solution fits far worse than the one below (its log posterior density is about 350 lower), but a chain cannot leave it, because the slopes in between fit even worse. The $\hat R$ of 1.53 showed the problem. When all chains start at the same point, $\hat R$ cannot show such a second solution, so try random starting values first with your own model. The next two models use random starting values and converge.
+We start every chain at the circular mean of all headings, with no change of direction (`start`). When we used random starting values instead, some chains got stuck at a slope of about −113°, which turns the wrong way. The posterior is **multimodal**, which means that it has more than one peak. This **local mode** fits far worse than the solution below (its log posterior density is about 350 lower), but a chain cannot leave it, because the slopes in between fit even worse. The $\hat R$ of 1.53 showed the problem. When all chains start at the same point, $\hat R$ cannot show such a second mode, so try random starting values first with your own model. The next two models use random starting values and converge.
 
 ```{r}
 #| cell-id: "constant-fit"
@@ -245,7 +245,7 @@ The densities point in the right directions, but they have the same width at eve
 
 ## Do the headings also become more similar?
 
-The second model adds an effect of the cue on the concentration:
+The second model adds an effect of the cue on the concentration. A regression in which the spread also depends on a predictor is called **distributional** or heteroscedastic:
 
 $$
 \begin{aligned}
@@ -256,7 +256,7 @@ y_i &\sim \mathrm{VonMises}(\mu_i,\kappa_i),\\
 $$
 
 - $\kappa_i$ is the concentration of the headings between animals at cue strength $x_i$.
-- $\alpha_0$ and $\alpha_1$ describe the concentration **before** softplus. $\alpha_1>0$ means that the headings become more similar when the cue gets stronger. Because of softplus, $\kappa$ does not increase by the same amount at every cue strength. We therefore report $\kappa$ at stated cue strengths, and not $\alpha_1$ alone.
+- $\alpha_0$ and $\alpha_1$ are the intercept and slope of the [linear predictor](https://circularstats.org/unwrap/glossary/#linear-predictor) of the concentration, which is the value **before** softplus. $\alpha_1>0$ means that the headings become more similar when the cue gets stronger. Because of softplus, $\kappa$ does not increase by the same amount at every cue strength. We therefore report $\kappa$ at stated cue strengths, and not $\alpha_1$ alone.
 
 The first two priors are the same as before.
 
@@ -340,7 +340,7 @@ The model with a changing concentration predicts the headings better: the ELPD o
 
 ## Do simulated animals look like the observed ones?
 
-As a check against the data, we simulate the experiment again from each model: 80 new animals at each cue strength, for 400 draws from the posterior. The figure below compares the mean direction and the mean resultant length of the simulated groups (90% interval) with the observed groups (open circles).
+In a [posterior predictive check](https://circularstats.org/unwrap/glossary/#posterior-predictive-check), we simulate the experiment again from each model: 80 new animals at each cue strength, for 400 draws from the posterior. The figure below compares the mean direction and the mean resultant length of the simulated groups (90% interval) with the observed groups (open circles).
 
 ```{r}
 #| cell-id: "c15"
@@ -358,7 +358,7 @@ The two models predict almost the same mean directions. The mean resultant lengt
 
 ## Does a treatment change the effect of the cue?
 
-Many experiments compare a treatment with a control. We now add a second group of animals, tested with the same nine cue strengths after a treatment, such as a partly covered view of the cue. The third model has separate effects of the cue for the control animals ($g_i=0$) and the treated animals ($g_i=1$):
+Many experiments compare a treatment with a control. We now add a second group of animals, tested with the same nine cue strengths after a treatment, such as a partly covered view of the cue. The third model has an **[interaction](https://circularstats.org/unwrap/glossary/#interaction)** between the cue and the treatment, so it has separate effects of the cue for the control animals ($g_i=0$) and the treated animals ($g_i=1$):
 
 $$
 \begin{aligned}
@@ -419,7 +419,7 @@ fit_treatment <- fit_model("treatment",
 diagnose_fit(fit_treatment, circular_parameters = c("b_Intercept", "b_grouptreated"), gate = TRUE)
 ```
 
-With an interaction, there is no single effect of the treatment, because it depends on the cue. We therefore calculate the mean direction and the concentration of the two groups at stated cue strengths, and then the difference between treated and control animals, for every posterior draw.
+With an interaction, there is no single effect of the treatment, because it depends on the cue. We therefore calculate a **[contrast](https://circularstats.org/unwrap/glossary/#contrast)** at stated cue strengths. We calculate the mean direction and the concentration of the two groups, and then the difference between treated and control animals, for every posterior draw.
 
 ```{r}
 #| cell-id: "ct6"
