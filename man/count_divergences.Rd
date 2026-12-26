@@ -2,21 +2,24 @@
 % Please edit documentation in R/diagnostics.R
 \name{count_divergences}
 \alias{count_divergences}
-\title{Count NUTS divergences in a brms fit}
+\title{Count the divergent transitions of a fit}
 \usage{
 count_divergences(fit)
 }
 \arguments{
-\item{fit}{A brms fit, or a data frame in the long format returned by
-\code{\link[brms:diagnostic-quantities]{brms::nuts_params()}} (columns \code{Parameter} and \code{Value}).}
+\item{fit}{A brms fit, or the data frame of \code{\link[brms:diagnostic-quantities]{brms::nuts_params()}}.}
 }
 \value{
-The number of divergent transitions, or \code{NA} when the fit
-carries no sampler parameters (for example a fit with no draws).
+The number of divergent transitions after warmup in all chains, or \code{NA} if the fit
+has no sampler parameters.
 }
 \description{
-Sums the post-warmup \code{divergent__} sampler flag over all chains.
+Count the divergent transitions of a fit
+}
+\examples{
+params <- data.frame(Parameter = "divergent__", Value = c(0, 0, 1))
+count_divergences(params)
 }
 \seealso{
-\code{\link[=diagnose_fit]{diagnose_fit()}}
+\code{\link[=diagnose_fit]{diagnose_fit()}}, which reports it too
 }

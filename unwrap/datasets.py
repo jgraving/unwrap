@@ -1,50 +1,12 @@
-"""
-Dataset access.
+"""Load the data of the example studies.
 
-The raw datasets are hosted in a separate repository (``jgraving/unwrap-data``)
-so that this repo stays small. This module fetches the parts you need and
-returns the same DataFrames the notebooks always saw. It serves five
-experiments: the two locust studies (:func:`load_locust_decision`,
-:func:`load_locust_marching`), the beetle security-light trials
-(:func:`load_beetle_light_pollution`), the zebra escape bearings
-(:func:`load_zebra_group_escape`, plus :func:`load_zebra_group_escape_raw`
-for the full per-frame raw source and
-:func:`load_zebra_group_escape_postures` /
-:func:`load_zebra_group_escape_mosaic` for the escape-map figure's posture
-positions and aerial-imagery backdrop), and the bat homing-tracking tracks
-(:func:`load_bat_homing_tracks`,
-:func:`load_bat_homing_info`,
-:func:`load_bat_homing_lake_outline`), and the black bear camera-trap
-occasions of Iannarilli et al. (2025) (:func:`load_black_bear_activity`).
+The data are in a separate repository, ``jgraving/unwrap-data`` on GitHub. The first
+call of a loader downloads it once, with git, to ``~/.cache/unwrap-data``. Later calls
+only read the local files. To keep the copy somewhere else, set the environment
+variable ``UNWRAP_DATA_ROOT``. To update it, call ``ensure_clone(update=True)``.
 
-Layout inside ``unwrap-data``:
-
-* ``directional/*.parquet``       -- one file per locust from the VR
-  directional experiment (Sayin et al. 2025). Columns: ``X, Y, fname``.
-* ``density_order/XY_part_*.parquet``
-                                  -- raw tracking parts from the
-  density/order experiment. Columns: ``X, Y, fname, loss, order,
-  density, groups``. The parts are size-capped, not logical units;
-  read them all.
-
-Both datasets are already snappy-compressed parquet files (the same
-data the original ``.h5`` tables or tracking-export dumps contained,
-just in a format git can carry).
-
-Usage
------
-``load_locust_decision()`` returns a single per-animal DataFrame
-(columns ``X, Y, fname, animal_id``).
-
-``load_locust_marching()`` returns the concatenated parts as one
-DataFrame with the experiment's columns (``X, Y, fname, loss, order,
-density, groups``).
-
-Either way call :func:`ensure_clone` first (or pass
-``data_root=`` to skip fetching) so the files are local. A clone is
-made once and then reused as-is: subsequent loader calls cost only
-local file reads, with no re-download and no network round-trip. Pass
-``update=True`` to :func:`ensure_clone` to pull newly published data.
+`Datasets <https://circularstats.org/unwrap/datasets/>`_ lists the studies, how to cite
+their data and the licences.
 """
 
 from __future__ import annotations
@@ -58,6 +20,24 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+
+__all__ = [
+    "load_beetle_light_pollution",
+    "load_locust_marching",
+    "load_locust_decision",
+    "load_zebra_group_escape",
+    "load_zebra_group_escape_raw",
+    "load_zebra_group_escape_postures",
+    "load_zebra_group_escape_mosaic",
+    "load_bat_homing_tracks",
+    "load_bat_homing_info",
+    "load_bat_homing_lake_outline",
+    "bat_homing_lake_outline_path",
+    "load_black_bear_activity",
+    "ensure_clone",
+    "default_data_root",
+    "UnwrapDataRepo",
+]
 
 DEFAULT_REPO = "jgraving/unwrap-data"
 DEFAULT_DATA_ROOT = Path(os.path.expanduser("~/.cache/unwrap-data"))
@@ -79,19 +59,31 @@ LOCUST_MARCHING_PARTS = 111
 
 @dataclass
 class UnwrapDataRepo:
-    """Handle to a local copy of the ``unwrap-data`` repository."""
+    """A local copy of the ``unwrap-data`` repository.
+
+    Attributes
+    ----------
+    root : pathlib.Path
+        Its folder.
+    shallow : bool
+        Whether it has the latest commit only.
+    directional_dir : pathlib.Path
+        Folder of the locust decision data.
+    density_order_dir : pathlib.Path
+        Folder of the locust marching data.
+    """
 
     root: Path
     shallow: bool = True
 
     @property
     def directional_dir(self) -> Path:
-        """Folder of the directional data tables."""
+        """Folder of the locust decision data."""
         return self.root / "directional"
 
     @property
     def density_order_dir(self) -> Path:
-        """Folder of the density and order data."""
+        """Folder of the locust marching data."""
         return self.root / "density_order"
 
 
@@ -103,10 +95,19 @@ def _git_stream(root: Path, *args: str, check: bool = True) -> None:
 
 
 def default_data_root() -> Path:
-    """The folder that holds the ``unwrap-data`` checkout when no
-    ``data_root`` is given: ``$UNWRAP_DATA_ROOT`` if set, as in
-    :mod:`unwrap.pinned` and the R package, otherwise
-    :data:`DEFAULT_DATA_ROOT`."""
+    """The folder that holds the copy of the data by default.
+
+    Returns
+    -------
+    pathlib.Path
+        The folder in the environment variable ``UNWRAP_DATA_ROOT``, or
+        ``~/.cache/unwrap-data``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import default_data_root
+    >>> root = default_data_root()
+    """
     root = os.environ.get("UNWRAP_DATA_ROOT")
     return Path(root).expanduser() if root else DEFAULT_DATA_ROOT
 
@@ -119,29 +120,37 @@ def ensure_clone(
     force: bool = False,
     update: bool = False,
 ) -> UnwrapDataRepo:
-    """Ensure ``data_root/unwrap-data`` is a local clone of ``repo``.
+    """Download the data repository if there is no local copy yet.
 
-    The clone is made **once** (``git clone --depth 1``, with git's progress
-    meter streamed to the notebook) and is then reused as-is: subsequent
-    ``load_*()`` calls resolve to local files with no network round-trip and
-    no re-download. Use ``update=True`` to pull in newly published data
-    (fetch + hard reset, also shown with a progress meter); without it an
-    existing checkout is trusted in place.
+    The loaders call it. An existing copy is used as it is, without a connection.
 
     Parameters
     ----------
-    repo:
-        GitHub slug, e.g. ``jgraving/unwrap-data``.
-    data_root:
-        Parent directory the clone lives in. Defaults to
-        ``$UNWRAP_DATA_ROOT`` if set, otherwise ``~/.cache/unwrap-data``.
-    shallow:
-        Keep the clone to one commit (much faster, much smaller).
-    force:
-        Delete any existing clone before fetching.
-    update:
-        Re-fetch the latest ``main`` and hard-reset to it (progress meter
-        shown). Default ``False`` means "use what's already here".
+    repo : str
+        The repository on GitHub, as ``owner/name``.
+    data_root : str or pathlib.Path, optional
+        Folder in which to put the copy. The default is :func:`default_data_root`.
+    shallow : bool
+        Download the latest commit only, which is faster and smaller.
+    force : bool
+        Delete an existing copy first.
+    update : bool
+        Download the latest version. Changes to the files of the copy are lost.
+
+    Returns
+    -------
+    UnwrapDataRepo
+        The local copy.
+
+    Raises
+    ------
+    RuntimeError
+        If the folder exists but is not a git repository.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import ensure_clone
+    >>> ensure_clone(update=True).root  # doctest: +SKIP
     """
     data_root = Path(data_root) if data_root is not None else default_data_root()
     root = data_root / "unwrap-data"
@@ -200,25 +209,36 @@ def load_locust_decision(
     *,
     subset: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load all per-animal directional trajectories into one DataFrame.
-
-    Adds a 0-based integer ``animal_id`` column, in sorted filename
-    order, matching the mapping used in the original slm notebook.
-    Also adds a ``source_table`` column that records which original
-    source file the animal came from (``XY_raw_50cm_`` or ``XY_raw_8cm_``).
+    """Load the trajectories of locusts between two groups of virtual locusts.
 
     Parameters
     ----------
-    data_root:
-        Directory that contains ``directional/`` (or the ``directional/``
-        directory itself; pass an actual dir holding ``*.parquet`` to
-        use it directly). Defaults to the cloned ``unwrap-data`` repo
-        (``~/.cache/unwrap-data/unwrap-data``).
-    subset:
-        If given, only load animals whose ``fname`` is in this list.
-        Each file holds one animal; the match is made on the trailing
-        ``YYYYMMDD_HHMM`` of the filename so we never open a file
-        just to peek at its columns.
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``directional``. The default is the
+        downloaded copy.
+    subset : list of str, optional
+        Load only the locusts with these values of ``fname``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per tracked position:
+
+        - ``X``, ``Y``: the position in meters;
+        - ``fname``: the recording, as its date and time. Each has one locust;
+        - ``source_table``: the original file. Its name has the distance of the virtual
+          groups, 8 or 50 cm;
+        - ``animal_id``: number of the locust, from 0.
+
+    Raises
+    ------
+    LookupError
+        If no locust matches ``subset``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_locust_decision
+    >>> positions = load_locust_decision()  # doctest: +SKIP
     """
     base = _resolve_dir("directional", data_root)
     files = sorted(base.glob("*.parquet"))
@@ -253,20 +273,38 @@ def load_locust_marching(
     *,
     columns_only: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load all density/order tracking parts into one DataFrame.
-
-    A part that is missing or cannot be read raises ``RuntimeError``: leaving
-    one out would drop its recordings from the study. A checkout made before
-    2026-12-24 lacks four parts.
+    """Load the trajectories of locusts among moving virtual locusts.
 
     Parameters
     ----------
-    data_root:
-        Directory that contains ``density_order/`` (or the parts
-        directory itself). Defaults to the cloned ``unwrap-data`` repo
-        (``~/.cache/unwrap-data/unwrap-data``).
-    columns_only:
-        If given, only these columns are read (memory saver).
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``density_order``. The default is the
+        downloaded copy.
+    columns_only : list of str, optional
+        Read only these columns, to save memory.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per tracked position:
+
+        - ``X``, ``Y``: the position in meters;
+        - ``fname``: the recording, as its date and time. Each has one locust;
+        - ``loss``: share of the frames of the recording that were dropped;
+        - ``order``, ``density``: order (how closely their directions agree) and density
+          of the virtual locusts;
+        - ``groups``: the two together, such as ``0.4_16``.
+
+    Raises
+    ------
+    RuntimeError
+        If a file is missing or cannot be read. Copies made before 2026-12-24 lack four
+        files. Update them with ``ensure_clone(update=True)``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_locust_marching
+    >>> positions = load_locust_marching()  # doctest: +SKIP
     """
     base = _resolve_dir("density_order", data_root)
     files = sorted(base.glob("*.parquet"))
@@ -314,12 +352,26 @@ def load_beetle_light_pollution(
     *,
     sep: str = "\t",
 ) -> pd.DataFrame:
-    """Load the 2019 security-light beetle experiment.
+    """Load the headings of dung beetles under a security light.
 
-    Returns the raw per-trial table (``Experiment``, ``Beetle``, ``Trial``,
-    ``Heading`` in degrees). The ``beetle_light_pollution.ipynb`` notebook
-    applies its own Light/HeadingRadians transforms on top, so this returns
-    the data as-is.
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``beetle_security_light``. The default is
+        the downloaded copy.
+    sep : str
+        Separator of the columns in the file.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per trial: ``Experiment``, ``Beetle``, ``Trial`` and ``Heading``, in
+        degrees.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_beetle_light_pollution
+    >>> trials = load_beetle_light_pollution()  # doctest: +SKIP
     """
     f = _resolve_file(
         "beetle_security_light", "SecurityLightBergsig.txt", data_root
@@ -337,17 +389,37 @@ def load_zebra_group_escape(
     *,
     columns_only: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load zebra escape-bearings block data.
+    """Load the headings of zebras before and after an approach.
 
-    Returns columns ``Track, Observation, Condition, HeadingRadians,
-    PostStimulus``, one row per 300-frame window of a track of
-    observation088. ``Condition`` is the ordered categorical
-    {pre-approach, post-approach}, split at the flight's approach frame
-    (72,703, in ``scare_frames.csv``).
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        downloaded copy.
+    columns_only : list of str, optional
+        Read only these columns.
 
-    Copies of ``unwrap-data`` downloaded before December 2026 split the
-    windows at another flight's approach frame (53,903). Reading one warns.
-    Run ``ensure_clone(update=True)`` to download the corrected table.
+    Returns
+    -------
+    pandas.DataFrame
+        One row per window of 300 video frames of a zebra: ``Track``, ``Observation``,
+        ``Condition`` (``pre-approach`` or ``post-approach``), ``PostStimulus`` (the same
+        as 0 or 1) and ``HeadingRadians``.
+
+    Warns
+    -----
+    UserWarning
+        If the copy of the data is from before December 2026, when some conditions were
+        wrong. Update it with ``ensure_clone(update=True)``.
+
+    See Also
+    --------
+    load_zebra_group_escape_raw : The headings of every video frame.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape
+    >>> windows = load_zebra_group_escape()  # doctest: +SKIP
     """
     f = _resolve_file("zebra_bearings", "zebra_bearings_blocks.parquet", data_root)
     df = pd.read_parquet(f, columns=columns_only)
@@ -371,24 +443,32 @@ def load_zebra_group_escape_raw(
     sort: bool = True,
     tracks: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load the raw per-frame zebra escape-bearing observations.
+    """Load the headings of zebras in every video frame.
 
-    The raw frames are split into one small parquet file per tracked animal
-    (``zebra_bearings/raw/<track>.parquet``) so each stays within git's
-    per-file limit. Every row carries a ``row_index`` naming its row in the
-    original ``zebra_bearings.csv``; with ``sort=True`` the reassembled frame
-    follows the original CSV order. Pass full track IDs such as
-    ``observation088-5`` in ``tracks`` to load only those files.
+    This is the source of :func:`load_zebra_group_escape` and much larger: 3,897,536
+    frames of 59 tracks from 4 flights.
 
-    Returns ``observation``, ``track_number``, ``frame``,
-    ``compass_bearing``, ``pre_scare``, ``row_index`` -- 4 flights, 59 tracks,
-    3,897,536 frames. ``pre_scare`` is true before the flight's own approach
-    frame. It is set here from ``scare_frames.csv``, because the files
-    downloaded before December 2026 used observation053's frame for every
-    flight. This is the *raw* source;
-    :func:`load_zebra_group_escape` (the preprocessed 300-frame block view)
-    is a few hundred times smaller.
-    Load this only when you need to reproduce that preprocessing.
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        downloaded copy.
+    sort : bool
+        Put the rows in the order of the original file.
+    tracks : list of str, optional
+        Load only these tracks, such as ``["observation088-5"]``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per frame of a zebra: ``observation`` (the flight), ``track_number``,
+        ``frame``, ``compass_bearing``, ``pre_scare`` (whether the frame is before the
+        approach) and ``row_index``, the row in the original file.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape_raw
+    >>> frames = load_zebra_group_escape_raw()  # doctest: +SKIP
     """
     base = _resolve_dir("zebra_bearings", data_root)
     raw = base / "raw"
@@ -412,18 +492,34 @@ def load_zebra_group_escape_postures(
     observation: str = "observation088",
     tracks: list[int] | None = None,
 ) -> pd.DataFrame:
-    """Load zebra positions (the animal centres, UTM 37N meters).
+    """Load the positions of zebras in every video frame.
 
-    One parquet per tracked Grevy's zebra
-    (``zebra_bearings/postures/<observation>-<track>.parquet``) with
-    ``frame`` (int, original frame index), ``track_number`` (str) and the
-    centre ``kp0_x``, ``kp0_y`` (float64, NaN where it was not detected).
-    The per-frame body bearings are in :func:`load_zebra_group_escape_raw`.
-    The full posture keypoints are released only for the escape-map
-    figure's two callout frames (``zebra_panel_a/``).
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        downloaded copy.
+    observation : str
+        The flight.
+    tracks : list of int, optional
+        Numbers of the tracks to load. The default is all tracks of the flight.
 
-    ``tracks`` selects track numbers (the part after the dash in
-    ``track_number``); default loads every track of the observation.
+    Returns
+    -------
+    pandas.DataFrame
+        One row per frame of a zebra: ``frame``, ``track_number`` and the position of its
+        center, ``kp0_x`` and ``kp0_y``, in meters (UTM zone 37N). The position is missing
+        if the zebra was not detected.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the flight has no such track.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape_postures
+    >>> positions = load_zebra_group_escape_postures()  # doctest: +SKIP
     """
     base = _resolve_dir("zebra_bearings", data_root)
     pos = base / "postures"
@@ -445,21 +541,36 @@ def load_zebra_group_escape_mosaic(
     ylim: tuple[float, float] | None = None,
     max_side_px: int | None = 4000,
 ) -> tuple:
-    """Load the aerial orthomosaic on which the zebra escape map is drawn.
+    """Load the aerial image under the map of the zebras.
 
-    The published map panels crop the original 38645x44856 px orthomosaic
-    (RGBA uint8, 0.02707 m/px, UTM zone 37N) to a single native-resolution
-    window, stored losslessly as PNG row-strips plus a JSON manifest
-    (``zebra_bearings/mosaic/``; see ``tools/prepare_zebra_map_data.py``).
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        downloaded copy.
+    xlim, ylim : tuple of float, optional
+        The window to load, in meters (UTM zone 37N). The default is the whole image.
+    max_side_px : int, optional
+        Reduce the image so that its longer side has at most this many pixels. ``None``
+        keeps the full resolution of 0.027 m per pixel.
 
-    Returns ``(img, extent)`` where ``img`` is a ``(H, W, 4)`` uint8 RGBA
-    array and ``extent`` is ``(left, right, bottom, top)`` in UTM 37N
-    meters, ready for ``ax.imshow(img, extent=extent, origin="upper")``.
+    Returns
+    -------
+    image : numpy.ndarray
+        The image with the colors RGBA, ``(height, width, 4)``.
+    extent : tuple of float
+        Its left, right, bottom and top edge in meters, for ``ax.imshow``.
 
-    ``xlim``/``ylim`` (meters) return only the requested window; tiles and
-    columns outside it are never read. ``max_side_px`` downsamples the
-    returned image (nearest-neighbor) so it stays a sane size when
-    embedded in the saved PDF; pass ``None`` for the full 0.027 m/px crop.
+    Raises
+    ------
+    ValueError
+        If the window lies outside the image.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_zebra_group_escape_mosaic
+    >>> image, extent = load_zebra_group_escape_mosaic()       # doctest: +SKIP
+    >>> ax.imshow(image, extent=extent, origin="upper")        # doctest: +SKIP
     """
     import json
 
@@ -532,15 +643,31 @@ def load_bat_homing_tracks(
     *,
     columns_only: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load the raw post-localization bat homing tracks (Goldshtein et al.).
+    """Load the flights of bats after they were moved away from home.
 
-    One row per tracking fix; each track is tagged with its destination
-    (see the ``tag`` id and ``distDest`` / ``flightAngDiffDest`` columns).
-    28,350 rows x 17 cols: ``tag, time, x, y, lon, lat, alt, si, distance,
-    speed, flightAngle, turningAngle, distDeparture, distDest,
-    flightAngDiffDest, afterLocalization, illumination``. This is the input
-    table ``bat_homing.ipynb`` starts from; the notebook does its own
-    coordinate transform to web-mercator on top.
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        downloaded copy.
+    columns_only : list of str, optional
+        Keep only these columns.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per tracked position, 28,350 in total, with the bat (``tag``), the
+        ``time``, the position (``x``, ``y``, ``lon``, ``lat``, ``alt``) and other
+        measurements of the flight, such as ``distDest``, the distance to the destination.
+
+    See Also
+    --------
+    load_bat_homing_info : The treatment and other data of each bat.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_bat_homing_tracks
+    >>> positions = load_bat_homing_tracks()  # doctest: +SKIP
     """
     return _read_bats_excel("dataAll_trackDest.xls", data_root,
                             columns_only=columns_only)
@@ -551,11 +678,28 @@ def load_bat_homing_info(
     *,
     columns_only: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Load the per-bat metadata table for the homing experiments.
+    """Load the table of the bats of the homing experiments.
 
-    67 bats x 56 cols (``tag, year, month, treatment, translocationPoint,
-    treatmentName, flyHome, flyAgamon, ...``). Join to
-    :func:`load_bat_homing_tracks` on ``tag``.
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        downloaded copy.
+    columns_only : list of str, optional
+        Keep only these columns.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per bat, 67 in total, with 56 columns, such as ``tag``, ``year``,
+        ``treatment``, ``translocationPoint``, ``flyHome`` and ``flyAgamon``. Join it to
+        :func:`load_bat_homing_tracks` by ``tag``.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_bat_homing_info, load_bat_homing_tracks
+    >>> tracks = load_bat_homing_tracks()  # doctest: +SKIP
+    >>> tracks = tracks.merge(load_bat_homing_info(), on="tag")  # doctest: +SKIP
     """
     return _read_bats_excel("all_bats_info.xls", data_root,
                             columns_only=columns_only)
@@ -564,12 +708,27 @@ def load_bat_homing_info(
 def load_bat_homing_lake_outline(
     data_root: Path | None = None,
 ) -> "object":
-    """Load the Agamon (Hula) lake shoreline as a GeoDataFrame.
+    """Load the shoreline of the Agamon Hula lake, the destination of some of the bats.
 
-    The polygon used as the natural-homing destination in the harmonic-field
-    target-bearing construction. Requires ``geopandas`` (imported lazily so
-    the rest of this module works without it). Returns a
-    ``geopandas.GeoDataFrame`` with a single polygon (EPSG:4326).
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        downloaded copy.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        One polygon in latitude and longitude (EPSG:4326). It needs ``geopandas``.
+
+    See Also
+    --------
+    unwrap.targets.direction_field : The direction from a position to the lake.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_bat_homing_lake_outline
+    >>> lake = load_bat_homing_lake_outline()  # doctest: +SKIP
     """
     import geopandas as gpd
 
@@ -581,12 +740,23 @@ def load_bat_homing_lake_outline(
 def bat_homing_lake_outline_path(
     data_root: Path | None = None,
 ) -> Path:
-    """Path to the Agamon (Hula) lake outline ``.geojson`` in ``unwrap-data``.
+    """The file with the shoreline of the Agamon Hula lake.
 
-    For cells that ``gpd.read_file(LAKE_GEOJSON)`` a local ``LAKE_GEOJSON``
-    path variable rather than taking a returned GeoDataFrame. Resolves the
-    file (cloning ``unwrap-data`` on first use) so the path is valid on this
-    machine.
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        downloaded copy.
+
+    Returns
+    -------
+    pathlib.Path
+        The ``.geojson`` file that :func:`load_bat_homing_lake_outline` reads.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import bat_homing_lake_outline_path
+    >>> path = bat_homing_lake_outline_path()  # doctest: +SKIP
     """
     return _resolve_file(
         "goldshtein_bats", "agamon_hula_lake_outline.geojson", data_root
@@ -604,18 +774,38 @@ def load_black_bear_activity(
     *,
     md5: str | None = BLACK_BEAR_MD5,
 ) -> pd.DataFrame:
-    """Load the black bear camera-trap occasions of Iannarilli et al. (2025).
+    """Load the records of black bears at camera traps in northern Minnesota.
 
-    American black bear (*Ursus americanus*) records from 100 camera sites in
-    northern Minnesota, 2016-2018, cut into one-hour occasions by the authors
-    (their Tutorial 5). One row per site, hour of the day (``Time``, 0-23)
-    and season (``Season``, ``"S"`` or ``"F"``), with the number of occasions
-    with a bear (``success``) and without one (``failure``). Returned as
-    stored, checked against ``md5`` (pass ``None`` to skip the check).
+    Parameters
+    ----------
+    data_root : str or pathlib.Path, optional
+        A copy of ``unwrap-data``, or its folder ``black_bears``. The default is the
+        downloaded copy.
+    md5 : str, optional
+        Expected checksum of the file. ``None`` skips the check.
 
-    Cite Iannarilli, Gerber, Erb and Fieberg (2025), *Journal of Animal
-    Ecology* 94(2), 182-194, doi:10.1111/1365-2656.14213, and their data,
-    doi:10.13020/w1x9-3650.
+    Returns
+    -------
+    pandas.DataFrame
+        One row per camera site, hour of the day (``Time``, 0 to 23) and season
+        (``Season``, ``"S"`` or ``"F"``), with the number of one-hour occasions with a bear
+        (``success``) and without one (``failure``).
+
+    Raises
+    ------
+    ValueError
+        If the file differs from the published one.
+
+    Notes
+    -----
+    The records are from 100 camera sites in 2016 to 2018. Cite
+    `Iannarilli et al. 2025 <https://doi.org/10.1111/1365-2656.14213>`_ and
+    `their data <https://doi.org/10.13020/w1x9-3650>`_.
+
+    Examples
+    --------
+    >>> from unwrap.datasets import load_black_bear_activity
+    >>> occasions = load_black_bear_activity()  # doctest: +SKIP
     """
     import hashlib
 

@@ -23,7 +23,7 @@ rights needed) before creating the environment. To add `unwrap` to an
 existing uv project instead, run `uv add unwrap-circular`. For the latest
 development version, install from GitHub with
 `uv pip install git+https://github.com/jgraving/unwrap.git`. The
-[Python API guide](api.md) documents every function.
+[Python reference](api.md) documents every function.
 
 ## Install and open the tutorial
 
@@ -44,7 +44,7 @@ priors and PyMC performing Bayesian inference. Both mean direction and
 directional concentration depend on a predictor. The tutorial shows how to
 display uncertainty and compare model predictions with observations.
 
-The [Python API guide](api.md#model-formulas-with-bambi) shows the Bambi formulas
+The [Python reference](api.md#model-formulas-with-bambi) shows the Bambi formulas
 for GLMs and their extension to multilevel GLMs for repeated observations of
 animals or groups.
 

@@ -8,8 +8,8 @@ CmdStan. Each study's Python and R notebooks analyze the same
 observations. The two regression tutorials each simulate their own data
 from the same model. The [Python setup page](getting-started.md) and the
 [R setup page](getting-started-r.md) cover installation, and the
-[Python API guide](api.md), [R API guide](api-r.md) and
-[MATLAB guide](api-matlab.md) list the functions.
+[Python](api.md), [R](api-r.md) and [MATLAB](api-matlab.md) references
+list the functions.
 
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
 lists all examples, their inputs, and what each validated run covers. The

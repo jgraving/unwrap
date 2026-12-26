@@ -1,15 +1,22 @@
-# Where the study data are.
+# The data of the example studies.
 
 # The notebook defines data_root in its Setup before this is first called
 # (each example keeps its own UNWRAP_DATA_ROOT override there).
-#' Fetch one study's data from jgraving/unwrap-data
+#' Download the data of an example study
 #'
-#' Sparse-clones `https://github.com/jgraving/unwrap-data` into `data_root`
-#' (on first use) and checks out `subdir`. Needs `git`. Notebook plumbing:
-#' `data_root` must be defined in the calling session.
+#' Downloads one folder of <https://github.com/jgraving/unwrap-data> with git, if it is
+#' not there yet. The example notebooks use it. The variable `data_root` has to exist in
+#' the calling session, with the folder in which to keep the data.
 #'
-#' @param subdir Study subdirectory of the data repository.
-#' @return The path of the study data.
+#' @param subdir Name of the folder of the study.
+#' @return The path of the data.
+#' @seealso [Datasets](https://circularstats.org/unwrap/datasets/) lists the studies and
+#'   how to cite their data.
+#' @examples
+#' \dontrun{
+#' data_root <- "~/unwrap-data"
+#' ensure_data("beetle_security_light")
+#' }
 #' @export
 ensure_data <- function(subdir) {
   target <- file.path(data_root, subdir)

@@ -2,23 +2,30 @@
 % Please edit documentation in R/base_plots.R
 \name{PlotCI_vM}
 \alias{PlotCI_vM}
-\title{Draw an interval as an arc on a circular plot}
+\title{Draw an interval of directions as an arc}
 \usage{
 PlotCI_vM(ci_vec, col = "salmon", lwd = 2, radius = 0.95, ...)
 }
 \arguments{
-\item{ci_vec}{Lower, median and upper angles in degrees, as returned by
-\code{\link[=CI_vM]{CI_vM()}} (six values for a bimodal interval).}
+\item{ci_vec}{Lower, middle and upper angle in degrees, from \code{\link[=CI_vM]{CI_vM()}}, or six angles for two
+distributions.}
 
-\item{col, lwd}{Line colour and width.}
+\item{col, lwd}{Color and width of the line.}
 
 \item{radius}{Radius of the arc.}
 
-\item{...}{Passed to \code{\link[graphics:lines]{graphics::lines()}}.}
+\item{...}{Other arguments of \code{\link[graphics:lines]{graphics::lines()}}.}
 }
 \value{
-Called for its side effect on the current plot.
+Nothing. It draws on the current plot.
 }
 \description{
-Draw an interval as an arc on a circular plot
+Adds the arc to a plot of the circular package with zero at the top and clockwise angles.
+}
+\examples{
+PCfun(c(10, 25, 40, 55, 80))
+PlotCI_vM(c(20, 42, 64))
+}
+\seealso{
+\code{\link[=CI_vM]{CI_vM()}}, \code{\link[=PCfun]{PCfun()}}
 }

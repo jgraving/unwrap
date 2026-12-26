@@ -243,8 +243,8 @@ depend on a predictor `order`.
     brms warns that the prior `von_mises(0, 3)` has a lower and an upper bound that the
     parameter does not have. The warning has no effect on the fit.
 
-The [Python](../api.md#bambi-families-unwrapfamilies) and
-[R](../api-r.md) references describe the arguments.
+The [Python](../reference/python/families.md#unwrap.families.MarginalVonMises) and
+[R](../reference/r/families.md#marginal_von_mises) references describe the arguments.
 
 For a model that the family does not cover, the likelihood can also be written in
 PyMC or Stan. Here, `y` holds the headings in radians and `animal` the number

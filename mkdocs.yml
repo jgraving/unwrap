@@ -6,11 +6,44 @@ repo_url: https://github.com/jgraving/unwrap
 # build time; see .github/workflows/docs.yml and website/sync_notebooks.py).
 # The custom template adds the "Open in Google Colab" button.
 plugins:
+  - search
   - mkdocs-jupyter:
       execute: false
       markdown_cell_processor: jupyter
       custom_template: docs/jupyter_templates/notebook.html.j2
       ignore_h1_titles: true
+  # The Python reference, from the docstrings (docs/reference/python/). The
+  # source is read, not imported, so the docs build does not need PyMC.
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+          options:
+            docstring_style: numpy
+            docstring_section_style: list
+            docstring_options:
+              warn_missing_types: false
+            extensions:
+              - website/docstrings.py:MarkdownDocstrings
+            members_order: [__all__, source]
+            line_length: 76
+            annotations_path: source
+            filters: public
+            group_by_category: false
+            heading_level: 2
+            show_root_toc_entry: false
+            show_root_heading: false
+            show_source: false
+            show_bases: false
+            separate_signature: true
+            show_signature_annotations: false
+            show_symbol_type_heading: false
+            merge_init_into_class: true
+            summary:
+              functions: true
+              classes: true
+              modules: false
+              attributes: false
   # Agent-facing Markdown: /llms.txt (an index of the pages below) and
   # /llms-full.txt (their full text in one file), per https://llmstxt.org.
   # The repository's AGENTS.md links to both.
@@ -69,11 +102,15 @@ plugins:
         Setup:
           - getting-started.md: Python install, angle preparation, running examples
           - getting-started-r.md: R install, pinned environment, CmdStan, running examples
-        Models and API:
-          - api.md: Python API by model component
+        Models:
           - priors.md: Priors for mean direction, concentration, pooling and mixture weights
-          - api-r.md: R API by component (brms family, circular helpers, priors, diagnostics)
-          - api-matlab.md: MATLAB API (native HMC and MatlabStan routes, helper functions)
+          - api.md: Python reference, with every function by task in one line each
+          - api-r.md: R reference, with every function by task in one line each
+          - api-matlab.md: MATLAB guide (native HMC and MatlabStan routes, helper functions)
+        Python functions, with parameters, returned values and examples:
+          - reference/python/*.md
+        R functions, with arguments, returned values and examples:
+          - reference/r/*.md
         Foundations:
           - circular-data-basics.md: Angles, mean resultant length, conventions and wrapping
           - rediscretization.md: Why and how tracks are resampled to equal steps before taking headings
@@ -109,6 +146,8 @@ hooks:
   - website/hooks/docs_source.py
   - website/hooks/notebook_opening.py
   - website/hooks/checks.py
+  - website/hooks/api_reference.py
+  - website/hooks/search_index.py
   - website/hooks/social_cards.py
   - website/hooks/check_images.py
 edit_uri: blob/main/docs/
@@ -171,6 +210,7 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
   - md_in_html
+  - attr_list
 # Seven top-level sections for the tab bar. Each section with subpages opens
 # on an overview page; Overview and FAQ are single pages.
 nav:
@@ -235,8 +275,50 @@ nav:
           - R: notebooks_r/normative_mechanistic.ipynb
   - Reference:
       - Overview: sections/reference.md
-      - Python API: api.md
-      - R API: api-r.md
+      - Python:
+          - Overview: api.md
+          - autocorrelation: reference/python/autocorrelation.md
+          - bootstrap: reference/python/bootstrap.md
+          - cache: reference/python/cache.md
+          - circular: reference/python/circular.md
+          - datasets: reference/python/datasets.md
+          - diagnostics: reference/python/diagnostics.md
+          - distributions: reference/python/distributions.md
+          - families: reference/python/families.md
+          - intervals: reference/python/intervals.md
+          - link: reference/python/link.md
+          - loo: reference/python/loo.md
+          - mediation: reference/python/mediation.md
+          - mixture: reference/python/mixture.md
+          - neighbors: reference/python/neighbors.md
+          - plots: reference/python/plots.md
+          - population: reference/python/population.md
+          - posterior: reference/python/posterior.md
+          - predictive: reference/python/predictive.md
+          - prior: reference/python/prior.md
+          - segmentation: reference/python/segmentation.md
+          - simulate: reference/python/simulate.md
+          - targets: reference/python/targets.md
+          - trajectory: reference/python/trajectory.md
+          - vonmises: reference/python/vonmises.md
+      - R:
+          - Overview: api-r.md
+          - autocorrelation: reference/r/autocorrelation.md
+          - base_plots: reference/r/base_plots.md
+          - cache: reference/r/cache.md
+          - circular: reference/r/circular.md
+          - datasets: reference/r/datasets.md
+          - diagnostics: reference/r/diagnostics.md
+          - families: reference/r/families.md
+          - intervals: reference/r/intervals.md
+          - link: reference/r/link.md
+          - loo: reference/r/loo.md
+          - plots: reference/r/plots.md
+          - prior: reference/r/prior.md
+          - segmentation: reference/r/segmentation.md
+          - targets: reference/r/targets.md
+          - trajectory: reference/r/trajectory.md
+          - vonmises: reference/r/vonmises.md
       - MATLAB: api-matlab.md
       - Development: development.md
   - FAQ: faq.md
@@ -252,6 +334,7 @@ extra_css:
   - stylesheets/brand.css
   - stylesheets/expressive.css
   - stylesheets/helper-source.css
+  - stylesheets/api-reference.css
 
 extra_javascript:
   - javascripts/mathjax.js

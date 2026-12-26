@@ -1,5 +1,5 @@
-# Direction from a position to a target: a point, or an area with an edge such
-# as a lake or a coast (the R version of unwrap/targets.py).
+# Direction and distance from a position to a point, or to an area with an edge such as a
+# lake or a coast.
 
 unit_vectors <- function(dx, dy) {
   length <- sqrt(dx^2 + dy^2)
@@ -25,21 +25,24 @@ direction_columns <- function(vectors) {
              bearing = atan2(vectors$dx, vectors$dy))
 }
 
-#' Direction and distance to a point
+#' Direction and distance from each position to a point
 #'
-#' Coordinates are planar and share one unit, so project latitude and longitude
-#' first, for example to UTM with `sf::st_transform()`.
+#' @param x,y Positions, in planar coordinates. Project latitude and longitude first, for example
+#'   to UTM with `sf::st_transform()`.
+#' @param target The x and y coordinate of the point, or a list of two vectors with one point per
+#'   position.
+#' @return A data frame with one row per position:
 #'
-#' @param x,y Positions.
-#' @param target The x and y of the point, or a list of two vectors with one
-#'   point per position.
-#' @return A data frame with a row per position: the unit vector (`dx`, `dy`),
-#'   its angle in radians as `direction` (counterclockwise from the x axis) and
-#'   `bearing` (clockwise from the y axis, north), and the `distance`. The
-#'   direction is missing at the point itself.
-#' @seealso [direction_to_area()]
+#'   - `dx`, `dy`: the unit vector to the point;
+#'   - `direction`: its angle in radians, counterclockwise from the x axis;
+#'   - `bearing`: its angle in radians, clockwise from the y axis (north);
+#'   - `distance`: the distance to the point.
+#'
+#'   The direction is missing at the point itself.
+#' @seealso [direction_to_area()],
+#'   [Heading toward a goal](https://circularstats.org/unwrap/heading-toward-a-goal/)
 #' @examples
-#' direction_to_point(x = c(0, 0), y = c(0, 5), target = c(0, 10))
+#' direction_to_point(x = c(0, 0), y = c(0, 5), target = c(3, 4))
 #' @export
 direction_to_point <- function(x, y, target) {
   check_positions(x, y)
@@ -50,46 +53,45 @@ direction_to_point <- function(x, y, target) {
   out
 }
 
-#' Define the direction to an area
+#' Define the direction to an area, for positions around it
 #'
-#' An area with an edge, such as a lake or a coast, has no single direction.
-#' `method` says what "toward the area" means:
+#' An area with an edge, such as a lake or a coast, has no single direction. This function offers
+#' four definitions of it. [direction_to_area()] evaluates the result at any position.
 #'
-#' - `"harmonic"`: downhill in a potential that is 0 in the area and 1 on the
-#'   edge of the grid (the solution of Laplace's equation between them). The
-#'   direction varies smoothly, reaches the edge of the area at a right angle
-#'   and is drawn by the whole edge, not only by its nearest point.
-#' - `"smoothed_distance"`: downhill in the distance to the area, smoothed with
-#'   a Gaussian. It is close to the nearest point, without the jumps where that
-#'   point switches from one part of the edge to another.
-#' - `"average"`: the circular mean of the directions to all of the area, near
-#'   and far parts alike. Far away it points at the middle.
-#' - `"nearest"`: straight at the nearest point of the area.
+#' @param area The area, as an `sf` or `sfc` polygon in the coordinates of the positions.
+#' @param x,y Positions that the grid has to cover, in planar coordinates. Compute the field once
+#'   from all positions, and use it for every table and map.
+#' @param method What the direction to the area is: `"harmonic"`, `"smoothed_distance"`,
+#'   `"average"` or `"nearest"`. See Details.
+#' @param resolution Spacing of the grid, in the unit of the coordinates. Every method but
+#'   `"nearest"` needs it. Choose it well below the size of the details of the edge that matter.
+#' @param margin Distance between the outermost position and the edge of the grid. The default is
+#'   a tenth of the longer side. The harmonic direction depends on it near the edge of the grid.
+#' @param smoothing Standard deviation of the Gaussian of `"smoothed_distance"`, in the unit of
+#'   the coordinates. The default is three grid cells.
+#' @param round_to Move the edges of the grid outward to whole multiples of this. The grid then
+#'   stays the same if the outermost positions change a little.
+#' @return A list for [direction_to_area()] with the `method`, the `area` and, for the methods
+#'   with a grid, its columns `x`, its rows `y` and the matrices `values`, `dx` and `dy`, rows by
+#'   columns.
+#' @details
+#' - `"harmonic"`: downhill in a potential that is 0 in the area and 1 at the edge of the grid,
+#'   the solution of Laplace's equation between them. The direction changes smoothly, depends on
+#'   the whole edge of the area and meets it at a right angle. It needs the package `Matrix`.
+#' - `"smoothed_distance"`: downhill in the distance to the area, smoothed with a Gaussian. It is
+#'   close to the direction to the nearest point, without the jumps where the nearest point
+#'   switches from one part of the edge to another.
+#' - `"average"`: the circular mean of the directions to all of the area. Far away it is the
+#'   direction to the middle.
+#' - `"nearest"`: the direction to the nearest point of the area.
 #'
-#' Needs the package `sf`, and `"harmonic"` also `Matrix`.
-#'
-#' @param area The target, an `sf` or `sfc` polygon in the same planar
-#'   coordinates as the positions.
-#' @param x,y Positions that the field has to cover. `"harmonic"` and
-#'   `"smoothed_distance"` are computed on a grid around them and the area.
-#'   Compute the field once from all positions, then use it for each table or
-#'   map.
-#' @param method One of the four above.
-#' @param resolution Spacing of the grid, in the unit of the coordinates. Every
-#'   method but `"nearest"` needs it. Choose it well below the size of the
-#'   details of the edge that matter.
-#' @param margin Distance between the outermost position and the edge of the
-#'   grid, by default a tenth of the longer side. The harmonic direction
-#'   depends on it near the edge of the grid.
-#' @param smoothing Standard deviation of the Gaussian of
-#'   `"smoothed_distance"`, in the unit of the coordinates. Three grid cells by
-#'   default.
-#' @param round_to Move the edges of the grid outward to whole multiples of
-#'   this, so the grid stays the same when the outermost positions change a
-#'   little.
-#' @return A list for [direction_to_area()] with the `method`, the `area`, and
-#'   for the grid methods its columns `x`, its rows `y`, and the matrices
-#'   `values`, `dx` and `dy` (rows by columns).
+#' All methods need the package `sf`.
+#' @seealso [direction_to_area()], [direction_to_point()]
+#' @examplesIf requireNamespace("sf", quietly = TRUE)
+#' lake <- sf::st_sfc(sf::st_polygon(list(cbind(c(0, 4, 4, 0, 0), c(0, 0, 2, 2, 0)))))
+#' field <- direction_field(lake, x = c(2, 7), y = c(-5, 6), method = "average",
+#'                          resolution = 0.1)
+#' direction_to_area(x = c(2, 7), y = c(-5, 6), field)
 #' @export
 direction_field <- function(area, x, y,
                             method = c("harmonic", "smoothed_distance", "average", "nearest"),
@@ -149,22 +151,23 @@ direction_field <- function(area, x, y,
        x = grid[[1L]], y = grid[[2L]], values = values, dx = down$dx, dy = down$dy)
 }
 
-#' Direction and distance to an area
+#' Direction and distance from each position to an area
 #'
-#' @param x,y Positions.
+#' @param x,y Positions, in the coordinates of the area.
 #' @param target The definition of the direction, from [direction_field()].
 #' @param distance Also measure the distances.
-#' @return A data frame with a row per position: the unit vector (`dx`, `dy`),
-#'   its angle in radians as `direction` (counterclockwise from the x axis) and
-#'   `bearing` (clockwise from the y axis, north), and with `distance = TRUE`
-#'   - `distance`, the shortest distance to the edge of the area;
-#'   - `distance_along`, the distance to the area along the direction, 0 in the
-#'     area and missing where the straight line misses it.
+#' @return A data frame with one row per position:
 #'
-#'   The direction is missing outside the grid of the field. In the area, only
-#'   `"average"` has a direction everywhere, and the methods with a grid only
-#'   next to the edge. A grid is only as precise as its resolution there.
-#' @seealso [direction_to_point()]
+#'   - `dx`, `dy`: the unit vector to the area;
+#'   - `direction`: its angle in radians, counterclockwise from the x axis;
+#'   - `bearing`: its angle in radians, clockwise from the y axis (north);
+#'   - `distance`: the shortest distance to the edge of the area;
+#'   - `distance_along`: the distance to the area along the direction. It is 0 in the area and
+#'     missing if the straight line misses it.
+#'
+#'   The direction is missing outside the grid of the field. Inside the area, only `"average"` has
+#'   a direction everywhere, and the methods with a grid only next to the edge.
+#' @seealso [direction_field()]
 #' @examplesIf requireNamespace("sf", quietly = TRUE)
 #' lake <- sf::st_sfc(sf::st_polygon(list(cbind(c(0, 4, 4, 0, 0), c(0, 0, 2, 2, 0)))))
 #' target <- direction_field(lake, x = c(2, 7), y = c(-5, 6), method = "nearest")

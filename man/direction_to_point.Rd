@@ -2,29 +2,35 @@
 % Please edit documentation in R/targets.R
 \name{direction_to_point}
 \alias{direction_to_point}
-\title{Direction and distance to a point}
+\title{Direction and distance from each position to a point}
 \usage{
 direction_to_point(x, y, target)
 }
 \arguments{
-\item{x, y}{Positions.}
+\item{x, y}{Positions, in planar coordinates. Project latitude and longitude first, for example
+to UTM with \code{sf::st_transform()}.}
 
-\item{target}{The x and y of the point, or a list of two vectors with one
-point per position.}
+\item{target}{The x and y coordinate of the point, or a list of two vectors with one point per
+position.}
 }
 \value{
-A data frame with a row per position: the unit vector (\code{dx}, \code{dy}),
-its angle in radians as \code{direction} (counterclockwise from the x axis) and
-\code{bearing} (clockwise from the y axis, north), and the \code{distance}. The
-direction is missing at the point itself.
+A data frame with one row per position:
+\itemize{
+\item \code{dx}, \code{dy}: the unit vector to the point;
+\item \code{direction}: its angle in radians, counterclockwise from the x axis;
+\item \code{bearing}: its angle in radians, clockwise from the y axis (north);
+\item \code{distance}: the distance to the point.
+}
+
+The direction is missing at the point itself.
 }
 \description{
-Coordinates are planar and share one unit, so project latitude and longitude
-first, for example to UTM with \code{sf::st_transform()}.
+Direction and distance from each position to a point
 }
 \examples{
-direction_to_point(x = c(0, 0), y = c(0, 5), target = c(0, 10))
+direction_to_point(x = c(0, 0), y = c(0, 5), target = c(3, 4))
 }
 \seealso{
-\code{\link[=direction_to_area]{direction_to_area()}}
+\code{\link[=direction_to_area]{direction_to_area()}},
+\href{https://circularstats.org/unwrap/heading-toward-a-goal/}{Heading toward a goal}
 }

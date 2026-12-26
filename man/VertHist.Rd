@@ -2,7 +2,7 @@
 % Please edit documentation in R/base_plots.R
 \name{VertHist}
 \alias{VertHist}
-\title{Histogram on a vertical axis}
+\title{Histogram with the values on the vertical axis}
 \usage{
 VertHist(
   data,
@@ -18,19 +18,22 @@ VertHist(
 )
 }
 \arguments{
-\item{data}{Numeric vector.}
+\item{data}{A numeric vector.}
 
-\item{breaks}{Passed to \code{\link[graphics:hist]{graphics::hist()}}.}
+\item{breaks}{Bins, as in \code{\link[graphics:hist]{graphics::hist()}}.}
 
-\item{ylab, xlab, ylim, main, axes}{Passed to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+\item{ylab, xlab, ylim, main, axes}{Labels, limits and axes, as in \code{\link[graphics:plot.default]{graphics::plot()}}.}
 
-\item{col, border}{Bar fill and border.}
+\item{col, border}{Fill and border of the bars.}
 
-\item{...}{Passed to \code{\link[graphics:rect]{graphics::rect()}}.}
+\item{...}{Other arguments of \code{\link[graphics:rect]{graphics::rect()}}.}
 }
 \value{
-Called for its side effect.
+Nothing. It draws a plot.
 }
 \description{
-Histogram on a vertical axis
+Histogram with the values on the vertical axis
+}
+\examples{
+VertHist(c(1, 2, 2, 3, 3, 3, 4), breaks = 4, ylab = "value")
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/autocorrelation.R
 \name{step_length_correlation}
 \alias{step_length_correlation}
-\title{Correlation between successive turns at each step length}
+\title{Correlation between successive turns at each step length, to choose one}
 \usage{
 step_length_correlation(
   trajectories,
@@ -16,48 +16,62 @@ step_length_correlation(
 )
 }
 \arguments{
-\item{trajectories}{A list with the recorded trajectory of each individual: a matrix or
-data frame whose first two columns are the coordinates, or a list of these
-for a trajectory with gaps. A step or a pair of turns never spans two pieces.}
+\item{trajectories}{A list with the recorded trajectory of each individual: a matrix or data
+frame whose first two columns are the coordinates, or a list of these for a trajectory with
+gaps.}
 
-\item{step_lengths}{Step lengths, in the unit of the positions.}
+\item{step_lengths}{The step lengths to try, in the unit of the positions.}
 
-\item{n_starts}{Starting points per trajectory.}
+\item{n_starts}{Number of starting points per trajectory.}
 
-\item{min_pairs}{Pairs of successive turns a start needs. An individual
+\item{min_pairs}{Number of pairs of successive turns that a start needs. An individual
 without such a start is left out at that step length.}
 
-\item{block_steps}{Length of the resampled blocks of path, in steps.}
+\item{block_steps}{Length of the blocks of path that the bootstrap resamples, in steps.}
 
-\item{n_draws}{Shuffles and resamples.}
+\item{n_draws}{Number of random orders and of bootstrap samples.}
 
-\item{prob}{Level of the interval and of the null's range.}
+\item{prob}{Probability mass of the intervals.}
 
-\item{seed}{Seed of the random draws at each step length.}
+\item{seed}{Seed of the random numbers at each step length.}
 }
 \value{
-A data frame with one row per step length: the correlation \code{r}, its
-interval \code{lo} and \code{hi}, the null (\code{null_mean}, \code{null_lo}, \code{null_hi}),
-\code{passes}, the number of \code{individuals} and \code{pairs}, the mean number of pairs
-per start over all individuals.
+A data frame with one row per \code{step_length}: the correlation \code{r} and its interval
+(\code{lo}, \code{hi}), the mean and interval for turns in random order (\code{null_mean}, \code{null_lo},
+\code{null_hi}), \code{passes}, whether \code{r} is not above \code{null_hi}, the number of \code{individuals}, and
+\code{pairs}, the number of pairs of turns, averaged over the starts and summed over individuals.
 }
 \description{
-Where a walk along a trajectory starts is arbitrary, and one start gives one of
-many equally good sets of steps. So every trajectory is cut into steps from
-\code{n_starts} points, spaced evenly along the path up to the first crossing
-(\code{\link[=rediscretize_trajectory]{rediscretize_trajectory()}} describes the walk). The correlation is
-Pearson's, between the sines of successive turns, for each individual and
-start. It is averaged over the starts of an individual and then over
-individuals, which all count the same.
+At a step length that is too short, the steps oversample the path: a bend spans several steps,
+so successive turns are alike. The correlation is compared with that of the same turns in
+random order.
 }
 \details{
-In the null each individual's turns are in random order. The interval comes
-from resampling individuals and, within each, blocks of its path. The starts
-of an individual cut the same path, so they share each shuffle and each set
-of blocks. Shuffling them separately would make the null too narrow.
+\strong{Starting points.} Where a walk along a trajectory starts is arbitrary, and each start gives
+other steps. Every trajectory is therefore cut into steps from \code{n_starts} points, spaced
+evenly up to the first crossing (\code{\link[=rediscretize_trajectory]{rediscretize_trajectory()}}). The correlation is Pearson's,
+between the sines of successive turns. It is averaged over the starts of an individual and
+then over individuals, which all count the same.
 
-A step length passes when the correlation is not above the null: the steps no
-longer oversample the path. On simulated trajectories whose correlation equals the
-null, about 10\% failed instead of the nominal 5\%, so a narrow failure is weak
-evidence. This is \code{unwrap.autocorrelation.step_length_correlation} in Python.
+\strong{Intervals.} The bootstrap resamples individuals and, within each, blocks of its path. The
+starts of an individual cut the same path, so they share each random order and each set of
+blocks. Otherwise the interval of the null would be too narrow.
+
+\strong{False alarms.} On simulated trajectories without excess correlation, about 10\% failed
+instead of the nominal 5\%, so a narrow failure is weak evidence.
+}
+\examples{
+# a smooth path, whose bends are longer than the shortest step
+set.seed(1)
+path <- function() {
+  bend <- stats::filter(rnorm(10000, 0, 0.03), rep(1, 10), circular = TRUE)
+  heading <- cumsum(bend)
+  cbind(cumsum(cos(heading)), cumsum(sin(heading)))
+}
+paths <- replicate(3, path(), simplify = FALSE)
+step_length_correlation(paths, c(2, 80), n_starts = 2, n_draws = 100)
+}
+\seealso{
+\code{\link[=rediscretize_trajectory]{rediscretize_trajectory()}},
+\href{https://circularstats.org/unwrap/rediscretization/}{Rediscretizing trajectories}
 }

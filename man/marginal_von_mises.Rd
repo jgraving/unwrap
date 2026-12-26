@@ -2,7 +2,7 @@
 % Please edit documentation in R/families.R
 \name{marginal_von_mises}
 \alias{marginal_von_mises}
-\title{The marginal von Mises family for brms}
+\title{Marginal von Mises family for brms}
 \usage{
 marginal_von_mises(link_kappa = "softplus", link_kappamu = "softplus")
 }
@@ -13,31 +13,31 @@ marginal_von_mises(link_kappa = "softplus", link_kappamu = "softplus")
 A \code{customfamily} object.
 }
 \description{
-A \code{\link[brms:custom_family]{brms::custom_family()}} for all headings of a group, such as one
-individual in one condition, with the group's mean direction integrated
-out. The headings of a group are von Mises with concentration \code{kappa}
-around the group's own mean direction. The mean directions of the groups
-are von Mises with concentration \code{kappamu} around \code{mu}. (brms does not
-allow an underscore in the name, which is \code{kappa_mu} in Python.)
+A \code{\link[brms:custom_family]{brms::custom_family()}} for groups of headings, such as those of one individual in one
+condition, with the mean direction of each group integrated out of the likelihood. The
+headings of a group are von Mises with the concentration \code{kappa} around the mean direction of
+the group. The mean directions of the groups are von Mises with the concentration \code{kappamu}
+around \code{mu}. Pass \link{stan_marginal_von_mises} as \code{stanvars}.
 }
 \details{
-Each row of the data is one group: the number of headings \code{n}, and the
-sums \code{C} and \code{S} of their cosines and sines. \code{\link[=resultant_vectors]{resultant_vectors()}} makes this
-table from one row per angle. The formula is
-\code{n | vreal(C, S) ~ ...}, with formulas for \code{kappa} and \code{kappamu} as for
-any parameter. The predictors can differ between groups, but not between
-the headings of one group. Use it with
-\code{stanvars = stan_marginal_von_mises}.
+The data have one row per group: the number of headings \code{n} and the sums \code{C} and \code{S} of their
+cosines and sines. \code{\link[=resultant_vectors]{resultant_vectors()}} makes this table. The formula of the response is
+\code{n | vreal(C, S) ~ ...}, and \code{kappa} and \code{kappamu} can have formulas too. Predictors can
+differ between groups, but not between the headings of one group.
 
-\code{mu} has the \code{identity} link and is unbounded: the likelihood is periodic.
-\code{\link[=log_lik_marginal_von_mises]{log_lik_marginal_von_mises()}} gives brms the log-likelihood of each group,
-and \code{\link[=draw_group_directions]{draw_group_directions()}} draws the mean directions after sampling.
+brms does not allow an underscore in the name of a parameter. In Python, \code{kappamu} is
+\code{kappa_mu}.
 }
 \examples{
 form <- brms::bf(n | vreal(C, S) ~ treatment,
-                 kappa ~ treatment + (1 | animal), kappamu ~ treatment,
+                 kappa ~ treatment + (1 | individual), kappamu ~ treatment,
                  family = marginal_von_mises())
+\dontrun{
+groups <- resultant_vectors(data, "heading", by = c("individual", "treatment"))
+fit <- brms::brm(form, data = groups, stanvars = stan_marginal_von_mises)
+}
 }
 \seealso{
-\link{stan_marginal_von_mises}, \link{unwrap_von_mises}
+\code{\link[=draw_group_directions]{draw_group_directions()}} for the mean direction of each group,
+\href{https://circularstats.org/unwrap/math/marginal-von-mises/}{Marginal von Mises models}
 }
