@@ -1,5 +1,4 @@
-"""The change point of a flight (``onset_probability``, ``summarize_onset``,
-``flight_onset``), ``population_directedness`` (the treatment curves), and the values of
+"""The change point of a flight (``onset_probability``, ``onset_peaks``), ``population_directedness`` (the treatment curves), and the values of
 ``flight_directedness``, as drawn by ``draw_directedness_panel``."""
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,21 +31,24 @@ def test_onset_follows_the_minimum_of_the_running_sum():
     usable = np.ones(30, bool)
     probability = posthoc.onset_probability(log_ratio, usable)
     assert np.argmax(probability) == np.argmin(np.cumsum(log_ratio[:, 0])) + 1 == 10
-    step, _, kind = figures.flight_onset(log_ratio, usable)
-    assert step == 10 and kind == "change_point"
-    log_ratio[10] = -0.5                          # one step against does not move it far
-    assert figures.flight_onset(log_ratio, usable)[0] == 11
-    assert figures.flight_onset(np.ones((30, 5)), usable)[2] == "flight_start"
-    assert figures.flight_onset(-np.ones((30, 5)), usable) is None  # never directed
+    assert posthoc.main_onset(posthoc.onset_peaks(probability)) == 10
+    never = posthoc.onset_probability(-np.ones((30, 5)), usable)
+    assert posthoc.onset_peaks(never) == []
 
 
-def test_onset_region_has_one_piece_per_peak():
-    onset, pieces = posthoc.summarize_onset(np.array([0.05, 0.0, 0.3, 0.6, 0.05, 0.0]))
-    assert onset == 3 and [piece[:2] for piece in pieces] == [(2, 3)]
+def test_onset_peaks_are_separate_parts_of_the_region():
+    probability = np.array([0.05, 0.0, 0.3, 0.6, 0.05, 0.0])
+    (step, first, last, total), = posthoc.onset_peaks(probability)
+    assert (step, first, last) == (3, 2, 3)
+    np.testing.assert_allclose(total, 0.9)
     # Two peaks, with half of the probability on "never directed".
-    onset, pieces = posthoc.summarize_onset(np.array([0.1, 0.15, 0.01, 0.01, 0.2, 0.03, 0.5]))
-    assert onset == 4 and [piece[:2] for piece in pieces] == [(0, 1), (4, 4)]
-    np.testing.assert_allclose([piece[2] for piece in pieces], [0.5, 0.4])
+    probability = np.array([0.1, 0.15, 0.01, 0.01, 0.2, 0.03, 0.5])
+    peaks = posthoc.onset_peaks(probability, min_gap=2)
+    assert [peak[:3] for peak in peaks] == [(1, 0, 1), (4, 4, 4)]
+    np.testing.assert_allclose([peak[3] for peak in peaks], [0.5, 0.4])
+    assert posthoc.main_onset(peaks) == 1               # more probable as a whole
+    (step, first, last, _), = posthoc.onset_peaks(probability, min_gap=3)
+    assert (step, first, last) == (4, 0, 4)             # too close to be two peaks
 
 
 def test_population_curve_weights_steps_and_drops_thin_bins():
@@ -76,7 +78,7 @@ def test_values_are_raw_and_the_onset_is_the_change_point():
     np.testing.assert_allclose(heatmaps[1][0], raw)
     np.testing.assert_allclose(route, raw)
     assert raw[turn] < 0.5
-    (_, onset, pieces, kind), = onsets[1]
+    (_, onset, start, end, _, kind), = onsets[1]
     assert kind == "flight_start"
     np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
-    assert pieces[0, 0] > onset > pieces[0, 1]
+    assert start > onset > end

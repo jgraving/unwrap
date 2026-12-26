@@ -247,14 +247,14 @@ def onset_probability(log_ratio, usable):
     return softmax(options, axis=0).mean(axis=1)
 
 
-def summarize_onset(probability, prob=0.90):
-    """The most probable onset step and the highest density region of the onset.
+def onset_peaks(probability, prob=0.90, min_gap=5):
+    """The peaks of an onset posterior, each with its part of the highest density region.
 
     The region holds the most probable steps, added in order of their probability
-    until they reach ``prob``. A posterior with several peaks can give a region of
-    several pieces, unlike one interval, which would also cover the improbable
-    steps between the peaks. Probabilities are given that the flight becomes
-    directed at some step.
+    until they reach ``prob``. A posterior with several peaks gives a region of
+    several parts, unlike one interval, which would also cover the improbable steps
+    between the peaks. Parts with fewer than ``min_gap`` steps between them count as
+    one peak. Probabilities are given that the flight becomes directed at some step.
 
     Parameters
     ----------
@@ -262,19 +262,31 @@ def summarize_onset(probability, prob=0.90):
         The result of :func:`onset_probability`.
     prob : float
         The probability of the region.
+    min_gap : int
+        The smallest number of steps between two peaks.
 
     Returns
     -------
-    (int, list of (int, int, float)) or None
-        The most probable step, and the first step, last step and probability of
-        each piece in order. None if "never directed" has a probability above 0.5.
+    list of (int, int, int, float)
+        The most probable step, the first step, the last step and the probability of
+        each peak, in the order of the flight. Empty if "never directed" has a
+        probability above 0.5.
     """
     if probability[-1] > 0.5:
-        return None
+        return []
     steps = probability[:-1] / probability[:-1].sum()
     ranked = np.argsort(-steps, kind="stable")
     n_steps = np.searchsorted(np.cumsum(steps[ranked]), prob - 1e-12) + 1
     region = np.sort(ranked[:n_steps])
-    pieces = np.split(region, np.flatnonzero(np.diff(region) > 1) + 1)
-    return int(ranked[0]), [(int(piece[0]), int(piece[-1]), float(steps[piece].sum()))
-                            for piece in pieces]
+    peaks = []
+    for part in np.split(region, np.flatnonzero(np.diff(region) > min_gap) + 1):
+        first, last = int(part[0]), int(part[-1])
+        inside = steps[first:last + 1]
+        peaks.append((first + int(np.argmax(inside)), first, last, float(inside.sum())))
+    return peaks
+
+
+def main_onset(peaks):
+    """The most probable step of the peak with the highest probability
+    (:func:`onset_peaks`)."""
+    return max(peaks, key=lambda peak: peak[3])[0]

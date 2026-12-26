@@ -98,8 +98,9 @@ from .evidence import (  # noqa: E402
 from .directedness import (  # noqa: E402
     population_curve_kernel_per_tag,
     tag_curves_kernel_by_treatment,
+    main_onset,
+    onset_peaks,
     onset_probability,
-    summarize_onset,
 )
 from .predictions import (  # noqa: E402
     population_table,

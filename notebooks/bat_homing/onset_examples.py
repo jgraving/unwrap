@@ -45,7 +45,6 @@ EXAMPLES = {
 }
 ONSET_COLOR = "#2f64ad"  # posteriors and estimates
 ONSET_REGION_COLOR = "#b3c6e1"
-MIN_LABEL = .05  # the smallest probability of a piece that is written above it
 
 
 def example_flights(data_root):
@@ -55,7 +54,6 @@ def example_flights(data_root):
         if int(tag) not in EXAMPLES:
             continue
         probability = posthoc.onset_probability(log_ratio, usable)
-        onset, pieces = posthoc.summarize_onset(probability)
         cumulative = np.cumsum(np.where(usable[:, None], log_ratio, 0.0), axis=0)
         directedness = inverse_logit(log_ratio).mean(axis=1)
         flights[int(tag)] = {
@@ -64,7 +62,7 @@ def example_flights(data_root):
             "cumulative": np.stack([cumulative.mean(axis=1), *linear_hdi(cumulative, .90, axis=1)]),
             "remaining_km": np.arange(len(steps))[::-1] * core.STEP_LENGTH_M / 1000,
             "probability": probability[:-1],
-            "onset": onset, "pieces": pieces}
+            "peaks": posthoc.onset_peaks(probability)}
     return flights
 
 
@@ -87,7 +85,9 @@ def draw_route(ax, flight, maps):
         ax, maps["map_data"], steps, maps["colors"][treatment], xlim, ylim,
         scores=pd.Series(flight["directedness"], index=steps.index))
     ax.set(xlim=xlim, ylim=ylim)
-    ax.plot(*positions[flight["onset"]], "o", ms=5, mfc=ONSET_COLOR, mec="white", mew=.8, zorder=8)
+    for step, _, _, probability in flight["peaks"]:
+        figures.draw_probability_dot(ax, *positions[step], probability, size=5, fill=ONSET_COLOR,
+                                     outline="white", line=.6, zorder=8)
     ax.spines[["top", "right"]].set_visible(True)
     left, bottom = xlim[0] + .06 * (xlim[1] - xlim[0]), ylim[0] + .925 * (ylim[1] - ylim[0])
     ax.plot([left, left + 500], [bottom, bottom], color=figures.INK, lw=1.1, zorder=7)
@@ -95,14 +95,15 @@ def draw_route(ax, flight, maps):
 
 
 def draw_cumulative(ax, flight):
-    """The cumulative directedness with the onset and its highest density region."""
+    """The cumulative directedness with each peak of the onset posterior and its
+    highest density region."""
     remaining = flight["remaining_km"]
     step_km = core.STEP_LENGTH_M / 1000
-    for first, last, _ in flight["pieces"]:
-        # The line keeps a piece of one step visible.
+    for step, first, last, _ in flight["peaks"]:
+        # The line keeps a peak of one step visible.
         ax.axvspan(remaining[first] + step_km / 2, remaining[last] - step_km / 2,
-                   facecolor=ONSET_REGION_COLOR, edgecolor=ONSET_REGION_COLOR, lw=.6, zorder=.5)
-    ax.axvline(remaining[flight["onset"]], color=ONSET_COLOR, lw=.9)
+                   facecolor=ONSET_REGION_COLOR, edgecolor=ONSET_REGION_COLOR, lw=1.2, zorder=.5)
+        ax.axvline(remaining[step], color=ONSET_COLOR, lw=.7)
     ax.axhline(0, color="0.75", lw=.6, ls="--", zorder=0)
     mean, lower, upper = np.column_stack([np.zeros(3), flight["cumulative"]])
     distance = np.r_[remaining[0] + step_km, remaining]
@@ -114,32 +115,24 @@ def draw_cumulative(ax, flight):
 
 
 def draw_onset_posterior(ax, flight):
-    """The posterior probability of each onset step near the highest density region,
-    with the probability of each piece of the region above it. Pieces with a single
-    step between them share one label."""
+    """The posterior probability of each onset step near the peaks, with the
+    probability of each peak above it."""
     remaining, probability = flight["remaining_km"], flight["probability"]
     step_km = core.STEP_LENGTH_M / 1000
+    peaks = flight["peaks"]
     inside = np.zeros(len(probability), bool)
-    for first, last, _ in flight["pieces"]:
+    for _, first, last, _ in peaks:
         inside[first:last + 1] = True
     ax.bar(remaining, probability, width=step_km, lw=0,
            color=np.where(inside, ONSET_COLOR, "#c4c4c4"))
-    first, last = flight["pieces"][0][0], flight["pieces"][-1][1]
-    margin = max(4, .15 * (last - first)) * step_km
-    ax.set_xlim(remaining[first] + margin, remaining[last] - margin)
+    margin = max(4, .15 * (peaks[-1][2] - peaks[0][1])) * step_km
+    ax.set_xlim(remaining[peaks[0][1]] + margin, remaining[peaks[-1][2]] - margin)
     top = probability.max()
-    peaks = []
-    for first, last, total in flight["pieces"]:
-        if peaks and first - peaks[-1][1] == 2:
-            start, _, before = peaks.pop()
-            first, total = start, before + total
-        peaks.append((first, last, total))
-    for first, last, total in peaks:
-        if total >= MIN_LABEL:
-            ax.text((remaining[first] + remaining[last]) / 2, probability[first:last + 1].max() + .04 * top,
-                    f"{total:.0%}", ha="center", va="bottom", fontsize=5.5, color=ONSET_COLOR)
-    onset = flight["onset"]
-    ax.plot(remaining[onset], 0, "o", ms=4, mfc=ONSET_COLOR, mec="white", mew=.6, clip_on=False, zorder=5)
+    for step, first, last, total in peaks:
+        ax.text((remaining[first] + remaining[last]) / 2, probability[step] + .04 * top,
+                f"{total:.0%}", ha="center", va="bottom", fontsize=5.5, color=ONSET_COLOR)
+        figures.draw_probability_dot(ax, remaining[step], 0, total, size=4.5, fill=ONSET_COLOR,
+                                     outline="white", line=.5, clip_on=False, zorder=5)
     ax.set(ylim=(0, 1.25 * top), yticks=[])
     ax.locator_params(axis="x", nbins=3)
 
@@ -174,7 +167,7 @@ def plot(flights, maps, output_dir):
     bar.ax.set_title("Directedness", fontsize=6.5, pad=2)
     bar.ax.set_xticks((0, .5, 1), labels=("0", "0.5", "1"), fontsize=6)
     fig.legend(handles=[
-        Line2D([], [], color=ONSET_COLOR, marker="o", ms=5, mec="white", lw=.9, label="Most probable onset (90% HDI shaded)"),
+        Line2D([], [], color=ONSET_COLOR, marker="o", ms=5, mec="white", lw=.9, label="Onset (90% HDI shaded)"),
         Line2D([], [], color=figures.INK, marker="X", ls="none", ms=4.5, mec="white", label="Release site"),
         Line2D([], [], color=figures.INK, marker="*", ls="none", ms=6.5, mec="white", label="Roost")],
         loc="lower right", bbox_to_anchor=(.995, .0), ncols=3, frameon=False, fontsize=6.5)
@@ -204,11 +197,11 @@ def main():
     plot(flights, maps, args.output_dir)
     fit = f"fit_cache/{core.FIELD_FITS['harmonic']['vmu']}.nc"
     result = {"onset_km_before_end": {
-                  tag: {"most_probable": round(float(flight["remaining_km"][flight["onset"]]), 2),
-                        "hdi": [{"start": round(float(flight["remaining_km"][first]), 2),
-                                 "end": round(float(flight["remaining_km"][last]), 2),
-                                 "probability": round(probability, 2)}
-                                for first, last, probability in flight["pieces"]]}
+                  tag: [{"most_probable": round(float(flight["remaining_km"][step]), 2),
+                         "hdi_start": round(float(flight["remaining_km"][first]), 2),
+                         "hdi_end": round(float(flight["remaining_km"][last]), 2),
+                         "probability": round(probability, 2)}
+                        for step, first, last, probability in flight["peaks"]]
                   for tag in EXAMPLES for flight in [flights[tag]]},
               "provenance": {"fit": fit, "sha256": core.INPUT_HASHES[fit],
                              "data_revision": core.DATA_REVISION, "hdi_prob": .90}}

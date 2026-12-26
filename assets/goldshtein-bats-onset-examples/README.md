@@ -12,10 +12,11 @@ undirected flight. It falls during undirected flight and rises during directed f
 The line is the posterior mean and the band the pointwise 90% highest-density interval.
 **(c)** Posterior probability that directed flight starts at each step, on a shorter
 stretch of the flight. Blue bars are the 90% highest density region of the onset: the most
-probable steps, added up until they reach 90%. Unlike one interval, the region has
-several pieces when the posterior has several peaks. The numbers give the probability of
-each piece (pieces with one step between them together, pieces below 5% not labeled).
-Blue points and dark blue lines mark the most probable onset, and light blue shading in (b) the region.
+probable steps, added up until they reach 90%. Where the posterior has several peaks
+(at least 100 m apart), each one has its own part of the region, and the numbers give the
+probability of each peak. Blue dots in (a) and (c), with an area in proportion to that
+probability, and dark blue lines in (b) mark the most probable step of each peak. Light
+blue shading in (b) is the region.
 
 The onset is the best single split of a flight into undirected, then directed steps. The
 most likely onset follows the minimum of the cumulative directedness in each posterior draw.
