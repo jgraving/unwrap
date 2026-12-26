@@ -1,4 +1,5 @@
 import pymc as pm
+import pytensor
 import pytensor.tensor as pt
 import numpy as np
 
@@ -100,3 +101,51 @@ class VonMisesUniformMixture:
         # precision and, unlike pm.Uniform, has density at every angle.
         return (pt.stack([w, 1 - w], axis=-1),
                 [pm.VonMises.dist(mu=mu, kappa=kappa), pm.VonMises.dist(mu=0.0, kappa=EPS)])
+
+
+class MarginalVonMises:
+    r"""
+    The headings of a group, with the group's mean direction integrated out.
+
+    The group's headings are von Mises with concentration :math:`\kappa`
+    around the group's own mean direction, which is von Mises around
+    :math:`\mu` with concentration :math:`\kappa_\mu`. With :math:`C` and
+    :math:`S` the sums of the cosines and sines of the group's :math:`n`
+    headings, their joint density is
+
+    .. math::
+
+        \frac{I_0\left(\left|\kappa (C, S) + \kappa_\mu (\cos\mu, \sin\mu)\right|\right)}
+             {(2\pi I_0(\kappa))^n \, I_0(\kappa_\mu)}
+
+    Parameters
+    ----------
+    mu : tensor_like of float
+        Mean direction of the groups' mean directions, in radians.
+    kappa : tensor_like of float
+        Concentration of the headings within a group.
+    kappa_mu : tensor_like of float
+        Concentration of the mean directions between groups.
+
+    A value is ``(n, C, S)``, on the last axis.
+    :func:`unwrap.families.MarginalVonMises` is this distribution as a Bambi family.
+    """
+
+    def __new__(cls, name, mu, kappa, kappa_mu, **kwargs):
+        return pm.CustomDist(name, mu, kappa, kappa_mu, logp=cls._logp,
+                             signature="(),(),()->(3)", **kwargs)
+
+    @classmethod
+    def dist(cls, mu, kappa, kappa_mu, **kwargs):
+        return pm.CustomDist.dist(mu, kappa, kappa_mu, logp=cls._logp,
+                                  signature="(),(),()->(3)", **kwargs)
+
+    @staticmethod
+    def _logp(value, mu, kappa, kappa_mu):
+        n, C, S = value[..., 0], value[..., 1], value[..., 2]
+        # Older PyTensor versions store a Python number such as 2.0 in single precision.
+        mu, kappa, kappa_mu = (pt.cast(p, pytensor.config.floatX) for p in (mu, kappa, kappa_mu))
+        # The small constant keeps the gradient finite when the length is 0.
+        length = pt.sqrt((kappa * C + kappa_mu * pt.cos(mu)) ** 2
+                         + (kappa * S + kappa_mu * pt.sin(mu)) ** 2 + 1e-12)
+        return log_i0(length) - log_i0(kappa_mu) - n * (log_i0(kappa) + np.log(2 * np.pi))

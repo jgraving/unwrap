@@ -182,32 +182,75 @@ $$
 Each flight has three parameters before the approach and three after it:
 
 - $\mu$ is the mean direction of the zebras.
-- $\kappa_\mu$ is how closely the mean directions of different zebras agree (**between zebras**).
-- $\kappa=\exp(\alpha)$ is how closely a typical zebra keeps to its own mean direction (**within zebras**).
+- $\kappa_\mu$ is the concentration of the mean directions **between zebras**. It is high when different zebras move in similar directions.
+- $\kappa=\exp(\alpha)$ is the concentration of the headings **within a typical zebra**. It is high when the headings of a zebra vary little around its own mean direction.
 
 The effects $u_i$ and $v_i$ let each zebra have its own concentration and its own change with the approach.
 
-Priors, the same for every flight and period: circular uniform for $\mu$, LogNormal($\log 2$, 2) for $\kappa_\mu$, Normal($\log 2$, 1) for $\alpha$, and normal zebra effects with HalfNormal(2) and HalfNormal(1) standard deviations.
+### One row per zebra and period
 
-A brms formula does not support a separate $\kappa_\mu$ for each flight and period, so we write the model in Stan and integrate the directions $m_{i,x}$ out of the likelihood exactly. With $C$ and $S$ the sums of the cosines and sines of the $n$ headings of one zebra in one period,
+We are interested in $\mu$, $\kappa_\mu$ and $\kappa$, not in the mean direction of every single zebra. The mean directions $m_{i,x}$ can be integrated out of the likelihood exactly. After that, the model needs only three numbers for each zebra and period: the number of headings $n$, and the sums $C$ and $S$ of their cosines and sines:
 
 $$
 p(\theta\mid\mu,\kappa,\kappa_\mu)=\frac{I_0(r)}{(2\pi I_0(\kappa))^{n}\,I_0(\kappa_\mu)},\qquad
 r=\left|\kappa\,(C,S)+\kappa_\mu(\cos\mu,\sin\mu)\right|.
 $$
 
+It is the same model, but it is easier to sample. After the approach the zebras of some flights move in almost the same direction, so $\kappa_\mu$ can be very large, and sampling it together with all the mean directions is very slow.
+
+The brms family `marginal_von_mises` is this likelihood. $\mu$, $\kappa$ and $\kappa_\mu$ each have a formula, and $\kappa_\mu$ is called `kappamu`, because brms does not allow an underscore in the name. The predictors can differ between zebras, flights and periods, but not between the steps of one zebra in one period. `draw_group_directions` draws the mean direction of each zebra after sampling.
+
+### Priors
+
+The priors are the same for every flight and period.
+
+| Parameter | Prior | 90% of the prior | Reason | Name in the code |
+| --- | --- | --- | --- | --- |
+| Mean direction of the zebras, $\mu$ | Normal(0, $2\pi$), which is uniform on the circle | every direction | Zebras can move in any compass direction. | `b, mu` |
+| Concentration between zebras, $\kappa_\mu$ | LogNormal($\log 2$, 2) | 0.07 to 54 (mean resultant length 0.04 to 0.99) | Allows anything from almost no agreement to almost the same direction. | `b, kappamu` |
+| Concentration within a typical zebra, $\kappa$ | LogNormal($\log 2$, 1) | 0.4 to 10 (mean resultant length 0.19 to 0.95) | Allows variable and nearly straight movement. | `b, kappa` |
+| Differences between zebras in $\log\kappa$ (SD of $u_i$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, kappa` |
+| Differences between zebras in the change of $\log\kappa$ with the approach (SD of $v_i$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, kappa` |
+
+The sampler treats a mean direction as a number on a line, where 0° and 360° are different values. A completely flat prior lets the sampler drift along this line, and the model then does not converge. A normal prior with a standard deviation of a full turn stops the drift. Wrapped onto the circle, it is uniform.
+
+The two concentrations have a log link, so their priors are normal priors on the log scale in the code.
+
 ```{r}
 #| cell-id: "before-after-fit"
-BEFORE_AFTER_STAN <- file.path(repo_root, "notebooks_r", "zebra_group_escape",
-                               "before_after.stan")
-cat(readLines(BEFORE_AFTER_STAN), sep = "\n")
+# One row per zebra and period: the number of headings n, and the sums C and S
+# of their cosines and sines.
+zebras <- aggregate(cbind(n = 1, C = cos(Heading), S = sin(Heading)) ~
+                      Track + Condition + Approach + Observation, data = df_steps, FUN = sum)
+zebras$n <- as.integer(zebras$n)
+head(zebras)
 ```
 
 ```{r}
 #| cell-id: "before-after-fit-code"
-# Reads the saved fit, or samples it in Stan: 4 chains of 2,000 draws after
-# 2,000 warmup draws, target acceptance 0.95.
-fit_ba <- fit_zebra_before_after(df_steps, BEFORE_AFTER_STAN)
+# mu: mean direction of the zebras in each flight and period.
+# kappa: concentration within zebras. Each zebra has its own, and its own change.
+# kappamu: concentration between zebras.
+before_after_formula <- bf(
+  n | vreal(C, S) ~ 0 + Observation:Condition,
+  kappa ~ 0 + Observation:Condition + (1 + Approach || Track),
+  kappamu ~ 0 + Observation:Condition,
+  family = marginal_von_mises(link_kappa = "log", link_kappamu = "log"))
+
+before_after_priors <-
+  prior(normal(0, 2 * pi()), class = b) +
+  prior(normal(log(2), 1), class = b, dpar = kappa) +
+  prior(normal(0, 2), class = sd, group = Track, coef = Intercept, dpar = kappa) +
+  prior(normal(0, 1), class = sd, group = Track, coef = Approach, dpar = kappa) +
+  prior(normal(log(2), 2), class = b, dpar = kappamu)
+
+# Reads the saved fit, or samples it: 4 chains of 2,000 draws after 2,000
+# warmup draws, target acceptance 0.95.
+fit_ba <- unwrap_brms_fit(ZEBRA_BA_CACHE, SEED, ITER, WARMUP, data = zebras, function()
+  brm(before_after_formula, data = zebras, prior = before_after_priors,
+      stanvars = stan_marginal_von_mises,
+      backend = "cmdstanr", chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP,
+      seed = SEED, refresh = 0, control = list(adapt_delta = ADAPT_DELTA)))
 checks_ba <- zebra_before_after_checks(fit_ba)
 print(checks_ba)
 stopifnot(checks_ba$passed)
