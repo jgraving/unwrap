@@ -1,8 +1,4 @@
 quantity,fit,mean,hdi_low,hdi_high
-"resultant length between beetles, on minus off",softplus,0.7314,0.6679,0.7978
-"resultant length between beetles, on minus off","softplus, wider priors",0.7329,0.6698,0.8022
-"resultant length between beetles, on minus off",log,0.7338,0.6687,0.7968
-"resultant length between beetles, on minus off","log, wider priors",0.736,0.6737,0.8036
 "concentration, light off",softplus,5.0122,3.9875,6.0238
 "concentration, light off","softplus, wider priors",5.1157,3.5925,6.6984
 "concentration, light off",log,4.9277,3.8207,6.0373
@@ -23,6 +19,10 @@ light effect on concentration (link scale),softplus,1.5733,0.2696,2.8519
 light effect on concentration (link scale),"softplus, wider priors",4.4312,1.2422,7.5516
 light effect on concentration (link scale),log,0.4043,0.0939,0.7367
 light effect on concentration (link scale),"log, wider priors",0.6319,0.1489,1.1516
+"resultant length between beetles, on minus off",softplus,0.7314,0.6679,0.7978
+"resultant length between beetles, on minus off","softplus, wider priors",0.7329,0.6698,0.8022
+"resultant length between beetles, on minus off",log,0.7338,0.6687,0.7968
+"resultant length between beetles, on minus off","log, wider priors",0.736,0.6737,0.8036
 "resultant length within a beetle, on minus off",softplus,0.0301,-0.0056,0.0631
 "resultant length within a beetle, on minus off","softplus, wider priors",0.0478,-0.005,0.1015
 "resultant length within a beetle, on minus off",log,0.0404,0.0066,0.073
