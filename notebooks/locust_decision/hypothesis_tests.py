@@ -1,5 +1,6 @@
 """Density, ELPD and alignment at the directions that the two hypotheses predict."""
 import numpy as np
+import pandas as pd
 
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import (
@@ -124,3 +125,19 @@ def individual_alignment_stats(trace_bimodal):
         "p_VE_gt_OF": (side > forward).mean(axis=0),
         "n_ind": forward.shape[1],
     }
+
+
+def hypothesis_table(trace_bimodal):
+    """The comparison of the two hypotheses for the population as a table: the
+    predictive density at each direction (median and 90% HDI), their ratio, and
+    the posterior probability that the lateral density is higher."""
+    forward, lateral = (np.exp(np.ravel(v)) for v in
+                        hypothesis_log_densities(trace_bimodal, "_pop").values())
+    rows = {"Forward, 0° (optic flow)": forward,
+            "Lateral, ±90° (vectorial encoding)": lateral,
+            "Lateral / forward": lateral / forward}
+    table = pd.DataFrame(
+        {name: [np.median(x), *linear_hdi(x, HDI_PROB)] for name, x in rows.items()},
+        index=["median", "low", "high"]).T
+    table.attrs["p_lateral_higher"] = float((lateral > forward).mean())
+    return table

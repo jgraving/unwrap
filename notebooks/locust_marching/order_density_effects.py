@@ -64,11 +64,11 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
 
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
-    the mean-direction model (``agreement`` between animals) or an
-    direction-agreement model, the PyMC one or the :func:`standard_names` of a Bambi
-    one (``agreement``, and the ``concentration`` of a typical animal's
-    headings). The agreement of a Bambi one does not depend on density. One row per quantity and order level: ``mean``, ``low``,
-    ``high``."""
+    the mean-direction model (only ``between`` animals) or a direction-agreement
+    model, the PyMC one or the :func:`standard_names` of a Bambi one
+    (``between`` animals, and ``within`` a typical animal). In a Bambi one the
+    value between animals does not depend on density. One row per quantity and
+    order level: ``mean``, ``low``, ``high``."""
     from scipy.special import i0e, i1e
 
     from locust_marching.models import TERMS
@@ -83,21 +83,21 @@ def order_effects(idata, df, hdi_prob=0.9):
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
                      post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
-                 for q, name in (("concentration", "kappa"), ("agreement", "kmu"))}
+                 for q, name in (("within", "kappa"), ("between", "kmu"))}
     elif "agreement" in post:  # standard_names of a Bambi fit
-        parts = {"concentration": (
+        parts = {"within": (
             post["kappa_intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
         k = post["agreement"].values
-        direct["agreement"] = np.broadcast_to(k.reshape(k.shape[0] * k.shape[1], -1),
+        direct["between"] = np.broadcast_to(k.reshape(k.shape[0] * k.shape[1], -1),
                                               (k.shape[0] * k.shape[1], len(orders)))
     else:  # Bambi stores the intercept for uncentred predictors
-        parts = {"agreement": (
+        parts = {"between": (
             post["kappa_Intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
     # log link for the concentration of the headings, softplus for the agreement
-    inverse = {"concentration": np.exp, "agreement": lambda x: np.logaddexp(0.0, x)}
+    inverse = {"within": np.exp, "between": lambda x: np.logaddexp(0.0, x)}
     kappas = {q: inverse[q](intercept + slope @ X.T)
               for q, (intercept, slope) in parts.items()} | direct
     for quantity, k in kappas.items():
@@ -107,6 +107,15 @@ def order_effects(idata, df, hdi_prob=0.9):
             rows.append({"quantity": quantity, "order": round((o + 1) / 2, 6),
                          "mean": float(R[:, j].mean()), "low": float(low), "high": float(high)})
     return pd.DataFrame(rows)
+
+
+def effects_table(effects):
+    """The table of :func:`order_effects` for reading: one row per order, the
+    mean and 90 % HDI of the mean resultant length within and between animals."""
+    text = [f"{row.mean:.2f} [{row.low:.2f}, {row.high:.2f}]"
+            for row in effects.itertuples()]
+    return effects.assign(text=text).pivot(index="order", columns="quantity", values="text")[
+        list(dict.fromkeys(effects["quantity"]))].rename_axis(columns=None)
 
 
 def observed_agreement(means):
