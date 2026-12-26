@@ -120,6 +120,49 @@ def draw_forest(ax, rows, fits, colors, *, zero=0.0):
     ax.tick_params(axis="y", length=0)
 
 
+def draw_group_loo(ax, group_loo):
+    """The ELPD difference of each model from the best one (± SE), one color per
+    fit of ``group_loo`` (:func:`posthoc.group_loo_ranking`)."""
+    labels = list(group_loo)
+    order = list(group_loo[labels[0]]["pretty_name"])
+    for j, (label, color) in enumerate(zip(labels, (BLUE, AMBER))):
+        t = group_loo[label].set_index("pretty_name").loc[order]
+        y = np.arange(len(order)) + (j - 0.5) * 0.3
+        ax.errorbar(t["delta_elpd"], y, xerr=t["se_delta_elpd"].fillna(0), fmt="o",
+                    color=color, ms=3.5, lw=1.4, capsize=0, label=label)
+    ax.axvline(0, color=GREY, lw=0.6, zorder=0)
+    ax.set_yticks(range(len(order)), order)
+    ax.set_ylim(len(order) - 0.5, -0.5)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("Δ ELPD vs best, leave-one-individual-out (± SE)")
+    ax.legend(frameon=False, loc="upper left")
+
+
+def plot_group_loo(group_loo):
+    """The model comparison of the density--order locusts (:func:`draw_group_loo`)."""
+    fig, ax = plt.subplots(figsize=(5.4, 2.3), constrained_layout=True)
+    draw_group_loo(ax, group_loo)
+    return fig
+
+
+def plot_standard_errors(se):
+    """ELPD differences between two models with their standard errors across steps
+    (grey) and across animals (blue), one row per row of :func:`posthoc.se_table`."""
+    fig, ax = plt.subplots(figsize=(5.4, 2.4), constrained_layout=True)
+    y = np.arange(len(se))
+    for column, color, shift, label in (("se_step", GREY, -0.15, "SE across steps"),
+                                        ("se_animal", BLUE, 0.15, "SE across animals")):
+        ax.errorbar(se["delta_elpd"], y + shift, xerr=se[column], fmt="o", color=color, ms=3.5,
+                    lw=1.4, capsize=0, label=label)
+    ax.axvline(0, color=GREY, lw=0.6, zorder=0)
+    ax.set_yticks(y, [d if s == "Total" else f"{d}: {s}" for d, s in zip(se["data"], se["subset"])])
+    ax.set_ylim(len(se) - 0.5, -0.5)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("ELPD difference (± SE)")
+    ax.legend(frameon=False, loc="lower right")
+    return fig
+
+
 def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step")):
     """The thinning figure. ``effects`` is :func:`posthoc.effect_table` for
     the four trajectory studies (concatenated); ``group_loo`` maps a fit label
@@ -151,20 +194,8 @@ def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step"))
                bbox_to_anchor=(0.55, 0.995))
     if group_loo is not None:
         ax = fig.add_subplot(outer[2, :])
-        labels = list(group_loo)
-        order = list(group_loo[labels[0]]["pretty_name"])
-        for j, (label, color) in enumerate(zip(labels, colors)):
-            t = group_loo[label].set_index("pretty_name").loc[order]
-            y = np.arange(len(order)) + (j - 0.5) * 0.3
-            ax.errorbar(t["delta_elpd"], y, xerr=t["se_delta_elpd"].fillna(0), fmt="o",
-                        color=color, ms=3.5, lw=1.4, capsize=0, label=label)
-        ax.axvline(0, color=GREY, lw=0.6, zorder=0)
-        ax.set_yticks(range(len(order)), order)
-        ax.set_ylim(len(order) - 0.5, -0.5)
-        ax.tick_params(axis="y", length=0)
-        ax.set_xlabel("Δ ELPD vs best, leave-one-individual-out (± SE)")
+        draw_group_loo(ax, group_loo)
         ax.set_title("Locust density–order model ranking")
-        ax.legend(frameon=False, loc="upper left")
         ax.text(-0.2, 1.08, "e.", transform=ax.transAxes, fontweight="bold", fontsize=10,
                 va="bottom")
     return fig
