@@ -167,8 +167,8 @@ Data: S. Sayin et al. (2025), as above. Data deposit:
 ## Method examples
 
 Two further notebooks round out the framework: one shows when a circular
-model is *not* the right tool, and one works the von Mises distribution
-backwards from likelihood to behavior.
+model is *not* the right tool, and one shows what a mean direction and
+a concentration can mean for an animal.
 
 ### Periodic predictors: activity rhythms
 

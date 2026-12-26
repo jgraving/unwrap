@@ -81,10 +81,10 @@ START_KAPPA <- 5
 
 # Concentration for each mean resultant length, interpolated from a fine table.
 # For many values this is much faster than concentration_from_resultant_length().
-.table_kappa <- exp(seq(log(1e-8), log(1e4), length.out = 20001L))
-.table_length <- resultant_length_from_concentration(.table_kappa)
+table_kappa <- exp(seq(log(1e-8), log(1e4), length.out = 20001L))
+table_length <- resultant_length_from_concentration(table_kappa)
 concentration_lookup <- function(length) {
-  exp(approx(.table_length, log(.table_kappa), xout = length, rule = 2,
+  exp(approx(table_length, log(table_kappa), xout = length, rule = 2,
              ties = "ordered")$y)
 }
 

@@ -149,7 +149,7 @@ The animals have the same goal in every column. A higher concentration makes the
 
 This model does not say where the concentration comes from. The animal knows the direction of the goal perfectly and simply varies its choice. In real animals, the quality of the available cues matters. For example, nocturnal beetles are less well oriented when the sky is less polarized ([Foster et al., 2019](https://doi.org/10.1242/jeb.188532)). The next model explains the concentration by what the animal knows.
 
-## What limits the concentration? Certainty about the own heading
+## What limits the concentration? Certainty about its own heading
 
 An animal can only turn toward a goal if it knows which way it currently faces. It has to estimate this from two sources:
 

@@ -93,15 +93,15 @@ KAPPA_SELF_MOTION = 20.0   # the error of self-motion grows by DT / KAPPA_SELF_M
 KAPPA_LANDMARK = 5.0       # reliability of the landmark, per unit of time
 START_HEADING, START_KAPPA = np.pi / 2, 5.0
 
-_TABLE_KAPPA = np.geomspace(1e-8, 1e4, 20001)
-_TABLE_LENGTH = resultant_length_from_concentration(_TABLE_KAPPA)
+TABLE_KAPPA = np.geomspace(1e-8, 1e4, 20001)
+TABLE_LENGTH = resultant_length_from_concentration(TABLE_KAPPA)
 
 
 def concentration_lookup(length):
     """Concentration for each mean resultant length, interpolated from a fine
     table. For many values this is much faster than
     :func:`unwrap.vonmises.concentration_from_resultant_length`."""
-    return np.exp(np.interp(length, _TABLE_LENGTH, np.log(_TABLE_KAPPA)))
+    return np.exp(np.interp(length, TABLE_LENGTH, np.log(TABLE_KAPPA)))
 
 
 def landmark_visible():
