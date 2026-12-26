@@ -369,13 +369,8 @@ The table lists the priors, with central 90% ranges. The predictors are centered
 We fit five versions of the model that differ in the predictors of $\kappa_i$ and $\kappa_\mu$: none, density, order, density + order, and density × order. Each fit keeps 4,000 draws per chain.
 
 ```{r}
-#| cell-id: "full-model-program"
-STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.stan")
-cat(readLines(STAN_FILE), sep = "\n")
-```
-
-```{r}
 #| cell-id: "full-model-fits"
+STAN_FILE <- file.path(repo_root, "notebooks_r", "locust_marching", "direction_agreement.stan")
 # Reads the five saved fits, or samples them (4 chains, 2,000 warmup and 4,000
 # retained draws each). Every parameter and every locust's mean direction must
 # pass: R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences.
