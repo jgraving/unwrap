@@ -68,9 +68,9 @@ def test_zebra_table_sums_the_headings_of_each_zebra_and_period(df_steps):
     table = before_after.individual_table(df_steps)
     assert len(table) == 24 and table["n"].sum() == len(df_steps)
     row = table.iloc[1]
-    own = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
-    assert row["C"] == pytest.approx(np.cos(own["Heading"]).sum())
-    assert row["S"] == pytest.approx(np.sin(own["Heading"]).sum())
+    steps = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
+    assert row["C"] == pytest.approx(np.cos(steps["Heading"]).sum())
+    assert row["S"] == pytest.approx(np.sin(steps["Heading"]).sum())
     assert before_after.individual_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
 
 

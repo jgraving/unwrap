@@ -84,8 +84,8 @@ def test_a_small_between_animal_sd_needs_a_finer_grid(steps, draws):
 
 
 def test_models_have_the_parameters_the_summaries_read(steps):
-    own = models.direction_agreement_model(steps, integrate=False)
-    assert {v.name for v in own.free_RVs} == {
+    sampled = models.direction_agreement_model(steps, integrate=False)
+    assert {v.name for v in sampled.free_RVs} == {
         "kappa_intercept", "kappa_slope", "sigma", "z", "kmu_intercept", "kmu_slope",
         "mu", "direction"}
     first = models.mean_direction_model(data.mean_direction_table(steps))

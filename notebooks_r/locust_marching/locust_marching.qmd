@@ -392,9 +392,9 @@ direction_agreement_table(fit)
 # Mean resultant length within locusts (orange) and between locusts (blue) at
 # each order and the mean density, estimated with the full model (90% HDI). Open
 # markers in the same colors are the observed values.
-effects_own <- direction_agreement_order_effects(fit, data)
-save_figure(order_effects_plot(effects_own, observed), "order_effects_own_direction", 5.6, 2.0)
-effects_table(effects_own)
+effects_full <- direction_agreement_order_effects(fit, data)
+save_figure(order_effects_plot(effects_full, observed), "order_effects_full_model", 5.6, 2.0)
+effects_table(effects_full)
 ```
 
 The mean resultant length rises with order both within and between locusts. The estimated agreement between locusts follows the data: it rises from 0.14 at order 0 to 0.90 at order 1. The slopes of $\kappa_\mu$ for density and for the interaction of density and order are positive, so density also increases the agreement between locusts when the group is ordered.
