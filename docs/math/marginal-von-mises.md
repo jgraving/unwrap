@@ -6,7 +6,7 @@ closely do the animals agree on a direction? A treatment can change one without
 the other. If all headings are pooled, the two cannot be separated, because either
 change makes the pooled headings more or less concentrated.
 
-A [multilevel model](multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
+A [multilevel model](multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 separates the two. Each animal has its own mean direction, and the model has a
 concentration at each level:
 

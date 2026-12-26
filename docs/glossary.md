@@ -328,7 +328,7 @@ concentration**, $\kappa_\mu$, of these mean directions around the population's.
 
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation) ·
 [Reading concentration effects](links.md#reading-concentration-effects) ·
-[Between-animal concentration](math/multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
+[Between-animal concentration](math/multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 </div>
 </div>
 

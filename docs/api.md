@@ -55,7 +55,7 @@ among animals, and `(1 | animal)` lets baseline concentration vary. This
 design assumes the cue varies within animals, so that each animal's
 response can be estimated. Choose the grouping to match the experiment.
 These group effects act on the predictor scale. The
-[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
+[multilevel GLM chapter](math/multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 explains how they differ from circular offsets, which you specify
 explicitly in PyMC.
 
