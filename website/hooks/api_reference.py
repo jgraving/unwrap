@@ -106,6 +106,8 @@ _CHOICES = re.compile(r"<code>\(((?:&#39;[^&]*&#39;(?:, )?)+)\)</code>")
 # So does a list of types, as in ``by : array_like, pandas.Series or dict``.
 _TYPES = re.compile(r"\(<code>\(([^()<]*, [^()<]* or [^()<]*)\)</code>")
 _ITEM = '<li class="doc-section-item field-body">'
+# Griffe reads values returned together, as in ``lo, hi : float``, as one type.
+_RETURNED = re.compile(re.escape(_ITEM) + r"\s*<code>(\w+(?:, \w+)+) : ([^<]+)</code>")
 _ITEM_NAME = re.compile(r"\s*<b><code>(.*?)</code></b>(.*)", re.S)
 _R_ROW = re.compile(r'<div class="uw-api-row" data-names="([^"]*)"></div>')
 
@@ -180,6 +182,7 @@ def on_page_content(html, page, config, files):
         html = _NOTES.sub(lambda m: f'<p><span class="doc-section-title">{m.group(1).capitalize()}:</span></p>'
                                     f'<div class="doc-notes">{m.group(2)}</div>', html)
         html = _merge_items(html)
+        html = _RETURNED.sub(rf"{_ITEM}<b><code>\1</code></b> (<code>\2</code>)", html)
         html = _TYPES.sub(r"(<code>\1</code>", html)
         html = _CHOICES.sub(lambda m: f"<code>{m.group(1).replace(', ', ' or ')}</code>", html)
     else:

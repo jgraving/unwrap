@@ -30,7 +30,7 @@ def linear_hdi(samples, prob=0.95, *, axis=None, skipna=False):
     samples : array_like
         Posterior draws.
     prob : float, default 0.95
-        Probability that the interval holds.
+        Probability mass of the interval.
     axis : int, optional
         Axis of the draws. The default uses all values as draws of one quantity.
     skipna : bool, default False
@@ -77,7 +77,7 @@ def linear_hdi_mean(x, hdi_prob=0.95):
     x : array_like
         Posterior draws.
     hdi_prob : float, default 0.95
-        Probability that the interval holds.
+        Probability mass of the interval.
 
     Returns
     -------
@@ -104,7 +104,7 @@ def circ_hdi(samples, prob=0.95):
     samples : array_like
         Posterior draws of one angle, in radians.
     prob : float, default 0.95
-        Probability that the interval holds.
+        Probability mass of the interval.
 
     Returns
     -------
@@ -140,7 +140,7 @@ def circ_hdi_centered(samples, prob=0.95):
     samples : array_like
         Posterior draws of one angle, in radians.
     prob : float, default 0.95
-        Probability that the interval holds.
+        Probability mass of the interval.
 
     Returns
     -------
@@ -212,7 +212,7 @@ def circular_band(draws, prob=0.9):
         Posterior draws of an angle in radians, with the shape (draws, points). The
         points are an ordered grid, such as increasing values of a predictor.
     prob : float, default 0.9
-        Probability that the interval holds at every point.
+        Probability mass of the interval at every point.
 
     Returns
     -------
