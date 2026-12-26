@@ -191,7 +191,7 @@ Both need only three numbers for each zebra and period: the number of headings $
 #| cell-id: "before-after-fit"
 # One row per zebra and period: the number of headings n, and the sums C and S
 # of their cosines and sines.
-individuals <- heading_sums(df_steps, "Heading",
+individuals <- resultant_vectors(df_steps, "Heading",
                             by = c("Track", "Condition", "Approach", "Observation"))
 head(individuals)
 print(zebra_observed_table(individuals), digits = 2)

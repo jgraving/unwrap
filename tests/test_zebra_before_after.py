@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 
 from unwrap import pinned  # noqa: E402
 from unwrap.distributions import log_i0  # noqa: E402
-from unwrap.families import MarginalVonMises, heading_sums  # noqa: E402
+from unwrap.families import MarginalVonMises, resultant_vectors  # noqa: E402
 from zebra_group_escape import before_after  # noqa: E402
 
 #: ``{Bambi name: PyMC name}`` of the reported model.
@@ -108,9 +108,9 @@ def test_notebook_writes_the_model_of_the_pinned_fit(df_steps):
         encoding="utf-8"))
     table, model = [next("".join(c["source"]) for c in notebook["cells"]
                          if c["cell_type"] == "code" and text in "".join(c["source"]))
-                    for text in ("heading_sums(df_steps", "family=MarginalVonMises(")]
+                    for text in ("resultant_vectors(df_steps", "family=MarginalVonMises(")]
     names = {"bmb": bmb, "np": np, "MarginalVonMises": MarginalVonMises, "df_steps": df_steps,
-             "heading_sums": heading_sums, "before_after": before_after,
+             "resultant_vectors": resultant_vectors, "before_after": before_after,
              "display": lambda *_: None}
     exec(table.split("display(")[0], names)
     exec(model.split("# Loads the pinned fit")[0], names)
