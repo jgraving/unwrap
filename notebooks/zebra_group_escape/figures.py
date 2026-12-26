@@ -60,7 +60,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import ArrowStyle, Circle, FancyArrowPatch, Polygon, Rectangle
 import numpy as np
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts, redirect_save, restore_jpeg_images
+from unwrap.plots.export import check_pdf_fonts, redirect_save, restore_jpeg_images
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import Page
 from unwrap.plots import register_pinned_fonts, resolve_fonts
@@ -788,7 +788,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import posthoc
+    from zebra_group_escape import models, posthoc
     from zebra_group_escape.summary_cache import SummaryCache, table_hash
 
     fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
@@ -806,7 +806,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     df = preprocess.build_zebra_step_table(data_root=Path(root))
     cache = SummaryCache(cache_dir, {"fits": fit_hashes, "steps": table_hash(df)})
     fits, gates = {}, {}
-    for name, code in ((n, posthoc.CACHE_CODES[n]) for n in posthoc.MODELS):
+    for name, code in ((n, models.CACHE_CODES[n]) for n in models.MODELS):
         idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
         gate = cache(posthoc.fit_gate, idata, model=name)
         if gate["divergences"] or gate["flagged"]:
@@ -2954,9 +2954,9 @@ def render_zebra(data_root, fit_dir, out_dir, only):
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import plots, posthoc, ppc_plots, result_plots
+    from zebra_group_escape import models, plots, posthoc, ppc_plots, result_plots
 
-    code = posthoc.CACHE_CODES[ZEBRA_BEST]
+    code = models.CACHE_CODES[ZEBRA_BEST]
     if code != "M2":
         raise SystemExit(f"{ZEBRA_BEST!r} maps to {code}, not the pinned M2 fit")
     df = preprocess.build_zebra_step_table(data_root=Path(data_root))
@@ -3027,13 +3027,13 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/response_curves.py",
                 "notebooks/zebra_group_escape/joint_density.py",
                 "notebooks/zebra_group_escape/ppc.py",
-                "notebooks/zebra_group_escape/decomposition.py",
+                "notebooks/zebra_group_escape/decomposition/__init__.py",
                 "notebooks/zebra_group_escape/data.py",
-                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
-                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
+                "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
-                "unwrap/pinned.py", "unwrap/figure_export.py")
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
 def main_supplements(argv=None):

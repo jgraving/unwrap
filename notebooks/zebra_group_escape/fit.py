@@ -9,7 +9,7 @@ metadata, and the pinned snapshots in ``jgraving/unwrap-data``
 By default every fit is the pinned snapshot (downloaded once, checked
 against its SHA-256, its fit metadata and the hash of the step table it was
 fitted to; never refit). With ``UNWRAP_PY_FIT_CACHE=1`` the fits go through
-:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+:func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is reused, anything else is refit and saved.
 
 Run as a script, it refits the five models and saves the snapshots::
@@ -29,7 +29,7 @@ if __package__ in (None, ""):
     # run as a file: make the study package importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 
 from zebra_group_escape import data, models
 
@@ -108,7 +108,7 @@ PIN_SHA256_ALL = {
     "fit_cache/zebra_masked5m_log_lin_spread_M4.nc":
         "e27d68b80cf187c8b90430a8f905e866f16476930bc5c3797f759dfe3e152e01",
 }
-#: Fingerprint (:func:`unwrap.fit_cache.data_fingerprint`) of the step table
+#: Fingerprint (:func:`unwrap.cache.data_fingerprint`) of the step table
 #: built with all neighbors (:func:`data.build_zebra_step_table` with
 #: ``neighbor_k="all"``, 5,862 steps) and the log-scale predictors, which the
 #: k-neighbor sweep (``checks/neighbors.py``) checks its "all" table against. The bearings and headings
@@ -173,9 +173,9 @@ def load_pinned(name, *, meta, data=None, label=None, root=None):
 def load_or_fit(name, fit_fn, *, meta, data=None, label=None):
     """The pinned snapshot by default, or the development fit cache (which
     may call ``fit_fn`` and save the result) with ``UNWRAP_PY_FIT_CACHE=1``."""
-    if not fit_cache.enabled():
+    if not cache.enabled():
         return load_pinned(name, meta=meta, data=data, label=label)
-    return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
+    return cache.load_or_fit(name, fit_fn, meta=meta, data=data, label=label)
 
 
 def load_model_fit(name, model, df, fit_fn, *, seed=SEED, cache_prefix=CACHE_PREFIX):
@@ -246,7 +246,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     if not args.dry_run:
-        fit_cache.enable_for_refit()  # before any work
+        cache.enable_for_refit()  # before any work
     df = data.build_zebra_step_table(
         data_root=None if args.data_root is None else Path(args.data_root))
     for name in args.only:
@@ -254,7 +254,7 @@ def main(argv=None) -> int:
         model.build()
         print(f"{fit_name(name)} ({name}): {len(model.backend.model.free_RVs)} free "
               f"variables, {len(model.data)} rows; meta {fit_meta(name, df)}")
-        print(f"  cache: {fit_cache.cache_dir() / (fit_name(name) + '.nc')}")
+        print(f"  cache: {cache.cache_dir() / (fit_name(name) + '.nc')}")
     if args.dry_run:
         return 0
     fit_models(df, args.only)

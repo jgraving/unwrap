@@ -106,7 +106,7 @@ sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
 from unwrap import pinned  # noqa: E402
-from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
+from unwrap.plots.export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import ARIAL_MATHTEXT, Page, resolve_fonts  # noqa: E402
 

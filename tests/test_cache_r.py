@@ -1,4 +1,4 @@
-"""Runs the R fit-cache checks (tests/r/test_fit_cache.R) when Rscript
+"""Runs the R fit-cache checks (tests/r/test_cache.R) when Rscript
 and the digest package are available; skips otherwise."""
 import shutil
 import subprocess
@@ -21,7 +21,7 @@ def _has_digest() -> bool:
 def test_r_fit_cache_data_hash():
     if not _has_digest():
         pytest.skip("R package digest not installed")
-    res = subprocess.run([RSCRIPT, "tests/r/test_fit_cache.R"], cwd=ROOT,
+    res = subprocess.run([RSCRIPT, "tests/r/test_cache.R"], cwd=ROOT,
                          capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
     assert "all fit-cache data-hash checks passed" in res.stdout

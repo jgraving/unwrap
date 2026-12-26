@@ -29,7 +29,7 @@ if __package__ in (None, ""):
 
 import numpy as np
 
-from unwrap import fit_cache
+from unwrap import cache
 from unwrap.diagnostics import circular_summary
 
 from locust_marching import fit, models, posthoc
@@ -107,7 +107,7 @@ def main(argv=None) -> int:
     parser.add_argument("--data-root", help="unwrap-data checkout")
     parser.add_argument("--output", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
-    if fit_cache.enabled():
+    if cache.enabled():
         raise SystemExit("unset UNWRAP_PY_FIT_CACHE: this reads the pinned fits")
     out = compare(fit.load_steps(args.data_root))
     args.output.parent.mkdir(parents=True, exist_ok=True)

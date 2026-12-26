@@ -80,7 +80,7 @@ def formula_terms(rhs):
 
 def mean_direction_model(means):
     """Density x order on the direction and concentration of one mean
-    direction per animal (``posthoc.mean_direction_table``). There is one
+    direction per animal (``data.mean_direction_table``). There is one
     observation per animal, so there are no random effects."""
     mu_priors = {"Intercept": bmb.Prior("VonMises", mu=0.0, kappa=3.0)}
     k_priors = {"Intercept": bmb.Prior("Normal", mu=inverse_softplus(2.0), sigma=1.0)}

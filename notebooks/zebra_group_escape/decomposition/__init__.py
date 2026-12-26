@@ -16,8 +16,8 @@ from unwrap.intervals import linear_hdi
 from unwrap.mediation import split_effect
 from unwrap.vonmises import resultant_length_from_concentration
 
-from .models import KAPPA_LINK, KAPPA_TERMS, kappa_from_eta
-from .step_terms import SUMMARY_HDI_PROB, window_density
+from ..models import KAPPA_LINK, KAPPA_TERMS, kappa_from_eta
+from ..step_terms import SUMMARY_HDI_PROB, window_density
 
 
 #: The factors of :func:`approach_decomposition`, in display order: the
@@ -116,7 +116,7 @@ def kappa_and_mu(zebras, state):
 
 def jax_arguments(zebras, state):
     """The terms of :func:`kappa_and_mu` before they are expanded over the
-    step pairs, as ``unwrap.decomposition_jax`` takes them."""
+    step pairs, as ``decomposition.jax`` takes them."""
     a, x = state
     terms = list(zebras.slope)
     base = (zebras.k0 + zebras.k_approach * a)[:, None] + zebras.u0 + zebras.u_approach * a
@@ -130,7 +130,7 @@ def jax_arguments(zebras, state):
 def mean_response(zebras, state, stat, backend):
     """The response ``stat`` in one state, averaged over zebras and pairs, (draw,)."""
     if backend == "jax":
-        from unwrap import decomposition_jax
+        from . import jax as decomposition_jax
         return decomposition_jax.level(*jax_arguments(zebras, state), stat)
     kappa, mu = kappa_and_mu(zebras, state)
     if stat == "density":
@@ -141,7 +141,7 @@ def mean_response(zebras, state, stat, backend):
 def heading_density(zebras, state, theta, backend):
     """The predictive density of headings at ``theta`` in one state."""
     if backend == "jax":
-        from unwrap import decomposition_jax
+        from . import jax as decomposition_jax
         return decomposition_jax.density(*jax_arguments(zebras, state), theta)
     kappa, mu = kappa_and_mu(zebras, state)
     return np.array([np.mean(np.exp(kappa * (np.cos(t - mu) - 1.0))

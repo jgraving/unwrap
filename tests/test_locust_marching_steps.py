@@ -17,7 +17,7 @@ if str(NOTEBOOKS) not in sys.path:
     sys.path.insert(0, str(NOTEBOOKS))
 
 posthoc = pytest.importorskip("locust_marching.posthoc")
-from locust_marching import fit, models  # noqa: E402
+from locust_marching import data, fit, models  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,7 @@ def draws():
 
 
 def test_mean_direction_table_has_one_row_per_animal(steps):
-    means = posthoc.mean_direction_table(steps)
+    means = data.mean_direction_table(steps)
     assert len(means) == 4
     first = steps[steps["animal_id"] == "a1"]["y"]
     assert means["y"][1] == pytest.approx(np.angle(np.exp(1j * first).sum()))
@@ -88,7 +88,7 @@ def test_models_have_the_parameters_the_summaries_read(steps):
     assert {v.name for v in own.free_RVs} == {
         "kappa_intercept", "kappa_slope", "sigma", "z", "kmu_intercept", "kmu_slope",
         "mu", "direction"}
-    first = models.mean_direction_model(posthoc.mean_direction_table(steps))
+    first = models.mean_direction_model(data.mean_direction_table(steps))
     assert {v.name for v in first.backend.model.free_RVs} >= {"Intercept", "kappa_Intercept",
                                                               "kappa_t_order"}
 
@@ -349,7 +349,7 @@ def full_fit(steps):
 def test_population_level_uses_the_scaled_predictors(full_fit):
     df, idata = full_fit
     first = df.groupby("animal_id", observed=True).first()
-    X = posthoc.design_matrix(first["order"].to_numpy(), first["density"].to_numpy())
+    X = data.design_matrix(first["order"].to_numpy(), first["density"].to_numpy())
     np.testing.assert_allclose(posthoc.population_draws(idata, df, X)[1],
                                posthoc.direction_agreement_eta(idata, df, "kappa"))
 

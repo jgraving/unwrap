@@ -174,9 +174,9 @@ a full example. `unwrap.mixture.summarize_directed` gives each heading's
 probability of being directed. Do not write this mixture out by hand.
 
 For headings around two directions, use the Bambi family
-`unwrap.families.TwoVonMises()`, with formulas for `mu1`, `mu2`, `kappa1`,
+`unwrap.families.VonMisesMixture()`, with formulas for `mu1`, `mu2`, `kappa1`,
 `kappa2` and `w`. The components can swap between chains, so call
-`unwrap.mixture.sort_two_vonmises(fit)` before `check_convergence` and before
+`unwrap.mixture.sort_vonmises_mixture(fit)` before `check_convergence` and before
 summarizing either component.
 
 For more directions, or components that share parameters, write the model in

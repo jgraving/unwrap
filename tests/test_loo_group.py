@@ -6,7 +6,7 @@ import arviz as az
 from scipy.special import i0e, logsumexp
 from scipy.stats import vonmises
 
-from unwrap.group_integral.normal_direction import normal_direction_integral
+from unwrap.integrals.direction import normal_direction_integral
 from unwrap.loo import (
     GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal,
 )

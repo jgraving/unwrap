@@ -1,5 +1,5 @@
-# Checks for the R fit cache's input-data hash (R/fit_cache.R).
-# Run from the repository root: Rscript tests/r/test_fit_cache.R
+# Checks for the R fit cache's input-data hash (R/cache.R).
+# Run from the repository root: Rscript tests/r/test_cache.R
 # Needs only base R and digest (no brms or CmdStan): the "fit" is a plain
 # list, so the fixed-effects size check is skipped.
 if (!requireNamespace("brms", quietly = TRUE)) {

@@ -108,7 +108,7 @@ def locust_decision_steps(data_root=None, step_length=None):
 
 
 def bat_steps(data_root=None, step_length=None):
-    """The bat modelling table (``bat_homing.posthoc.build_modeling_table``)
+    """The bat modelling table (``bat_homing.data.build_modeling_table``)
     with each row's tracking segment and its position in the resampled
     track, at ``step_length`` m (20 m by default). The table drops rows
     without a usable bearing (the first point of each segment), so positions come from the resampled rows, not the
@@ -120,7 +120,6 @@ def bat_steps(data_root=None, step_length=None):
                                  load_bat_homing_info, load_bat_homing_tracks)
 
     from bat_homing import data as bat_data
-    from bat_homing import posthoc as bat_posthoc
 
     quiet = io.StringIO()
     with contextlib.redirect_stdout(quiet):
@@ -136,7 +135,7 @@ def bat_steps(data_root=None, step_length=None):
             METRIC_EPSG=BAT_METRIC_EPSG, ROOST_LAT=BAT_ROOST[0], ROOST_LON=BAT_ROOST[1],
             lake_grid_res_m=20.0, lake_domain_margin_m=None,
             lake_field="harmonic")
-        df = bat_posthoc.build_modeling_table(merged.copy())
+        df = bat_data.build_modeling_table(merged.copy())
     df = df.reset_index(drop=True)
     animal = df["tag"].astype(str).to_numpy()
     return with_runs(df, animal, df["segment_id"].to_numpy(),

@@ -24,7 +24,7 @@ from unwrap.datasets import (bat_homing_lake_outline_path, load_bat_homing_info,
 from unwrap.loo import GroupEffect
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(unwrap.__file__)), "notebooks"))
-from bat_homing import data, posthoc  # noqa: E402
+from bat_homing import data  # noqa: E402
 from bat_homing.models import (MU_TAG_KAPPA_META, MU_TAG_KAPPA_PRIOR,  # noqa: E402,F401
                                uniform_circle)
 
@@ -42,7 +42,7 @@ def build_step_table():
         rd, LAKE_GEOJSON=bat_homing_lake_outline_path(), METRIC_EPSG=32636,
         ROOST_LAT=33.112373, ROOST_LON=35.584135, lake_grid_res_m=20.0,
         lake_domain_margin_m=None, lake_field="harmonic")
-    df_track = posthoc.build_modeling_table(df.copy())
+    df_track = data.build_modeling_table(df.copy())
     return df_track
 
 

@@ -57,7 +57,7 @@ import numpy as np
 import xarray as xr
 
 from unwrap import pinned
-from unwrap.figure_export import round_ticks
+from unwrap.plots.export import round_ticks
 from unwrap.pinned import sha256
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import vonmises_logpdf
@@ -809,7 +809,7 @@ def write_outputs(output, stats, comparison, metadata, *, family="Arial"):
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
     stabilize_pdf(stem.with_suffix(".pdf"))
     import fitz
     with fitz.open(stem.with_suffix(".pdf")) as document:
@@ -1048,16 +1048,15 @@ CODE_FILES = (
     "notebooks/locust_marching/result_plots.py",
     "notebooks/locust_marching/ppc_plots.py",
     "notebooks/locust_marching/posthoc.py",
-    "notebooks/locust_marching/step_table.py",
     "notebooks/locust_marching/direction_agreement.py",
     "notebooks/locust_marching/order_density_effects.py",
     "notebooks/locust_marching/model_comparison.py",
     "notebooks/locust_marching/ppc.py",
     "notebooks/locust_marching/data.py",
-    "unwrap/fit_cache.py",
+    "unwrap/cache.py",
     "unwrap/trajectory.py",
-    "unwrap/plots.py",
-    "unwrap/figure_export.py",
+    "unwrap/plots/__init__.py",
+    "unwrap/plots/export.py",
 )
 
 # ---------------------------------------------------------------------------
@@ -1286,7 +1285,7 @@ def main_supplements(argv=None):
 
     fonts = resolve_fonts(args.font_dir)
 
-    from locust_marching import plots, posthoc, ppc_plots, result_plots, trajectory_plots
+    from locust_marching import data, plots, posthoc, ppc_plots, result_plots, trajectory_plots
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -1314,7 +1313,7 @@ def main_supplements(argv=None):
     if "merged_df" in needs or "df" in needs:
         inputs["merged_df"], cache_record = load_steps(args.data_root, not args.no_step_cache)
         if "df" in needs:
-            inputs["df"] = posthoc.fit_table(inputs["merged_df"])
+            inputs["df"] = data.fit_table(inputs["merged_df"])
         timings["load_steps"] = time.perf_counter() - t0
     if "idata" in needs:
         t1 = time.perf_counter()

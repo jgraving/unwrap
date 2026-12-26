@@ -105,7 +105,7 @@ The Nix environment workflow (`.github/workflows/nix-env.yml`) runs on
 changes to `nix/default.nix`, `nix/`, `renv.lock` or the workflow itself,
 on Ubuntu 24.04 and macOS (Apple silicon). It builds the shell, fails if
 `nix/default.nix` differs from what `nix/gen-env.R` generates, runs
-`nix/smoke.R` and `tests/r/test_fit_cache.R`, and runs the Python tests
+`nix/smoke.R` and `tests/r/test_cache.R`, and runs the Python tests
 in a uv venv on the Nix Python. Like the R environment job, it does not
 gate the Python matrix.
 

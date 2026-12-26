@@ -2,7 +2,7 @@
 # and the modelling table.
 #
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb. R twin of
-# notebooks/locust_marching/data.py and posthoc.fit_table.
+# notebooks/locust_marching/data.py.
 
 # The raw per-animal tracking parts (X, Y, file name, order, density) from
 # the density_order data directory. Stops on an unreadable part.

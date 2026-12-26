@@ -94,7 +94,7 @@ def test_loader_adds_the_parameters_of_each_step(notebook_model, df_track, monke
                                progressbar=False)
     whole = graph_response_params(idata, notebook_model, ("mu", "kappa", "w"))
     monkeypatch.setenv("UNWRAP_PY_FIT_CACHE", "1")
-    monkeypatch.setattr(fit.fit_cache, "load_or_fit", lambda *args, **kwargs: idata)
+    monkeypatch.setattr(fit.cache, "load_or_fit", lambda *args, **kwargs: idata)
     recwarn.clear()
     loaded = fit.load_vmu_bambi_fit(notebook_model, df_track, fit_fn=None)
     assert not [w for w in recwarn if "DataTree.ds" in str(w.message)]

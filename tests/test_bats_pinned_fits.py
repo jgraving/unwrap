@@ -29,7 +29,7 @@ def test_pinned_fit_is_the_default(fit, monkeypatch):
 def test_fit_cache_replaces_the_pinned_fit(fit, monkeypatch):
     monkeypatch.setenv("UNWRAP_PY_FIT_CACHE", "1")
     monkeypatch.setattr(fit, "load_pinned", lambda *args, **kwargs: _no_sampling())
-    monkeypatch.setattr(fit.fit_cache, "load_or_fit", lambda name, fit_fn, **kwargs: fit_fn())
+    monkeypatch.setattr(fit.cache, "load_or_fit", lambda name, fit_fn, **kwargs: fit_fn())
     assert fit.load_or_fit("bats_vm_h2", lambda: "sampled", meta={}, data=None,
                            pick=None, label="fit") == "sampled"
 

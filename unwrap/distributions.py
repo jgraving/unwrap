@@ -100,39 +100,3 @@ class VonMisesUniformMixture:
         # precision and, unlike pm.Uniform, has density at every angle.
         return (pt.stack([w, 1 - w], axis=-1),
                 [pm.VonMises.dist(mu=mu, kappa=kappa), pm.VonMises.dist(mu=0.0, kappa=EPS)])
-
-
-class TwoVonMisesMixture:
-    r"""
-    Mixture of two von Mises components, with one argument per parameter.
-
-    .. math::
-
-        f(x \mid w, \mu, \kappa) = w \, \text{VM}(x \mid \mu_1, \kappa_1)
-        + (1 - w) \, \text{VM}(x \mid \mu_2, \kappa_2)
-
-    Parameters
-    ----------
-    w : tensor_like of float
-        Weight of the first component, in [0, 1].
-    mu1, mu2 : tensor_like of float
-        Mean directions of the components, in radians.
-    kappa1, kappa2 : tensor_like of float
-        Concentrations of the components.
-
-    :class:`VonMisesMixture` takes the same parameters as arrays with one
-    entry per component, for any number of them.
-    :func:`unwrap.families.TwoVonMises` is this mixture as a Bambi family.
-    """
-
-    def __new__(cls, name, w, mu1, mu2, kappa1, kappa2, **kwargs):
-        return VonMisesMixture(name, *cls._by_component(w, mu1, mu2, kappa1, kappa2), **kwargs)
-
-    @classmethod
-    def dist(cls, w, mu1, mu2, kappa1, kappa2, **kwargs):
-        return VonMisesMixture.dist(*cls._by_component(w, mu1, mu2, kappa1, kappa2), **kwargs)
-
-    @staticmethod
-    def _by_component(w, mu1, mu2, kappa1, kappa2):
-        w, mu1, mu2, kappa1, kappa2 = pt.broadcast_arrays(w, mu1, mu2, kappa1, kappa2)
-        return [pt.stack(pair, axis=-1) for pair in ((w, 1 - w), (mu1, mu2), (kappa1, kappa2))]

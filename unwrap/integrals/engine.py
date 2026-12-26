@@ -27,7 +27,7 @@ import numpy as np
 from . import rules
 from .backend import get_backend
 from .likelihood import check_structure, log_integrand, structure_from_effects
-from .normal_direction import WIDEST
+from .direction import WIDEST
 
 #: Rule above which the nested rule is replaced by importance sampling.
 MAX_NESTED_DIMS = 3

@@ -5,7 +5,6 @@ modules, and this module re-exports every name, so ``posthoc.<name>``
 works as before:
 
 * :mod:`.numerics`: draw stacking, sector probability and labelling helpers;
-* :mod:`.modeling_table`: the full-trajectory modeling table;
 * :mod:`.loo`: the PSIS-LOO comparison between the von Mises-Uniform (vMU)
   mixture and the von Mises baseline (totals, per-treatment and
   per-individual deltas);
@@ -46,9 +45,6 @@ from .numerics import (  # noqa: E402
     treatment_draws,
     format_treatment_name,
     sigmoid_normal_percentiles,
-)
-from .modeling_table import (  # noqa: E402
-    build_modeling_table,
 )
 from .loo import (  # noqa: E402
     compute_psisloo_elpd_summary,

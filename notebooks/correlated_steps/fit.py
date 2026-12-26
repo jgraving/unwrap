@@ -16,7 +16,7 @@ By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
 locusts, ``jgraving/unwrap-fits``, checked against its SHA-256, its
 fit metadata and the hash of the thinned table it was sampled on; nothing is
 refitted. With ``UNWRAP_PY_FIT_CACHE=1`` the refits go through
-:func:`unwrap.fit_cache.load_or_fit` instead.
+:func:`unwrap.cache.load_or_fit` instead.
 
 The full fits are the studies' own pinned snapshots, loaded through their
 packages (:func:`load_full`).
@@ -38,7 +38,7 @@ if __package__ in (None, ""):
 
 import numpy as np
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 
 from correlated_steps import data, models
 
@@ -254,7 +254,7 @@ def snapshot_filter(refit):
     """The function that drops recomputable variables from a fit before it is
     stored, or None to store all (only the bat fits are reduced)."""
     if refit.study == "bat_homing":
-        return lambda idata: fit_cache.slim_snapshot(idata, drop_posterior=VMU_STRIPPED)
+        return lambda idata: cache.slim_snapshot(idata, drop_posterior=VMU_STRIPPED)
     return None
 
 
@@ -320,8 +320,8 @@ def load_or_fit(name, df):
     refit = models.REFITS[name]
     model = models.build(refit, df)
     columns = model_columns(refit, df)
-    if fit_cache.enabled():
-        idata = fit_cache.load_or_fit(name, lambda: sample_model(refit, model), meta=meta(name),
+    if cache.enabled():
+        idata = cache.load_or_fit(name, lambda: sample_model(refit, model), meta=meta(name),
                                       data=columns, pick=snapshot_filter(refit), label=name)
     else:
         idata = load_pinned(name, columns=columns)
@@ -440,7 +440,7 @@ def main(argv=None) -> int:
                         default=list(models.REFITS), metavar="NAME")
     args = parser.parse_args(argv)
     if not args.dry_run:
-        fit_cache.enable_for_refit()
+        cache.enable_for_refit()
     full = {}
     for name in args.only:
         refit = models.REFITS[name]

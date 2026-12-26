@@ -17,7 +17,7 @@ pytest.importorskip("joblib")  # the locust preprocessing; not in the minimum in
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "notebooks"))
 
-from unwrap import fit_cache, pinned  # noqa: E402
+from unwrap import cache, pinned  # noqa: E402
 from locust_marching import fit as alignment_fit  # noqa: E402
 
 
@@ -65,8 +65,8 @@ def test_alignment_dry_run_lets_the_loader_resolve_the_checkout(monkeypatch):
 
 def _pin_rows(module, table, root, monkeypatch):
     """Store ``table``'s rows under ``root`` and pin them in ``module``."""
-    path = fit_cache.write_data_rows(table, root / "fit_cache")
-    relative = pinned.rows_relpath(fit_cache.data_fingerprint(table))
+    path = cache.write_data_rows(table, root / "fit_cache")
+    relative = pinned.rows_relpath(cache.data_fingerprint(table))
     monkeypatch.setattr(module, "PIN_ROWS_SHA256", {relative: pinned.sha256(path)})
     monkeypatch.setattr(module, "ROWS_REVISION", "rows-revision")
 
@@ -86,11 +86,11 @@ def _record_snapshot_fetches(module, monkeypatch):
 
 def test_alignment_pinned_fit_rejects_changed_inputs(monkeypatch, tmp_path):
     table = _table()[alignment_fit.FIT_COLUMNS]
-    monkeypatch.setitem(alignment_fit.PIN_DATA_SHA256, "toy", fit_cache.data_fingerprint(table))
+    monkeypatch.setitem(alignment_fit.PIN_DATA_SHA256, "toy", cache.data_fingerprint(table))
     monkeypatch.setitem(alignment_fit.PIN_SHA256, "fit_cache/toy.nc", "0" * 64)
     _pin_rows(alignment_fit, table, tmp_path, monkeypatch)
     reached = _record_snapshot_fetches(alignment_fit, monkeypatch)
-    monkeypatch.setattr(alignment_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
+    monkeypatch.setattr(alignment_fit.cache, "load_snapshot", lambda *a, **k: "idata")
 
     changed = table.copy()
     changed.loc[0, "y"] += 0.1  # one heading, same shape
@@ -124,8 +124,8 @@ def test_alignment_pins_every_fit_it_loads():
 
 def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
     pytest.importorskip("h5netcdf")  # the cache writes NetCDF snapshots
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "1")
-    monkeypatch.setenv(fit_cache.ENV_DIR, str(tmp_path))
+    monkeypatch.setenv(cache.ENV_ENABLE, "1")
+    monkeypatch.setenv(cache.ENV_DIR, str(tmp_path))
     table = _table()
 
     def load(df):
@@ -144,15 +144,15 @@ def test_alignment_development_cache_refits_changed_inputs(monkeypatch, tmp_path
 
 @pytest.mark.parametrize("value", ["0", "false"])
 def test_refit_rejects_disabled_cache(monkeypatch, value):
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, value)
+    monkeypatch.setenv(cache.ENV_ENABLE, value)
     with pytest.raises(SystemExit, match="turns the fit cache off"):
-        fit_cache.enable_for_refit()
+        cache.enable_for_refit()
 
 
 def test_refit_enables_cache(monkeypatch):
-    monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
-    fit_cache.enable_for_refit()
-    assert fit_cache.enabled()
+    monkeypatch.delenv(cache.ENV_ENABLE, raising=False)
+    cache.enable_for_refit()
+    assert cache.enabled()
 
 
 # --- beetle light pollution -----------------------------------------------
@@ -174,11 +174,11 @@ def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name
     columns = (beetle_fit.TREATMENT_COLUMNS if name == beetle_fit.TREATMENT
                else beetle_fit.BASELINE_COLUMNS)
     monkeypatch.setitem(beetle_fit.PIN_DATA_SHA256, name,
-                        fit_cache.data_fingerprint(table[columns]))
-    monkeypatch.delenv(fit_cache.ENV_ENABLE, raising=False)
+                        cache.data_fingerprint(table[columns]))
+    monkeypatch.delenv(cache.ENV_ENABLE, raising=False)
     monkeypatch.setattr(beetle_fit, "pinned_root", lambda: Path("/nowhere"))
     monkeypatch.setattr(beetle_fit.pinned, "fetch", lambda *a, **k: None)
-    monkeypatch.setattr(beetle_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
+    monkeypatch.setattr(beetle_fit.cache, "load_snapshot", lambda *a, **k: "idata")
 
     assert getattr(beetle_fit, loader)(StandIn(table)) == "idata"
     changed = table.copy()
@@ -191,8 +191,8 @@ def test_beetle_pinned_fit_rejects_one_changed_heading(monkeypatch, loader, name
 
 def test_beetle_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
     pytest.importorskip("h5netcdf")  # the cache writes NetCDF snapshots
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "1")
-    monkeypatch.setenv(fit_cache.ENV_DIR, str(tmp_path))
+    monkeypatch.setenv(cache.ENV_ENABLE, "1")
+    monkeypatch.setenv(cache.ENV_DIR, str(tmp_path))
     table = _beetle_table()
     first, same = StandIn(table), StandIn(table)
     beetle_fit.load_or_fit_treatment(first)
@@ -205,7 +205,7 @@ def test_beetle_development_cache_refits_changed_inputs(monkeypatch, tmp_path):
 
 
 def test_beetle_refit_cli_rejects_disabled_cache(monkeypatch):
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setenv(cache.ENV_ENABLE, "0")
     monkeypatch.setattr(beetle_fit.data, "load_beetle_model_table",
                         lambda data_root=None: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
@@ -213,7 +213,7 @@ def test_beetle_refit_cli_rejects_disabled_cache(monkeypatch):
 
 
 def test_alignment_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setenv(cache.ENV_ENABLE, "0")
     monkeypatch.setattr(alignment_fit, "load_locust_marching",
                         lambda data_root=None: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
@@ -271,7 +271,7 @@ def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
 def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     zebra_fit = pytest.importorskip("zebra_group_escape.fit")
 
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setenv(cache.ENV_ENABLE, "0")
     monkeypatch.setattr(zebra_fit.data, "build_zebra_step_table",
                         lambda **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
@@ -281,7 +281,7 @@ def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
 def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     decision_fit = pytest.importorskip("locust_decision.fit")
 
-    monkeypatch.setenv(fit_cache.ENV_ENABLE, "0")
+    monkeypatch.setenv(cache.ENV_ENABLE, "0")
     monkeypatch.setattr(decision_fit, "load_steps", lambda *a, **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         decision_fit.main([])
@@ -293,10 +293,10 @@ def test_zebra_pinned_fit_checks_the_step_table_rows(monkeypatch, tmp_path):
     table = pd.DataFrame({"Track": ["a-1", "a-1", "b-2"],
                           "Step": np.array([0, 1, 0]),
                           "RelHeading": [0.3, -1.2, 2.9]})
-    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SHA256", fit_cache.data_fingerprint(table))
+    monkeypatch.setattr(zebra_fit, "ZEBRA_STEP_TABLE_SHA256", cache.data_fingerprint(table))
     _pin_rows(zebra_fit, table, tmp_path, monkeypatch)
     reached = _record_snapshot_fetches(zebra_fit, monkeypatch)
-    monkeypatch.setattr(zebra_fit.fit_cache, "load_snapshot",
+    monkeypatch.setattr(zebra_fit.cache, "load_snapshot",
                         lambda *a, **k: "idata")
     name = zebra_fit.fit_name(next(iter(zebra_fit.models.MODELS)))
 
@@ -322,7 +322,7 @@ def test_correlated_steps_pinned_refit_checks_rows_against_its_meta(monkeypatch,
     name = "hac_toy"
     meta_path = tmp_path / "fit_cache" / f"{name}.meta.json"
     meta_path.parent.mkdir(parents=True)
-    meta_path.write_text(json.dumps({"data_sha256": fit_cache.data_fingerprint(table)}))
+    meta_path.write_text(json.dumps({"data_sha256": cache.data_fingerprint(table)}))
     monkeypatch.setattr(cs_fit, "PIN_SHA256",
                         {f"fit_cache/{name}.meta.json": pinned.sha256(meta_path),
                          f"fit_cache/{name}.nc": "0" * 64})
@@ -336,7 +336,7 @@ def test_correlated_steps_pinned_refit_checks_rows_against_its_meta(monkeypatch,
             return None
         return real_fetch(root, hashes, revision)
     monkeypatch.setattr(cs_fit.pinned, "fetch", fetch)
-    monkeypatch.setattr(cs_fit.fit_cache, "load_snapshot", lambda *a, **k: "idata")
+    monkeypatch.setattr(cs_fit.cache, "load_snapshot", lambda *a, **k: "idata")
     monkeypatch.setattr(cs_fit, "meta", lambda n: {})
 
     swapped = table.assign(y=table["y"].to_numpy()[[3, 4, 5, 0, 1, 2]])
@@ -362,9 +362,9 @@ def test_load_fit_checks_data_against_the_rows_saved_with_the_fit(monkeypatch, t
 
     table = _table()
     monkeypatch.setenv("UNWRAP_PY_FIT_CACHE_DIR", str(tmp_path / "fit_cache"))
-    fit_cache.save_snapshot("toy", az.from_dict({"posterior": {"mu0": np.zeros((2, 5))}}),
+    cache.save_snapshot("toy", az.from_dict({"posterior": {"mu0": np.zeros((2, 5))}}),
                             meta={"seed": 1}, data=table,
-                            data_sha256=fit_cache.data_fingerprint(table))
+                            data_sha256=cache.data_fingerprint(table))
     monkeypatch.setattr(pinned, "fetch", lambda root, *args, **kwargs: root)
 
     def load(data):
@@ -375,7 +375,7 @@ def test_load_fit_checks_data_against_the_rows_saved_with_the_fit(monkeypatch, t
     drifted = table.assign(y=np.nextafter(table["y"].to_numpy(), np.inf))
     for data in (table, drifted):
         assert load(data).posterior["mu0"].shape == (2, 5)
-    with pytest.raises(fit_cache.CacheMismatch, match="input data changed"):
+    with pytest.raises(cache.CacheMismatch, match="input data changed"):
         load(table.assign(y=table["y"] + 0.1))
 
 

@@ -30,7 +30,7 @@ REPO = NB.parent
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
 
-from unwrap import fit_cache, pinned  # noqa: E402
+from unwrap import cache, pinned  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402
 
@@ -41,8 +41,8 @@ SOURCES = ("notebooks/periwinkle_rotation/figures.py", "notebooks/periwinkle_rot
            "notebooks/periwinkle_rotation/models.py", "notebooks/periwinkle_rotation/fit.py",
            "notebooks/periwinkle_rotation/posthoc.py", "notebooks/periwinkle_rotation/plots.py",
            "unwrap/circular.py", "unwrap/intervals.py", "unwrap/diagnostics.py",
-           "unwrap/plots.py", "unwrap/loo.py", "unwrap/posterior.py",
-           "unwrap/link/numpy.py", "unwrap/prior.py", "unwrap/fit_cache.py", "unwrap/pinned.py")
+           "unwrap/plots/__init__.py", "unwrap/loo.py", "unwrap/posterior.py",
+           "unwrap/link/numpy.py", "unwrap/prior.py", "unwrap/cache.py", "unwrap/pinned.py")
 
 
 def prepare_inputs(root, *, download=False):
@@ -64,7 +64,7 @@ def main(argv=None) -> int:
                         help="directory with licensed Arial regular/bold .ttf files")
     args = parser.parse_args(argv)
 
-    if fit_cache.enabled():
+    if cache.enabled():
         raise SystemExit("UNWRAP_PY_FIT_CACHE is set: the figure reads only the pinned fits")
     fonts = resolve_fonts(args.font_dir)
     root = prepare_inputs(args.data_root, download=args.download)

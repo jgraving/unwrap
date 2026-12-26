@@ -4,7 +4,7 @@
 two mixtures' densities.
 
 For a mixture of several von Mises components, :func:`sort_components` puts
-the components in the same order in every draw (:func:`sort_two_vonmises` for
+the components in the same order in every draw (:func:`sort_vonmises_mixture` for
 a Bambi model with two components), :func:`mixture_log_density`
 and :func:`mixture_alignment` measure how well the mixture fits a direction
 that a hypothesis predicts, and :func:`compare_directions` puts several
@@ -33,7 +33,7 @@ __all__ = [
     "vonmises_uniform_logpdf",
     "vonmises_mixture_logpdf",
     "sort_components",
-    "sort_two_vonmises",
+    "sort_vonmises_mixture",
     "mixture_log_density",
     "mixture_alignment",
     "compare_directions",
@@ -131,10 +131,10 @@ def sort_components(fit, by, dim="component", *, start=-np.pi):
                              if dim in values.dims})
 
 
-def sort_two_vonmises(fit, by="Intercept", *, start=-np.pi):
+def sort_vonmises_mixture(fit, by="Intercept", *, start=-np.pi):
     """Put the two components of a Bambi fit in the same order in every draw.
 
-    For a model with the family :func:`unwrap.families.TwoVonMises`. In the
+    For a model with the family :func:`unwrap.families.VonMisesMixture`. In the
     draws where the second component comes first, every coefficient of
     ``mu1`` and ``kappa1`` changes places with the same one of ``mu2`` and
     ``kappa2``, and the coefficients of the weight change sign, because

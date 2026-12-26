@@ -78,7 +78,7 @@ def derive_columns(df, step_length=data.STEP_LENGTH_M):
 
 def build_tables(out, data_root=None, ks=K_GRID):
     """Write ``table_all.parquet`` (the paper's table) and ``table_k<k>.parquet``."""
-    from unwrap import fit_cache, pinned
+    from unwrap import cache, pinned
     from zebra_group_escape import fit as zfit
 
     out = Path(out)
@@ -88,7 +88,7 @@ def build_tables(out, data_root=None, ks=K_GRID):
         pinned.check_table(zfit.pinned_root(), paper, zfit.ZEBRA_STEP_TABLE_SHA256_ALL,
                            rows_hashes=zfit.PIN_ROWS_SHA256, revision=zfit.ROWS_REVISION,
                            download=True, label="paper step table", repo=pinned.FITS_REPO)
-    except fit_cache.CacheMismatch as exc:
+    except cache.CacheMismatch as exc:
         raise SystemExit(f"all-neighbor step table differs from the pinned one: {exc}") from None
     print(f"all-neighbor step table: {len(paper)} rows, matches the pinned table")
 

@@ -53,7 +53,7 @@ from beetle_light_pollution.posthoc import (  # noqa: E402
 from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi_mean
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts, redirect_save
+from unwrap.plots.export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts, ring_density
 
@@ -1109,7 +1109,7 @@ def paper_figure(idata, df, *, group_loo_results=None, family="Arial"):
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", group_loo=None):
     import cairosvg
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -1276,11 +1276,11 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
-                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
+                "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
-                "unwrap/pinned.py", "unwrap/figure_export.py")
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
 def render_ppc(data_root, out_dir):
