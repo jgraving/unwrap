@@ -134,14 +134,17 @@ in Python; brms does not allow an underscore). The predictors can differ
 between groups, but not between the headings of one group.
 
 ```r
-groups <- aggregate(cbind(n = 1, C = cos(heading), S = sin(heading)) ~
-                      animal + treatment, data = data, FUN = sum)
+groups <- resultant_vectors(data, "heading", by = c("animal", "treatment"))
 fit <- brm(bf(n | vreal(C, S) ~ treatment,
               kappa ~ treatment + (1 | animal),
               kappamu ~ treatment,
               family = marginal_von_mises()),
            data = groups, stanvars = stan_marginal_von_mises)
 ```
+
+`resultant_vectors(data, angle, by)` makes the table of groups from a table with
+one row per angle in radians. `by` names the columns that define a group,
+and every predictor of the model has to be among them.
 
 `draw_group_directions(mu, kappa, kappamu, C, S)` draws the mean direction of
 each group after sampling, and `log_lik_marginal_von_mises(i, prep)` gives brms

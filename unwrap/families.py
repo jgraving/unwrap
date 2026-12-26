@@ -9,6 +9,7 @@ with the group's mean direction integrated out.
 """
 import bambi as bmb
 import numpy as np
+import pandas as pd
 import pytensor.tensor as pt
 import xarray as xr
 
@@ -17,7 +18,8 @@ from unwrap.circular import wrap_pi
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior
 
-__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "draw_group_directions"]
+__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "resultant_vectors",
+           "draw_group_directions"]
 
 
 def VonMisesUniform(link=None):
@@ -117,11 +119,9 @@ def MarginalVonMises(link=None):
 
     Each row of the data is one group. The response has three columns: the
     number of headings ``n`` and the sums ``C`` and ``S`` of their cosines and
-    sines::
+    sines. :func:`resultant_vectors` makes this table::
 
-        groups = (data.assign(C=np.cos(data["heading"]), S=np.sin(data["heading"]))
-                  .groupby(["animal", "treatment"], observed=True)
-                  .agg(n=("C", "size"), C=("C", "sum"), S=("S", "sum")).reset_index())
+        groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
         model = bmb.Model(
             bmb.Formula("c(n, C, S) ~ treatment",
                         "kappa ~ treatment + (1 | animal)",
@@ -148,6 +148,38 @@ def MarginalVonMises(link=None):
     family.set_default_priors({"kappa": bmb.Prior("HalfNormal", sigma=10.0),
                                "kappa_mu": bmb.Prior("HalfNormal", sigma=10.0)})
     return family
+
+
+def resultant_vectors(data, angle, by):
+    """Resultant vector of each group of angles, the table that
+    :func:`MarginalVonMises` is fitted to.
+
+    ``data`` has one row per angle, ``angle`` names its column of angles in
+    radians, and ``by`` names the columns that define a group, as one name
+    or a list. A group is all angles that share a mean direction, such as one
+    individual in one condition. Every predictor of the model has to be in
+    ``by``, because it needs one value per group::
+
+        groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
+
+    Returns one row per group, sorted by the columns of ``by``: these columns,
+    the number of angles ``n``, and the resultant vector ``(C, S)``, the sums of
+    the cosines and sines of the angles. A missing angle or label is an error.
+    """
+    by = [by] if isinstance(by, str) else list(by)
+    reserved = {"n", "C", "S"} & set(by)
+    if reserved:
+        raise ValueError(f"rename the columns {sorted(reserved)}: the result uses these names")
+    angles = data[angle].to_numpy(float)
+    if not np.isfinite(angles).all():
+        raise ValueError(f"{int((~np.isfinite(angles)).sum())} angles are missing or infinite; "
+                         "leave them out first")
+    unlabelled = int(data[by].isna().any(axis=1).sum())
+    if unlabelled:
+        raise ValueError(f"{unlabelled} angles have no label in {by}; leave them out first")
+    sums = pd.DataFrame({"n": 1, "C": np.cos(angles), "S": np.sin(angles)}, index=data.index)
+    return (pd.concat([data[by], sums], axis=1)
+            .groupby(by, observed=True)[["n", "C", "S"]].sum().reset_index())
 
 
 def draw_group_directions(mu, kappa, kappa_mu, C, S, seed=None):
