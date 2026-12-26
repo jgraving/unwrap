@@ -211,7 +211,7 @@ Two things differ from a sector probability when you report it:
 ![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals.svg#only-light)
 ![Two ring plots each show six animals as coloured arrows to their mean bearings, with five tightly clustered headings per animal on the rim. On the left the means point all around the circle (agreement R = 0.07). On the right the same consistent animals point within about 30° of the top (R = 0.95).](assets/goal-individuals-dark.svg#only-dark)
 
-In a [multilevel model](math/glmms.md), each animal has its own direction
+In a [multilevel model](math/multilevel-circular-glms.md), each animal has its own direction
 and concentration. Animals can each be consistent and still disagree with
 one another, as beetles do under natural light. The probability of
 heading toward a goal then depends on which animal you mean. The same

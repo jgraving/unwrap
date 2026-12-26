@@ -1,4 +1,4 @@
-"""Regenerate the figures for docs/angle-basics.md and docs/math/von-mises.md.
+"""Regenerate the figures for docs/circular-data-basics.md and docs/math/von-mises.md.
 
 Run from the repository root with Arial installed (see AGENTS.md):
 

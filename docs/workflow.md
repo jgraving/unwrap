@@ -26,7 +26,7 @@ arena, or one of many headings taken from a tracked path.
   experiments measure each animal several times, and the models need to
   know which headings belong together.
 - Store angles in radians with one convention for zero and for the
-  direction of rotation. [Circular data basics](angle-basics.md) explains the
+  direction of rotation. [Circular data basics](circular-data-basics.md) explains the
   conventions and why angles cannot be averaged like ordinary numbers.
 - For tracked animals, resample each track at a fixed step length and
   take the direction of each step as one heading.
@@ -46,7 +46,7 @@ tightly headings cluster around the mean.
   animals are measured more than once. The
   [visual guide to circular regression](regression-basics.md) shows what
   each term does, and the mathematical guide gives the equations for
-  [GLMs](math/glms.md), [multilevel GLMs](math/glmms.md) and
+  [GLMs](math/circular-glms.md), [multilevel GLMs](math/multilevel-circular-glms.md) and
   [mixtures](math/mixtures.md).
 - Choose priors for the directions, the concentrations and the variation
   between animals. [Choosing priors](priors.md) gives defaults and shows
@@ -70,7 +70,7 @@ Check the fit before reading any result from it.
   runs one for your own data.
 - Compare candidate models by how well each predicts the headings of
   animals left out of the fit, as described under
-  [leave-one-individual-out](math/glmms.md#leave-one-individual-out).
+  [leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out).
 
 If a check fails, return to stage 2 and change the model, not the sampler
 settings alone.
@@ -84,7 +84,7 @@ model.
   wrapped angles, each with an interval.
 - Translate concentration into mean resultant length or circular standard
   deviation, or into the
-  [probability of heading toward a goal](heading-windows.md).
+  [probability of heading toward a goal](heading-toward-a-goal.md).
 - Say whether a prediction is for the population, for an animal that was
   measured, or for a new animal. The
   [visual guide to circular regression](regression-basics.md) explains the
