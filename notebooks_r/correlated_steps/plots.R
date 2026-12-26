@@ -11,7 +11,7 @@
 #   second step (amber), concentration terms above and mean-direction terms
 #   below, and the density-order ranking by leave-one-locust-out on all steps
 #   and every third step (supp_thinning_robustness);
-# * hac_plot_metric_comparison(): concentration within animals, heading correlation,
+# * hac_plot_metric_comparison(): within-animal concentration, heading correlation,
 #   centred heading autocorrelation and turning-angle correlation against their
 #   within-animal permutation nulls, by treatment;
 # * hac_plot_step_length_choice(): the turning-angle correlation against
@@ -282,7 +282,7 @@ hac_plot_step_length_choice <- function(sweeps) {
     theme(legend.position = "bottom")
 }
 
-# Concentration within animals and three measures of the correlation between successive
+# Within-animal concentration and three measures of the correlation between successive
 # steps against `by` (hac_metric_comparison()): observed (blue, 90%
 # bootstrap interval over animals) against the headings-shuffled null and,
 # for the turning-angle correlation, the turns-shuffled null.

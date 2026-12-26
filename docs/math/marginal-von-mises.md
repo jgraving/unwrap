@@ -20,8 +20,8 @@ In the figure below, the animals on the left each move in a consistent
 direction, but do not agree on one. The animals on the right agree on a
 direction, but the headings of each animal vary a lot.
 
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration within animals 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (concentration between animals 0.5). Right: each animal's headings are broad (concentration within animals 2), but all six animals share almost the same mean direction (concentration between animals 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between.svg#only-light)
-![Two ring plots, each with six animals. Left: each animal's heading density is narrow (concentration within animals 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (concentration between animals 0.5). Right: each animal's headings are broad (concentration within animals 2), but all six animals share almost the same mean direction (concentration between animals 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between-dark.svg#only-dark)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between.svg#only-light)
+![Two ring plots, each with six animals. Left: each animal's heading density is narrow (within-animal concentration 8), but the animals move in very different directions because their mean directions, marked by short grey ticks inside the ring, are spread widely (between-animal concentration 0.5). Right: each animal's headings are broad (within-animal concentration 2), but all six animals share almost the same mean direction (between-animal concentration 15). Simulated headings sit on the outer rim.](../assets/glmm-within-between-dark.svg#only-dark)
 
 The difficulty is fitting this model. The usual way is to sample the mean
 direction of every animal with MCMC, together with the other parameters. The
@@ -55,9 +55,9 @@ as a treatment or the density of the group.
 
 Use a marginal von Mises model when you have several headings per animal and
 
-- you ask whether a predictor changes the **concentration between animals**, for
+- you ask whether a predictor changes the **between-animal concentration**, for
   example whether animals move in more similar directions after a disturbance;
-- you want to separate it from the concentration within animals, that is from how
+- you want to separate it from the within-animal concentration, that is from how
   closely each animal keeps to its own direction;
 - a model that samples a mean direction for each animal is slow or does not
   converge. This happens with many animals, and when the animals move in almost

@@ -125,7 +125,7 @@
       ]
     },
     "glmm-within-between": {
-      "title": "Concentration within and between animals",
+      "title": "Within- and between-animal concentration",
       "script": "website/diagrams/draw_math_guide.py",
       "files": [
         "docs/assets/glmm-within-between.svg",
@@ -653,7 +653,7 @@
       ]
     },
     "prior-between-animals": {
-      "title": "Hyperpriors for the concentration between animals and angular offsets",
+      "title": "Hyperpriors for the between-animal concentration and angular offsets",
       "script": "website/diagrams/draw_prior_choices.py",
       "files": [
         "docs/assets/prior-between-animals.svg",

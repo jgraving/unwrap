@@ -20,7 +20,7 @@ models from here, so they cannot drift apart:
 
 Pooling the light-off directions too (a von Mises population per
 condition) needs a tight offset hyperprior to sample, and that prior pulls
-the light-off concentration between beetles up (mean resultant length 0.70 for a
+the light-off between-beetle concentration up (mean resultant length 0.70 for a
 new beetle against 0.24 across the fitted beetles); the unpooled light-off model samples cleanly and scores
 better by leave-one-beetle-out ELPD (+8.5, SE 4.4; jgraving/unwrap#523).
 

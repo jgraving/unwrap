@@ -208,13 +208,13 @@ def glmm_within_between():
         Line2D([], [], marker="o", ls="none", color=DATA, markersize=4,
                label="Five headings per animal"),
     ], y=0.0)
-    save(fig, "glmm-within-between", "Concentration within and between animals",
+    save(fig, "glmm-within-between", "Within- and between-animal concentration",
          "Two ring plots, each with six animals. Left: each animal's heading density is "
-         "narrow (concentration within animals 8), but the animals move in very different directions "
+         "narrow (within-animal concentration 8), but the animals move in very different directions "
          "because their mean directions, marked by short gray ticks inside the ring, are "
-         "spread widely (concentration between animals 0.5). Right: each animal's headings "
-         "are broad (concentration within animals 2), but all six animals share almost the same mean direction "
-         "(concentration between animals 15). Simulated headings sit on the outer rim.")
+         "spread widely (between-animal concentration 0.5). Right: each animal's headings "
+         "are broad (within-animal concentration 2), but all six animals share almost the same mean direction "
+         "(between-animal concentration 15). Simulated headings sit on the outer rim.")
 
 
 def glmm_two_concentrations():
@@ -316,7 +316,7 @@ def glmm_prediction_levels():
     lo_n, hi_n = hdi_grid(new)
     save(fig, "glmm-prediction-levels", "Prediction for a reference animal and a new animal",
          f"One ring plot with the same population direction, 0°. The blue reference-animal "
-         f"density uses zero offsets and a concentration within animals of {k_in:g}; its 90% highest density arc "
+         f"density uses zero offsets and a within-animal concentration of {k_in:g}; its 90% highest density arc "
          f"spans about ±{(hi_r - lo_r) / 2:.0f}°. The gray new-animal density averages over "
          f"offsets between animals with concentration {k_mu:g}: it is lower and broader, with a "
          f"90% arc of about ±{(hi_n - lo_n) / 2:.0f}°.")

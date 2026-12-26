@@ -262,9 +262,9 @@ mean with concentration 2.
 
 With both concentrations known, the posterior for the animal's mean is a
 von Mises distribution whose parameters come from a vector sum. Each
-heading contributes a vector of length 2 (the concentration within animals)
+heading contributes a vector of length 2 (the within-animal concentration)
 along its direction, and the population contributes a vector of length 5
-(the concentration between animals) at 165°. The direction of the sum is the
+(the between-animal concentration) at 165°. The direction of the sum is the
 posterior mean direction, and its length is the posterior concentration.
 With more headings, the animal's own vectors outweigh the population
 term.
@@ -295,8 +295,8 @@ either one.
   the animals' mean directions agree with each other. Raising it brings the animals onto a
   shared direction.
 
-![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue increases the concentration within individuals, the curves become narrow but the mean directions stay spread out. When it increases the concentration between individuals, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)
-![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue increases the concentration within individuals, the curves become narrow but the mean directions stay spread out. When it increases the concentration between individuals, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between-dark.svg#only-dark)
+![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue increases the within-individual concentration, the curves become narrow but the mean directions stay spread out. When it increases the between-individual concentration, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)
+![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue increases the within-individual concentration, the curves become narrow but the mean directions stay spread out. When it increases the between-individual concentration, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between-dark.svg#only-dark)
 
 The two effects have different explanations. A cue that each animal reads in
 its own way can make every animal more consistent without giving the group a
@@ -304,11 +304,11 @@ shared direction. A cue that all animals read in the same way brings their
 mean directions together. Pooling everyone's headings hides the difference,
 because either effect makes the pooled headings more concentrated. A model
 with both concentrations decomposes the variation: it estimates the
-concentration within animals and the concentration between animals as separate
+within-animal concentration and the between-animal concentration as separate
 parameters.
 
 The floodlight in the [beetle example](notebooks/beetle_light_pollution.ipynb)
-changes the concentration between beetles, and the multilevel GLM guide shows
+changes the between-beetle concentration, and the multilevel GLM guide shows
 [how to put predictors on both concentrations](math/multilevel-circular-glms.md#predictors-on-both-concentrations).
 
 ### Predicting for known and new animals

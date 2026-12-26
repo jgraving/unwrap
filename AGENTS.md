@@ -125,8 +125,8 @@ by hand.
   use it. Functions of the examples have plain names.
 - Every model component and parameter has one name in the docs, notebooks,
   docstrings and figures: "mixture weight" (of a named component), "von Mises
-  component", "uniform component", "responsibility", "concentration within
-  individuals" and "concentration between individuals". The table is in
+  component", "uniform component", "responsibility", "within-individual
+  concentration" and "between-individual concentration". The table is in
   `notebooks/PRESENTATION.md`, "Names of model components".
 - A comment or docstring says what the code does or what a value is. Do not
   write "the table behind the figure" or "the code behind X": name the function,

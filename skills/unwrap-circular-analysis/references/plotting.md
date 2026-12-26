@@ -87,7 +87,7 @@ dozen draws as thin von Mises curves, or the posterior predictive.
 | --- | --- |
 | Raw data | Headings as rim dots, one small panel per animal when there are repeated measures. |
 | Mean direction per condition | Ring plot of each condition's posterior with its HDI arc, and animal means as rim dots. |
-| Concentration (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes, with the concentrations within and between animals in separate panels. |
+| Concentration (`kappa`, MRL) | Point and 90% HDI per condition on ordinary axes, with the within- and between-animal concentrations in separate panels. |
 | Difference in direction | Wrapped difference per draw on an ordinary axis in degrees, with the HDI and a line at zero. |
 | Continuous predictor | Predictor on x, mean direction on y with a 90% band and the data as points, and `kappa` or MRL against the predictor in a second panel. |
 | Individual effects (multilevel) | Each animal's estimate with its HDI on ordinary axes, or raw versus pooled means to show shrinkage. |

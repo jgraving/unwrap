@@ -18,7 +18,7 @@ sector_mass <- function(mu, kappa, flood_dir, halfwidth, n = 181L) {
 
 # Per-draw individual-condition direction posteriors: the mu/kappa draw
 # matrices over the per-individual x 2 conditions grid, the
-# concentration between individuals and the individual summary table.
+# between-individual concentration and the individual summary table.
 posterior_directions <- function(fit, data, condition_labels) {
   ids <- levels(data$Individual)
   prediction_data <- expand.grid(Individual = ids, Light = c(0, 1),
@@ -283,8 +283,8 @@ beetle_population_table <- function(fit, prob = 0.9) {
   has_light <- "b_kappa_Light" %in% available
   condition <- if (has_light) "light off" else "both conditions"
   row <- function(label, names, scale = "value") list(label = label, names = names, scale = scale)
-  between <- "Concentration between beetles, \u03ba_\u03bc: "
-  within <- "Concentration within a typical beetle, \u03ba: "
+  between <- "Between-beetle concentration, \u03ba_\u03bc: "
+  within <- "Within-beetle concentration of a typical beetle, \u03ba: "
   rows <- list(
     row(paste0("Mean direction of the population, ", condition), "b_beta0_Intercept", "direction"),
     row("Mean direction of the population, light on",

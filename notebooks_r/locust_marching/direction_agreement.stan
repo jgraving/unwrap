@@ -1,6 +1,6 @@
 // The full locust model: a mean direction for each locust.
 //
-//   direction_i ~ von_mises(mu, kappa_mu_i)       concentration between locusts
+//   direction_i ~ von_mises(mu, kappa_mu_i)       between-locust concentration
 //   y_ij        ~ von_mises(direction_i, kappa_i) headings of locust i
 //
 // Both concentrations depend on density and order (X), each through a softplus

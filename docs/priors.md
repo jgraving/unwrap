@@ -63,12 +63,12 @@ at both ends of your design before choosing one.
 
 In a [hierarchical model](math/multilevel-circular-glms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
-animal **mean directions** together. The concentration within animals, $\kappa$,
+animal **mean directions** together. The within-animal concentration, $\kappa$,
 describes the scatter of an animal's **headings** around its mean direction. Each animal can repeat its own
 heading reliably even if the animals move in different directions.
 
-![Three cumulative hyperpriors on the concentration between animals, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals.svg#only-light)
-![Three cumulative hyperpriors on the concentration between animals, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals-dark.svg#only-dark)
+![Three cumulative hyperpriors on the between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals.svg#only-light)
+![Three cumulative hyperpriors on the between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals-dark.svg#only-dark)
 
 *Each implied density averages over its whole hyperprior, so it shows
 how far a new animal's baseline direction could sit from the population

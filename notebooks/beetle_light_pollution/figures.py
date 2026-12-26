@@ -1023,8 +1023,8 @@ SUMMARY_LAYOUT = (0.6, 0.66, 1.44)
 
 
 def summary_panels(idata, *, group_loo_results=None, family="Arial"):
-    """Panels c-f (c-g with ``loio_results``) from a fit: concentration
-    within and between beetles, the probability of an exit within ±45° of
+    """Panels c-f (c-g with ``loio_results``) from a fit: within- and between-beetle
+    concentration, the probability of an exit within ±45° of
     the lamp and its change, and the leave-one-beetle-out comparison.
     Population posterior means with 90% HDIs; the small points are the
     beetles' posterior means."""

@@ -375,7 +375,7 @@ def draw_population_point(ax, y, samples, color, hdi_prob):
 
 def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
     """One summary panel: the population (filled, mean and HDI), each beetle
-    (small points below), and for the concentration between individuals the ten
+    (small points below), and for the between-individual concentration the ten
     beetles together (open, below)."""
     pop = levels[f"{key}_population"]
     if key == "between":
@@ -404,13 +404,13 @@ def plot_concentration(idata_treat, df,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
-    """Four panels (:func:`level_summaries`): the concentrations within and
-    between individuals (as mean resultant lengths), the probability of
+    """Four panels (:func:`level_summaries`): the within- and between-individual
+    concentrations (as mean resultant lengths), the probability of
     an exit within +/-45 deg of the floodlight, and the on-minus-off change in
     that probability.
 
     Filled points and capped bars (posterior mean, 90% HDI) are the
-    population: a typical beetle, or for the concentration between individuals a
+    population: a typical beetle, or for the between-individual concentration a
     new beetle's direction around the population direction. With the treatment model there
     is no light-off population direction (LOIO prefers it to a shared one),
     so a typical beetle's light-off exits are uniform: mean resultant length 0,

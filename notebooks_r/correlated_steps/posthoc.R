@@ -160,7 +160,7 @@ hac_effects <- function(study, fit) {
                                                                    draws = as.numeric(x))
   if (study == "locust_marching") {
     # kappa: the concentration of a locust's headings around its own mean
-    # direction; kappa_mu: the concentration between locusts
+    # direction; kappa_mu: the between-locust concentration
     labels <- c(t_order = "order", t_density = "density", "t_density:t_order" = "density × order")
     for (s in list(c("κ", "kappa_slope"), c("κ_μ", "kmu_slope")))
       for (t in names(labels))
@@ -472,7 +472,7 @@ hac_metrics_from <- function(s, pick = seq_along(s$count)) {
     turning = do.call(hac_pearson, as.list(colSums(s$turning[pick, , drop = FALSE]))))
 }
 
-# Concentration within animals and three measures of the correlation between successive
+# Within-animal concentration and three measures of the correlation between successive
 # steps (HAC_METRICS, lag 1) for each group of `df` by `by`, with a HAC_PROB
 # bootstrap interval over animals and the mean and HAC_PROB range of a null
 # in which each animal's headings are permuted among its steps (and, for

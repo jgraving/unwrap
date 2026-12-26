@@ -88,8 +88,8 @@ converged. The notebook initialises every chain from data-derived anchors
 (circular means per condition and per animal) with small jitter. Do the
 same when the posterior straddles the +-pi seam.
 
-When a von Mises offset per individual samples slowly, or the concentration
-between individuals needs a predictor, use `marginal_von_mises()` with
+When a von Mises offset per individual samples slowly, or the between-individual
+concentration needs a predictor, use `marginal_von_mises()` with
 `stanvars = stan_marginal_von_mises` and one row per individual and condition
 (`n | vreal(C, S) ~ ...`, `kappa ~ ...`, `kappamu ~ ...`). Make that table with
 `resultant_vectors(data, "heading", by = c("animal", "treatment"))`, with every

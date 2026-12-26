@@ -168,7 +168,7 @@ Values above the null mean that the intervals are too narrow.
 ## Many groups with their own mean directions
 
 When a model with a von Mises offset per individual is slow, or the
-concentration between individuals (`kappa_mu`) is large or needs a predictor,
+between-individual concentration (`kappa_mu`) is large or needs a predictor,
 use the Bambi family `unwrap.families.MarginalVonMises()`. It integrates the
 individual mean directions out. Give it one row per individual and condition
 with the response `c(n, C, S)` (number of headings, sums of cosines and

@@ -68,7 +68,7 @@ FLIGHT_PERIODS = [f"{f}_{p}" for f in FLIGHTS for p in PERIODS]
 #: The same as levels of ``Observation:Condition`` in the Bambi model.
 LEVELS = [f"observation{f}, {p}-approach" for f in FLIGHTS for p in PERIODS]
 
-#: Priors on the concentration between zebras, ``kappa_mu``. ``main`` is centred
+#: Priors on the between-zebra concentration, ``kappa_mu``. ``main`` is centred
 #: on 2 with a wide spread (90% between 0.07 and 54) and is the same before
 #: and after. The others are the checks: ``locust`` is the prior of the locust
 #: marching Bambi models, and ``original`` the one of the first zebra example,

@@ -87,8 +87,8 @@ Every component and parameter has one name, in the text, tables, figures, code c
 | Probability that a heading comes from a component, before the heading is known | ω (`w` in the code) | Mixture weight of the von Mises component, or of component 1 | Say what a weight of 1 means, for example that all headings are directed | Directed fraction, share of directed headings, mixing weight, component weight |
 | Probability that one observed heading came from a component | | Responsibility of the von Mises component | It uses the heading, the mixture weight and both densities | Directedness, membership |
 | Direction around which headings cluster | μ | Mean direction, of an individual or of the population | | Preferred direction (only for the behavior of an animal or the tuning of a cell), average direction |
-| How closely an individual's headings follow its mean direction | κ | Concentration within individuals | High κ means that the headings vary little | Precision, consistency (as names) |
-| How closely the individuals' mean directions agree | κ_μ | Concentration between individuals | High κ_μ means that different individuals move in similar directions | Alignment, agreement (as names) |
+| How closely an individual's headings follow its mean direction | κ | Within-individual concentration | High κ means that the headings vary little | Precision, consistency (as names) |
+| How closely the individuals' mean directions agree | κ_μ | Between-individual concentration | High κ_μ means that different individuals move in similar directions | Alignment, agreement (as names) |
 | The concentration on a scale from 0 to 1 | R | Mean resultant length | Say whether it is within or between individuals | Directedness, agreement R |
 | The difference between an individual and the population | | Offset | | Random deviation |
 
@@ -115,7 +115,7 @@ Every component and parameter has one name, in the text, tables, figures, code c
 | We average over both | The score integrates over the mean direction and the concentration of the new locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
-| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the concentration within animals and the concentration between animals as separate parameters |
+| Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the within-animal concentration and the between-animal concentration as separate parameters |
 | The model is not told that locusts turn left and right | The priors contain no information about left and right turns |
 | The model sees more data than there is | The likelihood counts correlated headings as independent, so the intervals are too narrow |
 | The positive `kmu_slope[t_density]` shows | The slope of κ_μ for density is positive, so |

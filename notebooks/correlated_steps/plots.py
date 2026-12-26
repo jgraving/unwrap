@@ -5,7 +5,7 @@
   90% bootstrap interval over animals) and the 90% range of the permutation
   null (dashed grey), one panel per study (the paper's
   ``supp_autocorrelation``);
-* :func:`plot_metric_comparison`: concentration within animals, heading correlation,
+* :func:`plot_metric_comparison`: within-animal concentration, heading correlation,
   centred heading autocorrelation and turning-angle correlation against a
   within-animal permutation null, by treatment;
 * :func:`plot_thinning`: the effects fitted to all steps (blue) and to
@@ -393,7 +393,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
 
 
 def plot_metric_comparison(table, by="order", xlabel="Order"):
-    """Concentration within animals and three measures of dependence between successive
+    """Within-animal concentration and three measures of dependence between successive
     steps against ``by`` (:func:`posthoc.metric_comparison`): the observed
     value (blue, 90% bootstrap interval over animals) and the 90% range of
     the within-animal permutation null of the headings (light grey band,

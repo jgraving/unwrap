@@ -262,7 +262,7 @@ How far a group heads the same way at one moment. **Polarization**, an order
 parameter of collective motion, is the mean resultant length of the group's
 headings. How closely the *mean directions* of individuals agree over many
 headings is a different quantity, the
-[concentration between individuals](#concentration), $\kappa_\mu$.
+[between-individual concentration](#concentration), $\kappa_\mu$.
 
 [Locust marching example](notebooks/locust_marching.ipynb)
 </div>
@@ -322,13 +322,13 @@ $\kappa \ge 0$ of the von Mises. Larger $\kappa$ gives a sharper peak; at
 $\kappa = 0$ every direction is equally likely. Report it as a mean
 resultant length, $I_1(\kappa)/I_0(\kappa)$, which is easier to read.
 
-A multilevel model has a **concentration within individuals**, $\kappa$, of the
-headings around each individual's mean direction, and a **concentration between
-individuals**, $\kappa_\mu$, of these mean directions around the population's.
+A multilevel model has a **within-individual concentration**, $\kappa$, of the
+headings around each individual's mean direction, and a **between-individual
+concentration**, $\kappa_\mu$, of these mean directions around the population's.
 
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation) ·
 [Reading concentration effects](links.md#reading-concentration-effects) ·
-[Concentration between animals](math/multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
+[Between-animal concentration](math/multilevel-circular-glms.md#circular-offsets-concentration-between-animals)
 </div>
 </div>
 

@@ -118,7 +118,7 @@ structure, and which example it follows, in a sentence each.
   `kappa` `k`. There is no reciprocal-softplus link. Softplus is the
   default, but compare it with a log link when concentration changes
   strongly across a predictor. Mixture weights use the logit link.
-- Concentration between animals, of their mean directions (`kappa_mu`): large
+- Between-animal concentration, of their mean directions (`kappa_mu`): large
   values pool animals together. LogNormal hyperpriors are typical.
   Gaussian group effects on `kappa` take half-Normal scales, and in
   Python they usually need `noncentered=True`.
@@ -158,8 +158,8 @@ plainly whether the model is fit for interpretation.
   differences** computed per draw, with credible intervals (circular
   HDIs for angles).
 - Keep apart the precision of the estimated mean direction (posterior
-  uncertainty), the concentration within animals (`kappa`), and the
-  concentration between animals (`kappa_mu`). They answer different
+  uncertainty), the within-animal concentration (`kappa`), and the
+  between-animal concentration (`kappa_mu`). They answer different
   questions.
 - In a mixture, call `w` the mixture weight and name its component (the
   mixture weight of the von Mises component, or of component 1). Call the

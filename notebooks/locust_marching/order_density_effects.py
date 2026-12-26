@@ -1,4 +1,4 @@
-"""How the concentrations within and between locusts, and the alignment with the
+"""How the within- and between-locust concentrations, and the alignment with the
 group, depend on order and density, for a new locust."""
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .data import design_matrix, factor_levels, mean_direction_table
 def population_draws(idata, df, X):
     """Draws of the full model for a new animal at the rows of ``X`` (raw
     scaled predictors): ``mu`` (draw, 1), the linear predictor of the
-    concentration without an offset and the concentration between animals ``kappa_mu``, both
+    concentration without an offset and the between-animal concentration ``kappa_mu``, both
     (draw, row), and ``sigma`` (draw, 1)."""
     from locust_marching.models import TERMS
 
@@ -98,7 +98,7 @@ def order_effects(idata, df, hdi_prob=0.9):
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
     # log link for the concentration of the headings, softplus for the
-    # concentration between animals
+    # between-animal concentration
     inverse = {"within": np.exp, "between": lambda x: np.logaddexp(0.0, x)}
     kappas = {q: inverse[q](intercept + slope @ X.T)
               for q, (intercept, slope) in parts.items()} | direct

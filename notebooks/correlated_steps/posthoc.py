@@ -168,7 +168,7 @@ def effects(study, idata):
     out = {}
     if study == "locust_marching":
         # kappa: the concentration of a locust's headings around its own mean
-        # direction; kappa_mu: the concentration between locusts
+        # direction; kappa_mu: the between-locust concentration
         for symbol, name in (("κ", "kappa_slope"), ("κ_μ", "kmu_slope")):
             for label, term in (("order", "t_order"), ("density", "t_density"),
                                 ("density × order", "t_density:t_order")):
@@ -466,7 +466,7 @@ def metrics_from_sums(s, pick=None):
 
 def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATIONS,
                       n_boot=N_BOOT, seed=SEED):
-    """Concentration within animals (mean resultant length) and three measures of
+    """Within-animal concentration (mean resultant length) and three measures of
     dependence between successive steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
     ``by``, with a :data:`PROB` bootstrap interval over animals and the mean
     and :data:`PROB` range of a null in which each animal's steps are

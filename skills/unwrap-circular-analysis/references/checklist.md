@@ -43,7 +43,7 @@ Answer each item in the deliverable. Mark anything you could not do.
       contrasts per draw with circular intervals.
 - [ ] Concentration reported as predicted `kappa` or mean resultant
       length per condition, not as a raw pre-softplus coefficient.
-- [ ] Precision of the mean direction, concentration within animals, and
-      concentration between animals kept distinct.
+- [ ] Precision of the mean direction, within-animal concentration, and
+      between-animal concentration kept distinct.
 - [ ] Limitations from the design, the fit and the checks.
 - [ ] Exact commands to re-run, and which steps actually ran.

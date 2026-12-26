@@ -104,7 +104,7 @@ def concentrations():
 
 
 def between_animals():
-    fig, (left, right) = panels("Plausible concentration between animals",
+    fig, (left, right) = panels("Plausible between-animal concentration",
                                 "Implied animal mean directions", size=(7.8, 3.8))
     width = np.log(100 / 10) / (2 * norm.ppf(0.975))
     hyperpriors = (
@@ -122,13 +122,13 @@ def between_animals():
         ring_curve(right, np.interp(THETA, RADIANS, offsets), color, scale=0.45, ls=style,
                    fill=False, lw=1.6)
     left.set(xscale="log", xlim=(0.1, 200), ylim=(0, 1.03),
-             xlabel="Concentration between animals $\\kappa_\\mu$ (log scale)",
+             xlabel="Between-animal concentration $\\kappa_\\mu$ (log scale)",
              ylabel="Prior cumulative probability")
     right.text(0.5, -0.05, "offset from the population direction", transform=right.transAxes,
                ha="center", va="top", size=9, color=MUTED)
     ring_legend(fig, [handle(c, st, lab) for (_, lab), (c, st) in zip(hyperpriors, STYLES)],
                 ncol=2, y=0.0)
-    save(fig, "between-animals", "Hyperpriors for the concentration between animals and angular offsets")
+    save(fig, "between-animals", "Hyperpriors for the between-animal concentration and angular offsets")
 
 
 def mixture_weights():
