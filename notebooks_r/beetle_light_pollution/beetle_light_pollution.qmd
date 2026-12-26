@@ -467,9 +467,9 @@ The model without the light predicts a new beetle worst, by 114 ELPD (SE 30). Th
 
 The model that adds a turn to each beetle's own direction is 23 ELPD worse than the best model (SE 7), mostly because of beetles 1, 4 and 6. This supports a separate concentration between beetles for each condition.
 
-The best model assumes no shared direction with the light off. It scores 8.6 ELPD higher than the model with a shared direction (SE 4.5), and predicts 6 of the 10 beetles better. This is moderate support, about two standard errors. Ten beetles cannot rule out a weak shared direction. We use the best model below.
+The best model assumes no shared direction with the light off. It scores 8.5 ELPD higher than the model with a shared direction (SE 4.4), and predicts 6 of the 10 beetles better. This is moderate support, about two standard errors. Ten beetles cannot rule out a weak shared direction. We use the best model below.
 
-PSIS is [unreliable](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) for a beetle with a Pareto $k$ above 0.7. No beetle is above it in the best model. In the other models it happens twice: beetle 3 in "Pooled per treatment" (0.83) and beetle 6 in "No treatment" (0.78). Refitting these two models without that beetle changes the differences by 0.1 at most: from 8.6 to 8.5 (SE 4.4), and from 114.1 to 114.2 (SE 30.1). The paper figure uses the refitted scores.
+PSIS is [unreliable](https://circularstats.org/unwrap/math/glmms/#leave-one-individual-out) for a beetle with a Pareto $k$ above 0.7. No beetle is above it in the best model. In the other models it happens four times: beetle 3 in "Pooled per treatment" (0.78), beetles 4 and 6 in "Pooled contrast" (0.78 and 0.71), and beetle 6 in "No treatment" (0.85). The Python notebook refits two of these models without the beetle that exceeds 0.7, and the differences change by 0.1 at most.
 
 ## How does the light change the directions?
 
@@ -539,7 +539,7 @@ round(rbind("light on" = interval_row(lamp_density$population[, 2], prob = 0.9),
                                   prob = 0.9)), 2)
 ```
 
-The result is the same. The density at the floodlight is 0.16 with the light off and 0.95 [0.79, 1.08] for a typical beetle with the light on, an increase of 0.79 [0.64, 0.93].
+The result is the same. The density at the floodlight is 0.16 with the light off and 0.94 [0.80, 1.09] for a typical beetle with the light on, an increase of 0.79 [0.64, 0.93].
 
 ## Does the model reproduce the data?
 

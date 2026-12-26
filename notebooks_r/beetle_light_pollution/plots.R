@@ -74,14 +74,14 @@ new_individual_plot <- function(density, data, condition_colors, flood_dir, floo
       size = 1.9) +
     geom_text(data = compass, aes(theta, r, label = label), inherit.aes = FALSE,
       colour = PAPER_MUTED, size = 7.5 / .pt, family = "Arial") +
-    paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.15) +
-    scale_colour_manual(values = condition_colors, aesthetics = c("colour", "fill"))
+    paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.15)
   names <- c("light OFF" = "Light off", "light ON" = "Light on")
   if (together)
     return(p + scale_colour_manual(values = condition_colors, labels = names, name = NULL,
                                    aesthetics = c("colour", "fill")) +
              theme(legend.position = "bottom", legend.text = element_text(size = 8)))
-  p + facet_wrap(~ condition, labeller = as_labeller(names)) +
+  p + scale_colour_manual(values = condition_colors, aesthetics = c("colour", "fill")) +
+    facet_wrap(~ condition, labeller = as_labeller(names)) +
     theme(strip.text = element_text(size = 9, colour = PAPER_INK, family = "Arial"),
       panel.spacing = grid::unit(14, "pt"))
 }
