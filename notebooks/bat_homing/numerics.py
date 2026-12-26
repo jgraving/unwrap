@@ -10,8 +10,6 @@ from typing import NamedTuple, Optional
 
 import numpy as np
 import pandas as pd
-from scipy.special import expit
-from scipy.stats import norm
 
 from unwrap.posterior import stack_draws
 from unwrap.link import circular_modulo
@@ -97,8 +95,14 @@ PYMC_TERMS = {
 
 
 def mixture_terms(post):
-    """The variable names in the posterior of a vMU fit, from Bambi or PyMC."""
-    return BAMBI_TERMS if "w_Intercept" in post.data_vars else PYMC_TERMS
+    """The variable names in the posterior of a vMU fit, from Bambi or PyMC.
+    The Bambi mixture with one effect of covered eyes calls it ``eyes``."""
+    if "w_Intercept" not in post.data_vars:
+        return PYMC_TERMS
+    if "eyes" in post.data_vars:
+        return {key: term._replace(treatment=term.treatment.replace("treatment", "eyes"))
+                for key, term in BAMBI_TERMS.items()}
+    return BAMBI_TERMS
 
 
 def step_parameter(post, name):
@@ -187,32 +191,3 @@ def mixture_draws(post, n_treat=None, *, max_draws=None, seed=123, individuals=F
             out[f"individual_{key}"] = read(term.individual) * (read(term.spread) if term.standardized else 1.0)
     out["mu"] = circular_modulo(out["mu"])
     return MixtureDraws(**out, index=index)
-
-
-def treatment_draws(post, name, level, nonref):
-    """Posterior draws ``(S,)`` of the effect ``name`` for one treatment level.
-
-    ``nonref`` lists the non-reference levels in fit order; it gives the
-    position when the stored coordinate is not the level itself.
-    """
-    da = post[name]
-    dims = [d for d in da.dims if d not in ("chain", "draw")]
-    if len(dims) != 1:
-        raise ValueError(f"Expected 1 non-(chain/draw) dim for '{name}', got {da.dims}")
-    coords = list(da.coords[dims[0]].values)
-    coord = level if level in coords else coords[nonref.index(level)]
-    return stack_draws(da.sel({dims[0]: coord}))
-
-
-# The percentiles of P = sigmoid(X) for X ~ Normal(mu, sigma): converts
-# normal-scale prior quantiles of the mixture-weight logit to probability
-# quantiles (used to read off the p_goal posteriors).
-def sigmoid_normal_percentiles(mu, sigma, qs=(0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99)):
-    """
-    Percentiles of P = sigmoid(X), where X ~ Normal(mu, sigma).
-    qs are quantiles in [0,1].
-    """
-    z = norm.ppf(qs)              # standard normal quantiles
-    xq = mu + sigma * z           # corresponding X quantiles
-    pq = expit(xq)                # transform to P quantiles
-    return np.asarray(qs), pq

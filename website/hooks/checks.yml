@@ -52,20 +52,16 @@ bat_homing:
     answer: >-
       Draws the difference between each treatment and the control for every sector
       around the goal, from 0° to 90° on each side.
-  - script: bat_homing/individual_ppc.py
-    drawing: individuals
-    question: Does the model reproduce the headings of each bat?
-    answer: Draws each bat's observed headings with the model's predictions for that bat.
   - script: bat_homing/checks/treatment_loio/
     drawing: leave_out
-    question: Do the treatments improve the prediction of a new bat?
+    question: How are the scores for a new bat calculated?
     short: >-
-      Compares models with all four treatments, pooled treatments and no
-      treatment.
+      Fits the mixtures with one shared effect and with none, and leaves out one
+      bat at a time.
     answer: >-
-      Fits the mixture with all four treatments, with the eye-covered treatments
-      pooled, and with none, and scores each by leaving out one bat at a time. The
-      paper figure shows the scores.
+      Fits the mixtures with one effect of covered eyes and with no effect of the
+      treatments. It scores each mixture by leaving out one bat at a time and
+      integrating over the direction, precision and share of a new bat.
   - script: bat_homing/checks/lake_reference.py
     drawing: area
     question: Does the way the lake's direction is measured change the results?

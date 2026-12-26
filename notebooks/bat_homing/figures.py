@@ -43,17 +43,17 @@ from unwrap.mixture import directed_probability  # noqa: E402
 from unwrap.plots import Page  # noqa: E402
 from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
 from bat_homing.numerics import step_parameter  # noqa: E402
+from bat_homing.plot_common import INK, PALETTE  # noqa: E402
+from bat_homing.predictions import TREATMENTS  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
     assemble_layout_data,
 )
 
 
-INK = "#222222"
 MAP_FACE = "#f5f6f5"
 HEATMAP_NORM = mpl.colors.TwoSlopeNorm(vmin=0, vcenter=.5, vmax=1)
-PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
-LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
+LABELS = TREATMENTS
 PAGE_W, PAGE_H = 532, 850
 #: Side of the polar diagrams in panel b and of the population curves in panel c.
 MODEL_POLAR_SIZE = 45

@@ -17,6 +17,7 @@ import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
 
+from unwrap.circular import circular_mean, resultant_length
 from unwrap.datasets import bat_homing_lake_outline_path
 from unwrap.targets import direction_field, direction_to_area, direction_to_point
 from unwrap.trajectory import rediscretize_latlon
@@ -396,3 +397,23 @@ def build_modeling_table(track_w_treat: pd.DataFrame, *,
     print("Treatments:", df_track["treatment"].cat.categories.tolist())
 
     return df_track
+
+
+def observed_table(df_track):
+    """The observed bearings under each treatment, one row each: the number of
+    bats and bearings, the mean resultant length of the bearings within a bat
+    (lowest, median and highest bat) and of the bats' mean directions, and the
+    mean of those directions in degrees from the goal."""
+    rows = {}
+    for treatment, steps in df_track.groupby("treatmentName", observed=True, sort=False):
+        bats = [bat["HeadingRadians"].to_numpy() for _, bat in steps.groupby("tag", observed=True)]
+        within = np.array([float(resultant_length(b)) for b in bats])
+        means = np.array([float(circular_mean(b)) for b in bats])
+        rows[treatment] = {
+            "bats": len(bats), "bearings": len(steps),
+            "within bats: lowest": within.min(), "within bats: median": np.median(within),
+            "within bats: highest": within.max(),
+            "between bats": float(resultant_length(means)),
+            "mean direction (°)": np.rad2deg(float(circular_mean(means)))}
+    order = df_track.drop_duplicates("treatment").sort_values("treatment")["treatmentName"]
+    return pd.DataFrame.from_dict(rows, orient="index").loc[list(order)].rename_axis("treatment")

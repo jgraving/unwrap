@@ -23,6 +23,10 @@ from unwrap import plots
 #: or from the repository root).
 FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bats"
 
+#: Text and data, and the colors of the four treatments in the order of the fits.
+INK = "#222222"
+PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
+
 # Mathtext (tick labels with a Unicode minus, $...$ labels) defaults to
 # DejaVu; set it in Arial so every glyph in the figures is Arial.
 EXTRA_RC = plots.ARIAL_MATHTEXT
