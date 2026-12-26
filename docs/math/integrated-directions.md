@@ -152,7 +152,8 @@ depend on a predictor `order`.
     import bambi as bmb
     import numpy as np
 
-    from unwrap.families import MarginalVonMises, draw_group_directions, resultant_vectors
+    from unwrap.circular import resultant_vectors
+    from unwrap.families import MarginalVonMises, draw_group_directions
 
     animals = resultant_vectors(df, "y", by=["animal", "order"])
     model = bmb.Model(

@@ -270,11 +270,14 @@ the headings of one group. The links are identity, softplus and softplus.
 Without a formula, `kappa` and `kappa_mu` have `HalfNormal(10)` priors. The
 [zebra example](notebooks/zebra_group_escape.ipynb) uses it.
 
-`resultant_vectors(data, angle, by)` makes that table from a table with one row
-per angle in radians. `by` names the columns that define a group, and every
-predictor of the model has to be among them:
+[`unwrap.circular.resultant_vectors`](#means-and-resultant-vectors) makes
+that table from a table with one row per angle. Every predictor of the model
+has to be among the columns that define a group:
 
 ```python
+from unwrap.circular import resultant_vectors
+from unwrap.families import MarginalVonMises
+
 groups = resultant_vectors(data, "heading", by=["animal", "treatment"])
 model = bmb.Model(
     bmb.Formula("c(n, C, S) ~ treatment",
@@ -416,12 +419,13 @@ it, as the [bat example](notebooks/bat_homing.ipynb) does.
 | `wrap_0_2pi(x)` | Wrap to `[0, 2*pi)` |
 | `circ_dist(a, b, axis=None)` | Absolute angular distance between `a` and `b`, in `[0, pi]` |
 
-### Means and mean resultant length
+### Means and resultant vectors
 
 | Function | Result |
 | --- | --- |
 | `circular_mean(theta, axis=None)` | Circular mean in `[-pi, pi)` |
 | `resultant_length(theta, axis=-1)` | Mean resultant length in `[0, 1]` |
+| `resultant_vectors(data, angle, by)` | A table with one row per group of angles: the columns in `by`, the number of angles `n`, and the sums `C` and `S` of their cosines and sines. `data` is a table with one row per angle in radians, and `angle` names its column |
 
 Use `wrap_0_2pi` on a mean that goes on an axis from 0 to `2*pi`.
 
