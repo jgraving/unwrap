@@ -94,7 +94,7 @@ def population_table(idata, hdi_prob=0.90):
     def names(prefix):
         return " + ".join([f"{prefix}Intercept", *([f"{prefix}{draws.effect}"] if draws.effect else [])])
 
-    rows = {"Direction relative to the goal, μ (°)":
+    rows = {"Mean direction relative to the goal, μ (°)":
             ([degrees(c) for c in draws.mu.T], names("")),
             "Concentration within a bat, κ":
             ([linear(softplus(c)) for c in draws.eta_kappa.T], names("kappa_"))}

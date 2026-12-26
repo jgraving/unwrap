@@ -403,7 +403,7 @@ bat_population_table <- function(fit, prob = 0.90) {
   row <- function(label, values, names) c(label, values, "", paste(names, collapse = " + "))
   shared <- function(label, value, name) c(label, rep("", 4), value, name)
   rows <- list(
-    row("Direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
+    row("Mean direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
     row("Concentration within a bat, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
         draws$names$kappa),
     if (!is.null(draws$logit_w)) row("Mixture weight, p(directed), \u03c9",
