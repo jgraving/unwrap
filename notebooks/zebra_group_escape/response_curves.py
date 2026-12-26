@@ -401,7 +401,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
 
 
 def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
-                        flight=None):
+                        flight=None, quantity=resultant_length_from_concentration):
     """Mean resultant length against neighbor alignment before and after the
     approach, for the population and for each zebra, in the "× alignment" model.
 
@@ -412,6 +412,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     curve is that of the flight ``flight``, or the equally weighted average
     over the flights in ``df``. Curves are averaged over the speeds observed
     in the period (each zebra's curve over its own observed speeds).
+    ``quantity`` maps a concentration to what is averaged and returned, such as
+    ``before_after.peak_density`` for the density at the mean direction.
     """
     a0 = flat_draws(idata, "kappa_Intercept")
     a1 = flat_draws(idata, "kappa_Approach")
@@ -442,7 +444,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         grid = np.linspace(lo, hi, grid_size)
         z = alignment_to_z(df, grid)
         eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]    # (S, G)
-        R = np.mean([resultant_length_from_concentration(kappa_from_eta(eta + (np.atleast_1d(t) + v)[:, None]))
+        R = np.mean([quantity(kappa_from_eta(eta + (np.atleast_1d(t) + v)[:, None]))
                      for t in flight_terms for v in speed_terms(idata, df, x)], axis=0)
         low, high = linear_hdi(R, hdi_prob, axis=0)
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
@@ -458,7 +460,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
             eta_j = ((a0 + x * a1 + a_i[:, j] + x * aP_i[:, j])[:, None]
                      + zj[None, :] * (ba + x * bpa + aZ_i[:, j])[:, None])
             # Averaged over the zebra's own observed speeds in this period.
-            Rj = np.mean([resultant_length_from_concentration(kappa_from_eta(eta_j + v[:, None]))
+            Rj = np.mean([quantity(kappa_from_eta(eta_j + v[:, None]))
                           for v in speed_terms(idata, df[sel], None, n=10, track=t)], axis=0)
             curves.append((gj, Rj.mean(axis=0)))
             curve_tracks.append(t)

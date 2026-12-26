@@ -34,6 +34,7 @@ from .model_comparison import (  # noqa: E402
     group_loo_comparison,
     group_loo_steps,
     gate_table,
+    population_table,
     pareto_k_table,
 )
 from .response_curves import (  # noqa: E402

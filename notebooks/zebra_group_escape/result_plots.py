@@ -6,6 +6,7 @@ from matplotlib.lines import Line2D
 
 from unwrap import plots
 
+from .before_after import peak_density
 from .posthoc import (
     alignment_response,
     group_summary_stats,
@@ -102,8 +103,9 @@ def plot_alignment_response(idata, df, *, save=True,
 
 def plot_alignment_by_flight(idata, df, *, save=True,
                              save_path="figures/zebra/zebra_alignment_by_flight.pdf"):
-    """Mean resultant length against neighbor alignment in each flight, one
-    column per flight, before (orange) and after the approach (purple).
+    """Predictive density at the mean direction against neighbor alignment in
+    each flight, one column per flight, before (orange) and after the approach
+    (purple). The dashed line is the uniform density.
 
     Top: a typical zebra (zebra terms at zero), posterior mean and 90% HDI.
     Bottom: every zebra, posterior mean, over the alignments it experienced.
@@ -114,7 +116,7 @@ def plot_alignment_by_flight(idata, df, *, save=True,
                              sharex=True, sharey=True, squeeze=False)
     for (top, bottom), flight in zip(axes.T, flights):
         sub = df[df["Observation"] == flight]
-        prep = group_summary_stats(idata, sub, flight=str(flight))
+        prep = group_summary_stats(idata, sub, flight=str(flight), quantity=peak_density)
         for k, color in (("pre", PRE_COLOR), ("post", POST_COLOR)):
             g = prep[f"R_group_{k}"]
             top.fill_between(g["grid"], g["low"], g["high"], color=color, alpha=0.25, lw=0)
@@ -125,12 +127,12 @@ def plot_alignment_by_flight(idata, df, *, save=True,
                       f"({sub['Track'].nunique()} zebras)")
         bottom.set_xlabel("Neighbor alignment")
         for ax in (top, bottom):
+            ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.6, ls="--")
             despine(ax)
-    axes[0, 0].set(xlim=(0, 1), ylim=(0, 1))
+    axes[0, 0].set(xlim=(0, 1), ylim=(0, None))
     axes[0, 0].set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_ylabel("Typical zebra\n(resultant length)")
-    axes[1, 0].set_ylabel("Each zebra\n(resultant length)")
+    axes[0, 0].set_ylabel("Typical zebra\ndensity (rad$^{-1}$)")
+    axes[1, 0].set_ylabel("Each zebra\ndensity (rad$^{-1}$)")
     handles = [Line2D([], [], color=color, lw=1.6, label=label)
                for color, label in ((PRE_COLOR, "Before the approach"),
                                     (POST_COLOR, "After the approach"))]

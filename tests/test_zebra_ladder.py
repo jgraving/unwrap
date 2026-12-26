@@ -15,7 +15,7 @@ models = pytest.importorskip("zebra_group_escape.models")
 modelslots = pytest.importorskip("zebra_group_escape.plots")
 zfig = pytest.importorskip("zebra_group_escape.figures")
 
-LADDER = ["Approach only", "Self", "+ neighbor speed", "+ others' motion", "+ neighbor alignment"]
+LADDER = ["Approach only", "+ focal speed", "+ neighbor speed", "+ neighbor distance", "+ neighbor alignment"]
 
 
 def test_ladder_order_and_terms():
