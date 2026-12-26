@@ -7,11 +7,11 @@ import importlib.util, unwrap.bessel
 def load(name):
     src=subprocess.check_output(["git","-C","unwrap","show",f"origin/locust-own-direction:notebooks/locust_marching/{name}.py"],text=True)
     m=types.ModuleType("locust_marching."+name); m.__file__="unwrap/notebooks/locust_marching/x.py"; m.__package__="locust_marching"; sys.modules[m.__name__]=m; import locust_marching; setattr(locust_marching,name,m); exec(compile(src,name,"exec"),m.__dict__); return m
-own=load("own_direction"); L=load("own_direction_link")
-df=pd.read_pickle("df.pkl"); t=own.individual_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
+full_model=load("own_direction"); L=load("own_direction_link")
+df=pd.read_pickle("df.pkl"); t=full_model.individual_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
 import pymc as pm, pytensor.tensor as pt
 def build(t):
-    T=L.TERMS; X=(t[T]-own.centre(t,T)).to_numpy(); n,C,S=(t[c].to_numpy(float) for c in("n","C","S")); I0=lambda x: pt.log(pt.ive(0,x))+x
+    T=L.TERMS; X=(t[T]-full_model.centre(t,T)).to_numpy(); n,C,S=(t[c].to_numpy(float) for c in("n","C","S")); I0=lambda x: pt.log(pt.ive(0,x))+x
     with pm.Model(coords={"locust":t.index.astype(str),"term":T}) as m:
         lin=lambda a,c,s,b: pm.Normal(a+"_intercept",c,s)+pt.dot(X,pm.Normal(a+"_slope",0,b,dims="term"))
         e=lin("kappa",np.log(2),.5,1.); sg=pm.HalfNormal("sigma",1.); k=pt.exp(e+sg*pm.Normal("z",0,1,dims="locust"))
@@ -30,7 +30,7 @@ for prior in ("medium",):
 json.dump(pts,open("points_mixed.json","w")); print([q["lp"] for q in pts],[v.name for v in m.value_vars])
 
 # LOIO code: the Python marginal likelihood at the same draws, links exp and softplus
-P=pts; T=L.TERMS; X=(t[T]-own.centre(t,T)).to_numpy()
+P=pts; T=L.TERMS; X=(t[T]-full_model.centre(t,T)).to_numpy()
 g=lambda n: np.array([p[n] for p in P])
 eta=g("kappa_intercept")[:,None]+g("kappa_slope")@X.T; q=np.logaddexp(0,g("kmu_intercept")[:,None]+g("kmu_slope")@X.T)
 ll=L.marginal_log_lik(t,np.repeat(g("mu")[:,None],len(t),1),eta,np.maximum(g("sigma"),.3),q,"log")

@@ -7,8 +7,8 @@ import importlib.util, unwrap.bessel
 def load(name):
     src=subprocess.check_output(["git","-C","unwrap","show",f"origin/locust-own-direction:notebooks/locust_marching/{name}.py"],text=True)
     m=types.ModuleType("locust_marching."+name); m.__file__="unwrap/notebooks/locust_marching/x.py"; m.__package__="locust_marching"; sys.modules[m.__name__]=m; import locust_marching; setattr(locust_marching,name,m); exec(compile(src,name,"exec"),m.__dict__); return m
-own=load("own_direction"); L=load("own_direction_link")
-df=pd.read_pickle("df.pkl"); t=own.individual_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
+full_model=load("own_direction"); L=load("own_direction_link")
+df=pd.read_pickle("df.pkl"); t=full_model.individual_table(df); csv=pd.read_csv("locusts.csv",dtype={"id":str}).id.tolist()
 r=np.random.default_rng(2); pts=[]
 for prior,sd in L.PRIORS.items():
     m=L.build(t,sd); f=m.compile_logp(jacobian=False)
