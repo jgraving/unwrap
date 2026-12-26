@@ -1,4 +1,4 @@
-# A cache of brms fits, checked against the data they were fitted to.
+# Saved brms fits, checked against the data they were fitted to.
 
 # Development fit cache.
 # When UNWRAP_R_FIT_CACHE=1, a notebook's brms fits are reused across
@@ -29,36 +29,16 @@
 # With UNWRAP_R_FIT_CACHE unset (the default,
 # and how committed notebooks are validated) these helpers are silent
 # no-ops and nothing is read from or written to disk.
-#' Development fit cache
+#' Whether the cache of fits is on, and where a fit is saved
 #'
-#' With the environment variable `UNWRAP_R_FIT_CACHE=1`, brms fits are
-#' saved to and reused from `UNWRAP_R_FIT_CACHE_DIR` (default
-#' `~/.unwrap_fit_cache`) across sessions. A snapshot is reused only when
-#' `name`, `seed`, `iter`, `warmup` and the number of fixed effects match
-#' and, when `data` is given, the hash of the input data
-#' ([unwrap_data_hash()]) is unchanged. Bump `name` whenever the model
-#' changes. With the variable unset these functions do nothing.
-#'
-#' If the hash differs, `data` is compared with the data stored in the brms
-#' fit, and the snapshot is still reused when the two differ only by
-#' rounding: non-integer numbers may differ by up to 1e-9 of their column's
-#' range, and everything else must be identical. That includes the columns
-#' of `data` that the model does not use. Fits without stored data need the
-#' same hash.
-#'
-#' `unwrap_brms_fit()` is the usual entry point: it loads a valid snapshot
-#' or calls `fit_call()` and saves the result.
-#' `unwrap_stamp_fit_cache_data_hash()` backfills the data hash of a
-#' snapshot saved before data hashing.
-#'
-#' @param name Snapshot name; identifies the model and its settings.
-#' @param fit A brms fit.
-#' @param seed,iter,warmup Sampler settings the snapshot must match.
-#' @param data The model's input data, hashed to detect changes.
-#' @param fit_call A function with no arguments that runs the fit.
-#' @return `unwrap_brms_fit()` and `unwrap_load_fit_cache()` return a fit
-#'   (or `NULL` on a miss); `unwrap_fit_cache_path()` a file path or
-#'   `NULL`; `unwrap_fit_cache_enabled()` a logical.
+#' @param name Name of the saved fit.
+#' @return `unwrap_fit_cache_enabled()` returns `TRUE` if the environment variable
+#'   `UNWRAP_R_FIT_CACHE` is `1`. `unwrap_fit_cache_path()` returns the path of the file, or `NULL`
+#'   if the cache is off.
+#' @seealso [unwrap_brms_fit()]
+#' @examples
+#' unwrap_fit_cache_enabled()
+#' unwrap_fit_cache_path("heading_by_treatment")
 #' @export
 unwrap_fit_cache_enabled <- function() {
   identical(Sys.getenv("UNWRAP_R_FIT_CACHE"), "1")
@@ -87,13 +67,12 @@ unwrap_fit_cache_path <- function(name) {
 # values count; row names do not, because the models never see them. The
 # encoding is canonical (not serialize()), so the hash does not depend on
 # the R version.
-#' SHA-256 hash of a model's input data
-#'
-#' Column names, types, row order and values count; row names do not. The
-#' encoding is canonical, so the hash does not depend on the R version.
+#' Hash of the data that a model is fitted to
 #'
 #' @param data A data frame, or a list of vectors.
-#' @return A hex string.
+#' @return The SHA-256 of the column names, types, values and their order, as a string. Row names
+#'   do not count, and the version of R does not matter.
+#' @seealso [unwrap_brms_fit()]
 #' @examples
 #' unwrap_data_hash(data.frame(y = c(0.1, 0.2)))
 #' @export
@@ -201,7 +180,20 @@ unwrap_data_rounding <- function(saved, current, stored_hash, tol = 1e-9) {
   largest
 }
 
-#' @rdname unwrap_fit_cache_enabled
+#' Load or save a fit in the cache
+#'
+#' [unwrap_brms_fit()] calls these. They do nothing if the cache is off.
+#'
+#' @inheritParams unwrap_brms_fit
+#' @param fit The brms fit to save.
+#' @return `unwrap_load_fit_cache()` returns the fit, or `NULL` if there is none that matches.
+#'   `unwrap_save_fit_cache()` returns `NULL` invisibly.
+#' @seealso [unwrap_brms_fit()], which explains when a fit is reused
+#' @examples
+#' \dontrun{
+#' fit <- unwrap_load_fit_cache("heading_by_treatment", seed = 1, iter = 2000,
+#'                              warmup = 1000, data = data)
+#' }
 #' @export
 unwrap_load_fit_cache <- function(name, seed, iter, warmup, data = NULL) {
   path <- unwrap_fit_cache_path(name)
@@ -278,7 +270,7 @@ unwrap_write_fit_cache <- function(path, fit) {
   file.rename(tmp, path)
 }
 
-#' @rdname unwrap_fit_cache_enabled
+#' @rdname unwrap_load_fit_cache
 #' @export
 unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
                                   data = NULL) {
@@ -305,7 +297,16 @@ unwrap_save_fit_cache <- function(name, fit, seed, iter, warmup,
 # unwrap_load_fit_cache(..., data = data) calls reuse it instead of
 # refitting. Refuses to overwrite a different hash that is already
 # stored, since that means the data really did change. Returns the hash.
-#' @rdname unwrap_fit_cache_enabled
+#' Add the hash of the data to a fit that was saved without one
+#'
+#' @param name Name of the saved fit.
+#' @param data The data that the model was fitted to.
+#' @return The hash, invisibly. It is an error if the fit has a different one already.
+#' @seealso [unwrap_brms_fit()]
+#' @examples
+#' \dontrun{
+#' unwrap_stamp_fit_cache_data_hash("heading_by_treatment", data)
+#' }
 #' @export
 unwrap_stamp_fit_cache_data_hash <- function(name, data) {
   path <- unwrap_fit_cache_path(name)
@@ -336,7 +337,38 @@ unwrap_stamp_fit_cache_data_hash <- function(name, data) {
 # when the fit cache is enabled; otherwise run the (quoted) brm() call
 # and store its result. fit_call is only evaluated on a cache miss.
 # data is the model's input data, hashed so a data change is a miss.
-#' @rdname unwrap_fit_cache_enabled
+#' Load a saved brms fit, or run the fit and save it
+#'
+#' The fit is saved to disk and reused while the model and the data are the same. The cache is off
+#' by default, and then the function only calls `fit_call()`. To turn it on, set the environment
+#' variable `UNWRAP_R_FIT_CACHE` to `1`.
+#'
+#' @param name Name of the saved fit. It has to identify the model: if you change the formula or
+#'   the priors, change the name.
+#' @param seed,iter,warmup Settings of the sampler. A saved fit with other settings is not reused.
+#' @param fit_call A function without arguments that runs the fit and returns it.
+#' @param data The data that the model is fitted to. Without them, a change in the data is not
+#'   noticed.
+#' @return The fit.
+#' @details
+#' The fits are in the folder `UNWRAP_R_FIT_CACHE_DIR`, by default `~/.unwrap_fit_cache`.
+#'
+#' A saved fit is reused if `name`, `seed`, `iter`, `warmup` and the number of fixed effects match,
+#' and if the hash of `data` ([unwrap_data_hash()]) is unchanged. The same preprocessing can give
+#' numbers that differ in the last digit on another computer. If the hash differs, `data` are
+#' therefore compared with the data in the fit, and the fit is reused if the numbers agree to 1e-9
+#' of the range of their column and everything else is identical.
+#' @seealso [unwrap_load_fit_cache()]
+#' @examples
+#' \dontrun{
+#' Sys.setenv(UNWRAP_R_FIT_CACHE = "1")
+#' fit <- unwrap_brms_fit(
+#'   "heading_by_treatment", seed = 1, iter = 2000, warmup = 1000, data = data,
+#'   fit_call = function() {
+#'     brms::brm(form, data = data, stanvars = stan_unwrap_fun,
+#'               seed = 1, iter = 2000, warmup = 1000)
+#'   })
+#' }
 #' @export
 unwrap_brms_fit <- function(name, seed, iter, warmup, fit_call,
                             data = NULL) {

@@ -12,17 +12,19 @@
 # plot rendering.
 #' Set figures in Arial
 #'
-#' `use_arial()` makes Arial the default typeface of the ragg devices (the
-#' notebook PNGs), of plots that IRkernel renders itself, and of text
-#' that names no font family. It stops if Arial is not installed rather
-#' than fall back to another typeface. It is safe to call more than once;
-#' `show_figure()` and `save_figure()` call it themselves.
-#' `arial_pdf()` is [grDevices::cairo_pdf()] with Arial as its default
-#' family, for `ggplot2::ggsave(device = arial_pdf)`.
+#' `use_arial()` makes Arial the default font of the ragg devices, of the plots that a Jupyter
+#' kernel draws and of all text without a font family. It stops if Arial is not installed.
+#' `arial_pdf()` is [grDevices::cairo_pdf()] with Arial as its default font.
+#' [show_figure()] and [save_figure()] use both.
 #'
-#' @param filename,... Passed to [grDevices::cairo_pdf()].
-#' @return `use_arial()` returns the paths of the regular, bold, italic
-#'   and bold italic Arial files, invisibly.
+#' @param filename File to write.
+#' @param ... Other arguments of [grDevices::cairo_pdf()].
+#' @return `use_arial()` returns the paths of the font files, invisibly.
+#' @examples
+#' \dontrun{
+#' use_arial()
+#' ggplot2::ggsave("figure.pdf", device = arial_pdf)
+#' }
 #' @export
 use_arial <- function() {
   fonts <- systemfonts::system_fonts()
@@ -65,22 +67,25 @@ arial_pdf <- function(filename, ...) {
 # no display channel, so the plot object is returned instead and a native-R
 # renderer (RStudio, Quarto) draws it - the twin of the fallback
 # tools/ipynb_to_qmd.py has always spliced into the generated .qmd files.
-#' Render a figure for a notebook
+#' Show a figure in a notebook and save it
 #'
-#' `show_figure()` renders `plot` to `FIG_DIR/<name>.png` with ragg and
-#' displays it inline in Jupyter as an SVG (or as that PNG when the SVG
-#' would be too large), or returns the plot elsewhere. `save_figure()`
-#' also saves a vector PDF. Notebook plumbing: `FIG_DIR` must be defined
-#' in the calling session, and the ragg (and, for Jupyter, IRdisplay)
-#' packages installed. Both set the figure in Arial through [use_arial()].
+#' `show_figure()` writes `<name>.png` and shows the figure. `save_figure()` writes
+#' `<name>.pdf` as well. The example notebooks use them. The variable `FIG_DIR` has to exist in
+#' the calling session, with the folder for the files.
 #'
-#' @param plot A ggplot, gtable or other printable plot.
-#' @param name File name without extension.
+#' @param plot A ggplot, a gtable or another plot that can be printed.
+#' @param name Name of the file, without the extension.
 #' @param width,height Size in inches.
-#' @param res Display resolution of the PNG; it is drawn at twice this.
-#' @param raster Show the PNG inline even when the SVG would be small.
-#' @param max_svg_bytes Largest SVG shown inline; larger figures show the PNG.
-#' @return `NULL` invisibly in Jupyter, otherwise `plot`.
+#' @param res Resolution of the PNG on the screen. The file has twice this.
+#' @param raster Show the PNG in Jupyter instead of an SVG.
+#' @param max_svg_bytes Largest SVG to show in Jupyter. A larger figure is shown as a PNG.
+#' @return `plot`, or `NULL` in Jupyter, where the figure is displayed.
+#' @seealso [use_arial()]
+#' @examples
+#' \dontrun{
+#' FIG_DIR <- "figures"
+#' save_figure(plot, "headings", width = 5, height = 4)
+#' }
 #' @export
 show_figure <- function(plot, name, width, height, res = 110, raster = FALSE,
                         max_svg_bytes = 500000) {
@@ -195,7 +200,30 @@ save_figure <- function(plot, name, width = 8, height = 4) {
   show_figure(plot, name, width, height)
 }
 
-#' @rdname circular_band
+#' Prepare a mean direction and its interval for an axis that shows one turn
+#'
+#' Makes a data frame for `ggplot2` with one copy of the curve for every whole turn that
+#' reaches the axis. `ggplot2::coord_cartesian()` then cuts the copies at the edges of the
+#' axis, so a band that leaves the plot at the top comes back from the bottom.
+#'
+#' @param x Values of the predictor.
+#' @param center Continuous angles along `x`, from [circular_band()].
+#' @param low,high The interval, as continuous angles. The default is no interval.
+#' @param lower Start of the axis.
+#' @param period Length of one turn: `2 * pi`, or 360 for angles in degrees.
+#' @return A data frame with the columns `x`, `value`, `low`, `high` and `piece`, the
+#'   number of the copy, for the `group` aesthetic.
+#' @seealso [circular_band()]
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' x <- seq(-1, 1, length.out = 50)
+#' draws <- outer(rnorm(200, 3, 0.1), x, `+`)
+#' band <- circular_band(draws)
+#' curve <- wrapped_band(x, band$center, band$low, band$high)
+#' library(ggplot2)
+#' ggplot(curve, aes(x, value, group = piece)) +
+#'   geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.3) +
+#'   geom_line() +
+#'   coord_cartesian(ylim = c(-pi, pi), expand = FALSE)
 #' @export
 wrapped_band <- function(x, center, low = center, high = center,
                          lower = -pi, period = 2 * pi) {

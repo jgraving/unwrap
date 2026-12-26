@@ -1,4 +1,4 @@
-# Convergence checks, with directions on the circle.
+# Convergence checks, with angles summarized on the circle.
 
 # R-hat for an angular parameter, measured on the circle. x holds the draws
 # shaped [iteration, chain]. The default "mean" centres the draws on the
@@ -16,28 +16,32 @@
 # animal's angular deviation from the population mean direction) and
 # mixture means; continuous slopes and kappa coefficients keep
 # posterior::rhat. "median" centres on the circular median instead.
-#' Circular R-hat and Monte Carlo standard error
+#' R-hat of an angle
 #'
-#' R-hat for an angular parameter, measured on the circle: the draws are
-#' centred on the circular mean of all chains pooled, wrapped to
-#' `(-pi, pi]` and passed to [posterior::rhat()]. Chains that agree on a
-#' direction but whose raw values differ by a multiple of `2*pi` therefore
-#' count as agreeing. The same as `unwrap.diagnostics.circular_rhat` in
-#' Python. `circular_rhat()` is `Rhat_unwrap(x, "mean")`.
-#' `circular_mcse()` is the Monte Carlo standard error of the circular
-#' mean.
+#' R-hat compares the variance between chains with the variance within them. The von Mises
+#' likelihood is periodic, so two chains can sample the same direction and still differ by a
+#' whole turn, and the draws around `pi` are split between `pi` and `-pi`. The ordinary R-hat
+#' reads both as chains that disagree. These functions compute it from the deviations of all
+#' chains from one common circular mean.
 #'
-#' Use these for intercepts, contrasts on the mean direction, group-level
-#' direction offsets and mixture means; continuous slopes and kappa
-#' coefficients keep [posterior::rhat()].
+#' `circular_rhat(x)` is `Rhat_unwrap(x, "mean")`.
 #'
-#' @param x Draws of one angle, shaped `[iteration, chain]`.
-#' @param method `"mean"` (default) or `"median"`, the centre used.
-#' @return A number.
-#' @seealso [diagnose_fit()], [UnwrapRhats()]
+#' @param x Draws of one angle in radians, as a matrix with one row per iteration and one
+#'   column per chain.
+#' @param method Center of the deviations: `"mean"` for the circular mean or `"median"` for the
+#'   circular median.
+#' @return R-hat. Values below 1.01 mean that the chains agree.
+#' @details
+#' Use it for intercepts of the mean direction, differences between directions, direction
+#' offsets of groups and mean directions of a mixture. Slopes of continuous predictors and
+#' coefficients of the concentration are not angles and keep [posterior::rhat()].
+#' @seealso [diagnose_fit()] for all parameters of a fit, [circular_mcse()],
+#'   [Circular diagnostics](https://circularstats.org/unwrap/math/diagnostics/)
 #' @examples
+#' # two chains with the same direction, a whole turn apart
 #' x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
 #' circular_rhat(x)
+#' posterior::rhat(x)
 #' @export
 Rhat_unwrap = function(x,
                        method = 'mean')
@@ -60,7 +64,18 @@ circular_rhat <- function(x) Rhat_unwrap(x, method = "mean")
 # circular mean of all chains pooled, divided by the square root of their
 # posterior::ess_mean. Same as unwrap.diagnostics.circular_mcse and
 # arviz_stats.mcse(..., circular = TRUE).
-#' @rdname Rhat_unwrap
+#' Monte Carlo standard error of a circular mean
+#'
+#' The circular standard deviation of the draws divided by the square root of their effective
+#' sample size.
+#'
+#' @param x Draws of one angle in radians, as a matrix with one row per iteration and one
+#'   column per chain.
+#' @return The standard error in radians.
+#' @seealso [circular_rhat()]
+#' @examples
+#' x <- matrix(rnorm(2000, pi, 0.1), ncol = 4)
+#' circular_mcse(x)
 #' @export
 circular_mcse <- function(x) {
   m <- atan2(mean(sin(x)), mean(cos(x)))
@@ -72,15 +87,15 @@ circular_mcse <- function(x) {
 # the sampler parameters (an attribute of each chain in the stanfit, for
 # the rstan and cmdstanr backends alike), not as a draw column, so read it
 # with brms::nuts_params(), which excludes warmup.
-#' Count NUTS divergences in a brms fit
+#' Count the divergent transitions of a fit
 #'
-#' Sums the post-warmup `divergent__` sampler flag over all chains.
-#'
-#' @param fit A brms fit, or a data frame in the long format returned by
-#'   [brms::nuts_params()] (columns `Parameter` and `Value`).
-#' @return The number of divergent transitions, or `NA` when the fit
-#'   carries no sampler parameters (for example a fit with no draws).
-#' @seealso [diagnose_fit()]
+#' @param fit A brms fit, or the data frame of [brms::nuts_params()].
+#' @return The number of divergent transitions after warmup in all chains, or `NA` if the fit
+#'   has no sampler parameters.
+#' @seealso [diagnose_fit()], which reports it too
+#' @examples
+#' params <- data.frame(Parameter = "divergent__", Value = c(0, 0, 1))
+#' count_divergences(params)
 #' @export
 count_divergences <- function(fit) {
   params <- if (is.data.frame(fit)) fit else
@@ -96,23 +111,28 @@ count_divergences <- function(fit) {
 # Convergence diagnostic gate shared by the examples. The R-hat and ESS
 # values are the primary convergence checks; divergences are reported
 # alongside them and kept as the "divergences" attribute of the result.
-#' Convergence diagnostics for a brms fit
+#' Convergence table of a brms fit
 #'
-#' Prints the number of NUTS divergences and returns mean, SD, R-hat, and
-#' bulk and tail ESS for every `b_`, `sd_`, `r_` and `kmu_` parameter. Parameters
-#' named in `circular_parameters` are summarised on the circle, with
-#' [circular_rhat()] and the ESS of the deviations from their circular mean.
-#' With `gate = TRUE` it stops when there is a divergence, an R-hat of 1.01
-#' or more, or a bulk or tail ESS of 400 or less.
+#' Computes R-hat and the bulk and tail effective sample size (ESS) of the parameters, prints
+#' the number of divergent transitions and, with `gate = TRUE`, stops if the fit has not
+#' converged.
 #'
 #' @param fit A brms fit.
-#' @param circular_parameters Names of angular parameters, such as
-#'   `"b_Intercept"`.
-#' @param parameters Names of the parameters to check, instead of all of
-#'   the ones above.
-#' @param gate Stop when the fit has not converged.
-#' @return A data frame with one row per parameter, with the divergence
-#'   count from [count_divergences()] in its `"divergences"` attribute.
+#' @param circular_parameters Names of the parameters that are angles, such as
+#'   `"b_Intercept"`. They are summarized on the circle, with [circular_rhat()].
+#' @param parameters Names of the parameters to check. The default is every parameter that
+#'   starts with `b_`, `sd_`, `r_` or `kmu_`.
+#' @param gate Stop if there is a divergent transition, an R-hat of 1.01 or more, or an ESS of
+#'   400 or less.
+#' @return A data frame with one row per parameter and the columns `parameter`, `mean`, `sd`,
+#'   `rhat`, `ess_bulk` and `ess_tail`. The attribute `"divergences"` has the number of
+#'   divergent transitions.
+#' @seealso [count_divergences()], [trace_plot()],
+#'   [Circular diagnostics](https://circularstats.org/unwrap/math/diagnostics/)
+#' @examples
+#' \dontrun{
+#' diagnose_fit(fit, circular_parameters = "b_Intercept", gate = TRUE)
+#' }
 #' @export
 diagnose_fit <- function(fit, circular_parameters = character(), parameters = NULL,
                          gate = FALSE) {
@@ -160,17 +180,19 @@ parameter_diagnostics <- function(name, x, angular = FALSE) {
 
 #' Trace plot of posterior draws
 #'
-#' One panel per parameter and one line per chain, against the retained
-#' iteration.
+#' One panel per parameter and one line per chain, against the iteration.
 #'
-#' @param draws A fit, or any object that [posterior::as_draws_df()] reads,
-#'   such as a data frame with the columns `.chain`, `.iteration` and one
-#'   per parameter.
+#' @param draws A fit, or any object that [posterior::as_draws_df()] reads, such as a data
+#'   frame with the columns `.chain`, `.iteration` and one per parameter.
 #' @param parameters Names of the parameters to draw.
-#' @param angular Those that are angles in radians: they are drawn as
-#'   deviations from their circular mean, so a chain at the seam does not
-#'   jump.
+#' @param angular Names of those that are angles in radians. They are drawn as deviations from
+#'   their circular mean, so a chain around `pi` does not jump.
 #' @return A ggplot.
+#' @seealso [diagnose_fit()]
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' draws <- data.frame(.chain = rep(1:2, each = 200), .iteration = rep(1:200, 2),
+#'                     b_Intercept = wrap_pi(rnorm(400, pi, 0.2)))
+#' trace_plot(draws, "b_Intercept", angular = "b_Intercept")
 #' @export
 trace_plot <- function(draws, parameters, angular = character()) {
   if (!is.data.frame(draws)) {

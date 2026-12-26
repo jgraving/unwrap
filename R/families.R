@@ -1,19 +1,19 @@
-# The unwrap von Mises family for brms and the Stan functions it needs.
+# The von Mises and marginal von Mises families for brms, and the Stan functions that they
+# need.
 #
 # Part of the unwrap R package (library(unwrap)). The file can also be
 # source()d on its own after library(brms), as the example notebooks do.
 
-#' Stan function `modulo_circular()`
+#' Stan function that wraps an angle
 #'
-#' A [brms::stanvar()] that defines the Stan function
-#' `real modulo_circular(real y)`, which wraps any angle to `[-pi, pi)`:
-#' `y - 2*pi()*floor((y + pi())/(2*pi()))`. It is for reporting and for
-#' ordering mixture components; the likelihood does not need it. Add it to
-#' `stanvars` only if your Stan code calls `modulo_circular`.
+#' A [brms::stanvar()] that defines `real modulo_circular(real y)`, which wraps an angle to
+#' `[-pi, pi)`. Add it to `stanvars` if your own Stan code needs it, for example to order the
+#' components of a mixture. The likelihood does not need it.
 #'
 #' @format A `stanvars` object for the `functions` block.
-#' @seealso [stan_unwrap_fun], [unwrap_von_mises], [wrap_pi()] for
-#'   the R equivalent.
+#' @seealso [wrap_pi()] for the same in R, [stan_unwrap_fun]
+#' @examples
+#' modulo_circular_fun
 #' @export
 modulo_circular_fun = brms::stanvar(scode = "
   real modulo_circular(real y) {
@@ -22,16 +22,16 @@ modulo_circular_fun = brms::stanvar(scode = "
 ",
                            block = 'functions')
 
-#' Stan functions for the unwrap von Mises family
+#' Stan functions of the von Mises family
 #'
-#' A [brms::stanvar()] that defines `unwrap_von_mises_lpdf(y | mu, kappa)`
-#' and `unwrap_von_mises_rng(mu, kappa)`: the von Mises density and sampler
-#' with the identity link for `mu`. The von Mises density depends on `mu`
-#' only through `cos(y - mu)`, so `mu` needs no wrapping. Pass it to every
-#' [brms::brm()] call that uses [unwrap_von_mises].
+#' A [brms::stanvar()] that defines `unwrap_von_mises_lpdf(y | mu, kappa)` and
+#' `unwrap_von_mises_rng(mu, kappa)`. Pass it as `stanvars` to every [brms::brm()] call that
+#' uses [unwrap_von_mises].
 #'
 #' @format A `stanvars` object for the `functions` block.
-#' @seealso [unwrap_von_mises], [modulo_circular_fun]
+#' @seealso [unwrap_von_mises]
+#' @examples
+#' stan_unwrap_fun
 #' @export
 stan_unwrap_fun = brms::stanvar(scode = "
   real unwrap_von_mises_lpdf(real y, real mu, real kappa) {
@@ -43,23 +43,28 @@ stan_unwrap_fun = brms::stanvar(scode = "
 ",
                           block = 'functions')
 
-#' The unwrap von Mises family for brms
+#' Von Mises family for brms
 #'
-#' A [brms::custom_family()] with distributional parameters `mu` (mean
-#' direction, `identity` link, unbounded) and `kappa` (concentration,
-#' `softplus` link, positive). Use it with `stanvars = stan_unwrap_fun`.
-#' Concentration coefficients are on the pre-softplus scale. Wrap reported
-#' mean directions to `[-pi, pi)` with [wrap_pi()].
-#' [log_lik_unwrap_von_mises()] gives brms the pointwise log-likelihood, so
-#' `loo()` works on a fit, and [posterior_predict_unwrap_von_mises()] and
-#' [posterior_epred_unwrap_von_mises()] give it predictions, so
-#' `posterior_predict()`, `pp_check()` and `posterior_epred()` work.
+#' A [brms::custom_family()] for headings in radians. It has a formula for the mean direction
+#' `mu`, with the identity link, and one for the concentration `kappa`, with the softplus link.
+#' Pass [stan_unwrap_fun] as `stanvars`.
 #'
 #' @format A `customfamily` object.
-#' @seealso [stan_unwrap_fun], [log_lik_unwrap_von_mises()],
-#'   [posterior_predict_unwrap_von_mises()], [diagnose_fit()]
+#' @details
+#' The von Mises distribution is periodic, so `mu` needs no link that wraps it, and it can take
+#' any value. Wrap mean directions with [wrap_pi()] before you report them. The coefficients of
+#' `kappa` are on the scale before [softplus()].
+#'
+#' A brms fit with this family works with `posterior_predict()`, `pp_check()`,
+#' `posterior_epred()`, `log_lik()` and `loo()`.
+#' @seealso [vm_target_prior()] for a prior on a direction, [diagnose_fit()],
+#'   [marginal_von_mises()] for groups of headings,
+#'   [Links and wrapping](https://circularstats.org/unwrap/links/)
 #' @examples
-#' form <- brms::bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
+#' form <- brms::bf(heading ~ treatment, kappa ~ treatment, family = unwrap_von_mises)
+#' \dontrun{
+#' fit <- brms::brm(form, data = data, stanvars = stan_unwrap_fun)
+#' }
 #' @export
 unwrap_von_mises = brms::custom_family(
   name = "unwrap_von_mises",
@@ -75,15 +80,15 @@ unwrap_von_mises = brms::custom_family(
 )
 
 #copy of log_lik_von_mises, with helper functions included & removal of circular formatting
-#' Pointwise log-likelihood of the unwrap von Mises family
+#' Pointwise log-likelihood of the von Mises family
 #'
-#' brms calls this for [unwrap_von_mises] fits, so `loo(fit)` and
-#' `log_lik(fit)` work. Censoring, truncation and weights are handled as
-#' for brms's own von Mises family. You do not call it yourself.
+#' brms calls it for `log_lik(fit)` and `loo(fit)` of a fit with [unwrap_von_mises]. You do not
+#' call it yourself. Censoring, truncation and weights work as in the von Mises family of brms.
 #'
-#' @param i Observation index.
-#' @param prep A `brmsprep` object.
-#' @return Log-likelihood draws for observation `i`.
+#' @param i Number of the observation.
+#' @param prep The object that brms makes with `brms::prepare_predictions()`.
+#' @return One log-likelihood per posterior draw.
+#' @seealso [unwrap_von_mises]
 #' @export
 log_lik_unwrap_von_mises <- function(i, prep) {
   #remove circular formatting?
@@ -172,34 +177,26 @@ log_lik_unwrap_von_mises <- function(i, prep) {
   log_lik_weight(out, i = i, prep = prep)
 }
 
-#' Posterior predictions of the unwrap von Mises family
+#' Posterior predictions of the von Mises family
 #'
-#' brms calls these for [unwrap_von_mises] fits, so
-#' `posterior_predict(fit)`, `predict(fit)`, `pp_check(fit)`,
-#' `posterior_epred(fit)` and `fitted(fit)` work. You do not call them
-#' yourself.
+#' brms calls these for `posterior_predict(fit)`, `pp_check(fit)` and `posterior_epred(fit)` of
+#' a fit with [unwrap_von_mises]. You do not call them yourself.
 #'
-#' `posterior_predict_unwrap_von_mises()` draws one heading per posterior
-#' draw from a von Mises distribution with that draw's `mu` and `kappa`,
-#' wrapped to `[-pi, pi)`, as brms does for its own von Mises family and
-#' as Bambi's `predict(kind = "response")` does in Python. With truncation
-#' bounds (`y | trunc(lb, ub)`), each draw is the first of `ntrys`
-#' candidates that falls within the bounds; a draw with none in bounds is
-#' `NA`, with a warning.
+#' @param i Number of the observation.
+#' @param prep The object that brms makes with `brms::prepare_predictions()`.
+#' @param ntrys Number of candidates per draw in a truncated model.
+#' @param ... Not used.
+#' @return Angles in radians, in `[-pi, pi)`: for `posterior_predict_unwrap_von_mises()` one
+#'   simulated heading per posterior draw, for `posterior_epred_unwrap_von_mises()` the mean
+#'   directions as a matrix of draws by observations.
+#' @details
+#' Summarize the draws with [circular_mean()] or `interval_row(x, angular = TRUE)`.
+#' `fitted(fit)` and `predict(fit)` average them as ordinary numbers, so their `Estimate` is not
+#' a circular mean.
 #'
-#' `posterior_epred_unwrap_von_mises()` returns the mean direction `mu`
-#' wrapped to `[-pi, pi)` with [wrap_pi()]. Summarise these draws on the
-#' circle ([circular_mean()], `interval_row(x, angular = TRUE)`), not with a
-#' linear mean: `fitted(fit)` and `predict(fit)` average them linearly, so
-#' their `Estimate` columns are not circular means.
-#'
-#' @param i Observation index.
-#' @param prep A `brmsprep` object.
-#' @param ntrys Candidates per draw for truncated models.
-#' @param ... Unused.
-#' @return Draws for observation `i` (`posterior_predict`), or a draws by
-#'   observations matrix (`posterior_epred`), in radians.
-#' @seealso [log_lik_unwrap_von_mises()], [simulate_angles()]
+#' In a model with truncation, `y | trunc(lb, ub)`, each draw is the first of `ntrys` candidates
+#' within the bounds. If there is none, it is `NA`, with a warning.
+#' @seealso [unwrap_von_mises], [simulate_angles()]
 #' @export
 posterior_predict_unwrap_von_mises <- function(i, prep, ntrys = 5, ...) {
   mu <- brms::get_dpar(prep, "mu", i = i)
@@ -236,34 +233,34 @@ posterior_epred_unwrap_von_mises <- function(prep) {
   wrap_pi(prep$dpars$mu)
 }
 
-#' The marginal von Mises family for brms
+#' Marginal von Mises family for brms
 #'
-#' A [brms::custom_family()] for all headings of a group, such as one
-#' individual in one condition, with the group's mean direction integrated
-#' out. The headings of a group are von Mises with concentration `kappa`
-#' around the group's own mean direction. The mean directions of the groups
-#' are von Mises with concentration `kappamu` around `mu`. (brms does not
-#' allow an underscore in the name, which is `kappa_mu` in Python.)
-#'
-#' Each row of the data is one group: the number of headings `n`, and the
-#' sums `C` and `S` of their cosines and sines. [resultant_vectors()] makes this
-#' table from one row per angle. The formula is
-#' `n | vreal(C, S) ~ ...`, with formulas for `kappa` and `kappamu` as for
-#' any parameter. The predictors can differ between groups, but not between
-#' the headings of one group. Use it with
-#' `stanvars = stan_marginal_von_mises`.
-#'
-#' `mu` has the `identity` link and is unbounded: the likelihood is periodic.
-#' [log_lik_marginal_von_mises()] gives brms the log-likelihood of each group,
-#' and [draw_group_directions()] draws the mean directions after sampling.
+#' A [brms::custom_family()] for groups of headings, such as those of one individual in one
+#' condition, with the mean direction of each group integrated out of the likelihood. The
+#' headings of a group are von Mises with the concentration `kappa` around the mean direction of
+#' the group. The mean directions of the groups are von Mises with the concentration `kappamu`
+#' around `mu`. Pass [stan_marginal_von_mises] as `stanvars`.
 #'
 #' @param link_kappa,link_kappamu Links of the two concentrations.
 #' @return A `customfamily` object.
-#' @seealso [stan_marginal_von_mises], [unwrap_von_mises]
+#' @details
+#' The data have one row per group: the number of headings `n` and the sums `C` and `S` of their
+#' cosines and sines. [resultant_vectors()] makes this table. The formula of the response is
+#' `n | vreal(C, S) ~ ...`, and `kappa` and `kappamu` can have formulas too. Predictors can
+#' differ between groups, but not between the headings of one group.
+#'
+#' brms does not allow an underscore in the name of a parameter. In Python, `kappamu` is
+#' `kappa_mu`.
+#' @seealso [draw_group_directions()] for the mean direction of each group,
+#'   [Marginal von Mises models](https://circularstats.org/unwrap/math/integrated-directions/)
 #' @examples
 #' form <- brms::bf(n | vreal(C, S) ~ treatment,
-#'                  kappa ~ treatment + (1 | animal), kappamu ~ treatment,
+#'                  kappa ~ treatment + (1 | individual), kappamu ~ treatment,
 #'                  family = marginal_von_mises())
+#' \dontrun{
+#' groups <- resultant_vectors(data, "heading", by = c("individual", "treatment"))
+#' fit <- brms::brm(form, data = groups, stanvars = stan_marginal_von_mises)
+#' }
 #' @export
 marginal_von_mises <- function(link_kappa = "softplus", link_kappamu = "softplus") {
   brms::custom_family("marginal_von_mises",
@@ -274,15 +271,16 @@ marginal_von_mises <- function(link_kappa = "softplus", link_kappamu = "softplus
     log_lik = log_lik_marginal_von_mises)
 }
 
-#' Stan function for the marginal von Mises family
+#' Stan function of the marginal von Mises family
 #'
-#' A [brms::stanvar()] that defines
-#' `marginal_von_mises_lpmf(n | mu, kappa, kappamu, C, S)`, the log density of
-#' the `n` headings of a group with its mean direction integrated out. Pass it
-#' to every [brms::brm()] call that uses [marginal_von_mises()].
+#' A [brms::stanvar()] that defines `marginal_von_mises_lpmf(n | mu, kappa, kappamu, C, S)`, the
+#' log density of the `n` headings of a group with its mean direction integrated out. Pass it as
+#' `stanvars` to every [brms::brm()] call that uses [marginal_von_mises()].
 #'
 #' @format A `stanvars` object for the `functions` block.
 #' @seealso [marginal_von_mises()]
+#' @examples
+#' stan_marginal_von_mises
 #' @export
 stan_marginal_von_mises <- brms::stanvar(scode = "
   // log I0(x): direct below 500, else the asymptotic series, because Stan's
@@ -304,12 +302,14 @@ stan_marginal_von_mises <- brms::stanvar(scode = "
 
 #' Log-likelihood of the marginal von Mises family
 #'
-#' brms calls this for [marginal_von_mises()] fits, so `log_lik(fit)` works,
-#' and `loo(fit)` leaves out one group at a time. You do not call it yourself.
+#' brms calls it for `log_lik(fit)` and `loo(fit)` of a fit with [marginal_von_mises()]. You do
+#' not call it yourself. Each value belongs to a group of headings, so `loo(fit)` leaves out one
+#' group at a time.
 #'
-#' @param i Observation index.
-#' @param prep A `brmsprep` object.
-#' @return Log-likelihood draws for group `i`.
+#' @param i Number of the group.
+#' @param prep The object that brms makes with `brms::prepare_predictions()`.
+#' @return One log-likelihood per posterior draw.
+#' @seealso [marginal_von_mises()]
 #' @export
 log_lik_marginal_von_mises <- function(i, prep) {
   mu <- brms::get_dpar(prep, "mu", i = i)
@@ -321,15 +321,23 @@ log_lik_marginal_von_mises <- function(i, prep) {
     prep$data$Y[i] * (log_i0(kappa) + log(2 * pi))
 }
 
-#' Mean direction of each group of a marginal von Mises model
+#' Mean direction of each group in a marginal von Mises model
 #'
-#' Draws the mean directions that [marginal_von_mises()] integrates out, given
-#' the other parameters.
+#' [marginal_von_mises()] integrates the mean directions of the groups out. This function draws
+#' them after the fit, given the other parameters and the headings of each group.
 #'
-#' @param mu,kappa,kappamu Posterior draws, as matrices of draws by groups
-#'   (for example `posterior_linpred(fit, dpar = "kappa", transform = TRUE)`).
-#' @param C,S Sums of the cosines and sines of each group's headings.
-#' @return A matrix of draws by groups, in radians in `[-pi, pi)`.
+#' @param mu,kappa,kappamu Posterior draws, as matrices of draws by groups, such as
+#'   `brms::posterior_linpred(fit, dpar = "kappa", transform = TRUE)`.
+#' @param C,S Sums of the cosines and sines of the headings of each group.
+#' @return A matrix of draws by groups, in radians, in `[-pi, pi)`.
+#' @seealso [marginal_von_mises()], [resultant_vectors()]
+#' @examples
+#' # 1000 draws for a group of 10 headings around 0.5
+#' heading <- rnorm(10, 0.5, 0.3)
+#' draws <- draw_group_directions(mu = matrix(0, 1000, 1), kappa = matrix(8, 1000, 1),
+#'                                kappamu = matrix(1, 1000, 1),
+#'                                C = sum(cos(heading)), S = sum(sin(heading)))
+#' interval_row(draws, angular = TRUE)
 #' @export
 draw_group_directions <- function(mu, kappa, kappamu, C, S) {
   stopifnot(is.matrix(mu), identical(dim(mu), dim(kappa)), identical(dim(mu), dim(kappamu)),
