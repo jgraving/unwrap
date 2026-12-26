@@ -1,9 +1,11 @@
-"""Show the source of the example helpers a notebook cell calls.
+"""Show the source of the functions a notebook cell calls.
 
 The example notebooks stay short by calling plotting and data-prep
 functions from their study's helper modules (``notebooks/<study>/plots.py``,
 ``notebooks/circular_regression_plots.py``, ``notebooks_r/<study>/posthoc.R``
-and so on). This hook lets a reader open that code without leaving the page:
+and so on) and from the packages (``unwrap/`` and ``R/``). This hook lets a
+reader open that code without leaving the page, so a notebook does not have to
+print a function's source:
 
 - Helper names in a cell's code become buttons that open the function's
   source in a popover (``docs/javascripts/helper-source.js``), with a link to
@@ -17,20 +19,22 @@ helper files, without importing or running either:
 - Python: the notebook's ``import`` and ``from ... import`` statements that
   name a module under ``notebooks/`` (a study package such as
   ``bat_homing`` or a sibling script such as ``circular_regression_plots``)
-  map each alias to its file. A cell's references to ``alias.function`` or
+  or a module of ``unwrap`` map each alias to its file. A cell's references to ``alias.function`` or
   to an imported function are looked up as top-level ``def``/``class``
-  statements in that file, following re-exports. Inside a helper, calls to
+  statements in that file (or lowercase names assigned from a call),
+  following re-exports. Inside a helper, calls to
   other functions of the same module or of modules it imports from the
-  study are linked the same way.
+  study or from ``unwrap`` are linked the same way.
 - R: the files under ``notebooks_r/`` that the notebook ``source()``s
   (named as ``"notebooks_r", "<study>", "<file>.R"`` or
-  ``"notebooks_r/<study>/<file>.R"``) define the helpers as top-level
-  ``name <- function(...)``; a call is a function-name token with that name.
+  ``"notebooks_r/<study>/<file>.R"``), and the package files under ``R/``
+  define the helpers as top-level ``name <- function(...)``; a call is a
+  function-name token with that name. The name of a Stan file of the study
+  (``"direction_agreement.stan"``) opens the whole program.
 
 Each function's source is rendered once per page, inside ``<template>``
 elements at the end of the page, so it is neither shown nor searched until
-a reader asks for it. Package code (``unwrap``, ``R/``) is documented in
-the API pages and is not attached.
+a reader asks for it.
 """
 
 from __future__ import annotations
@@ -46,16 +50,19 @@ from pathlib import Path
 from mkdocs.plugins import event_priority
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
-from pygments.lexers import PythonLexer, SLexer
-from pygments.token import Name
+from pygments.lexers import PythonLexer, SLexer, StanLexer
+from pygments.token import Name, String
 
 _LOG = logging.getLogger("mkdocs.hooks.helper_source")
 ROOT = Path(__file__).resolve().parents[2]
 PY_ROOT = ROOT / "notebooks"
 R_ROOT = ROOT / "notebooks_r"
+PY_PACKAGE = ROOT / "unwrap"
+R_PACKAGE = ROOT / "R"
 
 # Most helpers a page may carry (direct ones plus the ones they call).
 MAX_HELPERS = 600
+_ALIAS = re.compile(r"^sys\.modules\[__name__\] = (\w+)$", re.M)
 
 
 @dataclass
@@ -99,6 +106,12 @@ class PyModule:
         for node in self.tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 self.defs[node.name] = node
+            elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                # Functions made by a call: ``set_style, _save = plots.study_style(...)``.
+                for target in node.targets:
+                    for name in getattr(target, "elts", [target]):
+                        if isinstance(name, ast.Name) and name.id.islower():
+                            self.defs[name.id] = node
         self.package = path.parent
         self._namespace = None
 
@@ -120,11 +133,16 @@ class PyModule:
         target = self.namespace.get(name)
         if target and target[0] == "func":
             return target[1].helper(target[2], seen)
+        # A compatibility alias: ``sys.modules[__name__] = <package module>``.
+        alias = _ALIAS.search(self.source)
+        target = self.namespace.get(alias.group(1)) if alias else None
+        if target and target[0] == "module":
+            return target[1].helper(name, seen)
         return None
 
 
 class PyIndex:
-    """Helper modules under notebooks/, parsed on first use."""
+    """Modules under notebooks/ and unwrap/, parsed on first use."""
 
     def __init__(self):
         self.modules: dict[Path, PyModule | None] = {}
@@ -145,9 +163,11 @@ class PyIndex:
             init = base / "__init__.py"
             return self.module(init) if init.is_file() else None
         parts = dotted.split(".")
+        if parts[0] == "unwrap" and base == PY_ROOT:
+            base = ROOT
         for candidate in (base.joinpath(*parts).with_suffix(".py"),
                           base.joinpath(*parts, "__init__.py")):
-            if candidate.is_file() and PY_ROOT in candidate.parents:
+            if candidate.is_file() and {PY_ROOT, PY_PACKAGE} & set(candidate.parents):
                 return self.module(candidate)
         return None
 
@@ -189,7 +209,7 @@ class PyIndex:
         key = _key(module.path, name)
         if key not in self.helpers:
             node = module.defs[name]
-            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", ())])
             code = "\n".join(module.lines[start - 1:node.end_lineno])
             self.helpers[key] = Helper(key, name, module.path, start, node.end_lineno,
                                        "python", code, module=module, node=node)
@@ -198,12 +218,6 @@ class PyIndex:
     def references(self, tree, namespace, local_defs=None, skip=None):
         """Helpers referenced in ``tree`` in order of first use, and the token
         links: ``{("attr", alias, attr) | ("name", name): key}``."""
-        excluded = set()
-        for node in ast.walk(tree):
-            # print(inspect.getsource(models.f)) already shows the source.
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "getsource"):
-                excluded.update(id(n) for arg in node.args for n in ast.walk(arg))
         found, links = [], {}
 
         def add(helper, token):
@@ -218,8 +232,6 @@ class PyIndex:
             key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)),
         )
         for node in nodes:
-            if id(node) in excluded:
-                continue
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
                 target = namespace.get(node.value.id)
                 if target and target[0] == "module":
@@ -280,7 +292,8 @@ _R_DEF = re.compile(r"^([A-Za-z.][\w.]*)[ \t]*(?:<-|=)[ \t]*function\b", re.MULT
 
 
 def _r_files(notebook):
-    files = []
+    """The package files and the study files that the notebook sources."""
+    files = sorted(R_PACKAGE.glob("*.R"))
     for cell in notebook["cells"]:
         if cell["cell_type"] != "code":
             continue
@@ -365,15 +378,23 @@ class RIndex:
             for name, (start, end, lines) in _r_definitions(path).items():
                 code = "\n".join(lines[start - 1:end])
                 self.helpers[name] = Helper(_key(path, name), name, path, start, end, "r", code)
+        for path in sorted({p for f in files if R_ROOT in f.parents for p in f.parent.glob("*.stan")}):
+            code = path.read_text(encoding="utf-8").rstrip("\n")
+            self.helpers[path.name] = Helper(_key(path, "stan"), path.name, path, 1,
+                                             code.count("\n") + 1, "stan", code, resolved=True)
 
     def references(self, code, skip=None):
         found, links = [], {}
         for token, value in SLexer().get_tokens(code):
-            if token in Name.Function and value in self.helpers:
+            if token in String:
+                value = value.strip("\"'")
+            elif token not in Name.Function:
+                continue
+            if value in self.helpers and (token in String) == (self.helpers[value].lang == "stan"):
                 helper = self.helpers[value]
                 if helper is skip:
                     continue
-                links[("name", value)] = helper.key
+                links[("string" if token in String else "name", value)] = helper.key
                 if helper not in found:
                     found.append(helper)
         return found, links
@@ -403,7 +424,7 @@ _DOT = '<span class="o">.</span>'
 
 def _button(key: str, inner: str) -> str:
     return (f'<button type="button" class="uw-src-ref" data-uw-src="{key}" '
-            f'title="Show the source of this helper">{inner}</button>')
+            f'title="Show the source code">{inner}</button>')
 
 
 def linkify(code_html: str, links: dict, lang: str) -> str:
@@ -416,6 +437,9 @@ def linkify(code_html: str, links: dict, lang: str) -> str:
                 "(" + re.escape(_SPAN.format(cls="n", name=attr)) + ")"
             )
             code_html = pattern.sub(lambda m, key=key: m.group(1) + _button(key, m.group(2)), code_html)
+        elif token[0] == "string":
+            pattern = re.compile(r'<span class="s\w*">(?:"|&quot;)' + re.escape(token[1]) + r'(?:"|&quot;)</span>')
+            code_html = pattern.sub(lambda m, key=key: _button(key, m.group(0)), code_html)
         else:
             name = token[1]
             cls = "nf" if lang == "r" else "n"
@@ -431,14 +455,14 @@ _FORMATTER = HtmlFormatter(nowrap=True)
 
 
 def render_helper(helper: Helper, blob: str) -> str:
-    lexer = PythonLexer() if helper.lang == "python" else SLexer()
+    lexer = {"python": PythonLexer, "r": SLexer, "stan": StanLexer}[helper.lang]()
     code_html = linkify(highlight(helper.code, lexer, _FORMATTER), helper.links, helper.lang)
     url = f"{blob}/{helper.rel}#L{helper.start}-L{helper.end}"
     lines = f"line {helper.start}" if helper.start == helper.end else f"lines {helper.start}\u2013{helper.end}"
     lang_class = "hl-python" if helper.lang == "python" else "hl-R"
     return (
         f'<template id="{helper.key}">'
-        f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}">'
+        f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}{'' if helper.lang == 'stan' else '()'}">'
         f'<div class="uw-src-head"><code class="uw-src-name">{html.escape(helper.name)}</code>'
         f'<a class="uw-src-file" href="{url}" target="_blank" rel="noopener" '
         f'title="Open these lines on GitHub">{helper.rel}, {lines}</a></div>'

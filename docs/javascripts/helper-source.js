@@ -1,6 +1,6 @@
 /* Helper source on notebook pages (see website/hooks/helper_source.py).
  *
- * The build attaches the source of every example helper a page uses as a
+ * The build attaches the source of every function a page uses as a
  * <template id="uw-src-..."> at the end of the page. This script opens a
  * popover with a helper's source when its name (a .uw-src-ref button in the
  * code) is pressed. Names inside the popover open the helpers they call in
@@ -50,7 +50,7 @@
     pop.querySelector(".uw-src-pop__back").hidden = stack.length < 2;
     pop.querySelector(".uw-src-pop__crumbs").textContent = stack.map(function (k) {
       var b = template(k);
-      return b ? b.getAttribute("data-uw-name") + "()" : "";
+      return b ? b.getAttribute("data-uw-name") : "";
     }).join(" \u203a ");
     place();
   }
