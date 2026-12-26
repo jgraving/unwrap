@@ -18,7 +18,7 @@ from unwrap.circular import wrap_pi
 from unwrap.link.bambi import LINKS
 from unwrap.prior import CircularUniformPrior
 
-__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "heading_sums",
+__all__ = ["VonMisesUniform", "VonMisesMixture", "MarginalVonMises", "aggregate_angles",
            "draw_group_directions"]
 
 
@@ -119,9 +119,9 @@ def MarginalVonMises(link=None):
 
     Each row of the data is one group. The response has three columns: the
     number of headings ``n`` and the sums ``C`` and ``S`` of their cosines and
-    sines. :func:`heading_sums` makes this table::
+    sines. :func:`aggregate_angles` makes this table::
 
-        groups = heading_sums(data, "heading", by=["animal", "treatment"])
+        groups = aggregate_angles(data, "heading", by=["animal", "treatment"])
         model = bmb.Model(
             bmb.Formula("c(n, C, S) ~ treatment",
                         "kappa ~ treatment + (1 | animal)",
@@ -150,33 +150,33 @@ def MarginalVonMises(link=None):
     return family
 
 
-def heading_sums(data, heading, by):
-    """One row per group of headings, the table that :func:`MarginalVonMises`
+def aggregate_angles(data, angle, by):
+    """One row per group of angles, the table that :func:`MarginalVonMises`
     is fitted to.
 
-    ``data`` has one row per heading, ``heading`` names its column of headings
-    in radians, and ``by`` names the columns that define a group, as one name
-    or a list. A group is all headings that share a mean direction, such as one
+    ``data`` has one row per angle, ``angle`` names its column of angles in
+    radians, and ``by`` names the columns that define a group, as one name
+    or a list. A group is all angles that share a mean direction, such as one
     individual in one condition. Every predictor of the model has to be in
     ``by``, because it needs one value per group::
 
-        groups = heading_sums(data, "heading", by=["animal", "treatment"])
+        groups = aggregate_angles(data, "heading", by=["animal", "treatment"])
 
-    Returns the columns of ``by``, the number of headings ``n``, and the sums
+    Returns the columns of ``by``, the number of angles ``n``, and the sums
     ``C`` and ``S`` of their cosines and sines, sorted by the columns of ``by``.
-    A missing heading or label is an error.
+    A missing angle or label is an error.
     """
     by = [by] if isinstance(by, str) else list(by)
     reserved = {"n", "C", "S"} & set(by)
     if reserved:
         raise ValueError(f"rename the columns {sorted(reserved)}: the result uses these names")
-    angles = data[heading].to_numpy(float)
+    angles = data[angle].to_numpy(float)
     if not np.isfinite(angles).all():
-        raise ValueError(f"{int((~np.isfinite(angles)).sum())} headings are missing or infinite; "
+        raise ValueError(f"{int((~np.isfinite(angles)).sum())} angles are missing or infinite; "
                          "leave them out first")
     unlabelled = int(data[by].isna().any(axis=1).sum())
     if unlabelled:
-        raise ValueError(f"{unlabelled} headings have no label in {by}; leave them out first")
+        raise ValueError(f"{unlabelled} angles have no label in {by}; leave them out first")
     sums = pd.DataFrame({"n": 1, "C": np.cos(angles), "S": np.sin(angles)}, index=data.index)
     return (pd.concat([data[by], sums], axis=1)
             .groupby(by, observed=True)[["n", "C", "S"]].sum().reset_index())

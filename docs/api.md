@@ -270,12 +270,12 @@ the headings of one group. The links are identity, softplus and softplus.
 Without a formula, `kappa` and `kappa_mu` have `HalfNormal(10)` priors. The
 [zebra example](notebooks/zebra_group_escape.ipynb) uses it.
 
-`heading_sums(data, heading, by)` makes that table from a table with one row
-per heading in radians. `by` names the columns that define a group, and every
+`aggregate_angles(data, angle, by)` makes that table from a table with one row
+per angle in radians. `by` names the columns that define a group, and every
 predictor of the model has to be among them:
 
 ```python
-groups = heading_sums(data, "heading", by=["animal", "treatment"])
+groups = aggregate_angles(data, "heading", by=["animal", "treatment"])
 model = bmb.Model(
     bmb.Formula("c(n, C, S) ~ treatment",
                 "kappa ~ treatment + (1 | animal)",
