@@ -199,6 +199,7 @@ are not covered: the integral assumes independent Normal effects.
 | `circular_mean(a)` | Circular mean, in `[-pi, pi]` |
 | `circular_sd(a, m = circular_mean(a))` | Circular standard deviation `sqrt(-2 log R)` about `m` |
 | `resultant_length(a)` | Mean resultant length `R` |
+| `resultant_vectors(data, angle, by)` | A data frame with one row per group of angles: the columns in `by`, the number of angles `n`, and the sums `C` and `S` of their cosines and sines |
 | `resultant_length_from_concentration(k)` | `I1(k) / I0(k)`, the mean resultant length of a von Mises distribution, finite for large `k`. Keeps matrix dimensions |
 | `concentration_from_resultant_length(r)` | Concentration with mean resultant length `r` (0 for `r <= 0`, `Inf` for `r >= 1`) |
 | `vonmises_pdf(theta, mu, kappa)` | Von Mises density per radian. Keeps the dimensions of `mu` |

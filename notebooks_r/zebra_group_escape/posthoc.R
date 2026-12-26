@@ -11,11 +11,37 @@
 zebra_gate_table <- function(fits) {
   do.call(rbind, lapply(names(fits), function(name) {
     s <- diagnose_fit(fits[[name]], zebra_angular_parameters(fits[[name]]))
-    data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
+    data.frame(model = ZEBRA_MODELS[[name]]$label, divergences = zebra_divergences(fits[[name]]),
                flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400 | s$ess_tail < 400),
                max_rhat = max(s$rhat), min_ess_bulk = min(s$ess_bulk),
                min_ess_tail = min(s$ess_tail))
   }))
+}
+
+# The population parameters of the full model in words, each with its mean, 90%
+# HDI and name in the model code. The mean directions are in radians, and the
+# concentration is on the log scale.
+zebra_population_table <- function(fit, prob = 0.9) {
+  terms <- ZEBRA_TERM_LABELS[c("SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ")]
+  described <- c(
+    b_beta0_Intercept = "Mean direction relative to the neighbors, before the approach",
+    b_beta0_Approach = "Mean direction: change with the approach",
+    kmu_intercept = "Concentration of the zebras' shifts in mean direction",
+    b_kappa_Intercept = "Concentration before the approach, average predictors",
+    b_kappa_Approach = "Concentration: change with the approach",
+    setNames(paste0("Concentration: ", terms, ", before the approach"),
+             paste0("b_kappa_", names(terms))),
+    setNames(paste0("Concentration: change in the slope of ", terms, " with the approach"),
+             paste0("b_kappa_Approach:", names(terms))),
+    sd_Track__kappa_Intercept = "Differences between zebras: concentration (SD)",
+    sd_Track__kappa_Approach = "Differences between zebras: change with the approach (SD)",
+    setNames(paste0("Differences between zebras: slope of ", terms, " (SD)"),
+             paste0("sd_Track__kappa_", names(terms))))
+  d <- posterior::as_draws_df(fit)
+  rows <- t(sapply(names(described), function(name)
+    interval_row(d[[name]], name %in% c("b_beta0_Intercept", "b_beta0_Approach"), prob)))
+  data.frame(parameter = unname(described), rows[, c("mean", "low", "high")],
+             "name in the code" = names(described), check.names = FALSE, row.names = NULL)
 }
 
 # The highest Pareto k of each model and the zebras above `threshold`, and
@@ -184,8 +210,7 @@ zebra_group_loo_steps <- function(table, models = names(ZEBRA_MODELS), exclude =
     small <- models[i]; large <- models[i + 1L]
     dd <- e[[large]] - e[[small]][names(e[[large]])]
     dd <- dd[!names(dd) %in% exclude]
-    data.frame(step = paste(small, "->", large),
-               label = ZEBRA_MODELS[[large]]$label,
+    data.frame(step = paste(ZEBRA_MODELS[[small]]$label, "->", ZEBRA_MODELS[[large]]$label),
                delta_elpd = sum(dd), se = sqrt(length(dd)) * sd(dd),
                zebras_better = sum(dd > 0), zebras = length(dd))
   }))
@@ -245,14 +270,6 @@ zebra_adjust_terms <- function(d, data, approach = NULL, n = 25L,
 
 zebra_kappa <- function(eta) exp(pmin(eta, 50))
 
-# Population concentration predictor at approach (0/1) and AlignmentZ z.
-zebra_kappa_eta <- function(d, approach, z) {
-  zebra_draw(d, "b_kappa_Intercept") +
-    approach * zebra_draw(d, "b_kappa_Approach") +
-    z * (zebra_draw(d, "b_kappa_AlignmentZ") +
-         approach * zebra_draw(d, "b_kappa_Approach:AlignmentZ"))
-}
-
 # S x n concentration predictor of every step for the draws `rows` (as
 # step_kappa_eta in notebooks/zebra_group_escape/step_terms.py): intercept,
 # approach, every predictor with its approach interaction and, with track,
@@ -276,126 +293,61 @@ zebra_step_kappa_eta <- function(d, data, rows = seq_len(nrow(d)), track = TRUE)
   eta
 }
 
-# Mean resultant length A(kappa) of the heading relative to the group at
-# chosen alignments, before and after the approach: population level (zebra
-# terms at zero), averaged over the speeds, neighbor speeds and neighbor
-# distances seen in the period.
-zebra_resultant_length_table <- function(fit, data, alignments = c(0.6, 0.8),
-                                         prob = 0.9) {
+# Posterior predictive density at the neighbor direction (per radian) against
+# speed, neighbor distance and neighbor alignment, before and after the
+# approach: a typical zebra (zebra terms at zero), averaged over up to n_steps
+# observed steps of the period, so the other predictors keep their observed
+# values. Speed sets the speed of the zebra and of its neighbors together. Each
+# curve covers the central 96% of the values in its period. Speeds below
+# min_speed (standing) are left out.
+zebra_density_response <- function(fit, data, n_draws = 400L, n_steps = 300L,
+                                   grid_size = 30L, min_speed = 0.03, prob = 0.9, seed = 1L) {
+  set.seed(seed)
   d <- posterior::as_draws_df(fit)
-  do.call(rbind, lapply(c("pre-approach", "post-approach"), function(label) {
-    x <- as.integer(label == "post-approach")
-    adj <- zebra_adjust_terms(d, data, x)
-    do.call(rbind, lapply(alignments, function(a) {
-      eta <- zebra_kappa_eta(d, x, zebra_alignment_to_z(data, a))
-      R <- Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
-      iv <- interval_row(R, prob = prob)
-      data.frame(approach = label, group_alignment = a,
-                 mean_resultant_length = iv[["mean"]],
-                 hdi_low = iv[["low"]], hdi_high = iv[["high"]])
-    }))
-  }))
-}
-
-zebra_alignment_response <- function(fit, data, grid_size = 60L, prob = 0.9) {
-  d <- posterior::as_draws_df(fit)
-  a <- data$GroupAlignment
-  grid <- seq(quantile(a, 0.02, names = FALSE), quantile(a, 0.98, names = FALSE),
-              length.out = grid_size)
-  z <- zebra_alignment_to_z(data, grid)
-  do.call(rbind, lapply(c("pre-approach", "post-approach"), function(label) {
-    x <- as.integer(label == "post-approach")
-    adj <- zebra_adjust_terms(d, data, x)
-    do.call(rbind, lapply(seq_along(grid), function(g) {
-      eta <- zebra_kappa_eta(d, x, z[g])
-      R <- Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
-      iv <- interval_row(R, prob = prob)
-      data.frame(condition = label, alignment = grid[g], mean = iv[["mean"]],
-                 low = iv[["low"]], high = iv[["high"]])
-    }))
-  }))
-}
-
-# The model's SpeedZ at speeds in m/s (twin of speed_to_z); SpeedSq at SpeedZ
-# values (speed_sq_of). Standardizations are read back from the columns.
-zebra_speed_to_z <- function(data, speed) {
-  ls <- log(data$Speed); z <- data$SpeedZ
-  s <- sd(ls) / sd(z); m <- mean(ls) - s * mean(z)
-  (log(speed) - m) / s
-}
-zebra_speed_sq_of <- function(data, z) {
-  sq <- data$SpeedZ^2; q <- data$SpeedSq
-  s <- sd(sq) / sd(q); m <- mean(sq) - s * mean(q)
-  (z^2 - m) / s
-}
-
-# Mean resultant length against alignment and speed together (twin of
-# speed_alignment_response): before and after the approach, population curves
-# against group alignment at fixed speeds (by_speed) and against speed at
-# fixed alignments (by_alignment), with the neighbor speed and distance
-# averaged over their observed values in the period. Each period's curves
-# span its observed range (range_q quantiles), and only fixed levels inside
-# it are drawn. Returns a long data frame.
-zebra_speed_alignment_response <- function(fit, data, speeds = c(0.1, 0.3, 1, 3),
-                                           alignments = c(0.2, 0.4, 0.6, 0.8, 0.95),
-                                           grid_size = 60L, prob = 0.9,
-                                           range_q = c(0.02, 0.98)) {
-  d <- posterior::as_draws_df(fit)
-  b0 <- zebra_draw(d, "b_kappa_Intercept"); bp <- zebra_draw(d, "b_kappa_Approach")
-  ba <- zebra_draw(d, "b_kappa_AlignmentZ"); bpa <- zebra_draw(d, "b_kappa_Approach:AlignmentZ")
-  bsp <- zebra_draw(d, "b_kappa_SpeedZ"); bpsp <- zebra_draw(d, "b_kappa_Approach:SpeedZ")
-  bsq <- zebra_draw(d, "b_kappa_SpeedSq"); bpsq <- zebra_draw(d, "b_kappa_Approach:SpeedSq")
-  curve <- function(z_al, z_sp, p) {
-    others <- zebra_adjust_terms(d, data, p, exclude = c("AlignmentZ", "SpeedZ", "SpeedSq"))
-    q_sp <- zebra_speed_sq_of(data, z_sp)
-    eta <- outer(b0 + p * bp, rep(1, length(z_al))) + outer(ba + p * bpa, z_al) +
-      outer(bsp + p * bpsp, z_sp) + outer(bsq + p * bpsq, q_sp)
-    R <- Reduce(`+`, lapply(others, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(others)
-    iv <- t(apply(R, 2, interval_row, prob = prob))
-    list(mean = iv[, "mean"], low = iv[, "low"], high = iv[, "high"])
+  d <- d[sort(sample.int(nrow(d), min(n_draws, nrow(d)))), ]
+  # A predictor at values on the scale of `raw`, standardized as the column z.
+  standardize <- function(v, raw, z) {
+    s <- sd(raw) / sd(z)
+    (v - (mean(raw) - s * mean(z))) / s
   }
-  out <- list()
-  for (label in c("pre-approach", "post-approach")) {
-    p <- as.integer(label == "post-approach")
-    sel <- data$Approach == p
-    ar <- quantile(data$GroupAlignment[sel], range_q, names = FALSE)
-    sr <- quantile(data$Speed[sel], range_q, names = FALSE)
-    a_grid <- seq(ar[1], ar[2], length.out = grid_size)
-    s_grid <- exp(seq(log(max(sr[1], 1e-3)), log(sr[2]), length.out = grid_size))
-    for (v in speeds) if (v >= sr[1] && v <= sr[2]) {
-      cv <- curve(zebra_alignment_to_z(data, a_grid),
-                  rep(zebra_speed_to_z(data, v), grid_size), p)
-      out[[length(out) + 1L]] <- data.frame(condition = label, panel = "by_speed",
-        level = v, x = a_grid, mean = cv$mean, low = cv$low, high = cv$high)
-    }
-    for (a in alignments) if (a >= ar[1] && a <= ar[2]) {
-      cv <- curve(rep(zebra_alignment_to_z(data, a), grid_size),
-                  zebra_speed_to_z(data, s_grid), p)
-      out[[length(out) + 1L]] <- data.frame(condition = label, panel = "by_alignment",
-        level = a, x = s_grid, mean = cv$mean, low = cv$low, high = cv$high)
-    }
-  }
-  do.call(rbind, out)
-}
-
-zebra_observed_alignment_bins <- function(data, n_bins = 8L) {
-  edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L),
-                    names = FALSE)
-  do.call(rbind, lapply(levels(data$Condition), function(cond) {
-    g <- data[data$Condition == cond, ]
-    # numpy.digitize on the interior edges (right-open bins).
-    b <- pmin(pmax(findInterval(g$GroupAlignment, edges[2:n_bins]), 0L), n_bins - 1L)
-    do.call(rbind, lapply(sort(unique(b)), function(i) {
-      r <- g$RelHeading[b == i]
-      data.frame(condition = cond, alignment = mean(g$GroupAlignment[b == i]),
-                 R = resultant_length(r), n = length(r))
+  move <- list(
+    speed = function(step, v) {
+      step$SpeedZ <- standardize(log(v), log(data$Speed), data$SpeedZ)
+      step$NeighborSpeedZ <- standardize(log(v), log(data$NeighborSpeed), data$NeighborSpeedZ)
+      step
+    },
+    distance = function(step, v) {
+      step$DistanceZ <- standardize(log(v), log(data$GroupDistance), data$DistanceZ)
+      step
+    },
+    alignment = function(step, v) {
+      step$AlignmentZ <- zebra_alignment_to_z(data, v)
+      step
+    })
+  column <- c(speed = "Speed", distance = "GroupDistance", alignment = "GroupAlignment")
+  do.call(rbind, lapply(names(move), function(predictor) {
+    do.call(rbind, lapply(0:1, function(x) {
+      steps <- data[data$Approach == x, ]
+      range <- quantile(steps[[column[[predictor]]]], c(0.02, 0.98), names = FALSE)
+      if (predictor == "speed") range[1] <- max(range[1], min_speed)
+      grid <- if (predictor == "alignment") seq(range[1], range[2], length.out = grid_size) else
+        exp(seq(log(range[1]), log(range[2]), length.out = grid_size))
+      steps <- steps[sort(sample.int(nrow(steps), min(n_steps, nrow(steps)))), ]
+      mu <- zebra_draw(d, "b_beta0_Intercept") + x * zebra_draw(d, "b_beta0_Approach")
+      do.call(rbind, lapply(grid, function(v) {
+        kappa <- zebra_kappa(zebra_step_kappa_eta(d, move[[predictor]](steps, v), track = FALSE))
+        density <- rowMeans(zebra_window_density(matrix(mu, nrow(kappa), ncol(kappa)), kappa))
+        iv <- interval_row(density, prob = prob)
+        data.frame(predictor = predictor, condition = c("pre", "post")[x + 1], value = v,
+                   mean = iv[["mean"]], low = iv[["low"]], high = iv[["high"]])
+      }))
     }))
   }))
 }
 
-# Mean resultant length against neighbor alignment for one flight, before and
-# after the approach (R version of Python's group_summary_stats): the curve of a
-# typical zebra (zebra terms at zero) with its HDI band, averaged over the
+# Predictive density at the mean direction against neighbor alignment for one
+# flight, before and after the approach (R version of Python's
+# group_summary_stats): the curve of a typical zebra (zebra terms at zero) with its HDI band, averaged over the
 # period's speeds and neighbor distances, over the period's alignments; and one
 # posterior-mean curve per zebra (adding its concentration intercept and
 # slopes, averaged over its own steps) over the alignments it experienced. data
@@ -408,8 +360,8 @@ zebra_flight_alignment <- function(fit, data, prob = 0.9, grid_size = 40L) {
   a_i <- zebra_group_draws(d, tracks, "Intercept")
   aZ_i <- zebra_group_draws(d, tracks, "AlignmentZ")
   aP_i <- zebra_group_draws(d, tracks, "Approach")
-  mean_A <- function(eta, adj)
-    Reduce(`+`, lapply(adj, function(v) resultant_length_from_concentration(zebra_kappa(eta + v)))) / length(adj)
+  mean_density <- function(eta, adj)
+    Reduce(`+`, lapply(adj, function(v) zebra_peak_density(zebra_kappa(eta + v)))) / length(adj)
   curves <- list(); band <- list()
   for (k in c("pre", "post")) {
     x <- as.integer(k == "post")
@@ -418,8 +370,8 @@ zebra_flight_alignment <- function(fit, data, prob = 0.9, grid_size = 40L) {
                 length.out = grid_size)
     z <- zebra_alignment_to_z(data, grid)
     adj <- zebra_adjust_terms(d, data, x)
-    R <- mean_A(outer(a0 + x * a1, rep(1, grid_size)) + outer(ba + x * bpa, z), adj)
-    iv <- t(apply(R, 2, interval_row, prob = prob))
+    y <- mean_density(outer(a0 + x * a1, rep(1, grid_size)) + outer(ba + x * bpa, z), adj)
+    iv <- t(apply(y, 2, interval_row, prob = prob))
     band[[k]] <- data.frame(condition = k, alignment = grid, mean = iv[, "mean"],
                             low = iv[, "low"], high = iv[, "high"])
     curves[[k]] <- do.call(rbind, lapply(seq_along(tracks), function(j) {
@@ -429,11 +381,11 @@ zebra_flight_alignment <- function(fit, data, prob = 0.9, grid_size = 40L) {
       gj <- seq(quantile(al, 0.05, names = FALSE), quantile(al, 0.95, names = FALSE),
                 length.out = grid_size)
       zj <- zebra_alignment_to_z(data, gj)
-      Rj <- mean_A(outer(a0 + x * a1 + a_i[, j] + x * aP_i[, j], rep(1, grid_size)) +
+      yj <- mean_density(outer(a0 + x * a1 + a_i[, j] + x * aP_i[, j], rep(1, grid_size)) +
                    outer(ba + x * bpa + aZ_i[, j], zj),
                    zebra_adjust_terms(d, data[sel, ], NULL, n = 10L, track = tracks[j]))
       data.frame(condition = k, Track = tracks[j], alignment = gj,
-                 R = colMeans(Rj))
+                 density = colMeans(yj))
     }))
   }
   list(band = do.call(rbind, band), curves = do.call(rbind, curves))

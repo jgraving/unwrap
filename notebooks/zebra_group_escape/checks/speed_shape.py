@@ -9,7 +9,7 @@ approach interaction (:data:`models.MODEL_VARIANTS`) and writes
 ``results/speed_shape.json``: the approach
 decomposition and sampling gate of the final model in both forms, and the
 leave-one-zebra-out ELPD of the squared minus the straight-line form for the
-final model, "Self" and "+ others' motion". It samples nothing.
+final model, "+ focal speed" and "+ neighbor distance". It samples nothing.
 
 The straight-line models are the pinned main fits (:mod:`fit`). The squared
 ones are read from the folders given with ``--fits`` and checked by SHA-256:
@@ -38,9 +38,9 @@ QUADRATIC = " (quadratic speed)"
 UNWRAP_COMMIT = "4d7c22a25c0ca7ccb1170c04e2566db282509844"
 #: The fits with a squared speed term: ``model -> (file stem, SHA-256)``.
 QUADRATIC_FITS = {
-    "Self": ("zebra_masked5m_k3_log_lin_Q0",
+    "+ focal speed": ("zebra_masked5m_k3_log_lin_Q0",
              "8f9985b40b60f51275c28a288e06d1b3de696765adf145a27b99790486ecaed3"),
-    "+ others' motion": ("zebra_masked5m_k3_log_lin_Q1",
+    "+ neighbor distance": ("zebra_masked5m_k3_log_lin_Q1",
                          "c1868c0bf0000dfc4e4b3fc9694840c7d6e8a630edd03a56c49a04fc1f32e455"),
     FINAL: ("zebra_masked5m_k3_log_lin_spread_Q2",
             "9f9c463b6363a430c34e77d898d02f9f7b7089354d8011b0d0e3279ea4829cdf"),

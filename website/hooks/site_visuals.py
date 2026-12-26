@@ -277,7 +277,7 @@ EXAMPLES = [
     ("uniform", "Bat homing", "Do blocked or disrupted senses change how directly bats head for home?", "Von Mises and uniform mixture", "call-split", "bat_homing", "decomposing-homing-in-sensory-deprived-bats", True, None),
     ("two", "Locust decision-making", "Does a marching locust keep going with the optic flow or turn to join one of two swarms?", "Two-direction mixture", "call-split", "locust_decision", "testing-mechanistic-hypotheses-for-locust-marching", True, None),
     ("walk", "Correlated steps", "How much does each step's direction depend on the step before?", "Autocorrelated headings", "chart-timeline-variant", "correlated_steps", "", True,
-     (21, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
+     (18, 0, "Autocorrelation of headings and of model residuals against separation, for five datasets.")),
     ("periodic", "Periodic predictors", "Daily rhythms in black bear detections, where time repeats but the outcome is not an angle.", "Binomial GLMM", "sine-wave", "bear_activity", "periodic-predictors-activity-rhythms", True, None),
     ("policy", "Normative and mechanistic interpretations", "Why headings follow a von Mises distribution, and which circuits could produce one.", "Policy and circuit simulations", "target", "normative_mechanistic", "normative-and-mechanistic-interpretations", True,
      (8, 0, "Densities of the first heading and simulated paths to a goal at four concentrations.")),

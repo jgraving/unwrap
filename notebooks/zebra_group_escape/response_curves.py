@@ -19,41 +19,6 @@ from .step_terms import (
 )
 
 
-def alignment_response(idata, df, *, grid_size=60, hdi_prob=0.9, flight=None):
-    """Population-level mean resultant length against group alignment.
-
-    For pre- and post-approach, evaluates the kappa linear predictor of a model with
-    ``AlignmentZ`` (and optionally ``Approach:AlignmentZ``) over a grid
-    of raw alignment values spanning the data, with the zebra offsets at
-    zero. In a pooled fit the curve is that of ``flight``, or with
-    ``flight=None`` the equally weighted average over the flights in ``df``
-    (:func:`flight_kappa_terms`). Returns the
-    grid and, before and after the approach, the posterior mean and HDI of the mean resultant
-    length ``A(kappa)`` of the relative heading (1 = always moves exactly
-    with the group). Speed is averaged over the speeds observed in each
-    period (:func:`speed_terms`).
-    """
-    post = idata.posterior
-    a_raw = df["GroupAlignment"].to_numpy(float)
-    grid = np.linspace(np.quantile(a_raw, 0.02), np.quantile(a_raw, 0.98), grid_size)
-    z = alignment_to_z(df, grid)
-
-    b0 = flat_draws(idata, "kappa_Intercept")
-    bp = flat_draws(idata, "kappa_Approach") if "kappa_Approach" in post else 0.0
-    ba = flat_draws(idata, "kappa_AlignmentZ")
-    bpa = (flat_draws(idata, "kappa_Approach:AlignmentZ")
-           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
-    out = {"grid": grid}
-    for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
-        eta = b0[None, :] + p * np.atleast_1d(bp)[None, :] + z[:, None] * (ba + p * bpa)[None, :]
-        R = np.mean([resultant_length_from_concentration(kappa_from_eta(eta + (t + v)[None, :]))
-                     for t in flight_kappa_terms(idata, df, flight)
-                     for v in speed_terms(idata, df, p)], axis=0)
-        low, high = linear_hdi(R, hdi_prob, axis=1)
-        out[label] = {"mean": R.mean(axis=1), "low": low, "high": high}
-    return out
-
-
 def speed_density_curves(idata, df, *, min_speed=0.03, **kwargs):
     """:func:`predictor_density_curves` for speed."""
     return predictor_density_curves(idata, df, "speed", min_value=min_speed, **kwargs)
@@ -126,121 +91,6 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
             out["ind"].append((str(t), k, grid,
                                np.array([dens(sub, p, v, dr, True).mean() for v in grid])))
     return out
-
-
-def speed_alignment_response(idata, df, *, speeds=(0.1, 0.3, 1.0, 3.0),
-                             alignments=(0.2, 0.4, 0.6, 0.8, 0.95),
-                             grid_size=60, hdi_prob=0.9, flight=None,
-                             range_q=(0.02, 0.98)):
-    """Mean resultant length against alignment and speed together.
-
-    Like the locust density x order summary: before and after the
-    approach, curves of the population mean resultant length ``A(kappa)``
-    against group alignment at fixed speeds (``by_speed``), and against
-    speed at fixed alignments (``by_alignment``). Zebra offsets are zero
-    and the flights are averaged with equal weight (or ``flight`` alone).
-    Each period's curves span that period's observed range (``range_q``
-    quantiles) of the swept variable, and only the fixed levels inside the
-    period's range are drawn.
-
-    Returns ``{"pre-approach": {...}, "post-approach": {...}}`` with
-    ``by_speed`` and ``by_alignment`` lists of
-    ``(level, grid, mean, low, high)``.
-    """
-    post = idata.posterior
-    b0 = flat_draws(idata, "kappa_Intercept")
-    bp = flat_draws(idata, "kappa_Approach") if "kappa_Approach" in post else 0.0
-    ba = flat_draws(idata, "kappa_AlignmentZ")
-    bpa = (flat_draws(idata, "kappa_Approach:AlignmentZ")
-           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
-    def coef(var):
-        return flat_draws(idata, var) if var in post else np.zeros_like(b0)
-
-    bsp, bpsp = coef("kappa_SpeedZ"), coef("kappa_Approach:SpeedZ")
-    bsq, bpsq = coef("kappa_SpeedSq"), coef("kappa_Approach:SpeedSq")
-    terms = flight_kappa_terms(idata, df, flight)
-
-    def curve(z_al, z_sp, p):
-        # The other concentration predictors (neighbor speed and distance)
-        # averaged over their observed values in the period.
-        others = speed_terms(idata, df, p, exclude=("AlignmentZ", "SpeedZ", "SpeedSq"))
-        terms_p = [np.atleast_1d(t) + o for t in terms for o in others]
-        # z_al, z_sp: (G,) predictor values along the curve.
-        q_sp = speed_sq_of(df, z_sp) if "SpeedSq" in df else np.zeros_like(z_sp)
-        eta = (b0 + p * bp)[None, :] + z_al[:, None] * (ba + p * bpa)[None, :] \
-            + z_sp[:, None] * (bsp + p * bpsp)[None, :] + q_sp[:, None] * (bsq + p * bpsq)[None, :]
-        R = np.mean([resultant_length_from_concentration(kappa_from_eta(eta + t[None, :]))
-                     for t in terms_p], axis=0)                              # (G, S)
-        return R.mean(axis=1), *linear_hdi(R, hdi_prob, axis=1)
-
-    out = {}
-    for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
-        sel = df["Approach"].to_numpy() == p
-        a_lo, a_hi = np.quantile(df.loc[sel, "GroupAlignment"], range_q)
-        s_lo, s_hi = np.quantile(df.loc[sel, "Speed"], range_q)
-        a_grid = np.linspace(a_lo, a_hi, grid_size)
-        s_grid = np.geomspace(max(s_lo, 1e-3), s_hi, grid_size)
-        by_speed = []
-        for v in speeds:
-            if s_lo <= v <= s_hi:
-                z_sp = np.full(grid_size, float(speed_to_z(df, v)))
-                by_speed.append((v, a_grid, *curve(alignment_to_z(df, a_grid), z_sp, p)))
-        by_align = []
-        for a in alignments:
-            if a_lo <= a <= a_hi:
-                z_al = np.full(grid_size, float(alignment_to_z(df, a)))
-                by_align.append((a, s_grid, *curve(z_al, speed_to_z(df, s_grid), p)))
-        out[label] = {"by_speed": by_speed, "by_alignment": by_align}
-    return out
-
-
-def resultant_length_table(idata, df, alignments=(0.6, 0.8), *, hdi_prob=0.9,
-                           flight=None):
-    """Mean resultant length A(kappa) at chosen alignments, before and after.
-
-    The readable version of the concentration coefficients: before and
-    after the approach, at each raw group alignment in ``alignments``, the posterior mean and
-    HDI of the population-level mean resultant length of the
-    heading relative to the group (1 = every step goes the group's way).
-    In a pooled fit, for ``flight`` or the average flight (as in
-    :func:`alignment_response`), averaged over the speeds observed in each
-    period.
-    """
-    post = idata.posterior
-    b0 = flat_draws(idata, "kappa_Intercept")
-    bp = flat_draws(idata, "kappa_Approach")
-    ba = flat_draws(idata, "kappa_AlignmentZ")
-    bpa = (flat_draws(idata, "kappa_Approach:AlignmentZ")
-           if "kappa_Approach:AlignmentZ" in post else np.zeros_like(b0))
-    rows = []
-    for label, p in (("pre-approach", 0.0), ("post-approach", 1.0)):
-        for a in alignments:
-            z = float(alignment_to_z(df, a))
-            R = np.mean([resultant_length_from_concentration(kappa_from_eta(b0 + p * bp + z * (ba + p * bpa) + v + t))
-                         for t in flight_kappa_terms(idata, df, flight)
-                         for v in speed_terms(idata, df, p)], axis=0)
-            lo, hi = linear_hdi(R, hdi_prob)
-            rows.append({"approach": label, "group alignment": a,
-                         "mean resultant length": R.mean(),
-                         f"{int(hdi_prob * 100)}% HDI low": lo,
-                         f"{int(hdi_prob * 100)}% HDI high": hi})
-    return pd.DataFrame(rows)
-
-
-def observed_alignment_bins(df, n_bins=8):
-    """Observed mean resultant length of ``RelHeading`` in alignment bins, before and after the approach."""
-    edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
-    rows = []
-    for cond, g in df.groupby("Condition", observed=True):
-        b = np.clip(np.digitize(g["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
-        for i in range(n_bins):
-            r = g["RelHeading"].to_numpy()[b == i]
-            if r.size:
-                rows.append({"Condition": str(cond),
-                             "alignment": float(g["GroupAlignment"].to_numpy()[b == i].mean()),
-                             "R": float(np.hypot(np.cos(r).mean(), np.sin(r).mean())),
-                             "n": int(r.size)})
-    return pd.DataFrame(rows)
 
 
 def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_HDI_PROB,
@@ -401,7 +251,7 @@ def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,
 
 
 def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
-                        flight=None):
+                        flight=None, quantity=resultant_length_from_concentration):
     """Mean resultant length against neighbor alignment before and after the
     approach, for the population and for each zebra, in the "× alignment" model.
 
@@ -412,6 +262,8 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
     curve is that of the flight ``flight``, or the equally weighted average
     over the flights in ``df``. Curves are averaged over the speeds observed
     in the period (each zebra's curve over its own observed speeds).
+    ``quantity`` maps a concentration to what is averaged and returned, such as
+    ``before_after.peak_density`` for the density at the mean direction.
     """
     a0 = flat_draws(idata, "kappa_Intercept")
     a1 = flat_draws(idata, "kappa_Approach")
@@ -442,7 +294,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
         grid = np.linspace(lo, hi, grid_size)
         z = alignment_to_z(df, grid)
         eta = (a0 + x * a1)[:, None] + z[None, :] * (ba + x * bpa)[:, None]    # (S, G)
-        R = np.mean([resultant_length_from_concentration(kappa_from_eta(eta + (np.atleast_1d(t) + v)[:, None]))
+        R = np.mean([quantity(kappa_from_eta(eta + (np.atleast_1d(t) + v)[:, None]))
                      for t in flight_terms for v in speed_terms(idata, df, x)], axis=0)
         low, high = linear_hdi(R, hdi_prob, axis=0)
         out[f"R_group_{k}"] = {"grid": grid, "mean": R.mean(axis=0),
@@ -458,7 +310,7 @@ def group_summary_stats(idata, df, *, hdi_prob=SUMMARY_HDI_PROB, grid_size=40,
             eta_j = ((a0 + x * a1 + a_i[:, j] + x * aP_i[:, j])[:, None]
                      + zj[None, :] * (ba + x * bpa + aZ_i[:, j])[:, None])
             # Averaged over the zebra's own observed speeds in this period.
-            Rj = np.mean([resultant_length_from_concentration(kappa_from_eta(eta_j + v[:, None]))
+            Rj = np.mean([quantity(kappa_from_eta(eta_j + v[:, None]))
                           for v in speed_terms(idata, df[sel], None, n=10, track=t)], axis=0)
             curves.append((gj, Rj.mean(axis=0)))
             curve_tracks.append(t)

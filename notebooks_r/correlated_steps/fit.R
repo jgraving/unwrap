@@ -187,8 +187,8 @@ hac_load_every_second <- function(tables) {
   other_half <- hac_load_or_fit("hac_r_locust_density_own_direction_every2_other",
                                 tables$locust_marching)
   gates <- do.call(rbind, c(lapply(names(thinned), function(k)
-    cbind(fit = HAC_EVERY2[[k]], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
-    list(cbind(fit = "hac_r_locust_density_own_direction_every2_other",
+    cbind(fit = HAC_STUDIES[k, "title"], hac_gates(thinned[[k]], k, hac_thin(tables[[k]], 2L)))),
+    list(cbind(fit = "Locust density–order, the other half",
                hac_gates(other_half, "locust_marching")))))
   list(thinned = thinned, other_half = other_half, gates = gates)
 }
