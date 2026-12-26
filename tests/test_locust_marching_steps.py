@@ -95,7 +95,7 @@ def test_models_have_the_parameters_the_summaries_read(steps):
 
 def test_order_effects_rows(steps, draws):
     table = posthoc.order_effects(draws, steps)
-    assert set(table["quantity"]) == {"concentration", "agreement"}
+    assert set(table["quantity"]) == {"within", "between"}
     assert (table["low"] <= table["mean"]).all() and (table["mean"] <= table["high"]).all()
     assert table["high"].max() < 1
 
@@ -299,7 +299,7 @@ def test_individual_direction_scores_match_the_full_model_without_slopes(steps, 
 def test_individual_direction_effects_by_order(steps, individual_fit):
     by_order, _, idata = individual_fit
     table = posthoc.order_effects(posthoc.standard_names(idata, steps), steps)
-    agreement = table[table["quantity"] == "agreement"]
+    agreement = table[table["quantity"] == "between"]
     assert len(table) == 8 and agreement["mean"].nunique() == (4 if by_order else 1)
 
 
@@ -402,3 +402,68 @@ def test_drawings_of_the_stimulus_include_identical_headings():
     trajectory_plots.plot_order_density_pairwise_trajectories(save=False)
     assert len(plt.get_fignums()) == 2
     plt.close("all")
+
+
+def test_population_table_describes_every_parameter():
+    """Fits of both kinds of model give one described row per population parameter."""
+    rng = np.random.default_rng(0)
+    x = lambda *shape: rng.normal(1.0, 0.1, (2, 50, *shape))  # noqa: E731
+    slopes = {"kappa_slope": x(3), "kmu_slope": x(3)}
+    full = az.from_dict(
+        {"posterior": {"mu": x(), "kappa_intercept": x(), "kmu_intercept": x(), "sigma": x(),
+                       "z": x(4), **slopes}},
+        coords={"term": models.TERMS}, dims={name: ["term"] for name in slopes})
+    bambi = az.from_dict({"posterior": {
+        "mu": x(), "agreement": x(), "kappa_intercept": x(), "sigma": x(), "direction": x(4),
+        **{f"kappa_{t}": x() for t in models.TERMS}}})
+    first = az.from_dict({"posterior": {
+        "Intercept": x(), "kappa_Intercept": x(),
+        **{f"{p}{t}": x() for p in ("", "kappa_") for t in models.TERMS}}})
+    for idata, n in ((full, 10), (bambi, 7), (first, 8)):
+        table = posthoc.population_table(idata)
+        assert len(table) == n and table.index.is_unique
+        assert list(table) == ["mean", "low", "high", "name in the code"]
+
+
+def test_effects_table_has_one_row_per_order():
+    effects = pd.DataFrame([dict(quantity=q, order=o, mean=0.5, low=0.4, high=0.6)
+                            for q in ("within", "between") for o in (0.0, 0.2, 1.0)])
+    table = posthoc.effects_table(effects)
+    assert list(table) == ["within", "between"] and list(table.index) == [0.0, 0.2, 1.0]
+    assert table.loc[0.2, "within"] == "0.50 [0.40, 0.60]"
+
+
+def test_condition_resultant_lengths_separate_the_two_levels():
+    """Two conditions: consistent animals in opposite directions, and
+    inconsistent animals that agree. Animals with few headings count only
+    between animals."""
+    z = np.array([0.9, -0.9, 0.2, 0.2, 1.0])
+    n = np.array([20, 20, 20, 20, 2])
+    within, between = posthoc.condition_resultant_lengths(
+        z.astype(complex), n, np.array([0, 0, 1, 1, 1]))
+    np.testing.assert_allclose(within, [0.9, 0.2])
+    np.testing.assert_allclose(between, [0.0, 1.0], atol=1e-12)
+
+
+def test_resultant_length_ppc_covers_data_from_the_model():
+    """Data simulated with the parameters of the fit lie inside most intervals."""
+    rng = np.random.default_rng(4)
+    animals = pd.DataFrame([(d, o) for d in (1.0, 64.0) for o in (0.0, 1.0) for _ in range(12)],
+                           columns=["density", "order"])
+    animals["t_density"] = np.log2(animals["density"]) / 3 - 1
+    animals["t_order"] = 2 * animals["order"] - 1
+    direction, kappa = rng.vonmises(0.0, np.where(animals["order"] == 1, 8.0, 0.5)), 2.0
+    df = animals.loc[animals.index.repeat(25)].rename_axis("animal_id").reset_index()
+    df["y"] = rng.vonmises(direction[df["animal_id"]], kappa)
+    slope = (np.log(np.expm1(8.0)) - np.log(np.expm1(0.5))) / 2
+    middle = (np.log(np.expm1(8.0)) + np.log(np.expm1(0.5))) / 2
+    full = lambda v: np.full((1, 400), v)  # noqa: E731
+    idata = az.from_dict(
+        {"posterior": {"mu": full(0.0), "sigma": full(0.01), "kappa_intercept": full(np.log(kappa)),
+                       "kmu_intercept": full(middle), "kappa_slope": np.zeros((1, 400, 3)),
+                       "kmu_slope": np.broadcast_to([0.0, slope, 0.0], (1, 400, 3)).copy()}},
+        coords={"term": models.TERMS},
+        dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
+    check = posthoc.resultant_length_ppc(idata, df, n_draws=300)
+    assert len(check) == 8 and (check["low"] <= check["high"]).all()
+    assert check["observed"].between(check["low"], check["high"]).sum() >= 6

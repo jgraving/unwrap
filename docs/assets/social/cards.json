@@ -104,6 +104,11 @@
     "title": "Circular GLMs",
     "description": "Linear predictors for mean direction and for concentration."
   },
+  "math/integrated-directions.md": {
+    "image": "assets/social/math-integrated-directions.png",
+    "title": "Marginal von Mises models",
+    "description": "Effects on the agreement between animals, with their mean directions integrated out."
+  },
   "math/mixtures.md": {
     "image": "assets/social/math-mixtures.png",
     "title": "Mixture extensions",
@@ -223,6 +228,11 @@
     "image": "assets/social/regression-basics.png",
     "title": "Visual guide to circular regression",
     "description": "Separate effects on mean direction and on concentration."
+  },
+  "renamed.md": {
+    "image": "assets/social/renamed.png",
+    "title": "Renamed functions",
+    "description": "The new names of functions that moved or were renamed."
   },
   "reporting.md": {
     "image": "assets/social/reporting.png",

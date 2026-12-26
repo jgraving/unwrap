@@ -36,6 +36,7 @@ from .population_density import (
     bootstrap_histogram_stats,
     bootstrap_kde_stats,
     population_validation_stats,
+    population_table,
 )
 from .hypothesis_tests import (
     OPTIC_FLOW,
@@ -43,6 +44,7 @@ from .hypothesis_tests import (
     mixture_parameters,
     hypothesis_log_densities,
     hypothesis_density_stats,
+    hypothesis_table,
     hypothesis_elpd_stats,
     hypothesis_individual_stats,
     hypothesis_elpd_individual_stats,

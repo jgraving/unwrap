@@ -53,6 +53,7 @@ PAGES = {
     "math/von-mises.md": "material/chart-bell-curve",
     "math/glms.md": "material/function-variant",
     "math/glmms.md": "material/account-group-outline",
+    "math/integrated-directions.md": "material/math-integral",
     "math/mixtures.md": "unwrap/mixture",
     "math/diagnostics.md": "material/stethoscope",
     "links.md": "material/link-variant",
