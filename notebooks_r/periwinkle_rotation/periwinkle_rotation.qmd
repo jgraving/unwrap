@@ -86,13 +86,15 @@ suppressPackageStartupMessages({
 })
 
 # The repository's R helpers (custom brms family + circular statistics)
-# and this study's post-hoc and figure code, found from any of the
+# and this study's data, model, post-hoc and figure code, found from any of the
 # directories the notebook may be run from.
 repo_root <- if (file.exists(file.path("..", "..", "R", "families.R"))) file.path("..", "..") else
     if (file.exists(file.path("..", "R", "families.R"))) ".." else
     if (file.exists(file.path("R", "families.R"))) "." else
     stop("Run this notebook from notebooks_r/periwinkle_rotation/, notebooks_r/ or from the repository root.")
 for (f in list.files(file.path(repo_root, "R"), "[.]R$", full.names = TRUE)) source(f)
+source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "data.R"))
+source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "models.R"))
 source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "periwinkle_rotation", "plots.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
@@ -123,7 +125,7 @@ checked against the SHA-256 the Python twin pins
 ```{r}
 #| cell-id: "8abe17c2"
 # The 31 headings and distances, with the headings in both frames (as
-# recorded and rotated by pi/2; periwinkle_table, in posthoc.R).
+# recorded and rotated by pi/2; periwinkle_table, in data.R).
 data <- periwinkle_table(file.path(ensure_data("periwinkles"), "periwinkles.csv"))
 cat(nrow(data), "periwinkles; distance", min(data$distance), "to", max(data$distance), "\n")
 head(data)
@@ -150,7 +152,7 @@ the Normal model has no notion that $-\pi$ and $\pi$ are the same
 direction.
 
 The priors are the Python twin's, which are Bambi's defaults
-(`posthoc.R`, `periwinkle_spec`): the identity-link intercept is circular
+(`models.R`, `periwinkle_spec`): the identity-link intercept is circular
 uniform, $\kappa$ has a half Student-$t$(4, 0, 1) prior and no predictors,
 and the Normal model's priors scale with each frame's response. Each fit
 uses seed 42 and four chains of 1000 warm-up and 1000 draws. With

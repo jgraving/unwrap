@@ -65,3 +65,13 @@ locust_fit_table <- function(merged_df) {
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data
 }
+
+# One row per locust: the direction y of its mean step (the steps have equal
+# length) and its scaled predictors.
+mean_direction_table <- function(data) {
+  ids <- droplevels(factor(data$animal_id))
+  first <- match(levels(ids), as.character(data$animal_id))
+  data.frame(animal_id = levels(ids),
+    y = atan2(as.vector(rowsum(sin(data$y), ids)), as.vector(rowsum(cos(data$y), ids))),
+    data[first, c("order", "density", "t_density", "t_order")], row.names = NULL)
+}

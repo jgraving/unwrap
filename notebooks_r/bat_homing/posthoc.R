@@ -207,7 +207,7 @@ rvm0 <- function(n, kappa) {
 # heading straight for the goal, above nearly every real bat), and an
 # average over the observed bats describes only those bats, with an
 # interval far narrower than any treatment difference the data support.
-new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
+new_individual_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
                             seed = 123) {
   lp <- function(...) t(posterior_linpred(fit, newdata = grid, re_formula = NA,
     draw_ids = draw_ids, ...))
