@@ -287,7 +287,7 @@ for example the locust ones:
 
 A snapshot is reused only when its
 model name, seed, draw budget, and warmup all match the fit cell,
-and the fixed-effects size is unchanged. Otherwise the cell says the
+and the number of population-level effects is unchanged. Otherwise the cell says the
 cache entry is stale and refits as usual. Leave the cache unset for
 `UNWRAP_R_QUICK` runs: a quick-budget fit saves under the same name
 and would replace the full-budget snapshot. The stored notebook

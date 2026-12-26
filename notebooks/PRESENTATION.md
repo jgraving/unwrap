@@ -60,7 +60,7 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 
 ## Technical terms
 
-- Use the standard term of the field for every method, model and mechanism: ring attractor, circular Kalman filter, partial pooling, random slope, mediator, mixture weight, bifurcation, optomotor response.
+- Use the standard term of the field for every method, model and mechanism: ring attractor, circular Kalman filter, partial pooling, individual-level slope, mediator, mixture weight, bifurcation, optomotor response.
 - Explain the term where it first appears on the page: what it is, how it works and what it does in this example. Then keep using the term.
 - Never replace a term with a paraphrase, not even in a table or a caption. "A ring of neurons" is not an explanation of a ring attractor. It leaves out what makes it one: the recurrent connections that stabilize a single bump of activity.
 - An explanation adds information. If a sentence says less than the term, it is too simple.
@@ -77,26 +77,26 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 
 ## Names of model components
 
-Every component and parameter has one name, in the text, tables, figures, code comments and guide. Explain it once in plain words, and then use only the name.
+Every component and parameter has one standard name. Use it where the reader looks things up: definitions, equations, tables, figure labels, captions, code comments and docstrings.
 
-| Component or parameter | Symbol | Name | Say what it is | Do not write |
+| Component or parameter | Symbol | Standard name | Say what it is | Also fine in prose |
 | --- | --- | --- | --- | --- |
-| The component for the directed headings | | von Mises component | It describes the directed headings | Directed component, directional component |
-| The component for the undirected headings | | Uniform component | It describes the undirected headings | Undirected component, noise, background |
-| The components of a mixture of two von Mises distributions | | Component 1 and component 2 | Say which direction each one describes | Modes (a mode is a peak of a density) |
-| Probability that a heading comes from a component, before the heading is known | ω (`w` in the code) | Mixture weight of the von Mises component, or of component 1 | Say what a weight of 1 means, for example that all headings are directed | Directed fraction, share of directed headings, mixing weight, component weight |
-| Probability that one observed heading came from a component | | Responsibility of the von Mises component | It uses the heading, the mixture weight and both densities | Directedness, membership |
-| Direction around which headings cluster | μ | Mean direction, of an individual or of the population | | Preferred direction (only for the behavior of an animal or the tuning of a cell), average direction |
-| How closely an individual's headings follow its mean direction | κ | Within-individual concentration | High κ means that the headings vary little | Precision, consistency (as names) |
-| How closely the individuals' mean directions agree | κ_μ | Between-individual concentration | High κ_μ means that different individuals move in similar directions | Alignment, agreement (as names) |
-| The concentration on a scale from 0 to 1 | R | Mean resultant length | Say whether it is within or between individuals | Directedness, agreement R |
-| The difference between an individual and the population | | Offset | | Random deviation |
+| The components of a von Mises–uniform mixture | | von Mises component, uniform component | They describe the directed and the undirected headings | Directed component, undirected component |
+| The components of a mixture of two von Mises distributions | | Component 1, component 2 | Say which direction each one describes | The left and the right component |
+| Probability that a heading comes from a component, before the heading is known | ω (`w` in the code) | Mixture weight of the von Mises component, or of component 1 | Say what a weight of 1 means, for example that all headings are directed | Weight, how often headings are directed |
+| Probability that one observed heading came from a component | | Responsibility of the von Mises component | It uses the heading, the mixture weight and both densities | Probability that this heading is directed |
+| Direction around which headings cluster | μ | Mean direction, of an individual or of the population | | Preferred direction, average direction |
+| How closely an individual's headings follow its mean direction | κ | Within-individual concentration | High κ means that the headings vary little | Precision, consistency |
+| How closely the individuals' mean directions agree | κ_μ | Between-individual concentration | High κ_μ means that different individuals move in similar directions | Agreement between individuals |
+| The concentration on a scale from 0 to 1 | R | Mean resultant length | Say whether it is within or between individuals | |
+| The difference between an individual and the population | | Individual-level effect: an offset, or an individual-level intercept or slope | Say once that the mixed-model literature calls it a random effect | Group-, site- or animal-level effect, animal-specific offset |
 
-- Write "within bats" or "between locusts" instead of "within individuals" when the page is about one species.
-- "Directed" and "undirected" describe headings and behavior, not components.
+- In prose, use the name that reads best, as long as it is clear which component or parameter it refers to: "the light makes the beetles agree on a direction", "sensory deprivation makes the bats less precise".
+- Write "within-bat" or "between-locust concentration" when the page is about one species. Use the longer form where the sentence reads better with it: "the concentration within a typical beetle is 3.4".
+- Do not call individual-level effects "random". In a Bayesian model every parameter is a random variable. Keep the word where it is part of a name in Bambi or brms.
+- Do not use a name that is wrong or that readers cannot look up: "directed fraction" for a mixture weight, "agreement R" for a mean resultant length, "random deviations" for offsets, "mode" for a component (a mode is a peak of a density).
 - "Alignment" is for neighbors in a group at one moment, and for the mean cosine to a named direction ("alignment with the goal").
 - A figure label for a mixture weight shows which component a weight of 1 stands for: "Mixture weight, p(directed)".
-- Everyday words such as "consistent" and "agree" are fine in an explanation or a conclusion: "Sensory deprivation reduces the concentration of the directed headings: the bats head home less precisely".
 
 ## Language
 

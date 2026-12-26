@@ -96,7 +96,7 @@ def concentrations():
                    fill=color == BLUE)
         handles.append(handle(color, style, f"{pct}th percentile, κ = {k:.1f}"))
     left.set(xlabel="Concentration intercept before softplus",
-             ylabel="Observation concentration κ", ylim=(0, None))
+             ylabel="Concentration κ", ylim=(0, None))
     right.text(0.5, -0.05, "heading relative to the mean direction", transform=right.transAxes,
                ha="center", va="top", size=9, color=MUTED)
     ring_legend(fig, handles, y=0.0)

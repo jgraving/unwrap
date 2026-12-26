@@ -17,9 +17,12 @@ $$
 $$
 
 $\boldsymbol{\beta}$ and $\boldsymbol{\alpha}$ are population-level
-coefficients. $\mathbf{b}_i$ and $\mathbf{a}_i$ are animal-specific offsets for
-mean direction and concentration. An offset can change a baseline
-intercept, a treatment response, or a continuous slope. The observation model is
+coefficients. $\mathbf{b}_i$ and $\mathbf{a}_i$ are individual-level effects:
+animal-specific offsets for mean direction and concentration. The mixed-model
+literature calls them random effects, but in a Bayesian model every parameter,
+including $\boldsymbol{\beta}$ and $\boldsymbol{\alpha}$, is a random variable.
+An offset can change a baseline intercept, a treatment response, or a continuous
+slope. The observation model is
 
 $$
 \begin{aligned}
@@ -117,9 +120,9 @@ y_{in}\mid\phi_i&\sim\mathcal{M}(\phi_i,\kappa_i),
 \end{aligned}
 $$
 
-$\boldsymbol{\gamma}$ describes how a predictor changes the between-animal
-concentration, and $\boldsymbol{\alpha}$ how it changes the concentration
-within each animal. The same predictor can have a large effect on one and a
+$\boldsymbol{\gamma}$ describes how a predictor changes the agreement
+between animals, and $\boldsymbol{\alpha}$ how it changes the consistency
+of each animal. The same predictor can have a large effect on one and a
 small effect on the other.
 
 ![Two panels plot the density at the mean direction against a standardized predictor from −2 to 2, with ring plots of the whole distribution at −2, 0 and 2. Between individuals, the density of the animals' mean directions rises steeply, from near the uniform value of 0.16 to about 0.8 per radian. Within individuals, the density of an animal's headings rises only slightly, from about 0.5 to 0.7 per radian.](../assets/glmm-two-concentrations.svg#only-light)
@@ -175,11 +178,11 @@ concentrated.
 The model above does not assume that an animal's direction before the event
 says anything about its direction after it. The alternative, one offset per
 animal plus a second offset for the change, builds in a limit. If the two
-offsets are independent and von Mises, the mean resultant length of the
-animals' mean directions after the event is
-$R(\kappa_{\mu,0})\,R(\kappa_{\mu,1})$, which can never be larger than
-its value before the event, $R(\kappa_{\mu,0})$. Use separate directions
-when an event might bring animals together.
+offsets are independent and von Mises, the agreement between animals after
+the event, as a mean resultant length, is
+$R(\kappa_{\mu,0})\,R(\kappa_{\mu,1})$, which can never be larger than the
+agreement before it, $R(\kappa_{\mu,0})$. Use separate directions when an
+event might bring animals together.
 
 The [zebra example](../notebooks/zebra_group_escape.ipynb) fits this kind of
 model to the headings of zebras before and after a person approaches, with

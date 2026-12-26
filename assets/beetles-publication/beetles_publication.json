@@ -54,13 +54,13 @@
       ]
     }
   },
-  "code_revision": "f07edf52f6f8cedfe0659abe4b72ee516e0d0883",
+  "code_revision": "1bc2cb43b7bdc5fed4e8d40e81ed62e8dbda9047",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "5fdde4300528463e342327db02c9a62e5c036b3e374d8e05c60bd60404d1ad82",
+    "notebooks/beetle_light_pollution/figures.py": "d519ec1911b3b5b91e7ddf35c0372259473ee058c4a230d76b3d7cd5bc6031d1",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "2a50bda50d28ebbb02c12247ad2ff4022eefd64842da64efa5ebe14feff1aa36",
+    "notebooks/beetle_light_pollution/plots.py": "e8ed9d4624973ed03fd57adb962792a24cfff4f8c9ca6238b079f880c0216385",
     "notebooks/beetle_light_pollution/data.py": "ed535b68e3a82607cc71b2536b1d39468ba9de79ce09cc1ae6b266a19c7cbfdc",
     "unwrap/circular.py": "0f8805a4a10a0a4505cd59f4f88eacb966290a5827a201e5f983c076b782ab2a",
     "unwrap/vonmises.py": "493ce5da8c258bc3dc9d8c7ea68f63c2046024a221ad27d488c5d42a79787d15",

@@ -216,7 +216,7 @@ grouping. A model is worth the extra work when any of these holds:
   is one,
 - a treatment could change direction, concentration or both,
 - you have a continuous predictor, or more than one predictor, or
-- headings may have more than one peak, or some of them may be undirected.
+- headings may have more than one mode, or some of them may be undirected.
 
 Each test corresponds to a model term. The Rayleigh test becomes the
 concentration (`kappa ~ 1`), the Watson-Williams test a treatment effect
@@ -233,7 +233,7 @@ mapping.
 
 The identity link for mean direction and the softplus link for
 concentration. These are the defaults throughout unwrap. In a mixture, use
-the logit link for the mixture weight.
+the logit link for the weight.
 
 - **Mean direction: identity.** The von Mises likelihood depends on the
   mean direction only through $\cos(y-\mu)$, which repeats every full
@@ -257,25 +257,24 @@ options and their effect on sampling.
 <details class="uw-faq" markdown>
 <summary>My headings look bimodal, or partly random. What then?</summary>
 
-A single von Mises distribution has one peak, so it
+A single von Mises distribution has one preferred direction, so it
 describes two clusters, or a cluster plus scattered headings, as one weak
 cluster with a low concentration. Use a [mixture](math/mixtures.md):
 
 - **von Mises–uniform** when some headings are directed and the rest are not.
-  The mixture weight of the von Mises component is the probability that a
-  heading is directed, and its concentration describes only the directed
-  headings, so the model estimates how often animals orient and how closely
-  they follow their mean direction as separate parameters. The [bat homing
-  example](notebooks/bat_homing.ipynb) fits it.
+  The mixture weight is the probability that a heading is directed, and the
+  concentration describes only the directed headings, so the model estimates
+  how often animals orient and how precisely they do as separate parameters.
+  The [bat homing example](notebooks/bat_homing.ipynb) fits it.
 - **Two von Mises components** when there are two competing directions.
   The [locust decision-making example](notebooks/locust_decision.ipynb)
   fits it.
 
-Mixture weights, mean directions and concentrations can each depend on predictors and vary
-among animals. Watch for label switching when two components have the same
-form, and compare the mixture with a single von Mises model (see "How do I
-compare models?" below). These patterns can all have the same low mean
-resultant length; see [A low MRL does not tell you which pattern you
+Weights, directions and concentrations can each depend on predictors and vary among
+animals. Watch for label switching when two components have the same form, and compare
+the mixture with a single von Mises model (see "How do I compare models?" below). These
+patterns can all have the same low mean resultant length; see [A low MRL does not tell
+you which pattern you
 have](circular-data-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have).
 
 </details>

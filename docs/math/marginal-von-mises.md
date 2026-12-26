@@ -56,9 +56,10 @@ as a treatment or the density of the group.
 Use a marginal von Mises model when you have several headings per animal and
 
 - you ask whether a predictor changes the **between-animal concentration**, for
-  example whether animals move in more similar directions after a disturbance;
-- you want to separate it from the within-animal concentration, that is from how
-  closely each animal keeps to its own direction;
+  example whether animals agree more closely on a direction after a
+  disturbance;
+- you want to separate this agreement from how closely each animal keeps to its
+  own direction;
 - a model that samples a mean direction for each animal is slow or does not
   converge. This happens with many animals, and when the animals move in almost
   the same direction, so that $\kappa_\mu$ is very large.
@@ -69,9 +70,9 @@ flocks, or each animal in each condition.
 The data have **one row for each group**, which holds the number of its
 headings and the sums of their cosines and sines. A predictor can differ
 between rows, but not between the headings of one row. With one row per animal,
-the integrated direction is a random intercept. With one row per animal and
-condition, each animal has a separate direction in every condition. Other
-individual effects, such as random slopes, are sampled as usual.
+the integrated direction is an individual-level intercept. With one row per
+animal and condition, each animal has a separate direction in every condition.
+Other individual-level effects, such as slopes, are sampled as usual.
 
 Use another model when
 

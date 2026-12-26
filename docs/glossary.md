@@ -547,10 +547,11 @@ with a mean and an HDI.
 ### Multilevel (hierarchical) model
 
 A model for repeated measures, in which each individual (or group) has its
-own coefficients: population-level values plus individual **offsets**
-(random effects). The offsets come from a shared distribution whose
-spread is estimated, so the model describes both the population and each
-individual.
+own coefficients: population-level values plus individual **offsets**, the
+group- or individual-level effects. The mixed-model literature calls them
+random effects, but in a Bayesian model every parameter is a random
+variable. The offsets come from a shared distribution whose spread is
+estimated, so the model describes both the population and each individual.
 
 [Multilevel circular GLMs](math/multilevel-circular-glms.md) ·
 [Choose the level of prediction](math/multilevel-circular-glms.md#choose-the-level-of-prediction)

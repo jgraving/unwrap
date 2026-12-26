@@ -209,7 +209,8 @@ matter. The figure below simulates two kinds of animal that both head up the
 page. One takes every step independently of the last, so it zig-zags about a
 straight line. The other's steps are correlated, so it drifts smoothly from
 side to side (a). Then it calculates three measures for each kind, over a
-range of how directed the animals are.
+range of directedness, measured by the mean resultant length $R$ of an
+animal's headings.
 
 ![a: two simulated animals heading up the page with a mean resultant length near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against the mean resultant length. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as the mean resultant length grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures.svg#only-light)
 ![a: two simulated animals heading up the page with a mean resultant length near 0.85, one whose steps are independent and zig-zag about a straight line, one whose correlated steps wander smoothly. b: heading correlation against the mean resultant length. For independent steps it rises from 0 to 0.91 and lies on the grey band of shuffled headings; correlated steps lie above, by less as the mean resultant length grows. c: heading correlation centred per animal stays at zero for independent steps and rises to about 0.4 for correlated steps; the shuffled band stays at zero. d: turning-angle correlation falls to about −0.5 for independent steps, along the dotted headings-shuffled band, and to about −0.25 for correlated steps; the dashed turns-shuffled band stays at zero.](assets/rediscretization-correlation-measures-dark.svg#only-dark)
@@ -217,30 +218,28 @@ range of how directed the animals are.
 The grey bands are **shuffled nulls**: each animal's own headings (or
 turns) put in a random order, 200 times. Shuffling keeps how directed each
 animal is and removes any order among its steps, so a measure that sits in
-its band has found nothing beyond how directed the animals are.
+its band has found nothing beyond directedness.
 
 - **Heading correlation (b)**, the average agreement (cosine) between
-  successive headings, mostly measures how directed the animals are, which
-  is their mean resultant length $R$. An animal that always
+  successive headings, mostly measures directedness. An animal that always
   heads north has successive headings that agree even when each step is
   independent, so the blue curve climbs to 0.9 while staying on its null. The
   correlated animals sit higher, but the gap closes as the animals become more
   directed, so a high value of this measure alone is not evidence that the
   steps are correlated.
 - **Heading correlation centred per animal (c)** first subtracts each
-  animal's mean direction. Its null is zero at every mean resultant length,
+  animal's mean direction. Its null is zero at every level of directedness,
   so it separates the two kinds of animal cleanly. Use it (or the
   autocorrelation of a fitted model's residuals) to ask how much
   correlation between steps the analysis still has to account for.
-- **Turning-angle correlation (d)**, the correlation between successive
-  turns, is negative even for independent steps: after a step that happens
-  to swing left, the next step tends to swing back. That pull back grows
-  with the mean resultant length, towards −1/2 (dotted band). Shuffling each animal's
-  turns instead of its headings gives a null at zero (dashed band), and a
-  turning-angle correlation above that band means successive turns go the
-  same way: the steps are shorter than the animal's turns. That makes it the
-  measure for choosing the step length (panel b of the step-length figure
-  above), but not for how much correlation is left, because it does not
+- **Turning-angle correlation (d)**, the correlation between successive turns, is
+  negative even for independent steps: after a step that happens to swing left, the
+  next step tends to swing back. That pull back grows with directedness, towards −1/2
+  (dotted band). Shuffling each animal's turns instead of its headings gives a null
+  at zero (dashed band), and a turning-angle correlation above that band means
+  successive turns go the same way: the steps are shorter than the animal's turns.
+  That makes it the measure for choosing the step length (panel b of the step-length
+  figure above), but not for how much correlation is left, because it does not
   separate the two kinds of animal here.
 
 So each measure has one job. Raw heading correlation is high for any

@@ -323,8 +323,8 @@ def within_between():
     concentration, or on both."""
     low, high = (1.5, 0.8), (8.0, 12.0)  # (within, between) without and with an effect
     cases = [("No cue", low[0], low[1], GREY),
-             ("Higher concentration\nwithin individuals", high[0], low[1], AMBER),
-             ("Higher concentration\nbetween individuals", low[0], high[1], AMBER),
+             ("Higher within-individual\nconcentration", high[0], low[1], AMBER),
+             ("Higher between-individual\nconcentration", low[0], high[1], AMBER),
              ("Both", high[0], high[1], AMBER)]
     n = 7
     scale, rim = 0.75, 1.92

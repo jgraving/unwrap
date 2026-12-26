@@ -31,7 +31,7 @@ class SimulatedGroups:
     -------
     >>> groups = SimulatedGroups(model, idata)                    # doctest: +SKIP
     >>> table = pd.DataFrame({"treatment": ["control", "treated"]})
-    >>> groups.resultant_length(table)   # (draws, 2): agreement of all headings
+    >>> groups.resultant_length(table)   # (draws, 2): R of all headings
     >>> groups.density(table, theta)     # (draws, 2, len(theta))
     """
 

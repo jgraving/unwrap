@@ -123,10 +123,12 @@ by hand.
 - Start a name with an underscore only when it is internal and that matters, as
   for a private helper of a public package module. Nothing outside its file may
   use it. Functions of the examples have plain names.
-- Every model component and parameter has one name in the docs, notebooks,
-  docstrings and figures: "mixture weight" (of a named component), "von Mises
-  component", "uniform component", "responsibility", "within-individual
-  concentration" and "between-individual concentration". The table is in
+- Every model component and parameter has one standard name for definitions,
+  tables, figure labels and docstrings: "mixture weight" (of a named
+  component), "von Mises component", "uniform component", "responsibility",
+  "within-individual concentration", "between-individual concentration" and
+  "individual-level effect" (not "random effect"). Prose can use natural
+  alternatives when it is clear what they refer to. The table is in
   `notebooks/PRESENTATION.md`, "Names of model components".
 - A comment or docstring says what the code does or what a value is. Do not
   write "the table behind the figure" or "the code behind X": name the function,

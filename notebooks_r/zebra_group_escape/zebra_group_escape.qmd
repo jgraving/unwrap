@@ -217,7 +217,7 @@ Each flight has three parameters before the approach and three after it:
 - $\kappa_\mu$ is the concentration of the mean directions **between zebras**. It is high when different zebras move in similar directions.
 - $\kappa=\exp(\alpha)$ is the concentration of the headings **within a typical zebra**. It is high when the headings of a zebra vary little around its own mean direction.
 
-$u_i$ is a random intercept and $v_i$ a random slope: they describe how the concentration, and its change with the approach, differ between zebras. Both are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling), so a zebra with few headings borrows information from the others.
+$u_i$ is an individual-level intercept and $v_i$ an individual-level slope: they describe how the concentration, and its change with the approach, differ between zebras. The mixed-model literature calls them random intercepts and slopes. Both are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling), so a zebra with few headings borrows information from the others.
 
 This is a [marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/): the mean directions $m_{i,x}$ are integrated out of the likelihood (marginalized), so the model is fitted to the table with one row per zebra and period. This matters here, because the zebras of some flights move in almost the same direction after the approach. $\kappa_\mu$ is then very large, and sampling it together with every mean direction is very slow. In brms, the family `marginal_von_mises` has a formula for each of $\mu$, $\kappa$ and $\kappa_\mu$ (`kappamu`, because brms does not allow an underscore in the name).
 
@@ -226,8 +226,8 @@ The table lists the priors, with central 90% ranges. They are the same for every
 | Parameter | Prior | 90% range | Reason | Name in the code |
 | --- | --- | --- | --- | --- |
 | Mean direction of the zebras, $\mu$ | Normal(0, $2\pi$), which is uniform on the circle | every direction | Zebras can move in any compass direction. | `b, mu` |
-| Concentration between zebras, $\kappa_\mu$ | LogNormal($\log 2$, 2) | 0.07 to 54 (mean resultant length 0.04 to 0.99) | Allows anything from almost unrelated to almost identical mean directions. | `b, kappamu` |
-| Concentration within a typical zebra, $\kappa$ | LogNormal($\log 2$, 1) | 0.4 to 10 (mean resultant length 0.19 to 0.95) | Allows headings from very variable to nearly constant. | `b, kappa` |
+| Between-zebra concentration, $\kappa_\mu$ | LogNormal($\log 2$, 2) | 0.07 to 54 (mean resultant length 0.04 to 0.99) | Allows anything from almost no agreement to almost the same direction. | `b, kappamu` |
+| Within-zebra concentration of a typical zebra, $\kappa$ | LogNormal($\log 2$, 1) | 0.4 to 10 (mean resultant length 0.19 to 0.95) | Allows headings from very variable to nearly constant. | `b, kappa` |
 | Differences between zebras in $\log\kappa$ (SD of $u_i$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, kappa` |
 | Differences between zebras in the change of $\log\kappa$ with the approach (SD of $v_i$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, kappa` |
 
@@ -238,8 +238,8 @@ The two concentrations have a log link, so their priors are normal priors on the
 ```{r}
 #| cell-id: "before-after-fit-code"
 # mu: mean direction of the zebras in each flight and period.
-# kappa: concentration within zebras. Each zebra has its own, and its own change.
-# kappamu: concentration between zebras.
+# kappa: within-zebra concentration. Each zebra has its own, and its own change.
+# kappamu: between-zebra concentration.
 before_after_formula <- bf(
   n | vreal(C, S) ~ 0 + Observation:Condition,
   kappa ~ 0 + Observation:Condition + (1 + Approach || Track),
@@ -276,7 +276,7 @@ The next figure and table show the concentrations themselves.
 
 ```{r}
 #| cell-id: "before-after-concentrations-code"
-# Concentration between zebras (kappa_mu) and within a typical zebra (kappa).
+# Between-zebra concentration (kappa_mu) and within-zebra concentration (kappa).
 # Top: median and 90% HDI on the log scale. Bottom: the same as mean resultant
 # lengths (mean and 90% HDI).
 save_figure(zebra_concentrations_plot(fit_ba), "zebra_before_after_concentrations", 4.6, 3.6)
@@ -302,7 +302,7 @@ $$
 \mu = \bar g + \beta_0 + \beta_1\,\mathrm{approach} + b_i, \qquad b_i\sim\mathrm{VonMises}(0,\kappa_b).
 $$
 
-The neighbor direction is an offset, so its coefficient is fixed at 1. A shift near 0 means that zebras move in the direction that their neighbors face. $b_i$ is the random effect of zebra $i$ on the shift, and $\kappa_b$ is the concentration of these shifts between zebras.
+The neighbor direction is an offset, so its coefficient is fixed at 1. A shift near 0 means that zebras move in the direction that their neighbors face. $b_i$ is the individual-level effect of zebra $i$ on the shift, and $\kappa_b$ is the concentration of these shifts between zebras.
 
 **Concentration.** The concentration $\kappa$ describes how closely a zebra follows this direction. We parameterize the model to allow $\kappa$ to vary with the approach and with the predictors $x_j$. Each predictor has an [interaction](https://circularstats.org/unwrap/glossary/#interaction) with the approach ($\delta_j$), so its slope can change after the approach:
 
@@ -312,14 +312,14 @@ $$
     + a_{0i} + a_{1i}\,\mathrm{approach} + \sum_j c_{ji}\,x_j .
 $$
 
-Each zebra has a random intercept $a_{0i}$, a random slope for the approach $a_{1i}$ and a random slope $c_{ji}$ for each predictor. The predictors are standardized:
+Each zebra has an individual-level intercept $a_{0i}$, a slope for the approach $a_{1i}$ and a slope $c_{ji}$ for each predictor. The predictors are standardized:
 
 - the logarithm of the focal zebra's speed (`SpeedZ`);
 - the logarithm of the neighbors' speed (`NeighborSpeedZ`);
 - the logarithm of the neighbor distance (`DistanceZ`);
 - the neighbor alignment, as $-\sqrt{2(1-R)}$, where $R$ is the mean resultant length of the neighbors' directions (`AlignmentZ`). The figures show $R$.
 
-The models have no term for the flight, because headings are measured relative to the neighbors and the random effects of the zebras absorb differences between flights. 43 of the 59 zebras were tracked both before and after the approach.
+The models have no term for the flight, because headings are measured relative to the neighbors and the individual-level effects of the zebras absorb differences between flights. 43 of the 59 zebras were tracked both before and after the approach.
 
 The five models have the same mean direction. They differ in the predictors of the concentration, and the table below lists the question that each model answers.
 

@@ -85,8 +85,8 @@ REFITS = {
 
 def bat_vmu_model(df):
     """The bat von Mises--uniform mixture with treatment effects on the mixture
-    weight, mean direction and concentration, and tag random intercepts on all
-    three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
+    weight, mean direction and concentration, and an offset of each
+    bat on all three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
     from bat_homing import figure_core
 
     return figure_core.vmum_model_graph(df, sample=False)

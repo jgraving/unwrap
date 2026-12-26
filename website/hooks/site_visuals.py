@@ -288,7 +288,7 @@ EXAMPLES = [
 TAG_NAMES = {
     "groups": "Treatment groups",
     "continuous": "Continuous predictors",
-    "random": "Random effects",
+    "random": "Individual-level effects",
     "mixture": "Mixture",
 }
 TAGS = {

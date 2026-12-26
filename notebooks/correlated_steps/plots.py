@@ -403,7 +403,7 @@ def plot_metric_comparison(table, by="order", xlabel="Order"):
     the null with each animal's turns permuted (darker grey, dashed), which keeps the
     persistence of the headings but makes successive turns independent."""
     metrics = list(posthoc.METRICS)
-    titles = {"resultant": "Concentration\nwithin animals",
+    titles = {"resultant": "Within-animal\nconcentration",
               "plain": "Heading correlation\n",
               "centred": "Heading autocorrelation,\ncentered per animal",
               "turning": "Turning-angle\ncorrelation"}

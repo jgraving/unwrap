@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="302.4pt" height="309.6pt" viewBox="0 0 302.4 309.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a concentration within animals of 4; its 90% highest density arc spans about ±51°. The gray new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.</desc>
+ <desc id="desc">One ring plot with the same population direction, 0°. The blue reference-animal density uses zero offsets and a within-animal concentration of 4; its 90% highest density arc spans about ±51°. The gray new-animal density averages over offsets between animals with concentration 2: it is lower and broader, with a 90% arc of about ±96°.</desc>
  <title id="title">Prediction for a reference animal and a new animal</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

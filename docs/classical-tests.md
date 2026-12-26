@@ -73,7 +73,7 @@ grouping. A model becomes worth the extra work when any of these holds:
 - You want to know how large an effect is, and not only whether one exists.
 - A treatment could change direction, concentration, or both.
 - You have a continuous predictor, or more than one predictor.
-- Headings may have more than one peak, or some of them may be undirected.
+- Headings may have more than one mode, or some of them may be undirected.
 
 Next, [choose a model](choose-a-model.md) for your design, or see
 [how to report a fitted model](reporting.md).

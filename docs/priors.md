@@ -124,19 +124,19 @@ $\omega_i=0.98$ almost always moves in the direction of component 1. A prior on 
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with mixture weight 0.50 has two equal peaks, while mixture weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
-![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with mixture weight 0.50 has two equal peaks, while mixture weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
+![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
 
 *Both von Mises components have concentration 6. The mean direction is +90° for
-component 1 and −90° for component 2. Only the mixture weight differs.*
+component 1 and −90° for component 2. Only the weight differs.*
 
-Use tighter Normal offsets on the logit scale when you expect each animal
-to switch between strategies, and wider or heavier-tailed offsets when
-you expect different animals to commit to different strategies. A baseline prior
-centered at $\operatorname{logit}(0.9)$ gives a median mixture weight of 0.9 when
-one strategy is expected to dominate. Mixtures with more than two
-components are much harder to specify and fit, and are not covered here;
-see [More than two components](math/mixtures.md#more-than-two-components).
+Use tighter Normal offsets on the logit scale when you expect each animal to
+switch between strategies, and wider or heavier-tailed offsets when you expect
+different animals to commit to different strategies. A baseline prior centered at
+$\operatorname{logit}(0.9)$ gives a median weight of 0.9 when one strategy is
+expected to dominate. Mixtures with more than two components are much harder to
+specify and fit, and are not covered here; see [More than two
+components](math/mixtures.md#more-than-two-components).
 
 ## Simulate before fitting
 
@@ -171,10 +171,10 @@ for value, sample in zip(x, mrl.T):
 ```
 
 At baseline the median simulated [mean resultant length](circular-data-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
-covers the directional consistency you would expect in a group of that
-size, then repeat with your predictor range and trial counts. For a hierarchical
-model, draw each animal's offset once and reuse it for all of its trials.
-For a mixture, also check the fraction of animals with mixture weights below
-0.1 or above 0.9. These checks need no observations or fitted chains.
-The [MCMC explainer](mcmc.md) shows how observed headings then update a prior.
+0.72, with 90% of experiments between 0.36 and 0.88. Check that this range covers
+the directional consistency you would expect in a group of that size, then repeat
+with your predictor range and trial counts. For a hierarchical model, draw each
+animal's offset once and reuse it for all of its trials. For a mixture, also check
+the fraction of animals with weights below 0.1 or above 0.9. These checks need no
+observations or fitted chains. The [MCMC explainer](mcmc.md) shows how observed
+headings then update a prior.

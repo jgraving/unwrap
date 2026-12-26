@@ -1,14 +1,14 @@
 # Mixture extensions
 
-A single von Mises distribution has one peak, at its mean direction. Some data
-instead combine directed and undirected headings, or headings toward two
-different directions. A mixture describes such data with two component
-distributions, and its **mixture weight** $\omega$ is the probability that a
-heading comes from the first of them. Mixtures extend the [GLM](circular-glms.md)
-and [multilevel GLM](multilevel-circular-glms.md) framework: the weight gets its own
-linear predictor, like the mean direction and the concentration.
-This chapter covers the two mixtures used in the worked examples: a von Mises
-component with a uniform component, and two von Mises components.
+A single von Mises distribution has one preferred direction. Some data instead
+combine directed and undirected headings, or contain competing preferred
+directions. A mixture describes such data with two component distributions, and its
+**mixture weight** $\omega$ is the probability that a heading comes from the first
+of them. Mixtures extend the [GLM](circular-glms.md) and [multilevel
+GLM](multilevel-circular-glms.md) framework: the weight gets its own linear
+predictor, like the mean direction and the concentration. This chapter covers the
+two mixtures used in the worked examples: a von Mises component with a uniform
+component, and two von Mises components.
 
 Here $\mathcal{M}$ denotes the [von Mises density](von-mises.md), $n$ indexes
 observations, and $i$ identifies an animal.
@@ -27,12 +27,11 @@ $$
 
 $\omega_n$ is the mixture weight of the von Mises component: the probability
 that an observation comes from it. The mixture weight of the uniform component
-is $1-\omega_n$. At $\omega_n=1$ all headings are directed, and at
-$\omega_n=0$ all are uniform. $\mu_n$ and $\kappa_n$ are the mean direction and
-the concentration **of the von Mises component**. The model can therefore
-separate a change in how often headings are directed ($\omega_n$) from a change
-in how closely the directed headings follow their mean direction ($\kappa_n$).
-A single von Mises distribution has only one concentration for both.
+is $1-\omega_n$. At $\omega_n=1$ all headings are directed, and at $\omega_n=0$
+all are uniform. $\mu_n$ and $\kappa_n$ are the mean direction and the
+concentration **of the von Mises component**. The model can therefore separate
+a change in how often headings are directed ($\omega_n$) from a change in their
+precision ($\kappa_n$), rather than making one concentration absorb both.
 
 Use the same identity and softplus links for $\mu_n$ and $\kappa_n$.
 For the mixture weight, define a linear predictor with coefficients $\boldsymbol{\gamma}$:
@@ -93,23 +92,21 @@ $$
 
 $\omega_n$ is the mixture weight of component 1, and $1-\omega_n$ that of
 component 2. Each component has a mean direction and concentration, with its own
-predictor effects if needed. The mixture weight uses the same inverse-logit
-mapping as above.
-Two components need not produce two visibly separate peaks if they overlap.
-They describe candidate directional processes, and the fitted density should
-be checked against the observations. The mean direction of the whole mixture can
-lie between the mean directions of the two components, or be undefined when the
-components cancel.
-Inspect the predictive density and component-specific predictions as well.
+predictor effects if needed. The weight uses the same inverse-logit mapping as
+above. Two components need not produce two visibly separate peaks if they
+overlap. They describe candidate directional processes, and the fitted density
+should be checked against the observations. The mean direction of the whole
+mixture can lie between its preferred directions, or be undefined when the
+components cancel. Inspect the predictive density and component-specific
+predictions as well.
 
 ![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component.svg#only-light)
 ![Two ring plots of two-component von Mises mixtures. Left: components at −60° and 90° with concentration 6 give a mixture with two clear peaks. Right: components at −25° and 25° with concentration 3 overlap, and the mixture has a single broad peak at 0°.](../assets/mixture-two-component-dark.svg#only-dark)
 
 ## Add animal differences to a mixture
 
-Mixture weights can vary among animals, as can the mean directions and
-concentrations of the components. For example, a hierarchical model of the
-mixture weight is
+Mixture weights can vary among animals alongside component means and
+concentrations. For example, a hierarchical weight model is
 
 $$
 \begin{aligned}
@@ -119,18 +116,19 @@ c_i&\sim\mathcal{N}(0,\tau_\omega^2),\\
 \end{aligned}
 $$
 
-$c_i$ is an animal-specific offset and $\tau_\omega$ its population standard
-deviation, with a suitable hyperprior. The mean directions and concentrations
-of the components can have the same partially pooled coefficients described for [multilevel GLMs](multilevel-circular-glms.md).
+$c_i$ is an animal-specific offset and $\tau_\omega$ its population standard deviation,
+with a suitable hyperprior. Component means and concentrations can have the same
+partially pooled coefficients described for [multilevel
+GLMs](multilevel-circular-glms.md).
 
 Repeated observations help distinguish animals that each mix between two
-directions from animals that consistently choose different directions.
-Priors on the offsets $c_i$ matter: narrow distributions favor similar
-mixture weights among animals, while wider distributions allow weights close to
-zero or one. Check what those priors imply on the probability scale.
-The mixture treats the component of each observation as independent of the one
-before it, given $\omega_{in}$. Temporal persistence or transitions between
-states require additional structure.
+directions from animals that consistently choose different directions. Priors
+on the offsets $c_i$ matter: narrow distributions favor similar weights among
+animals, while wider distributions allow weights close to zero or one. Check
+what those priors imply on the probability scale. The mixture treats the
+component of each observation as independent of the one before it, given
+$\omega_{in}$. Temporal persistence or transitions between states require
+additional structure.
 
 ## More than two components
 
@@ -139,22 +137,22 @@ but this guide does not cover them, and no example in this repository fits
 or validates one. They are not a routine extension of the two-component
 model. Problems that are manageable with two components become severe:
 
-- **Label switching and identifiability.** The number of equivalent
-  relabellings grows with the number of components, and components with
-  similar mean directions and concentrations are only weakly identified by the data.
+- **Label switching and identifiability.** The number of equivalent relabellings
+  grows with the number of components, and components with similar means and
+  concentrations are only weakly identified by the data.
 - **Multimodal posteriors.** Chains can settle in different modes, so
   convergence diagnostics and posterior summaries become hard to trust.
 - **Collapsing or overlapping components.** Two components can merge into
-  one direction, or one can get a mixture weight or a concentration near
+  one direction, or one can take almost no weight or a concentration near
   zero, leaving parameters the data barely inform.
-- **Prior sensitivity.** Priors on mixture weights, mean directions and concentrations
-  shape which configurations the sampler explores, and their joint
-  implications on the circle are hard to anticipate.
+- **Prior sensitivity.** Priors on weights, directions and concentrations shape which
+  configurations the sampler explores, and their joint implications on the circle are
+  hard to anticipate.
 - **Exceptional data.** Even when such a model can be fitted, estimating
   more than two components reliably takes exceptionally good data: many
-  headings, usually many animals, and components that are well separated
-  in direction. The observations must inform the mean direction,
-  concentration and mixture weight of every extra component.
+  headings, usually many animals, and components that are well separated in
+  direction. The observations must inform the direction, concentration and
+  weight of every extra component.
 
 If an experiment seems to call for more than two directions, first check
 whether a two-component or von Mises–uniform model, or a different design,
@@ -176,8 +174,8 @@ density. Ordering angles requires a stated reference direction, because on a
 circle neither of two directions comes first.
 
 Fixing one component to uniform removes the vMU model's label symmetry, but
-the mixture weight and the concentration are still weakly identified when the
-two components are similar, for example when the von Mises component has a
+the weight and the concentration are still weakly identified when the two
+components are similar, for example when the directed component has a
 concentration near zero. For either mixture, compare predictions with observed
 angular distributions at both animal and population levels before assigning
 biological meaning.

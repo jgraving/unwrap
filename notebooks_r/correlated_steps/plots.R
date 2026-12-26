@@ -287,7 +287,7 @@ hac_plot_step_length_choice <- function(sweeps) {
 # bootstrap interval over animals) against the headings-shuffled null and,
 # for the turning-angle correlation, the turns-shuffled null.
 hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
-  titles <- c(resultant = "Concentration\nwithin animals", plain = "Heading correlation\n",
+  titles <- c(resultant = "Within-animal\nconcentration", plain = "Heading correlation\n",
               centred = "Heading autocorrelation,\ncentered per animal",
               turning = "Turning-angle\ncorrelation")
   ylabs <- c(resultant = "Mean resultant length", plain = "Lag-1 correlation",

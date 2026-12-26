@@ -1,4 +1,4 @@
-"""Densities and component membership of von Mises mixtures, from posterior draws.
+"""Densities and responsibilities of von Mises mixtures, from posterior draws.
 
 :func:`vonmises_uniform_logpdf` and :func:`vonmises_mixture_logpdf` are the
 two mixtures' densities.
