@@ -521,8 +521,11 @@ def draw_ppc_row(ax, row, y, quantity, *, offset=0.14, ms=3.0):
         below, above = np.degrees([mean - low, high - mean])
         observed, mean = np.degrees([observed, mean]) % 360
         low, high = mean - below, mean + above
-    plots.plot_interval(ax, y + offset, mean, low, high, color=color, marker=marker, capsize=2,
-                        capthick=0.8, ms=ms, mew=0.8, lw=1.0)
+    # An interval that crosses north continues at the other end of the axis.
+    turns = [turn for turn in (-360, 0, 360) if low + turn < 360 and high + turn > 0]
+    for turn in turns if quantity == "mu" else [0]:
+        plots.plot_interval(ax, y + offset, mean + turn, low + turn, high + turn, color=color,
+                            marker=marker, capsize=2, capthick=0.8, ms=ms, mew=0.8, lw=1.0)
     ax.plot(observed, y - offset, marker, mfc="white", mec=color, ms=ms, mew=0.8, zorder=5,
             clip_on=False)
 

@@ -8,8 +8,7 @@ name, so callers keep using ``posthoc.<name>``:
 * ``order_density_effects``: concentrations and alignment by order and density;
 * ``model_comparison``:      the sampling gates and the leave-one-individual-out
   comparisons;
-* ``ppc``:                   the data bootstrap and the posterior predictive
-  checks.
+* ``ppc``:                   the posterior predictive checks.
 """
 # ruff: noqa: F401  (this module re-exports every name it had before the split)
 from .direction_agreement import (
