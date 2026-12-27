@@ -230,7 +230,7 @@ new_individuals <- function(state, draws) {
     mu = lapply(components, function(k) shape(wrap_pi(each(quantity(name("mu_pop", k))) +
       brms::rvon_mises(G * length(draws), 0, each(quantity(name("mu_kappa", k))))))),
     kappa = lapply(components, function(k) softplus(normal(
-      inverse_softplus(quantity(name("kappa_pop", k))), quantity(name("kappa_sigma", k))))),
+      inv_softplus(quantity(name("kappa_pop", k))), quantity(name("kappa_sigma", k))))),
     weight = if (two) plogis(normal(qlogis(quantity("weights_pop_sorted")),
       quantity("logit_sigma"))) else shape(1))
 }
