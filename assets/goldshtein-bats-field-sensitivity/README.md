@@ -16,7 +16,7 @@ and vMU fits on its own step table (13,573 steps for the harmonic field and
 Top row: vMU minus vM PSIS-LOO ELPD (overall and by treatment, ±1 SE); the
 treatment-minus-control goalward probability within ±30° (open) and ±90°
 (filled); and the treatment-minus-control concentration (Δκ) and weight (Δω)
-of the directed component. Bottom row: the goalward-probability difference
+of the von Mises component. Bottom row: the goalward-probability difference
 at every half-width from 0° to 90°. Points and curves are posterior means;
 bars and bands are 90% highest-density intervals.
 

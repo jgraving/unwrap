@@ -76,7 +76,7 @@ ASSET_SHA256 = {
     "artwork.json":
         "9da0eb2639fea22d6af64820e1072524de6b159705b42cfe8d12c05e3d851730",
     "basemap_osm.geojson.gz":
-        "f8eecc4a968875ada1dace186651d49239aeb94955a832b453bd63f16c4392d7",
+        "d679b3356c45d192173616572b662e41ed651f2d1a41d88446db83d38f94c96c",
     "goldshtein_tagged_bat_photo.jpg":
         "319b2f1df88100720407fd02669077daa06a28f2c9bd4800bee4f0598913d3d1",
     "image_279.jpeg":
@@ -105,42 +105,6 @@ PANEL_B_Y_MAX = 252.0               # panel g top edge, generous cap
 #: Panel letters are pinned typography (they belong to the Inkscape
 #: chrome, not to the notebook figures).
 PANEL_LETTERS = tuple(f"{c}." for c in "abcdefgh")
-
-CAPTION = (
-    "Hierarchical von Mises-Uniform mixture modeling of sensory-deprivation "
-    "homing trajectories in bats. Free-flying bats were translocated within "
-    "their home range and tracked during homing flights to a known goal "
-    "(either the roost \"Home\" or the Agamon Hula Lake region). Step "
-    "headings were converted to a circular bearing error by subtracting the "
-    "instantaneous distance-minimizing target bearing so that y=0 indicates "
-    "perfect alignment toward the goal and y=+/-pi indicates movement "
-    "directly away from the goal. We fit a hierarchical von Mises-Uniform "
-    "mixture (vMU) in which each step is generated either by a directed von "
-    "Mises component or an undirected uniform component, allowing "
-    "treatments to affect the directed-component mean mu, "
-    "directed-component concentration kappa, and the directed-step mixing "
-    "weight omega. (a) Representative trajectories for roost and lake goals "
-    "with translocation locations and signal dropouts indicated (scale bar, "
-    "1000 m). (b) A photo of a tagged bat, with the four treatment-sense "
-    "combinations indicated. (c) Predictive model comparison using "
-    "PSIS-LOO expected log predictive density (ELPD), contrasting a "
-    "unimodal von Mises likelihood with the vMU; higher ELPD indicates "
-    "better expected out-of-sample predictive performance. "
-    "(d) ELPD difference (vMU minus von Mises), shown overall and within "
-    "each treatment group. (e) Posterior predictive density at the goal "
-    "direction (y*=0) under the fitted vMU, reported by treatment; the "
-    "dashed vertical line indicates the uniform baseline density 1/(2pi). "
-    "(f) Treatment-level directed-component von Mises densities on the "
-    "circle (posterior mean and interval band). "
-    "(g) Directed-component probability summarized along flights as a "
-    "function of cumulative path distance from the endpoint (computed post "
-    "hoc by smoothing posterior step-wise responsibilities); shaded bands "
-    "indicate posterior uncertainty. (h) Example trajectories (one per "
-    "treatment) colored by posterior mean directed-component probability "
-    "(step-wise mixture responsibility). Additional per-flight posterior "
-    "predictive checks, sensitivity analyses, and supplementary trajectory "
-    "summaries are provided in the Supplementary Figures."
-)
 
 # ---------------------------------------------------------------------------
 # Measured layout of the reference original (page points, measured from
@@ -213,8 +177,6 @@ ROOST_LAT, ROOST_LON = 33.112373, 35.584135
 METRIC_EPSG = 32636
 STEP_LENGTH_M = 20.0
 LAST_N_STEPS = round(6600 / STEP_LENGTH_M)  # last 6.6 km of path (330 steps)
-RECENT_WINDOW = round(600 / STEP_LENGTH_M)  # trailing window W: 600 m (30 steps)
-BOUT_STEPS = round(300 / STEP_LENGTH_M)  # sustained goalward bout: 300 m (15 steps)
 
 #: The vM/vMU snapshot metadata exactly as the notebook cells recorded
 #: it (validated against the pinned ``.meta.json`` files on load).
@@ -497,30 +459,12 @@ def build_context(data_root):
 
     # h (cells 94/98): per-step p(goal) and posterior-directedness
     # columns on the modelling table
-    df_track["_step"] = df_track.groupby("tag", observed=False).cumcount()
     df_track, _ = posthoc.append_pgoal_post_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, hdi_prob=0.95)
     df_track, _ = posthoc.append_evidence_to_df(
         df_track, idata_mix, y_col="HeadingRadians",
         max_draws=2000, ci_prob=0.90)
-
-    # g (cells 100/104): population directedness vs cumulative path
-    # distance from the end (recency-weighted smoothing over 600 m)
-    df_track_with_evi, evi_draws = posthoc.append_evidence_to_df(
-        df_track, idata_mix, y_col="HeadingRadians",
-        max_draws=2000, ci_prob=0.90)
-    _treat_levels, out_steps_k = posthoc.population_curve_kernel_per_tag(
-        df_track_with_evi, evi_draws,
-        x_kind="steps_from_end",
-        last_n_steps=LAST_N_STEPS,
-        steps_x_units="m",
-        step_length_m=STEP_LENGTH_M,
-        window=RECENT_WINDOW,
-        gap_col="gap_before",
-        hdi_prob=0.90,
-        min_tags_at_x=2,
-    )
 
     # ---- curated panel b artwork --------------------------------------
     asset = load_artwork()
@@ -537,7 +481,6 @@ def build_context(data_root):
         "delta_df": delta_df,
         "res_full": res_full,
         "dens_xlim": dens_xlim,
-        "out_steps_k": out_steps_k,
         "panel_b_drawings": panel_b_drawings(asset),
         "fit_meta": fit_meta,
         "n_obs": int(len(df_track)),

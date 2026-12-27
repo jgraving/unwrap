@@ -1,5 +1,5 @@
-"""Per-treatment figures of the bat homing fits: the coefficients, the
-predicted density at the goal, the PSIS-LOO deltas and the mean/HDI rows.
+"""Per-treatment figures of the bat homing fits: the PSIS-LOO differences and
+the mean/HDI rows.
 Re-exported by :mod:`bat_homing.plots`.
 """
 
@@ -8,14 +8,9 @@ import numpy as np
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import seaborn as sns
 
 from unwrap import plots
-
-from unwrap.circular import circ_dist
-
-from .summaries import build_res_treat_from_vonmises_idata, treatment_coefficients
 
 from .plot_common import DPI, _save
 
@@ -23,83 +18,6 @@ from .plot_common import DPI, _save
 def treatment_palette(levels, palette="colorblind"):
     """Map each treatment level to a color of the seaborn ``palette``."""
     return dict(zip(levels, sns.color_palette(palette, n_colors=len(levels))))
-
-
-def draw_coefficients(ax, y, mean, below, above, colors, marker):
-    """Draw each coefficient at height ``y`` as a ``marker`` with an error bar
-    from ``mean - below`` to ``mean + above``. A NaN ``mean`` (a coefficient that
-    the model does not have) is skipped."""
-    for row in np.flatnonzero(np.isfinite(mean)):
-        plots.plot_interval(ax, y[row], mean[row], mean[row] - below[row], mean[row] + above[row],
-                            color=colors[row], marker=marker, ms=5, capsize=3)
-
-
-def plot_treatment_coefficients_mu_kappa(idata_treatment, df_track, *, ax=None,
-                                         save=True, save_path=None):
-    """Population coefficients of the Bambi von Mises model (intercept and
-    treatment effects): diamonds for the mean direction, triangles for the
-    concentration, with 95% HDIs. The numbers come from
-    :func:`bat_homing.summaries.treatment_coefficients`.
-
-    ``ax``: draw into an existing axes (for multi-panel figures) instead of
-    creating its own figure, which is then not saved."""
-    table = treatment_coefficients(idata_treatment, df_track, hdi_prob=0.95)
-    has_mu, has_kappa = table["mu_mean"].notna().any(), table["kappa_mean"].notna().any()
-    y = np.arange(len(table), dtype=float)
-    offset = 0.16 if has_mu and has_kappa else 0.0
-
-    own_fig = ax is None
-    if own_fig:
-        _, ax = plt.subplots(figsize=(1.8, 0.40 * len(table)), dpi=DPI)
-
-    colors = [mpl.colormaps["tab10"](i % 10) for i in range(len(table))]
-    mu, mu_lo, mu_hi, kappa, kappa_lo, kappa_hi = table[
-        ["mu_mean", "mu_lo", "mu_hi", "kappa_mean", "kappa_lo", "kappa_hi"]].to_numpy().T
-    draw_coefficients(ax, y - offset, mu, circ_dist(mu_lo, mu), circ_dist(mu, mu_hi), colors, "D")
-    draw_coefficients(ax, y + offset, kappa, kappa - kappa_lo, kappa_hi - kappa, colors, "^")
-
-    ax.axvline(0.0, linestyle="--", linewidth=1, color="k", zorder=0)
-    ax.set_yticks(y)
-    ax.set_yticklabels(table["label"])
-    ax.invert_yaxis()
-    ax.set_xlabel("Coefficient value")
-    ax.legend(handles=[Line2D([0], [0], marker=marker, linestyle="None", color="0.2",
-                              markersize=5, label=label)
-                       for present, marker, label in ((has_mu, "D", "μ"), (has_kappa, "^", "κ"))
-                       if present],
-              loc="lower right", frameon=False)
-
-    if own_fig:
-        _save(ax.figure, save, save_path)
-    return ax.figure
-
-
-def plot_treatment_pred_density_at0_mu_kappa(idata_treatment, df_track, *, ax=None,
-                                             save=True, save_path=None):
-    """Predictive density at 0 deg of the Bambi von Mises model for each
-    treatment (mean and 95% HDI; dashed line: a uniform circle). The rows are
-    not labelled, because the panel sits beside the coefficients.
-
-    ``ax``: draw into an existing axes (for multi-panel figures) instead of
-    creating its own figure, which this function then does not save."""
-    summary = build_res_treat_from_vonmises_idata(idata_treatment, df_track, hdi_prob=0.95)
-    uniform = 1.0 / (2.0 * np.pi)
-    left = min(summary["dens0_lo"].min(), uniform)
-    right = max(summary["dens0_hi"].max(), uniform)
-    pad = 0.10 * (right - left)
-
-    own_fig = ax is None
-    if own_fig:
-        _, ax = plt.subplots(figsize=(2.3, 0.35 * len(summary)), dpi=DPI)
-    plot_mean_hdi_horizontal_on_ax(
-        ax, summary, value_col="dens0_mean", lo_col="dens0_lo", hi_col="dens0_hi",
-        xlabel="Predictive density", xlim=(left - pad, right + pad))
-    ax.axvline(uniform, color="black", linestyle="--", linewidth=1)
-
-    if own_fig:
-        ax.figure.tight_layout()
-        _save(ax.figure, save, save_path)
-    return ax.figure
 
 
 def total_then_treatments(delta_df, treatment_order=None):
