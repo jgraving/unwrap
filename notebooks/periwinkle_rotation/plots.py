@@ -193,8 +193,8 @@ def predictive_density_figure(by_frame, name, df, gate=None):
         for edge in (low, high):
             plot_wrapped_band(ax, distances, edge, color=INK, lw=0.7, ls="--")
         plot_wrapped_band(ax, distances, center, color=INK, lw=1.4)
-        ax.scatter(df["distance"], np.degrees(df["direction_unshifted"]), s=14,
-                   facecolor="white", edgecolor=INK, lw=0.8, clip_on=False, zorder=3)
+        points = ax.scatter(df["distance"], np.degrees(df["direction_unshifted"]), s=14,
+                            facecolor="white", edgecolor=INK, lw=0.8, clip_on=False, zorder=3)
         style_degree_axis(ax)
         ax.set_xlim(0, 125)
         ax.set_title(f"Fitted to the {PAGE_TITLES[frame].lower()}", fontsize=8)
@@ -206,6 +206,8 @@ def predictive_density_figure(by_frame, name, df, gate=None):
     bar = fig.colorbar(image, ax=axes, ticks=[0, 1, 2, 3, 4], extend="max", pad=0.02)
     bar.set_label("Density relative to\nuniform headings", fontsize=7)
     bar.outline.set_linewidth(0.6)
+    fig.legend([points, Line2D([], [], color=INK, lw=1.4)], ["Data", "Model"],
+               loc="outside lower center", ncols=2, frameon=False, fontsize=8)
     return fig
 
 

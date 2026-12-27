@@ -1,18 +1,11 @@
-"""Three estimates of the population's heading density: the model, a histogram and a KDE."""
+"""The population's heading density under the model with two directions."""
 import numpy as np
 import pandas as pd
 
-from unwrap.bootstrap import bootstrap_histogram, bootstrap_kde
 from unwrap.intervals import linear_hdi
 from unwrap.mixture import vonmises_mixture_logpdf
 
 from .settings import N_POINTS, HDI_PROB
-
-# Magic constants from the original analysis (kept verbatim).
-N_BINS = 16           # histogram bins over the full circle
-N_BOOTSTRAPS = 1000   # population bootstrap reps
-KAPPA_KDE_POP = 30.0  # fixed KDE kernel concentration (population KDE)
-BOOTSTRAP_SEED = 123  # population bootstrap seed (deterministic pipeline)
 
 
 def population_density(trace_bimodal):
@@ -42,53 +35,6 @@ def population_density(trace_bimodal):
     }
 
 
-def bootstrap_histogram_stats(df, n_bins=N_BINS, n_bootstraps=N_BOOTSTRAPS):
-    """Bootstrap of the mean histogram of the animals (animals resampled with
-    replacement, then their steps): bin centers, median and pointwise 90% HDI,
-    as ``hist_bin_centers``, ``hist_median``, ``hist_lower_bounds``,
-    ``hist_upper_bounds``, ``hist_errors``."""
-    centers, histograms = bootstrap_histogram(
-        df["direction"], n_bins, df["animal_id"], n_boot=n_bootstraps, seed=BOOTSTRAP_SEED)
-    median = np.median(histograms, axis=0)
-    lower, upper = linear_hdi(histograms, HDI_PROB, axis=0)
-    return {
-        "hist_bin_centers": centers,
-        "hist_median": median,
-        "hist_lower_bounds": lower,
-        "hist_upper_bounds": upper,
-        "hist_errors": np.array([median - lower, upper - median]),
-    }
-
-
-def bootstrap_kde_stats(df, kappa=KAPPA_KDE_POP, n_bootstraps=N_BOOTSTRAPS,
-                        n_points=N_POINTS):
-    """The same bootstrap of the animals' mean von Mises KDE: the grid
-    ``kde_angles`` with ``kde_median``, ``kde_lower_bounds`` and
-    ``kde_upper_bounds``."""
-    angles = np.linspace(-np.pi, np.pi, n_points)
-    densities = bootstrap_kde(df["direction"], angles, kappa, df["animal_id"],
-                              n_boot=n_bootstraps, seed=BOOTSTRAP_SEED)
-    lower, upper = linear_hdi(densities, HDI_PROB, axis=0)
-    return {
-        "kde_angles": angles,
-        "kde_median": np.median(densities, axis=0),
-        "kde_lower_bounds": lower,
-        "kde_upper_bounds": upper,
-    }
-
-
-def population_validation_stats(trace_bimodal, df):
-    """All three population-level directional density estimates (the
-    bimodal model's posterior predictive density plus the bootstrap
-    histogram and von Mises KDE baselines) in one dict, for the cartesian
-    and polar validation figures."""
-    return {
-        **population_density(trace_bimodal),
-        **bootstrap_histogram_stats(df),
-        **bootstrap_kde_stats(df),
-    }
-
-
 def population_table(trace):
     """Mean and 90% HDI of the population parameters of either model
     (``bambi_fit.component_parameters``). Directions are in degrees, the
@@ -111,14 +57,14 @@ def population_table(trace):
     if "mu_pop_sorted" in post:
         for k, side in enumerate(("Component 1", "Component 2")):
             add(f"{side}: mean direction (degrees)", post["mu_pop_sorted"][..., k], direction=True)
-            add(f"{side}: between-locust concentration, κ_μ", post["mu_kappa_sorted"][..., k])
-            add(f"{side}: within-locust concentration, κ", post["kappa_pop_sorted"][..., k])
-            add(f"{side}: SD of κ between locusts", post["kappa_sigma_sorted"][..., k])
+            add(f"{side}: between-individual concentration, κ_μ", post["mu_kappa_sorted"][..., k])
+            add(f"{side}: within-individual concentration, κ", post["kappa_pop_sorted"][..., k])
+            add(f"{side}: SD of κ between individuals", post["kappa_sigma_sorted"][..., k])
         add("Mixture weight of component 1, ω", post["weights_pop_sorted"][..., 0])
-        add("SD of ω between locusts", post["logit_sigma"])
+        add("SD of ω between individuals", post["logit_sigma"])
     else:
         add("Mean direction μ₀ (degrees)", post["mu_pop"], direction=True)
-        add("Between-locust concentration, κ_μ", post["mu_kappa"])
-        add("Within-locust concentration, κ₀", np.logaddexp(0.0, post["kappa_log_pop"]))
-        add("SD of κ between locusts, σ_κ", post["kappa_sigma"])
+        add("Between-individual concentration, κ_μ", post["mu_kappa"])
+        add("Within-individual concentration, κ₀", np.logaddexp(0.0, post["kappa_log_pop"]))
+        add("SD of κ between individuals, σ_κ", post["kappa_sigma"])
     return pd.DataFrame(rows, index=["mean", "low", "high"]).T

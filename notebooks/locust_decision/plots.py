@@ -7,7 +7,7 @@ topic, and this module re-exports every name, so callers keep using
 
 * ``plot_common``:  the style, the colours, the saver and the axis helpers;
 * ``result_plots``: the paths, the model comparison and the hypothesis tests;
-* ``ppc_plots``:    the population density and posterior predictive checks.
+* ``ppc_plots``:    the posterior predictive check of each locust.
 
 To replace the saver or the type size, patch ``_save`` or ``FONT_SZ`` in the
 module that uses it, not here.
@@ -27,8 +27,6 @@ from .plot_common import (
     BIMODAL,
     UNIMODAL,
     OBSERVED,
-    MODEL_RED,
-    DEGREE_TICKS,
     set_style,
     _save,
 )
@@ -47,11 +45,4 @@ from .result_plots import (
     plot_hypothesis_density_swarm,
     plot_alignment_individual,
 )
-from .ppc_plots import (
-    plot_directional_validation_cartesian,
-    plot_directional_validation_polar,
-    plot_individual_ppc_grid,
-    plot_predictive_both_models_population,
-    plot_predictive_models_polar,
-    plot_predictive_both_models_individual,
-)
+from .ppc_plots import plot_individual_ppc

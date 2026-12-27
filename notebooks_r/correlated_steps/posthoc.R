@@ -160,7 +160,7 @@ hac_effects <- function(study, fit) {
                                                                    draws = as.numeric(x))
   if (study == "locust_marching") {
     # kappa: the concentration of a locust's headings around its own mean
-    # direction; kappa_mu: the between-locust concentration
+    # direction; kappa_mu: the between-individual concentration
     labels <- c(t_order = "order", t_density = "density", "t_density:t_order" = "density × order")
     for (s in list(c("κ", "kappa_slope"), c("κ_μ", "kmu_slope")))
       for (t in names(labels))
@@ -234,17 +234,17 @@ hac_sd_ratios <- function(table, full = "All steps") {
 
 # The parameters of hac_effects() in words, by study and start of the name.
 HAC_PARAMETER_GROUPS <- list(
-  locust_marching = c("κ_μ:" = "Effects of order and density on κ_μ, between locusts",
-                      "κ:" = "Effects of order and density on κ, within locusts",
+  locust_marching = c("κ_μ:" = "Effects of order and density on κ_μ, between individuals",
+                      "κ:" = "Effects of order and density on κ, within individuals",
                       "μ:" = "Mean direction of the population",
-                      "σ:" = "Differences between locusts in κ (SD)"),
-  locust_decision = c("κ SD" = "Differences between locusts in κ (SD)",
+                      "σ:" = "Differences between individuals in κ (SD)"),
+  locust_decision = c("κ SD" = "Differences between individuals in κ (SD)",
                       "κ," = "Concentration κ of each component",
                       "μ," = "Mean direction of each component"),
   bat_homing = c("κ:" = "Effects of the treatments on κ",
                  "p(directed):" = "Effects of the treatments on the mixture weight, p(directed)",
                  "μ:" = "Effects of the treatments on the mean direction",
-                 "σ:" = "Differences between bats (SD)"),
+                 "σ:" = "Differences between individuals (SD)"),
   zebra_group_escape = c("κ:" = "Effects of the approach and the neighbors on κ",
                          "μ:" = "Effect of the approach on the mean direction"))
 
@@ -345,7 +345,7 @@ HAC_SWEEP_STUDIES <- c("locust_marching", "locust_decision", "zebra_group_escape
 HAC_COMPARISON_DENSITY <- 64
 HAC_METRICS <- c(resultant = "Mean resultant length",
                  plain = "Heading correlation",
-                 centred = "Heading autocorrelation (centered per animal)",
+                 centred = "Heading autocorrelation (centered per individual)",
                  turning = "Turning-angle correlation")
 
 # Each step's direction of travel in a fixed frame (radians): the

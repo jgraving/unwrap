@@ -168,7 +168,7 @@ def effects(study, idata):
     out = {}
     if study == "locust_marching":
         # kappa: the concentration of a locust's headings around its own mean
-        # direction; kappa_mu: the between-locust concentration
+        # direction; kappa_mu: the between-individual concentration
         for symbol, name in (("κ", "kappa_slope"), ("κ_μ", "kmu_slope")):
             for label, term in (("order", "t_order"), ("density", "t_density"),
                                 ("density × order", "t_density:t_order")):
@@ -250,17 +250,17 @@ def sd_ratios(table, full="All steps"):
 
 #: The parameters of :func:`effects` in words, by study and start of the name.
 PARAMETER_GROUPS = {
-    "locust_marching": (("κ_μ:", "Effects of order and density on κ_μ, between locusts"),
-                        ("κ:", "Effects of order and density on κ, within locusts"),
+    "locust_marching": (("κ_μ:", "Effects of order and density on κ_μ, between individuals"),
+                        ("κ:", "Effects of order and density on κ, within individuals"),
                         ("μ:", "Mean direction of the population"),
-                        ("σ:", "Differences between locusts in κ (SD)")),
-    "locust_decision": (("κ SD", "Differences between locusts in κ (SD)"),
+                        ("σ:", "Differences between individuals in κ (SD)")),
+    "locust_decision": (("κ SD", "Differences between individuals in κ (SD)"),
                         ("κ,", "Concentration κ of each component"),
                         ("μ,", "Mean direction of each component")),
     "bat_homing": (("κ:", "Effects of the treatments on κ"),
                    ("p(directed):", "Effects of the treatments on the mixture weight, p(directed)"),
                    ("μ:", "Effects of the treatments on the mean direction"),
-                   ("σ:", "Differences between bats (SD)")),
+                   ("σ:", "Differences between individuals (SD)")),
     "zebra_group_escape": (("κ:", "Effects of the approach and the neighbors on κ"),
                            ("μ:", "Effect of the approach on the mean direction"))}
 
@@ -429,7 +429,7 @@ def step_headings(study, df):
 #: The metrics compared by :func:`metric_comparison`, with their labels.
 METRICS = {"resultant": "Mean resultant length",
            "plain": "Heading correlation",
-           "centred": "Heading autocorrelation (centered per animal)",
+           "centred": "Heading autocorrelation (centered per individual)",
            "turning": "Turning-angle correlation"}
 #: Density (animals per m²) of the comparison across the order treatments.
 COMPARISON_DENSITY = 64.0
@@ -466,7 +466,7 @@ def metrics_from_sums(s, pick=None):
 
 def metric_comparison(df, heading="direction", by="order", *, n_perm=N_PERMUTATIONS,
                       n_boot=N_BOOT, seed=SEED):
-    """Within-animal concentration (mean resultant length) and three measures of
+    """Within-individual concentration (mean resultant length) and three measures of
     dependence between successive steps (:data:`METRICS`, all at lag 1), for each group of ``df`` by
     ``by``, with a :data:`PROB` bootstrap interval over animals and the mean
     and :data:`PROB` range of a null in which each animal's steps are
@@ -653,8 +653,8 @@ def zebra_step_table(sweep, zebra_step, lengths=(2.0, 5.0)):
     table = pd.DataFrame({
         "steps": z["steps"].astype(str),
         "median duration of a step (s)": z["median_step_s"].map("{:.1f}".format),
-        "steps per zebra after the approach (median)": z["median_post_steps"].map("{:.0f}".format),
-        f"zebras with at least {MIN_POST_STEPS} steps after the approach":
+        "steps per individual after the approach (median)": z["median_post_steps"].map("{:.0f}".format),
+        f"individuals with at least {MIN_POST_STEPS} steps after the approach":
             z["zebras_keeping_min_post_steps"].astype(str) + " of "
             + z["zebras_with_post_steps"].astype(str),
         "turning-angle correlation": z["turning"].map("{:.2f}".format),

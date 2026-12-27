@@ -53,14 +53,14 @@ zebra_observed_table <- function(individuals) {
                          individuals$Approach == x, ]
       data.frame(flight = flight, approach = c("before", "after")[x + 1],
                  zebras = nrow(d), steps = sum(d$n),
-                 "within zebras" = sum(sqrt(d$C^2 + d$S^2)) / sum(d$n),
-                 "between zebras" = resultant_length(atan2(d$S, d$C)), check.names = FALSE)
+                 "within individuals" = sum(sqrt(d$C^2 + d$S^2)) / sum(d$n),
+                 "between individuals" = resultant_length(atan2(d$S, d$C)), check.names = FALSE)
     }))
   }))
 }
 
 # Draws (draw x flight and period) of the mean directions, the two
-# concentrations (between zebras, kappa_mu, and within a zebra with average
+# concentrations (between individuals, kappa_mu, and within an individual with average
 # effects, kappa) and the density at the mean direction for each. direction
 # holds the draws of each zebra's mean direction, one column per row of the
 # model's data.
@@ -83,7 +83,7 @@ zebra_before_after_quantities <- function(fit) {
 zebra_log_hdi <- function(x) exp(linear_hdi(log(x), 0.9))
 
 # One row per flight and period: the concentrations between (kappa_mu) and
-# within zebras (kappa), each with its mean resultant length, and the turn in
+# within individuals (kappa), each with its mean resultant length, and the turn in
 # mean direction with the approach (degrees, clockwise). Posterior mean and 90%
 # HDI, and for the concentrations the median and the 90% HDI on the log scale.
 zebra_before_after_table <- function(fit) {
@@ -109,7 +109,7 @@ zebra_before_after_table <- function(fit) {
   }))
 }
 
-# kappa_mu (between zebras, left) and kappa (within a typical zebra, right)
+# kappa_mu (between individuals, left) and kappa (within a typical individual, right)
 # before and after the approach in each flight, on log axes (posterior median,
 # 90% HDI on the log scale), and below them their mean resultant lengths
 # (posterior mean, 90% HDI). Intervals are cut at 0.1.
@@ -142,9 +142,9 @@ zebra_concentrations_plot <- function(fit) {
       labs(x = xlab, y = ylab, title = title) + zebra_theme()
   }
   patchwork::wrap_plots(
-    panel(q$kappa_mu, TRUE, title = expression("Between zebras (" * kappa[mu] * ")"),
+    panel(q$kappa_mu, TRUE, title = expression("Between individuals (" * kappa[mu] * ")"),
           ylab = "Concentration"),
-    panel(q$kappa, TRUE, title = expression("Within zebras (" * kappa * ")")),
+    panel(q$kappa, TRUE, title = expression("Within individuals (" * kappa * ")")),
     panel(q$kappa_mu, FALSE, xlab = "Flight", ylab = "Mean resultant length"),
     panel(q$kappa, FALSE, xlab = "Flight"),
     ncol = 2, guides = "collect") & theme(legend.position = "bottom")
@@ -216,7 +216,7 @@ zebra_before_after_plot <- function(fit) {
       y_scale + labs(x = "Flight", y = ylab, title = title) + zebra_theme()
   }
   between <- density_panel(q$between, "Between\nindividuals",
-    expression("Predictive density (" * rad^-1 * ")"),
+    density_label("Predictive density"),
     scale_y_log10(breaks = c(0.3, 1, 3, 10), labels = c("0.3", "1", "3", "10"),
                   limits = c(0.13, 25)))
   within <- density_panel(q$within, "Within\nindividuals", NULL,

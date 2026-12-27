@@ -668,32 +668,6 @@ def posterior_predictive_check():
         "from the fitted model. The observed value falls inside it.")
 
 
-def hierarchical_bootstrap():
-    fig, ax = blank()
-    ax.set(xlim=(0, 10), ylim=(0, 6))
-    ax.axis("off")
-    colors = (BLUE, AMBER, GREY, DATA)
-    rng = np.random.default_rng(6)
-    pts = [rng.uniform(-0.4, 0.4, 4) for _ in range(4)]
-    ax.text(0.2, 5.5, "data", size=7.5, color=MUTED, va="center")
-    ax.text(0.2, 2.2, "resample", size=7.5, color=MUTED, va="center")
-    for i, (c, p) in enumerate(zip(colors, pts)):
-        x0 = 2.2 + 2.0 * i
-        ax.scatter(x0 + p, np.full(4, 4.6) + rng.uniform(-0.25, 0.25, 4), s=14, color=c)
-        ax.text(x0, 5.5, "ABCD"[i], ha="center", va="center", size=8)
-    picks = (1, 1, 3, 0)
-    for j, i in enumerate(picks):
-        x0 = 2.2 + 2.0 * j
-        sub = rng.choice(pts[i], 4)
-        ax.scatter(x0 + sub, np.full(4, 1.3) + rng.uniform(-0.25, 0.25, 4), s=14,
-                   color=colors[i])
-        ax.text(x0, 2.2, "ABCD"[i], ha="center", va="center", size=8)
-        arrow(ax, (x0, 2.6), RULE, lw=0.8, start=(2.2 + 2.0 * i, 4.1), scale=6)
-    out(fig, "hierarchical-bootstrap", "Hierarchical bootstrap",
-        "Four individuals A to D with their observations. A bootstrap sample first draws "
-        "individuals with replacement (B, B, D, A), then draws observations within each.")
-
-
 def hdi():
     fig, ax = small_axes(rect=(0.06, 0.24, 0.9, 0.68))
     x = np.linspace(0, 12, 500)
@@ -910,7 +884,7 @@ FIGURES = (
     autocorrelation, alignment, goalward, von_mises, concentration, bessel, uniform, mixture,
     label_switching, glm, linear_predictor, intercept_slope, link_function, softplus,
     interaction, contrast, multilevel, partial_pooling, prior_posterior,
-    posterior_predictive_check, hierarchical_bootstrap, hdi, predictive_density, mcmc, rhat,
+    posterior_predictive_check, hdi, predictive_density, mcmc, rhat,
     ess, divergence, elpd, loo, pareto_k, group_loo,
 )
 

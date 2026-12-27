@@ -1,6 +1,6 @@
 {
   "figure": "graphical_abstract",
-  "caption": "Overview of a modern Bayesian workflow for circular GLMs, shown with one simulated experiment (six control and six treatment individuals, 18 headings each). (a) Tracks give headings per individual (dots, one circle each); each locust faces its mean direction. (b) A multilevel von Mises model, written in code, gives a joint posterior for the mean direction \u03bc (angle) and concentration \u03ba (radius), and each draw gives one predictive density, vM(\u03bc, \u03ba) (curve; the dot inside the circle is its mean vector, with the mean resultant length as radius). (c) On a line, chains that sit a full turn apart fail the standard R\u0302, while on the circle they agree. Predictive checks compare the observed mean vectors (arrows) with 90% regions of the vectors predicted for new individuals (shading), and the outer curves are predictive densities of the headings. Models are compared by the leave-one-individual-out difference in expected log predictive density (ELPD; bars, one standard error). (d) Each hypothesis (H\u2081, H\u2082) is a \u00b145\u00b0 range of directions. The predictive probability of heading into it, for the population and for each individual (medians and 90% HDIs), is compared with uniform headings (H\u2080, dashed).",
+  "caption": "Overview of a modern Bayesian workflow for circular GLMs, shown with one simulated experiment (six control and six treatment individuals, 18 headings each). (a) Tracks give headings per individual (dots, one circle each); each locust faces its mean direction. (b) A multilevel von Mises model, written in code, gives a joint posterior for the mean direction \u03bc (angle) and concentration \u03ba (radius), and each draw gives one predictive density, vM(\u03bc, \u03ba) (curve; the dot inside the circle is its mean vector, with the mean resultant length as radius). (c) On a line, chains that sit a full turn apart fail the standard R\u0302, while on the circle they agree. Predictive checks compare the observed mean vectors (arrows) with 90% regions of the vectors predicted at the population and the individual level (shading), and the outer curves are predictive densities of the headings. Models are compared by the leave-one-individual-out difference in expected log predictive density (ELPD; bars, one standard error). (d) Each hypothesis (H\u2081, H\u2082) is a \u00b145\u00b0 range of directions. The predictive probability of heading into it, for the population and for each individual (medians and 90% HDIs), is compared with uniform headings (H\u2080, dashed).",
   "page_pt": [
     599.0,
     392.0
@@ -62,6 +62,6 @@
     "svg_sha256": "e2b60662851089a36d240bedb764d09b8f7dab7b597ebc4638083e096fe3e5a6",
     "pdf_sha256": "e4b9d1d02a232d70589471e119b724e0a8b11906b076dfc20c5c56ec824cbe07",
     "png_sha256": "b94ce79d58adbcd5b4d4c7c78f468ea258ac7609ff344bf7944261e22ab59b4a",
-    "html_sha256": "1c59219d99e0e84e3c5fe6a86e2c8478e45ebffb9cd6dc79ed1cf22f140831c7"
+    "html_sha256": "cd1091f7a97bb32a466c612a565e5a2319332ed1a7985f1ea01de87ed064bddb"
   }
 }

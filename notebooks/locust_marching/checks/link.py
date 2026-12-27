@@ -7,11 +7,11 @@ for ``kappa_mu``. This check compares the four combinations of the two links in
 the density x order model, with the mean directions integrated out.
 
 Answer: the log link is much better for ``kappa``: with softplus for
-``kappa_mu``, it predicts a new locust better than softplus (ELPD +62.8, SE
+``kappa_mu``, it predicts a held-out locust better than softplus (ELPD +62.8, SE
 15.0, better for 280 of 454 locusts). For ``kappa_mu``, softplus is slightly
 better (by 7.3, SE 2.6, with softplus for ``kappa``). No effect of density or
 order that excludes zero changes sign. One effect starts to exclude zero: at
-order 0.2, that of density on the between-locust concentration is 0.17 (90%
+order 0.2, that of density on the between-individual concentration is 0.17 (90%
 interval -0.09 to 0.43) with the study's links, and 0.21 (0.01 to 0.41) with a
 log link for both.
 
@@ -56,7 +56,7 @@ MAIN = "softplus for both"
 #: The study's links.
 STUDY = "log for kappa"
 
-#: Prior SDs of the intercept, slopes and between-locust SD on each scale. The
+#: Prior SDs of the intercept, slopes and between-individual SD on each scale. The
 #: matched ones are the softplus ones times the slope of softplus where the
 #: concentration is 2.
 SOFTPLUS_SD = {"kappa": 0.5, "kmu": 1.0, "slope": 2.0, "sigma": 2.0}
@@ -148,7 +148,7 @@ def predictor(idata, name, X):
 
 def log_lik(idata, df, kappa_link, kmu_link, chunk=100):
     """``posthoc.direction_agreement_log_lik`` for either link: the log likelihood of
-    each locust's headings as a new locust, (draw, locust)."""
+    each locust's headings as a held-out locust, (draw, locust)."""
     X, t = models.animal_predictors(df, models.formula_terms(RHS)), individual_table(df)
     n, C, S = (t[c].to_numpy(float) for c in ("n", "C", "S"))
     grid = GRID[kappa_link]

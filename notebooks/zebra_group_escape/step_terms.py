@@ -238,13 +238,6 @@ def speed_to_z(df, speed):
     return (np.log(np.asarray(speed, float)) - mean) / sd
 
 
-#: Half-width of the window around the group direction over which the
-#: *observed* density at the group direction is measured (the share of steps
-#: in the window per radian, :func:`observed_alignment_bins_boot`): a point
-#: has no observed density.
-DENSITY_HALF_WIDTH = np.deg2rad(15.0)
-
-
 def window_density(mu, kappa):
     """Von Mises density (per radian) at heading 0, the group direction.
 

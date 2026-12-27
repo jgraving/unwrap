@@ -401,7 +401,7 @@ def build_modeling_table(track_w_treat: pd.DataFrame, *,
 
 def observed_table(df_track):
     """The observed bearings under each treatment, one row each: the number of
-    bats and bearings, the mean resultant length of the bearings within a bat
+    bats and bearings, the mean resultant length of the bearings within an individual
     (lowest, median and highest bat) and of the bats' mean directions, and the
     mean of those directions in degrees from the goal."""
     rows = {}
@@ -411,9 +411,9 @@ def observed_table(df_track):
         means = np.array([float(circular_mean(b)) for b in bats])
         rows[treatment] = {
             "bats": len(bats), "bearings": len(steps),
-            "within bats: lowest": within.min(), "within bats: median": np.median(within),
-            "within bats: highest": within.max(),
-            "between bats": float(resultant_length(means)),
+            "within individuals: lowest": within.min(), "within individuals: median": np.median(within),
+            "within individuals: highest": within.max(),
+            "between individuals": float(resultant_length(means)),
             "mean direction (°)": np.rad2deg(float(circular_mean(means)))}
     order = df_track.drop_duplicates("treatment").sort_values("treatment")["treatmentName"]
     return pd.DataFrame.from_dict(rows, orient="index").loc[list(order)].rename_axis("treatment")

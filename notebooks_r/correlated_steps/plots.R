@@ -53,7 +53,7 @@ HAC_X_LABELS <- c("body lengths" = "Separation (body lengths)", m = "Separation 
 # One panel per study. `results` is a named list (by study key) of
 # list(residual = hac_residual_acf(), heading = hac_heading_acf()).
 hac_plot_autocorrelation <- function(results, studies = names(HAC_PANEL_TITLES)) {
-  keys <- c("Residual", "Heading, centered per animal",
+  keys <- c("Residual", "Heading, centered per individual",
             "Residual, permutation null (90%)")
   colours <- setNames(c(HAC_BLUE, HAC_DARK, HAC_GREY), keys)
   panels <- lapply(seq_along(studies), function(i) {
@@ -287,8 +287,8 @@ hac_plot_step_length_choice <- function(sweeps) {
 # bootstrap interval over animals) against the headings-shuffled null and,
 # for the turning-angle correlation, the turns-shuffled null.
 hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
-  titles <- c(resultant = "Within-animal\nconcentration", plain = "Heading correlation\n",
-              centred = "Heading autocorrelation,\ncentered per animal",
+  titles <- c(resultant = "Within-individual\nconcentration", plain = "Heading correlation\n",
+              centred = "Heading autocorrelation,\ncentered per individual",
               turning = "Turning-angle\ncorrelation")
   ylabs <- c(resultant = "Mean resultant length", plain = "Lag-1 correlation",
              centred = "Lag-1 autocorrelation", turning = "Lag-1 correlation")

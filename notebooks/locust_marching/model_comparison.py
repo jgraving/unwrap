@@ -26,7 +26,7 @@ def sampling_gates(idata):
 
 
 def direction_agreement_log_lik(idata, df, step=0.04, chunk=100):
-    """Log likelihood of each animal's headings as a new animal, (draw,
+    """Log likelihood of each animal's headings as a held-out animal, (draw,
     animal). The direction integrates out in closed form,
 
         p(y_i | mu, kappa, kappa_mu)

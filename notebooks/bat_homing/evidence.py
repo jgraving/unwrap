@@ -24,7 +24,7 @@ from .numerics import (
 # * the directedness, with equal prior odds (a weight of 0.5), so 0.5 means that
 #   both components explain the step equally well (``evi_*``). It is not the
 #   fitted probability that the step is directed: it leaves out how often the bat
-#   is directed. The mean direction and concentration still differ between bats.
+#   is directed. The mean direction and concentration still differ between individuals.
 
 
 def per_step_draws(idata, names, *, max_draws=1200, seed=123):

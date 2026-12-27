@@ -41,7 +41,7 @@ beetle_floodlight_sector <- function(repo_root) {
 }
 
 # The observed bearings of each lighting condition, one row each: the number
-# of bearings and beetles, the mean resultant length within beetles (lowest,
+# of bearings and beetles, the mean resultant length within individuals (lowest,
 # median and highest beetle) and between the beetles' mean directions, and the
 # mean direction of the beetles in degrees.
 beetle_observed_table <- function(data) {
@@ -50,10 +50,10 @@ beetle_observed_table <- function(data) {
     within <- vapply(bearings, resultant_length, numeric(1))
     means <- vapply(bearings, circular_mean, numeric(1))
     data.frame(condition = tolower(d$condition[1]), bearings = nrow(d),
-               beetles = length(bearings), "within beetles: lowest" = min(within),
-               "within beetles: median" = median(within),
-               "within beetles: highest" = max(within),
-               "between beetles" = resultant_length(means),
+               beetles = length(bearings), "within individuals: lowest" = min(within),
+               "within individuals: median" = median(within),
+               "within individuals: highest" = max(within),
+               "between individuals" = resultant_length(means),
                "mean direction (\u00b0)" = (circular_mean(means) * 180 / pi) %% 360,
                check.names = FALSE, row.names = NULL)
   })) |> `rownames<-`(NULL)

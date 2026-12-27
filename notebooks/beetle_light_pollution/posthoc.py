@@ -1,10 +1,8 @@
 """Post-hoc computations for the beetle light-pollution notebook.
 
 The model-structure helpers (each beetle's direction per condition, the
-mean resultant length between beetles), the supplemental posterior-predictive check
-(bootstrap data vs posterior model statistics, with a cross-check of the
-graph response parameters against the log-likelihood bambi stored during
-fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
+mean resultant length between individuals), the posterior predictive check between
+and within individuals (:func:`ppc_stats`) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
 """
 
@@ -15,15 +13,17 @@ import numpy as np
 import pandas as pd
 import pymc as pm
 
-from unwrap.bootstrap import bootstrap_mean_vector, hierarchical_bootstrap, sorted_groups
-from unwrap.circular import wrap_pi, resultant_length
+from unwrap.circular import resultant_length
 from unwrap.diagnostics import check_convergence
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.loo import (
     compare_elpd, group_marginal_log_likelihood, loo_group_marginal, psis_group_loo,
 )
-from unwrap.posterior import crosscheck_vonmises_loglike, graph_free_rvs, graph_response_params
+from unwrap.posterior import (
+    crosscheck_vonmises_loglike, graph_free_rvs, graph_response_params, stack_draws,
+)
+from unwrap.predictive import predictive_check, simulate_headings
 from scipy.special import logsumexp
 
 from unwrap.vonmises import log_i0
@@ -130,15 +130,15 @@ def fitted_individual_density(post, theta, *, n_draws=1000):
 
 
 def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=20261220):
-    """The predictive heading density of a new beetle at bearings ``theta``,
+    """The population-level predictive heading density at bearings ``theta``,
     for any of the four models.
 
     Per posterior draw, the average over ``n_individuals`` simulated beetles of
     their von Mises densities, with concentration offsets drawn from their
     fitted Normal distributions and direction offsets from their fitted von
     Mises distributions. With no light-off population direction (the
-    treatment model) a new beetle's light-off direction is circular uniform,
-    so its density is exactly ``1 / (2 pi)``. The baseline model has one
+    treatment model) the light-off directions of the population are circular
+    uniform, so the density is exactly ``1 / (2 pi)``. The baseline model has one
     density for both conditions. Shape (2, n_draws, len(theta)), light off
     and on."""
     from scipy.stats import vonmises
@@ -191,18 +191,18 @@ POPULATION_ROWS = (
     ("Mean direction of the population, light off", ("Intercept",), "direction"),
     ("Mean direction of the population, light on", ("Intercept", "Light"), "direction"),
     ("Mean direction of the population, light on", ("on",), "direction"),
-    ("Between-beetle concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
-    ("Between-beetle concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
-    ("Concentration of the beetles' turns, κ_turn", ("Light|Individual_kappa",), "value"),
-    ("Between-beetle concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
-    ("Between-beetle concentration, κ_μ: light on", (KAPPA_ON,), "value"),
-    ("Within-beetle concentration of a typical beetle, κ: both conditions", ("kappa_Intercept",), "softplus"),
-    ("Within-beetle concentration of a typical beetle, κ: light off", ("kappa_Intercept",), "softplus"),
-    ("Within-beetle concentration of a typical beetle, κ: light on", ("kappa_Intercept", "kappa_Light"),
+    ("Between-individual concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
+    ("Between-individual concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
+    ("Concentration of the individuals' turns, κ_turn", ("Light|Individual_kappa",), "value"),
+    ("Between-individual concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
+    ("Between-individual concentration, κ_μ: light on", (KAPPA_ON,), "value"),
+    ("Within-individual concentration of a typical individual, κ: both conditions", ("kappa_Intercept",), "softplus"),
+    ("Within-individual concentration of a typical individual, κ: light off", ("kappa_Intercept",), "softplus"),
+    ("Within-individual concentration of a typical individual, κ: light on", ("kappa_Intercept", "kappa_Light"),
      "softplus"),
-    ("Differences between beetles in κ, before softplus (SD)", ("kappa_1|Individual_sigma",),
+    ("Differences between individuals in κ, before softplus (SD)", ("kappa_1|Individual_sigma",),
      "value"),
-    ("Differences between beetles in the change of κ with the light, before softplus (SD)",
+    ("Differences between individuals in the change of κ with the light, before softplus (SD)",
      ("kappa_Light|Individual_sigma",), "value"),
 )
 
@@ -249,10 +249,10 @@ def sampling_checks(idata):
 
 
 def population_agreement(post):
-    """Mean resultant length between the beetles of the population, per draw:
+    """Mean resultant length between the individuals of the population, per draw:
     ``A(kappa)`` of each condition's population of directions. A list (off, on) of (S,) arrays,
     zero with the light off under the treatment model (no shared light-off
-    direction, so a new beetle agrees with none), ``None`` with the light on
+    direction, so beetles do not agree), ``None`` with the light on
     under the additive model (its light-on directions are a
     sum of two offsets)."""
     if free_light_off(post):
@@ -271,128 +271,70 @@ def population_agreement(post):
 
 
 # ---------------------------------------------------------------------------
-# Section 3: supplemental PPC statistics (bootstrap data vs posterior model).
+# Section 3: posterior predictive check.
 # ---------------------------------------------------------------------------
-def ppc_bootstrap_stats(idata_treat, model_treat, df, *, verbose=True):
-    """Bootstrap (data) vs posterior (model) PPC statistics for the
-    treatment fit: the nonparametric hierarchical group bootstrap, the
-    within-condition per-individual bootstraps, and the per-draw per-group
-    directions and concentrations from the posterior (graph response
-    parameters, cross-checked against the stored log-likelihood).
+def simulate_new_individuals(idata, df, *, n_draws=4000, seed=42):
+    """Headings of beetles drawn from the population of the light model.
 
-    Returns a dict of the draws that :func:`ppc_summary` summarizes.
+    Returns ``(draws, len(df))`` simulated headings, in the design of ``df``: the
+    same number of beetles, light conditions and trials. In every draw each beetle
+    gets a new direction per condition (uniform with the light off, around the
+    population direction with the light on) and a new concentration.
     """
-    # ----------------------------
-    # Data Processing
-    # ----------------------------
-    # df = df_blocks.copy()  # Commented out per request
-    df = df.copy()
-    df["Individual"] = df["Individual"].astype(str).str.replace(r"^observation088-", "", regex=True)
-    indivs = sorted_groups(df["Individual"])
-    nT = len(indivs)
+    rng = np.random.default_rng(seed)
+    post = idata.posterior
+    draws = rng.permutation(post.sizes["chain"] * post.sizes["draw"])[:n_draws]
 
-    # ----------------------------
-    # Bootstrap routines
-    # ----------------------------
-    groups = hierarchical_bootstrap(df["HeadingRadians"], df["Individual"], df["Light"],
-                                    n_boot=2000, seed=123)
-    bootG = {f"{stat}_{name}": groups[light][i] for light, name in enumerate(("off", "on"))
-             for i, stat in enumerate(("mu", "R"))}
-    boot_mu_off, boot_mu_on, boot_R_off, boot_R_on = {}, {}, {}, {}
+    def draw(name):
+        return flat_draws(idata, name)[draws][:, None]
 
-    for j, t in enumerate(indivs):
-        y_off = df.loc[(df["Individual"] == t) & (df["Light"] == 0), "HeadingRadians"].dropna().to_numpy(float)
-        y_on  = df.loc[(df["Individual"] == t) & (df["Light"] == 1), "HeadingRadians"].dropna().to_numpy(float)
+    labels, individual = np.unique(df["Individual"].astype(str), return_inverse=True)
+    light = df["Light"].to_numpy(int)
+    shape = (draws.size, labels.size)
+    direction_off = rng.uniform(-np.pi, np.pi, shape)
+    direction_on = draw("on") + rng.vonmises(0.0, np.broadcast_to(draw("on|Individual_kappa"), shape))
+    eta_off = draw("kappa_Intercept") + draw("kappa_1|Individual_sigma") * rng.normal(size=shape)
+    eta_light = draw("kappa_Light") + draw("kappa_Light|Individual_sigma") * rng.normal(size=shape)
+    mu = np.where(light == 1, direction_on[:, individual], direction_off[:, individual])
+    kappa = softplus(eta_off[:, individual] + light * eta_light[:, individual])
+    return simulate_headings(mu, kappa, seed=rng)
 
-        m_b, r_b = bootstrap_mean_vector(y_off, n_boot=1500, seed=1000 + j)
-        boot_mu_off[t], boot_R_off[t] = m_b, r_b
-        m_b, r_b = bootstrap_mean_vector(y_on, n_boot=1500, seed=2000 + j)
-        boot_mu_on[t], boot_R_on[t] = m_b, r_b
 
-    # ----------------------------
-    # Posterior Stats (idata_treat and model_treat)
-    # ----------------------------
+def ppc_stats(idata_treat, model_treat, df, *, hdi_prob=0.90, seed=42):
+    """Posterior predictive check of the light model between and within individuals.
 
-    # Bambi >= 0.22 applies each component's actual link here
-    # (bambinos/bambi#1085); graph_response_params wraps
-    # model.predict(kind="response_params") without modifying the fit.
+    Returns two tables with one row per light condition (``condition``) and, in the
+    second, beetle (``beetle``). The columns ``mu_*`` hold the mean direction and
+    ``R_*`` the mean resultant length: ``observed``, and the ``mean``, ``low`` and
+    ``high`` (HDI) of the simulated data sets.
+
+    * ``between``: the mean directions of the beetles, against as many beetles
+      drawn from the population (:func:`simulate_new_individuals`).
+    * ``within``: the headings of each beetle, against simulated headings of the *same*
+      beetle, from its fitted direction and concentration.
+    """
+    df = df.reset_index(drop=True)
+    beetle = df["Individual"].astype(str).str.replace(r"^observation088-", "", regex=True)
+    condition = df["Light"].map({0: "off", 1: "on"})
     params = graph_response_params(idata_treat, model_treat, ["mu", "kappa"])
-    mu_da, kappa_da = params["mu"], params["kappa"]
-    assert (kappa_da.values > 0).all()
-    crosscheck_vonmises_loglike(idata_treat, mu_da, kappa_da, df["HeadingRadians"],
+    crosscheck_vonmises_loglike(idata_treat, params["mu"], params["kappa"], df["HeadingRadians"],
                                 response="HeadingRadians")
-    if verbose:
-        print("response params from PyMC graph OK; log-likelihood cross-check passed")
+    same = simulate_headings(stack_draws(params["mu"]), stack_draws(params["kappa"]), seed=seed)
+    new = simulate_new_individuals(idata_treat, df, seed=seed)
 
-    obs_dim = [d for d in mu_da.dims if d not in ("chain", "draw")][0]
-    mu_samps = mu_da.stack(sample=("chain", "draw")).transpose("sample", obs_dim).values
-    kappa_samps = kappa_da.stack(sample=("chain", "draw")).transpose("sample", obs_dim).values
+    def check(y_rep, by, group=None):
+        table = None
+        for name, statistic in (("mu", "mean_direction"), ("R", "resultant_length")):
+            part = predictive_check(df["HeadingRadians"], y_rep, by, group=group,
+                                    statistic=statistic, prob=hdi_prob)
+            part = part.drop(columns="n").rename(columns={
+                "observed": f"{name}_observed", "inside": f"{name}_inside",
+                **{f"ppc_{q}": f"{name}_{q}" for q in ("mean", "low", "high")}})
+            table = part if table is None else table.merge(part, on=list(by))
+        return table
 
-    indiv_codes = pd.Categorical(df["Individual"], categories=indivs).codes
-    light_codes = df["Light"].to_numpy(int)
-    group = indiv_codes + nT * light_codes
-    G = 2 * nT
-    cnt = np.bincount(group, minlength=G).astype(float); cnt[cnt == 0] = np.nan
-
-    z_mu = np.exp(1j * mu_samps)
-    sum_re = np.vstack([np.bincount(group, weights=np.real(z_mu[s]), minlength=G) for s in range(len(mu_samps))])
-    sum_im = np.vstack([np.bincount(group, weights=np.imag(z_mu[s]), minlength=G) for s in range(len(mu_samps))])
-    mu_group_draw = wrap_pi(np.arctan2(sum_im / cnt, sum_re / cnt))
-
-    R_obsparam = resultant_length_from_concentration(kappa_samps)
-    sum_R = np.vstack([np.bincount(group, weights=R_obsparam[s], minlength=G) for s in range(len(kappa_samps))])
-    R_group_draw = sum_R / cnt
-
-    mu_off_draw, mu_on_draw = mu_group_draw[:, 0:nT], mu_group_draw[:, nT:2*nT]
-    R_off_draw, R_on_draw   = R_group_draw[:, 0:nT], R_group_draw[:, nT:2*nT]
-    # Group mean direction of the fitted beetles, comparable with the
-    # bootstrap's group mean (the light-off population has no mean direction).
-    mu_pop_off_draw = wrap_pi(np.angle(np.mean(np.exp(1j * mu_off_draw), axis=1)))
-    mu_pop_on_draw = wrap_pi(np.angle(np.mean(np.exp(1j * mu_on_draw), axis=1)))
-    R_group_off_draw = resultant_length(mu_off_draw, axis=1)
-    R_group_on_draw  = resultant_length(mu_on_draw,  axis=1)
-
-    return {
-        "indivs": list(indivs),
-        "bootG": bootG,
-        "boot_mu_off": boot_mu_off, "boot_mu_on": boot_mu_on,
-        "boot_R_off": boot_R_off,   "boot_R_on": boot_R_on,
-        "mu_pop_off_draw": mu_pop_off_draw, "mu_pop_on_draw": mu_pop_on_draw,
-        "mu_off_draw": mu_off_draw, "mu_on_draw": mu_on_draw,
-        "R_off_draw": R_off_draw,   "R_on_draw": R_on_draw,
-        "R_group_off_draw": R_group_off_draw, "R_group_on_draw": R_group_on_draw,
-    }
-
-
-def ppc_summary(ppc, hdi_prob=0.90):
-    """The draws of :func:`ppc_bootstrap_stats` as a table of means and HDIs.
-
-    One row per ``source`` (``"bootstrap"`` of the data or ``"posterior"``),
-    ``condition`` (``"off"`` or ``"on"``) and ``beetle``, whose name is empty
-    for the group. ``mu_mean``, ``mu_low`` and ``mu_high`` are the mean
-    direction in radians, and ``R_mean``, ``R_low`` and ``R_high`` the mean
-    resultant length: of the beetles' mean directions for the group, and of
-    the headings for a beetle. A beetle with no headings in a condition has no
-    bootstrap row there.
-    """
-    rows = []
-
-    def add(individual, condition, source, mu, R):
-        mu, R = mu[~np.isnan(mu)], R[~np.isnan(R)]
-        if mu.size:
-            rows.append((individual, condition, source, *circ_hdi_centered(mu, hdi_prob),
-                         *linear_hdi_mean(R, hdi_prob=hdi_prob)))
-
-    for condition in ("off", "on"):
-        add("", condition, "bootstrap", ppc["bootG"][f"mu_{condition}"], ppc["bootG"][f"R_{condition}"])
-        add("", condition, "posterior", ppc[f"mu_pop_{condition}_draw"], ppc[f"R_group_{condition}_draw"])
-        for j, individual in enumerate(ppc["indivs"]):
-            add(individual, condition, "bootstrap",
-                ppc[f"boot_mu_{condition}"][individual], ppc[f"boot_R_{condition}"][individual])
-            add(individual, condition, "posterior",
-                ppc[f"mu_{condition}_draw"][:, j], ppc[f"R_{condition}_draw"][:, j])
-    return pd.DataFrame(rows, columns=["beetle", "condition", "source", "mu_mean", "mu_low", "mu_high",
-                                       "R_mean", "R_low", "R_high"])
+    return (check(new, {"condition": condition}, group=beetle),
+            check(same, {"condition": condition, "beetle": beetle}))
 
 
 # ---------------------------------------------------------------------------

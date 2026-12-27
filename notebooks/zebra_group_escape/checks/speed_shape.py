@@ -54,7 +54,7 @@ DESCRIPTION = (
     "quadratic own speed (the sensitivity variant: SpeedSq and Approach:SpeedSq added). "
     "Statistic: posthoc.approach_decomposition(idata, df_steps) defaults, stat='density' "
     "(population predictive density of headings at the neighbor direction, heading 0, per "
-    "radian), seed 0, 400 posterior draws, 800 step pairs, 8 new zebras, "
+    "radian), seed 0, 400 posterior draws, 800 step pairs, 8 simulated zebras, "
     "within='interventional'. Intervals are 90% HDIs. Neighbor alignment enters as the "
     "angular spread of the neighbors' headings. direct.mediators_at_pre = approach effect "
     "with all three mediators at the pre-approach step's values; direct.mediators_at_post = "

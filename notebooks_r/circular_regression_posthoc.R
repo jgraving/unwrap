@@ -42,11 +42,22 @@ observed_table <- function(data) {
 
 # Mean over the posterior draws of the von Mises density at `theta`, and its
 # pointwise 90% HDI. `mu` and `kappa` hold one value per draw.
-predictive_density <- function(theta, mu, kappa, prob = 0.90) {
-  density <- sapply(theta, function(t) vonmises_pdf(t, mu, kappa))
+# `kernel` smooths each density with a von Mises kernel of this concentration, for a
+# comparison with a kernel density of the data (`kernel_density`), which is wider than
+# the distribution of the data.
+predictive_density <- function(theta, mu, kappa, prob = 0.90, kernel = NULL) {
+  density <- if (is.null(kernel)) sapply(theta, function(t) vonmises_pdf(t, mu, kappa)) else {
+    around <- seq(-pi, pi, length.out = 181)[-181]
+    weights <- sapply(theta, function(t) vonmises_pdf(around, t, kernel)) * 2 * pi / length(around)
+    sapply(around, function(a) vonmises_pdf(a, mu, kappa)) %*% weights
+  }
   hdi <- apply(density, 2, function(d) as.numeric(linear_hdi(d, prob = prob)))
   data.frame(theta = theta, mean = colMeans(density), low = hdi[1, ], high = hdi[2, ])
 }
+
+# Kernel density of the angles `y` at `theta`, with von Mises kernels.
+kernel_density <- function(y, theta, kernel)
+  vapply(theta, function(t) mean(vonmises_pdf(t, y, kernel)), numeric(1))
 
 # Mean vectors (complex) of simulated groups of `n_animals` headings, one row
 # per replicate and one column per cue strength. `pred` holds draws x cue

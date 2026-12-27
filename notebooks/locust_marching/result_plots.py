@@ -10,13 +10,13 @@ from .plot_common import _save, style_axis
 
 
 # ---------------------------------------------------------------------------
-# Full model: two-panel predictive alignment of a new locust. Panel i: vs
+# Full model: two-panel population-level predictive alignment. Panel i: vs
 # Order colored by Density; Panel ii: vs Density colored by Order. 90% HDI,
 # grid of 50.
 # ---------------------------------------------------------------------------
 def plot_alignment(idata, df, *, save=True,
                    save_path="figures/locust/order_density_alignment.pdf"):
-    """Posterior predictive alignment of a new locust under the full model
+    """Population-level posterior predictive alignment under the full model
     (90 % HDI, grid of 50)."""
     stats = posthoc.alignment_stats(idata, df, hdi_prob=0.9,
                                     grid_size=50)
@@ -98,7 +98,7 @@ def plot_alignment(idata, df, *, save=True,
 # ---------------------------------------------------------------------------
 def plot_polar_pdfs(idata, df, *, save=True,
                     save_path="figures/locust/order_density_polar_pdfs_grid.pdf"):
-    """Per-cell posterior predictive density of a heading of a new locust
+    """Per-cell population-level posterior predictive density of a heading
     under the full model on a 900-point circle (median + 90 % HDI band),
     per order (row 1) and per density (row 2)."""
     from matplotlib.lines import Line2D
@@ -215,8 +215,8 @@ def plot_polar_pdfs(idata, df, *, save=True,
 
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "between": ("#2f64ad", "o", "between individuals: concentration\nof locusts' mean directions"),
-    "within": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
+    "between": ("#54278f", "o", "between individuals: concentration\nof mean directions"),
+    "within": ("#9e9ac8", "s", "within individuals: concentration\nof headings"),
 }
 
 
@@ -253,7 +253,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                     mew=0.8)
     if observed is not None:
         ax.plot([], [], "o", mfc="none", mec="#3a3a3a", ms=6, mew=0.8,
-                label="observed (open markers)")
+                label="Data")
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
     style_axis(ax)

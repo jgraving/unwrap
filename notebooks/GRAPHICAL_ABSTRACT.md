@@ -15,7 +15,7 @@ panels. Blue is always control and green is always treatment.
 - **c. Checks.** Three chains that sit a full turn apart: the standard R̂
   fails on a line, and `unwrap.diagnostics.circular_rhat` passes on the
   circle. The predictive check compares observed mean vectors (arrows)
-  with the 90% region of mean vectors predicted for new individuals
+  with the 90% region of mean vectors predicted at each level
   (shading), and the outer curves are predictive heading densities. The
   models are compared by leave-one-individual-out ELPD.
 - **d. Inference.** Each hypothesis is a ±45° range of directions: H₁ is

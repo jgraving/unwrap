@@ -59,7 +59,7 @@ def individual_predictions(posterior, observed, posthoc, bearings):
     if not np.array_equal(treatments, treatments[first][inverse]):
         raise ValueError("A modeled bat has more than one treatment")
 
-    # The fitted parameters are constant within a bat. Subset before stacking
+    # The fitted parameters are constant within an individual. Subset before stacking
     # so only one column per bat is read, including for lazily restored observations.
     mu = posthoc.stack_draws(step_parameter(posterior, "mu").isel(step=first))
     kappa = posthoc.stack_draws(step_parameter(posterior, "kappa").isel(step=first))

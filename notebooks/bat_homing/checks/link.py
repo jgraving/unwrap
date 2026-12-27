@@ -8,7 +8,7 @@ wider ones.
 Answer: with matched priors, no reported effect changes sign, or stops or
 starts excluding zero. With wider priors, one difference that only just
 includes zero (within 90 degrees of the goal, eye cover) just excludes it. The
-log link predicts a new bat slightly better, by less than two standard errors
+log link predicts a held-out bat slightly better, by less than two standard errors
 (ELPD +8.1, SE 4.9, better for 40 of 67 bats).
 
 Read the saved fits and rewrite ``results/link_*.csv``. The ELPD scores
@@ -64,7 +64,7 @@ SHA256 = {
 }
 
 #: Link, and the prior SD shared by the concentration's intercept, treatment
-#: effects and between-bat SD. The intercept's prior median is a concentration
+#: effects and between-individual SD. The intercept's prior median is a concentration
 #: of 5 in every fit.
 SPECS = {
     MAIN: ("softplus", 1.0),

@@ -274,16 +274,6 @@
         "docs/assets/glossary/heading-bearing-track-dark.png"
       ]
     },
-    "glossary/hierarchical-bootstrap": {
-      "title": "Hierarchical bootstrap",
-      "script": "website/diagrams/draw_glossary.py",
-      "files": [
-        "docs/assets/glossary/hierarchical-bootstrap.svg",
-        "docs/assets/glossary/hierarchical-bootstrap.png",
-        "docs/assets/glossary/hierarchical-bootstrap-dark.svg",
-        "docs/assets/glossary/hierarchical-bootstrap-dark.png"
-      ]
-    },
     "glossary/interaction": {
       "title": "An interaction",
       "script": "website/diagrams/draw_glossary.py",

@@ -63,14 +63,18 @@ predictive_density_plot <- function(fits, name, data, gate = NULL) {
               colour = PERIWINKLE_INK) +
     geom_line(aes(y = high, group = piece), linetype = "42", linewidth = 0.3,
               colour = PERIWINKLE_INK) +
-    geom_line(aes(y = value, group = piece), linewidth = 0.6, colour = PERIWINKLE_INK) +
-    geom_point(data = data, aes(distance, direction_unshifted * 180 / pi), shape = 21,
+    geom_line(aes(y = value, group = piece, alpha = "Model"), linewidth = 0.6,
+              colour = PERIWINKLE_INK) +
+    geom_point(data = data, aes(distance, direction_unshifted * 180 / pi, alpha = "Data"), shape = 21,
                fill = "white", colour = PERIWINKLE_INK, size = 1.6, stroke = 0.4) +
     facet_wrap(~ frame) + scale_y_heading() +
     scale_x_continuous(limits = c(0, 125), breaks = seq(0, 100, 25), expand = c(0, 0), oob = scales::oob_keep) +
     scale_fill_gradient(low = "white", high = PERIWINKLE_COLORS[[name]],
       limits = c(0, DENSITY_MAX), oob = scales::oob_squish,
       name = "Density\nrelative to\nuniform\nheadings") +
+    scale_alpha_manual(values = c(Data = 1, Model = 1), limits = c("Data", "Model"), name = NULL,
+      guide = guide_legend(position = "bottom", override.aes = list(shape = c(21, NA),
+        linetype = c("blank", "solid")))) +
     coord_cartesian(ylim = c(-180, 180)) +
     labs(x = "Distance (cm)", y = "Heading") +
     theme_periwinkle() + theme(legend.position = "right", legend.title = element_text(size = 7),

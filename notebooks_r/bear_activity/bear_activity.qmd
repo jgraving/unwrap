@@ -172,7 +172,7 @@ fit_hour <- fit_model("black_bear_hour",
   bf(success | trials(trials) ~ (hour + hour_squared) * Season + (1 | Site)))
 ```
 
-The figure below shows the detection rate that the model predicts for the 100 sites (posterior mean and 90% HDI), with the observed rates as open circles.
+In the figure below, *Model* is the detection rate that the model predicts for the 100 sites (posterior mean and 90% HDI), and *Data* are the observed rates.
 
 ```{r}
 #| cell-id: "hour-figure"
@@ -220,7 +220,7 @@ bear_estimate_table(fit_one)
 
 The curves now join at midnight. In fall, the wave follows the observed rates well, with a peak at 20:22 [19:37, 21:07].
 
-In spring, the model fails: it is almost flat, with an amplitude of only 0.24 [0.15, 0.32], because a single harmonic is unimodal. It predicts too few detections in the morning and the evening, and too many at night.
+In spring, the model describes the data poorly: it is almost flat, with an amplitude of only 0.24 [0.15, 0.32], because a single harmonic is unimodal. It predicts too few detections in the morning and the evening, and too many at night.
 
 ## Are there two peaks?
 
@@ -290,7 +290,7 @@ In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [19:00, 19:24],
 
 ## Do simulated detections look like the observed ones?
 
-As a [check against the data](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate the detections at the same sites and with the same number of camera-hours from the model with two cycles. The figure below compares the simulated number of detections per hour (mean and 90% interval) with the observed number.
+As a [check against the data](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate the detections at the same sites and with the same number of camera-hours from the model with two cycles. In the figure below, *Data* are the observed numbers of detections per hour, and *Model* is the simulated number (mean and 90% interval).
 
 ```{r}
 #| cell-id: "ppc"
@@ -303,7 +303,7 @@ cat("Observed values within the 90% interval:",
     sum(inside[simulated$Season == "Fall"]), "of 24 in fall\n")
 ```
 
-All 24 observed values in fall, and 19 of 24 in spring, lie within the 90% intervals. In spring, the model misses some details. The number of detections increases more abruptly in the early morning than the model predicts: only 3 were recorded in the hour from 3:00, but 42 in the hour from 5:00. The model also predicts too many detections at 9:00 and too few at 13:00. Two harmonics can only describe smooth changes. Higher harmonics (with periods of 8 or 6 hours) would allow faster ones.
+All 24 observed values in fall, and 19 of 24 in spring, lie within the 90% intervals. In spring, the largest mismatches are in the morning and at 13:00. The number of detections increases more abruptly in the early morning than the model predicts: only 3 were recorded in the hour from 3:00 (the model predicts about 10), but 42 in the hour from 5:00 (about 25). The model also predicts more detections than were recorded at 9:00 (about 50, against 28) and fewer at 13:00 (about 15, against 27). Two harmonics can only describe smooth changes. Higher harmonics (with periods of 8 or 6 hours) would allow faster ones.
 
 ## What this means
 
