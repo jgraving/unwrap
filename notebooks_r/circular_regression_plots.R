@@ -56,13 +56,15 @@ headings_plot <- function(data) {
   patchwork::wrap_plots(left, right, guides = "collect") & theme(legend.position = "bottom")
 }
 
+# Concentration of the kernel of the densities, as in the checks of the studies.
+KDE_KAPPA <- 15
+
 # Posterior predictive density of a heading at a few cue strengths, as ring
 # plots. `predictions` maps a name in DENSITY_COLORS to list(mu, kappa), draws
-# by cue. `observed` maps such a name to its rows of the data, and `true` is a
-# list of list(mu, kappa) with the values that generated the data. Curves are
-# the posterior mean and the pointwise 90% HDI, open circles the observed
-# density in bins of 30 degrees, and dashed lines the true density.
-predictive_density_plot <- function(cues, predictions, observed, true) {
+# by cue. `observed` is a list of rows of the data, one item per line. Dark lines
+# are their kernel densities. Colored curves are the posterior mean and the
+# pointwise 90% HDI of the model's density, smoothed with the same kernel.
+predictive_density_plot <- function(cues, predictions, observed) {
   base <- 0.6
   scale <- 0.75
   theta <- seq(0, 2 * pi, length.out = 361)
@@ -71,18 +73,12 @@ predictive_density_plot <- function(cues, predictions, observed, true) {
   each_cue <- function(f) do.call(rbind, lapply(seq_along(cues), function(j)
     data.frame(f(j), cue = panel(j))))
   curves <- do.call(rbind, lapply(names(predictions), function(name) each_cue(function(j)
-    cbind(predictive_density(theta, predictions[[name]]$mu[, j], predictions[[name]]$kappa[, j]),
-          name = name))))
-  breaks <- seq(0, 2 * pi, length.out = 13)
-  points <- do.call(rbind, lapply(names(observed), function(name) each_cue(function(j) {
-    angles <- observed[[name]]$y[abs(observed[[name]]$x - cues[j]) < 1e-9] %% (2 * pi)
-    count <- hist(angles, breaks = breaks, plot = FALSE)$counts
-    data.frame(theta = breaks[-1] - pi / 12, density = count / length(angles) / (pi / 6),
-               name = name)
+    cbind(predictive_density(theta, predictions[[name]]$mu[, j], predictions[[name]]$kappa[, j],
+                             kernel = KDE_KAPPA), name = name))))
+  data_lines <- do.call(rbind, lapply(seq_along(observed), function(k) each_cue(function(j) {
+    y <- observed[[k]]$y[abs(observed[[k]]$x - cues[j]) < 1e-9]
+    data.frame(theta, density = kernel_density(y, theta, KDE_KAPPA), set = k)
   })))
-  truth <- do.call(rbind, lapply(seq_along(true), function(k) each_cue(function(j)
-    data.frame(theta, density = vonmises_pdf(theta, true[[k]]$mu[j], true[[k]]$kappa[j]),
-               set = k))))
   curves$name <- factor(curves$name, levels = names(predictions))
   ggplot(curves, aes(theta)) +
     paper_ring(ring = 1.25, rmax = 1.42, crosshair = FALSE) +
@@ -93,17 +89,13 @@ predictive_density_plot <- function(cues, predictions, observed, true) {
     geom_ribbon(aes(ymin = base + scale * low, ymax = base + scale * high, fill = name),
                 alpha = 0.25, show.legend = FALSE) +
     geom_path(aes(y = base + scale * mean, colour = name), linewidth = pt(1.5)) +
-    geom_path(data = truth, aes(y = base + scale * density, group = set, linetype = "True density"),
-              colour = TRUTH_COLOR, linewidth = pt(0.9)) +
-    geom_point(data = points, aes(y = base + scale * density, colour = name,
-                                  shape = "Observed density"), fill = "white", size = 1.4) +
+    geom_path(data = data_lines, aes(y = base + scale * density, group = set, linetype = "Data"),
+              colour = TRUTH_COLOR, linewidth = pt(1)) +
     facet_wrap(~ cue, nrow = 1) +
     scale_colour_manual(values = DENSITY_COLORS, breaks = names(predictions), name = NULL,
                         aesthetics = c("colour", "fill")) +
-    scale_shape_manual(values = c("Observed density" = 21), name = NULL) +
-    scale_linetype_manual(values = c("True density" = "42"), name = NULL) +
-    guides(colour = guide_legend(order = 1, override.aes = list(shape = NA)),
-           shape = guide_legend(order = 2), linetype = guide_legend(order = 3)) +
+    scale_linetype_manual(values = c("Data" = "solid"), name = NULL) +
+    guides(colour = guide_legend(order = 1), linetype = guide_legend(order = 2)) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
           strip.text = element_text(size = 9, margin = margin(b = 4)))
 }

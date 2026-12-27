@@ -8,7 +8,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
 import circular_regression_posthoc as posthoc  # noqa: E402
 
-from unwrap.vonmises import vonmises_pdf  # noqa: E402
+from unwrap.vonmises import vonmises_kde, vonmises_pdf  # noqa: E402
 
 
 def test_estimates_table_uses_the_unit_of_each_kind():
@@ -35,6 +35,14 @@ def test_predictive_density_averages_over_draws():
     expected = (vonmises_pdf(theta, 0.0, 1.0) + vonmises_pdf(theta, 1.0, 3.0)) / 2
     np.testing.assert_allclose(mean, expected)
     assert np.all(low <= high)
+    assert np.isclose(np.trapezoid(mean, theta), 1, atol=1e-6)
+
+
+def test_smoothed_predictive_density_matches_the_kernel_density_of_headings():
+    theta = np.linspace(-np.pi, np.pi, 181)
+    headings = np.random.default_rng(1).vonmises(1.0, 6.0, 40_000)
+    mean, _, _ = posthoc.predictive_density(theta, np.full(3, 1.0), np.full(3, 6.0), kernel=15.0)
+    np.testing.assert_allclose(mean, vonmises_kde(headings, theta, 15.0), atol=0.01)
     assert np.isclose(np.trapezoid(mean, theta), 1, atol=1e-6)
 
 
