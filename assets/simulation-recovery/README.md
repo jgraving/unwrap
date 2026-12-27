@@ -145,15 +145,15 @@ most.
   datasets with 20 individuals and in 66 to 86% with 60, and is more than two standard errors behind
   the first model in 24 of 400 and 1 of 400. The first model lacks a simulated effect in 37% of the
   datasets with 20 individuals and 7% with 60: 20 individuals can be too few for effects of this size.
-- **Few individuals.** The intervals of the treatment effects cover the truth in 85 to 93%
-  of the datasets, even with 5 individuals. An existing effect always ranks first, by more
-  than two standard errors in 91% of the datasets with 5 individuals and in all with 10 or more. An absent
-  effect ranks first in 23% of the datasets with 5 individuals and 12% with 40, but is ahead by
-  more than two standard errors in only 4 of 1,600 comparisons.
+- **Few individuals.** The treatment effects are estimated with little bias. On direction it is below
+  0.5° at every size. On κ it is −0.14 to −0.17 with 5 individuals and at most 0.09 with 10 or more. The 90% intervals cover
+  the truth in 85 to 93% of the datasets. The ELPD gain from the treatment grows from 22 with 5
+  individuals to 174 with 40 when it has an effect, and is about −1 when it has none.
 - **Prior on κ_μ.** A narrow prior around 30 dominates the data when the true κ_μ is 3: its
   intervals cover the truth in 8% of the datasets with 5 individuals and 50% with 40. With
   the wide prior, whose median is 10, they cover it in 90 to 98%, and in 82 to 92% when the
-  true κ_μ is 30.
+  true κ_μ is 30. The mean estimate of a κ_μ of 3 is 13.6 (narrow) and 6.5 (wide) with 5 individuals,
+  and 4.3 and 3.4 with 40.
 
 ### Results: mixtures
 
@@ -183,21 +183,25 @@ The marks show the residual autocorrelation of the examples with an effect of th
 zebra model has predictors that change from step to step, and those of the locusts (density and
 order) and the bats (treatment) differ between individuals.
 
-- **Step-level effects** have intervals that are too narrow. The estimates of an effect on direction
-  stay unbiased, and those of an effect on κ of 0.4 are too large at the highest correlations (by 0.05
-  at 0.70 and 0.12 at 0.82). At 0.38, close to the zebra data (0.42), the intervals of an effect on κ
-  cover the truth in 86% of the datasets, as without correlation. Those of an effect on direction cover the truth in 88% of the datasets without correlation and in 78,
-  69, 62 and 42% at correlations of 0.38, 0.58, 0.70 and 0.82. Fitting every fourth step
-  raises this to 86, 88, 82 and 76%.
-- **Between-individual effects** keep close to 90%, and 80 to 85% for an effect on direction
-  at the two highest correlations.
+- **Step-level effects.** The figure shows the correlations around that of the zebra data (0.42). At 0.38,
+  the estimates are 8.5° on average for a true effect of 8.6° on direction, and 0.39 for a true effect of 0.40
+  on κ. The intervals of an effect on κ cover the truth in 86% of the datasets, as without correlation,
+  and those of an effect on direction in 78% (88% without correlation). The step-level predictors
+  of the zebra model affect κ only. The tables also hold the correlations of 0.70 and 0.82, which are above
+  those of any example with step-level effects. There, the effect on κ is overestimated by 0.05 and 0.12,
+  and the intervals of step-level effects are too narrow (62 and 42% on direction, 67 and 58% on κ).
+- **Between-individual effects** are close to the true values on average at every correlation: 16 to 17° for a
+  true effect of 17° on direction, and 0.72 to 0.77 for a true effect of 0.80 on κ. The intervals cover the
+  truth in about 90% of the datasets, and in 80 to 85% for an effect on direction at the two highest
+  correlations.
 - **κ, κ_μ and the SD of κ between individuals** (panels e to g) are shown for simulations matched to
   the size, individual differences and residual autocorrelation of the locust decision and bat data.
   κ is overestimated by 31% and 12% on average, κ_μ differs by +10% and −9%, and the SD of κ is
   overestimated by 21% and 11%. The 90% intervals cover the truth in 30% and 58% (κ), 88% and 68%
   (κ_μ) and 57% and 72% (SD of κ) of the datasets. In the conditions of panels a to d, whose
   individuals are nearly identical, the bias of the last two is larger (see the tables).
-- **Model comparison.** An absent effect is never ahead by more than two standard errors when they
+- **Model comparison.** A step-level effect raises the ELPD by about 50 when it is simulated. When it is absent,
+  90% of the differences are between −2 and 5 at correlations up to 0.58. An absent effect is never ahead by more than two standard errors when they
   are computed across individuals. With standard errors across steps, this happens in 0, 1, 1, 4 and
   17% of the datasets. By any margin, an absent effect ranks first in up to 72% of the datasets when
   one step is left out and in 20 to 32% when one individual is left out.
