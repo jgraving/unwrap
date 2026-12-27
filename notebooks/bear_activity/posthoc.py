@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import expit, logit
 
-from bear_activity.data import hour_predictors
+from bear_activity.data import SEASON_NAMES, hour_predictors
 from unwrap.intervals import circ_hdi_centered, linear_hdi
 
 SEASONS = ("Spring", "Fall")
@@ -118,7 +118,7 @@ def estimate_table(idata, prob=0.90):
                 columns[f"{period}-hour cycle: amplitude"] = number_text(np.hypot(a, b), prob)
                 peak = time_text(np.arctan2(b, a) * period / (2 * np.pi), prob, period)
                 columns[f"{period}-hour cycle: time of the peak"] = peak
-        rows.append(pd.Series(columns, name=season))
+        rows.append(pd.Series(columns, name=SEASON_NAMES[season]))
     table = pd.DataFrame(rows).T
     table.loc["Differences between sites (SD)"] = number_text(
         idata.posterior["1|Site_sigma"].values.ravel(), prob)
@@ -142,7 +142,7 @@ def peak_table(model, idata, occasions, prob=0.90):
         between = np.where((hours[None] > hours[best["morning"]][:, None])
                            & (hours[None] < hours[best["evening"]][:, None]), d, np.inf).min(axis=1)
         for name in PEAK_WINDOWS:
-            rows.append({"Season": season, "highest value in the": name,
+            rows.append({"Season": SEASON_NAMES[season], "highest value in the": name,
                          "time": time_text(hours[best[name]], prob),
                          "detections per 1,000 hours": number_text(height[name], prob),
                          "relative to the lowest value between them":

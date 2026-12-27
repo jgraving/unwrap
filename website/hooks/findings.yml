@@ -136,10 +136,10 @@ locust_decision:
 bear_activity:
   finding: >-
     Black bears are active in the morning and in the evening in spring, but
-    mostly in the evening in fall.
+    mostly in the evening in autumn.
   short: >-
     Bears are active in the morning and evening in spring, and mostly in the
-    evening in fall.
+    evening in autumn.
   detail: >-
     Time of day is periodic, so it enters as sine and cosine terms. The outcome
     is a count of detections, not an angle, so the likelihood is binomial.
@@ -150,8 +150,8 @@ bear_activity:
     box: [0, 0, 1, 1]
   caption: >-
     Detections per 1,000 camera-hours over the day, from noon to noon, in spring
-    (orange) and fall (blue): model with two cycles (line and 90% HDI) and
+    (green) and autumn (brown): model with two cycles (line and 90% HDI) and
     observed values (circles). Grey: the model with one daily cycle.
   alt: >-
     In spring the detection curve has two peaks, in the morning and the evening.
-    In fall it is lower and has a single evening peak.
+    In autumn it is lower and has a single evening peak.

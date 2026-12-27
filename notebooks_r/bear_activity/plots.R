@@ -3,7 +3,9 @@
 # Sourced by notebooks_r/bear_activity/bear_activity.ipynb. R version of
 # notebooks/bear_activity/plots.py.
 
-BEAR_COLORS <- c(Spring = "#f4a300", Fall = "#2f64ad")
+# Green for spring and brown for autumn. The brown is much darker, so the two also
+# differ for readers who do not see red and green.
+BEAR_COLORS <- c(Spring = "#5aa02c", Fall = "#7a4a1e")
 BEAR_GREY <- "#9e9e9e"
 BEAR_DARK <- "#3a3a3a"
 
@@ -53,7 +55,7 @@ bear_activity_plot <- function(observed, curves = NULL, previous = NULL,
                           guide = guide_legend(override.aes = list(
                             shape = c(NA, NA, 21)[shown],
                             linetype = c("solid", "solid", "blank")[shown]))) +
-      labs(title = season,
+      labs(title = SEASON_NAMES[[season]],
            y = if (season == "Spring") "Hours with a bear detected\n(per 1,000 camera-hours)") +
       bear_theme()
   })
@@ -96,7 +98,7 @@ bear_simulated_plot <- function(simulated) {
       scale_colour_manual(values = setNames(c(color, BEAR_DARK), labels), breaks = labels,
                           name = NULL,
                           guide = guide_legend(override.aes = list(shape = c(16, 21)))) +
-      labs(title = season, y = if (season == "Spring") "Hours with a bear detected") +
+      labs(title = SEASON_NAMES[[season]], y = if (season == "Spring") "Hours with a bear detected") +
       bear_theme()
   })
   same_height(panels)

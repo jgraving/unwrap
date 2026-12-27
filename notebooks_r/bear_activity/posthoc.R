@@ -67,7 +67,7 @@ bear_time_text <- function(hours, prob = 0.9, period = 24) {
 bear_estimate_table <- function(fit, prob = 0.9) {
   draws <- as.data.frame(posterior::as_draws_df(fit))
   columns <- lapply(SEASONS, function(season) {
-    # spring is the reference season, and fall also has the interaction
+    # spring is the reference season, and autumn (Fall) also has the interaction
     coefficient <- function(name) {
       value <- draws[[paste0("b_", name)]]
       if (season == "Spring") return(value)
@@ -90,7 +90,7 @@ bear_estimate_table <- function(fit, prob = 0.9) {
     out
   })
   data.frame(parameter = names(columns[[1]]), Spring = unname(columns[[1]]),
-             Fall = unname(columns[[2]]))
+             Autumn = unname(columns[[2]]))
 }
 
 # Hours in which bear_peak_table() looks for the highest value.
@@ -113,7 +113,7 @@ bear_peak_table <- function(fit, occasions, prob = 0.9) {
     }, numeric(1))
     do.call(rbind, lapply(names(best), function(name) {
       height <- d[cbind(seq_len(nrow(d)), best[[name]])]
-      data.frame(Season = season, "highest value in the" = name,
+      data.frame(Season = SEASON_NAMES[[season]], "highest value in the" = name,
                  time = bear_time_text(hours[best[[name]]], prob),
                  "detections per 1,000 hours" = bear_number_text(height, prob),
                  "relative to the lowest value between them" =
