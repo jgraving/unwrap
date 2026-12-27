@@ -522,6 +522,17 @@ def photo_layer(spec, oversample=PHOTO_OVERSAMPLE):
     return layer, (left, top, right, bottom)
 
 
+def artwork_color(rgb):
+    """The color of a path or text of the reference panel-a artwork.
+
+    Its orange and blue become the colors of the two hypotheses in the other
+    panels, and its black and greys stay."""
+    red, _, blue = rgb
+    if abs(red - blue) < 0.1:
+        return tuple(rgb)
+    return mpl.colors.to_rgb(plots.BIMODAL if red > blue else plots.UNIMODAL)
+
+
 def draw_panel_a(ax, spec):
     """Replay the reference panel-a artwork: photo layer, vector paths, text.
 
@@ -551,13 +562,13 @@ def draw_panel_a(ax, spec):
         kw = dict(zorder=10 + i)
         face = "none"
         if d["fill"] is not None:
-            face = tuple(d["fill"])
+            face = artwork_color(d["fill"])
             if d.get("fill_opacity") is not None:
                 face += (d["fill_opacity"],)
         edge = "none"
         lw = None
         if d["stroke"] is not None:
-            edge = tuple(d["stroke"])
+            edge = artwork_color(d["stroke"])
             if d.get("stroke_opacity") is not None:
                 edge += (d["stroke_opacity"],)
             lw = (d.get("width") or 1.0) * s
@@ -576,7 +587,7 @@ def draw_panel_a(ax, spec):
         ax.add_patch(patch)
 
     for s_ in spec["spans"]:
-        color = f"#{s_['color']:06x}"
+        color = artwork_color(mpl.colors.to_rgb(f"#{s_['color']:06x}"))
         if s_["text"] in SPAN_DROP_TEXTS:    # letters and titles are redrawn
             continue                          # by draw_panel_titles, in our flow
         text = s_["text"].replace("\u2028", "\n")
