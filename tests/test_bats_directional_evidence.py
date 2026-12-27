@@ -47,7 +47,7 @@ def test_evidence_log_ratio_identity():
 
 
 def test_evidence_independent_of_weight():
-    """E does not use the mixing weight; the raw probability r does."""
+    """E does not use the mixture weight; the raw probability r does."""
     y, mu, kappa, _ = _synthetic_draws()
     e = inverse_logit(directed_log_ratio(y[None, :], mu, kappa))
     logB = directed_log_ratio(y[None, :], mu, kappa)
@@ -70,7 +70,7 @@ def test_evidence_finite_at_extreme_kappa():
 
 
 def test_goalward_summary_is_directed_component_sector_probability():
-    """goal30/goal90 are the directed component's mass within ±30°/±90°,
+    """goal30/goal90 are the von Mises component's mass within ±30°/±90°,
     with no mixture weight; a concentrated component on the goal is near 1
     and a near-uniform one is near d/180."""
     import xarray as xr

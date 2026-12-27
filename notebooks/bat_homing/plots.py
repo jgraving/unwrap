@@ -9,8 +9,8 @@ in topic modules, and this module re-exports every name, so
 
 * :mod:`.plot_common`: style, saving, colours, map constants and map
   furniture (tiles, scale bar, lake outline);
-* :mod:`.treatment_plots`: per-treatment coefficients, densities and
-  PSIS-LOO deltas;
+* :mod:`.treatment_plots`: PSIS-LOO differences and mean/HDI rows;
+* :mod:`.prediction_plots`: the predictive density of a new bat;
 * :mod:`.ppc_plots`: posterior predictive checks;
 * :mod:`.curve_plots`: directedness curves, alignment and per-individual
   summaries.
@@ -50,7 +50,6 @@ from unwrap.link import circular_modulo, softplus
 from .posthoc import (
     KAPPA_UNIFORM,
     stack_draws,
-    build_res_treat_from_vonmises_idata,
     summarize_band,
     format_polar,
 )
@@ -75,8 +74,6 @@ from .plot_common import (  # noqa: E402
     lake_outer_polygon_largest,
 )
 from .treatment_plots import (  # noqa: E402
-    plot_treatment_coefficients_mu_kappa,
-    plot_treatment_pred_density_at0_mu_kappa,
     plot_delta_total_and_by_treatment,
     plot_delta_subplots_by_treatment,
     plot_mean_hdi_horizontal_on_ax,
@@ -87,7 +84,8 @@ from .ppc_plots import (  # noqa: E402
 )
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,
-    plot_tag_curves_faceted_4panel,
+    plot_individual_curves,
     plot_alignment,
     plot_individual_summaries,
 )
+from .prediction_plots import plot_individual_bearings, plot_new_individual  # noqa: E402

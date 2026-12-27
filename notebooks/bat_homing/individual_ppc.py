@@ -4,7 +4,7 @@ Supplement to the bat homing composite. For each of the 67 bats, the
 observed goal-relative headings are bootstrapped within the bat and
 summarised by a von Mises kernel density, and the same summary is taken
 over posterior predictive replicates of that bat's steps under its own
-fitted mixture (directed von Mises component plus uniform component).
+fitted mixture (von Mises component plus uniform component).
 The numbers come from the notebook's own ``posthoc.individual_ppc`` on the
 pinned fit, so this figure and the notebook's per-animal grid show the
 same bands; only the layout and styling follow the paper.

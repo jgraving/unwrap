@@ -9,7 +9,7 @@ models with the lake bearing taken down the smoothed distance to the shore
 whole lake (``FIELD_FITS["average_direction"]``), and compares, for each field,
 the step count, the vMU-minus-vM ELPD difference (overall and within treatment), the
 treatment-minus-control goalward-probability contrasts at ±30° and ±90°, the
-directed-component contrasts in concentration (Δκ) and directed-step weight
+contrasts in the concentration (Δκ) and the mixture weight of the von Mises component
 (Δω), the shift in mean direction, and the treatment-minus-control goalward
 difference at every sector half-width from 0° to 90°. It also reports how much
 each field's direction turns between consecutive steps.
@@ -216,7 +216,7 @@ def draw(result):
         (f"Goalward, ±{close}°", "goalward", close, (-.27, .07)),
         (f"Goalward, ±{wide}°", "goalward", wide, (-.12, .03)),
         ("Concentration κ", "kappa", None, (-2.6, .5)),
-        ("Directed weight ω", "omega", None, (-.08, .07)),
+        ("Mixture weight,\np(directed)", "omega", None, (-.08, .07)),
     ]
     for k, (title, kind, sector, xlim) in enumerate(columns):
         ax = fig.add_subplot(right[k])

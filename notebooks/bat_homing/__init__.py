@@ -21,5 +21,6 @@ The notebook ``bat_homing.ipynb`` and the paper-figure scripts
 * ``layout_data``:    the numbers the paper figure draws;
 * ``figures``:        the paper composite (CLI);
 * ``goalward_sweep``: the goalward-probability supplement (CLI);
+* ``onset_examples``: the supplement of example flights with their onsets (CLI);
 * ``build_basemap``:  rebuilds the figure's vector basemap extract (CLI).
 """
