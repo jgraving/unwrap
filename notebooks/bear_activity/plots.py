@@ -142,7 +142,7 @@ def plot_activity(observed, curves=None, previous=None, previous_label="Previous
             draw_curve(ax, curves[curves["Season"] == season], color, "Model (90% HDI)")
         points = observed[observed["Season"] == season]
         ax.plot(hours_from_noon(points["Time"]), points["rate"], "o", mfc="white", mec=color, mew=0.8,
-                ms=3.8, zorder=3, label="Observed")
+                ms=3.8, zorder=3, label="Data")
         ax.set_title(season, fontsize=8)
         clean_axes(ax)
         noon_axis(ax)
@@ -174,8 +174,8 @@ def plot_simulated_detections(simulated):
         part = simulated[simulated["Season"] == season]
         x = hours_from_noon(part["Time"])
         ax.errorbar(x, part["mean"], yerr=[part["mean"] - part["low"], part["high"] - part["mean"]],
-                    fmt="o", color=color, ms=3, lw=1.1, capsize=0, label="Simulated (90% interval)")
-        ax.plot(x, part["observed"], "o", mfc="none", mec=DARK, mew=0.8, ms=4.5, label="Observed")
+                    fmt="o", color=color, ms=3, lw=1.1, capsize=0, label="Model (90% interval)")
+        ax.plot(x, part["observed"], "o", mfc="none", mec=DARK, mew=0.8, ms=4.5, label="Data")
         ax.set_title(season, fontsize=8)
         clean_axes(ax)
         noon_axis(ax)
