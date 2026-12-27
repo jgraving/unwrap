@@ -128,12 +128,15 @@ population_ppc_plot <- function(checks) {
   colours <- c(Bimodal = ORANGE, Unimodal = BLUE)
   patchwork::wrap_plots(lapply(names(checks), function(model)
     density_ring(checks[[model]], colours[[model]], base = 0.5, scale = 1, line = 0.6) +
-      scale_x_continuous(limits = c(-pi, pi), breaks = c(-pi / 2, 0, pi / 2, pi),
-        labels = c("\u221290\u00b0", "0\u00b0", "90\u00b0", "\u00b1180\u00b0"),
-        expand = c(0, 0)) +
+      scale_x_continuous(limits = c(-pi, pi), breaks = NULL, expand = c(0, 0)) +
+      annotate("text", x = c(-pi / 2, 0, pi / 2, pi), y = 1.07,
+        label = c("\u221290\u00b0", "0\u00b0", "90\u00b0", "\u00b1180\u00b0"),
+        hjust = c(0.5, 0, 0.5, 1), vjust = c(1, 0.5, 0, 0.5), size = 8 / .pt,
+        family = "Arial") +
       labs(title = model) + theme_void(base_size = 8) +
-      theme(axis.text.x = element_text(colour = "black"),
-        plot.title = element_text(colour = colours[[model]], hjust = 0.5)) +
+      # the margin leaves room for the labels between the two rings
+      theme(plot.title = element_text(colour = colours[[model]], hjust = 0.5,
+        margin = margin(b = 8)), plot.margin = margin(4, 24, 8, 24)) +
       data_model_key(shape = NA, linetype = "solid")), nrow = 1, guides = "collect") &
     theme(legend.position = "bottom")
 }
