@@ -138,7 +138,7 @@ floodlight_density_plot <- function(population_density, individual_density,
   top <- max(c(rows$high, indiv$value))
   breaks <- pretty(c(0, top), n = 4)
   breaks <- breaks[breaks >= 0]
-  density <- paper_row_panel(rows, indiv, xlab = "Predictive density (per radian)",
+  density <- paper_row_panel(rows, indiv, xlab = density_label("Predictive density"),
     title = "Density at the floodlight", limits = c(0, max(breaks)), breaks = breaks,
     minor = NULL, uniform = 1 / (2 * pi))
   delta <- population_density[, 2] - population_density[, 1]
@@ -148,7 +148,7 @@ floodlight_density_plot <- function(population_density, individual_density,
   lower <- min(0, d_rows$low, d_indiv$value)
   d_breaks <- pretty(c(lower, max(breaks)), n = 5)
   change <- paper_row_panel(d_rows, d_indiv,
-    xlab = "Change in predictive density\n(per radian)", title = "Treatment effect",
+    xlab = density_label("Change in\npredictive density"), title = "Treatment effect",
     limits = range(d_breaks), breaks = d_breaks, minor = NULL)
   patchwork::wrap_plots(density, change, nrow = 1) &
     theme(plot.margin = margin(4, 12, 4, 4))

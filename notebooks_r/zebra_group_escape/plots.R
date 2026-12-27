@@ -69,7 +69,7 @@ zebra_density_response_plot <- function(response) {
   patchwork::wrap_plots(
     panel("speed", "Speed (m/s)", scale_x_log10(breaks = c(0.03, 0.1, 0.3, 1, 3, 10),
                                                 labels = c("0.03", "0.1", "0.3", "1", "3", "10")),
-          "Predictive density\n(per radian)"),
+          density_label("Predictive density")),
     panel("distance", "Neighbor distance (m)", scale_x_log10(breaks = c(1, 3, 10, 30))),
     panel("alignment", "Neighbor alignment",
           scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0"))),
@@ -97,10 +97,10 @@ zebra_alignment_by_flight_plot <- function(summary) {
   top <- panels(ggplot(summary$band, aes(alignment, mean, colour = condition,
                                          fill = condition)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.6), "Typical zebra\ndensity (per radian)", NULL)
+    geom_line(linewidth = 0.6), density_label("Typical zebra\ndensity"), NULL)
   bottom <- panels(ggplot(summary$curves, aes(alignment, density, colour = condition,
                                               group = interaction(condition, Track))) +
-    geom_line(linewidth = 0.3, alpha = 0.6), "Each zebra\ndensity (per radian)",
+    geom_line(linewidth = 0.3, alpha = 0.6), density_label("Each zebra\ndensity"),
     "Neighbor alignment") + theme(strip.text = element_blank()) + guides(colour = "none")
   patchwork::wrap_plots(top, bottom, ncol = 1, guides = "collect") &
     theme(legend.position = "bottom")
@@ -212,9 +212,7 @@ zebra_decomposition_plot <- function(dec) {
   fmt <- function(k) gsub("-", "\u2212", sprintf("%+.2f [%.2f, %.2f]",
                                                 c[k, "mean"], c[k, "lo"], c[k, "hi"]))
   xlab <- if (identical(dec$stat, "mrl")) "Heading concentration (resultant length)" else
-    # Plotmath superscript with the minus as text, so every glyph is Arial
-    # (Arial has no superscript minus, U+207B).
-    expression(paste("Predictive density (rad", ""^"\u22121", ")"))
+    density_label("Predictive density")
   ggplot() +
     geom_segment(data = links, aes(x = x, xend = x, y = y, yend = yend),
                  colour = "grey65", linewidth = 0.3) +

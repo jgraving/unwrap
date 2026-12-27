@@ -4,9 +4,9 @@
     900.0,
     844.0
   ],
-  "code_revision": "5da3c81faa1aa340ac92793ac85fe76c81026311",
+  "code_revision": "d4a7cc17172cd0376a7aaa3010a074be9ab80b22",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4",
+  "data_revision": "60e61c7bc1dcfe559bb9311fb7e1210ea791f93b",
   "fits_repository": "jgraving/unwrap-fits",
   "fits_revision": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
   "font_family": "Arial",
@@ -110,18 +110,18 @@
     },
     "predictive_pair": {
       "bimodal": {
-        "max": 0.26441991329193115,
-        "max_angle_deg": -89.74930362116991
+        "max": 0.2541516363940235,
+        "max_angle_deg": -88.7465181058496
       },
       "unimodal": {
-        "max": 0.19630016386508942,
-        "max_angle_deg": -82.72980501392759
+        "max": 0.2547386860182455,
+        "max_angle_deg": -0.5013927576601868
       },
       "data": {
-        "max": 0.291738094757294,
+        "max": 0.2932953154814692,
         "max_angle_deg": -93.76044568245126
       },
-      "estimate": "von Mises KDE, histogram estimate omitted",
+      "estimate": "von Mises KDE",
       "data_line": "solid (dashed is the uniform reference on this page)"
     },
     "hypothesis_density_individual": {
@@ -140,9 +140,9 @@
         {
           "hypothesis": "vectorial encoding (perpendicular)",
           "pooled_mean_density": 0.24361455535211912,
-          "pooled_se_elpd": 0.00019114940998934385,
+          "pooled_se_elpd": 0.00019114940998934382,
           "min": 0.15037412850063053,
-          "median": 0.2295970634962074,
+          "median": 0.22959706349620737,
           "max": 0.4828465858388986
         }
       ],
@@ -185,8 +185,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "e7ad737cb1f7d8602126f63676ca89875aa11b028af27678d6b6de1dbc612a3e",
-    ".png": "1c4ff80a3752b14c25efef666a7e786f701d712c660adf3ff36bad50452b086f",
-    ".svg": "ab2712ba7664be5e9a6521996281c377e7bd03ee830b9dca58d755fab75fd229"
+    ".pdf": "9c069ca3e331dae1ec6dfe61c24ed565d3be1f8d7965b42a582f9979decbd778",
+    ".png": "0ae5d058c6ba420d52d9e24c3af4d15c7f32b4c26a83612d21f5663806af5db4",
+    ".svg": "d900a27e119d6c91386867e22cab49103e1c867fab60e338e2ef6a985ef7471c"
   }
 }

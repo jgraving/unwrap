@@ -230,14 +230,14 @@ estimates_table(
 
 The model recovers the direction. There is no single true value for the concentration, because it changes with the cue in this experiment.
 
-The figure below shows the **posterior predictive density** at the weakest, the middle and the strongest cue: how likely a new animal is to head in each direction. The curves are drawn outward from the inner ring (posterior mean and 90% HDI). Open circles are the observed density of the 80 headings, in bins of 30°. The dashed line is the density that generated the data.
+The figure below shows the **posterior predictive density** at the weakest, the middle and the strongest cue: how likely a new animal is to head in each direction. The curves are drawn outward from the inner ring (posterior mean and 90% HDI). The dark line is the kernel density of the 80 observed headings, and the model's density is smoothed with the same kernel.
 
 ```{r}
 #| cell-id: "constant-figure"
 cues <- c(-1, 0, 1)
 save_figure(predictive_density_plot(
   cues, list("Constant concentration" = predict_constant(cues)),
-  observed = list("Constant concentration" = data), true = list(true_curves(cues))),
+  observed = list(data)),
   "density_constant", 7.5, 3.1)
 ```
 
@@ -303,7 +303,7 @@ The estimates are close to the true values, and the concentration clearly increa
 save_figure(predictive_density_plot(
   cues, list("Constant concentration" = predict_constant(cues),
              "Changing concentration" = predict_changing(cues)),
-  observed = list("Changing concentration" = data), true = list(true_curves(cues))),
+  observed = list(data)),
   "density_changing", 7.5, 3.1)
 ```
 
@@ -449,15 +449,14 @@ estimates_table(direction_row(1), direction_row(2), direction_row(3),
                 concentration_row(1), concentration_row(2), concentration_row(3))
 ```
 
-The figure below shows the posterior predictive density of the control animals (gray) and the treated animals (orange) at three cue strengths, with the observed densities as open circles.
+The figure below shows the posterior predictive density of the control animals (gray) and the treated animals (orange) at three cue strengths, with the data as dark lines.
 
 ```{r}
 #| cell-id: "treatment-density"
 save_figure(predictive_density_plot(
   cues, list(Control = control, Treated = treated),
-  observed = list(Control = subset(data_treatment, group == "control"),
-                  Treated = subset(data_treatment, group == "treated")),
-  true = list(true_control, true_treated)), "density_treatment", 7.5, 3.1)
+  observed = list(subset(data_treatment, group == "control"),
+                  subset(data_treatment, group == "treated"))), "density_treatment", 7.5, 3.1)
 ```
 
 The next figure shows the mean direction, the difference in direction and the concentration over the whole range of the cue. Dashed lines are the true values.

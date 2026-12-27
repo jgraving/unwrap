@@ -309,7 +309,7 @@ bat_population_table(fit_single)
 
 The table describes a typical bat of each treatment (posterior mean and 90% HDI), and how much bats differ. The concentration within a control bat is 2.7 [2.3, 3.1], and it is lower in the other treatments (1.6 to 1.9).
 
-The figure below shows the **posterior predictive density** of a new bat. The top row shows its bearings, and the bottom row its mean direction. The densities are drawn outward from the ring, with 90% HDIs, and the line marks the direction to the goal. Open circles are the observed values. In the top row, they are the density of the bearings in bins of 20°, calculated for each bat and averaged over the bats. In the bottom row, each circle is the mean direction of one bat.
+The figure below shows the **posterior predictive density** of each treatment. The top row shows the bearings. The model prediction is an average over bats drawn from the fitted population, who differ in mean direction and concentration, so that it can be compared with the average over the observed bats. The band is the uncertainty of this average, not the range of single bats. The bottom row shows the fitted distribution of the mean directions of the bats. The densities are drawn outward from the ring, with 90% HDIs, and the line marks the direction to the goal. Open circles are the observed values. In the top row, they are the density of the bearings in bins of 20°, calculated for each bat and averaged over the bats. In the bottom row, each circle is the mean direction of one bat.
 
 ```{r}
 #| cell-id: "single-figure"
@@ -318,16 +318,18 @@ p_single <- new_individual_plot(bat_new_individual_density(fit_single, theta), d
 save_figure(p_single, "new_bat_single", 7.4, 4.6)
 ```
 
-Averaged over bats, the predicted density follows the observed one. The fit to individual bats is worse. The next figure shows the bat of each treatment that this model describes worst.
+Averaged over bats, the predicted density follows the observed one. The fit to individual bats is worse. The next figure shows one bat of each treatment, chosen because the mixture that we fit below improves its description most. These bats are not typical.
 
 ```{r}
 #| cell-id: "single-individual-figure"
-# The bat of each treatment for which the mixture below improves the fit most.
+# Chosen by the gain in the log density of all bearings of the bat.
 example_bats <- c(7550, 7617, 7547, 7588)
+example_title <- "The bat of each treatment whose description the mixture improves most"
 angles_line <- seq(-pi, pi, length.out = 361)
 density_single <- bat_individual_density(fit_single, df_track, example_bats, angles_line)
 
-p_bats_single <- individual_bearings_plot(list("Single von Mises" = density_single), df_track)
+p_bats_single <- individual_bearings_plot(list("Single von Mises" = density_single), df_track,
+                                          example_title)
 save_figure(p_bats_single, "example_bats_single", 7.4, 2.4)
 ```
 
@@ -407,11 +409,11 @@ The concentration is higher than in the first model, because it now describes on
 #| cell-id: "mixture-individual-figure"
 density_all <- bat_individual_density(fit_all, df_track, example_bats, angles_line)
 p_bats_all <- individual_bearings_plot(
-  list("Single von Mises" = density_single, "Mixture" = density_all), df_track)
+  list("Single von Mises" = density_single, "Mixture" = density_all), df_track, example_title)
 save_figure(p_bats_all, "example_bats_mixture", 7.4, 2.4)
 ```
 
-The mixture describes the narrow peak and the bearings in all directions at the same time. The next figure shows the posterior predictive density of a new bat, as for the first model.
+The mixture describes the narrow peak and the bearings in all directions at the same time. The next figure shows the posterior predictive density of each treatment, as for the first model. The prediction averages over bats who also differ in the mixture weight.
 
 ```{r}
 #| cell-id: "mixture-figure"
@@ -666,8 +668,8 @@ We compare the bearings with bearings simulated from the mixture, with the same 
 
 ```{r}
 #| cell-id: "goldshtein-bats-081"
-# 400 posterior draws, with one simulated dataset each.
-N_PPC_DRAWS <- if (quick_run) 50L else 400L
+# 2,000 posterior draws, with one simulated dataset each.
+N_PPC_DRAWS <- if (quick_run) 50L else 2000L
 population_ppc <- bat_ppc(fit_all, df_track, tag_grid, "population", N_PPC_DRAWS)
 individual_ppc <- bat_ppc(fit_all, df_track, tag_grid, "individual", N_PPC_DRAWS)
 ```
