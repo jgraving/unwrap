@@ -401,10 +401,13 @@ order_effects_plot <- function(effects, observed) {
   ggplot(effects, aes(order, mean, colour = level, shape = level)) +
     geom_errorbar(aes(ymin = low, ymax = high), width = 0.03, linewidth = pt(0.8)) +
     geom_line(linewidth = pt(1)) + geom_point(size = 1.6) +
-    geom_point(data = observed[observed$level %in% effects$level, ], aes(y = value),
+    geom_point(data = observed[observed$level %in% effects$level, ],
+      aes(y = value, alpha = "Data"),
       shape = LEVEL_OPEN_SHAPES[observed$level[observed$level %in% effects$level]],
-      size = 2.4, show.legend = FALSE) +
+      size = 2.4, show.legend = c(alpha = TRUE, colour = FALSE, shape = FALSE)) +
     order_effect_scales() +
+    scale_alpha_manual(values = c(Data = 1), name = NULL,
+      guide = guide_legend(order = 2, override.aes = list(shape = 1, colour = PAPER_INK))) +
     scale_shape_manual(values = LEVEL_SHAPES, breaks = names(LEVEL_LABELS),
       labels = LEVEL_LABELS, name = NULL)
 }
@@ -414,12 +417,16 @@ order_effects_plot <- function(effects, observed) {
 # 90% HDI).
 condition_ppc_plot <- function(check) {
   check$row <- factor(check$summary, c("within", "between", "alignment"),
-    c("Within individuals\n(mean resultant length)", "Between individuals\n(mean resultant length)",
+    c("Mean resultant length\nwithin individuals", "Mean resultant length\nbetween individuals",
       "Alignment with\ngroup direction"))
   check$column <- factor(check$density, sort(unique(check$density)),
     paste("Density", sort(unique(check$density))))
   check$colour <- condition_colours(check$order, check$density)
+  # The full range of each summary, so that every row has the same ticks.
+  range <- data.frame(row = factor(rep(levels(check$row), each = 2), levels(check$row)),
+    order = 0, y = c(0, 1, 0, 1, -0.5, 1))
   ggplot(check, aes(order, colour = colour)) +
+    geom_blank(aes(order, y), range, inherit.aes = FALSE) +
     geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0,
       linewidth = pt(0.9)) +
     geom_point(aes(x = order + 0.025, y = mean, alpha = "Model"), size = 1.4) +
@@ -430,10 +437,11 @@ condition_ppc_plot <- function(check) {
     scale_colour_identity(guide = "none") +
     scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
       limits = c(-0.09, 1.09), expand = c(0, 0)) +
-    scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+    scale_y_continuous(breaks = c(-0.5, 0, 0.5, 1), labels = c("−0.5", "0", "0.5", "1")) +
     labs(x = "Order", y = NULL) + data_model_key() +
     theme(strip.background = element_blank(), strip.placement = "outside",
-      panel.spacing = grid::unit(6, "pt"))
+      strip.clip = "off", strip.text.y.left = element_text(size = 8),
+      panel.spacing.x = grid::unit(6, "pt"), panel.spacing.y = grid::unit(12, "pt"))
 }
 
 # Curves for each level of `group` across `x` (order or density), with

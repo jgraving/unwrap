@@ -402,7 +402,7 @@ The mean resultant length rises with order both within and between individuals. 
 
 ## Compare the models
 
-We compare the models by how well they predict all headings of a **new individual**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its concentration offset $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
+We compare the models by how well they predict all headings of a **held-out individual**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its concentration offset $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
 
 $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
@@ -441,11 +441,11 @@ save_figure(predictive_density_plot(predictive), "order_density_predictive_densi
 
 At a density of 64 locusts, the predictive density between individuals increases from 0.21 [0.17, 0.25] at order 0 to 1.03 [0.93, 1.14] at order 1, and within individuals from 0.25 [0.23, 0.26] to 0.95 [0.86, 1.03]. The density of the group matters mainly when the group is ordered.
 
-The next figure combines both levels. It shows the predicted headings of a **new individual**, whose mean direction and concentration are unknown.
+The next figure combines both levels. It shows the predicted headings at the **population level**, averaged over the mean directions and concentrations of individuals.
 
 ```{r}
 #| cell-id: "new-locust-polar"
-# Predicted heading distribution of a new locust in each condition (median and
+# Population-level heading distribution in each condition (median and
 # 90% HDI), per order (top row) and per density (bottom row).
 polar_stats <- direction_agreement_polar(fit, data)
 save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
@@ -467,7 +467,7 @@ In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/
 # conditions whose observed value is inside the interval.
 set.seed(SEED + 30L)
 level_check <- condition_ppc(fit, data, n_draws = if (quick_run) 200L else 1000L)
-save_figure(condition_ppc_plot(level_check), "order_density_condition_ppc", 7.4, 4.2)
+save_figure(condition_ppc_plot(level_check), "order_density_condition_ppc", 7.4, 4.8)
 level_check$inside <- with(level_check, observed >= low & observed <= high)
 aggregate(cbind(inside, conditions = 1) ~ summary, level_check, sum)
 
@@ -497,4 +497,4 @@ The original study kept 421 trials with one locust each. We group the data by re
 
 ### Choice of link
 
-We compared [log and softplus links](https://circularstats.org/unwrap/links/#which-one-to-use) for both concentrations. For the within-individual concentration, $\kappa_i$, we use a log link. With a softplus link, the full model predicts new individuals worse, by about 63 ± 15 ELPD, and the conclusions about density and order are the same. For the between-individual concentration, $\kappa_\mu$, we use a softplus link, which predicts slightly better than a log link. Using a log link for $\kappa_\mu$ as well makes the effect of order between individuals smaller: at the mean density, the mean resultant length increases by 0.64 from order 0 to order 1, instead of by 0.76. The only conclusion that depends on this choice is whether density has an effect between individuals at order 0.2. From the lowest to the highest density, the mean resultant length between individuals increases by 0.17 [−0.09, 0.43] with the softplus link and by 0.21 [0.01, 0.41] with the log link, so the 90% HDI includes zero only with the softplus link.
+We compared [log and softplus links](https://circularstats.org/unwrap/links/#which-one-to-use) for both concentrations. For the within-individual concentration, $\kappa_i$, we use a log link. With a softplus link, the full model predicts held-out individuals worse, by about 63 ± 15 ELPD, and the conclusions about density and order are the same. For the between-individual concentration, $\kappa_\mu$, we use a softplus link, which predicts slightly better than a log link. Using a log link for $\kappa_\mu$ as well makes the effect of order between individuals smaller: at the mean density, the mean resultant length increases by 0.64 from order 0 to order 1, instead of by 0.76. The only conclusion that depends on this choice is whether density has an effect between individuals at order 0.2. From the lowest to the highest density, the mean resultant length between individuals increases by 0.17 [−0.09, 0.43] with the softplus link and by 0.21 [0.01, 0.41] with the log link, so the 90% HDI includes zero only with the softplus link.
