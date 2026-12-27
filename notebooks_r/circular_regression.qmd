@@ -472,9 +472,9 @@ save_figure(treatment_plot(data_treatment, grid_x, curves,
   wrap_pi(true$treated$mu - true$control$mu)), "treatment", 10, 3.7)
 ```
 
-At the weakest cue, the control and the treated animals head in similar directions: the difference is −10° [−24°, 5°]. It grows to −112° [−120°, −105°] at the strongest cue, so the treated animals turn much less with the cue. The concentration of the treated animals is lower at every cue strength.
+At the weakest cue, the control and the treated animals head in similar directions: the difference is −10° [−24°, 5°]. It grows to −112° [−119°, −105°] at the strongest cue, so the treated animals turn much less with the cue. The concentration of the treated animals is lower at every cue strength.
 
-Most intervals contain the true value, but not all of them. The estimated difference in concentration at $x=0$ is −0.57 [−0.78, −0.35], and the true difference is −0.81. This is expected: about one in ten 90% intervals misses the true value, even if the model is correct. The Python and the R version of this page simulate different headings, so their estimates differ as well.
+Most intervals contain the true value, but not all of them. The estimated difference in concentration at $x=0$ is −0.57 [−0.80, −0.38], and the true difference is −0.81. This is expected: about one in ten 90% intervals misses the true value, even if the model is correct. The Python and the R version of this page simulate different headings, so their estimates differ as well.
 
 ## What this means for your own data
 
