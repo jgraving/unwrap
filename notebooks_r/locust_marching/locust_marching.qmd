@@ -473,7 +473,7 @@ aggregate(cbind(inside, conditions = 1) ~ summary, level_check, sum)
 
 ```
 
-The model reproduces the variation at both levels. Within locusts, the observed value lies inside the 90% HDI in all 36 conditions. Between locusts, it does so in 31 of 36, close to the 32 expected for a 90% interval, and for the alignment in 32 of 36. The intervals between locusts are wide because each condition has only about 13 locusts.
+The model reproduces the variation at both levels. Within locusts, the observed value lies inside the 90% HDI in all 36 conditions. Between locusts, it does so in 33 of 36, close to the 32 expected for a 90% interval, and for the alignment in 32 of 36. The intervals between locusts are wide because each condition has only about 13 locusts.
 
 The figure below checks each locust. We simulate as many headings as observed from its fitted mean direction and concentration, and compare their alignment with the observed one. Each panel is one condition, with its locusts in the order of their observed alignment.
 
