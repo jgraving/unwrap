@@ -149,12 +149,12 @@ zebra_ppc_plot <- function(ppc) {
   patchwork::wrap_plots(
     panel(bins, bins$bin) +
       scale_x_continuous(breaks = seq_along(centers), labels = distinct_labels(centers)) +
-      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "Population",
+      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "Population level",
         tag = "a"),
     panel(individuals, match(individuals$Track, tracks)) +
       scale_x_continuous(breaks = NULL) +
       labs(x = "Individuals, sorted by their value before the approach",
-        y = "Mean resultant length", title = "Individuals", tag = "b"),
+        y = "Mean resultant length", title = "Individual level", tag = "b"),
     ncol = 1, guides = "collect") & theme(legend.position = "bottom",
     plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }

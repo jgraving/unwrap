@@ -198,7 +198,7 @@ ppc_plot <- function(check, condition_colors) {
   between <- lapply(c("mu", "R"), function(quantity) {
     rows <- check[check$level == "between" & check$quantity == quantity &
       (quantity == "R" | check$condition == conditions[1]), ]
-    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Population")
+    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Population level")
   })
   beetles <- unique(check$beetle[check$level == "within"])
   beetles <- beetles[order(as.numeric(beetles))]
@@ -206,7 +206,7 @@ ppc_plot <- function(check, condition_colors) {
     rows <- check[check$level == "within" & check$quantity == quantity &
       check$condition == condition, ]
     panel(rows, match(rows$beetle, beetles), beetles,
-      if (condition == conditions[1]) "Individuals, light on" else "Individuals, light off")
+      if (condition == conditions[1]) "Individual level, light on" else "Individual level, light off")
   }))
   patchwork::wrap_plots(patchwork::wrap_plots(between, nrow = 1),
     patchwork::wrap_plots(do.call(c, within), nrow = 1), ncol = 1, heights = c(1, 4),

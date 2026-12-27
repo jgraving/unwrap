@@ -566,7 +566,7 @@ def draw_ppc_panels(between, within):
                 draw_ppc_row(ax, row, ["on", "off"].index(row.condition), quantity)
         ax.set(ylim=(1.5, -0.5), yticks=[0, 1], yticklabels=["On", "Off"])
     for ax, label in ((group_mu, "Mean direction"), (group_R, "Mean resultant length")):
-        ax.set_title("Population")
+        ax.set_title("Population level")
         ax.set_xlabel(label)
 
     for (quantity, condition), ax in panels.items():
@@ -574,7 +574,7 @@ def draw_ppc_panels(between, within):
             draw_ppc_row(ax, row, beetles.index(row.beetle), quantity)
         ax.set(ylim=(len(beetles) - 0.5, -0.5), yticks=range(len(beetles)))
         ax.set_yticklabels(beetles if (quantity, condition) == ("mu", "off") else [])
-        ax.set_title(f"Individuals, light {condition}")
+        ax.set_title(f"Individual level, light {condition}")
     panels["mu", "off"].set_ylabel("Individual")
 
     for letter, ax in zip("abcdef", (group_mu, group_R, *panels.values())):
