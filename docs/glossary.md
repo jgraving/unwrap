@@ -611,10 +611,11 @@ analysis reports: every value's plausibility after the data.
 A check that the fitted model can reproduce the data. Simulate new data
 sets from the **posterior predictive distribution** (headings predicted
 with parameters drawn from the posterior) and compare a summary, such as
-the mean direction or MRL, with the observed value. In a multilevel
-model, new headings of the same individuals check the variation within
-individuals, and headings of new individuals drawn from the population
-check the variation between them.
+the mean direction or MRL, with the observed value. A multilevel
+model is checked at two levels. At the individual level, the headings of each
+individual are simulated from its own estimates, which checks the variation
+within individuals. At the population level, the individuals are drawn from the
+fitted population, which checks the variation between them.
 
 [Check what the model can reproduce](bayes-basics.md#check-what-the-model-can-reproduce)
 </div>
