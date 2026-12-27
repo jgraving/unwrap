@@ -81,7 +81,9 @@ new_individual_plot <- function(density, data, condition_colors, flood_dir, floo
     return(p + scale_colour_manual(values = condition_colors, labels = names, name = NULL,
                                    aesthetics = c("colour", "fill")) +
              theme(legend.position = "bottom", legend.text = element_text(size = 8)))
-  p + scale_colour_manual(values = condition_colors, aesthetics = c("colour", "fill")) +
+  # The panel titles name the conditions, so the legend shows only Data and Model.
+  p + scale_colour_manual(values = condition_colors, aesthetics = c("colour", "fill"),
+                          guide = "none") +
     facet_wrap(~ condition, labeller = as_labeller(names)) +
     theme(strip.text = element_text(size = 9, colour = PAPER_INK, family = "Arial"),
       panel.spacing = grid::unit(14, "pt"))
