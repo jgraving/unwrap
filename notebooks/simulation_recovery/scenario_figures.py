@@ -31,7 +31,7 @@ if str(NB) not in sys.path:
 from unwrap.plots.export import save_pdf  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402
 
-from simulation_recovery.figures import DARK, GREY, OUT, passed, style_axes  # noqa: E402
+from simulation_recovery.figures import AMBER, BLUE, DARK, GREY, OUT, passed, style_axes  # noqa: E402
 from simulation_recovery.scenario_summary import load, tables, with_refits, write_tables  # noqa: E402
 from simulation_recovery.scenarios import SHARED_DIRECTION, COVARIATE_MODELS, STUDIES  # noqa: E402
 
@@ -41,11 +41,11 @@ from simulation_recovery.scenarios import SHARED_DIRECTION, COVARIATE_MODELS, ST
 #: locusts (density and order) and the bats (treatment) differ between individuals.
 STEP_LEVEL_EXAMPLES = {"zebras": 0.42}
 BETWEEN_INDIVIDUAL_EXAMPLES = {"locusts": 0.51, "bats": 0.75}
-#: Each kind of comparison has its own colors, mostly from seaborn"s colorblind palette.
+#: Each kind of comparison has its own colors, mostly from seaborn's colorblind palette.
 #: Differences between individuals accounted for or ignored: offsets for μ, and the SE.
 INDIVIDUALS, NO_INDIVIDUALS = "#029e73", "#d55e00"
-NARROW_PRIOR, WIDE_PRIOR = "#cc78bc", "#7a4f2a"
-TRUE_MODEL, OTHER_MODEL = "#56b4e9", "#a6416b"
+NARROW_PRIOR, WIDE_PRIOR = "#cc78bc", "#1b4f72"
+TRUE_MODEL, OTHER_MODEL = BLUE, AMBER
 #: Low to high mixture weight (seaborn "crest") and few to all steps kept ("flare").
 WEIGHTS = ("#98c691", "#33858d", "#2b3a76")
 STEPS_KEPT = ("#eca479", "#c14168", "#562666")
@@ -238,7 +238,7 @@ def gain_panel(cell, table, labels, rows, groups, rng):
     neighbors are written once, below the second. ``rows`` names both. Returns the axes
     of the gains."""
     fig = plt.gcf()
-    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.22], hspace=0.12)
+    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.3], hspace=0.12)
     ax, strip = fig.add_subplot(grid[0]), fig.add_subplot(grid[1])
     for i, c in enumerate(labels):
         g = table[table["condition"] == c]
@@ -258,11 +258,10 @@ def gain_panel(cell, table, labels, rows, groups, rng):
         ax.text((start + stop) / 2, 1.03, text, transform=ax.get_xaxis_transform(), ha="center",
                 va="bottom", fontsize=6.5, color=DARK)
     share = 100 * table.groupby("condition")[["passed", "other"]].mean().loc[list(labels)]
-    for name, color, shift in (("other", OTHER_MODEL, 0.07), ("passed", TRUE_MODEL, -0.07)):
-        strip.plot(np.arange(len(labels)) + shift, share[name], "o", ms=3.2, color=color, mec="none",
-                   clip_on=False, zorder=3)
+    for name, color, shift in (("passed", TRUE_MODEL, -0.15), ("other", OTHER_MODEL, 0.15)):
+        strip.bar(np.arange(len(labels)) + shift, share[name], width=0.28, color=color)
     strip.set_ylim(0, 100)
-    strip.set_yticks([0, 100])
+    strip.set_yticks([0, 50, 100])
     strip.set_ylabel("Converged\n(%)", fontsize=6.5, labelpad=2, rotation=0, ha="right", va="center")
     numbers = [n for n in labels.values() if n]
     strip.set_xticks(range(len(numbers)), [second for _, second in numbers], fontsize=6.5)
@@ -315,7 +314,7 @@ def mixtures_figure(entries):
     panel_label(ax, "b", x=-0.055, y=1.03)
     handles = [mpl.lines.Line2D([], [], ls="", marker="o", ms=3, color=TRUE_MODEL, label="true model converged"),
                mpl.lines.Line2D([], [], ls="", marker="o", ms=3, mfc="none", mec=GREY, label="true model did not converge"),
-               mpl.lines.Line2D([], [], ls="", marker="o", ms=3.2, color=OTHER_MODEL, label="other model converged"),
+               mpl.patches.Patch(color=OTHER_MODEL, label="other model converged"),
                mpl.lines.Line2D([], [], color=DARK, lw=1.2, label="median")]
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=4, fontsize=6.5,
                frameon=False, columnspacing=1.4, handletextpad=0.4)
