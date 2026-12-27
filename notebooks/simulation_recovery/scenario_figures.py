@@ -7,7 +7,8 @@ Writes, as PDF and PNG:
 
 * ``simulation_individuals``: individual mean directions, and few individuals;
 * ``simulation_mixtures``: two directions and partly directed headings;
-* ``simulation_correlated_steps``: headings that depend on the previous ones.
+* ``simulation_correlated_steps``: headings that depend on the previous ones;
+* ``simulation_locust_directions``: effects of density and order in the locust design.
 
 It also writes the tables of ``scenario_summary.py``. The tables and the figure of the
 mixtures use the refits. The errors use the fits that passed the convergence
@@ -33,7 +34,8 @@ from unwrap.plots import resolve_fonts  # noqa: E402
 
 from simulation_recovery.figures import AMBER, BLUE, DARK, GREY, OUT, passed, style_axes  # noqa: E402
 from simulation_recovery.scenario_summary import load, tables, with_refits, write_tables  # noqa: E402
-from simulation_recovery.scenarios import SHARED_DIRECTION, COVARIATE_MODELS, STUDIES  # noqa: E402
+from simulation_recovery.scenarios import (  # noqa: E402
+    COVARIATE_MODELS, LOCUST_ESTIMATES, LOCUST_STEPS, SHARED_DIRECTION, STUDIES)
 
 #: Correlation of successive residual heading vectors left in the example data at
 #: their step lengths (``assets/heading-autocorrelation/heading_autocorrelation.json``).
@@ -55,6 +57,10 @@ STEPS_KEPT = ("#eca479", "#c14168", "#562666")
 STUDY_COLORS = {"locusts": "#de8f05", "bats": "#0072b2"}
 MODEL_LABELS = {"neither": "no effect", "concentration": "κ", "agreement": "κμ", "both": "κ and κμ",
                 SHARED_DIRECTION: "κ, no μ offsets"}
+
+
+#: Correlated steps in the locust figure, against grey for independent steps.
+PETROL = "#146c86"
 
 
 def factors(table):
@@ -494,6 +500,46 @@ def correlated_figure(params, selection, entries):
     return fig
 
 
+def locust_figure(params):
+    """The density and order design of the locust study: the 90% interval of the change of the
+    mean resultant length from the lowest to the highest order in every dataset, sorted by the
+    estimate, with the true value."""
+    table = factors(params[(params["study"] == "locust_directions") & params["passed"]])
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2))
+    fig.subplots_adjust(left=0.085, right=0.99, top=0.84, bottom=0.13, wspace=0.24)
+    colors = dict(zip(LOCUST_STEPS, (GREY, PETROL)))
+    truths = {"neither": "none", "concentration": "κ", "agreement": "κμ", "both": "κ and κμ"}
+    for ax, part, text, letter in (
+            (axes[0], "within", "Within-individual concentration κ", "a"),
+            (axes[1], "between", "Between-individual concentration κμ", "b")):
+        g = table[table["parameter"] == f"{part}_change"]
+        ax.axhline(LOCUST_ESTIMATES[part], color=DARK, lw=0.7, ls=(0, (3, 2)), zorder=0)
+        for i, truth in enumerate(truths):
+            for steps, start in zip(LOCUST_STEPS, (-0.41, 0.03)):
+                h = g[(g["truth"] == truth) & (g["steps"] == steps)].sort_values("mean")
+                x = i + start + np.linspace(0, 0.38, len(h))
+                ax.vlines(x, h["lo"], h["hi"], color=colors[steps], lw=0.45, alpha=0.45)
+                ax.plot(x, h["mean"], color=colors[steps], lw=1.2)
+            ax.plot([i - 0.43, i + 0.43], [h["true"].iloc[0]] * 2, color=DARK, lw=1.1)
+        ax.set_xticks(range(len(truths)), list(truths.values()))
+        ax.set_xlim(-0.5, len(truths) - 0.5)
+        ax.set_ylim(-0.27, 1)
+        ax.set_yticks(np.arange(-0.2, 1.01, 0.2))
+        ax.set_xlabel("Simulated effects on", fontsize=6.5, labelpad=2)
+        ax.set_ylabel("Effect of order", fontsize=6.5, labelpad=2)
+        style_axes(ax)
+        ax.set_title(text, fontsize=7, pad=5)
+        panel_label(ax, letter, x=-0.1, y=1.02)
+    handles = [mpl.lines.Line2D([], [], color=colors[s], lw=1.2, label=t)
+               for s, t in zip(LOCUST_STEPS, ("independent steps", "correlated steps"))]
+    handles += [mpl.lines.Line2D([], [], color=DARK, lw=1.1, label="true value"),
+                mpl.lines.Line2D([], [], color=DARK, lw=0.7, ls=(0, (3, 2)),
+                                 label="estimated effect from data")]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.07, 1.0), ncol=4, fontsize=6.5,
+               frameon=False, columnspacing=1.6)
+    return fig
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--runs", type=Path, required=True)
@@ -506,9 +552,11 @@ def main():
     entries = load(a.runs)
     _, params, selection = tables(entries)
     write_tables(entries, a.refits, a.output_dir)
-    for name, fig in (("simulation_individuals", individuals_figure(params, selection)),
-                      ("simulation_mixtures", mixtures_figure(with_refits(entries, a.refits))),
-                      ("simulation_correlated_steps", correlated_figure(params, selection, entries))):
+    figures = {"simulation_individuals": individuals_figure(params, selection),
+               "simulation_mixtures": mixtures_figure(with_refits(entries, a.refits)),
+               "simulation_correlated_steps": correlated_figure(params, selection, entries),
+               "simulation_locust_directions": locust_figure(params)}
+    for name, fig in figures.items():
         save_pdf(fig, a.output_dir / f"{name}.pdf")
         fig.savefig(a.output_dir / f"{name}.png", dpi=300)
         print(a.output_dir / f"{name}.pdf")

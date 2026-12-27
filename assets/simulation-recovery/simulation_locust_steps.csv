@@ -1,0 +1,463 @@
+source,order,measure,value,lo,hi
+data,,autocorrelation_1,0.5079,0.4896,0.5247
+data,,autocorrelation_2,0.2369,0.2137,0.2585
+data,,autocorrelation_3,0.1274,0.1055,0.1497
+data,,autocorrelation_4,0.07733,0.05549,0.09869
+data,,autocorrelation_5,0.04293,0.02229,0.06423
+data,,autocorrelation_6,0.01063,-0.007824,0.03036
+data,,autocorrelation_7,-0.01142,-0.02951,0.007934
+data,,autocorrelation_8,-0.02136,-0.03944,-0.002505
+data,,autocorrelation_9,-0.01805,-0.03748,0.001652
+data,,autocorrelation_10,-0.02667,-0.04646,-0.005973
+data,,autocorrelation_11,-0.0367,-0.05377,-0.01868
+data,,autocorrelation_12,-0.0493,-0.06642,-0.03181
+data,,autocorrelation_13,-0.05383,-0.07016,-0.03715
+data,,autocorrelation_14,-0.04729,-0.06414,-0.03148
+data,,autocorrelation_15,-0.04737,-0.06412,-0.03032
+data,,turning_angle_correlation,-0.06944,-0.08945,-0.04979
+data,,sd_between_locusts,0.1975,0.1836,0.2125
+data,,difference_of_halves,0.3231,0.3004,0.3462
+data,,angle_of_halves,18.97,15.45,22.15
+data,,headings,0.6129,0.5944,0.6317
+data,,sd_of_headings,0.249,0.2389,0.2582
+data,,directions,0.5373,0.4948,0.5856
+independent,,autocorrelation_1,-0.02404,-0.03203,-0.0144
+independent,,autocorrelation_2,-0.02357,-0.03287,-0.01192
+independent,,autocorrelation_3,-0.0221,-0.03109,-0.01332
+independent,,autocorrelation_4,-0.02176,-0.03181,-0.0121
+independent,,autocorrelation_5,-0.01946,-0.03013,-0.008387
+independent,,autocorrelation_6,-0.02089,-0.03059,-0.01207
+independent,,autocorrelation_7,-0.01967,-0.0296,-0.01097
+independent,,autocorrelation_8,-0.01993,-0.03132,-0.009763
+independent,,autocorrelation_9,-0.01989,-0.0289,-0.01104
+independent,,autocorrelation_10,-0.01897,-0.03061,-0.00684
+independent,,autocorrelation_11,-0.0183,-0.02831,-0.008158
+independent,,autocorrelation_12,-0.01747,-0.02762,-0.006769
+independent,,autocorrelation_13,-0.01805,-0.02928,-0.008425
+independent,,autocorrelation_14,-0.01785,-0.0305,-0.006865
+independent,,autocorrelation_15,-0.01623,-0.02507,-0.005556
+independent,,turning_angle_correlation,-0.2572,-0.274,-0.244
+independent,,sd_between_locusts,0.1181,0.1106,0.1265
+independent,,difference_of_halves,0.1849,0.1739,0.1965
+independent,,angle_of_halves,11.81,9.819,13.5
+independent,,headings,0.5492,0.5375,0.5602
+independent,,sd_of_headings,0.2604,0.2541,0.2674
+independent,,directions,0.5592,0.5242,0.5968
+like the locusts,,autocorrelation_1,0.5179,0.5041,0.5342
+like the locusts,,autocorrelation_2,0.2418,0.224,0.2603
+like the locusts,,autocorrelation_3,0.1063,0.09011,0.1234
+like the locusts,,autocorrelation_4,0.03501,0.01933,0.04872
+like the locusts,,autocorrelation_5,-0.006016,-0.02012,0.008722
+like the locusts,,autocorrelation_6,-0.03056,-0.04536,-0.0169
+like the locusts,,autocorrelation_7,-0.04551,-0.0579,-0.03052
+like the locusts,,autocorrelation_8,-0.05363,-0.06692,-0.03891
+like the locusts,,autocorrelation_9,-0.05849,-0.07019,-0.04493
+like the locusts,,autocorrelation_10,-0.06062,-0.0771,-0.04728
+like the locusts,,autocorrelation_11,-0.0625,-0.0822,-0.04617
+like the locusts,,autocorrelation_12,-0.0638,-0.0803,-0.04938
+like the locusts,,autocorrelation_13,-0.06569,-0.07987,-0.05185
+like the locusts,,autocorrelation_14,-0.06604,-0.08105,-0.05173
+like the locusts,,autocorrelation_15,-0.06574,-0.07875,-0.05065
+like the locusts,,turning_angle_correlation,-0.06597,-0.0803,-0.05081
+like the locusts,,sd_between_locusts,0.1877,0.1753,0.1996
+like the locusts,,difference_of_halves,0.3238,0.304,0.3485
+like the locusts,,angle_of_halves,20.21,17.78,23.25
+like the locusts,,headings,0.6102,0.5966,0.6234
+like the locusts,,sd_of_headings,0.2563,0.2472,0.2662
+like the locusts,,directions,0.5122,0.4687,0.5458
+data,0,autocorrelation_1,0.4765,0.4378,0.5101
+data,0,autocorrelation_2,0.1646,0.1158,0.2072
+data,0,autocorrelation_3,0.06799,0.0263,0.1041
+data,0,autocorrelation_4,0.03475,-0.002538,0.06891
+data,0,autocorrelation_5,-0.007966,-0.04606,0.02551
+data,0,autocorrelation_6,-0.05581,-0.09562,-0.01832
+data,0,autocorrelation_7,-0.0746,-0.1154,-0.03885
+data,0,autocorrelation_8,-0.05951,-0.09617,-0.02786
+data,0,autocorrelation_9,-0.03433,-0.08212,0.007748
+data,0,autocorrelation_10,-0.04747,-0.09095,-0.007618
+data,0,autocorrelation_11,-0.0615,-0.09743,-0.0254
+data,0,autocorrelation_12,-0.07836,-0.1163,-0.04202
+data,0,autocorrelation_13,-0.0897,-0.1243,-0.05396
+data,0,autocorrelation_14,-0.04842,-0.08729,-0.008115
+data,0,autocorrelation_15,-0.05908,-0.09858,-0.0198
+data,0,turning_angle_correlation,0.06498,0.02384,0.1062
+data,0,sd_between_locusts,0.1751,0.1501,0.1979
+data,0,difference_of_halves,0.3993,0.3338,0.468
+data,0,angle_of_halves,46.38,26.2,83.56
+data,0,headings,0.4277,0.3857,0.4732
+data,0,sd_of_headings,0.2468,0.2148,0.2727
+data,0,directions,0.02817,0.02398,0.1919
+independent,0,autocorrelation_1,-0.03056,-0.05346,-0.006929
+independent,0,autocorrelation_2,-0.02968,-0.05671,-0.008392
+independent,0,autocorrelation_3,-0.02773,-0.05174,-0.005549
+independent,0,autocorrelation_4,-0.02692,-0.05288,-0.004526
+independent,0,autocorrelation_5,-0.02583,-0.05097,-0.003079
+independent,0,autocorrelation_6,-0.02436,-0.046,0.006168
+independent,0,autocorrelation_7,-0.02614,-0.0476,-0.003618
+independent,0,autocorrelation_8,-0.02472,-0.05332,0.005654
+independent,0,autocorrelation_9,-0.02495,-0.0509,-0.001018
+independent,0,autocorrelation_10,-0.02179,-0.04681,0.001952
+independent,0,autocorrelation_11,-0.02227,-0.05041,0.005634
+independent,0,autocorrelation_12,-0.02222,-0.04851,0.0106
+independent,0,autocorrelation_13,-0.02038,-0.05193,0.009008
+independent,0,autocorrelation_14,-0.02176,-0.05871,0.01057
+independent,0,autocorrelation_15,-0.02158,-0.05714,0.01097
+independent,0,turning_angle_correlation,-0.07937,-0.1165,-0.03534
+independent,0,sd_between_locusts,0.1194,0.1003,0.1397
+independent,0,difference_of_halves,0.2568,0.2255,0.2839
+independent,0,angle_of_halves,44.19,27.99,62.82
+independent,0,headings,0.3197,0.2964,0.3446
+independent,0,sd_of_headings,0.2147,0.197,0.23
+independent,0,directions,0.134,0.04905,0.252
+like the locusts,0,autocorrelation_1,0.5296,0.501,0.5614
+like the locusts,0,autocorrelation_2,0.2348,0.1956,0.2756
+like the locusts,0,autocorrelation_3,0.09076,0.05219,0.1369
+like the locusts,0,autocorrelation_4,0.01532,-0.02306,0.05521
+like the locusts,0,autocorrelation_5,-0.02912,-0.06959,0.01269
+like the locusts,0,autocorrelation_6,-0.05319,-0.08569,-0.01251
+like the locusts,0,autocorrelation_7,-0.06632,-0.1043,-0.03173
+like the locusts,0,autocorrelation_8,-0.07342,-0.1175,-0.03357
+like the locusts,0,autocorrelation_9,-0.0785,-0.1198,-0.0398
+like the locusts,0,autocorrelation_10,-0.07984,-0.1159,-0.03816
+like the locusts,0,autocorrelation_11,-0.08276,-0.1146,-0.04167
+like the locusts,0,autocorrelation_12,-0.0858,-0.1241,-0.05058
+like the locusts,0,autocorrelation_13,-0.08721,-0.1252,-0.05289
+like the locusts,0,autocorrelation_14,-0.08704,-0.1312,-0.04515
+like the locusts,0,autocorrelation_15,-0.08794,-0.1298,-0.04356
+like the locusts,0,turning_angle_correlation,0.056,0.02038,0.0971
+like the locusts,0,sd_between_locusts,0.1723,0.1473,0.1962
+like the locusts,0,difference_of_halves,0.4427,0.3834,0.514
+like the locusts,0,angle_of_halves,59.54,39.41,80.8
+like the locusts,0,headings,0.4426,0.4128,0.4665
+like the locusts,0,sd_of_headings,0.2517,0.2312,0.272
+like the locusts,0,directions,0.1127,0.03249,0.1995
+data,0.2,autocorrelation_1,0.5574,0.5073,0.5998
+data,0.2,autocorrelation_2,0.2957,0.2324,0.3514
+data,0.2,autocorrelation_3,0.169,0.105,0.2268
+data,0.2,autocorrelation_4,0.1086,0.04861,0.1632
+data,0.2,autocorrelation_5,0.07942,0.02891,0.1331
+data,0.2,autocorrelation_6,0.03373,-0.02079,0.09357
+data,0.2,autocorrelation_7,-0.01072,-0.06618,0.04909
+data,0.2,autocorrelation_8,-0.05177,-0.108,0.01045
+data,0.2,autocorrelation_9,-0.05915,-0.1157,0.001447
+data,0.2,autocorrelation_10,-0.06584,-0.1186,-0.01038
+data,0.2,autocorrelation_11,-0.04031,-0.08959,0.01178
+data,0.2,autocorrelation_12,-0.0501,-0.1019,0.001408
+data,0.2,autocorrelation_13,-0.06395,-0.1156,-0.01655
+data,0.2,autocorrelation_14,-0.06337,-0.1108,-0.01893
+data,0.2,autocorrelation_15,-0.07727,-0.125,-0.03149
+data,0.2,turning_angle_correlation,0.003005,-0.05108,0.05334
+data,0.2,sd_between_locusts,0.1787,0.1474,0.2039
+data,0.2,difference_of_halves,0.3839,0.3169,0.4566
+data,0.2,angle_of_halves,29.3,18.73,50.52
+data,0.2,headings,0.4795,0.438,0.5219
+data,0.2,sd_of_headings,0.2235,0.1965,0.2465
+data,0.2,directions,0.3196,0.2001,0.4538
+independent,0.2,autocorrelation_1,-0.02575,-0.04648,-0.0005506
+independent,0.2,autocorrelation_2,-0.02504,-0.04562,-0.004248
+independent,0.2,autocorrelation_3,-0.02257,-0.04293,0.001649
+independent,0.2,autocorrelation_4,-0.02176,-0.04753,0.004605
+independent,0.2,autocorrelation_5,-0.02053,-0.04557,0.002666
+independent,0.2,autocorrelation_6,-0.02297,-0.04148,0.00211
+independent,0.2,autocorrelation_7,-0.02197,-0.04737,0.001531
+independent,0.2,autocorrelation_8,-0.02083,-0.04303,0.003071
+independent,0.2,autocorrelation_9,-0.02035,-0.04564,0.001196
+independent,0.2,autocorrelation_10,-0.01827,-0.04196,0.009704
+independent,0.2,autocorrelation_11,-0.01842,-0.03978,0.003589
+independent,0.2,autocorrelation_12,-0.01998,-0.04453,0.007343
+independent,0.2,autocorrelation_13,-0.01808,-0.03853,0.007737
+independent,0.2,autocorrelation_14,-0.01788,-0.04394,0.006423
+independent,0.2,autocorrelation_15,-0.0163,-0.03884,0.01093
+independent,0.2,turning_angle_correlation,-0.1197,-0.1582,-0.08017
+independent,0.2,sd_between_locusts,0.1098,0.08989,0.1274
+independent,0.2,difference_of_halves,0.2286,0.2018,0.2561
+independent,0.2,angle_of_halves,25.64,16.33,33.54
+independent,0.2,headings,0.3585,0.3273,0.3874
+independent,0.2,sd_of_headings,0.1743,0.1509,0.1998
+independent,0.2,directions,0.2776,0.1374,0.4115
+like the locusts,0.2,autocorrelation_1,0.5303,0.4858,0.5664
+like the locusts,0.2,autocorrelation_2,0.2458,0.199,0.2884
+like the locusts,0.2,autocorrelation_3,0.1048,0.06724,0.1406
+like the locusts,0.2,autocorrelation_4,0.03185,-0.003292,0.06272
+like the locusts,0.2,autocorrelation_5,-0.009058,-0.04241,0.02025
+like the locusts,0.2,autocorrelation_6,-0.03588,-0.06821,-0.002103
+like the locusts,0.2,autocorrelation_7,-0.05051,-0.08233,-0.0192
+like the locusts,0.2,autocorrelation_8,-0.05743,-0.09098,-0.02029
+like the locusts,0.2,autocorrelation_9,-0.06177,-0.09411,-0.02679
+like the locusts,0.2,autocorrelation_10,-0.0666,-0.1089,-0.02953
+like the locusts,0.2,autocorrelation_11,-0.06836,-0.1119,-0.03213
+like the locusts,0.2,autocorrelation_12,-0.06683,-0.1101,-0.031
+like the locusts,0.2,autocorrelation_13,-0.06812,-0.09772,-0.03463
+like the locusts,0.2,autocorrelation_14,-0.0696,-0.1054,-0.03847
+like the locusts,0.2,autocorrelation_15,-0.07016,-0.106,-0.03728
+like the locusts,0.2,turning_angle_correlation,0.0268,-0.008525,0.0638
+like the locusts,0.2,sd_between_locusts,0.1689,0.1389,0.2044
+like the locusts,0.2,difference_of_halves,0.4091,0.3521,0.4733
+like the locusts,0.2,angle_of_halves,44.69,30.82,60.94
+like the locusts,0.2,headings,0.4482,0.4099,0.4887
+like the locusts,0.2,sd_of_headings,0.2245,0.1997,0.2472
+like the locusts,0.2,directions,0.2291,0.1257,0.3356
+data,0.4,autocorrelation_1,0.4959,0.4496,0.5319
+data,0.4,autocorrelation_2,0.2284,0.1744,0.2766
+data,0.4,autocorrelation_3,0.128,0.07616,0.1747
+data,0.4,autocorrelation_4,0.08655,0.03472,0.1317
+data,0.4,autocorrelation_5,0.05274,0.007222,0.09368
+data,0.4,autocorrelation_6,0.03187,-0.008045,0.06748
+data,0.4,autocorrelation_7,0.003971,-0.0397,0.0413
+data,0.4,autocorrelation_8,-0.02477,-0.07165,0.01504
+data,0.4,autocorrelation_9,-0.03132,-0.08097,0.01309
+data,0.4,autocorrelation_10,-0.03557,-0.09204,0.01805
+data,0.4,autocorrelation_11,-0.05803,-0.1098,-0.008833
+data,0.4,autocorrelation_12,-0.05359,-0.1055,-0.008454
+data,0.4,autocorrelation_13,-0.04252,-0.09036,0.002373
+data,0.4,autocorrelation_14,-0.04105,-0.08286,0.001699
+data,0.4,autocorrelation_15,-0.03448,-0.07703,0.009813
+data,0.4,turning_angle_correlation,-0.0171,-0.06927,0.03181
+data,0.4,sd_between_locusts,0.1791,0.1553,0.1982
+data,0.4,difference_of_halves,0.3557,0.3118,0.4025
+data,0.4,angle_of_halves,26.61,22.94,32.93
+data,0.4,headings,0.5598,0.5196,0.5997
+data,0.4,sd_of_headings,0.2109,0.1882,0.2316
+data,0.4,directions,0.6183,0.5253,0.7118
+independent,0.4,autocorrelation_1,-0.0238,-0.04391,-0.004442
+independent,0.4,autocorrelation_2,-0.02123,-0.04176,-0.0003969
+independent,0.4,autocorrelation_3,-0.02143,-0.04301,0.00183
+independent,0.4,autocorrelation_4,-0.02268,-0.05141,-0.0005391
+independent,0.4,autocorrelation_5,-0.017,-0.03869,0.008611
+independent,0.4,autocorrelation_6,-0.01949,-0.04204,0.001379
+independent,0.4,autocorrelation_7,-0.01839,-0.03851,0.005763
+independent,0.4,autocorrelation_8,-0.02004,-0.04263,-0.0006771
+independent,0.4,autocorrelation_9,-0.01908,-0.0463,0.002458
+independent,0.4,autocorrelation_10,-0.02197,-0.04127,0.0006316
+independent,0.4,autocorrelation_11,-0.01709,-0.03901,0.01161
+independent,0.4,autocorrelation_12,-0.01529,-0.03718,0.0115
+independent,0.4,autocorrelation_13,-0.01786,-0.0449,0.002437
+independent,0.4,autocorrelation_14,-0.01822,-0.04568,0.005249
+independent,0.4,autocorrelation_15,-0.0178,-0.04619,0.01099
+independent,0.4,turning_angle_correlation,-0.2009,-0.2346,-0.1599
+independent,0.4,sd_between_locusts,0.1189,0.1014,0.1378
+independent,0.4,difference_of_halves,0.2116,0.1819,0.2427
+independent,0.4,angle_of_halves,17.77,12.14,23.2
+independent,0.4,headings,0.4674,0.4303,0.4997
+independent,0.4,sd_of_headings,0.1853,0.1604,0.2047
+independent,0.4,directions,0.5544,0.4542,0.642
+like the locusts,0.4,autocorrelation_1,0.5268,0.4902,0.57
+like the locusts,0.4,autocorrelation_2,0.2513,0.2029,0.3021
+like the locusts,0.4,autocorrelation_3,0.1136,0.06736,0.1563
+like the locusts,0.4,autocorrelation_4,0.0413,-0.0002911,0.08417
+like the locusts,0.4,autocorrelation_5,-0.0006584,-0.03723,0.03339
+like the locusts,0.4,autocorrelation_6,-0.02653,-0.05878,0.001223
+like the locusts,0.4,autocorrelation_7,-0.04207,-0.06976,-0.0137
+like the locusts,0.4,autocorrelation_8,-0.05159,-0.08047,-0.02124
+like the locusts,0.4,autocorrelation_9,-0.05718,-0.09121,-0.0232
+like the locusts,0.4,autocorrelation_10,-0.05878,-0.09407,-0.02527
+like the locusts,0.4,autocorrelation_11,-0.06024,-0.1009,-0.01416
+like the locusts,0.4,autocorrelation_12,-0.06095,-0.1093,-0.02585
+like the locusts,0.4,autocorrelation_13,-0.06303,-0.1066,-0.02438
+like the locusts,0.4,autocorrelation_14,-0.06319,-0.1044,-0.0268
+like the locusts,0.4,autocorrelation_15,-0.06407,-0.09889,-0.02392
+like the locusts,0.4,turning_angle_correlation,-0.02956,-0.07657,0.01312
+like the locusts,0.4,sd_between_locusts,0.1842,0.1517,0.2156
+like the locusts,0.4,difference_of_halves,0.3713,0.3121,0.4324
+like the locusts,0.4,angle_of_halves,29.59,22.33,40.12
+like the locusts,0.4,headings,0.5328,0.4864,0.567
+like the locusts,0.4,sd_of_headings,0.2181,0.196,0.2406
+like the locusts,0.4,directions,0.4757,0.3573,0.582
+data,0.6,autocorrelation_1,0.5506,0.5131,0.5901
+data,0.6,autocorrelation_2,0.3,0.2551,0.3485
+data,0.6,autocorrelation_3,0.1695,0.123,0.2192
+data,0.6,autocorrelation_4,0.102,0.05141,0.1552
+data,0.6,autocorrelation_5,0.06696,0.01507,0.1204
+data,0.6,autocorrelation_6,0.02617,-0.02262,0.07752
+data,0.6,autocorrelation_7,0.01036,-0.03569,0.05827
+data,0.6,autocorrelation_8,0.006698,-0.04149,0.05792
+data,0.6,autocorrelation_9,0.0105,-0.0371,0.05779
+data,0.6,autocorrelation_10,0.001658,-0.04297,0.04483
+data,0.6,autocorrelation_11,-0.00757,-0.04933,0.0328
+data,0.6,autocorrelation_12,-0.03519,-0.07428,0.004525
+data,0.6,autocorrelation_13,-0.05728,-0.09337,-0.02038
+data,0.6,autocorrelation_14,-0.06389,-0.1022,-0.02762
+data,0.6,autocorrelation_15,-0.05796,-0.09526,-0.0241
+data,0.6,turning_angle_correlation,-0.1142,-0.1581,-0.06568
+data,0.6,sd_between_locusts,0.1816,0.1561,0.2032
+data,0.6,difference_of_halves,0.352,0.29,0.4244
+data,0.6,angle_of_halves,17.81,14.82,23.99
+data,0.6,headings,0.6232,0.583,0.6612
+data,0.6,sd_of_headings,0.199,0.1743,0.2195
+data,0.6,directions,0.716,0.6292,0.8012
+independent,0.6,autocorrelation_1,-0.021,-0.04132,0.002511
+independent,0.6,autocorrelation_2,-0.01958,-0.04169,0.001512
+independent,0.6,autocorrelation_3,-0.02063,-0.0415,-0.002227
+independent,0.6,autocorrelation_4,-0.02045,-0.04033,0.003667
+independent,0.6,autocorrelation_5,-0.01685,-0.04333,2.326e-05
+independent,0.6,autocorrelation_6,-0.02069,-0.04554,0.003489
+independent,0.6,autocorrelation_7,-0.01918,-0.04312,0.002254
+independent,0.6,autocorrelation_8,-0.01788,-0.03968,0.001288
+independent,0.6,autocorrelation_9,-0.021,-0.04134,0.0002134
+independent,0.6,autocorrelation_10,-0.01899,-0.03956,-0.001227
+independent,0.6,autocorrelation_11,-0.01885,-0.05165,0.006677
+independent,0.6,autocorrelation_12,-0.0148,-0.03917,0.01
+independent,0.6,autocorrelation_13,-0.01619,-0.0414,0.005351
+independent,0.6,autocorrelation_14,-0.01792,-0.04385,0.009975
+independent,0.6,autocorrelation_15,-0.0155,-0.0391,0.006257
+independent,0.6,turning_angle_correlation,-0.2904,-0.3254,-0.2519
+independent,0.6,sd_between_locusts,0.1156,0.09838,0.1355
+independent,0.6,difference_of_halves,0.1798,0.155,0.2084
+independent,0.6,angle_of_halves,10.91,7.762,13.99
+independent,0.6,headings,0.5892,0.563,0.6167
+independent,0.6,sd_of_headings,0.1856,0.1694,0.2077
+independent,0.6,directions,0.7361,0.6691,0.7955
+like the locusts,0.6,autocorrelation_1,0.5134,0.4732,0.5593
+like the locusts,0.6,autocorrelation_2,0.244,0.2062,0.2944
+like the locusts,0.6,autocorrelation_3,0.112,0.07548,0.1542
+like the locusts,0.6,autocorrelation_4,0.042,0.006976,0.08374
+like the locusts,0.6,autocorrelation_5,0.0009883,-0.03611,0.04249
+like the locusts,0.6,autocorrelation_6,-0.02383,-0.05655,0.005741
+like the locusts,0.6,autocorrelation_7,-0.04057,-0.07308,-0.008345
+like the locusts,0.6,autocorrelation_8,-0.05012,-0.08463,-0.02114
+like the locusts,0.6,autocorrelation_9,-0.05478,-0.08607,-0.0292
+like the locusts,0.6,autocorrelation_10,-0.05708,-0.08941,-0.02343
+like the locusts,0.6,autocorrelation_11,-0.05808,-0.09367,-0.02408
+like the locusts,0.6,autocorrelation_12,-0.06091,-0.09813,-0.02359
+like the locusts,0.6,autocorrelation_13,-0.0625,-0.09901,-0.02056
+like the locusts,0.6,autocorrelation_14,-0.06331,-0.1015,-0.0314
+like the locusts,0.6,autocorrelation_15,-0.06047,-0.09153,-0.02466
+like the locusts,0.6,turning_angle_correlation,-0.08547,-0.1166,-0.04944
+like the locusts,0.6,sd_between_locusts,0.1849,0.1551,0.2156
+like the locusts,0.6,difference_of_halves,0.3158,0.265,0.3791
+like the locusts,0.6,angle_of_halves,19.08,13.54,27.56
+like the locusts,0.6,headings,0.6305,0.6007,0.6603
+like the locusts,0.6,sd_of_headings,0.2047,0.1833,0.227
+like the locusts,0.6,directions,0.6758,0.587,0.7514
+data,0.8,autocorrelation_1,0.4823,0.438,0.5241
+data,0.8,autocorrelation_2,0.2175,0.1687,0.2691
+data,0.8,autocorrelation_3,0.1347,0.09065,0.1827
+data,0.8,autocorrelation_4,0.07372,0.02368,0.1261
+data,0.8,autocorrelation_5,0.03065,-0.023,0.09071
+data,0.8,autocorrelation_6,0.003741,-0.04038,0.05261
+data,0.8,autocorrelation_7,-0.007297,-0.04898,0.03791
+data,0.8,autocorrelation_8,-0.001565,-0.04152,0.04211
+data,0.8,autocorrelation_9,-0.01096,-0.05549,0.03345
+data,0.8,autocorrelation_10,-0.02282,-0.06717,0.01956
+data,0.8,autocorrelation_11,-0.03085,-0.07026,0.009542
+data,0.8,autocorrelation_12,-0.0463,-0.08356,-0.009627
+data,0.8,autocorrelation_13,-0.04686,-0.08309,-0.009492
+data,0.8,autocorrelation_14,-0.05073,-0.09385,-0.008873
+data,0.8,autocorrelation_15,-0.05139,-0.09554,-0.008967
+data,0.8,turning_angle_correlation,-0.1291,-0.1732,-0.08856
+data,0.8,sd_between_locusts,0.2065,0.1768,0.2304
+data,0.8,difference_of_halves,0.2928,0.247,0.3464
+data,0.8,angle_of_halves,14.67,9.773,20.8
+data,0.8,headings,0.7276,0.6912,0.7632
+data,0.8,sd_of_headings,0.19,0.162,0.2117
+data,0.8,directions,0.8011,0.7396,0.8671
+independent,0.8,autocorrelation_1,-0.02353,-0.04649,0.003022
+independent,0.8,autocorrelation_2,-0.02531,-0.05109,0.001525
+independent,0.8,autocorrelation_3,-0.02093,-0.03996,0.00321
+independent,0.8,autocorrelation_4,-0.0197,-0.04475,0.004758
+independent,0.8,autocorrelation_5,-0.02074,-0.04249,0.001156
+independent,0.8,autocorrelation_6,-0.01947,-0.04701,0.004195
+independent,0.8,autocorrelation_7,-0.01589,-0.03639,0.01033
+independent,0.8,autocorrelation_8,-0.01756,-0.04208,0.007099
+independent,0.8,autocorrelation_9,-0.01727,-0.05031,0.02157
+independent,0.8,autocorrelation_10,-0.01661,-0.04138,0.01262
+independent,0.8,autocorrelation_11,-0.01775,-0.04273,0.007331
+independent,0.8,autocorrelation_12,-0.02083,-0.05333,0.01107
+independent,0.8,autocorrelation_13,-0.0195,-0.04516,0.002229
+independent,0.8,autocorrelation_14,-0.01606,-0.0446,0.009218
+independent,0.8,autocorrelation_15,-0.01447,-0.04049,0.01112
+independent,0.8,turning_angle_correlation,-0.3706,-0.407,-0.3368
+independent,0.8,sd_between_locusts,0.1173,0.1006,0.1375
+independent,0.8,difference_of_halves,0.1566,0.1338,0.181
+independent,0.8,angle_of_halves,7.714,5.591,10.1
+independent,0.8,headings,0.7166,0.6923,0.7399
+independent,0.8,sd_of_headings,0.1833,0.1618,0.2123
+independent,0.8,directions,0.8138,0.7561,0.8593
+like the locusts,0.8,autocorrelation_1,0.5043,0.4615,0.54
+like the locusts,0.8,autocorrelation_2,0.2399,0.1959,0.2886
+like the locusts,0.8,autocorrelation_3,0.1095,0.06877,0.1542
+like the locusts,0.8,autocorrelation_4,0.03897,-0.002135,0.08381
+like the locusts,0.8,autocorrelation_5,-2.067e-06,-0.0337,0.03106
+like the locusts,0.8,autocorrelation_6,-0.0243,-0.05757,0.006585
+like the locusts,0.8,autocorrelation_7,-0.03941,-0.06775,-0.01149
+like the locusts,0.8,autocorrelation_8,-0.04781,-0.07553,-0.01951
+like the locusts,0.8,autocorrelation_9,-0.05432,-0.08814,-0.02227
+like the locusts,0.8,autocorrelation_10,-0.0564,-0.08676,-0.01879
+like the locusts,0.8,autocorrelation_11,-0.05894,-0.09742,-0.02199
+like the locusts,0.8,autocorrelation_12,-0.06292,-0.09972,-0.0301
+like the locusts,0.8,autocorrelation_13,-0.06579,-0.1036,-0.02482
+like the locusts,0.8,autocorrelation_14,-0.06413,-0.1014,-0.03006
+like the locusts,0.8,autocorrelation_15,-0.06329,-0.1017,-0.03007
+like the locusts,0.8,turning_angle_correlation,-0.1422,-0.1739,-0.1081
+like the locusts,0.8,sd_between_locusts,0.1937,0.1655,0.2245
+like the locusts,0.8,difference_of_halves,0.275,0.2307,0.3185
+like the locusts,0.8,angle_of_halves,13.98,9.883,18.4
+like the locusts,0.8,headings,0.749,0.7165,0.7752
+like the locusts,0.8,sd_of_headings,0.1866,0.1586,0.2126
+like the locusts,0.8,directions,0.7774,0.7097,0.8453
+data,1,autocorrelation_1,0.4711,0.4345,0.5024
+data,1,autocorrelation_2,0.2061,0.1548,0.2529
+data,1,autocorrelation_3,0.08662,0.02399,0.1443
+data,1,autocorrelation_4,0.05041,0.00665,0.09285
+data,1,autocorrelation_5,0.03005,-0.01145,0.07193
+data,1,autocorrelation_6,0.02795,-0.01138,0.0665
+data,1,autocorrelation_7,0.01915,-0.02004,0.05545
+data,1,autocorrelation_8,0.01836,-0.01388,0.04969
+data,1,autocorrelation_9,0.03452,-0.00645,0.07456
+data,1,autocorrelation_10,0.02515,-0.01887,0.06409
+data,1,autocorrelation_11,-0.01748,-0.05137,0.01597
+data,1,autocorrelation_12,-0.03102,-0.06577,0.004998
+data,1,autocorrelation_13,-0.01673,-0.0509,0.02463
+data,1,autocorrelation_14,-0.01024,-0.05085,0.02736
+data,1,autocorrelation_15,0.00427,-0.03711,0.04507
+data,1,turning_angle_correlation,-0.1888,-0.2336,-0.1424
+data,1,sd_between_locusts,0.2261,0.1711,0.2718
+data,1,difference_of_halves,0.217,0.1867,0.247
+data,1,angle_of_halves,10.96,7.839,13.36
+data,1,headings,0.8395,0.8142,0.8633
+data,1,sd_of_headings,0.1317,0.1068,0.1505
+data,1,directions,0.8587,0.8139,0.9051
+independent,1,autocorrelation_1,-0.01642,-0.03708,0.005194
+independent,1,autocorrelation_2,-0.01972,-0.03887,0.0002774
+independent,1,autocorrelation_3,-0.01786,-0.03591,0.003811
+independent,1,autocorrelation_4,-0.01736,-0.04212,0.004947
+independent,1,autocorrelation_5,-0.01552,-0.0402,0.009758
+independent,1,autocorrelation_6,-0.01748,-0.03771,0.004178
+independent,1,autocorrelation_7,-0.01486,-0.04081,0.008197
+independent,1,autocorrelation_8,-0.01825,-0.03888,0.006959
+independent,1,autocorrelation_9,-0.01626,-0.03803,0.005565
+independent,1,autocorrelation_10,-0.01571,-0.05083,0.01225
+independent,1,autocorrelation_11,-0.01638,-0.04303,0.007546
+independent,1,autocorrelation_12,-0.01276,-0.03939,0.009609
+independent,1,autocorrelation_13,-0.01878,-0.03865,0.01257
+independent,1,autocorrelation_14,-0.01647,-0.04655,0.01291
+independent,1,autocorrelation_15,-0.01206,-0.03868,0.008595
+independent,1,turning_angle_correlation,-0.4286,-0.4575,-0.3998
+independent,1,sd_between_locusts,0.1176,0.09888,0.136
+independent,1,difference_of_halves,0.1194,0.09805,0.1426
+independent,1,angle_of_halves,5.526,3.992,6.972
+independent,1,headings,0.8174,0.796,0.8338
+independent,1,sd_of_headings,0.1444,0.1217,0.1699
+independent,1,directions,0.8837,0.845,0.9163
+like the locusts,1,autocorrelation_1,0.489,0.4474,0.5301
+like the locusts,1,autocorrelation_2,0.2334,0.1855,0.2773
+like the locusts,1,autocorrelation_3,0.111,0.06692,0.1459
+like the locusts,1,autocorrelation_4,0.04621,0.009438,0.08071
+like the locusts,1,autocorrelation_5,0.007206,-0.02525,0.03812
+like the locusts,1,autocorrelation_6,-0.01409,-0.04907,0.02509
+like the locusts,1,autocorrelation_7,-0.02991,-0.06367,0.008981
+like the locusts,1,autocorrelation_8,-0.03817,-0.06446,-0.001817
+like the locusts,1,autocorrelation_9,-0.04232,-0.07199,-0.01079
+like the locusts,1,autocorrelation_10,-0.04343,-0.07908,-0.01122
+like the locusts,1,autocorrelation_11,-0.04653,-0.08025,-0.01457
+like the locusts,1,autocorrelation_12,-0.04681,-0.0822,-0.01841
+like the locusts,1,autocorrelation_13,-0.05046,-0.07952,-0.01381
+like the locusts,1,autocorrelation_14,-0.05267,-0.07874,-0.01941
+like the locusts,1,autocorrelation_15,-0.05275,-0.08075,-0.02694
+like the locusts,1,turning_angle_correlation,-0.1846,-0.2189,-0.1473
+like the locusts,1,sd_between_locusts,0.1929,0.1666,0.2222
+like the locusts,1,difference_of_halves,0.2058,0.1761,0.2367
+like the locusts,1,angle_of_halves,9.388,6.46,12.18
+like the locusts,1,headings,0.8327,0.8152,0.8546
+like the locusts,1,sd_of_headings,0.1445,0.1194,0.1705
+like the locusts,1,directions,0.8617,0.8163,0.8952

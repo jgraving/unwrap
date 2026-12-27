@@ -5,9 +5,12 @@
                paper's main model forms and scores the candidates (CLI);
 * ``figures``: the supplement figure and its numbers, from the saved results
                (CLI);
-* ``scenarios``: five more studies that vary the design: individual mean
+* ``scenarios``: six more studies that vary the design: individual mean
                directions, few individuals, two directions, partly directed
-               headings and correlated steps (CLI);
+               headings, correlated steps, and effects of density and order
+               in the design of the locust study (CLI);
+* ``locust_steps``: compares the steps of the simulated and the real locusts
+               (CLI);
 * ``scenario_summary``: tables of their results: convergence, coverage and
                model comparison (CLI);
 * ``scenario_figures``: figures of their results (CLI).

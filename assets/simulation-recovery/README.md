@@ -5,7 +5,8 @@ Two sets of simulations with known parameters:
 - [Simulation recovery check](#simulation-recovery-check): do the two basic model forms
   recover their parameters in a favorable design?
 - [Harder conditions](#harder-conditions): what happens with individual mean directions, few
-  individuals, two directions, partly directed headings and correlated steps?
+  individuals, two directions, partly directed headings and correlated steps, and are the
+  effects of density and order in the locust study recovered?
 
 ## Simulation recovery check
 
@@ -94,14 +95,18 @@ figure can be redrawn without refitting (`tar xzf runs/results.tar.gz -C RUNS`).
 
 ## Harder conditions
 
-[Per-dataset results](runs/scenarios.tar.xz) ·
+Per-dataset results: [five studies](runs/scenarios.tar.xz),
+[locust design](runs/scenarios_locust_directions.tar.xz) ·
 Figures: [individuals](simulation_individuals.pdf), [mixtures](simulation_mixtures.pdf),
-[correlated steps](simulation_correlated_steps.pdf) ·
+[correlated steps](simulation_correlated_steps.pdf),
+[locust design](simulation_locust_directions.pdf),
+[steps of simulated and real locusts](simulation_locust_steps.pdf) ·
 Tables, one row per condition: [convergence](scenario_checks.csv),
 [coverage, bias and errors](scenario_parameters.csv), [model comparison](scenario_selection.csv)
 
-Five studies change the design, one feature at a time. They cover 65 conditions with 100
-datasets each (50 in one of them), 6,450 datasets and 22,500 fits.
+Five studies change the design, one feature at a time, and a sixth uses the design of the
+locust order-density study. They cover 73 conditions with 100 datasets each (50 in one of
+them), 7,250 datasets and 23,300 fits.
 `python notebooks/simulation_recovery/scenarios.py --list` prints every condition.
 
 | Study | What varies | Conditions |
@@ -111,16 +116,21 @@ datasets each (50 in one of them), 6,450 datasets and 22,500 fits.
 | `two_directions` | Two directions 60°, 90°, 120° or 180° apart with equal or unequal weights, and one direction with correlated steps | 15 |
 | `part_directed` | κ of 1, 2 or 4 and a mixture weight of the von Mises component of 0.3, 0.6 or 0.9, and headings that are all directed with correlated steps | 16 |
 | `correlated_steps` | Correlation of successive steps from 0 to 0.82, with and without a step-level effect, fitted to every, every second and every fourth step | 10 |
+| `locust_directions` | Effects of density, order and their interaction on κ, κ_μ, both or neither, with independent and with correlated steps | 8 |
 
 κ is the within-individual concentration and κ_μ the between-individual concentration of
-the mean directions. The correlated headings come from a Gaussian copula, so their marginal
-distribution is exactly the one of the fitted model. They check the uncertainty, not the
+the mean directions. The correlated headings come from a Gaussian copula, and in
+`locust_directions` from a Langevin process, so their marginal distribution is exactly the one of
+the fitted model. They check the uncertainty, not the
 distribution.
 
 **Sampling.** nutpie, 4 chains of 1,000 tuning and 1,500 retained draws, target acceptance
 0.9, low-rank mass matrix. On one dataset each of three studies, the low-rank matrix raised
 the lowest bulk ESS from 537 to 976 (`few_individuals`), 423 to 1,160 (`correlated_steps`)
-and 368 to 573 (`two_directions`).
+and 368 to 573 (`two_directions`). `locust_directions` uses a diagonal mass matrix and centred
+offsets, because each locust has a median of 34 headings. On one test dataset with a median of
+40, this gave a lowest bulk ESS of about 3,650 and R-hat of at most 1.005, against 185 and 1.028
+with the parameterization of the study. The lowest bulk ESS of the 800 fits is 1,228.
 
 **Checks of each fit.** R-hat ≤ 1.01, bulk and tail ESS ≥ 400, no divergences. Coverage and
 errors use the fits that pass. Model comparisons use every dataset, and the figure of the
@@ -206,10 +216,58 @@ order) and the bats (treatment) differ between individuals.
   17% of the datasets. By any margin, an absent effect ranks first in up to 72% of the datasets when
   one step is left out and in 20 to 32% when one individual is left out.
 
+### Results: density and order in the locust design
+
+![Effects of density and order in the locust design](simulation_locust_directions.png)
+
+The simulated locusts have the density, order and number of headings of the 454 real ones (19,015
+headings), and each locust keeps one mean direction for its whole walk. The figure shows the change
+of the mean resultant length from the lowest to the highest order: the estimate and 90% interval of
+every dataset, sorted by the estimate.
+
+![Steps of simulated and real locusts](simulation_locust_steps.png)
+
+Correlated steps come from locusts that turn smoothly and drift around their mean direction
+(`wandering_headings` in `scenarios.py`). `locust_steps.py fit` finds how they turn and how
+concentrated their headings are by comparing them with the data at every order and every density:
+the residual autocorrelation 1 to 3 steps apart (a, b) and its SD between locusts, the turning-angle
+correlation (c), and the observed mean resultant length of each locust's headings (e). The true κ_μ is
+the one estimated from the data. The difference between the halves of a walk (d) and the observed
+mean directions (f) are not fitted, and are also close to the data. The headings of the real locusts
+stay correlated slightly longer, up to six steps apart.
+
+The true effect of order on κ is larger than the model's estimate from the data (a change of 0.64
+instead of 0.56), because a short walk with correlated steps looks more concentrated than the locust
+is. In a first run, the true values of κ were the model's estimates. Those locusts looked more
+concentrated than the real ones at the lowest order (observed mean resultant length of 0.51 instead
+of 0.43), so that run is not used. Its false effect on κ_μ was 0.17 on average and at most 0.34.
+
+- **Independent steps.** The model separates effects on κ from effects on κ_μ. The estimated changes
+  are within about 0.01 of the true ones on average.
+- **Effects on both concentrations, correlated steps.** The estimates are close to those from the real
+  locusts. The mean resultant length rises by 0.56 on average for a typical locust's headings (0.56 in
+  the data, true increase 0.64) and by 0.79 for the locusts' mean directions (0.76 in the data, true
+  increase 0.77). The increase for a typical locust is too small in every dataset, by 0.02 to 0.15,
+  mainly because headings at the lowest order look more concentrated than they are (0.28 instead of
+  0.19). Its intervals do not account for this error, so they are too narrow.
+- **An effect on κ alone, correlated steps,** also gives an increase of the mean resultant length of
+  the mean directions: 0.26 on average and at most 0.46. An increase of this size can therefore come
+  from an effect on κ. The increase estimated from the locust data is 0.76.
+- **An effect on κ_μ alone, correlated steps,** is estimated slightly too small: the mean directions'
+  mean resultant length rises by 0.71 instead of 0.77. The estimated effect on κ is close to zero (−0.03).
+- **κ, κ_μ and the SD of κ, correlated steps.** κ is overestimated (by 18% at the mean predictors) and
+  so is the SD of log κ between individuals (0.57, with a true value of 0.46). κ_μ is underestimated,
+  by 20% at the mean predictors.
+
+The tables also hold the coverage of the 90% intervals of every parameter.
+
+The simulations do not cover locusts that change their mean direction during a walk.
+
 ### Fits that do not converge
 
 The true model fails the checks in 24% of the two-direction datasets, mostly at 60°, and in
-15% of the partly directed ones. The other three studies have very few such fits.
+15% of the partly directed ones. Three other studies have very few such fits, and
+`locust_directions` has none.
 We refitted these datasets twice with new seeds and otherwise the same settings.
 
 | Study | Failed at first | After one refit | After two refits |
@@ -230,11 +288,17 @@ hold all three (column `fits`: `passed`, `all`, `refitted`).
 # splits a study
 python notebooks/simulation_recovery/scenarios.py --study two_directions \
     --reps 100 --workers 16 --out RUNS/first
-tar xJf assets/simulation-recovery/runs/scenarios.tar.xz -C RUNS   # or use the saved results
+# or use the saved results
+tar xJf assets/simulation-recovery/runs/scenarios.tar.xz -C RUNS
+tar xJf assets/simulation-recovery/runs/scenarios_locust_directions.tar.xz -C RUNS
 python notebooks/simulation_recovery/scenario_figures.py --runs RUNS/first \
     --refits RUNS/refit_1 RUNS/refit_2 --font-dir /path/to/arial-fonts --output-dir OUT
+# the comparison of simulated and real steps, about a minute
+python notebooks/simulation_recovery/locust_steps.py figure --font-dir /path/to/arial-fonts \
+    --output-dir OUT
 ```
 
-`python tools/reproduce_paper.py --only simulation-scenarios` does the last two steps. The
+`python tools/reproduce_paper.py --only simulation-scenarios simulation-locust-steps` does the last
+three steps. The
 script of the figures also writes `scenario_checks.csv` (convergence), `scenario_parameters.csv`
 (coverage, bias and errors) and `scenario_selection.csv` (model comparison).
