@@ -46,8 +46,10 @@ BETWEEN_INDIVIDUAL_EXAMPLES = {"locusts": 0.51, "bats": 0.75}
 INDIVIDUALS, NO_INDIVIDUALS = "#029e73", "#d55e00"
 NARROW_PRIOR, WIDE_PRIOR = "#cc78bc", "#1b4f72"
 TRUE_MODEL, OTHER_MODEL = BLUE, AMBER
-#: Low to high mixture weight (seaborn "crest") and few to all steps kept ("flare").
-WEIGHTS = ("#98c691", "#33858d", "#2b3a76")
+#: Low to high mixture weight of component 1, and of the directed component (seaborn
+#: "crest"), and few to all steps kept ("flare").
+COMPONENT_WEIGHTS = ("#e8998d", "#9b2226")
+DIRECTED_WEIGHTS = ("#98c691", "#33858d", "#2b3a76")
 STEPS_KEPT = ("#eca479", "#c14168", "#562666")
 #: The colors of the studies in their main figures.
 STUDY_COLORS = {"locusts": "#de8f05", "bats": "#0072b2"}
@@ -296,8 +298,8 @@ def mixtures_figure(entries):
     and correlated steps are not shown: an individual that keeps another heading for a
     while has a second direction, which a mixture describes correctly."""
     rng = np.random.default_rng(0)
-    fig = plt.figure(figsize=(7.2, 7.3))
-    gs = fig.add_gridspec(3, 1, hspace=0.48, left=0.106, right=0.985, top=0.95, bottom=0.065,
+    fig = plt.figure(figsize=(7.2, 7.6))
+    gs = fig.add_gridspec(3, 1, hspace=0.5, left=0.106, right=0.985, top=0.95, bottom=0.065,
                           height_ratios=[1.2, 1.2, 0.9])
     two = {c: (f"{d['separation']}°", f"{d['weight']:g}") for c, d in enumerate(STUDIES["two_directions"][1])
            if d["truth"] == "two directions"}
@@ -322,7 +324,7 @@ def mixtures_figure(entries):
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=3, fontsize=6.5,
                frameon=False, columnspacing=1.4, handletextpad=0.4)
 
-    bottom = gs[2].subgridspec(1, 4, wspace=0.42)
+    bottom = gs[2].subgridspec(2, 4, wspace=0.42, hspace=0, height_ratios=[0.1, 1])
     _, params, _ = tables(entries)
     good = factors(params[params["passed"]])
 
@@ -340,12 +342,23 @@ def mixtures_figure(entries):
             ax.set_xlim(-0.5, len(xs) - 0.5)
         style_axes(ax)
 
+    def weight_legend(ax, name, colors):
+        """The colors of a pair of panels, above the left one, ``ax``."""
+        handles = [mpl.lines.Line2D([], [], marker="o", ms=3.4, lw=0.9, color=color, mec="none", label=f"{w:g}")
+                   for w, color in colors.items()]
+        handles.append(mpl.lines.Line2D([], [], color=GREY, lw=0.8, label="true value"))
+        label = ax.text(0, 1.3, name, transform=ax.transAxes, fontsize=6.5, va="bottom")
+        right = label.get_window_extent().transformed(ax.transAxes.inverted()).x1
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(right + 0.06, 1.305),
+                  ncol=len(handles), fontsize=6.5, frameon=False, borderaxespad=0, borderpad=0,
+                  columnspacing=1.0, handletextpad=0.4, handlelength=1.3)
+
     def expit(v):
         return 1 / (1 + np.exp(-v))
 
-    shades = {0.5: WEIGHTS[0], 0.8: WEIGHTS[2]}
+    shades = dict(zip((0.5, 0.8), COMPONENT_WEIGHTS))
     t = good[(good["study"] == "two_directions") & (good["fit"] == "two directions")]
-    ax = fig.add_subplot(bottom[0])
+    ax = fig.add_subplot(bottom[1, 0])
     wide = t.pivot(index=["condition", "rep", "separation", "weight"], columns="parameter", values="mean").reset_index()
     wide["estimate"] = np.degrees((wide["mu2_Intercept"] - wide["Intercept"]) % (2 * np.pi))
     estimates(ax, wide, "separation", lambda h: h["estimate"], "weight", shades)
@@ -354,31 +367,30 @@ def mixtures_figure(entries):
     title(ax, "Separation (°)")
     ax.set_xlabel("True separation (°)", fontsize=6.5, labelpad=1)
     ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
-    panel_label(ax, "c", x=-0.28)
-    ax = fig.add_subplot(bottom[1])
+    panel_label(ax, "c", x=-0.28, y=1.29)
+    weight_legend(ax, "True p(component 1)", shades)
+    ax = fig.add_subplot(bottom[1, 1])
     estimates(ax, t[t["parameter"] == "w_Intercept"], "separation", lambda h: expit(h["mean"]), "weight", shades)
     for w in shades:
         ax.axhline(w, color=GREY, lw=0.8, zorder=0)
-        ax.text(3.45, w + (0.08 if w > 0.6 else -0.16), f"weight {w:g}", fontsize=6, ha="right", va="bottom", color=DARK)
     ax.set_ylim(0, 1)
     title(ax, "Mixture weight,\np(component 1)")
     ax.set_xlabel("True separation (°)", fontsize=6.5, labelpad=1)
     p = good[(good["study"] == "part_directed") & (good["fit"] == "part directed")]
-    shades = dict(zip((0.3, 0.6, 0.9), WEIGHTS))
-    ax = fig.add_subplot(bottom[2])
+    shades = dict(zip((0.3, 0.6, 0.9), DIRECTED_WEIGHTS))
+    ax = fig.add_subplot(bottom[1, 2])
     estimates(ax, p[p["parameter"] == "w_Intercept"], "kappa", lambda h: expit(h["mean"]), "weight", shades)
     for w in shades:
         ax.axhline(w, color=GREY, lw=0.8, zorder=0)
     ax.set_ylim(0, 1)
     title(ax, "Mixture weight,\np(directed)")
     ax.set_xlabel("True κ", fontsize=6.5, labelpad=1)
-    panel_label(ax, "d", x=-0.2)
-    ax = fig.add_subplot(bottom[3])
+    panel_label(ax, "d", x=-0.2, y=1.29)
+    weight_legend(ax, "True p(directed)", shades)
+    ax = fig.add_subplot(bottom[1, 3])
     estimates(ax, p[p["parameter"] == "kappa_Intercept"], "kappa", lambda h: np.logaddexp(0, h["mean"]), "weight", shades)
     for i, v in enumerate((1, 2, 4)):
         ax.plot([i - 0.35, i + 0.35], [v, v], color=GREY, lw=0.8, zorder=0)
-    for j, (w, color) in enumerate(shades.items()):
-        ax.text(0.04, 0.97 - 0.1 * j, f"p(directed) {w:g}", transform=ax.transAxes, fontsize=6.5, va="top", color=color)
     ax.set_ylim(bottom=0)
     title(ax, "Within-individual\nconcentration κ")
     ax.set_xlabel("True κ", fontsize=6.5, labelpad=1)
