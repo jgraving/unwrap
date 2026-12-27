@@ -157,7 +157,7 @@
   "notebooks/locust_marching.ipynb": {
     "image": "assets/social/example-locust_marching.png",
     "title": "Locust marching",
-    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?"
+    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how densely they are spaced?"
   },
   "notebooks/normative_mechanistic.ipynb": {
     "image": "assets/social/example-normative_mechanistic.png",
@@ -202,7 +202,7 @@
   "notebooks_r/locust_marching.ipynb": {
     "image": "assets/social/example-locust_marching.png",
     "title": "Locust marching",
-    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how many there are?"
+    "description": "Does a marching locust follow how coherently its virtual neighbors move, or how densely they are spaced?"
   },
   "notebooks_r/normative_mechanistic.ipynb": {
     "image": "assets/social/example-normative_mechanistic.png",

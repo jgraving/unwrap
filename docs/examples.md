@@ -73,7 +73,8 @@ orientation behavior," *Current Biology* **31**(17), 3935-3942 (2021);
 Marching locusts walk on a motion-compensating ball surrounded by a
 panoramic projection of virtual locusts. The projection varies *order*, how
 aligned the virtual locusts move (0 to 1), and *density*, virtual locusts
-per m$^2$ (1–64). Does a locust align with its neighbors because their
+per m$^2$ (1–64). The group always has 64 locusts, so density changes their
+spacing and not their number. Does a locust align with its neighbors because their
 motion is coherent or because they are close together? Four models,
 built up one question at a time, separate how much the headings of each locust
 vary from how much the mean directions of different locusts vary.
