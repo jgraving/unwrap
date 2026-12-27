@@ -169,9 +169,9 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
         ax.set_ylabel("Mean direction")
     for ax, k, name in zip(bottom, range(3), ("Low", "Medium", "High")):
         draw_observed_against_simulated(ax, thirds[thirds["bin"] == k])
-        ax.set_title(f"{name} alignment")
-        ax.set_xlabel("Mean resultant length, model")
-    bottom[0].set_ylabel("Mean resultant\nlength, data")
+        ax.set_title(f"{name} alignment\n(mean resultant length)")
+        ax.set_xlabel("Model")
+    bottom[0].set_ylabel("Data")
 
     for ax, letter in zip((*top, *individuals, *bottom), "abcdefgh"):
         despine(ax)
