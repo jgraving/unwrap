@@ -340,7 +340,7 @@ The model with a changing concentration predicts the headings better: the ELPD o
 
 ## Do simulated animals look like the observed ones?
 
-In a [posterior predictive check](https://circularstats.org/unwrap/glossary/#posterior-predictive-check), we simulate the experiment again from each model: 80 new individuals at each cue strength, for 400 draws from the posterior. The figure below compares the mean direction and the mean resultant length of the simulated groups (90% interval) with the observed groups (open circles).
+In a [posterior predictive check](https://circularstats.org/unwrap/glossary/#posterior-predictive-check), we simulate the experiment again from each model: 80 individuals at each cue strength, for 400 draws from the posterior. The figure below compares the mean direction and the mean resultant length of the simulated groups (90% interval) with the observed groups (open circles).
 
 ```{r}
 #| cell-id: "c15"
