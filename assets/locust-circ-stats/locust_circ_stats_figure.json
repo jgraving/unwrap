@@ -4,7 +4,7 @@
     900.0,
     844.0
   ],
-  "code_revision": "d4a7cc17172cd0376a7aaa3010a074be9ab80b22",
+  "code_revision": "360bf8debc9b9303996252b0257e993ab58fbf0c",
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "60e61c7bc1dcfe559bb9311fb7e1210ea791f93b",
   "fits_repository": "jgraving/unwrap-fits",
@@ -110,15 +110,15 @@
     },
     "predictive_pair": {
       "bimodal": {
-        "max": 0.2541516363940235,
-        "max_angle_deg": -88.7465181058496
+        "max": 0.24451036641714302,
+        "max_angle_deg": -86.74094707520892
       },
       "unimodal": {
-        "max": 0.2547386860182455,
-        "max_angle_deg": -0.5013927576601868
+        "max": 0.25559642652821707,
+        "max_angle_deg": -8.523676880222869
       },
       "data": {
-        "max": 0.2932953154814692,
+        "max": 0.27540050724264814,
         "max_angle_deg": -93.76044568245126
       },
       "estimate": "von Mises KDE",
@@ -185,8 +185,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "9c069ca3e331dae1ec6dfe61c24ed565d3be1f8d7965b42a582f9979decbd778",
-    ".png": "0ae5d058c6ba420d52d9e24c3af4d15c7f32b4c26a83612d21f5663806af5db4",
-    ".svg": "d900a27e119d6c91386867e22cab49103e1c867fab60e338e2ef6a985ef7471c"
+    ".pdf": "d8a3b78e75c5dbedb4038d8cb4101fa9e669df3d8e20d44e13160a49b5eb5132",
+    ".png": "c01bf2e596b0c49efc5b39a5cb6f8917d68c41c67d43483c56589e47624e6558",
+    ".svg": "95434c30c953ac75a31e2f4e6b52b9d0ca4478dc06e171cb9f8633d4354b9974"
   }
 }
