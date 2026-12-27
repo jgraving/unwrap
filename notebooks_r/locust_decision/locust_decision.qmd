@@ -65,7 +65,7 @@ missing <- required[!vapply(required, requireNamespace, logical(1),
 if (length(missing))
   stop("Missing R package(s): ", paste(missing, collapse = ", "),
        " - run the one-time setup on the R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 
 cmdstan_ok <- tryCatch(
   dir.exists(as.character(cmdstanr::cmdstan_path())),
@@ -73,7 +73,7 @@ cmdstan_ok <- tryCatch(
 if (!cmdstan_ok)
   stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
        " R setup page first:",
-       "\n  https://jgraving.github.io/unwrap/getting-started-r/")
+       "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
 ```{r}

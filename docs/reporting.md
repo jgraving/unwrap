@@ -124,26 +124,30 @@ Replace the bracketed parts. Delete sentences that do not apply.
 ## Example results sentences
 
 These sentences use the [beetle example](examples.md#artificial-light-reorients-nocturnal-dung-beetles).
+Its best model has a population mean direction only with the light on. With the
+light off, every beetle has its own direction and all directions are equally likely.
 
-A change in mean direction:
+A mean direction:
 
-> With the floodlight on, the population mean direction shifted by 72°
-> clockwise (90% HDI: 49° to 96°), toward the floodlight.
+> With the floodlight on, the beetles moved around a population mean direction
+> of 207° (90% HDI: 198° to 217°), close to the direction of the floodlight
+> (202.5°).
 
 A change in concentration at two levels:
 
 > Individual beetles held consistent bearings in both conditions (mean
-> resultant length within beetles: 0.89 [0.87, 0.91] with the light off and
-> 0.92 [0.90, 0.94] with the light on). The beetles' mean directions agreed much
-> more closely with the light on (mean resultant length between beetles: 0.28
-> [0.22, 0.35] with the light off and 0.89 [0.86, 0.93] with the light on).
+> resultant length within beetles: 0.89 [0.87, 0.92] with the light off and
+> 0.92 [0.90, 0.94] with the light on). The beetles shared a direction only
+> with the light on (mean resultant length between beetles: 0.96 [0.94, 0.98]).
+> A model without a shared direction with the light off predicted held-out
+> beetles better than one with it (difference in ELPD 8.5, SE 4.4).
 
 A prediction on the scale of the behavior:
 
 > For a beetle at the population mean direction and concentration
 > (individual offsets set to zero), the predicted probability of an exit
-> within 45° of the nominal floodlight bearing (202.5°) rose from 0.23
-> [0.00, 0.57] to 0.78 [0.46, 0.97].
+> within 45° of the nominal floodlight bearing (202.5°) was 0.93
+> [0.89, 0.97] with the light on, compared with 0.25 with the light off.
 
 State what a prediction is conditional on. The probabilities above are for
 the population-level direction and concentration, not an average over the

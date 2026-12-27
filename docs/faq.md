@@ -142,7 +142,7 @@ has the worked example. When the reference changes from one observation to
 the next, such as the direction of the rest of the group, there are two
 options: subtract it from each heading, or enter it as an offset in the
 mean direction. The [zebra example](notebooks/zebra_group_escape.ipynb)
-measures headings from the group direction, and the
+measures headings from the direction of the nearest neighbors, and the
 [bat example](notebooks/bat_homing.ipynb) from the direction to each bat's
 goal.
 

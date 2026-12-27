@@ -99,8 +99,9 @@ entries in the [Python](reference/python/vonmises.md#unwrap.vonmises.sector_prob
 
 In the beetle study the goal is the floodlight at 202.5°, and the sector
 is ±45°. For a beetle at the population-level parameters, the probability
-of an exit toward the floodlight rose from 0.23 [0.00, 0.57] with the
-light off to 0.78 [0.46, 0.97] with it on (posterior mean, 90% HDI).
+of an exit toward the floodlight is 0.93 [0.89, 0.97] with the light on
+(posterior mean, 90% HDI). With the light off it is 0.25, the uniform value,
+because the best model has no shared direction in that condition.
 
 ## Choose the sector from the question
 
@@ -164,7 +165,7 @@ The density at the goal is therefore the strictest measure. It still increases
 with precision after the probability of any sector has reached its maximum,
 and an error in aim decreases it more than the probability of any sector. It
 suits a goal that is a direction with no natural width, where the question is
-how closely headings line up with it: the group's heading for an escaping
+how closely headings line up with it: the direction of the neighbors for an escaping
 [zebra](examples.md#grevys-zebra-moving-with-the-group-during-an-escape-response),
 or the march direction for a
 [locust](examples.md#how-density-and-order-drive-locust-marching). Choose a
@@ -200,13 +201,11 @@ Two things differ from a sector probability when you report it:
 
 - **It is a density, not a probability.** It is measured per radian and
   can exceed 1. Compare it with the uniform value $1/(2\pi)$, not with
-  0.5 or 1. Its posterior is skewed, so the locust studies summarize the
-  draws on the log scale and report the exponentiated mean and HDI.
+  0.5 or 1. Its posterior can be skewed, so the locust decision study
+  reports the median with the HDI.
 - **Observed headings have no density at a point.** To set the
   prediction beside the data, count the observed headings in a narrow
-  window around the goal and divide by its width. The zebra study uses a
-  ±15° window for the observed values and reads the prediction at the
-  goal itself.
+  window around the goal, such as ±15°, and divide by its width.
 
 ## Say which animal the prediction is for
 
@@ -236,9 +235,9 @@ describes.
 
 > For a beetle at the population mean direction and concentration
 > (individual offsets set to zero), the predicted probability of an exit
-> within 45° of the floodlight bearing (202.5°) rose from 0.23
-> [0.00, 0.57] to 0.78 [0.46, 0.97]. Under uniform headings this
-> probability would be 0.25.
+> within 45° of the floodlight bearing (202.5°) was 0.93 [0.89, 0.97] with
+> the light on. With the light off the model has no shared direction, and
+> the probability is that of uniform headings, 0.25.
 
 Give the sector and the goal direction, say which animal the prediction is
 for, and give the uniform baseline for comparison. For the density at the

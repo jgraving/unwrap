@@ -104,8 +104,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   ones lower it (seaborn's colorblind palette, as the orange and pink), each
   label has the colour of its bar, and the total effect sits under a rule,
   like the total of an invoice. The standardized log-κ coefficients
-  moved to the supplement (`plots.plot_kappa_effects`,
-  `assets/zebra-group/zebra_kappa_effects.png`).
+  moved to the supplement (`plots.plot_kappa_effects`).
 - h, i, j: population predictive density at the neighbor direction (heading
   0, `step_terms.window_density`), in the order of e and g: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis;
@@ -123,9 +122,9 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   speed / log distance (per unit log value), cut at the curve's end points.
 - Supplementary: each individual's curves against the three predictors
   (`plots.plot_density_curves_supplement`,
-  `assets/zebra-group/zebra_density_curves.png`); the density
+  `zebra_density_curves.png`); the density
   over each pair of predictors (`posthoc.joint_density_grid`,
-  `plot_joint_maps`, `assets/zebra-group/zebra_joint_density.png`); the alignment
+  `plot_joint_maps`, `zebra_joint_density.png`); the alignment
   curves of every flight and zebra, the concentrations before and after the
   approach, the LOIO table and the posterior predictive checks
   (`plots.plot_alignment_by_flight`, `plot_concentrations`,
