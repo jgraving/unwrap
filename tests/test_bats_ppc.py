@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 
 import xarray as xr
 
-from bat_homing import ppc
+from bat_homing import ppc, predictions
 from unwrap.vonmises import vonmises_kde
 
 N_BATS, N_STEPS = 8, 60
@@ -65,3 +65,33 @@ def test_checks_contain_data_from_the_model_and_not_other_data(table):
     reverse = table.assign(HeadingRadians=table["HeadingRadians"] + np.pi)
     wrong = ppc.population_ppc(Fit(), reverse)["treatments"]
     assert np.mean([check["inside"] for check in wrong]) < 0.5
+
+
+def fit_with_all_effects():
+    """The posterior of :class:`Fit`, with treatment effects of zero on kappa and w."""
+    post = Fit().posterior
+    return post.assign({f"{name}_treatment": 0 * post["treatment"] for name in ("kappa", "w")})
+
+
+def test_smoothed_predictions_match_the_kernel_density_of_simulated_bearings():
+    theta = np.linspace(-np.pi, np.pi, 180, endpoint=False)
+    post, kernel, n = fit_with_all_effects(), ppc.KAPPA_KDE_POPULATION, 200_000
+    bearings, _ = predictions.new_individual_density(post, theta, kernel=kernel)
+    assert_allclose(bearings.mean(axis=-1) * 2 * np.pi, 1)
+    draws = predictions.population_draws(post)
+    rng = np.random.default_rng(3)
+    mu = draws.mu[0, 1] + rng.vonmises(0, draws.direction_kappa[0], n)
+    kappa = predictions.softplus(rng.normal(draws.eta_kappa[0, 1], draws.kappa_sd[0], n))
+    weight = predictions.inverse_logit(rng.normal(draws.logit_w[0, 1], draws.w_sd[0], n))
+    y = np.where(rng.random(n) < weight, rng.vonmises(mu, kappa), rng.uniform(-np.pi, np.pi, n))
+    assert_allclose(bearings[1, 0], ppc.binned_kde(y, theta, kernel)[0], atol=0.01)
+
+
+def test_smoothed_density_of_a_bat_matches_the_exact_one_smoothed_on_a_grid(table):
+    df = table.assign(treatment=pd.Categorical(table["treatment"], categories=[1, 2, 3, 4]))
+    post = fit_with_all_effects().assign_coords(tag=np.arange(N_BATS).astype(str))
+    theta, kernel = np.linspace(-np.pi, np.pi, 360, endpoint=False), ppc.KAPPA_KDE_INDIVIDUAL
+    exact = predictions.individual_density(post, df, theta)[0]
+    smooth = predictions.individual_density(post, df, theta, kernel=kernel)[0]
+    weights = predictions.vonmises.pdf(theta[:, None], kernel, loc=theta) * (theta[1] - theta[0])
+    assert_allclose(smooth, exact @ weights, atol=1e-6)

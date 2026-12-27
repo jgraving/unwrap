@@ -79,6 +79,5 @@ from .predictions import (  # noqa: E402
     population_table,
     new_individual_density,
     individual_density,
-    observed_density,
     sampling_checks,
 )

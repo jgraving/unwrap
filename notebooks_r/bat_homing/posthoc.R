@@ -318,39 +318,48 @@ normal_quadrature <- function(n) {
   list(z = e$values, weight = e$vectors[1, ]^2)
 }
 
+# Harmonics of the Fourier series of the predicted densities.
+HARMONICS <- 1:40
+
+# Fourier coefficients of a von Mises density [length(kappa) x harmonics].
+von_mises_harmonics <- function(kappa) matrix(vapply(HARMONICS, function(m)
+  besselI(kappa, m, expon.scaled = TRUE) / besselI(kappa, 0, expon.scaled = TRUE),
+  numeric(length(kappa))), length(kappa))
+
+# The densities [draws x theta] with the Fourier `coefficients` [draws x harmonics]
+# around the directions `mu`.
+fourier_density <- function(mu, coefficients, theta) (1 + 2 * (
+  (coefficients * cos(outer(mu, HARMONICS))) %*% cos(outer(HARMONICS, theta)) +
+  (coefficients * sin(outer(mu, HARMONICS))) %*% sin(outer(HARMONICS, theta)))) / (2 * pi)
+
 # The posterior predictive density of a new bat at the angles `theta`: of its
 # bearings (kind 1) and of its mean direction (kind 2), as the posterior mean
 # and pointwise 90% HDI. In each posterior draw, the first is the average over the
 # fitted population of bats, who differ in direction, concentration and mixture weight.
 # It is calculated without simulation: as a Fourier series over the angle, in which the
 # average over the directions is a product, and with Gauss-Hermite quadrature over the
-# concentrations and weights.
+# concentrations and weights. With `kernel`, the concentration of a von Mises kernel, the
+# density of the bearings is smoothed with it, for a comparison with a kernel density of
+# the data.
 bat_new_individual_density <- function(fit, theta, n_draws = 4000L, prob = 0.90,
-                                       n_nodes = 20L, n_harmonics = 40L) {
+                                       n_nodes = 20L, kernel = NULL) {
   draws <- bat_population_draws(fit, n_draws)
   nodes <- normal_quadrature(n_nodes)
-  order <- seq_len(n_harmonics)
-  # Fourier coefficients of a von Mises density [length(kappa) x order].
-  harmonics <- function(kappa) vapply(order, function(m)
-    besselI(kappa, m, expon.scaled = TRUE) / besselI(kappa, 0, expon.scaled = TRUE),
-    numeric(length(kappa)))
-  # The density [draws x theta] with these coefficients around the directions `mu`.
-  density <- function(mu, coefficients) (1 + 2 * (
-    (coefficients * cos(outer(mu, order))) %*% cos(outer(order, theta)) +
-    (coefficients * sin(outer(mu, order))) %*% sin(outer(order, theta)))) / (2 * pi)
+  smoothing <- if (is.null(kernel)) rep(1, length(HARMONICS)) else von_mises_harmonics(kernel)
   # Without a uniform component, the directions have a Normal distribution wrapped
   # around the circle.
   spread <- if (is.null(draws$direction_kappa))
-    exp(-0.5 * outer(draws$direction_sd, order)^2) else harmonics(draws$direction_kappa)
+    exp(-0.5 * outer(draws$direction_sd, HARMONICS)^2) else von_mises_harmonics(draws$direction_kappa)
   do.call(rbind, lapply(1:4, function(t) {
     mu <- draws$mu[, t]
     coefficients <- Reduce(`+`, lapply(seq_len(n_nodes), function(k)
-      nodes$weight[k] * harmonics(softplus(draws$eta_kappa[, t] + draws$kappa_sd * nodes$z[k]))))
+      nodes$weight[k] * von_mises_harmonics(softplus(draws$eta_kappa[, t] + draws$kappa_sd * nodes$z[k]))))
     if (!is.null(draws$w_sd))
       coefficients <- coefficients *
         as.numeric(plogis(draws$logit_w[, t] + outer(draws$w_sd, nodes$z)) %*% nodes$weight)
     do.call(rbind, lapply(1:2, function(kind) {
-      d <- density(mu, if (kind == 1) coefficients * spread else spread)
+      d <- fourier_density(mu, if (kind == 1) sweep(coefficients * spread, 2, smoothing, `*`) else
+        spread, theta)
       data.frame(treatment = factor(t, levels = 1:4), kind = kind, theta = theta,
                  t(apply(d, 2, interval_row, prob = prob)))
     }))
@@ -380,7 +389,7 @@ bat_ppc <- function(fit, df_track, tag_grid, level, n_draws = 2000L, seed = 123)
   theta <- seq(-pi, pi, length.out = 181L)
   treatment <- as.integer(tag_grid$treatment)
   bearings <- split(df_track$HeadingRadians, df_track$tag)[as.character(tag_grid$tag)]
-  bw <- if (level == "population") 30 else 15
+  bw <- if (level == "population") KAPPA_KDE_POPULATION else KAPPA_KDE_INDIVIDUAL
   parameters <- if (level == "population") bat_new_individuals(fit, treatment, n_draws) else {
     idx <- bat_population_draws(fit, n_draws)$idx
     response_parameters(fit, tag_grid, mixture = TRUE, draw_ids = idx)
@@ -417,8 +426,10 @@ bat_ppc <- function(fit, df_track, tag_grid, level, n_draws = 2000L, seed = 123)
 }
 
 # The density of the bearings of the observed bats `tags` at the angles `theta`,
-# from their own direction, concentration and mixture weight.
-bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, prob = 0.90) {
+# from their own direction, concentration and mixture weight, smoothed with a von Mises
+# `kernel` as in bat_new_individual_density().
+bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, prob = 0.90,
+                                   kernel = NULL) {
   draws <- bat_population_draws(fit, n_draws)
   offset <- function(name) bat_draw(fit, name)[draws$idx]
   mixture <- !is.null(draws$logit_w)
@@ -432,23 +443,22 @@ bat_individual_density <- function(fit, df_track, tags, theta, n_draws = 500L, p
     kappa <- softplus(draws$eta_kappa[, t] + offset(sprintf("r_tag__kappa[%s,Intercept]", tag)))
     w <- if (mixture) plogis(draws$logit_w[, t] +
       offset(sprintf("r_tag__pgoal[%s,Intercept]", tag))) else 1
-    d <- vapply(theta, function(a) w * vonmises_pdf(a, mu, kappa) + (1 - w) / (2 * pi),
-                numeric(length(mu)))
+    directed <- if (is.null(kernel))
+      vapply(theta, function(a) vonmises_pdf(a, mu, kappa), numeric(length(mu))) else
+      fourier_density(mu, sweep(von_mises_harmonics(kappa), 2, von_mises_harmonics(kernel), `*`), theta)
+    d <- w * directed + (1 - w) / (2 * pi)
     data.frame(tag = tag, theta = theta, t(apply(d, 2, interval_row, prob = prob)))
   }))
 }
 
-# The observed density of bearings in the bins between `edges` (radians),
-# averaged over the bats of each treatment, so that every bat counts equally.
-bat_observed_density <- function(df_track, edges) {
-  do.call(rbind, lapply(split(df_track, df_track$treatment), function(d) {
-    by_bat <- vapply(split(d$HeadingRadians, droplevels(d$tag)), function(y)
-      hist(pmin(pmax(y, edges[1]), edges[length(edges)]), breaks = edges, plot = FALSE)$density,
-      numeric(length(edges) - 1L))
-    data.frame(treatment = d$treatment[1], theta = (head(edges, -1) + tail(edges, -1)) / 2,
-               density = rowMeans(by_bat))
-  }))
-}
+# Concentration of the von Mises kernel of the kernel densities, for a treatment and for
+# one bat.
+KAPPA_KDE_POPULATION <- 30
+KAPPA_KDE_INDIVIDUAL <- 15
+
+# Kernel density of the angles `y` at the angles `theta`.
+vonmises_kde <- function(y, theta, kappa)
+  vapply(theta, function(a) mean(vonmises_pdf(a, y, kappa)), numeric(1))
 
 # The von Mises component of a typical bat in each treatment, and the
 # difference from the control in the density at the goal, calculated within

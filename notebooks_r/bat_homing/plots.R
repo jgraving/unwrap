@@ -158,16 +158,15 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
 }
 
 # --- what each model predicts -------------------------------------------
-PREDICTION_BIN_DEG <- 20
-
 # The posterior predictive density of a new bat under each treatment, for any
 # of the four models: its bearings (top) and its mean direction (bottom). The
 # line marks the direction to the goal. `density` is
 # bat_new_individual_density(). The curves are drawn outward from the ring
 # (posterior mean and pointwise 90% HDI), and the two rows have different
-# scales. Open circles are the observed values. In the top row, they are the
-# density of the bearings in bins of 20 degrees, averaged over bats. In the
-# bottom row, each circle inside the ring is the mean direction of one bat.
+# scales. In the top row, the dark line is the kernel density of the observed
+# bearings, averaged over bats, and `density` is smoothed with the same kernel
+# (KAPPA_KDE_POPULATION). In the bottom row, each circle inside the ring is the
+# mean direction of one bat.
 # The density of the bearings is an average over bats from the fitted population,
 # and its band the uncertainty of this average.
 new_individual_plot <- function(density, df_track) {
@@ -181,16 +180,19 @@ new_individual_plot <- function(density, df_track) {
   density <- rbind(density, transform(first, theta = theta + 2 * pi))
   radius <- function(d, kind) ring + unname(scale[as.character(kind)]) * d
   for (column in c("mean", "low", "high")) density[[column]] <- radius(density[[column]], density$kind)
-  observed <- bat_observed_density(df_track, seq(-180, 180, PREDICTION_BIN_DEG) * pi / 180)
   bats <- df_track[!duplicated(df_track$tag), ]
   directions <- vapply(as.character(bats$tag), function(tag)
     circular_mean(df_track$HeadingRadians[df_track$tag == tag]), numeric(1))
-  points <- rbind(
-    data.frame(theta = observed$theta, r = radius(observed$density, kinds[1]),
-               treatment = observed$treatment, kind = kinds[1]),
-    data.frame(theta = directions, r = 0.41, treatment = bats$treatment, kind = kinds[2]))
-  points$theta <- points$theta %% (2 * pi)
-  points$kind <- factor(points$kind, levels = kinds)
+  points <- data.frame(theta = directions %% (2 * pi), r = 0.41, treatment = bats$treatment,
+                       kind = factor(kinds[2], levels = kinds))
+  circle <- seq(0, 2 * pi, length.out = 181)
+  by_bat <- vapply(as.character(bats$tag), function(tag)
+    vonmises_kde(df_track$HeadingRadians[df_track$tag == tag], circle, KAPPA_KDE_POPULATION),
+    numeric(length(circle)))
+  observed <- do.call(rbind, lapply(levels(factor(bats$treatment)), function(t) data.frame(
+    theta = circle, r = radius(rowMeans(by_bat[, bats$treatment == t, drop = FALSE]), kinds[1]),
+    treatment = factor(t, levels = levels(factor(bats$treatment))),
+    kind = factor(kinds[1], levels = kinds))))
   labels <- setNames(paste0(treatment_names, "\n", table(bats$treatment), " bats"),
                      names(treatment_names))
   ggplot(density, aes(theta, colour = treatment, fill = treatment)) +
@@ -199,14 +201,19 @@ new_individual_plot <- function(density, df_track) {
              linewidth = pt(0.7)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.3, colour = NA) +
     geom_path(aes(y = mean, linetype = "Model prediction (mean, 90% HDI)"), linewidth = pt(1.5)) +
-    geom_point(data = points, aes(y = r, shape = "Observed"), fill = "white", stroke = 0.7,
-               size = 1.3) +
+    geom_path(data = observed, aes(y = r, linetype = "Data"), colour = PAPER_INK,
+              linewidth = pt(1)) +
+    geom_point(data = points, aes(y = r, shape = "Mean direction of one bat"), fill = "white",
+               colour = PAPER_INK, stroke = 0.6, size = 1.3) +
     facet_grid(kind ~ treatment, switch = "y", labeller = labeller(treatment = labels)) +
     scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"),
                         guide = "none") +
-    scale_linetype_manual(values = c("Model prediction (mean, 90% HDI)" = "solid"), name = NULL) +
-    scale_shape_manual(values = c("Observed" = 21), name = NULL) +
-    guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
+    scale_linetype_manual(values = c("Data" = "solid", "Model prediction (mean, 90% HDI)" = "solid"),
+                          name = NULL) +
+    scale_shape_manual(values = c("Mean direction of one bat" = 21), name = NULL) +
+    guides(linetype = guide_legend(order = 1, override.aes = list(
+             colour = c(PAPER_INK, "grey45"), linewidth = pt(c(1, 1.5)))),
+           shape = guide_legend(order = 2)) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
           strip.text = element_text(size = 9, colour = PAPER_INK, lineheight = 1),
           strip.text.y.left = element_text(size = 8.5, angle = 90),
@@ -216,8 +223,8 @@ new_individual_plot <- function(density, df_track) {
 
 # The bearings of a few observed bats and the density that each model gives
 # them. `densities` is a named list of bat_individual_density(), one per model.
-# Open circles are the observed density in bins of 20 degrees, and the dotted
-# line is the uniform density. The last model has the color of the treatment.
+# The dark line is the kernel density of the bearings, and `densities` are smoothed
+# with the same kernel (KAPPA_KDE_INDIVIDUAL). The dotted line is the uniform density. The last model has the color of the treatment.
 # `title` says how the bats were chosen.
 individual_bearings_plot <- function(densities, df_track, title = NULL) {
   models <- names(densities)
@@ -225,12 +232,10 @@ individual_bearings_plot <- function(densities, df_track, title = NULL) {
   curves$model <- factor(curves$model, levels = models)
   tags <- unique(densities[[1]]$tag)
   treatment <- df_track$treatment[match(tags, df_track$tag)]
-  breaks <- seq(-180, 180, PREDICTION_BIN_DEG)
-  observed <- do.call(rbind, lapply(tags, function(tag) {
-    h <- hist(df_track$HeadingRadians[df_track$tag == tag] * 180 / pi, breaks = breaks,
-              plot = FALSE)
-    data.frame(tag = tag, angle = h$mids, density = h$density * 180 / pi)
-  }))
+  angles <- seq(-pi, pi, length.out = 361)
+  observed <- do.call(rbind, lapply(tags, function(tag) data.frame(tag = tag, theta = angles,
+    density = vonmises_kde(df_track$HeadingRadians[df_track$tag == tag], angles,
+                           KAPPA_KDE_INDIVIDUAL))))
   titles <- setNames(paste0(treatment_names[as.character(treatment)], " (bat ", tags, ")"), tags)
   curves$tag <- factor(curves$tag, levels = tags)
   observed$tag <- factor(observed$tag, levels = tags)
@@ -242,14 +247,16 @@ individual_bearings_plot <- function(densities, df_track, title = NULL) {
                linewidth = pt(0.7), key_glyph = "path") +
     geom_ribbon(aes(ymin = low, ymax = high, group = model, fill = I(colour)), alpha = 0.25) +
     geom_line(aes(y = mean, linetype = model, colour = I(colour)), linewidth = pt(1.5)) +
-    geom_point(data = observed, aes(angle, density, shape = "Observed"), fill = "white",
-               stroke = 0.7, size = 1.4) +
+    geom_line(data = observed, aes(y = density, linetype = "Data"), colour = PAPER_INK,
+              linewidth = pt(1)) +
     facet_wrap(~ tag, nrow = 1, labeller = as_labeller(titles)) +
-    scale_linetype_manual(values = c(setNames(c(rep("42", length(models) - 1L), "solid"), models),
+    scale_linetype_manual(values = c(Data = "solid",
+                                     setNames(c(rep("42", length(models) - 1L), "solid"), models),
                                      Uniform = "12"),
-                          breaks = c(models, "Uniform"), name = NULL) +
-    scale_shape_manual(values = c("Observed" = 21), name = NULL) +
-    guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
+                          breaks = c("Data", models, "Uniform"), name = NULL) +
+    guides(linetype = guide_legend(override.aes = list(
+      colour = c(PAPER_INK, rep("#6e6e6e", length(models)), PAPER_MUTED),
+      linewidth = pt(c(1, rep(1.5, length(models)), 0.7))))) +
     scale_x_continuous(breaks = seq(-180, 180, 90),
                        labels = c("", "\u221290\u00b0", "goal", "90\u00b0", ""), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
