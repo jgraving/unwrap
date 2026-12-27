@@ -16,6 +16,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from bear_activity.data import SEASON_NAMES
 from unwrap import plots
 from unwrap.intervals import linear_hdi
 
@@ -28,8 +29,9 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "bear_activity"
 
 set_style, _save = plots.study_style(FIG_DIR)
 
-#: Season colours for the black bear figure (house roles: amber, blue).
-SEASON_COLORS = {"Spring": "#f4a300", "Fall": "#2f64ad"}
+#: Season colours: green for spring and brown for autumn. The brown is much darker,
+#: so the two also differ for readers who do not see red and green.
+SEASON_COLORS = {"Spring": "#5aa02c", "Fall": "#7a4a1e"}
 
 
 def black_bear_activity(model, trace, hours=None, prob=0.90):
@@ -66,7 +68,7 @@ def black_bear_activity(model, trace, hours=None, prob=0.90):
 
 def plot_black_bear_activity(curves, *, save=True,
                              save_path="figures/bear_activity/black_bear_activity.pdf"):
-    """Black bear activity over the day in spring and fall: posterior
+    """Black bear activity over the day in spring and autumn: posterior
     median and 90% HDI of the hourly detection probability at a typical
     site, drawn per 1,000 camera-hours. ``curves`` is the output of
     :func:`black_bear_activity`."""
@@ -76,7 +78,7 @@ def plot_black_bear_activity(curves, *, save=True,
         ax.fill_between(part["Time"], 1000 * part["low"], 1000 * part["high"],
                         color=color, alpha=0.25, linewidth=0, zorder=1)
         ax.plot(part["Time"], 1000 * part["median"], color=color,
-                linewidth=1.3, zorder=2, label=season)
+                linewidth=1.3, zorder=2, label=SEASON_NAMES[season])
 
     ax.set_xlabel("Time (hours)", fontsize=8)
     ax.set_ylabel("Hours with a bear detected\n(per 1,000 camera-hours)", fontsize=8)
@@ -143,7 +145,7 @@ def plot_activity(observed, curves=None, previous=None, previous_label="Previous
         points = observed[observed["Season"] == season]
         ax.plot(hours_from_noon(points["Time"]), points["rate"], "o", mfc="white", mec=color, mew=0.8,
                 ms=3.8, zorder=3, label="Observed")
-        ax.set_title(season, fontsize=8)
+        ax.set_title(SEASON_NAMES[season], fontsize=8)
         clean_axes(ax)
         noon_axis(ax)
         ax.legend(frameon=False, fontsize=6.5, loc="upper right")
@@ -176,7 +178,7 @@ def plot_simulated_detections(simulated):
         ax.errorbar(x, part["mean"], yerr=[part["mean"] - part["low"], part["high"] - part["mean"]],
                     fmt="o", color=color, ms=3, lw=1.1, capsize=0, label="Simulated (90% interval)")
         ax.plot(x, part["observed"], "o", mfc="none", mec=DARK, mew=0.8, ms=4.5, label="Observed")
-        ax.set_title(season, fontsize=8)
+        ax.set_title(SEASON_NAMES[season], fontsize=8)
         clean_axes(ax)
         noon_axis(ax)
         ax.legend(frameon=False, fontsize=6.5, loc="upper right")

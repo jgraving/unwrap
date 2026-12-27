@@ -23,7 +23,7 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 # Periodic predictors: activity rhythms
 
-At what time of day are black bears active, and does this differ between spring and fall? Such a daily rhythm is called **diel activity**. Camera traps recorded American black bears (*Ursus americanus*) at 100 sites in northern Minnesota.
+At what time of day are black bears active, and does this differ between spring and autumn? Such a daily rhythm is called **diel activity**. Camera traps recorded American black bears (*Ursus americanus*) at 100 sites in northern Minnesota.
 
 Time of day is **periodic**: 23:59 is next to 0:00. The outcome is not. A detection rate is an ordinary number, and a rate of 0 is as far from the highest rate as it can be. We therefore put the cycle into the predictors, as sine and cosine terms, and choose the likelihood that fits the outcome. Here, this is a binomial distribution, because we count detections. All models are binomial [multilevel GLMs](https://circularstats.org/unwrap/glossary/#multilevel-hierarchical-model) (GLMMs) with a site-level effect, an offset of the intercept for each site. The mixed-model literature calls it a random intercept.
 
@@ -94,7 +94,7 @@ SEED <- 42L
 
 ## The data
 
-Iannarilli et al. (2025) divided the recordings of each camera, from the springs and falls of 2016 to 2018, into intervals of one hour. An interval counts as a success if at least one bear was recorded. The table has one row per site, hour of the day and season: `success` is the number of intervals with a bear, and `trials` is the number of all intervals (camera-hours).
+Iannarilli et al. (2025) divided the recordings of each camera, from the springs and autumns of 2016 to 2018, into intervals of one hour. An interval counts as a success if at least one bear was recorded. The table has one row per site, hour of the day and season: `success` is the number of intervals with a bear, and `trials` is the number of all intervals (camera-hours). The original data call autumn `Fall`, and so do the table and the models.
 
 ```{r}
 #| cell-id: "16f409b9"
@@ -103,7 +103,7 @@ cat(nrow(occasions), "rows:", nlevels(occasions$Site), "sites x 24 hours x 2 sea
 occasions[35:40, c("Site", "Season", "Time", "success", "trials")]
 ```
 
-Detections are rare: a bear was recorded in 773 of 348,696 camera-hours in spring and in 244 of 222,480 in fall. We therefore show them per 1,000 camera-hours.
+Detections are rare: a bear was recorded in 773 of 348,696 camera-hours in spring and in 244 of 222,480 in autumn. We therefore show them per 1,000 camera-hours.
 
 The figure below shows the observed rate for each hour, over all sites. The time axis goes from noon to noon, so midnight (dotted line) is in the middle.
 
@@ -113,7 +113,7 @@ observed <- bear_observed_activity(occasions)
 save_figure(bear_activity_plot(observed), "observed", 6.4, 2.6)
 ```
 
-In spring, the activity is **bimodal**: the rate has two peaks, one in the morning and one in the evening, and few bears were recorded at night. In fall, it is **unimodal**, with one peak in the evening. In both seasons, the rate changes smoothly across midnight, as we expect for a daily rhythm.
+In spring, the activity is **bimodal**: the rate has two peaks, one in the morning and one in the evening, and few bears were recorded at night. In autumn, it is **unimodal**, with one peak in the evening. In both seasons, the rate changes smoothly across midnight, as we expect for a daily rhythm.
 
 ## What goes wrong if time is an ordinary number?
 
@@ -137,7 +137,7 @@ The table lists the priors, with central 90% ranges.
 | --- | --- | --- | --- | --- |
 | Log-odds at average predictors, $\beta_0$ | Normal(−6, 2) | 0.1 to 60 detections per 1,000 camera-hours | A bear in front of a camera is rare, but we do not know how rare. | `Intercept` |
 | Effects of the hour, $\beta_1$ and $\beta_2$ | Normal(0, 1) | The odds change by a factor of up to 5 | Large changes over the day are possible, in either direction. | `hour`, `hour_squared` |
-| Differences between fall and spring, in $\beta_0$, $\beta_1$ and $\beta_2$ | Normal(0, 1) | The odds change by a factor of up to 5 | The seasons can differ strongly. | `SeasonFall` and its interactions |
+| Differences between autumn and spring, in $\beta_0$, $\beta_1$ and $\beta_2$ | Normal(0, 1) | The odds change by a factor of up to 5 | The seasons can differ strongly. | `SeasonFall` and its interactions |
 | Standard deviation between sites, $\sigma$ | HalfNormal(1) | 0.06 to 2.0 | Allows sites that differ little or strongly. | `sd_Site__Intercept` |
 
 The function `fit_model` samples 4 chains of 2,000 draws after 2,000 warmup draws, or loads the fit that an earlier run saved. It then checks the convergence.
@@ -180,7 +180,7 @@ curves_hour <- bear_activity_curves(fit_hour, occasions)
 save_figure(bear_activity_plot(observed, curves_hour), "hour_as_a_number", 6.4, 2.6)
 ```
 
-The curve jumps at midnight. In fall, the model predicts 3.2 detections per 1,000 camera-hours just before midnight and 0.9 just after it, although the two moments are only minutes apart. In this model the hour is a position on a line, and the two moments are at its opposite ends.
+The curve jumps at midnight. In autumn, the model predicts 3.2 detections per 1,000 camera-hours just before midnight and 0.9 just after it, although the two moments are only minutes apart. In this model the hour is a position on a line, and the two moments are at its opposite ends.
 
 A parabola also has only one peak, so it cannot describe the two peaks in spring. It is highest at about 17:00, between them. We therefore need a predictor that repeats every day.
 
@@ -218,7 +218,7 @@ save_figure(bear_activity_plot(observed, curves_one, curves_hour, "Hour as a num
 bear_estimate_table(fit_one)
 ```
 
-The curves now join at midnight. In fall, the wave follows the observed rates well, with a peak at 20:22 [19:37, 21:07].
+The curves now join at midnight. In autumn, the wave follows the observed rates well, with a peak at 20:22 [19:37, 21:07].
 
 In spring, the model fails: it is almost flat, with an amplitude of only 0.24 [0.15, 0.32], because a single harmonic is unimodal. It predicts too few detections in the morning and the evening, and too many at night.
 
@@ -251,7 +251,7 @@ save_figure(bear_activity_plot(observed, curves_two, curves_one, "One daily cycl
 bear_estimate_table(fit_two)
 ```
 
-In spring, the 12-hour harmonic is the larger one, with an amplitude of 0.87 [0.77, 0.96] compared with 0.33 [0.22, 0.43] for the 24-hour harmonic. The model now has the two peaks of the observed rates. In fall, it is the other way around (0.31 [0.15, 0.46] and 0.74 [0.57, 0.90]), and there is one clear peak.
+In spring, the 12-hour harmonic is the larger one, with an amplitude of 0.87 [0.77, 0.96] compared with 0.33 [0.22, 0.43] for the 24-hour harmonic. The model now has the two peaks of the observed rates. In autumn, it is the other way around (0.31 [0.15, 0.46] and 0.74 [0.57, 0.90]), and there is one clear peak.
 
 The standard deviation between sites is 0.92 [0.77, 1.05]. A site one standard deviation above the average therefore has 2.5 times the odds of a detection ($e^{0.92}$).
 
@@ -286,7 +286,7 @@ We now use the model with two cycles to answer the first question. For each post
 bear_peak_table(fit_two, occasions)
 ```
 
-In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [19:00, 19:24], and about four to five times as high as at midday. In fall, the evening peak is about 40 minutes later, at 19:47 [19:12, 20:24], and only about half as high as in spring (2.5 and 4.8 detections per 1,000 camera-hours). There is no clear peak in the morning in fall: the interval of the ratio, 1.81 [0.98, 2.48], includes 1.
+In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [19:00, 19:24], and about four to five times as high as at midday. In autumn, the evening peak is about 40 minutes later, at 19:47 [19:12, 20:24], and only about half as high as in spring (2.5 and 4.8 detections per 1,000 camera-hours). There is no clear peak in the morning in autumn: the interval of the ratio, 1.81 [0.98, 2.48], includes 1.
 
 ## Do simulated detections look like the observed ones?
 
@@ -300,14 +300,14 @@ save_figure(bear_simulated_plot(simulated), "simulated_detections", 6.4, 2.6)
 inside <- simulated$observed >= simulated$low & simulated$observed <= simulated$high
 cat("Observed values within the 90% interval:",
     sum(inside[simulated$Season == "Spring"]), "of 24 in spring,",
-    sum(inside[simulated$Season == "Fall"]), "of 24 in fall\n")
+    sum(inside[simulated$Season == "Fall"]), "of 24 in autumn\n")
 ```
 
-All 24 observed values in fall, and 19 of 24 in spring, lie within the 90% intervals. In spring, the model misses some details. The number of detections increases more abruptly in the early morning than the model predicts: only 3 were recorded in the hour from 3:00, but 42 in the hour from 5:00. The model also predicts too many detections at 9:00 and too few at 13:00. Two harmonics can only describe smooth changes. Higher harmonics (with periods of 8 or 6 hours) would allow faster ones.
+All 24 observed values in autumn, and 19 of 24 in spring, lie within the 90% intervals. In spring, the model misses some details. The number of detections increases more abruptly in the early morning than the model predicts: only 3 were recorded in the hour from 3:00, but 42 in the hour from 5:00. The model also predicts too many detections at 9:00 and too few at 13:00. Two harmonics can only describe smooth changes. Higher harmonics (with periods of 8 or 6 hours) would allow faster ones.
 
 ## What this means
 
-**For the bears.** In spring, the diel activity of black bears in northern Minnesota is bimodal: they are most active after sunrise and before sunset, and rarely move at night. In fall, it is unimodal, with one peak in the evening. Iannarilli et al. (2025) found the same patterns with maximum likelihood. A camera records activity and abundance together, so a lower rate in fall can mean that the bears move less, that they use other places, or that fewer bears pass the cameras. The model uses clock time and does not include sunrise and sunset, which change within each season.
+**For the bears.** In spring, the diel activity of black bears in northern Minnesota is bimodal: they are most active after sunrise and before sunset, and rarely move at night. In autumn, it is unimodal, with one peak in the evening. Iannarilli et al. (2025) found the same patterns with maximum likelihood. A camera records activity and abundance together, so a lower rate in autumn can mean that the bears move less, that they use other places, or that fewer bears pass the cameras. The model uses clock time and does not include sunrise and sunset, which change within each season.
 
 **For your own data.**
 

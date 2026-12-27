@@ -29,6 +29,9 @@ SOURCE_COMMIT = "1757b82812a108eaf52616db95dc6ac32fe81069"
 SOURCE_MD5 = BLACK_BEAR_MD5
 
 SEASON_LABELS = {"S": "Spring", "F": "Fall"}
+#: The name of each season in the figures and tables. The models and the saved fits
+#: use the names of the original data (``Fall``).
+SEASON_NAMES = {"Spring": "Spring", "Fall": "Autumn"}
 
 
 def harmonics(time):

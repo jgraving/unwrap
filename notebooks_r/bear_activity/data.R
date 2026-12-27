@@ -23,6 +23,10 @@ bear_hour_predictors <- function(time) {
   cbind(data.frame(hour = hour, hour_squared = hour^2), bear_harmonics(time))
 }
 
+# The name of each season in the figures and tables. The models and the saved fits use
+# the names of the original data (Fall).
+SEASON_NAMES <- c(Spring = "Spring", Fall = "Autumn")
+
 load_black_bear_occasions <- function(md5 = BEAR_SOURCE_MD5) {
   # ensure_data() reads data_root from the session; the other examples set it
   # in their Setup, so fall back to the same default here.
