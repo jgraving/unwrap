@@ -467,12 +467,12 @@ save_figure(p_elpd_individual + p_delta,
 
 In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. We simulate as many headings for each locust as were observed, and summarize them in the same way as the data, with a kernel density in which every locust has the same weight.
 
-The figure below checks the population. For each posterior draw, we simulate 51 new individuals, each with new directions, concentrations and a new mixture weight. The black line is the data, and the colored line and band are the median and 90% HDI of each model. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts too many headings straight ahead and too few to the sides.
+The figure below checks the population level. For each posterior draw, we simulate 51 individuals from the fitted population, each with its own directions, concentrations and mixture weight. The black line is the data, and the colored line and band are the median and 90% HDI of each model. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts too many headings straight ahead and too few to the sides.
 
 
 ```{r}
 #| cell-id: "p3-ppc-draws"
-# Kernel density of all headings: data (black) and new locusts simulated from
+# Kernel density of all headings: data (black) and locusts simulated from
 # each model (median and 90% HDI).
 set.seed(SEED + 1L)
 population_checks <- list(
@@ -482,7 +482,7 @@ save_figure(population_ppc_plot(population_checks), "population_ppc", 5, 2.7)
 
 ```
 
-The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. *Data* is the kernel density of the observed headings, which are also shown as dots. *Model* is the median and 90% HDI of the same density for the simulated headings. We simulate as many headings as each individual has, so the band is wider for individuals with few headings. The kernel is also wider for them (`kde_concentration`), in the data and the model. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
+The figure below checks the individual level: the headings of each locust are simulated from its own estimates in the model with two directions. *Data* is the kernel density of the observed headings, which are also shown as dots. *Model* is the median and 90% HDI of the same density for the simulated headings. We simulate as many headings as each individual has, so the band is wider for individuals with few headings. The kernel is also wider for them (`kde_concentration`), in the data and the model. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
 
 ```{r}
 #| cell-id: "p3-ppc-ind"
