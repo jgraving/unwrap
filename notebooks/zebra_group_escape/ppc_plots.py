@@ -133,10 +133,10 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
     after the approach. Open markers are the data, and filled markers the mean and
     90% HDI of 400 simulated data sets.
 
-    * **a to c. Population:** mean resultant length in eight bins of alignment
+    * **a to c. Population level:** mean resultant length in eight bins of alignment
       (``pop``), and mean direction in the same bins (``dir_pop``) and in bins of the
       neighbor direction (``dir_pop_group``).
-    * **d, e. Individuals:** mean resultant length (``indiv``) and mean direction
+    * **d, e. Individual level:** mean resultant length (``indiv``) and mean direction
       (``dir_ind``) of each individual, labeled by flight and track id.
     * **f to h. Low, medium and high alignment** (``thirds``, from
       :func:`posthoc.ppc_individual_alignment`): mean resultant length of each
@@ -157,9 +157,9 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
                               (top[2], dir_pop_group, "group_direction")):
         draw_binned(ax, table, column)
         ax.set_xlabel("Neighbor alignment" if column == "alignment" else "Neighbor direction")
-        ax.set_title("Population level")
     draw_individuals(individuals[0], indiv, positions)
     draw_individuals(individuals[1], dir_ind, positions)
+    top[1].set_title("Population level")
     individuals[0].set_title("Individual level")
     individuals[1].set_xlabel("Individual")
     for ax in (top[0], individuals[0]):

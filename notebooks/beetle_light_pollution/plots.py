@@ -556,9 +556,9 @@ def draw_ppc_panels(between, within):
     """Draw the six panels of :func:`plot_ppc` from the two tables of
     ``posthoc.ppc_stats``, and return the figure."""
     beetles = sorted(within["beetle"].unique(), key=int)
-    fig = plt.figure(figsize=(7.2, 4.4))
-    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.72,
-                            left=0.075, right=0.985, top=0.93, bottom=0.17)
+    fig = plt.figure(figsize=(7.2, 4.6))
+    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.95,
+                            left=0.075, right=0.985, top=0.9, bottom=0.165)
     group_mu, group_R = fig.add_subplot(grid[0, 0:2]), fig.add_subplot(grid[0, 2:4])
     panels = {(quantity, condition): fig.add_subplot(grid[1, column]) for column, (quantity, condition)
               in enumerate((("mu", "off"), ("mu", "on"), ("R", "off"), ("R", "on")))}
@@ -569,7 +569,6 @@ def draw_ppc_panels(between, within):
                 draw_ppc_row(ax, row, ["on", "off"].index(row.condition), quantity)
         ax.set(ylim=(1.5, -0.5), yticks=[0, 1], yticklabels=["On", "Off"])
     for ax, label in ((group_mu, "Mean direction"), (group_R, "Mean resultant length")):
-        ax.set_title("Population level")
         ax.set_xlabel(label)
 
     for (quantity, condition), ax in panels.items():
@@ -577,7 +576,7 @@ def draw_ppc_panels(between, within):
             draw_ppc_row(ax, row, beetles.index(row.beetle), quantity)
         ax.set(ylim=(len(beetles) - 0.5, -0.5), yticks=range(len(beetles)))
         ax.set_yticklabels(beetles if (quantity, condition) == ("mu", "off") else [])
-        ax.set_title(f"Individual level, light {condition}")
+        ax.set_title(f"Light {condition}")
     panels["mu", "off"].set_ylabel("Individual")
 
     for letter, ax in zip("abcdef", (group_mu, group_R, *panels.values())):
@@ -597,6 +596,9 @@ def draw_ppc_panels(between, within):
                                (panels["R", "off"], panels["R", "on"], "Mean resultant length")):
         center = 0.5 * (left.get_position().x0 + right.get_position().x1)
         fig.text(center, 0.095, label, ha="center", va="top")
+    for ax, gap, level in ((group_mu, 0.045, "Population level"),
+                           (panels["mu", "off"], 0.065, "Individual level")):
+        fig.text(0.53, ax.get_position().y1 + gap, level, ha="center", va="bottom", fontsize=9)
     fig.legend(handles=[
         Line2D([], [], marker="o", ls="none", mfc="white", mec="0.25", ms=4, label="Data"),
         Line2D([], [], marker="o", color="0.25", ms=4, lw=1, label="Model"),
