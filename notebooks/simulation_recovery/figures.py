@@ -31,7 +31,12 @@ from simulation_recovery.fit import GLMM_MODELS, MIX_MODELS  # noqa: E402
 
 OUT = REPO / "assets" / "simulation-recovery"
 
-BLUE, AMBER, DARK, GREY = "#2f64ad", "#f4a300", "#3a3a3a", "#9e9e9e"
+DARK, GREY = "#3a3a3a", "#9e9e9e"
+#: seaborn colorblind green and vermilion. Green: the interval contains the true value,
+#: or the fit is of the model that the data were simulated from. Vermilion: it is not.
+RIGHT, WRONG = "#029e73", "#d55e00"
+#: White to dark green, for the share of datasets on which a model ranked first.
+GREENS = mpl.colors.LinearSegmentedColormap.from_list("greens", ["#f3faf7", RIGHT, "#01543d"])
 
 GLMM_PARAMS = [
     # key, label, scale (to display units), unit
@@ -159,7 +164,7 @@ def caterpillar(ax, rows, scale, unit, title, summ):
     r = rows[order] * np.array([scale, scale, scale, 1.0])
     xs = np.arange(len(r))
     for x, (m, lo, hi, cov) in zip(xs, r):
-        c = BLUE if cov else AMBER
+        c = RIGHT if cov else WRONG
         ax.plot([x, x], [lo, hi], color=c, lw=0.6, alpha=0.85, solid_capstyle="butt")
         ax.plot(x, m, "o", ms=1.4, color=c, mec="none")
     ax.axhline(0.0, color=DARK, lw=0.7, zorder=3)
@@ -178,7 +183,7 @@ def caterpillar(ax, rows, scale, unit, title, summ):
 
 def confusion(ax, counts, models, title):
     frac = counts / counts.sum(axis=1, keepdims=True)
-    ax.imshow(frac, cmap="Blues", vmin=0, vmax=1)
+    ax.imshow(frac, cmap=GREENS, vmin=0, vmax=1)
     for i in range(len(models)):
         for j in range(len(models)):
             ax.text(j, i, f"{counts[i, j]}", ha="center", va="center", fontsize=6.5,
