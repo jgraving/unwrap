@@ -28,14 +28,7 @@ from .model_comparison import (
     elpd_by_individual,
 )
 from .population_density import (
-    N_BINS,
-    N_BOOTSTRAPS,
-    KAPPA_KDE_POP,
-    BOOTSTRAP_SEED,
     population_density,
-    bootstrap_histogram_stats,
-    bootstrap_kde_stats,
-    population_validation_stats,
     population_table,
 )
 from .hypothesis_tests import (
@@ -52,12 +45,10 @@ from .hypothesis_tests import (
     individual_alignment_stats,
 )
 from .ppc import (
-    KAPPA_KDE,
-    N_BOOT_KDE,
-    BASE_SEED,
-    N_ANGLES,
-    N_PREDICTIVE,
-    PRED_SEED,
-    individual_ppc_stats,
-    both_models_ppc_stats,
+    KAPPA_KDE_POPULATION,
+    KAPPA_KDE_INDIVIDUAL,
+    N_DRAWS,
+    SEED,
+    population_ppc,
+    individual_ppc,
 )

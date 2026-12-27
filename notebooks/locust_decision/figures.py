@@ -23,14 +23,13 @@ Panels:
      the reference PDF, replayed through matplotlib).
   b. LOO ELPD comparison - the house ``plot_loo_elpd`` panel, drawn onto the
      composite page by the house function itself (see ``HousePanel``).
-  c. Predictive check as a pair of polar plots, one per model: each model's
-     replicated posterior-predictive direction density against the observed
-     bootstrap KDE (drawn solid; dashed is the uniform reference on this
-     page), on d's polar axes and radius convention, KDE estimate only. The
-     house twin is ``plot_predictive_models_polar``.
+  c. Predictive check as a pair of polar plots, one per model: the kernel
+     density of headings simulated for new locusts (``posthoc.population_ppc``)
+     against that of the observed headings (drawn solid; dashed is the uniform
+     reference on this page), on d's polar axes and radius convention.
   d. Hypothesis testing, predictive density - the bimodal fit's
      posterior-predictive direction density (``posthoc
-     .population_validation_stats``, solid line over a tinted band, drawn
+     .population_density``, solid line over a tinted band, drawn
      over the uniform reference) with the two
      hypothesis densities of panel e marked at their directions against the
      uniform reference (the dashed circle), plus the optic-flow and
@@ -135,9 +134,9 @@ CAPTION = (
     "Locust circular statistics. (a) Lateral virtual swarms presented to a marching "
     "locust. (b) Leave-one-out expected log predictive density of the bimodal "
     "and unimodal course models (+/- one standard error). (c) Predictive check, "
-    "one polar plot per model: each model's replicated posterior-predictive "
-    "direction density (von Mises KDE, median and pointwise 90% HDI band) against the "
-    "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
+    "one polar plot per model: kernel density of headings simulated from the "
+    "model for new locusts (median and pointwise 90% HDI band) against that of the "
+    "observed headings (black line). (d) The hypothesis test on the "
     "predictive-density scale: the bimodal model's posterior-predictive "
     "direction density (solid line over a tinted band) and the optic-flow (forward) and "
     "vectorial-encoding (sideways) hypothesis densities marked at their "
@@ -623,7 +622,6 @@ MODEL_LW = 2.9
 DATA_LW = 2.9
 DATA_DASHES = (10.736325 / DATA_LW, 4.6427357 / DATA_LW)   # matplotlib scales by lw
 BAND_ALPHA = 0.25
-DATA_BAND_ALPHA = 0.12   # panels c and d: the observed band lies under its line
 #: panel d's model density is a saturated member of the panel, not a ghost:
 #: band at the same alpha as panel c's, and the line is solid (MODEL_LINE_ALPHA
 #: 1.0 - alpha only where alpha belongs, the band).  Both draw over the dashed
@@ -713,10 +711,10 @@ def page_polar_axes(page, centre, r_out, ylim_max, tick_labels=None):
     return ax
 
 
-def draw_hypothesis_polar(page, trace_bimodal, df):
+def draw_hypothesis_polar(page, trace_bimodal):
     """Panel d: the hypothesis test on the polar axes - the bimodal fit's
     posterior-predictive direction density (``posthoc
-    .population_validation_stats``, a solid line over a tinted band, drawn
+    .population_density``, a solid line over a tinted band, drawn
     over the uniform reference) with the two hypothesis densities of panel e
     marked at the directions they describe -
     optic flow (forward) as a blue circle at 0 degrees, vectorial encoding
@@ -724,7 +722,7 @@ def draw_hypothesis_polar(page, trace_bimodal, df):
     reference, which here is the dashed circle at 1/(2*pi). The markers,
     colours and shapes are panel e's, so d reads as e's polar twin; the
     intervals stay in panel e, where the scale can show them."""
-    stats = posthoc.population_validation_stats(trace_bimodal, df)
+    stats = posthoc.population_density(trace_bimodal)
     hyp = posthoc.hypothesis_density_stats(trace_bimodal)
     angles = stats["angles"]
     density_median, density_lower, density_upper = (
@@ -822,11 +820,10 @@ def pair_tick_labels(r_out):
 def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
-    Each polar carries one model's replicated posterior-predictive direction
-    density (von Mises KDE median + pointwise 90% HDI band across the shared
-    replicates, ``posthoc.both_models_ppc_stats``) against the observed
-    bootstrap KDE, on panel d's radius convention - density zero on the
-    r = 0.5 circle.  Splitting the models is the point: on a single axis the
+    Each polar carries the kernel density of headings simulated from one model
+    for new locusts (median and pointwise 90% HDI band,
+    ``posthoc.population_ppc``) against that of the observed headings, on
+    panel d's radius convention - density zero on the r = 0.5 circle.  Splitting the models is the point: on a single axis the
     two bands lie so close together that the only reading is which is nearer
     the data, and the shape each model reproduces is lost.
 
@@ -836,17 +833,14 @@ def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     dashed data line reads as a second uniform sitting next to the one it is
     being compared to.
 
-    Drawn here rather than by the house ``plot_predictive_models_polar`` for
-    the same reason as panel d: the page's grid weights, band alphas and
-    tick-label positions are measured, and the house polar puts its labels on
-    the grid circle."""
-    stats = posthoc.both_models_ppc_stats(trace_bimodal, trace_unimodal, df)
-    obs = posthoc.bootstrap_kde_stats(df)
-    angles = stats["population_angles"]
+    The page's grid weights, band alphas and tick-label positions are
+    measured, as in panel d."""
+    stats = {"Bimodal": posthoc.population_ppc(trace_bimodal, df),
+             "Unimodal": posthoc.population_ppc(trace_unimodal, df)}
+    angles, observed = stats["Bimodal"]["angles"], stats["Bimodal"]["observed"]
 
-    ylim_max = EDGE_RADIUS + 1.2 * max(np.max(stats["Bimodal"]["kde_upper"]),
-                                       np.max(stats["Unimodal"]["kde_upper"]),
-                                       np.max(obs["kde_upper_bounds"]))
+    ylim_max = EDGE_RADIUS + 1.2 * max(np.max(observed), *(
+        np.max(check["upper"]) for check in stats.values()))
 
     def peak(median, grid):
         return {"max": float(np.max(median)),
@@ -860,36 +854,25 @@ def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
         ax = page_polar_axes(page, centre, POLAR_PAIR_R_OUT, ylim_max,
                              tick_labels=pair_tick_labels(POLAR_PAIR_R_OUT))
         ax.set_zorder(5)
-        # the data first, then the model over it: the model's reproduction of
-        # the data's shape is the subject of each polar, the data is the
-        # standard it is judged against
-        ax.fill_between(obs["kde_angles"], EDGE_RADIUS + obs["kde_lower_bounds"],
-                        EDGE_RADIUS + obs["kde_upper_bounds"], color="black",
-                        alpha=DATA_BAND_ALPHA, edgecolor="none", zorder=1)
-        ax.plot(obs["kde_angles"], EDGE_RADIUS + obs["kde_median"],
+        # the data first, then the model over it
+        ax.plot(angles, EDGE_RADIUS + observed,
                 color="black", linewidth=DATA_LW, zorder=2)
-        ax.fill_between(angles, EDGE_RADIUS + model["kde_lower"],
-                        EDGE_RADIUS + model["kde_upper"], color=colour,
+        ax.fill_between(angles, EDGE_RADIUS + model["lower"],
+                        EDGE_RADIUS + model["upper"], color=colour,
                         alpha=BAND_ALPHA, edgecolor="none", zorder=3)
-        ax.plot(angles, EDGE_RADIUS + model["kde_median"], color=colour,
+        ax.plot(angles, EDGE_RADIUS + model["median"], color=colour,
                 linewidth=MODEL_LW, zorder=4)
         # r = 0 sits below the axis limit (density zero is r = 0.5), so the
         # label is explicitly unclipped
         ax.text(0.0, 0.0, name, color=colour, fontsize=KEY_SZ, ha="center",
                 va="center", zorder=7, clip_on=False,
                 bbox=dict(facecolor="white", edgecolor="none", pad=1.2))
-        plotted[name.lower()] = peak(model["kde_median"], angles)
+        plotted[name.lower()] = peak(model["median"], angles)
 
-    # One key for the pair: what the solid black line is.  The key repeats
-    # the data's drawn look - the grey bootstrap band behind the line, at the
-    # band's median thickness on the pair's radius scale - and the line and
-    # word are centred *as a block* on the pair's centre (the trailing
-    # "Data" pulled the old key right of the middle, where it read as a
-    # stray mark under the right-hand polar).
+    # One key for the pair: what the solid black line is.  The line and word are
+    # centred as a block on the pair's centre.
     key_x, key_y = POLAR_PAIR_DATA_KEY
     line_len, gap = 31.0, 5.5
-    band_h = float(np.median(obs["kde_upper_bounds"] - obs["kde_lower_bounds"]))
-    band_h *= POLAR_PAIR_R_OUT / EDGE_RADIUS        # density units -> points
     probe = stage.text(key_x, key_y, "Data", fontsize=KEY_SZ, family=FONT_FAMILY,
                        ha="left", va="center")
     try:
@@ -900,18 +883,14 @@ def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     text_w = probe.get_window_extent(renderer=renderer).width * 72.0 / page.fig.dpi
     probe.remove()
     x0 = key_x - 0.5 * (line_len + gap + text_w)
-    stage.fill_between([x0, x0 + line_len], key_y - 0.5 * band_h,
-                       key_y + 0.5 * band_h, color="black",
-                       alpha=DATA_BAND_ALPHA, edgecolor="none", zorder=5.6,
-                       clip_on=False)
     stage.plot([x0, x0 + line_len], [key_y, key_y], color="black",
                linewidth=DATA_LW, solid_capstyle="butt", zorder=6,
                clip_on=False)
     stage.text(x0 + line_len + gap, key_y, "Data", fontsize=KEY_SZ,
                family=FONT_FAMILY, ha="left", va="center", zorder=6)
 
-    plotted["data"] = peak(obs["kde_median"], obs["kde_angles"])
-    plotted["estimate"] = "von Mises KDE, histogram estimate omitted"
+    plotted["data"] = peak(observed, angles)
+    plotted["estimate"] = "von Mises KDE"
     plotted["data_line"] = "solid (dashed is the uniform reference on this page)"
     return plotted
 
@@ -1141,7 +1120,7 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
 
     # panel d: the hypothesis test on the predictive-density scale, polar,
     # with the two hypothesis densities marked at their angles
-    ax_d, polar_plotted = draw_hypothesis_polar(page, trace_bimodal, df)
+    ax_d, polar_plotted = draw_hypothesis_polar(page, trace_bimodal)
     ax_d.set_zorder(5)
 
     # panel c: the predictive check, one polar per model against the data;
@@ -1278,7 +1257,7 @@ def panel_d(trace_bimodal, df):
         set_page_style()
         page, stage = new_page()
         draw_panel_titles(stage, "d")
-        draw_hypothesis_polar(page, trace_bimodal, df)
+        draw_hypothesis_polar(page, trace_bimodal)
         return show_page(page.fig, "d")
 
 
@@ -1587,7 +1566,7 @@ def main_composite(argv=None):
 # plotting functions (``plots``) with the notebook's
 # arguments:
 #
-# * ``locust_directional_individual_ppc.pdf``          (cell 24, ``plot_individual_ppc_grid``)
+# * ``locust_directional_individual_ppc.pdf``          (cell 24, ``plot_individual_ppc``)
 # * ``locust_elpd_by_individual_ab.pdf``                (cell 18, ``plot_elpd_by_individual``)
 # * ``locust_directional_hypothesis_individual_ab.pdf`` (cell 34, ``plot_hypothesis_individual``)
 #
@@ -1688,7 +1667,7 @@ INPUT_SHA256 = {
 #: Paper file name -> (notebook cell, plotting function, fits it needs).
 FIGURES = {
     "locust_directional_individual_ppc.pdf":
-        (24, "plot_individual_ppc_grid", ("bimodal",)),
+        (24, "plot_individual_ppc", ("bimodal",)),
     "locust_elpd_by_individual_ab.pdf":
         (18, "plot_elpd_by_individual", ("bimodal", "unimodal")),
     "locust_directional_hypothesis_individual_ab.pdf":
@@ -1755,7 +1734,7 @@ def render(name, fits, df, plots, out_dir):
     cell, func, _ = FIGURES[name]
     plt.close("all")
     fn = getattr(plots, func)
-    if func == "plot_individual_ppc_grid":
+    if func == "plot_individual_ppc":
         fn(fits["bimodal"], df, save=False)
     elif func == "plot_elpd_by_individual":
         fn({"Bimodal": fits["bimodal"], "Unimodal": fits["unimodal"]}, df, save=False)
@@ -1827,8 +1806,7 @@ def main_supplements(argv=None):
         "log_likelihood": ("pm.compute_log_likelihood on the rebuilt PyMC graphs "
                            "(notebook cells 10/14, locust_decision.models.build_models) "
                            "for the ELPD figure; no sampling or refitting"),
-        "seeds": {"individual_kde_base_seed": posthoc.BASE_SEED,
-                  "individual_kde_bootstraps": posthoc.N_BOOT_KDE},
+        "seeds": {"simulated_headings": posthoc.SEED},
         "style_changes_vs_notebook": [
             "mathtext set to Arial (custom fontset) so '$-$' in the ELPD "
             "figure's x label is not drawn in DejaVu Sans",
