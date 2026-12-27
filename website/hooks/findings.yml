@@ -40,7 +40,7 @@ beetle_light_pollution:
     box: [0.704, 0.062, 0.944, 0.532]
   caption: >-
     Exit directions from the arena. Each dot is one beetle's mean direction, and
-    the curves are the model's predictions for a new individual.
+    the curves are the model's predictions at the population level.
   alt: >-
     Compass plot. With the light off the beetles' mean directions are scattered
     around the circle. With the light on they cluster near the floodlight in the
