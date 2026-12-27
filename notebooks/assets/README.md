@@ -45,7 +45,4 @@ The review snapshots in `../../assets/locust-circ-stats/` are the output of
 `python ../locust_decision/figures.py composite` (PDF, PNG, SVG, an HTML review page and
 a provenance JSON), committed for the same reason as
 `../assets/beetles-publication/`: so a reviewer can look at the rendered figure
-without running the fit. `comparison_vs_reference.png` and
-`panel_comparison.png` place that output next to the reference page for the same
-check. They show the output for steps of 6 body lengths, before the steps
-became 9.
+without running the fit.

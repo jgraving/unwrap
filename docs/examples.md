@@ -24,11 +24,12 @@ for every dataset, so you can cite the original study if you reanalyse one.
 </p>
 
 At nine cue levels, generate repeated headings whose preferred direction turns
-across the ±180° boundary and whose concentration increases. Fit a single
-von Mises regression with `y ~ x` and `kappa ~ x`. Compare each fitted curve
-and its uncertainty with the known simulation, then check whether replicate
-headings reproduce the observed pattern at each cue level. Both tutorials
-generate their own data.
+across the ±180° boundary and whose concentration increases. The page builds
+up three von Mises regressions: a mean direction that changes with the cue, a
+concentration that changes as well (`y ~ x` and `kappa ~ x`), and a treatment
+that changes the effect of the cue. It compares the fitted curves with the
+known simulation, compares the models with PSIS-LOO, and checks whether
+simulated headings reproduce the observed pattern at each cue level.
 
 ## Biological examples
 
@@ -48,10 +49,12 @@ Nocturnal dung beetles (*Escarabaeus satyrus*) roll their balls in a
 straight line away from the dung pile. Does artificial light pull them off
 course? Each beetle rolled from the center of a circular arena to its edge
 several times under natural night light and several times with a
-floodlight on. One model estimates the floodlight's effect on both mean
-direction and concentration. From that fit come the group's turn toward
-the floodlight, the change in how consistently each beetle orients, the
-change in how closely beetles' mean directions agree ($\kappa_\mu$), and
+floodlight on. Four models ask one question at a time: no effect of the
+light, one turn shared by all beetles, a separate direction and agreement
+between beetles ($\kappa_\mu$) in each condition, and no shared direction
+with the light off. Leave-one-individual-out cross-validation favors the
+last one. It gives the mean direction with the light on, how consistently
+each beetle orients, how closely the beetles' mean directions agree, and
 "floodlight attraction", the predicted share of headings within
 $\pm45^{\circ}$ of the floodlight.
 
@@ -71,9 +74,12 @@ Marching locusts walk on a motion-compensating ball surrounded by a
 panoramic projection of virtual locusts. The projection varies *order*, how
 aligned the virtual locusts move (0 to 1), and *density*, virtual locusts
 per m$^2$ (1–64). Does a locust align with its neighbors because their
-motion is coherent or because they are close together? Comparing models by
-leave-one-out cross-validation (PSIS-LOO) favors order: it accounts for most of the gain in out-of-sample
-performance, and adding density helps little if at all.
+motion is coherent or because they are close together? Four models,
+built up one question at a time, separate how much the headings of each locust
+vary from how much the mean directions of different locusts vary.
+Leave-one-individual-out cross-validation favors order: it accounts for most
+of the gain in predicting a new locust, and adding density gives a smaller
+improvement.
 
 Data: S. Sayin et al., "The behavioral mechanisms governing collective
 motion in swarming locusts," *Science* **387**(6737), 995-1000 (2025);
@@ -90,26 +96,28 @@ Data deposit: [doi:10.5281/zenodo.14353283](https://doi.org/10.5281/zenodo.14353
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/zebra_group_escape.ipynb">R</a>
 </p>
 
-Do Grevy's zebras (*Equus grevyi*) move the way the rest of their group
-faces, and does that change when a person approaches? A drone filmed a focal
+Do Grevy's zebras (*Equus grevyi*) agree more on a direction after a person
+approaches, and do they follow their neighbors more closely? A drone filmed a focal
 group grazing at the Mpala Conservancy in Laikipia, Kenya, while a human
 observer approached it. Each zebra's track is resampled into 5 m steps, as in
 the locust and bat examples, and every step keeps the video frames it spans
-so the other group members can be summarized over exactly the same time.
+so its three nearest neighbors can be summarized over exactly the same time.
 The example combines a treatment with continuous predictors. Four
-flights are pooled. Every model measures each step's direction from the
-others' average direction (an offset in the mean-direction submodel). Five
-models, compared with leave-one-individual-out cross-validation, then build
+flights are pooled. A first model, the
+[marginal von Mises model](math/marginal-von-mises.md), compares the
+concentration within and between zebras before and after the approach. The
+next five measure each step's direction from the average direction of the
+three nearest neighbors (an offset in the mean-direction submodel) and are
+compared with leave-one-individual-out cross-validation. They build
 the concentration one predictor at a time, from the approach (before or
-after) alone: the zebra's own speed, the neighbors' speed, the neighbor
-distance (the geometric-mean distance to the other zebras) and the
-alignment of the others, each with its approach interaction and each
-zebra's own slope. The approach's effect is then split into a direct part
+after) alone: the focal zebra's speed, the neighbors' speed, the neighbor
+distance and the neighbors' alignment, each with its approach interaction
+and an individual-level slope. The approach's effect is then split into a direct part
 and the parts that run through speed, neighbor distance and alignment. The
 Python notebook also maps the tracks and the focal animal's body
 orientation over an aerial image of the site. These maps show the recorded
 data, not model output. The R notebook builds the same step table and fits
-the same five models.
+the same six models.
 
 Data: B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
 and I. D. Couzin, "Quantifying the movement, behaviour and environmental
@@ -137,7 +145,9 @@ comparison, because the treatments may change straightness. Instead, the
 model uses every goal-relative bearing in a von Mises–uniform mixture. Each
 step comes either from a directed von Mises component (goal-directed
 "exploitation") or from a uniform component (search, or "exploration"). The
-mixture is compared with a single von Mises distribution.
+mixture is compared with a single von Mises distribution, and then with
+mixtures that have one shared effect of covered eyes or no treatment effect. The
+last part shows where along each flight the bats are directed.
 
 Data: A. Goldshtein et al., "Acoustic cognitive map-based navigation in
 echolocating bats," *Science* **386**(6721), 561-567 (2024);

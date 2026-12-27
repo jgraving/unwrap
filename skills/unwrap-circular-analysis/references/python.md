@@ -97,7 +97,7 @@ idata = model.fit(tune=2000, draws=2000, target_accept=0.9, random_seed=SEED)
 ```
 
 `noncentered=False` on the model keeps the von Mises effects centred.
-the `kappa` effects opt in per prior. Requires Bambi 0.21 or newer.
+The `kappa` effects opt in per prior. Requires Bambi 0.22 or newer.
 
 ## Diagnostics and summaries
 

@@ -196,8 +196,8 @@ predicted $\kappa$, or in mean resultant length, at stated predictor
 values, and read $\alpha_3$ as a change in the slope of $\eta_\kappa$, not
 of $\kappa$. The zebra group escape study ([Python](../notebooks/zebra_group_escape.ipynb)
 · [R](../notebooks_r/zebra_group_escape.ipynb)) fits this kind of
-interaction on concentration: how strongly zebras align with the group
-changes after a simulated predator approach.
+interaction on concentration: how closely zebras follow their neighbors
+changes after a person approaches.
 
 ## What a Bayesian fit estimates
 

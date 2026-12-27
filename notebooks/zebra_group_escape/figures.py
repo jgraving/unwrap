@@ -2622,7 +2622,7 @@ Figures (file names as in the paper repository, ``figures/``):
 * ``zebra_joint_density.png``: :func:`joint_maps`, the predictive density
   over pairs of predictors.
 
-The study code saves PDFs; as for ``assets/zebra-group/*.png``, the PDF is
+The study code saves PDFs; each PDF is
 rasterized at 150 dpi with poppler's ``pdftoppm``. The figure functions
 write through their module's ``_save``; this command replaces that hook (for the
 duration of the call) with one that writes with fixed PDF metadata, so two
@@ -2917,7 +2917,7 @@ def data_files_read(root):
 
 
 def rasterize(pdf, png):
-    """150 dpi PNG of a one-page PDF (poppler), as assets/zebra-group/*.png."""
+    """150 dpi PNG of a one-page PDF (poppler)."""
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["pdftoppm", "-png", "-r", str(PNG_DPI), "-singlefile",
                         str(pdf), str(Path(tmp) / "page")], check=True)

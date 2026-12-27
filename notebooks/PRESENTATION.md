@@ -99,7 +99,7 @@ Every component and parameter has one standard name. Use it where the reader loo
 - "Alignment" is for neighbors in a group at one moment, and for the mean cosine to a named direction ("alignment with the goal").
 - A figure label for a mixture weight shows which component a weight of 1 stands for: "Mixture weight, p(directed)".
 - The legend of a figure that compares a model with the data says only "Data" and "Model", and every such figure has this legend. The caption or the text says what each of them shows, with the interval.
-- In a posterior predictive check, "Population" marks panels that simulate individuals drawn from the fitted population, and "Individuals" marks panels that simulate each observed individual from its own parameters.
+- In a posterior predictive check, "Population level" marks panels that simulate individuals drawn from the fitted population, and "Individual level" marks panels that simulate each observed individual from its own parameters. The model is shown by its 90% HDI and the data by their observed value, without a bootstrap.
 - Color a figure with the colors of its example (treatment, density, before and after). Keep titles to a few words.
 
 ## Language
