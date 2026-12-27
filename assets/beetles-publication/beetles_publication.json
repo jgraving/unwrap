@@ -54,17 +54,17 @@
       ]
     }
   },
-  "code_revision": "1bc2cb43b7bdc5fed4e8d40e81ed62e8dbda9047",
+  "code_revision": "d4a7cc17172cd0376a7aaa3010a074be9ab80b22",
   "source_sha256": {
-    "notebooks/beetle_light_pollution/figures.py": "d519ec1911b3b5b91e7ddf35c0372259473ee058c4a230d76b3d7cd5bc6031d1",
+    "notebooks/beetle_light_pollution/figures.py": "88dd1ec332ad43811ec308acf6efc851bab58c447879237b22430e365133fad9",
     "notebooks/assets/beetle_arena.svg": "f7474fd7213af4001b7a802ceb2ed6a7cdda3667880f35ef3e89c3ce303b3862",
     "notebooks/assets/beetle_floodlight.svg": "366174ea1cebc388142e8af043673d79f494bffdf82f978a80318ff6704f4f24",
     "notebooks/beetle_light_pollution/study.json": "66bf3ca03c6a3047a917da0a2d51749ca8bc6aa7be03da25ee40a88ca5b30222",
-    "notebooks/beetle_light_pollution/plots.py": "e8ed9d4624973ed03fd57adb962792a24cfff4f8c9ca6238b079f880c0216385",
+    "notebooks/beetle_light_pollution/plots.py": "02e4dc94422973369dd6eb91157d3f3d061ca3601cfcbac37a56c6f4863b500f",
     "notebooks/beetle_light_pollution/data.py": "ed535b68e3a82607cc71b2536b1d39468ba9de79ce09cc1ae6b266a19c7cbfdc",
-    "unwrap/circular.py": "0f8805a4a10a0a4505cd59f4f88eacb966290a5827a201e5f983c076b782ab2a",
-    "unwrap/vonmises.py": "493ce5da8c258bc3dc9d8c7ea68f63c2046024a221ad27d488c5d42a79787d15",
-    "unwrap/link/numpy.py": "f1168f6f67979625c5c44149ddc6779b06f8767e825ff305cf4697148d145033"
+    "unwrap/circular.py": "56edef6357de1bbada6287238e0a0d3305758efc92e3ef004681eae313ba81a3",
+    "unwrap/vonmises.py": "7c510182c6ff3613852d5d97b8f76390392084d69136f48ad7f14237a043ea86",
+    "unwrap/link/numpy.py": "a21efb2aceb7de6910e88e071b8bb08b72ea3bb237c1e633dfa251e90e2ce1d7"
   },
   "python": "3.12.3",
   "packages": {
@@ -230,8 +230,8 @@
     ".html": "a60f164d90b14b23489bbfe416ee1005fbe50958d01571c1fa580a36f0daf298"
   },
   "supplement_outputs_sha256": {
-    ".svg": "b9ebff6b42937d680949f0d0caff510901bc1adef5b871bb57a72cbb924e1d0d",
-    ".pdf": "dc61c8b17ca8264898a0de8737502f6759f030855b671d0dc292fdd378e14b9a",
-    ".png": "d13a30aea5aa92ed5c10e32655048fbec28303bc3a53e8b4f009e1d59979aa40"
+    ".svg": "c42e168f2120c22fec687fa5e20c73b63a36636bfaad041a8318db25bed4fddb",
+    ".pdf": "3b70b727c1010cf567110ee073085830545acb45c8d593ff8ac0c0af5b8ec287",
+    ".png": "2a62c5760df9dc5968d166dafe978abada48aec7e3f9a47781f4be29991c1af9"
   }
 }

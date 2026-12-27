@@ -279,7 +279,7 @@ def load_or_fit_individual_direction(model, df, by_order=False, seed=SEED):
         name, lambda: uncentre_intercepts(
             model, fit_hierarchical(model, seed=seed, sampler=sampler_settings(name))),
         meta=step_meta(name, seed), data=df[FIT_COLUMNS],
-        label="a mean direction for each locust, one between-locust concentration "
+        label="a mean direction for each locust, one between-individual concentration "
               + ("per order level" if by_order else "for all stimuli"))
 
 

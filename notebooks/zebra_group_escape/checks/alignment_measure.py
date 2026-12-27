@@ -1,6 +1,6 @@
 """How should the model measure how well the neighbors are aligned?
 
-Answer: as the angular spread of their headings. It predicts a new zebra better
+Answer: as the angular spread of their headings. It predicts a held-out zebra better
 than the 0 to 1 alignment score (ELPD +57, SE 12, better for 48 of 59 zebras)
 and fits the poorly aligned steps after the approach better. The approach
 decomposition is nearly the same.

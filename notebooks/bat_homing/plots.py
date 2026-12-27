@@ -10,7 +10,7 @@ in topic modules, and this module re-exports every name, so
 * :mod:`.plot_common`: style, saving, colours, map constants and map
   furniture (tiles, scale bar, lake outline);
 * :mod:`.treatment_plots`: PSIS-LOO differences and mean/HDI rows;
-* :mod:`.prediction_plots`: the predictive density of a new bat;
+* :mod:`.prediction_plots`: the population-level predictive density;
 * :mod:`.ppc_plots`: posterior predictive checks;
 * :mod:`.curve_plots`: directedness curves, alignment and per-individual
   summaries.
@@ -50,8 +50,6 @@ from unwrap.link import circular_modulo, softplus
 from .posthoc import (
     KAPPA_UNIFORM,
     stack_draws,
-    summarize_band,
-    format_polar,
 )
 
 from .plot_common import (  # noqa: E402
@@ -79,8 +77,8 @@ from .treatment_plots import (  # noqa: E402
     plot_mean_hdi_horizontal_on_ax,
 )
 from .ppc_plots import (  # noqa: E402
-    plot_ppc_by_treatment,
-    plot_individual_ppc_grid,
+    plot_population_ppc,
+    plot_individual_ppc,
 )
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,

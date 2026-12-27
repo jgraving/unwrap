@@ -251,18 +251,18 @@ def plot_hypothesis_density(trace_bimodal, *, save=True,
     _save(fig, save, save_path)
 
 
-def plot_hypothesis_density_polar(trace_bimodal, df, *, save=True,
+def plot_hypothesis_density_polar(trace_bimodal, *, save=True,
                                   save_path="figures/locust/locust_directional_hypothesis_polar.pdf"):
     """Polar view of the same test as ``plot_hypothesis_density``: the
     bimodal model's posterior predictive direction density (median + 90%
-    band, the same estimate as ``plot_directional_validation_polar``) with
+    band) with
     the two hypothesized directions marked where they score on that scale -
     optic flow (forward) as a blue circle at 0 degrees, vectorial encoding
     (perpendicular) as orange squares at both +/-90 degrees - against the
     uniform 1/(2*pi) reference, drawn as a dashed circle. Density zero sits
-    on the ``r = 0.5`` circle, as on the validation polar. The twin of panel
+    on the ``r = 0.5`` circle. The twin of panel
     d of the composite figure (``locust_circ_stats_figure``)."""
-    stats = posthoc.population_validation_stats(trace_bimodal, df)
+    stats = posthoc.population_density(trace_bimodal)
     hyp = posthoc.hypothesis_density_stats(trace_bimodal)
     angles = stats["angles"]
 

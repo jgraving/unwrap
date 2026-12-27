@@ -1,6 +1,6 @@
 """What each model of the bat homing notebook says about the four treatments:
-the table of its population parameters, its posterior predictive density for a
-new bat and its convergence checks. Every function takes the Bambi fit of any
+the table of its population parameters, its population-level posterior predictive
+density and its convergence checks. Every function takes the Bambi fit of any
 of the four models. Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -10,7 +10,8 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm, vonmises
+from scipy.special import ive
+from scipy.stats import vonmises
 
 from unwrap.diagnostics import circular_summary
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
@@ -75,7 +76,7 @@ def population_draws(post, max_draws=None):
 def population_table(idata, hdi_prob=0.90):
     """The population parameters of a model, one row each, as the posterior mean
     and 90% HDI: the parameters of a typical bat (its own offsets at zero) under
-    each treatment, and the parameters for the differences between bats, which
+    each treatment, and the parameters for the differences between individuals, which
     all treatments share. The direction and its SD are in degrees."""
     draws = population_draws(idata.posterior)
 
@@ -96,67 +97,85 @@ def population_table(idata, hdi_prob=0.90):
 
     rows = {"Mean direction relative to the goal, μ (°)":
             ([degrees(c) for c in draws.mu.T], names("")),
-            "Within-bat concentration, κ":
+            "Within-individual concentration, κ":
             ([linear(softplus(c)) for c in draws.eta_kappa.T], names("kappa_"))}
     if draws.logit_w is not None:
         rows["Mixture weight, p(directed), ω"] = (
             [linear(inverse_logit(c), 2) for c in draws.logit_w.T], names("w_"))
     shared = {}
     if draws.direction_sd is not None:
-        shared["Between bats: SD of the mean directions (°)"] = (
+        shared["Between individuals: SD of the mean directions (°)"] = (
             linear(np.rad2deg(draws.direction_sd), 0), "1|tag_sigma")
     else:
-        shared["Between-bat concentration, κ_μ"] = (
+        shared["Between-individual concentration, κ_μ"] = (
             linear(draws.direction_kappa), "1|tag_kappa")
-    shared["Between bats: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
+    shared["Between individuals: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
     if draws.w_sd is not None:
-        shared["Between bats: SD of ω, on the logit scale"] = (linear(draws.w_sd), "w_1|tag_sigma")
+        shared["Between individuals: SD of ω, on the logit scale"] = (linear(draws.w_sd), "w_1|tag_sigma")
     table = [[label, *values, "", name] for label, (values, name) in rows.items()]
     table += [[label, *[""] * len(TREATMENTS), value, name] for label, (value, name) in shared.items()]
     columns = ["Parameter", *TREATMENTS, "All treatments", "Name in the code"]
     return pd.DataFrame(table, columns=columns).set_index("Parameter")
 
 
-def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=123):
-    """The posterior predictive density of a new bat at the angles ``theta``.
+#: Harmonics of the Fourier series of the predicted densities.
+HARMONICS = np.arange(1, 41)
 
-    Returns two arrays ``(4, n_draws, len(theta))``: the density of its
-    bearings, and the density of its mean direction. In each posterior draw, the
-    first is the average over ``n_individuals`` simulated bats, whose
-    directions, concentrations and mixture weights are drawn from
-    the fitted differences between bats."""
-    rng = np.random.default_rng(seed)
+
+def von_mises_harmonics(kappa):
+    """Fourier coefficients of a von Mises density, for each value of ``kappa``:
+    an array with one more axis, over ``HARMONICS``."""
+    kappa = np.asarray(kappa, dtype=float)[..., None]
+    return ive(HARMONICS, kappa) / ive(0, kappa)
+
+
+def fourier_density(mu, coefficients, theta):
+    """The densities (draws, angles) at ``theta`` with the Fourier ``coefficients``
+    (draws, harmonics) around the directions ``mu``."""
+    turn = np.exp(1j * HARMONICS * np.asarray(mu)[:, None])
+    wave = np.exp(-1j * np.outer(HARMONICS, theta))
+    return (1 + 2 * ((coefficients * turn) @ wave).real) / (2 * np.pi)
+
+
+def new_individual_density(post, theta, *, n_draws=None, n_nodes=20, kernel=None):
+    """The population-level posterior predictive density at the angles ``theta``.
+
+    Returns two arrays ``(4, n_draws, len(theta))``: the density of the
+    bearings, and the density of the mean directions. In each posterior draw, the
+    first is the average over the fitted population of bats, who differ in
+    direction, concentration and mixture weight. It is calculated without
+    simulation: as a Fourier series over the angle, in which the average over the
+    directions is a product, and with Gauss-Hermite quadrature (``n_nodes``) over
+    the concentrations and weights. All draws are used unless ``n_draws`` is set.
+
+    With ``kernel``, the concentration of a von Mises kernel, the density of the
+    bearings is smoothed with it, for a comparison with a kernel density of the data."""
     draws = population_draws(post, n_draws)
-    S = len(draws.mu)
-    shape = (S, n_individuals)
+    z, node_weight = np.polynomial.hermite_e.hermegauss(n_nodes)
+    node_weight = node_weight / node_weight.sum()
+    smoothing = 1.0 if kernel is None else von_mises_harmonics(kernel)
     if draws.direction_kappa is not None:
-        offset = vonmises.rvs(draws.direction_kappa[:, None], size=shape, random_state=rng)
-    else:
-        offset = rng.standard_normal(shape) * draws.direction_sd[:, None]
-    z_kappa = rng.standard_normal(shape) * draws.kappa_sd[:, None]
-    z_w = rng.standard_normal(shape) * draws.w_sd[:, None] if draws.w_sd is not None else None
-
-    bearings = np.empty((len(TREATMENTS), S, len(theta)))
-    directions = np.empty_like(bearings)
+        spread = von_mises_harmonics(draws.direction_kappa)
+    else:  # a Normal distribution wrapped around the circle
+        spread = np.exp(-0.5 * (HARMONICS * draws.direction_sd[:, None]) ** 2)
+    bearings, directions = [], []
     for t in range(len(TREATMENTS)):
-        mu = draws.mu[:, t, None]
-        kappa = softplus(draws.eta_kappa[:, t, None] + z_kappa)
-        w = 1.0 if z_w is None else inverse_logit(draws.logit_w[:, t, None] + z_w)
-        for j, angle in enumerate(theta):
-            directed = vonmises.pdf(angle, kappa, loc=mu + offset)
-            bearings[t, :, j] = (w * directed + (1 - w) / (2 * np.pi)).mean(axis=1)
-        away = np.asarray(theta)[None, :] - mu
-        if draws.direction_kappa is not None:
-            directions[t] = vonmises.pdf(away, draws.direction_kappa[:, None])
-        else:  # a Normal distribution wrapped around the circle
-            directions[t] = sum(norm.pdf(away + 2 * np.pi * turn, scale=draws.direction_sd[:, None])
-                                for turn in range(-2, 3))
-    return bearings, directions
+        mu = draws.mu[:, t]
+        kappa = softplus(draws.eta_kappa[:, t, None] + draws.kappa_sd[:, None] * z)
+        coefficients = np.einsum("k,skm->sm", node_weight, von_mises_harmonics(kappa))
+        if draws.logit_w is not None:
+            w = inverse_logit(draws.logit_w[:, t, None] + draws.w_sd[:, None] * z)
+            coefficients = coefficients * (w @ node_weight)[:, None]
+        bearings.append(fourier_density(mu, coefficients * spread * smoothing, theta))
+        directions.append(fourier_density(mu, spread, theta))
+    return np.array(bearings), np.array(directions)
 
 
-def individual_density(post, df_track, theta, *, n_draws=500):
+def individual_density(post, df_track, theta, *, n_draws=4000, kernel=None):
     """The density of the bearings of each observed bat at the angles ``theta``,
-    from its own direction, concentration and mixture weight.
+    from its own direction, concentration and mixture weight, smoothed with a von
+    Mises ``kernel`` as in :func:`new_individual_density`, or with the concentration
+    that the function ``kernel`` gives for the number of bearings of the bat.
     Returns ``{tag: (n_draws, len(theta))}``."""
     draws = population_draws(post, n_draws)
     S = post.sizes["chain"] * post.sizes["draw"]
@@ -167,27 +186,22 @@ def individual_density(post, df_track, theta, *, n_draws=500):
     treatment = df_track.drop_duplicates("tag").set_index("tag")["treatment"]
     tags = {str(tag): tag for tag in treatment.index}  # Bambi's coordinates are strings
     tags = [tags[str(tag)] for tag in post["1|tag"].coords[post["1|tag"].dims[-1]].values]
+    n = df_track["tag"].value_counts()
     out = {}
     for i, tag in enumerate(tags):
         t = levels.index(treatment[tag])
-        directed = vonmises.pdf(np.asarray(theta)[None, :],
-                                softplus(draws.eta_kappa[:, t] + offsets["kappa_"][:, i])[:, None],
-                                loc=(draws.mu[:, t] + offsets[""][:, i])[:, None])
+        mu = draws.mu[:, t] + offsets[""][:, i]
+        kappa = softplus(draws.eta_kappa[:, t] + offsets["kappa_"][:, i])
+        if kernel is None:
+            directed = vonmises.pdf(np.asarray(theta)[None, :], kappa[:, None], loc=mu[:, None])
+        else:
+            width = kernel(n[tag]) if callable(kernel) else kernel
+            directed = fourier_density(
+                mu, von_mises_harmonics(kappa) * von_mises_harmonics(width), theta)
         w = 1.0 if draws.logit_w is None else inverse_logit(
             draws.logit_w[:, t] + offsets["w_"][:, i])[:, None]
         out[tag] = w * directed + (1 - w) / (2 * np.pi)
     return out
-
-
-def observed_density(df_track, edges):
-    """The observed density of bearings in the bins between ``edges``, averaged
-    over the bats of each treatment, so that every bat counts equally.
-    Shape (4, number of bins)."""
-    out = []
-    for _, treated in df_track.groupby("treatment", observed=True):
-        out.append(np.mean([np.histogram(bat["HeadingRadians"], edges, density=True)[0]
-                            for _, bat in treated.groupby("tag", observed=True)], axis=0))
-    return np.array(out)
 
 
 def sampling_checks(idata):

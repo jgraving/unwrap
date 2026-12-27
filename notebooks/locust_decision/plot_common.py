@@ -5,9 +5,6 @@ flow") is blue, as in the paper figure.
 """
 from pathlib import Path
 
-import matplotlib.lines as mlines
-import matplotlib.legend_handler as ml_handler
-import matplotlib.patches as mpatches
 import numpy as np
 
 from unwrap import plots
@@ -23,10 +20,9 @@ AX_LW = 1.0
 TICK_W = 1.0
 LINE_W = 1.0
 
-BIMODAL = "tab:orange"   # Vec. encoding
-UNIMODAL = "tab:blue"    # Optic flow
+BIMODAL = "#de8f05"   # Vec. encoding (seaborn colorblind orange)
+UNIMODAL = "#0173b2"  # Optic flow (seaborn colorblind blue)
 OBSERVED = "#3a3a3a"     # observations (the paper's colour by role)
-MODEL_RED = BIMODAL      # the bimodal model's posterior predictive curves (as in the paper figure)
 
 EXTRA_RC = {
     "font.size": FONT_SZ,
@@ -35,9 +31,6 @@ EXTRA_RC = {
     "ytick.major.width": TICK_W,
     "lines.linewidth": LINE_W,
 }
-
-#: Heading tick labels on linear axes, in degrees as in the paper figure.
-DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0"]
 
 
 set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
@@ -63,21 +56,3 @@ def despine(ax):
     ax.tick_params(axis="both", which="both",
                    bottom=True, top=False, left=True, right=False,
                    width=TICK_W)
-
-
-def density_legend_handler(color, linestyle=None, alpha=0.25, linewidth=1.5):
-    """Legend handler: filled patch (alpha) + centre line, for density bands."""
-    class HandlerLineInPatch(ml_handler.HandlerBase):
-        def create_artists(self, legend, orig_handle, xdescent, ydescent,
-                           width, height, fontsize, trans):
-            patch = mpatches.Rectangle(
-                xy=(-xdescent, -ydescent), width=width, height=height,
-                facecolor=color, edgecolor="none", alpha=alpha, transform=trans,
-            )
-            line = mlines.Line2D(
-                [-0.05 * width, 1.05 * width], [0.5 * height, 0.5 * height],
-                color=color, linestyle=linestyle if linestyle else "-",
-                linewidth=linewidth, transform=trans,
-            )
-            return [patch, line]
-    return HandlerLineInPatch()

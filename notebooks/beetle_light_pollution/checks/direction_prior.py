@@ -1,4 +1,4 @@
-"""Can the between-beetle direction prior be weaker when both conditions are pooled?
+"""Can the between-individual direction prior be weaker when both conditions are pooled?
 
 The beetles' directions are pooled with a von Mises population whose
 concentration has the prior LogNormal(log 30, 0.5). This check gives it a weak
@@ -12,7 +12,7 @@ light off as well as on:
 
 Answer: no. Neither fit converges (``results/direction_prior.csv``). The study
 therefore keeps the tighter prior, and leaves the light-off directions
-unpooled, which predicts a new beetle better (jgraving/unwrap#523).
+unpooled, which predicts a held-out beetle better (jgraving/unwrap#523).
 
 The original runs came from development scripts on the branch of
 jgraving/unwrap#523 (commits 5fa0d1aa and 432a2227), and their draws were not
@@ -39,7 +39,7 @@ from unwrap.link.bambi import LINKS  # noqa: E402
 
 from beetle_light_pollution import data, fit, models  # noqa: E402
 
-#: Median and log-scale SD of the weak prior on the between-beetle
+#: Median and log-scale SD of the weak prior on the between-individual
 #: concentration of directions (the study uses 30 and 0.5).
 WEAK = (5, 1.0)
 

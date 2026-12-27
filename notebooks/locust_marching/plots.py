@@ -45,9 +45,6 @@ from .result_plots import (
     plot_order_effects,
 )
 from .ppc_plots import (
-    PPC_INTERVAL_PROB,
-    plot_alignment_ppc_bootstrap,
-    plot_cell_ppc_dots,
     plot_individual_ppc,
-    plot_resultant_length_ppc,
+    plot_condition_ppc,
 )

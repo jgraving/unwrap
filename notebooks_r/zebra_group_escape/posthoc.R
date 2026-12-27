@@ -26,16 +26,16 @@ zebra_population_table <- function(fit, prob = 0.9) {
   described <- c(
     b_beta0_Intercept = "Mean direction relative to the neighbors, before the approach",
     b_beta0_Approach = "Mean direction: change with the approach",
-    kmu_intercept = "Concentration of the zebras' shifts in mean direction",
+    kmu_intercept = "Concentration of the individuals' shifts in mean direction",
     b_kappa_Intercept = "Concentration before the approach, average predictors",
     b_kappa_Approach = "Concentration: change with the approach",
     setNames(paste0("Concentration: ", terms, ", before the approach"),
              paste0("b_kappa_", names(terms))),
     setNames(paste0("Concentration: change in the slope of ", terms, " with the approach"),
              paste0("b_kappa_Approach:", names(terms))),
-    sd_Track__kappa_Intercept = "Differences between zebras: concentration (SD)",
-    sd_Track__kappa_Approach = "Differences between zebras: change with the approach (SD)",
-    setNames(paste0("Differences between zebras: slope of ", terms, " (SD)"),
+    sd_Track__kappa_Intercept = "Differences between individuals: concentration (SD)",
+    sd_Track__kappa_Approach = "Differences between individuals: change with the approach (SD)",
+    setNames(paste0("Differences between individuals: slope of ", terms, " (SD)"),
              paste0("sd_Track__kappa_", names(terms))))
   d <- posterior::as_draws_df(fit)
   rows <- t(sapply(names(described), function(name)
@@ -114,7 +114,7 @@ zebra_fixed_parts <- function(d, data) {
 # Student-t around the mode, plus the population distribution), where a
 # tensor grid would grow too fast (loo_group_marginal in R/loo.R). chunk
 # sets how many draws are integrated at a time and cores how many chunks run
-# at once. se_delta is the SE of the paired differences across zebras;
+# at once. se_delta is the SE of the paired differences across individuals;
 # pareto_k above 0.7 flags zebras whose PSIS estimate is unreliable. The
 # per-zebra ELPDs and Pareto k are kept as attributes elpd_i and pareto_k
 # (for zebra_group_loo_steps). verbose = TRUE reports each model's draws and
@@ -397,7 +397,7 @@ zebra_alignment_by_flight <- function(fit, data) {
   flights <- split(data, as.character(data$Observation))
   parts <- lapply(names(flights), function(o) {
     d <- flights[[o]]
-    label <- sprintf("Flight %s\n(%d zebras)", sub("observation", "", o),
+    label <- sprintf("Flight %s\n(%d individuals)", sub("observation", "", o),
                      length(unique(as.character(d$Track))))
     lapply(zebra_flight_alignment(fit, d), function(x) cbind(x, flight = label))
   })
@@ -425,84 +425,54 @@ rvonmises_vec <- function(mu, kappa) {
   wrap_pi(out + mu)
 }
 
-# Posterior predictive check of the interaction model (twin of Python's
-# ppc_stats): simulate a travel direction for every observed step from the
-# full model (its speed, neighbor distance, alignment, and the zebra's direction
-# offset and concentration intercept and slopes) for n_draws posterior draws and compare with the data on the
-# mean resultant length of the heading from the group direction, by
-# group-alignment bin (hierarchical bootstrap: zebras, then steps) and per
-# zebra (bootstrap of its steps).
-zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_boot = 1000L,
-                            n_bins = 8L, prob = 0.9) {
-  d <- posterior::as_draws_df(fit)
-  tracks <- unique(as.character(data$Track))
-  b_i <- zebra_group_draws(d, tracks, "bias0")
-  j <- match(as.character(data$Track), tracks)
-  x <- data$Approach; g <- data$GroupHeading
-  edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L),
-                    names = FALSE)
-  bins <- pmin(pmax(findInterval(data$GroupAlignment, edges[2:n_bins]), 0L),
-               n_bins - 1L)
-  cells <- unique(data.frame(c = x, k = bins))
-  cells <- cells[order(cells$c, cells$k), ]
-  cell_of <- lapply(seq_len(nrow(cells)), function(i)
-    which(x == cells$c[i] & bins == cells$k[i]))
-  ind <- unique(data.frame(t = j, c = x))
-  ind <- ind[order(ind$t, ind$c), ]
-  ind_of <- lapply(seq_len(nrow(ind)), function(i)
-    which(j == ind$t[i] & x == ind$c[i]))
-  R <- function(a) sqrt(mean(cos(a))^2 + mean(sin(a))^2)
-
-  draws <- sample.int(nrow(d), min(n_draws, nrow(d)))
-  pp_cell <- matrix(NA_real_, length(draws), length(cell_of))
-  pp_ind <- matrix(NA_real_, length(draws), length(ind_of))
-  # Every step's full concentration predictor (all predictors with their
-  # approach interactions, and the zebra's intercept and slopes).
-  eta_all <- zebra_step_kappa_eta(d, data, draws)
-  for (s in seq_along(draws)) {
-    i <- draws[s]
-    mu <- g + d$b_beta0_Intercept[i] + x * d$b_beta0_Approach[i] + b_i[i, j]
-    kappa <- zebra_kappa(eta_all[s, ])
-    rel <- rvonmises_vec(mu, kappa) - g
-    pp_cell[s, ] <- vapply(cell_of, function(ii) R(rel[ii]), numeric(1))
-    pp_ind[s, ] <- vapply(ind_of, function(ii) R(rel[ii]), numeric(1))
+# Posterior draws in which every zebra is a new one from the population: its direction
+# offset, concentration and slopes are drawn from the distribution of the zebras in
+# each draw (twin of Python's new_individuals).
+zebra_new_individuals <- function(d) {
+  for (name in grep("^b_bias0_Track", names(d), value = TRUE))
+    d[[name]] <- rvonmises_vec(rep(0, nrow(d)), d$kmu_intercept)
+  for (name in grep("^r_Track__kappa\\[", names(d), value = TRUE)) {
+    coef <- sub("^.*,(.*)\\]$", "\\1", name)
+    d[[name]] <- rnorm(nrow(d), 0, d[[paste0("sd_Track__kappa_", coef)]])
   }
-  rel_obs <- data$RelHeading
-  by_track <- split(seq_along(j), j)
-  bs_cell <- t(replicate(n_boot, {
-    pick <- sample.int(length(tracks), replace = TRUE)
-    idx <- unlist(lapply(pick, function(t) {
-      ii <- by_track[[as.character(t)]]
-      ii[sample.int(length(ii), replace = TRUE)]
-    }))
-    vapply(seq_len(nrow(cells)), function(i) {
-      sel <- idx[x[idx] == cells$c[i] & bins[idx] == cells$k[i]]
-      if (length(sel)) R(rel_obs[sel]) else NA_real_
-    }, numeric(1))
-  }))
-  bs_ind <- t(replicate(n_boot, vapply(ind_of, function(ii)
-    R(rel_obs[ii[sample.int(length(ii), replace = TRUE)]]), numeric(1))))
-  summ <- function(v, prefix) {
-    v <- v[is.finite(v)]
-    iv <- interval_row(v, prob = prob)
-    setNames(as.list(iv), paste0(prefix, c("_mean", "_low", "_high")))
-  }
-  label <- c("pre-approach", "post-approach")
-  pop <- do.call(rbind, lapply(seq_len(nrow(cells)), function(i) data.frame(
-    condition = label[cells$c[i] + 1L],
-    alignment = mean(data$GroupAlignment[cell_of[[i]]]),
-    n = length(cell_of[[i]]), observed = R(rel_obs[cell_of[[i]]]),
-    summ(bs_cell[, i], "boot"), summ(pp_cell[, i], "ppc"))))
-  indiv <- do.call(rbind, lapply(seq_len(nrow(ind)), function(i) data.frame(
-    Track = tracks[ind$t[i]], condition = label[ind$c[i] + 1L],
-    n = length(ind_of[[i]]), observed = R(rel_obs[ind_of[[i]]]),
-    summ(bs_ind[, i], "boot"), summ(pp_ind[, i], "ppc"))))
-  list(population = pop, individual = indiv)
+  d
 }
 
-# Half-width of the window around the neighbor direction over which the
-# observed density is measured (twin of Python's DENSITY_HALF_WIDTH).
-ZEBRA_DENSITY_HALF_WIDTH <- 15 * pi / 180
+# Headings relative to the neighbor direction (draw x step) simulated from the draws
+# `d` of the full model, one for every observed step with its own predictors.
+zebra_simulate_headings <- function(d, data) {
+  tracks <- unique(as.character(data$Track))
+  offset <- zebra_group_draws(d, tracks, "bias0")[, match(as.character(data$Track), tracks)]
+  mu <- d$b_beta0_Intercept + outer(d$b_beta0_Approach, data$Approach) + offset
+  kappa <- zebra_kappa(zebra_step_kappa_eta(d, data))
+  matrix(rvonmises_vec(as.numeric(mu), as.numeric(kappa)), nrow(d))
+}
+
+# Posterior predictive check of the full model (twin of Python's ppc_stats): the mean
+# resultant length of the headings relative to the neighbor direction, observed and
+# simulated (mean and HDI). `population` compares bins of alignment with zebras drawn from
+# the population, and `individual` each zebra with simulated headings of the same zebra, before and after
+# the approach.
+zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_bins = 8L, prob = 0.9) {
+  d <- posterior::as_draws_df(fit)
+  d <- d[sample.int(nrow(d), min(n_draws, nrow(d))), ]
+  edges <- quantile(data$GroupAlignment, seq(0, 1, length.out = n_bins + 1L), names = FALSE)
+  bin <- findInterval(data$GroupAlignment, edges[2:n_bins]) + 1L
+  check <- function(simulated, labels) {
+    rows <- split(seq_len(nrow(data)), labels[ncol(labels):1], drop = TRUE)
+    do.call(rbind, unname(lapply(rows, function(i) data.frame(
+      labels[i[1], , drop = FALSE], alignment = mean(data$GroupAlignment[i]), n = length(i),
+      observed = Mod(mean(exp(1i * data$RelHeading[i]))),
+      as.list(interval_row(Mod(rowMeans(exp(1i * simulated[, i, drop = FALSE]))), prob = prob)),
+      row.names = NULL))))
+  }
+  condition <- c("pre-approach", "post-approach")[data$Approach + 1L]
+  list(population = check(zebra_simulate_headings(zebra_new_individuals(d), data),
+         data.frame(bin = bin, condition = condition)),
+       individual = check(zebra_simulate_headings(d, data),
+         data.frame(Track = as.character(data$Track), condition = condition)))
+}
+
 # Von Mises density (per radian) at heading 0, the group direction: the
 # package's vonmises_pdf (as window_density in
 # notebooks/zebra_group_escape/step_terms.py).
@@ -538,7 +508,7 @@ ZEBRA_DECOMPOSITION_FACTORS <- list(Direct = NULL,
 #   block, averaged over the approach off and on (Owen values), so the three
 #   add up to Indirect.
 # stat = "density" is the predictive density of headings at the neighbor
-# direction for a new zebra (direction offset and
+# direction, averaged over the variation between zebras (direction offset and
 # concentration intercept and slopes drawn from their population
 # distributions); "mrl" is the mean resultant length around it. Returns
 # list(R = data.frame of the pre/direct/post levels, contrib = data.frame,

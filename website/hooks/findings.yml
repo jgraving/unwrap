@@ -40,7 +40,7 @@ beetle_light_pollution:
     box: [0.704, 0.062, 0.944, 0.532]
   caption: >-
     Exit directions from the arena. Each dot is one beetle's mean direction, and
-    the curves are the model's predictions for a new beetle.
+    the curves are the model's predictions at the population level.
   alt: >-
     Compass plot. With the light off the beetles' mean directions are scattered
     around the circle. With the light on they cluster near the floodlight in the
@@ -53,9 +53,9 @@ locust_marching:
   short: >-
     Locusts follow a group more consistently when it is more ordered.
   detail: >-
-    Models that include order predict a new locust better than models without it.
+    Models that include order predict a new individual better than models without it.
     Adding the group's density helps much less.
-  section: predictions-between-and-within-locusts
+  section: predictions-between-and-within-individuals
   panel:
     figure: assets/locust-density-publication/locust_density_publication.pdf
     box: [0.030, 0.664, 0.270, 0.990]

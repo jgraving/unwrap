@@ -92,7 +92,7 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   predictor (`plots.MODEL_LABELS`; the model keys and fit caches keep
   their names).
 - g: contributions to the approach's effect on the predictive density at
-  the neighbor direction for a new individual: total, direct and indirect
+  the neighbor direction at the population level: total, direct and indirect
   (speed, neighbor distance and neighbor alignment together), with the indirect part attributed to
   speed, neighbor distance and neighbor alignment (causal Shapley values,
   Heskes et al. 2020: the mediators move as one block from the same observed

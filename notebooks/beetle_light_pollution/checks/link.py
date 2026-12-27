@@ -6,7 +6,7 @@ range of concentrations and once with wider ones, and also refits the softplus
 model with wider priors.
 
 Answer: no reported effect changes sign, or stops or starts excluding zero.
-The log link predicts a new beetle slightly better (ELPD +7.5, SE 3.2, better
+The log link predicts a held-out beetle slightly better (ELPD +7.5, SE 3.2, better
 for 8 of 10 beetles), but softplus with wider priors gains about as much
 (+6.8, SE 3.6), so the gain may come from the priors. One quantity the study
 does not report, the resultant length within each fitted beetle averaged over
@@ -61,7 +61,7 @@ SHA256 = {
 }
 
 #: Link, then the prior SD of the concentration's intercept, light effect and
-#: between-beetle SDs. The intercept's prior median is a concentration of 5 in
+#: between-individual SDs. The intercept's prior median is a concentration of 5 in
 #: every fit, as in the study.
 SPECS = {
     "softplus, wider priors": ("softplus", 2.0, 3.0, 3.0),
@@ -123,8 +123,8 @@ def effects(idata, link):
         "concentration, light off": kappa_off,
         "concentration, light on": kappa_on,
         "concentration, on minus off": kappa_on - kappa_off,
-        "resultant length between beetles, on minus off": agreement_on - agreement_off,
-        "resultant length within a beetle, on minus off": within_on - within_off,
+        "resultant length between individuals, on minus off": agreement_on - agreement_off,
+        "resultant length within an individual, on minus off": within_on - within_off,
     }
 
 

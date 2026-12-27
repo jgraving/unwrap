@@ -260,14 +260,15 @@ def treatment_new_individual_average(
 ):
     """Per treatment, the expected mixture weight ``p``, concentration
     ``kappa``, predictive density at the goal ``dens0`` and alignment
-    ``align0`` of a new bat (posterior mean and ``hdi_prob`` HDI).
+    ``align0``, averaged over the variation between bats (posterior mean and
+    ``hdi_prob`` HDI).
 
     In each posterior draw, ``n_new_individuals`` bat offsets are drawn from the
-    fitted between-bat distributions (direction offset von Mises with
+    fitted between-individual distributions (direction offset von Mises with
     concentration estimated by the fit, concentration and weight offsets
     Normal with their fitted SDs), and each
     quantity is averaged over them. The interval therefore carries the
-    uncertainty about the treatment terms and the between-bat spread, the
+    uncertainty about the treatment terms and the between-individual spread, the
     question a treatment comparison asks and the one leave-one-individual-out
     scores. Two other summaries answer different questions: the population
     terms with every bat offset at zero

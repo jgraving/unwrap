@@ -896,15 +896,15 @@ def main_composite(argv=None):
 
 SUPPLEMENTS_DOC = """Rebuild the locust density/order supplementary figures without sampling.
 
-Draws the seven supplementary figures of the paper that
+Draws the six supplementary figures of the paper that
 ``locust_marching.ipynb`` makes, by calling the same
 ``plots`` functions with the notebook's arguments:
 
 * ``order_density_pairwise_trajectories_only.pdf`` (synthetic, no data)
 * ``trajectories_order_by_density_grid.pdf``, ``mean_vectors_order_by_density_grid.pdf``
   (re-discretized tracking data)
-* ``order_density_polar_pdfs_grid.pdf``, ``order_density_alignment_ppc_bootstrap.pdf``,
-  ``order_density_cell_ppc_dots.pdf``, ``order_density_individual_cell_ppc.pdf``
+* ``order_density_polar_pdfs_grid.pdf``, ``order_density_condition_ppc.pdf``,
+  ``order_density_individual_cell_ppc.pdf``
   (the full model's density x order fit, the notebook's ``idata_full``)
 
 The tracks come from a ``jgraving/unwrap-data`` checkout at
@@ -912,7 +912,7 @@ The tracks come from a ``jgraving/unwrap-data`` checkout at
 ``density_order/``), and the fit is the composite's, from
 ``jgraving/unwrap-fits`` (``--fits-root``, or downloaded). Every file read is
 checked against :data:`SUPP_INPUT_HASHES` or :data:`INPUT_HASHES`; a missing,
-extra or changed file stops the run. Nothing is sampled or refit. Posterior-predictive simulations and bootstraps use the
+extra or changed file stops the run. Nothing is sampled or refit. The posterior predictive simulations use the
 notebook's fixed seeds.
 
 The re-discretized step table (about 20 s from the 950 MB of raw parts)
@@ -1102,20 +1102,6 @@ RC_SMALL = {  # plot_polar_pdfs
     "xtick.major.width": 0.8, "ytick.major.width": 0.8,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5,
 }
-RC_PPC_BOOTSTRAP = {  # plot_alignment_ppc_bootstrap (no lines.linewidth)
-    "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
-    "legend.fontsize": 7, "xtick.labelsize": 7, "ytick.labelsize": 7,
-    "axes.linewidth": 0.8,
-    "xtick.major.width": 0.8, "ytick.major.width": 0.8,
-    "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-    "savefig.dpi": 300, "figure.dpi": 100,
-    "pdf.fonttype": 42, "ps.fonttype": 42,
-}
-RC_PPC = {  # ppc_plots.set_ppc_style (plot_cell_ppc_dots, plot_individual_ppc)
-    "font.size": 8, "ytick.major.width": 1, "xtick.major.width": 1,
-    "axes.linewidth": 1, "font.family": "Arial",
-}
-
 #: Not in the notebook: set mathtext (e.g. the "m$^{-2}$" density unit) in
 #: Arial too. With matplotlib's default ``mathtext.fontset`` ("dejavusans")
 #: those glyphs are embedded as DejaVu Sans, which the paper copies contain
@@ -1136,9 +1122,8 @@ NOTEBOOK_RC_SEQUENCE = (
     ("order_effects", None),                    # steps 1 to 4 (not drawn here)
     ("order_density_alignment", RC_ALIGNMENT),  # not drawn here
     ("order_density_polar_pdfs_grid", RC_SMALL),
-    ("order_density_alignment_ppc_bootstrap", RC_PPC_BOOTSTRAP),
-    ("order_density_cell_ppc_dots", RC_PPC),
-    ("order_density_individual_cell_ppc", RC_PPC),
+    ("order_density_condition_ppc", None),
+    ("order_density_individual_cell_ppc", None),
 )
 
 #: Figures drawn here: file stem -> (plot function name, inputs it takes).
@@ -1147,18 +1132,15 @@ FIGURES = {
     "trajectories_order_by_density_grid": ("plot_trajectory_grid", ("merged_df",)),
     "mean_vectors_order_by_density_grid": ("plot_mean_vector_grid", ("merged_df",)),
     "order_density_polar_pdfs_grid": ("plot_polar_pdfs", ("idata", "df")),
-    "order_density_alignment_ppc_bootstrap": ("plot_alignment_ppc_bootstrap", ("idata", "df")),
-    "order_density_cell_ppc_dots": ("plot_cell_ppc_dots", ("idata", "df")),
+    "order_density_condition_ppc": ("plot_condition_ppc", ("condition_check",)),
     "order_density_individual_cell_ppc": ("plot_individual_ppc", ("idata", "df")),
 }
 #: The seeds the plot/posthoc functions use with the notebook's arguments.
 SEEDS = {
     "order_density_pairwise_trajectories_only": {"cell_rng": "123 + 1000*row + 10*col"},
     "order_density_polar_pdfs_grid": {"polar_pdf_stats": 123},
-    "order_density_alignment_ppc_bootstrap": {"data_cell_bootstrap": 123},
-    "order_density_cell_ppc_dots": {"data_cell_bootstrap": 123, "model_cell_ppc": 2025},
-    "order_density_individual_cell_ppc": {"individual_ppc.boot_seed": 123,
-                                          "individual_ppc.ppc_seed": 2025},
+    "order_density_condition_ppc": {"condition_ppc": 2025},
+    "order_density_individual_cell_ppc": {"individual_ppc": 2025},
     "notebook_global": {"np.random.seed": NOTEBOOK_SEED},
 }
 # The former script name, kept so the PDFs stay byte-identical.
@@ -1293,6 +1275,8 @@ def main_supplements(argv=None):
         wanted = list(FIGURES)
     order = [label for label, _ in NOTEBOOK_RC_SEQUENCE if label in wanted]
     needs = {inp for stem in order for inp in FIGURES[stem][1]}
+    if "condition_check" in needs:  # posthoc.condition_ppc(idata, df)
+        needs |= {"idata", "df"}
     needed_files = []
     if "merged_df" in needs or "df" in needs:
         needed_files += STEP_FILES
@@ -1338,6 +1322,8 @@ def main_supplements(argv=None):
         t1 = time.perf_counter()
         inputs["idata"] = load_fit(args.fits_root)
         timings["load_fit"] = time.perf_counter() - t1
+    if "condition_check" in needs:
+        inputs["condition_check"] = posthoc.condition_ppc(inputs["idata"], inputs["df"])
 
     outputs = {}
     for stem in order:
@@ -1373,7 +1359,7 @@ def main_supplements(argv=None):
         },
         "figures": {stem: {"function": f"locust_marching.plots.{FIGURES[stem][0]}",
                            "inputs": list(FIGURES[stem][1]),
-                           "fit": DIRECTION_AGREEMENT_FIT if "idata" in FIGURES[stem][1] else None,
+                           "fit": DIRECTION_AGREEMENT_FIT if {"idata", "condition_check"} & set(FIGURES[stem][1]) else None,
                            "seeds": SEEDS.get(stem, {})} for stem in order},
         "seeds": SEEDS,
         "outputs_sha256": outputs,

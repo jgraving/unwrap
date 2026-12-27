@@ -51,7 +51,7 @@ CAPTION = (
     "vector, with the mean resultant length as radius). (c) On a line, chains that sit a full "
     "turn apart fail the standard R̂, while on the circle they agree. Predictive "
     "checks compare the observed mean vectors (arrows) with 90% regions of the "
-    "vectors predicted for new individuals (shading), and the outer curves are "
+    "vectors predicted at the population and the individual level (shading), and the outer curves are "
     "predictive densities of the headings. Models are compared by the leave-one-individual-out "
     "difference in expected log predictive density (ELPD; bars, one standard "
     "error). (d) Each hypothesis (H₁, H₂) is a ±45° range of directions. The "
@@ -110,7 +110,7 @@ def individual_density(rng, j, n=400):
 
 
 def simulated_group_densities(rng, c, n):
-    """Heading densities of ``n`` new individuals of condition ``c``."""
+    """Heading densities of ``n`` individuals simulated from condition ``c``."""
     result = model.fit()
     pick = rng.choice(len(result.flat("mu")), n, replace=False)
     direction = result.flat("mu")[pick, c] + (

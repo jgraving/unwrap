@@ -46,7 +46,7 @@ FITS = {
 
 def coefficients(idata):
     """Mean and 90% HDI of every coefficient of the concentration and of every
-    standard deviation between zebras."""
+    standard deviation between individuals."""
     post = idata.posterior
     rows = {}
     for name in post.data_vars:

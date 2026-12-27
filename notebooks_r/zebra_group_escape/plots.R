@@ -69,7 +69,7 @@ zebra_density_response_plot <- function(response) {
   patchwork::wrap_plots(
     panel("speed", "Speed (m/s)", scale_x_log10(breaks = c(0.03, 0.1, 0.3, 1, 3, 10),
                                                 labels = c("0.03", "0.1", "0.3", "1", "3", "10")),
-          "Predictive density\n(per radian)"),
+          density_label("Predictive density")),
     panel("distance", "Neighbor distance (m)", scale_x_log10(breaks = c(1, 3, 10, 30))),
     panel("alignment", "Neighbor alignment",
           scale_x_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0"))),
@@ -97,62 +97,66 @@ zebra_alignment_by_flight_plot <- function(summary) {
   top <- panels(ggplot(summary$band, aes(alignment, mean, colour = condition,
                                          fill = condition)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.6), "Typical zebra\ndensity (per radian)", NULL)
+    geom_line(linewidth = 0.6), density_label("Population\ndensity"), NULL)
   bottom <- panels(ggplot(summary$curves, aes(alignment, density, colour = condition,
                                               group = interaction(condition, Track))) +
-    geom_line(linewidth = 0.3, alpha = 0.6), "Each zebra\ndensity (per radian)",
+    geom_line(linewidth = 0.3, alpha = 0.6), density_label("Individuals\ndensity"),
     "Neighbor alignment") + theme(strip.text = element_blank()) + guides(colour = "none")
   patchwork::wrap_plots(top, bottom, ncol = 1, guides = "collect") &
     theme(legend.position = "bottom")
 }
 
-# Posterior predictive check (twin of Python's plot_ppc): mean resultant
-# length of the heading from the group direction; open markers are the data
-# (bootstrap mean, 90% interval), filled markers the posterior predictive
-# (mean, 90% HDI). a. by group-alignment bin; b. per zebra, ordered by its
-# observed pre-approach value.
+# Labels for the means of bins, with `digits` decimals, or as many more as a value needs
+# to differ from the others and from 1 (0.98, 0.99, 0.996).
+distinct_labels <- function(values, digits = 2L) vapply(unname(values), function(value) {
+  n <- digits
+  repeat {
+    label <- sprintf("%.*f", n, value)
+    others <- sprintf("%.*f", n, values)
+    if (n >= 8L || (sum(others == label) == 1L && !(value < 1 && as.numeric(label) == 1)))
+      return(label)
+    n <- n + 1L
+  }
+}, character(1))
+
+# Posterior predictive check of zebra_ppc_stats(): open markers are the data, and
+# filled markers the mean and 90% HDI of the simulations. a. Zebras drawn from the
+# population, by bin of neighbor alignment. b. Each zebra, ordered by its observed value before the approach.
 zebra_ppc_plot <- function(ppc) {
-  long <- function(df, xvar, dx) rbind(
-    data.frame(df[c("condition")], x = df[[xvar]] - dx, source = "Data",
-               mean = df$boot_mean, low = df$boot_low, high = df$boot_high),
-    data.frame(df[c("condition")], x = df[[xvar]] + dx,
-               source = "Posterior predictive",
-               mean = df$ppc_mean, low = df$ppc_low, high = df$ppc_high))
-  shapes <- c("pre-approach.Data" = 22, "post-approach.Data" = 21,
-              "pre-approach.Posterior predictive" = 15,
-              "post-approach.Posterior predictive" = 16)
-  layer <- function(df) list(
-    geom_linerange(data = df, aes(x, ymin = low, ymax = high, colour = condition),
-                   linewidth = 0.35),
-    geom_point(data = df, aes(x, mean, colour = condition,
-                              shape = interaction(condition, source)),
-               fill = "white", size = 1.2, stroke = 0.5),
-    scale_colour_manual(values = zebra_condition_colors, guide = "none"),
-    scale_shape_manual(values = shapes, guide = "none"),
-    scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-                       labels = c("0", "0.5", "1.0")),
-    zebra_theme(),
-    theme(plot.title = element_text(face = "bold", size = 8)))
-  pop <- long(ppc$population, "alignment", 0.008)
-  # The upper limit leaves room for the top bin (alignment near 1) after
-  # the data/prediction nudge of 0.008.
-  p_a <- ggplot() + layer(pop) +
-    scale_x_continuous(limits = c(0, 1.02), breaks = c(0, 0.5, 1),
-                       labels = c("0", "0.5", "1.0")) +
-    labs(x = "Neighbor alignment", y = "Mean resultant length",
-         title = "Population", tag = "a.")
-  ind <- ppc$individual
-  pre <- ind[ind$condition == "pre-approach", ]
-  ord <- pre$Track[order(pre$observed)]
-  ord <- c(ord, setdiff(unique(ind$Track), ord))
-  ind$pos <- match(ind$Track, ord) + ifelse(ind$condition == "pre-approach", -0.2, 0.2)
-  p_b <- ggplot() + layer(long(ind, "pos", 0.09)) +
-    # Every tenth zebra labelled: one label per zebra overlaps at this size.
-    scale_x_continuous(breaks = unique(c(1, seq(10, length(ord), by = 10)))) +
-    labs(x = "Zebra (ordered by pre-approach alignment)",
-         y = "Mean resultant length", title = "Individuals", tag = "b.")
-  patchwork::wrap_plots(p_a, p_b, ncol = 1) &
-    theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
+  panel <- function(table, x) {
+    before <- table$condition == "pre-approach"
+    table$x <- x + ifelse(before, -0.2, 0.2)
+    ggplot(table, aes(colour = condition)) +
+      geom_linerange(aes(x + 0.08, ymin = low, ymax = high), linewidth = 0.35,
+        show.legend = FALSE) +
+      geom_point(aes(x + 0.08, mean, shape = condition, alpha = "Model"), size = 1.1) +
+      geom_point(aes(x - 0.08, observed, alpha = "Data"), shape = ifelse(before, 22, 21),
+        fill = "white", size = 1.1, stroke = 0.4) +
+      scale_colour_manual(values = zebra_condition_colors, name = NULL,
+        breaks = c("pre-approach", "post-approach"), labels = c("Pre", "Post"),
+        guide = guide_legend(order = 1, override.aes = list(size = 1.6,
+          shape = unname(zebra_condition_shapes[c("pre-approach", "post-approach")])))) +
+      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
+      scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
+        labels = c("0", "0.5", "1.0")) +
+      zebra_theme() + data_model_key()
+  }
+  bins <- ppc$population
+  centers <- tapply(bins$alignment, bins$bin, mean)
+  individuals <- ppc$individual
+  before <- individuals[individuals$condition == "pre-approach", ]
+  tracks <- unique(c(before$Track[order(before$observed)], individuals$Track))
+  patchwork::wrap_plots(
+    panel(bins, bins$bin) +
+      scale_x_continuous(breaks = seq_along(centers), labels = distinct_labels(centers)) +
+      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "Population level",
+        tag = "a"),
+    panel(individuals, match(individuals$Track, tracks)) +
+      scale_x_continuous(breaks = NULL) +
+      labs(x = "Individuals, sorted by their value before the approach",
+        y = "Mean resultant length", title = "Individual level", tag = "b"),
+    ncol = 1, guides = "collect") & theme(legend.position = "bottom",
+    plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
 
 # Horizontal waterfall of zebra_approach_decomposition (twin of Python's
@@ -226,9 +230,7 @@ zebra_decomposition_plot <- function(dec) {
   fmt <- function(k) gsub("-", "\u2212", sprintf("%+.2f [%.2f, %.2f]",
                                                 c[k, "mean"], c[k, "lo"], c[k, "hi"]))
   xlab <- if (identical(dec$stat, "mrl")) "Heading concentration (resultant length)" else
-    # Plotmath superscript with the minus as text, so every glyph is Arial
-    # (Arial has no superscript minus, U+207B).
-    expression(paste("Predictive density (rad", ""^"\u22121", ")"))
+    density_label("Predictive density")
   ggplot() +
     geom_segment(data = links, aes(x = x, xend = x, y = y, yend = yend),
                  colour = "grey65", linewidth = 0.3) +

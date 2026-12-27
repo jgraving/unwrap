@@ -408,7 +408,7 @@ def draw_individual_probabilities(data, colors, page, xlim):
     ax.axhline(uniform, color="#494949", lw=.65, ls=(0, (3, 2)), zorder=1)
     ax.annotate("Uniform", (1, uniform), xycoords=ax.get_yaxis_transform(),
                 xytext=(5, 0), textcoords="offset points", va="center", fontsize=7.1, color="#595959")
-    page.text(18, 413, "Individual bats", fontsize=8.8, weight="bold")
+    page.text(18, 413, "Individuals", fontsize=8.8, weight="bold")
     page.text(18, 425, f"Goalward probability (±{half_width:g}°)", fontsize=8.2)
     dots = {}
     for i, level in enumerate(data["levels"]):
@@ -536,7 +536,7 @@ GROUP_LOO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the stand
 
 def group_loo_treatment_summary(loio_dir):
     """Total leave-one-individual-out (LOIO) ELPD of each treatment coding, and its paired
-    difference from the best coding with the standard error across bats."""
+    difference from the best coding with the standard error across individuals."""
     import pandas as pd
     from unwrap.loo import compare_elpd
 

@@ -60,7 +60,7 @@ def load_model_table(data_root=None):
 def observed_table(df):
     """The observed bearings of each lighting condition, one row each: the
     number of bearings and beetles, the mean direction of the beetles in
-    degrees, and the mean resultant lengths within beetles (lowest, median
+    degrees, and the mean resultant lengths within individuals (lowest, median
     and highest beetle) and between the beetles' mean directions."""
     rows = {}
     for light, name in ((0, "light off"), (1, "light on")):
@@ -69,9 +69,9 @@ def observed_table(df):
         within = np.array([float(resultant_length(b)) for b in bearings])
         means = np.array([float(circular_mean(b)) for b in bearings])
         rows[name] = {"bearings": sum(map(len, bearings)), "beetles": len(bearings),
-                      "within beetles: lowest": within.min(),
-                      "within beetles: median": np.median(within),
-                      "within beetles: highest": within.max(),
-                      "between beetles": float(resultant_length(means)),
+                      "within individuals: lowest": within.min(),
+                      "within individuals: median": np.median(within),
+                      "within individuals: highest": within.max(),
+                      "between individuals": float(resultant_length(means)),
                       "mean direction (°)": np.rad2deg(float(circular_mean(means))) % 360}
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis("condition")

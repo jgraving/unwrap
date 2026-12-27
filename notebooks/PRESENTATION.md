@@ -46,7 +46,7 @@ These rules apply to every example notebook, in Python and in R. The reader is a
 ## Code and tables
 
 - The text may only refer to a column, variable or function that the reader can see in a code cell or table nearby. If the text explains added columns, show a few rows of them.
-- Tables describe each parameter in words, for example "Between locusts, κ_μ: order". The name in the code goes in a separate column.
+- Tables describe each parameter in words, for example "Between individuals, κ_μ: order". The name in the code goes in a separate column.
 - Use names from the code in the text only when the reader needs them to follow the code.
 - Do not print the source of a function or a Stan program (`inspect.getsource`, `readLines`). On the website, its name in the code opens the source.
 - Show the code that defines a model or makes a figure. Fold the setup code, and keep long helper functions in the study's modules.
@@ -93,11 +93,14 @@ Every component and parameter has one standard name. Use it where the reader loo
 | The difference between an individual and the population | | Individual-level effect: an offset, or an individual-level intercept or slope | Say once that the mixed-model literature calls it a random effect | Group-, site- or animal-level effect, animal-specific offset |
 
 - In prose, use the name that reads best, as long as it is clear which component or parameter it refers to: "the light makes the beetles agree on a direction", "sensory deprivation makes the bats less precise".
-- Write "within-bat" or "between-locust concentration" when the page is about one species. Use the longer form where the sentence reads better with it: "the concentration within a typical beetle is 3.4".
+- Write "individual", not the species, in every figure, table and name of a quantity, also in the text: "within individuals", "between-individual concentration", "a typical individual", "17 individuals". Name the species in sentences about the animals themselves ("the beetles were tested ten times").
 - Do not call individual-level effects "random". In a Bayesian model every parameter is a random variable. Keep the word where it is part of a name in Bambi or brms.
 - Do not use a name that is wrong or that readers cannot look up: "directed fraction" for a mixture weight, "agreement R" for a mean resultant length, "random deviations" for offsets, "mode" for a component (a mode is a peak of a density).
 - "Alignment" is for neighbors in a group at one moment, and for the mean cosine to a named direction ("alignment with the goal").
 - A figure label for a mixture weight shows which component a weight of 1 stands for: "Mixture weight, p(directed)".
+- The legend of a figure that compares a model with the data says only "Data" and "Model", and every such figure has this legend. The caption or the text says what each of them shows, with the interval.
+- In a posterior predictive check, "Population" marks panels that simulate individuals drawn from the fitted population, and "Individuals" marks panels that simulate each observed individual from its own parameters.
+- Color a figure with the colors of its example (treatment, density, before and after). Keep titles to a few words.
 
 ## Language
 
@@ -111,9 +114,9 @@ Every component and parameter has one standard name. Use it where the reader loo
 | Avoid | Write |
 | --- | --- |
 | Each locust keeps its own mean direction more closely | The headings of each locust vary less around its mean direction |
-| Both quantities rise with order | The mean resultant length increases with order, within and between locusts |
+| Both quantities rise with order | The mean resultant length increases with order, within and between individuals |
 | Each locust is left out in turn | We remove one locust, fit the model to the others, and repeat this for every locust |
-| We average over both | The score integrates over the mean direction and the concentration of the new locust |
+| We average over both | The score integrates over the mean direction and the concentration of the held-out locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
 | Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the within-animal concentration and the between-animal concentration as separate parameters |

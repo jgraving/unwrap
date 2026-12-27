@@ -348,8 +348,7 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
 LOCUST_DENSITY_SUPPLEMENTS = (
     "order_density_pairwise_trajectories_only.pdf", "trajectories_order_by_density_grid.pdf",
     "mean_vectors_order_by_density_grid.pdf", "order_density_polar_pdfs_grid.pdf",
-    "order_density_alignment_ppc_bootstrap.pdf", "order_density_cell_ppc_dots.pdf",
-    "order_density_individual_cell_ppc.pdf")
+    "order_density_condition_ppc.pdf", "order_density_individual_cell_ppc.pdf")
 LOCUST_DECISION_SUPPLEMENTS = (
     "locust_directional_individual_ppc.pdf", "locust_elpd_by_individual_ab.pdf",
     "locust_directional_hypothesis_individual_ab.pdf")

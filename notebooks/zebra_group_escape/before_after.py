@@ -12,7 +12,7 @@ the neighbors, for zebra i in flight f and period p::
 * ``kappa_mu_fp``: how closely the zebras' mean directions agree (between
   zebras);
 * ``kappa_ip``: how closely a zebra's steps follow its own mean direction
-  (within zebras).
+  (within individuals).
 
 The model is written in Bambi with :func:`unwrap.families.MarginalVonMises`,
 whose likelihood has the zebras' mean directions integrated out. One row of
@@ -68,7 +68,7 @@ FLIGHT_PERIODS = [f"{f}_{p}" for f in FLIGHTS for p in PERIODS]
 #: The same as levels of ``Observation:Condition`` in the Bambi model.
 LEVELS = [f"observation{f}, {p}-approach" for f in FLIGHTS for p in PERIODS]
 
-#: Priors on the between-zebra concentration, ``kappa_mu``. ``main`` is centred
+#: Priors on the between-individual concentration, ``kappa_mu``. ``main`` is centred
 #: on 2 with a wide spread (90% between 0.07 and 54) and is the same before
 #: and after. The others are the checks: ``locust`` is the prior of the locust
 #: marching Bambi models, and ``original`` the one of the first zebra example,
@@ -262,7 +262,7 @@ def log_hdi(x):
 
 def summary_table(idata, individuals):
     """The model's estimates with one row per flight and period: the
-    concentrations between (``kappa_mu``) and within zebras (``kappa``), each
+    concentrations between (``kappa_mu``) and within individuals (``kappa``), each
     with its mean resultant length, and the turn in mean direction with the
     approach (degrees, clockwise). Posterior mean and 90% HDI, and for the
     concentrations the median and the 90% HDI on the log scale."""
@@ -298,8 +298,8 @@ def observed_table(individuals):
                         & (individuals["Approach"] == PERIODS.index(period))]
         rows[flight, {"pre": "before", "post": "after"}[period]] = {
             "zebras": len(d), "steps": int(d["n"].sum()),
-            "within zebras": np.hypot(d["C"], d["S"]).sum() / d["n"].sum(),
-            "between zebras": float(resultant_length(np.arctan2(d["S"], d["C"])))}
+            "within individuals": np.hypot(d["C"], d["S"]).sum() / d["n"].sum(),
+            "between individuals": float(resultant_length(np.arctan2(d["S"], d["C"])))}
     return pd.DataFrame.from_dict(rows, orient="index").astype(
         {"zebras": int, "steps": int}).rename_axis(["flight", "approach"])
 
@@ -342,7 +342,7 @@ def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
     ``block_min``-minute blocks counted from the approach, over zebras with at
     least 3 steps in the block and blocks with at least 3 such zebras; it shows
     how the groups change direction without an approach. ``same_moment``: the
-    agreement between the zebras of a flight within ``moment_s`` seconds, before
+    agreement between the individuals of a flight within ``moment_s`` seconds, before
     and after the approach (mean squared resultant length over the windows with
     at least 4 zebras, corrected for the number of zebras, as a length)."""
     from zebra_group_escape import data

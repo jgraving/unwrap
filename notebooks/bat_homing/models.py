@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 
-#: Median and log-scale SD of the LogNormal prior on the between-bat
+#: Median and log-scale SD of the LogNormal prior on the between-individual
 #: concentration of directions in the mixture. Until jgraving/unwrap#563 the
 #: SD was 0.1 (95% between 25 and 36), which held the concentration at 16
 #: when the data support about 6. The beetle models use the same 0.5.
@@ -125,9 +125,9 @@ def vmu_model(df_track, *, treatments="each", direction_prior=MU_TAG_KAPPA_PRIOR
     (``bats_vmu_h2_null``).
 
     The other keywords are for the checks in ``checks/``: the median and log-scale
-    SD of the prior on the between-bat concentration of directions
+    SD of the prior on the between-individual concentration of directions
     (``direction_prior.py``), and the prior SD shared by the concentration's
-    intercept, treatment effects and between-bat SD, with its link,
+    intercept, treatment effects and between-individual SD, with its link,
     ``"softplus"`` or ``"log"`` (``link.py``)."""
     import pymc as pm
     import pytensor.tensor as pt

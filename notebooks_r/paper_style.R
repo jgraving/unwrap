@@ -101,6 +101,25 @@ paper_arc <- function(from, to, radius, colour = PAPER_INK, width = 0.9,
   )
 }
 
+# An axis label with the unit of a density, "label (rad^-1)", on one or two lines. The
+# minus is text, so that every glyph is Arial (Arial has no superscript minus, U+207B).
+density_label <- function(label) {
+  lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  last <- bquote(paste(.(lines[length(lines)]), " (rad", ""^"\u22121", ")"))
+  as.expression(if (length(lines) == 1L) last else bquote(atop(.(lines[1]), .(last))))
+}
+
+# The key of a posterior predictive check, "Data" and "Model", for layers that map `alpha`
+# to these two names. `shape`, `linetype` and `linewidth` say how each is drawn, data first.
+data_model_key <- function(shape = c(21, 16), linetype = c("blank", "blank"), linewidth = 0.6,
+                           colour = c(PAPER_INK, "grey45")) {
+  list(
+    scale_alpha_manual(values = c(Data = 1, Model = 1), limits = c("Data", "Model"), name = NULL,
+      guide = guide_legend(override.aes = list(shape = shape, linetype = linetype,
+        linewidth = linewidth, colour = colour, fill = "white", size = 1.6))),
+    theme(legend.position = "bottom", legend.text = element_text(size = 8)))
+}
+
 # One row panel of the paper's summary figures: the population posterior
 # mean (large point) and 90% HDI (capped bar) per category row, first
 # category on top, with each individual's posterior mean as a small point

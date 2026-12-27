@@ -199,7 +199,7 @@ def draw(result):
     treated = LABELS[1:]
 
     ax = fig.add_subplot(left[0])
-    labels = ("All bats",) + LABELS
+    labels = ("All individuals",) + LABELS
     for field in FIELDS:
         elpd = result[field]["elpd_difference_vmu_minus_vm"]
         for i, label in enumerate(("Total",) + LABELS):
