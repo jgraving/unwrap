@@ -40,8 +40,10 @@ ppc_ring_plot <- function(check, line) {
     scale_linetype_manual(values = c("Data" = "solid", "Simulated from the model (90% HDI)" = "solid"),
                           name = NULL) +
     guides(linetype = guide_legend(override.aes = list(colour = c(PAPER_INK, "grey45")))) +
-    coord_polar(start = pi, clip = "off") + theme_void(base_size = 8) +
-    theme(legend.position = "bottom", legend.text = element_text(size = 8))
+    coord_polar(start = pi, clip = "off") + theme_void(base_size = 8, base_family = "Arial") +
+    theme(legend.position = "bottom", legend.text = element_text(size = 8),
+          plot.background = element_rect(fill = "white", colour = NA),
+          plot.margin = margin(7, 7, 7, 7))
 }
 
 # Densities as shares of `top`, at which they reach the outer ring.
@@ -218,7 +220,8 @@ new_individual_plot <- function(density, df_track) {
           strip.text = element_text(size = 9, colour = PAPER_INK, lineheight = 1),
           strip.text.y.left = element_text(size = 8.5, angle = 90),
           # coord_polar leaves a margin inside each panel.
-          panel.spacing = grid::unit(-20, "pt"), strip.clip = "off")
+          panel.spacing = grid::unit(-20, "pt"), strip.clip = "off",
+          plot.margin = margin(4, 4, 4, 8))
 }
 
 # The bearings of a few observed bats and the density that each model gives
@@ -260,7 +263,7 @@ individual_bearings_plot <- function(densities, df_track, title = NULL) {
     scale_x_continuous(breaks = seq(-180, 180, 90),
                        labels = c("", "\u221290\u00b0", "goal", "90\u00b0", ""), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
-    labs(x = NULL, y = "Density (1/rad)", title = title) + theme_paper() +
+    labs(x = NULL, y = density_label("Density"), title = title) + theme_paper() +
     theme(legend.position = "bottom", panel.spacing = grid::unit(10, "pt"),
           plot.title = element_text(size = 9, hjust = 0.5, face = "plain"))
 }
@@ -309,7 +312,7 @@ directed_density_plot <- function(directed) {
     scale_colour_manual(values = treatment_colors, guide = "none") +
     scale_x_discrete(labels = treatment_names) +
     scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +
-    labs(x = NULL, y = "Density difference\nvs. control (1/rad)") + theme_paper()
+    labs(x = NULL, y = density_label("Density difference\nvs. control")) + theme_paper()
   patchwork::wrap_plots(top, bottom, ncol = 1, heights = c(1.6, 1))
 }
 
@@ -367,6 +370,6 @@ individual_summary_plot <- function(new_individuals, individuals, density_limits
   patchwork::wrap_plots(
     panel("p", "Mixture weight, p(directed)", 0.5, c(0, 1)),
     panel("kappa", "Concentration (\u03ba)"),
-    panel("dens0_mix", "Predictive density (1/rad)", 1 / (2 * pi), density_limits),
+    panel("dens0_mix", density_label("Predictive density"), 1 / (2 * pi), density_limits),
     panel("align0", "Alignment with the goal", NULL, c(0, 1)), ncol = 1)
 }

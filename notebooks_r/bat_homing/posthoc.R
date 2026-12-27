@@ -321,10 +321,11 @@ normal_quadrature <- function(n) {
 # Harmonics of the Fourier series of the predicted densities.
 HARMONICS <- 1:40
 
-# Fourier coefficients of a von Mises density [length(kappa) x harmonics].
-von_mises_harmonics <- function(kappa) matrix(vapply(HARMONICS, function(m)
+# Fourier coefficients of a von Mises density [length(kappa) x harmonics]. besselI() warns
+# of lost precision for concentrations near 0, where the high harmonics are 0.
+von_mises_harmonics <- function(kappa) matrix(suppressWarnings(vapply(HARMONICS, function(m)
   besselI(kappa, m, expon.scaled = TRUE) / besselI(kappa, 0, expon.scaled = TRUE),
-  numeric(length(kappa))), length(kappa))
+  numeric(length(kappa)))), length(kappa))
 
 # The densities [draws x theta] with the Fourier `coefficients` [draws x harmonics]
 # around the directions `mu`.

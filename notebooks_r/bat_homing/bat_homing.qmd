@@ -309,16 +309,16 @@ bat_population_table(fit_single)
 
 The table describes a typical bat of each treatment (posterior mean and 90% HDI), and how much bats differ. The concentration within a control bat is 2.7 [2.3, 3.1], and it is lower in the other treatments (1.6 to 1.9).
 
-The figure below shows the **posterior predictive density** of each treatment. The top row shows the bearings. The model prediction is an average over bats drawn from the fitted population, who differ in mean direction and concentration, so that it can be compared with the average over the observed bats. The band is the uncertainty of this average, not the range of single bats. The bottom row shows the fitted distribution of the mean directions of the bats. The densities are drawn outward from the ring, with 90% HDIs, and the line marks the direction to the goal. Open circles are the observed values. In the top row, they are the density of the bearings in bins of 20°, calculated for each bat and averaged over the bats. In the bottom row, each circle is the mean direction of one bat.
+The figure below shows the **posterior predictive density** of each treatment. The top row shows the bearings. The model prediction is an average over bats drawn from the fitted population, who differ in mean direction and concentration, so that it can be compared with the average over the observed bats. The band is the uncertainty of this average, not the range of single bats. The bottom row shows the fitted distribution of the mean directions of the bats. The densities are drawn outward from the ring, with 90% HDIs, and the line marks the direction to the goal. In the top row, the dark line is a kernel density of the data, averaged over the bats, and the model density is smoothed with the same kernel. In the bottom row, each circle is the mean direction of one bat.
 
 ```{r}
 #| cell-id: "single-figure"
 theta <- seq(-pi, pi, length.out = 181)[-181]
-p_single <- new_individual_plot(bat_new_individual_density(fit_single, theta), df_track)
+p_single <- new_individual_plot(bat_new_individual_density(fit_single, theta, kernel = KAPPA_KDE_POPULATION), df_track)
 save_figure(p_single, "new_bat_single", 7.4, 4.6)
 ```
 
-Averaged over bats, the predicted density follows the observed one. The fit to individual bats is worse. The next figure shows one bat of each treatment, chosen because the mixture that we fit below improves its description most. These bats are not typical.
+Averaged over bats, the predicted density follows the observed one. The fit to individual bats is worse. The next figure shows one bat of each treatment, chosen because the mixture that we fit below improves its description most. The data and the model are smoothed as above. These bats are not typical.
 
 ```{r}
 #| cell-id: "single-individual-figure"
@@ -326,7 +326,8 @@ Averaged over bats, the predicted density follows the observed one. The fit to i
 example_bats <- c(7550, 7617, 7547, 7588)
 example_title <- "The bat of each treatment whose description the mixture improves most"
 angles_line <- seq(-pi, pi, length.out = 361)
-density_single <- bat_individual_density(fit_single, df_track, example_bats, angles_line)
+density_single <- bat_individual_density(fit_single, df_track, example_bats, angles_line,
+                                         kernel = KAPPA_KDE_INDIVIDUAL)
 
 p_bats_single <- individual_bearings_plot(list("Single von Mises" = density_single), df_track,
                                           example_title)
@@ -407,7 +408,8 @@ The concentration is higher than in the first model, because it now describes on
 
 ```{r}
 #| cell-id: "mixture-individual-figure"
-density_all <- bat_individual_density(fit_all, df_track, example_bats, angles_line)
+density_all <- bat_individual_density(fit_all, df_track, example_bats, angles_line,
+                                         kernel = KAPPA_KDE_INDIVIDUAL)
 p_bats_all <- individual_bearings_plot(
   list("Single von Mises" = density_single, "Mixture" = density_all), df_track, example_title)
 save_figure(p_bats_all, "example_bats_mixture", 7.4, 2.4)
@@ -417,7 +419,7 @@ The mixture describes the narrow peak and the bearings in all directions at the 
 
 ```{r}
 #| cell-id: "mixture-figure"
-p_all <- new_individual_plot(bat_new_individual_density(fit_all, theta), df_track)
+p_all <- new_individual_plot(bat_new_individual_density(fit_all, theta, kernel = KAPPA_KDE_POPULATION), df_track)
 save_figure(p_all, "new_bat_all", 7.4, 4.6)
 ```
 
@@ -511,7 +513,7 @@ bat_population_table(fit_eyes)
 
 ```{r}
 #| cell-id: "eyes-figure"
-p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta), df_track)
+p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta, kernel = KAPPA_KDE_POPULATION), df_track)
 save_figure(p_eyes, "new_bat_eyes", 7.4, 4.6)
 ```
 
@@ -542,7 +544,7 @@ bat_population_table(fit_none)
 
 ```{r}
 #| cell-id: "none-figure"
-p_none <- new_individual_plot(bat_new_individual_density(fit_none, theta), df_track)
+p_none <- new_individual_plot(bat_new_individual_density(fit_none, theta, kernel = KAPPA_KDE_POPULATION), df_track)
 save_figure(p_none, "new_bat_none", 7.4, 4.6)
 ```
 

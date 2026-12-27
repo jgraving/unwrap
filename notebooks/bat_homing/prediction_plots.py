@@ -37,7 +37,7 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
                                        kernel=KAPPA_KDE_POPULATION)
     circle = np.linspace(-np.pi, np.pi, 361)
 
-    fig, axes = plt.subplots(2, 4, subplot_kw={"projection": "polar"}, figsize=(7.4, 4.1))
+    fig, axes = plt.subplots(2, 4, subplot_kw={"projection": "polar"}, figsize=(7.4, 4.3))
     treated = [t for _, t in df_track.groupby("treatment", observed=True)]
     for row, density in enumerate(densities):
         scale = (1 - RING) / DENSITY_AT_1[row]
@@ -70,9 +70,9 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
     ], labels=["Data", "Model prediction (mean, 90% HDI)", "Mean direction of one bat"],
         loc="lower center", ncol=3, frameon=False, fontsize=8, handlelength=1.8,
         columnspacing=1.8, bbox_to_anchor=(0.5, 0.0))
-    for y, label in ((0.69, "Bearings"), (0.28, "Mean direction\nof a bat")):
-        fig.text(0.015, y, label, rotation=90, ha="center", va="center", fontsize=8.5, color=INK)
-    fig.subplots_adjust(left=0.04, right=0.99, top=0.88, bottom=0.05, wspace=0, hspace=0)
+    for y, label in ((0.66, "Bearings"), (0.27, "Mean direction\nof a bat")):
+        fig.text(0.03, y, label, rotation=90, ha="center", va="center", fontsize=8.5, color=INK)
+    fig.subplots_adjust(left=0.05, right=0.99, top=0.84, bottom=0.05, wspace=0, hspace=0)
     if save_path is not None:
         _save(fig, save, save_path)
     return fig
@@ -110,7 +110,7 @@ def plot_individual_bearings(fits, df_track, tags, title=None, *, save=True, sav
         ax.set_xticklabels(["", "−90°", "goal", "90°", ""], fontsize=7.5)
         ax.tick_params(axis="y", labelsize=7.5)
         plots.despine(ax)
-    axes[0].set_ylabel("Density (1/rad)", fontsize=8.5)
+    axes[0].set_ylabel("Density (rad$^{-1}$)", fontsize=8.5)
     handles = [Line2D([], [], color=INK, lw=1.0, label="Data")]
     handles += [Line2D([], [], color="#6e6e6e", lw=1.5,
                        ls="-" if i == len(fits) - 1 else (0, (4, 2)), label=label)
