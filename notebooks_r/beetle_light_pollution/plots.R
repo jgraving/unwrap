@@ -148,7 +148,7 @@ floodlight_density_plot <- function(population_density, individual_density,
   lower <- min(0, d_rows$low, d_indiv$value)
   d_breaks <- pretty(c(lower, max(breaks)), n = 5)
   change <- paper_row_panel(d_rows, d_indiv,
-    xlab = density_label("Change in\npredictive density"), title = "Treatment effect",
+    xlab = density_label("Change in predictive density"), title = "Treatment effect",
     limits = range(d_breaks), breaks = d_breaks, minor = NULL)
   patchwork::wrap_plots(density, change, nrow = 1) &
     theme(plot.margin = margin(4, 12, 4, 4))
