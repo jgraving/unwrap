@@ -20,6 +20,14 @@ cell_color2 <- function(r, c2, n_rows, n_cols, tmin = 0.10, tmax = 0.95,
   sprintf("#%02X%02X%02X", round(rr * 255), round(gg * 255), round(bb * 255))
 }
 
+# The colour of the condition of each row, as in the grids of trajectories.
+condition_colours <- function(order, density) {
+  orders <- sort(unique(order))
+  densities <- sort(unique(density))
+  cell_color2(match(order, orders) - 1L, match(density, densities) - 1L,
+    length(orders), length(densities))
+}
+
 cell_title <- function(o, d)
   paste0("Density = ", format(d, nsmall = 1, trim = TRUE), "\nOrder = ", format(o, nsmall = 1))
 
@@ -410,8 +418,8 @@ condition_ppc_plot <- function(check) {
       "Alignment with\ngroup direction"))
   check$column <- factor(check$density, sort(unique(check$density)),
     paste("Density", sort(unique(check$density))))
-  colours <- level_colours(sort(unique(check$density)), DENSITY_RAMP)
-  ggplot(check, aes(order, colour = format(density))) +
+  check$colour <- condition_colours(check$order, check$density)
+  ggplot(check, aes(order, colour = colour)) +
     geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0,
       linewidth = pt(0.9)) +
     geom_point(aes(x = order + 0.025, y = mean, alpha = "Model"), size = 1.4) +
@@ -419,11 +427,11 @@ condition_ppc_plot <- function(check) {
       colour = "#3a3a3a", fill = "white", stroke = 0.6, size = 1.6) +
     facet_grid(row ~ column, switch = "y", scales = "free_y", axes = "all",
       axis.labels = "margins") +
-    scale_colour_manual(values = colours, guide = "none") +
+    scale_colour_identity(guide = "none") +
     scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
       limits = c(-0.09, 1.09), expand = c(0, 0)) +
     scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
-    labs(x = "Order", y = NULL) + data_model_key(colour = c("#3a3a3a", colours[[4]])) +
+    labs(x = "Order", y = NULL) + data_model_key() +
     theme(strip.background = element_blank(), strip.placement = "outside",
       panel.spacing = grid::unit(6, "pt"))
 }
@@ -548,8 +556,8 @@ individual_ppc_plot <- function(check) {
     paste(name, sort(unique(values))))
   check$row <- label("Density", check$density)
   check$column <- label("Order", check$order)
-  colours <- level_colours(sort(unique(check$density)), DENSITY_RAMP)
-  ggplot(check, aes(rank, colour = format(density))) +
+  check$colour <- condition_colours(check$order, check$density)
+  ggplot(check, aes(rank, colour = colour)) +
     geom_hline(yintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.5)) +
     geom_segment(aes(x = rank + 0.15, xend = rank + 0.15, y = low, yend = high),
       linewidth = pt(0.8)) +
@@ -560,8 +568,8 @@ individual_ppc_plot <- function(check) {
     scale_x_continuous(breaks = NULL) +
     scale_y_continuous(breaks = c(-1, 0, 1), limits = c(-1, 1)) +
     labs(x = "Individuals, sorted by alignment", y = "Alignment with group direction") +
-    scale_colour_manual(values = colours, guide = "none") +
-    data_model_key(colour = c("#3a3a3a", colours[[4]])) +
+    scale_colour_identity(guide = "none") +
+    data_model_key() +
     theme(strip.background = element_blank(), panel.spacing = grid::unit(5, "pt"))
 }
 rank_first <- function(x) rank(x, ties.method = "first")
