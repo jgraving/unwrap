@@ -309,13 +309,13 @@ bat_population_table(fit_single)
 
 The table describes a typical bat of each treatment (posterior mean and 90% HDI), and how much bats differ. The concentration within a control bat is 2.7 [2.3, 3.1], and it is lower in the other treatments (1.6 to 1.9).
 
-The figure below shows the **posterior predictive density** of a new bat, relative to the goal at the top. The top row shows its bearings, and the bottom row its mean direction. The curves are drawn outward from a ring, and the dashed ring is the density of uniform directions. Open circles are the observed values: the density of the bearings, averaged over the bats, and the mean direction of each bat.
+The figure below shows the **posterior predictive density** of a new bat. The top row shows its bearings, and the bottom row its mean direction. The densities are drawn outward from the ring, with 90% HDIs, and the line marks the direction to the goal. Open circles are the observed values. In the top row, they are the density of the bearings in bins of 20°, calculated for each bat and averaged over the bats. In the bottom row, each circle is the mean direction of one bat.
 
 ```{r}
 #| cell-id: "single-figure"
 theta <- seq(-pi, pi, length.out = 181)[-181]
 p_single <- new_individual_plot(bat_new_individual_density(fit_single, theta), df_track)
-save_figure(p_single, "new_bat_single", 7.4, 5.2)
+save_figure(p_single, "new_bat_single", 7.4, 4.6)
 ```
 
 Averaged over bats, the predicted density follows the observed one. The fit to individual bats is worse. The next figure shows the bat of each treatment that this model describes worst.
@@ -416,7 +416,7 @@ The mixture describes the narrow peak and the bearings in all directions at the 
 ```{r}
 #| cell-id: "mixture-figure"
 p_all <- new_individual_plot(bat_new_individual_density(fit_all, theta), df_track)
-save_figure(p_all, "new_bat_all", 7.4, 5.2)
+save_figure(p_all, "new_bat_all", 7.4, 4.6)
 ```
 
 ### Does the mixture predict the bearings better?
@@ -510,7 +510,7 @@ bat_population_table(fit_eyes)
 ```{r}
 #| cell-id: "eyes-figure"
 p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta), df_track)
-save_figure(p_eyes, "new_bat_eyes", 7.4, 5.2)
+save_figure(p_eyes, "new_bat_eyes", 7.4, 4.6)
 ```
 
 With covered eyes, directed travel is less precise: the concentration is 2.7 [2.2, 3.2], compared with 4.0 [3.5, 4.6] in the control. The mixture weight, *p*(directed), is the same (0.96), and both groups fly toward the goal. The predictive density of a new bat is therefore lower at the goal with covered eyes, and wider.
@@ -541,7 +541,7 @@ bat_population_table(fit_none)
 ```{r}
 #| cell-id: "none-figure"
 p_none <- new_individual_plot(bat_new_individual_density(fit_none, theta), df_track)
-save_figure(p_none, "new_bat_none", 7.4, 5.2)
+save_figure(p_none, "new_bat_none", 7.4, 4.6)
 ```
 
 The prediction is now the same for all treatments. It lies slightly above most of the observed densities near the goal in the bats with covered eyes, and slightly below them in the control. These differences are small compared with the differences between bats.

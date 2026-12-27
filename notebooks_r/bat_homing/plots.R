@@ -303,23 +303,23 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
 PREDICTION_BIN_DEG <- 20
 
 # The posterior predictive density of a new bat under each treatment, for any
-# of the four models: its bearings (top) and its mean direction (bottom),
-# relative to the goal at the top of each ring. `density` is
-# bat_new_individual_density(). The curves are drawn outward from the inner ring
-# (posterior mean and pointwise 90% HDI), and the dashed ring is the density of
-# uniform directions. The two rows have different scales. Open circles are the
-# observed values: the density of the bearings in bins of 20 degrees, averaged
-# over bats, and the mean direction of each bat.
+# of the four models: its bearings (top) and its mean direction (bottom). The
+# line marks the direction to the goal. `density` is
+# bat_new_individual_density(). The curves are drawn outward from the ring
+# (posterior mean and pointwise 90% HDI), and the two rows have different
+# scales. Open circles are the observed values. In the top row, they are the
+# density of the bearings in bins of 20 degrees, averaged over bats. In the
+# bottom row, each circle inside the ring is the mean direction of one bat.
 new_individual_plot <- function(density, df_track) {
-  base <- 0.34
-  scale <- (1 - base) / c("Bearings" = 0.56, "Mean direction\nof a bat" = 1.15)
+  ring <- 0.5
+  scale <- (1 - ring) / c("Bearings" = 0.60, "Mean direction\nof a bat" = 1.15)
   kinds <- names(scale)
   density$kind <- factor(kinds[density$kind], levels = kinds)
   density$theta <- density$theta %% (2 * pi)
   density <- density[order(density$kind, density$treatment, density$theta), ]
   first <- density[!duplicated(density[c("kind", "treatment")]), ]
   density <- rbind(density, transform(first, theta = theta + 2 * pi))
-  radius <- function(d, kind) base + unname(scale[as.character(kind)]) * d
+  radius <- function(d, kind) ring + unname(scale[as.character(kind)]) * d
   for (column in c("mean", "low", "high")) density[[column]] <- radius(density[[column]], density$kind)
   observed <- bat_observed_density(df_track, seq(-180, 180, PREDICTION_BIN_DEG) * pi / 180)
   bats <- df_track[!duplicated(df_track$tag), ]
@@ -328,32 +328,23 @@ new_individual_plot <- function(density, df_track) {
   points <- rbind(
     data.frame(theta = observed$theta, r = radius(observed$density, kinds[1]),
                treatment = observed$treatment, kind = kinds[1]),
-    data.frame(theta = directions, r = 1, treatment = bats$treatment, kind = kinds[2]))
+    data.frame(theta = directions, r = 0.41, treatment = bats$treatment, kind = kinds[2]))
   points$theta <- points$theta %% (2 * pi)
   points$kind <- factor(points$kind, levels = kinds)
-  circle <- seq(0, 2 * pi, length.out = 361)
-  ring <- function(r, kind) data.frame(theta = circle, r = r, kind = factor(kind, levels = kinds))
-  uniform <- do.call(rbind, lapply(kinds, function(k) ring(radius(1 / (2 * pi), k), k)))
   labels <- setNames(paste0(treatment_names, "\n", table(bats$treatment), " bats"),
                      names(treatment_names))
-  text <- data.frame(theta = c(0, pi), r = 1.17, label = c("goal", "180\u00b0"))
   ggplot(density, aes(theta, colour = treatment, fill = treatment)) +
-    paper_ring(ring = base, rmax = 1.2, crosshair = FALSE) +
-    geom_path(data = ring(1, kinds[2]), aes(theta, r), inherit.aes = FALSE,
-              colour = PAPER_RING, linewidth = pt(0.7)) +
-    geom_path(data = uniform, aes(theta, r, linetype = "Uniform"), inherit.aes = FALSE,
-              colour = PAPER_MUTED, linewidth = pt(0.7)) +
+    paper_ring(ring = ring, rmax = 1.06, crosshair = FALSE) +
+    annotate("segment", x = 0, xend = 0, y = ring, yend = 1.06, colour = "#9a9a9a",
+             linewidth = pt(0.7)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.3, colour = NA) +
-    geom_path(aes(y = mean, linetype = "New bat (mean, 90% HDI)"), linewidth = pt(1.6)) +
-    geom_point(data = points, aes(y = r, shape = "Observed"), fill = "white", stroke = 0.8,
-               size = 1.5) +
-    geom_text(data = text, aes(theta, r, label = label), inherit.aes = FALSE,
-              colour = PAPER_MUTED, size = 7 / .pt, family = "Arial") +
+    geom_path(aes(y = mean, linetype = "New bat (mean, 90% HDI)"), linewidth = pt(1.5)) +
+    geom_point(data = points, aes(y = r, shape = "Observed"), fill = "white", stroke = 0.7,
+               size = 1.3) +
     facet_grid(kind ~ treatment, switch = "y", labeller = labeller(treatment = labels)) +
     scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"),
                         guide = "none") +
-    scale_linetype_manual(values = c("New bat (mean, 90% HDI)" = "solid", "Uniform" = "42"),
-                          name = NULL) +
+    scale_linetype_manual(values = c("New bat (mean, 90% HDI)" = "solid"), name = NULL) +
     scale_shape_manual(values = c("Observed" = 21), name = NULL) +
     guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
