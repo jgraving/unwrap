@@ -684,7 +684,7 @@ data.frame(treatment = treatment_names, inside = round(tapply(population_ppc$ins
            row.names = NULL)
 ```
 
-The model reproduces the peak at the goal and the spread around it in every treatment. The observed density is inside the interval at 88% of the angles for the control bats, at 92% with covered eyes, and at all angles in the other two treatments.
+The model reproduces the peak at the goal and the spread around it in every treatment. The observed density is inside the interval at 88% of the angles for the control bats and at all angles in the other three treatments.
 
 The next figure compares each **observed bat** with new bearings of the same bat, from its own fitted direction, concentration and mixture weight. Each panel has its own scale.
 
@@ -695,7 +695,7 @@ save_figure(individual_ppc_plot(individual_ppc), "bat_individual_ppc", 7.2, 5.8)
 round(with(individual_ppc, mean(observed >= low & observed <= high)), 2)
 ```
 
-The densities have the same shape for most bats, but the observed one is more uneven. On average, it is inside the 90% HDI at 80% of the angles. One reason is that successive bearings are more similar than the model assumes, so a bat has several bearings in nearly the same direction. The [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines this.
+The densities have the same shape for most bats, but the observed one is more uneven. On average, it is inside the 90% HDI at 81% of the angles. One reason is that successive bearings are more similar than the model assumes, so a bat has several bearings in nearly the same direction. The [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines this.
 
 ## Where along the flight are the bats directed?
 
