@@ -1,6 +1,6 @@
 """Simulations of the conditions in which the paper's models are used.
 
-``fit.py`` checks two basic model forms in one favorable design. The five
+``fit.py`` checks two basic model forms in one favorable design. The six
 studies here vary the design, to show where the models recover the truth and
 where they do not:
 
@@ -18,9 +18,14 @@ where they do not:
   concentrations and mixture weights of the von Mises component (the bat model),
   against a von Mises, and von Mises headings with and without correlated steps;
 * ``correlated_steps``: headings that depend on the previous ones, fitted as if
-  they were independent, on all steps and on every second and fourth step.
+  they were independent, on all steps and on every second and fourth step;
+* ``locust_directions``: the locust order-density model on simulated locusts with
+  the density, order and number of headings of the real ones, with independent steps and
+  with steps correlated like those of the real locusts, and with effects on how closely the locusts agree, on how
+  concentrated each one is, on both or on neither.
 
-Correlated headings come from a Gaussian copula (:func:`correlated_headings`),
+Correlated headings come from a Gaussian copula (:func:`correlated_headings`), or for
+``locust_directions`` from a process that also curves (:func:`wandering_headings`),
 so their marginal distribution is exactly the one of the fitted model. The
 correlation changes how much information the steps carry, not the distribution
 that the model describes, so these simulations check the uncertainty: the width of
@@ -103,6 +108,38 @@ def correlated_headings(mu, kappa, rho, rng):
     return mu + vonmises_quantile(p, kappa)
 
 
+def wandering_headings(mu, kappa, speed, damping, n_steps, rng, substeps=8):
+    """von Mises headings, ``(individuals, n_steps)``, of individuals that turn smoothly and
+    drift around their mean direction ``mu``: a Langevin process, whose turning rate
+    persists for a while and is pulled back towards ``mu``. Its stationary distribution is
+    exactly ``vonMises(mu, kappa)``, and headings can turn full circles.
+
+    ``speed`` sets how fast headings change, in radians per step, and ``damping`` how fast
+    the turning rate is forgotten, per step: small values give curved paths. ``speed`` is
+    multiplied by the circular standard deviation of the headings, so that the residual
+    autocorrelation hardly depends on ``kappa``. All arguments have one value per individual."""
+    from unwrap.vonmises import resultant_length_from_concentration
+
+    dt = 1 / substeps
+    turning_sd = speed * np.sqrt(1 - resultant_length_from_concentration(kappa) ** 2)
+    pull = turning_sd ** 2 * kappa * dt / 2
+    kept = np.exp(-damping * dt)
+    noise = turning_sd * np.sqrt(1 - kept ** 2)
+    deviation = rng.vonmises(0, kappa)
+    turning = turning_sd * rng.normal(size=len(kappa))
+    out = np.empty((len(kappa), n_steps))
+    out[:, 0] = deviation
+    for t in range(1, n_steps):
+        for _ in range(substeps):
+            turning = turning - pull * np.sin(deviation)
+            deviation = deviation + turning * dt / 2
+            turning = kept * turning + noise * rng.normal(size=len(kappa))
+            deviation = deviation + turning * dt / 2
+            turning = turning - pull * np.sin(deviation)
+        out[:, t] = deviation
+    return wrap(np.asarray(mu)[:, None] + out)
+
+
 def wrap(y):
     from unwrap.circular import wrap_pi
 
@@ -160,13 +197,13 @@ def build(formulas, df, priors, family="vonmises"):
     return model
 
 
-def fit(model, seed, angles, transform=None):
+def fit(model, seed, angles, transform=None, adaptation=ADAPTATION):
     """Sample a model. Returns the fit and its convergence check. ``angles``
-    names the directions, of which a candidate may lack some, and ``transform``
-    is applied to the fit before the check."""
+    names the directions, of which a candidate may lack some, ``transform``
+    is applied to the fit before the check, and ``adaptation`` is the mass matrix."""
     t0 = time.time()
     pm_model = model.backend.model if hasattr(model, "backend") else model
-    idata = sample_nutpie(pm_model, seed, adaptation=ADAPTATION,
+    idata = sample_nutpie(pm_model, seed, adaptation=adaptation,
                           draws=int(os.environ.get("SIM_DRAWS", DRAWS)))
     if transform is not None:
         idata = transform(idata)
@@ -598,6 +635,110 @@ def run_correlated_steps(cell, seeds):
 
 
 # ----------------------------------------------------------------------
+# The locust order-density design
+# ----------------------------------------------------------------------
+#: Density, order (both rescaled to -1 to 1) and number of headings of each locust.
+LOCUST_DESIGN = Path(__file__).with_name("locust_design.csv")
+#: The true values. The slopes are those of density, order and their interaction. The
+#: population direction and the values of κ_μ are posterior means of
+#: ``locust_marching.models.direction_agreement_model``. Those of κ are not: a short walk with
+#: correlated steps looks more concentrated than the locust is, so with the posterior means
+#: the simulated locusts look more concentrated than the real ones (observed mean resultant
+#: length at the lowest order: 0.51, against 0.43 in the data). With these values it matches the
+#: data at every order and every density (``locust_steps.py fit``).
+LOCUST_TRUTH = {"mu": 0.06, "kappa_intercept": 0.26, "kappa_slope": (0.28, 1.02, 0.48),
+                "sigma": 0.46, "kmu_intercept": 2.38, "kmu_slope": (1.16, 3.03, 1.21)}
+#: Change of the mean resultant length from the lowest to the highest order that the model
+#: estimates from the locust data (posterior means).
+LOCUST_ESTIMATES = {"within": 0.56, "between": 0.76}
+SLOPE_NAMES = ("density", "order", "interaction")
+#: How the simulated locusts turn (:func:`wandering_headings`): intercept and effects of
+#: density and order on the logs of the speed and the damping, and the SD of the log speed
+#: between locusts. With these values the residual autocorrelation 1 to 3 steps apart, its
+#: SD between locusts and the turning-angle correlation are close to those of the data at
+#: every order and every density (``locust_steps.py fit``).
+LOCUST_TURNS = {"speed": (0.69, 0.25, 0.16), "damping": (1.81, 0.41, 0.33), "sd": 0.23}
+#: Steps of the simulated locusts: independent, or correlated like those of the data.
+LOCUST_STEPS = ["independent", "like the locusts"]
+
+
+def simulate_locust_directions(cell, rng, turns=LOCUST_TURNS, true_values=LOCUST_TRUTH):
+    """A table with the columns of the locust study, and the true parameters. ``turns`` says
+    how locusts with correlated steps turn (:data:`LOCUST_TURNS`), and ``true_values`` gives
+    the parameters when density and order affect both concentrations."""
+    from locust_marching.models import animal_predictors
+
+    on_kappa, on_agreement = COVARIATE_MODELS[cell["truth"]]
+    truth = {**true_values, "kappa_slope": np.array(true_values["kappa_slope"]) * on_kappa,
+             "kmu_slope": np.array(true_values["kmu_slope"]) * on_agreement}
+    design = pd.read_csv(LOCUST_DESIGN)
+    design["animal_id"] = pd.Categorical(np.arange(len(design)))
+    df = design.loc[design.index.repeat(design["steps"])].reset_index(drop=True)
+    x = animal_predictors(df).to_numpy()
+    agreement = softplus(truth["kmu_intercept"] + x @ truth["kmu_slope"])
+    kappa = np.exp(truth["kappa_intercept"] + x @ truth["kappa_slope"]
+                   + truth["sigma"] * rng.normal(size=len(design)))
+    direction = rng.vonmises(truth["mu"], agreement)
+    if cell["steps"] == "independent":
+        y = [correlated_headings(d, np.full((1, n), k), 0.0, rng)[0]
+             for d, k, n in zip(direction, kappa, design["steps"])]
+        df["y"] = wrap(np.concatenate(y))
+    else:
+        predictors = np.column_stack([np.ones(len(design)), design["t_density"], design["t_order"]])
+        speed, damping = (np.exp(predictors @ turns[name]) for name in ("speed", "damping"))
+        speed = speed * np.exp(turns["sd"] * rng.normal(size=len(design)))
+        y = wandering_headings(direction, kappa, speed, damping, design["steps"].max(), rng)
+        df["y"] = y[np.arange(y.shape[1]) < design["steps"].to_numpy()[:, None]]
+    return df.assign(density=df["t_density"], order=df["t_order"]), truth
+
+
+def locust_quantities(posterior, df):
+    """The parameters by name, and the mean resultant length of the headings of a
+    typical locust (``within``) and of the locusts' mean directions (``between``) at the
+    lowest and highest order and the mean density, with their difference.
+    ``posterior`` maps the names of :data:`LOCUST_TRUTH` to draws, slopes in the last axis."""
+    from unwrap.vonmises import resultant_length_from_concentration
+
+    out = {name: posterior[name] for name in ("mu", "sigma")}
+    density = df["t_density"].mean()
+    centre = np.array([density, df["t_order"].mean(), (df["t_density"] * df["t_order"]).mean()])
+    for part, name, inverse_link in (("within", "kappa", np.exp), ("between", "kmu", softplus)):
+        intercept, slope = posterior[f"{name}_intercept"], posterior[f"{name}_slope"]
+        out[f"{name}_intercept"] = intercept
+        out |= {f"{name}_{s}": slope[..., i] for i, s in enumerate(SLOPE_NAMES)}
+        low, high = (resultant_length_from_concentration(inverse_link(
+            intercept + slope @ (np.array([density, order, density * order]) - centre)))
+            for order in (-1, 1))
+        out |= {f"{part}_low": low, f"{part}_high": high, f"{part}_change": high - low}
+    return out
+
+
+def run_locust_directions(cell, seeds):
+    """The model of the study, sampled with centred offsets: with a median of 34 headings
+    per locust they are well known. On one dataset with a median of 40, 300 draws of one chain gave a lowest
+    bulk ESS of 123 in 15 s, against 22 in 55 s with the parameterization of the study."""
+    from locust_marching.direction_agreement import fitted_animals
+    from locust_marching.models import direction_agreement_model
+    from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
+
+    df, truth = simulate_locust_directions(cell, np.random.default_rng(seeds[0]))
+    idata, check = fit(direction_agreement_model(df, centred=True), seeds[1], ("mu",),
+                       adaptation="diag")
+    names = list(LOCUST_TRUTH)
+    draws = {n: idata.posterior[n].stack(s=("chain", "draw")).transpose("s", ...).to_numpy()
+             for n in names}
+    true = {k: float(v) for k, v in locust_quantities(truth, df).items()}
+    params = score_parameters(locust_quantities(draws, df), true, ("mu",))
+    _, direction, kappa = fitted_animals(idata, df)
+    keep = np.linspace(0, len(direction) - 1, 200).astype(int)
+    expected = expected_vector(direction[keep], kappa[keep])[:, df["animal_id"].cat.codes]
+    residual = residual_autocorrelation(df["y"].to_numpy(), expected,
+                                        Steps(df["animal_id"].astype(str).to_numpy()), lags=range(1, 4))
+    return {"truth": true, "fits": {"both": check}, "params": {"both": params}, "loo": {},
+            "residual_autocorrelation": json.loads(pd.DataFrame(residual).to_json(orient="records"))}
+
+
+# ----------------------------------------------------------------------
 # The design
 # ----------------------------------------------------------------------
 #: Correlation of the normal series behind the simulated headings. In headings
@@ -641,6 +782,8 @@ STUDIES = {
                       + cells(truth=["one direction"], kappa=[2.0], rho=CORRELATIONS)
                       + [BAT_LIKE, {**BAT_LIKE, "rho": BAT_CORRELATION}]),
     "correlated_steps": (run_correlated_steps, cells(rho=CORRELATIONS, effect=[True, False])),
+    "locust_directions": (run_locust_directions,
+                          cells(truth=list(COVARIATE_MODELS), steps=LOCUST_STEPS)),
 }
 
 

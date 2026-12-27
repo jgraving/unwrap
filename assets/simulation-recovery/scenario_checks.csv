@@ -225,3 +225,11 @@ correlated_steps,9,"rho=0.9, effect=False","x, every 2",100,100,1.0051,0,31.064
 correlated_steps,9,"rho=0.9, effect=False","no x, every 2",100,100,1.0054,0,27.301
 correlated_steps,9,"rho=0.9, effect=False","x, every 4",100,100,1.0057,0,18.808
 correlated_steps,9,"rho=0.9, effect=False","no x, every 4",100,100,1.0063,0,16.321
+locust_directions,0,"truth=neither, steps=independent",both,100,100,1.0068,0,262.87
+locust_directions,1,"truth=neither, steps=like the locusts",both,100,100,1.0075,0,243.89
+locust_directions,2,"truth=concentration, steps=independent",both,100,100,1.0067,0,279.97
+locust_directions,3,"truth=concentration, steps=like the locusts",both,100,100,1.0076,0,249.36
+locust_directions,4,"truth=agreement, steps=independent",both,100,100,1.0067,0,267.49
+locust_directions,5,"truth=agreement, steps=like the locusts",both,100,100,1.0065,0,267.38
+locust_directions,6,"truth=both, steps=independent",both,100,100,1.0057,0,259.15
+locust_directions,7,"truth=both, steps=like the locusts",both,100,100,1.0075,0,274.59
