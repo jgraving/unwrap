@@ -190,7 +190,7 @@ def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
         ax.set_ylim(0, 1.3)
         ax.set_title(name, fontsize=9, color=INK, pad=7)
     fig.legend(handles=[
-        Line2D([], [], color=INK, lw=1.7, label="New beetle (mean, 90% HDI)"),
+        Line2D([], [], color=INK, lw=1.7, label="Model prediction (mean, 90% HDI)"),
         Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
                label="Observed mean direction of a beetle"),
         Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
