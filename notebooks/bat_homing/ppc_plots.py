@@ -57,17 +57,17 @@ def plot_individual_ppc(check, *, save=True, save_path=None):
     """One ring plot per bat of :func:`bat_homing.ppc.individual_ppc`, with the bats of
     each treatment together. Each panel has its own scale, because the densities of the
     bats have peaks of very different heights."""
-    columns, cell, margin, gap, legend = 10, 0.63, 0.9, 0.14, 0.3   # inches
+    columns, cell, margin, gap, legend, edge = 10, 0.63, 1.0, 0.14, 0.3, 0.1   # inches
     individuals = check["individuals"]
     blocks = [[c for c in individuals if c["treatment"] == t]
               for t in range(len(TREATMENT_LABELS))]
     rows = [int(np.ceil(len(block) / columns)) for block in blocks]
-    width = margin + columns * cell
-    height = sum(rows) * cell + gap * (len(rows) - 1) + legend
+    width = margin + columns * cell + edge
+    height = sum(rows) * cell + gap * (len(rows) - 1) + legend + 2 * edge
     fig = plt.figure(figsize=(width, height), dpi=plots.DEFAULT_DISPLAY_DPI)
-    top = height
+    top = height - edge
     for block, label, color, n_rows in zip(blocks, TREATMENT_LABELS, PALETTE, rows):
-        fig.text(0.0, (top - cell / 2) / height, label, color=color, fontsize=8, va="center")
+        fig.text(edge / width, (top - cell / 2) / height, label, color=color, fontsize=8, va="center")
         for k, individual in enumerate(block):
             row, column = divmod(k, columns)
             ax = fig.add_axes([(margin + column * cell) / width,
@@ -76,6 +76,6 @@ def plot_individual_ppc(check, *, save=True, save_path=None):
             draw_check(ax, check["angles"], individual, color,
                        density_scale([individual]), lw=0.9)
         top -= n_rows * cell + gap
-    check_legend(fig, 0.0)
+    check_legend(fig, edge / height)
     _save(fig, save, save_path)
     return fig

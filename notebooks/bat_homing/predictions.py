@@ -10,7 +10,8 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm, vonmises
+from scipy.special import ive
+from scipy.stats import vonmises
 
 from unwrap.diagnostics import circular_summary
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
@@ -117,41 +118,47 @@ def population_table(idata, hdi_prob=0.90):
     return pd.DataFrame(table, columns=columns).set_index("Parameter")
 
 
-def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=123):
+def new_individual_density(post, theta, *, n_draws=None, n_nodes=20, n_harmonics=40):
     """The posterior predictive density of a new bat at the angles ``theta``.
 
     Returns two arrays ``(4, n_draws, len(theta))``: the density of its
     bearings, and the density of its mean direction. In each posterior draw, the
-    first is the average over ``n_individuals`` simulated bats, whose
-    directions, concentrations and mixture weights are drawn from
-    the fitted differences between bats."""
-    rng = np.random.default_rng(seed)
+    first is the average over the fitted population of bats, who differ in
+    direction, concentration and mixture weight. It is calculated without
+    simulation: as a Fourier series over the angle, in which the average over the
+    directions is a product, and with Gauss-Hermite quadrature (``n_nodes``) over
+    the concentrations and weights. All draws are used unless ``n_draws`` is set."""
     draws = population_draws(post, n_draws)
-    S = len(draws.mu)
-    shape = (S, n_individuals)
-    if draws.direction_kappa is not None:
-        offset = vonmises.rvs(draws.direction_kappa[:, None], size=shape, random_state=rng)
-    else:
-        offset = rng.standard_normal(shape) * draws.direction_sd[:, None]
-    z_kappa = rng.standard_normal(shape) * draws.kappa_sd[:, None]
-    z_w = rng.standard_normal(shape) * draws.w_sd[:, None] if draws.w_sd is not None else None
+    z, node_weight = np.polynomial.hermite_e.hermegauss(n_nodes)
+    node_weight = node_weight / node_weight.sum()
+    order = np.arange(1, n_harmonics + 1)
 
-    bearings = np.empty((len(TREATMENTS), S, len(theta)))
-    directions = np.empty_like(bearings)
+    def harmonics(kappa):
+        """Fourier coefficients of a von Mises density, for each value of ``kappa``."""
+        kappa = np.asarray(kappa)[..., None]
+        return ive(order, kappa) / ive(0, kappa)
+
+    def density(mu, coefficients):
+        """The density with these Fourier coefficients (draws, order) around ``mu``."""
+        turn = np.exp(1j * order * mu[:, None])
+        wave = np.exp(-1j * np.outer(order, theta))
+        return (1 + 2 * ((coefficients * turn) @ wave).real) / (2 * np.pi)
+
+    if draws.direction_kappa is not None:
+        spread = harmonics(draws.direction_kappa)
+    else:  # a Normal distribution wrapped around the circle
+        spread = np.exp(-0.5 * (order * draws.direction_sd[:, None]) ** 2)
+    bearings, directions = [], []
     for t in range(len(TREATMENTS)):
-        mu = draws.mu[:, t, None]
-        kappa = softplus(draws.eta_kappa[:, t, None] + z_kappa)
-        w = 1.0 if z_w is None else inverse_logit(draws.logit_w[:, t, None] + z_w)
-        for j, angle in enumerate(theta):
-            directed = vonmises.pdf(angle, kappa, loc=mu + offset)
-            bearings[t, :, j] = (w * directed + (1 - w) / (2 * np.pi)).mean(axis=1)
-        away = np.asarray(theta)[None, :] - mu
-        if draws.direction_kappa is not None:
-            directions[t] = vonmises.pdf(away, draws.direction_kappa[:, None])
-        else:  # a Normal distribution wrapped around the circle
-            directions[t] = sum(norm.pdf(away + 2 * np.pi * turn, scale=draws.direction_sd[:, None])
-                                for turn in range(-2, 3))
-    return bearings, directions
+        mu = draws.mu[:, t]
+        kappa = softplus(draws.eta_kappa[:, t, None] + draws.kappa_sd[:, None] * z)
+        coefficients = np.einsum("k,skm->sm", node_weight, harmonics(kappa))
+        if draws.logit_w is not None:
+            w = inverse_logit(draws.logit_w[:, t, None] + draws.w_sd[:, None] * z)
+            coefficients = coefficients * (w @ node_weight)[:, None]
+        bearings.append(density(mu, coefficients * spread))
+        directions.append(density(mu, spread))
+    return np.array(bearings), np.array(directions)
 
 
 def individual_density(post, df_track, theta, *, n_draws=500):

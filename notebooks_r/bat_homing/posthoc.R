@@ -309,36 +309,48 @@ bat_sampling_checks <- function(fit) {
              "lowest tail ESS" = floor(min(checks$ess_tail)), check.names = FALSE)
 }
 
+# Nodes and weights of Gauss-Hermite quadrature for the average over a standard Normal
+# distribution, from the eigenvalues of the Jacobi matrix.
+normal_quadrature <- function(n) {
+  jacobi <- matrix(0, n, n)
+  jacobi[cbind(1:(n - 1), 2:n)] <- jacobi[cbind(2:n, 1:(n - 1))] <- sqrt(1:(n - 1))
+  e <- eigen(jacobi, symmetric = TRUE)
+  list(z = e$values, weight = e$vectors[1, ]^2)
+}
+
 # The posterior predictive density of a new bat at the angles `theta`: of its
 # bearings (kind 1) and of its mean direction (kind 2), as the posterior mean
-# and pointwise 90% HDI. In each posterior draw, the first is the average over
-# n_individuals simulated bats, whose directions, concentrations and mixture
-# weights are drawn from the fitted differences between bats.
-bat_new_individual_density <- function(fit, theta, n_draws = 500L, n_individuals = 200L,
-                                       prob = 0.90, seed = 123) {
-  set.seed(seed)
+# and pointwise 90% HDI. In each posterior draw, the first is the average over the
+# fitted population of bats, who differ in direction, concentration and mixture weight.
+# It is calculated without simulation: as a Fourier series over the angle, in which the
+# average over the directions is a product, and with Gauss-Hermite quadrature over the
+# concentrations and weights.
+bat_new_individual_density <- function(fit, theta, n_draws = 4000L, prob = 0.90,
+                                       n_nodes = 20L, n_harmonics = 40L) {
   draws <- bat_population_draws(fit, n_draws)
-  S <- length(draws$idx)
-  normal <- function(sd) matrix(rnorm(S * n_individuals), S) * sd
-  offset <- if (is.null(draws$direction_kappa)) normal(draws$direction_sd) else
-    t(vapply(draws$direction_kappa, function(k) rvm0(n_individuals, k), numeric(n_individuals)))
-  z_kappa <- normal(draws$kappa_sd)
-  z_w <- if (!is.null(draws$w_sd)) normal(draws$w_sd)
+  nodes <- normal_quadrature(n_nodes)
+  order <- seq_len(n_harmonics)
+  # Fourier coefficients of a von Mises density [length(kappa) x order].
+  harmonics <- function(kappa) vapply(order, function(m)
+    besselI(kappa, m, expon.scaled = TRUE) / besselI(kappa, 0, expon.scaled = TRUE),
+    numeric(length(kappa)))
+  # The density [draws x theta] with these coefficients around the directions `mu`.
+  density <- function(mu, coefficients) (1 + 2 * (
+    (coefficients * cos(outer(mu, order))) %*% cos(outer(order, theta)) +
+    (coefficients * sin(outer(mu, order))) %*% sin(outer(order, theta)))) / (2 * pi)
+  # Without a uniform component, the directions have a Normal distribution wrapped
+  # around the circle.
+  spread <- if (is.null(draws$direction_kappa))
+    exp(-0.5 * outer(draws$direction_sd, order)^2) else harmonics(draws$direction_kappa)
   do.call(rbind, lapply(1:4, function(t) {
-    mu <- draws$mu[, t] + offset
-    kappa <- softplus(draws$eta_kappa[, t] + z_kappa)
-    w <- if (is.null(z_w)) 1 else plogis(draws$logit_w[, t] + z_w)
-    log_norm <- log(2 * pi) + log_i0(kappa)
-    bearings <- vapply(theta, function(a)
-      rowMeans(w * exp(kappa * cos(a - mu) - log_norm) + (1 - w) / (2 * pi)), numeric(S))
-    directions <- vapply(theta, function(a) {
-      away <- a - draws$mu[, t]
-      if (!is.null(draws$direction_kappa)) return(vonmises_pdf(away, 0, draws$direction_kappa))
-      rowSums(vapply(-2:2, function(turn)  # a Normal distribution wrapped around the circle
-        dnorm(away + 2 * pi * turn, 0, draws$direction_sd), numeric(S)))
-    }, numeric(S))
+    mu <- draws$mu[, t]
+    coefficients <- Reduce(`+`, lapply(seq_len(n_nodes), function(k)
+      nodes$weight[k] * harmonics(softplus(draws$eta_kappa[, t] + draws$kappa_sd * nodes$z[k]))))
+    if (!is.null(draws$w_sd))
+      coefficients <- coefficients *
+        as.numeric(plogis(draws$logit_w[, t] + outer(draws$w_sd, nodes$z)) %*% nodes$weight)
     do.call(rbind, lapply(1:2, function(kind) {
-      d <- list(bearings, directions)[[kind]]
+      d <- density(mu, if (kind == 1) coefficients * spread else spread)
       data.frame(treatment = factor(t, levels = 1:4), kind = kind, theta = theta,
                  t(apply(d, 2, interval_row, prob = prob)))
     }))
@@ -363,7 +375,7 @@ bat_new_individuals <- function(fit, treatment, n_draws) {
 # (level = "population", every bat with the same weight), or for each observed bat
 # (level = "individual"). One row per angle and treatment or bat, with the observed
 # density and the median and 90% HDI of the simulated ones.
-bat_ppc <- function(fit, df_track, tag_grid, level, n_draws = 400L, seed = 123) {
+bat_ppc <- function(fit, df_track, tag_grid, level, n_draws = 2000L, seed = 123) {
   set.seed(seed)
   theta <- seq(-pi, pi, length.out = 181L)
   treatment <- as.integer(tag_grid$treatment)

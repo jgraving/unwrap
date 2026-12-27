@@ -18,7 +18,7 @@ from unwrap.vonmises import vonmises_pdf
 
 from .numerics import KAPPA_UNIFORM, mixture_draws, mixture_terms, treat_levels_and_labels
 
-N_DRAWS = 400                #: Posterior draws with one simulated dataset each.
+N_DRAWS = 2000               #: Posterior draws with one simulated dataset each.
 N_ANGLES = 181               #: Angles at which the densities are evaluated.
 SEED = 123                   #: Seed of the posterior draws and the simulated bearings.
 HDI_PROB = 0.90              #: Probability of the pointwise intervals.

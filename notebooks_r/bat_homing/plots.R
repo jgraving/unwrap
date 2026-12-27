@@ -168,6 +168,8 @@ PREDICTION_BIN_DEG <- 20
 # scales. Open circles are the observed values. In the top row, they are the
 # density of the bearings in bins of 20 degrees, averaged over bats. In the
 # bottom row, each circle inside the ring is the mean direction of one bat.
+# The density of the bearings is an average over bats from the fitted population,
+# and its band the uncertainty of this average.
 new_individual_plot <- function(density, df_track) {
   ring <- 0.5
   scale <- (1 - ring) / c("Bearings" = 0.60, "Mean direction\nof a bat" = 1.15)
@@ -196,13 +198,13 @@ new_individual_plot <- function(density, df_track) {
     annotate("segment", x = 0, xend = 0, y = ring, yend = 1.06, colour = "#9a9a9a",
              linewidth = pt(0.7)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.3, colour = NA) +
-    geom_path(aes(y = mean, linetype = "New bat (mean, 90% HDI)"), linewidth = pt(1.5)) +
+    geom_path(aes(y = mean, linetype = "Model prediction (mean, 90% HDI)"), linewidth = pt(1.5)) +
     geom_point(data = points, aes(y = r, shape = "Observed"), fill = "white", stroke = 0.7,
                size = 1.3) +
     facet_grid(kind ~ treatment, switch = "y", labeller = labeller(treatment = labels)) +
     scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"),
                         guide = "none") +
-    scale_linetype_manual(values = c("New bat (mean, 90% HDI)" = "solid"), name = NULL) +
+    scale_linetype_manual(values = c("Model prediction (mean, 90% HDI)" = "solid"), name = NULL) +
     scale_shape_manual(values = c("Observed" = 21), name = NULL) +
     guides(linetype = guide_legend(order = 1), shape = guide_legend(order = 2)) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
@@ -216,7 +218,8 @@ new_individual_plot <- function(density, df_track) {
 # them. `densities` is a named list of bat_individual_density(), one per model.
 # Open circles are the observed density in bins of 20 degrees, and the dotted
 # line is the uniform density. The last model has the color of the treatment.
-individual_bearings_plot <- function(densities, df_track) {
+# `title` says how the bats were chosen.
+individual_bearings_plot <- function(densities, df_track, title = NULL) {
   models <- names(densities)
   curves <- do.call(rbind, Map(function(d, model) cbind(d, model = model), densities, models))
   curves$model <- factor(curves$model, levels = models)
@@ -228,7 +231,7 @@ individual_bearings_plot <- function(densities, df_track) {
               plot = FALSE)
     data.frame(tag = tag, angle = h$mids, density = h$density * 180 / pi)
   }))
-  titles <- setNames(paste0("Bat ", tags, "\n", treatment_names[as.character(treatment)]), tags)
+  titles <- setNames(paste0(treatment_names[as.character(treatment)], " (bat ", tags, ")"), tags)
   curves$tag <- factor(curves$tag, levels = tags)
   observed$tag <- factor(observed$tag, levels = tags)
   last <- if (length(models) > 1L) curves$model == models[length(models)] else FALSE
@@ -250,8 +253,9 @@ individual_bearings_plot <- function(densities, df_track) {
     scale_x_continuous(breaks = seq(-180, 180, 90),
                        labels = c("", "\u221290\u00b0", "goal", "90\u00b0", ""), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
-    labs(x = NULL, y = "Density (1/rad)") + theme_paper() +
-    theme(legend.position = "bottom", panel.spacing = grid::unit(10, "pt"))
+    labs(x = NULL, y = "Density (1/rad)", title = title) + theme_paper() +
+    theme(legend.position = "bottom", panel.spacing = grid::unit(10, "pt"),
+          plot.title = element_text(size = 9, hjust = 0.5, face = "plain"))
 }
 
 # --- comparisons of the models ------------------------------------------

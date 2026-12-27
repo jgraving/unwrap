@@ -24,7 +24,8 @@ MUTED = "#8a8a8a"
 def plot_new_individual(idata, df_track, *, save=True, save_path=None):
     """The posterior predictive density of a new bat under each treatment, for
     any of the four models: its bearings (top) and its mean direction (bottom).
-    The line marks the direction to the goal.
+    The line marks the direction to the goal. The density of the bearings is an average
+    over bats from the fitted population, and its band the uncertainty of this average.
 
     The curves are drawn outward from the ring (posterior mean and pointwise
     90% HDI), and the two rows have different scales. Open circles are the
@@ -32,7 +33,7 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
     bins of 20 degrees, averaged over bats. In the bottom row, each circle
     inside the ring is the mean direction of one bat."""
     theta = np.linspace(-np.pi, np.pi, 180, endpoint=False)
-    densities = new_individual_density(idata.posterior, theta, n_draws=500)
+    densities = new_individual_density(idata.posterior, theta, n_draws=4000)
     edges = np.deg2rad(np.arange(-180, 180 + BIN_DEG, BIN_DEG))
     centers = (edges[:-1] + edges[1:]) / 2
     observed = observed_density(df_track, edges)
@@ -63,7 +64,7 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
                        zorder=5, clip_on=False)
             ax.set_ylim(0, 1.06)
     fig.legend(handles=[
-        Line2D([], [], color=INK, lw=1.5, label="New bat (mean, 90% HDI)"),
+        Line2D([], [], color=INK, lw=1.5, label="Model prediction (mean, 90% HDI)"),
         Line2D([], [], color=INK, marker="o", mfc="white", mew=0.9, ls="none", ms=4.2,
                label="Observed"),
     ], loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
@@ -76,19 +77,20 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
     return fig
 
 
-def plot_individual_bearings(fits, df_track, tags, *, save=True, save_path=None):
+def plot_individual_bearings(fits, df_track, tags, title=None, *, save=True, save_path=None):
     """The bearings of a few observed bats and the density that each model in
     ``fits`` (``{label: idata}``) gives them, with the bat's own direction and
     concentration (posterior mean and pointwise 90% HDI). Open circles are the
     observed density in bins of 20 degrees, and the dotted line is the uniform
-    density. The last model is drawn in the color of the treatment."""
+    density. The last model is drawn in the color of the treatment. ``title`` says how
+    the bats were chosen."""
     theta = np.linspace(-np.pi, np.pi, 361)
     edges = np.deg2rad(np.arange(-180, 180 + BIN_DEG, BIN_DEG))
     centers = np.rad2deg((edges[:-1] + edges[1:]) / 2)
     densities = {label: individual_density(idata.posterior, df_track, theta)
                  for label, idata in fits.items()}
     levels = list(df_track["treatment"].cat.categories)
-    fig, axes = plt.subplots(1, len(tags), figsize=(7.4, 2.15), sharey=True)
+    fig, axes = plt.subplots(1, len(tags), figsize=(7.4, 2.25), sharey=True)
     for ax, tag in zip(axes, tags):
         bat = df_track[df_track["tag"] == tag]
         treatment = levels.index(bat["treatment"].iloc[0])
@@ -103,7 +105,7 @@ def plot_individual_bearings(fits, df_track, tags, *, save=True, save_path=None)
                     ls="-" if last else (0, (4, 2)))
         observed = np.histogram(bat["HeadingRadians"], edges, density=True)[0]
         ax.scatter(centers, observed, s=14, facecolor="white", edgecolor=INK, linewidth=0.9, zorder=5)
-        ax.set_title(f"Bat {tag}\n{TREATMENTS[treatment]}", fontsize=8.5, color=PALETTE[treatment])
+        ax.set_title(f"{TREATMENTS[treatment]} (bat {tag})", fontsize=8.5, color=PALETTE[treatment])
         ax.set(xlim=(-180, 180), xticks=[-180, -90, 0, 90, 180], ylim=(0, None))
         ax.set_xticklabels(["", "−90°", "goal", "90°", ""], fontsize=7.5)
         ax.tick_params(axis="y", labelsize=7.5)
@@ -116,6 +118,8 @@ def plot_individual_bearings(fits, df_track, tags, *, save=True, save_path=None)
                        label="Observed"),
                 Line2D([], [], color=MUTED, lw=0.8, ls=(0, (1, 2)), label="Uniform")]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=8)
+    if title:
+        fig.suptitle(title, fontsize=9, color=INK)
     fig.tight_layout(rect=(0, 0.09, 1, 1), pad=0.4)
     if save_path is not None:
         _save(fig, save, save_path)
