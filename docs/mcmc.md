@@ -46,15 +46,15 @@ to tune its step size, then retains 1,000 draws.
    **Predictor x** from −1 to +1 to see where the peak moves and whether
    it sharpens. Changing this viewing position reuses the same posterior
    draws.
-3. In **Treatments and individuals**, choose an individual and compare
-   its treatment estimates with the bold group baseline. Both mean
-   direction and concentration have individual offsets whose spreads
-   are learned across animals. The **Bimodal mixture** and **von
-   Mises–uniform** examples let you investigate a different source of
-   spread, in which observations can come from more than one component.
+3. In **Treatments and individuals**, choose an individual and compare its
+   treatment estimates with the bold group baseline. Both mean direction and
+   concentration have individual offsets whose spreads are estimated from all
+   animals. The **Bimodal mixture** and **von Mises–uniform** examples let you
+   investigate a different source of spread, in which observations can come
+   from more than one component.
 
 **Restart chains** replays the same simulated experiment. **New data**
 generates another sample under the selected settings. For the derivation
 of the likelihood and guidance on fitting these models, see the
-[Bayesian primer](bayes-basics.md), [circular GLMs](math/glms.md) and
-[multilevel GLMs](math/glmms.md).
+[Bayesian primer](bayes-basics.md), [circular GLMs](math/circular-glms.md) and
+[multilevel GLMs](math/multilevel-circular-glms.md).

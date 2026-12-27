@@ -1,9 +1,11 @@
-"""Show the source of the example helpers a notebook cell calls.
+"""Show the source of the functions a notebook cell calls.
 
 The example notebooks stay short by calling plotting and data-prep
 functions from their study's helper modules (``notebooks/<study>/plots.py``,
 ``notebooks/circular_regression_plots.py``, ``notebooks_r/<study>/posthoc.R``
-and so on). This hook lets a reader open that code without leaving the page:
+and so on) and from the packages (``unwrap/`` and ``R/``). This hook lets a
+reader open that code without leaving the page, so a notebook does not have to
+print a function's source:
 
 - Helper names in a cell's code become buttons that open the function's
   source in a popover (``docs/javascripts/helper-source.js``), with a link to
@@ -17,20 +19,25 @@ helper files, without importing or running either:
 - Python: the notebook's ``import`` and ``from ... import`` statements that
   name a module under ``notebooks/`` (a study package such as
   ``bat_homing`` or a sibling script such as ``circular_regression_plots``)
-  map each alias to its file. A cell's references to ``alias.function`` or
+  or a module of ``unwrap`` map each alias to its file. A cell's references to ``alias.function`` or
   to an imported function are looked up as top-level ``def``/``class``
-  statements in that file, following re-exports. Inside a helper, calls to
+  statements in that file (or lowercase names assigned from a call),
+  following re-exports. Inside a helper, calls to
   other functions of the same module or of modules it imports from the
-  study are linked the same way.
+  study or from ``unwrap`` are linked the same way.
 - R: the files under ``notebooks_r/`` that the notebook ``source()``s
   (named as ``"notebooks_r", "<study>", "<file>.R"`` or
-  ``"notebooks_r/<study>/<file>.R"``) define the helpers as top-level
-  ``name <- function(...)``; a call is a function-name token with that name.
+  ``"notebooks_r/<study>/<file>.R"``), and the package files under ``R/``
+  define the helpers as top-level ``name <- function(...)``; a call is a
+  function-name token with that name. The name of a Stan file of the study
+  (``"direction_agreement.stan"``) opens the whole program.
 
-Each function's source is rendered once per page, inside ``<template>``
-elements at the end of the page, so it is neither shown nor searched until
-a reader asks for it. Package code (``unwrap``, ``R/``) is documented in
-the API pages and is not attached.
+Each function's source is a small file of its own in the built site
+(``assets/source/<key>.html``), which the page loads when a reader opens the
+popover, so the pages stay small. The build writes the files; nothing under
+``docs/`` changes.
+
+``docs_source.py`` does the same for the code on the other pages of the site.
 """
 
 from __future__ import annotations
@@ -39,23 +46,29 @@ import ast
 import html
 import json
 import logging
+import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from mkdocs.plugins import event_priority
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
-from pygments.lexers import PythonLexer, SLexer
-from pygments.token import Name
+from pygments.lexers import MatlabLexer, PythonLexer, SLexer, StanLexer
+from pygments.token import Name, String
 
 _LOG = logging.getLogger("mkdocs.hooks.helper_source")
 ROOT = Path(__file__).resolve().parents[2]
 PY_ROOT = ROOT / "notebooks"
 R_ROOT = ROOT / "notebooks_r"
+PY_PACKAGE = ROOT / "unwrap"
+R_PACKAGE = ROOT / "R"
+MATLAB_ROOT = ROOT / "Matlab"
 
-# Most helpers a page may carry (direct ones plus the ones they call).
-MAX_HELPERS = 600
+# Where the built site keeps the source of each helper.
+SOURCE_DIR = "assets/source"
+_ALIAS = re.compile(r"^sys\.modules\[__name__\] = (\w+)$", re.M)
 
 
 @dataclass
@@ -77,6 +90,11 @@ class Helper:
     def rel(self) -> str:
         return self.path.relative_to(ROOT).as_posix()
 
+    @property
+    def at(self) -> str:
+        """The file and lines, as at the end of a GitHub link."""
+        return f"{self.rel}#L{self.start}-L{self.end}"
+
 
 def _key(path: Path, name: str) -> str:
     slug = re.sub(r"[^A-Za-z0-9]+", "-", path.relative_to(ROOT).with_suffix("").as_posix())
@@ -96,9 +114,18 @@ class PyModule:
         self.lines = self.source.splitlines()
         self.tree = ast.parse(self.source, filename=str(path))
         self.defs = {}
+        self.aliases = {}  # ``inv_softplus = inverse_softplus``
         for node in self.tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 self.defs[node.name] = node
+            elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                # Functions made by a call: ``set_style, _save = plots.study_style(...)``.
+                for target in node.targets:
+                    for name in getattr(target, "elts", [target]):
+                        if isinstance(name, ast.Name) and name.id.islower():
+                            self.defs[name.id] = node
+            elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Name):
+                self.aliases.update({t.id: node.value.id for t in node.targets if isinstance(t, ast.Name)})
         self.package = path.parent
         self._namespace = None
 
@@ -117,14 +144,21 @@ class PyModule:
         if (self.path, name) in seen:
             return None
         seen.add((self.path, name))
+        if name in self.aliases:
+            return self.helper(self.aliases[name], seen)
         target = self.namespace.get(name)
         if target and target[0] == "func":
             return target[1].helper(target[2], seen)
+        # A compatibility alias: ``sys.modules[__name__] = <package module>``.
+        alias = _ALIAS.search(self.source)
+        target = self.namespace.get(alias.group(1)) if alias else None
+        if target and target[0] == "module":
+            return target[1].helper(name, seen)
         return None
 
 
 class PyIndex:
-    """Helper modules under notebooks/, parsed on first use."""
+    """Modules under notebooks/ and unwrap/, parsed on first use."""
 
     def __init__(self):
         self.modules: dict[Path, PyModule | None] = {}
@@ -145,9 +179,11 @@ class PyIndex:
             init = base / "__init__.py"
             return self.module(init) if init.is_file() else None
         parts = dotted.split(".")
+        if parts[0] == "unwrap" and base == PY_ROOT:
+            base = ROOT
         for candidate in (base.joinpath(*parts).with_suffix(".py"),
                           base.joinpath(*parts, "__init__.py")):
-            if candidate.is_file() and PY_ROOT in candidate.parents:
+            if candidate.is_file() and {PY_ROOT, PY_PACKAGE} & set(candidate.parents):
                 return self.module(candidate)
         return None
 
@@ -189,7 +225,7 @@ class PyIndex:
         key = _key(module.path, name)
         if key not in self.helpers:
             node = module.defs[name]
-            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", ())])
             code = "\n".join(module.lines[start - 1:node.end_lineno])
             self.helpers[key] = Helper(key, name, module.path, start, node.end_lineno,
                                        "python", code, module=module, node=node)
@@ -198,18 +234,12 @@ class PyIndex:
     def references(self, tree, namespace, local_defs=None, skip=None):
         """Helpers referenced in ``tree`` in order of first use, and the token
         links: ``{("attr", alias, attr) | ("name", name): key}``."""
-        excluded = set()
-        for node in ast.walk(tree):
-            # print(inspect.getsource(models.f)) already shows the source.
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "getsource"):
-                excluded.update(id(n) for arg in node.args for n in ast.walk(arg))
         found, links = [], {}
 
         def add(helper, token):
             if helper is None or helper is skip:
                 return
-            links[token] = helper.key
+            links[token] = helper
             if helper not in found:
                 found.append(helper)
 
@@ -218,8 +248,6 @@ class PyIndex:
             key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)),
         )
         for node in nodes:
-            if id(node) in excluded:
-                continue
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
                 target = namespace.get(node.value.id)
                 if target and target[0] == "module":
@@ -280,7 +308,8 @@ _R_DEF = re.compile(r"^([A-Za-z.][\w.]*)[ \t]*(?:<-|=)[ \t]*function\b", re.MULT
 
 
 def _r_files(notebook):
-    files = []
+    """The package files and the study files that the notebook sources."""
+    files = sorted(R_PACKAGE.glob("*.R"))
     for cell in notebook["cells"]:
         if cell["cell_type"] != "code":
             continue
@@ -365,15 +394,23 @@ class RIndex:
             for name, (start, end, lines) in _r_definitions(path).items():
                 code = "\n".join(lines[start - 1:end])
                 self.helpers[name] = Helper(_key(path, name), name, path, start, end, "r", code)
+        for path in sorted({p for f in files if R_ROOT in f.parents for p in f.parent.glob("*.stan")}):
+            code = path.read_text(encoding="utf-8").rstrip("\n")
+            self.helpers[path.name] = Helper(_key(path, "stan"), path.name, path, 1,
+                                             code.count("\n") + 1, "stan", code, resolved=True)
 
     def references(self, code, skip=None):
         found, links = [], {}
         for token, value in SLexer().get_tokens(code):
-            if token in Name.Function and value in self.helpers:
+            if token in String:
+                value = value.strip("\"'")
+            elif token not in Name.Function:
+                continue
+            if value in self.helpers and (token in String) == (self.helpers[value].lang == "stan"):
                 helper = self.helpers[value]
                 if helper is skip:
                     continue
-                links[("name", value)] = helper.key
+                links[("string" if token in String else "name", value)] = helper
                 if helper not in found:
                     found.append(helper)
         return found, links
@@ -395,27 +432,87 @@ def _r_cells(notebook, index: RIndex):
     return cells
 
 
+# ---------------------------------------------------------------- MATLAB
+
+_MATLAB_DEF = re.compile(r"^function\b[ \t]*(?:[^=\n(]*=[ \t]*)?(\w+)", re.MULTILINE)
+
+
+class MatlabIndex:
+    """The functions in ``Matlab/unwrap_functions/`` (one per file) and the
+    local functions of the scripts in ``Matlab/``."""
+
+    def __init__(self):
+        self.files: dict[str, dict[str, Helper]] = {}  # {file name: {function name: helper}}
+        self.helpers: dict[str, Helper] = {}  # the shared functions
+        for path in sorted(MATLAB_ROOT.glob("*.m")):
+            self.files[path.name] = self._definitions(path)
+        for path in sorted((MATLAB_ROOT / "unwrap_functions").glob("*.m")):
+            self.helpers.update(self._definitions(path))
+
+    @staticmethod
+    def _definitions(path: Path) -> dict[str, Helper]:
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        starts = [(text.count("\n", 0, m.start()) + 1, m.group(1)) for m in _MATLAB_DEF.finditer(text)]
+        out = {}
+        for i, (first, name) in enumerate(starts):
+            end = starts[i + 1][0] - 1 if i + 1 < len(starts) else len(lines)
+            # The comments before the next function belong to that function.
+            while end > first and (not lines[end - 1].strip() or lines[end - 1].startswith("%")):
+                end -= 1
+            start = first
+            while start > 1 and lines[start - 2].startswith("%"):
+                start -= 1
+            out[name] = Helper(_key(path, name), name, path, start, end, "matlab",
+                               "\n".join(lines[start - 1:end]))
+        return out
+
+    def references(self, code, skip=None, local=None):
+        """Helpers named in ``code``. ``local`` holds the functions of the
+        same script, which win over the shared ones."""
+        known = {**self.helpers, **(local or {})}
+        found, links = [], {}
+        for token, value in MatlabLexer().get_tokens(code):
+            helper = known.get(value) if token is Name else None
+            if helper is None or helper is skip:
+                continue
+            links[("name", value)] = helper
+            if helper not in found:
+                found.append(helper)
+        return found, links
+
+    def resolve(self, helper: Helper):
+        if not helper.resolved:
+            helper.resolved = True
+            helper.refs, helper.links = self.references(
+                helper.code, skip=helper, local=self.files.get(helper.path.name))
+
+
 # ---------------------------------------------------------------- HTML
 
 _SPAN = r'<span class="{cls}">{name}</span>'
 _DOT = '<span class="o">.</span>'
 
 
-def _button(key: str, inner: str) -> str:
-    return (f'<button type="button" class="uw-src-ref" data-uw-src="{key}" '
-            f'title="Show the source of this helper">{inner}</button>')
+def _button(helper: Helper, inner: str) -> str:
+    return (f'<button type="button" class="uw-src-ref" data-uw-src="{helper.key}" '
+            f'data-uw-at="{helper.at}" '
+            f'title="Show the source code">{inner}</button>')
 
 
 def linkify(code_html: str, links: dict, lang: str) -> str:
     """Wrap the highlighted tokens named in ``links`` in popover buttons."""
-    for token, key in links.items():
+    for token, helper in links.items():
         if token[0] == "attr":
             _, alias, attr = token
             pattern = re.compile(
                 "(" + re.escape(_SPAN.format(cls="n", name=alias) + _DOT) + ")"
                 "(" + re.escape(_SPAN.format(cls="n", name=attr)) + ")"
             )
-            code_html = pattern.sub(lambda m, key=key: m.group(1) + _button(key, m.group(2)), code_html)
+            code_html = pattern.sub(lambda m, helper=helper: m.group(1) + _button(helper, m.group(2)), code_html)
+        elif token[0] == "string":
+            pattern = re.compile(r'<span class="s\w*">(?:"|&quot;)' + re.escape(token[1]) + r'(?:"|&quot;)</span>')
+            code_html = pattern.sub(lambda m, helper=helper: _button(helper, m.group(0)), code_html)
         else:
             name = token[1]
             cls = "nf" if lang == "r" else "n"
@@ -423,27 +520,36 @@ def linkify(code_html: str, links: dict, lang: str) -> str:
                 "(?<!" + re.escape(_DOT) + ")"
                 "(" + re.escape(_SPAN.format(cls=cls, name=html.escape(name))) + ")"
             )
-            code_html = pattern.sub(lambda m, key=key: _button(key, m.group(1)), code_html)
+            code_html = pattern.sub(lambda m, helper=helper: _button(helper, m.group(1)), code_html)
     return code_html
 
 
 _FORMATTER = HtmlFormatter(nowrap=True)
 
 
-def render_helper(helper: Helper, blob: str) -> str:
-    lexer = PythonLexer() if helper.lang == "python" else SLexer()
+def _reference_link(helper: Helper, site: str) -> str:
+    """A link to the entry of ``helper`` in the reference, if it has one."""
+    import reference_index  # which reads the packages with the classes above
+
+    entry = reference_index.entry(helper)
+    return f'<a class="uw-src-doc" href="{site}{entry.url}">Reference</a>' if entry else ""
+
+
+def render_helper(helper: Helper, blob: str, site: str = "/") -> str:
+    """What the popover shows for ``helper``. ``site`` is the path of the home page."""
+    lexer = {"python": PythonLexer, "r": SLexer, "stan": StanLexer, "matlab": MatlabLexer}[helper.lang]()
     code_html = linkify(highlight(helper.code, lexer, _FORMATTER), helper.links, helper.lang)
-    url = f"{blob}/{helper.rel}#L{helper.start}-L{helper.end}"
+    url = f"{blob}/{helper.at}"
     lines = f"line {helper.start}" if helper.start == helper.end else f"lines {helper.start}\u2013{helper.end}"
-    lang_class = "hl-python" if helper.lang == "python" else "hl-R"
+    lang_class = {"python": "hl-python", "matlab": "hl-matlab"}.get(helper.lang, "hl-R")
     return (
-        f'<template id="{helper.key}">'
-        f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}">'
+        f'<div class="uw-src-block" data-uw-name="{html.escape(helper.name)}{'' if helper.lang == 'stan' else '()'}">'
         f'<div class="uw-src-head"><code class="uw-src-name">{html.escape(helper.name)}</code>'
+        f'{_reference_link(helper, site)}'
         f'<a class="uw-src-file" href="{url}" target="_blank" rel="noopener" '
         f'title="Open these lines on GitHub">{helper.rel}, {lines}</a></div>'
         f'<div class="highlight-ipynb {lang_class} uw-src-code"><pre>{code_html}</pre></div>'
-        f'</div></template>'
+        f'</div>'
     )
 
 
@@ -479,6 +585,35 @@ def _blob_url(config) -> str:
     return f"{repo}/blob/{branch}"
 
 
+def reachable_helpers(helpers, resolve) -> dict[str, Helper]:
+    """``helpers`` and every helper they call, directly or not, by key.
+    ``resolve(helper)`` fills in the references of one helper."""
+    reachable, queue = {}, list(helpers)
+    while queue:
+        helper = queue.pop(0)
+        if helper.key in reachable:
+            continue
+        reachable[helper.key] = helper
+        resolve(helper)
+        queue.extend(h for h in helper.refs if h.key not in reachable)
+    return reachable
+
+
+def publish_helpers(helpers, resolve, page, config) -> str:
+    """Write the source of ``helpers``, and of every helper they call, to one
+    file each in the built site. Returns the element that tells the page's
+    script where the files are, to append to the page."""
+    blob, site = _blob_url(config), urlsplit(config.get("site_url") or "/").path
+    folder = Path(config["site_dir"], SOURCE_DIR)
+    folder.mkdir(parents=True, exist_ok=True)
+    for helper in reachable_helpers(helpers, resolve).values():
+        path = folder / f"{helper.key}.html"
+        if not path.exists():  # a helper is the same on every page
+            path.write_text(render_helper(helper, blob, site), encoding="utf-8")
+    sources = posixpath.relpath(SOURCE_DIR, posixpath.dirname(page.url) or ".") + "/"
+    return f'\n<div class="uw-src-store" hidden data-uw-files="{sources}" data-uw-blob="{blob}/"></div>\n'
+
+
 @event_priority(-20)  # after mkdocs-jupyter and the other notebook hooks
 def on_page_content(html_text, page, config, **kwargs):
     if not page.file.src_uri.endswith(".ipynb"):
@@ -497,18 +632,6 @@ def on_page_content(html_text, page, config, **kwargs):
     if not cells:
         return html_text
 
-    # Every helper reachable from the cells, for the popovers.
-    reachable, queue = {}, [h for found, _ in cells.values() for h in found]
-    while queue and len(reachable) < MAX_HELPERS:
-        helper = queue.pop(0)
-        if helper.key in reachable:
-            continue
-        reachable[helper.key] = helper
-        index.resolve(helper)
-        queue.extend(h for h in helper.refs if h.key not in reachable)
-    for helper in reachable.values():  # links only to helpers on the page
-        helper.links = {t: k for t, k in helper.links.items() if k in reachable}
-
     spans = _cell_spans(html_text)
     edits = []
     for cell_id, (_, links) in cells.items():
@@ -520,6 +643,5 @@ def on_page_content(html_text, page, config, **kwargs):
     for start, end, text in sorted(edits, key=lambda e: e[0], reverse=True):
         html_text = html_text[:start] + text + html_text[end:]
 
-    blob = _blob_url(config)
-    store = "".join(render_helper(h, blob) for h in reachable.values())
-    return html_text + f'\n<div class="uw-src-store" hidden>{store}</div>\n'
+    helpers = [h for found, _ in cells.values() for h in found]
+    return html_text + publish_helpers(helpers, index.resolve, page, config)

@@ -670,7 +670,7 @@
       { main: C(35, 3, 0), mix: [3, 4], groups: [[part(C(-55, 7), 0.58), "violet"], [part(C(125, 7), 0.42), "teal"]], rug: [[C(-55, 7), 0.58, "violet"], [C(125, 7), 0.42, "teal"]] },
       stackModel("mean"),
       { main: C(40, 1.5, 0), groups: [[C(-25, 14), "sky"], [C(40, 5), "rose"], [C(-140, 2), "amber"]], arrows: true },
-      // Directed and undirected headings: a tight directed component and a
+      // Directed and undirected headings: a tight von Mises component and a
       // larger uniform one, under the mixture's own outline.
       { main: C(30, 3, 0), mix: [3, 4], groups: [[part(C(30, 20), 0.3), "sky"], [part(C(0, 1e-6), 0.7), "ref"]], rug: [[C(30, 20), 0.3, "sky"], [C(0, 1e-6), 0.7, "ref"]] },
     ];
@@ -760,11 +760,11 @@
     lede.append(h("span", {}, "Bayesian circular regression"), " ", h("span", {}, "in Python and R"));
     left.appendChild(lede);
     const cta = h("div", { class: "uw-hero__cta" });
-    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="angle-basics/">Circular data basics</a>`;
+    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="circular-data-basics/">Circular data basics</a>`;
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
-    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a change in both direction and concentration, each condition with its own draws; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction, concentration and arrow, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings, a tight directed component over a larger uniform one. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
+    const svg = el("svg", { class: "uw-hero__svg", viewBox: "-222 -222 444 444", role: "img", "aria-label": "Ring plots of the models unwrap fits, each in its own colours: one direction with its mean resultant arrow and an MCMC chain sampling the posterior, each draw a point at angle mu and a distance set by kappa; continuous predictors drawn as stacks of rings that open in depth and close again, where direction and concentration change, only concentration changes, only direction changes, or concentration rises and falls again; a shift in direction; a change in concentration, where the tighter group has the longer arrow and its draws sit further out; several groups; a change in both direction and concentration, each condition with its own draws; individual differences, where the population ring spreads into a tree of individual rings joined to it by lines, each with its own direction, concentration and arrow, then folds back; two directions drawn as a mixture of two components; and directed with undirected headings, a tight von Mises component over a larger uniform component. Fine rays on the outer rim mark the headings, coloured by the group they come from." });
     const g = el("g", {}, svg);
     const SLOTS = slotsOf(MODELS[0]).length;
     // Fills and inner contours for the bold curves, under every line.
@@ -1786,16 +1786,16 @@
   const FLOW = [
     { id: "design", slug: "1-design-collect-and-preprocess", title: "Design, collect and preprocess",
       text: "Decide what one heading is, which animals and conditions you measure, and how often each animal is measured. For tracked animals, each track is resampled at a fixed step length and the direction of each step is one heading.",
-      links: [["Circular data basics", "angle-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
+      links: [["Circular data basics", "circular-data-basics/"], ["Rediscretizing trajectories", "rediscretization/"], ["Choose a circular model", "choose-a-model/"]] },
     { id: "model", slug: "2-specify-the-model-and-fit-it", title: "Specify the model and fit it",
       text: "Write one formula for the mean direction and one for the concentration, with individual effects when animals are measured more than once. Choose priors, then sample the posterior with MCMC.",
       links: [["Visual guide to circular regression", "regression-basics/"], ["Choosing priors", "priors/"], ["MCMC explorer", "mcmc/"]] },
     { id: "check", slug: "3-check-evaluate-and-compare", title: "Check, evaluate and compare",
       text: "Check that the chains agree, using the circular R-hat for angles. Compare what the model predicts with the headings you observed, and compare candidate models by how well they predict animals left out of the fit. If a check fails, go back and change the model.",
-      links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/glmms/#leave-one-individual-out"]] },
+      links: [["Circular diagnostics", "math/diagnostics/"], ["Predictive checks", "bayes-basics/#check-what-the-model-can-reproduce"], ["Leave-one-individual-out", "math/multilevel-circular-glms/#leave-one-individual-out"]] },
     { id: "interpret", slug: "4-summarize-and-interpret", title: "Summarize and interpret",
       text: "Report effects on scales a reader can use: mean directions in degrees, concentration as mean resultant length, and predictions for the population and for individual animals, each with an interval. The results then suggest the next experiment.",
-      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-windows/"], ["Worked examples", "examples/"]] },
+      links: [["Report your analysis", "reporting/"], ["Probability of heading toward a goal", "heading-toward-a-goal/"], ["Worked examples", "examples/"]] },
   ];
   function flowArt(i) {
     const svg = el("svg", { class: "uw-flow__art", viewBox: "-60 -40 120 80", "aria-hidden": "true" });
@@ -2052,7 +2052,8 @@
       if (pre.closest(".no-copy, .jp-OutputArea, .jp-OutputArea-output, .uw-lab, .uw-lab-mount, .mermaid")) return;
       const code = pre.querySelector("code");
       const text = () => (code || pre).innerText.replace(/\n$/, "");
-      if (!text().trim()) return;
+      // Not text(): innerText lays the page out again for every box.
+      if (!(code || pre).textContent.trim()) return;
       pre.dataset.uwCopy = "1";
       pre.classList.add("uw-cite");
       pre.tabIndex = 0;

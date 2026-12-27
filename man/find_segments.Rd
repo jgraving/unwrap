@@ -2,7 +2,7 @@
 % Please edit documentation in R/segmentation.R
 \name{find_segments}
 \alias{find_segments}
-\title{Find runs of supported steps}
+\title{Find the runs of consecutive steps whose support reaches a threshold}
 \usage{
 find_segments(
   support,
@@ -14,31 +14,42 @@ find_segments(
 )
 }
 \arguments{
-\item{support}{Support for each step, such as the posterior probability that
-its heading is directed. The steps of a group must be in the order they
-were recorded. A step with missing support ends a segment.}
+\item{support}{Support for each step, in the order the steps of a group were recorded, such as
+the posterior probability that its heading is directed. A step with missing support ends a
+segment.}
 
-\item{group}{The trajectory of each step. A segment never spans two of them.}
+\item{group}{The trajectory of each step. A segment never spans two trajectories.}
 
-\item{gap_before}{\code{TRUE} marks a step after a gap in the recording. A segment
-ends before it, and a new one can start at it.}
+\item{gap_before}{\code{TRUE} marks a step after a gap in the recording. A segment ends before it,
+and a new one can start at it.}
 
 \item{threshold}{A step is supported if its support is at least this.}
 
 \item{min_length}{The smallest number of steps in a segment.}
 
-\item{average}{A named list of other values to average over each segment,
-ignoring missing ones.}
+\item{average}{A named list of other values to average over each segment, with missing values
+left out.}
 }
 \value{
-A data frame with one row per segment: \code{group} (if given), \code{start} and
-\code{end} (positions of its first and last step in \code{support}, from 1),
-\code{length}, \code{at_start} (whether it starts at the group's first step, so its
-true start may lie before the recording), \code{mean_support} and the columns
-of \code{average}.
+A data frame with one row per segment:
+\itemize{
+\item \code{group}: its trajectory, if \code{group} is given;
+\item \code{start}, \code{end}: positions of its first and last step in \code{support}, from 1;
+\item \code{length}: number of steps;
+\item \code{at_start}: whether it starts at the first step of the trajectory, so that its true start
+may lie before the recording;
+\item \code{mean_support}: mean support of its steps;
+\item one column per entry of \code{average}.
+}
 }
 \description{
-The runs of consecutive steps whose support reaches a threshold. This is a
-rule applied to scores that a model already gave, not a model of when an
-individual changes its behavior, and it does not look for change points.
+This is a rule for scores that a model already gave. It is not a model of when an individual
+changes its behavior, and it does not estimate change points.
+}
+\examples{
+support <- c(0.2, 0.9, 0.8, 0.9, 0.7, 0.1, 0.9, 0.3, 0.8, 0.9, 0.9)
+find_segments(support, min_length = 3)
+}
+\seealso{
+\code{\link[=first_segment]{first_segment()}} for posterior draws, \code{\link[=smooth_scores]{smooth_scores()}}
 }

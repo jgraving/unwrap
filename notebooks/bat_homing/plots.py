@@ -45,7 +45,6 @@ import seaborn as sns
 import arviz as az
 
 from unwrap import plots
-from unwrap.datasets import bat_homing_lake_outline_path
 from unwrap.link import circular_modulo, softplus
 
 from .posthoc import (
@@ -63,7 +62,6 @@ from .plot_common import (  # noqa: E402
     cartodb_quiet,
     carto_auth,
     EVIDENCE_LABEL,
-    LAKE_GEOJSON,
     LAKE_FILL,
     LAKE_EDGE,
     LAKE_LEGEND_LABEL,

@@ -139,6 +139,22 @@ test_that("diagnose_fit summarises angles on the circle and gates when asked", {
   capture.output(expect_gt(max(diagnose_fit(stuck, "b_angle")$rhat), 1.01))
 })
 
+test_that("diagnose_fit checks the tail ESS, on the circle for angles", {
+  set.seed(1)
+  # independent draws with a scale that changes slowly, in the same way in
+  # every chain: the bulk mixes well and the tails do not
+  x <- matrix(rnorm(4000), 1000) * exp(1.5 * sin(2 * pi * (1:1000) / 500))
+  draws <- array(c(wrap_pi(pi + 0.1 * x), 0.1 * x), c(1000, 4, 2),
+                 dimnames = list(NULL, NULL, c("b_angle", "b_slope")))
+  draws <- posterior::as_draws_array(draws)
+  capture.output(d <- diagnose_fit(draws, "b_angle"))
+  expect_equal(d$ess_tail, rep(round(posterior::ess_tail(x), 1), 2), tolerance = 0.01)
+  expect_true(all(d$rhat < 1.01))
+  expect_true(all(d$ess_bulk > 400))
+  expect_true(all(d$ess_tail <= 400))
+  capture.output(expect_error(diagnose_fit(draws, "b_angle", gate = TRUE), "ess_tail"))
+})
+
 test_that("circular_band and wrapped_band stay continuous across the seam", {
   set.seed(1)
   x <- seq(-1, 1, length.out = 21)

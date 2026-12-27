@@ -10,7 +10,7 @@ from matplotlib.legend_handler import HandlerBase
 from unwrap import plots
 
 from . import posthoc
-from .plot_common import _save
+from .plot_common import _save, style_axis
 
 #: Interval level for the supplementary PPC figures (alignment curves vs
 #: bootstrap, cell-level and individual-level PPCs). The paper reports every
@@ -18,14 +18,17 @@ from .plot_common import _save
 PPC_INTERVAL_PROB = 0.90
 
 
-def _rc_params_46_49():
+def set_ppc_style():
+    """Type and line sizes of the two predictive check figures (changes the
+    global rcParams)."""
     mpl.rcParams.update({
         "font.size": 8, "ytick.major.width": 1, "xtick.major.width": 1,
         "axes.linewidth": 1, "font.family": "Arial",
     })
 
 
-class _HandlerPatchOverLine(HandlerBase):
+class HandlerPatchOverLine(HandlerBase):
+    """Legend key for a ``(band, line)`` pair: the band with the line through it."""
     def create_artists(self, legend, orig_handle, xdescent, ydescent, width, height,
                        fontsize, trans):
         band, line = orig_handle
@@ -181,7 +184,7 @@ def plot_alignment_ppc_bootstrap(idata, df, *, save=True,
                                  markerfacecolor="white", markeredgecolor="k",
                                  color="k", markersize=5)
             ax.legend([model_handle, data_handle], ["Model", "Data"],
-                      handler_map={tuple: _HandlerPatchOverLine()},
+                      handler_map={tuple: HandlerPatchOverLine()},
                       frameon=True, loc="upper right", borderaxespad=0.1,
                       handlelength=1.2)
 
@@ -200,7 +203,7 @@ def plot_cell_ppc_dots(idata, df, *, save=True,
     """Cell-level alignment: data-bootstrap means/HDIs (open markers) vs
     individual-level posterior predictive means/HDIs (filled markers) at
     each observed order–density cell."""
-    _rc_params_46_49()
+    set_ppc_style()
 
     emp = posthoc.data_cell_bootstrap(df, B=1000, ci=PPC_INTERVAL_PROB, seed=123)
     mod = posthoc.model_cell_ppc(df, idata, B=600, ci=PPC_INTERVAL_PROB, seed=2025,
@@ -349,7 +352,7 @@ def plot_individual_ppc(idata, df, *, save=True,
     """Individual-level PPC: per-animal alignment, within-animal data
     bootstrap (open markers + CI) vs the individual-level posterior
     predictive (filled markers + CI), one panel per order–density cell."""
-    _rc_params_46_49()
+    set_ppc_style()
 
     ppc_df = posthoc.individual_ppc(df, idata, b_boot=800, s_ppc=400,
                                     boot_seed=123, ppc_seed=2025, hdp=PPC_INTERVAL_PROB)
@@ -410,3 +413,39 @@ def plot_individual_ppc(idata, df, *, save=True,
     fig.tight_layout(rect=[0, 0, 0.97, 1])
     _save(fig, save, save_path)
     plt.show()
+
+
+def plot_resultant_length_ppc(check, *, save=True,
+                              save_path="figures/locust/order_density_resultant_length_ppc.pdf"):
+    """Mean resultant length within (top) and between animals (bottom) against
+    order, one column per density: the data (open markers) and the experiments
+    simulated by ``posthoc.resultant_length_ppc`` (filled markers, 90 % HDI)."""
+    from .result_plots import ORDER_EFFECT_STYLE
+
+    densities = np.sort(check["density"].unique())
+    fig, axes = plt.subplots(2, len(densities), figsize=(7.4, 2.9), sharex=True, sharey=True,
+                             dpi=plots.DEFAULT_DISPLAY_DPI)
+    for level, row in zip(("within", "between"), axes, strict=True):
+        color, marker, _ = ORDER_EFFECT_STYLE[level]
+        for density, ax in zip(densities, row, strict=True):
+            t = check[(check["level"] == level) & (check["density"] == density)]
+            ax.errorbar(t["order"] + 0.025, t["mean"],
+                        yerr=[t["mean"] - t["low"], t["high"] - t["mean"]], color=color,
+                        marker=marker, ls="none", markersize=3.5, elinewidth=0.9, capsize=2)
+            ax.plot(t["order"] - 0.025, t["observed"], marker, mfc="none", mec=color,
+                    ms=4.5, mew=0.9)
+            ax.set(xlim=(-0.09, 1.09), ylim=(0, 1), xticks=[0, 0.5, 1], yticks=[0, 0.5, 1])
+            ax.set_xticklabels(["0", "0.5", "1"])
+            style_axis(ax)
+            if level == "within":
+                ax.set_title(f"Density {density:g}", fontsize=8)
+            else:
+                ax.set_xlabel("Order")
+        row[0].set_ylabel(f"{level.capitalize()} locusts")
+    keys = [Line2D([], [], ls="none", marker="o", mfc="none", mec="#3a3a3a", ms=4.5),
+            Line2D([], [], ls="none", marker="o", color="#3a3a3a", ms=3.5)]
+    fig.supylabel("Mean resultant length", fontsize=8, x=0.012)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.legend(keys, ["data", "simulated from the model (90% HDI)"], loc="upper center", ncol=2,
+               frameon=False, fontsize=7)
+    _save(fig, save, save_path)

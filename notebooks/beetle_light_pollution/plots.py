@@ -36,7 +36,8 @@ from unwrap.vonmises import sector_probability, resultant_length_from_concentrat
 from unwrap.link.numpy import softplus
 
 from .posthoc import (
-    beetle_directions,
+    individual_directions,
+    new_individual_density,
     between_agreement,
     population_agreement,
     population_directions,
@@ -52,6 +53,8 @@ FIG_DIR = Path(__file__).resolve().parents[2] / "figures" / "beetles"
 # Light OFF is grey, light ON is gold (matches the paper figures).
 OFF = "#9e9e9e"
 ON = "#f4a300"
+#: Differences, between the conditions or between two models: neither light off nor on.
+DIFFERENCE = "#2f64ad"
 
 # Shared by the Python/R notebooks and publication figure. The paper reports
 # south-southwest, not a surveyed azimuth: 202.5 degrees is its nominal compass
@@ -148,6 +151,64 @@ def plot_data_polar(df, *, save=True,
 
 
 
+#: Density drawn at the outer rim of :func:`plot_new_individual`, the same for every
+#: model so that their figures can be compared.
+NEW_INDIVIDUAL_RIM = 1.15
+
+
+def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
+    """The posterior predictive density of the bearings of a new beetle, with
+    the light off (left) and on (right), for any of the four models.
+
+    The curve is drawn outward from the inner ring (posterior mean and
+    pointwise 90% HDI). The dashed ring is the density of uniform directions,
+    1/(2 pi). Open circles on the outer ring are the observed mean directions
+    of the beetles, and the arc marks the sector around the floodlight."""
+    grid = np.linspace(-np.pi, np.pi, 360, endpoint=False)
+    density = new_individual_density(idata.posterior, grid)
+    base, ring = 0.40, 1.0
+    scale = (ring - base) / NEW_INDIVIDUAL_RIM
+    fig, axes = plt.subplots(1, 2, subplot_kw={"projection": "polar"}, figsize=(5.6, 2.95))
+    circle = np.linspace(-np.pi, np.pi, 361)
+    sector = np.linspace(FLOOD_DIR - FLOOD_HALFWIDTH, FLOOD_DIR + FLOOD_HALFWIDTH, 60)
+    for light, (ax, color, name) in enumerate(zip(axes, (OFF, ON), ("Light off", "Light on"))):
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        ax.set_axis_off()
+        ax.plot(circle, np.full_like(circle, ring), lw=0.7, color="#c9c9c9", zorder=1)
+        ax.plot(circle, np.full_like(circle, base + scale / (2 * np.pi)), lw=0.7, ls=(0, (4, 3)),
+                color=MUTED, zorder=1)
+        low, high = np.array([linear_hdi_mean(d, hdi_prob=0.90)[1:] for d in density[light].T]).T
+        plots.ring_density(ax, grid, density[light].mean(axis=0), low, high, color=color,
+                           base=base, scale=scale, alpha=0.3, lw=1.7)
+        means = [circular_mean(g.to_numpy()) for _, g in
+                 df[df["Light"] == light].groupby("Individual", observed=True)["HeadingRadians"]]
+        ax.scatter(means, np.full(len(means), ring), s=26, facecolor="white", edgecolor=color,
+                   linewidth=1.3, zorder=5, clip_on=False)
+        ax.plot(sector, np.full_like(sector, 1.15), color=INK, lw=0.9)
+        for angle in (sector[0], sector[-1]):
+            ax.plot([angle, angle], [1.11, 1.19], color=INK, lw=0.9)
+        for angle, label in zip(np.arange(4) * np.pi / 2, ("N", "E", "S", "W")):
+            ax.text(angle, 1.31 if label == "S" else 1.14, label, ha="center", va="center",
+                    color=MUTED, fontsize=7.5)
+        ax.set_ylim(0, 1.3)
+        ax.set_title(name, fontsize=9, color=INK, pad=7)
+    fig.legend(handles=[
+        Line2D([], [], color=INK, lw=1.7, label="New beetle (mean, 90% HDI)"),
+        Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
+               label="Observed mean direction of a beetle"),
+        Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
+        Line2D([], [], color=INK, lw=0.9, label="Floodlight ±45°"),
+    ], loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
+        columnspacing=1.8, bbox_to_anchor=(0.5, 0.0))
+    if title:
+        fig.suptitle(title, fontsize=9, color=INK, y=0.99)
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.84, bottom=0.2, wspace=0.12)
+    if save_path is not None:
+        _save(fig, save, save_path)
+    return fig
+
+
 def ensure_style():
     """Set the font size, font and spines of the figures of this module, for a
     notebook that has not called ``set_style``."""
@@ -209,7 +270,7 @@ def floodlight_estimands(post, flood_dir=FLOOD_DIR,
     mu = [None if m is None else m.reshape(-1) for m in population_directions(post)]
     kappa = np.stack([softplus(fixed("kappa_Intercept")),
                       softplus(fixed("kappa_Intercept") + fixed("kappa_Light"))])
-    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in beetle_directions(post)])
+    mu_ind = np.stack([d.reshape(-1, d.shape[-1]) for d in individual_directions(post)])
     kappa_ind = np.stack([
         softplus(fixed("kappa_Intercept")[:, None] + offsets("kappa_1|Individual")),
         softplus((fixed("kappa_Intercept") + fixed("kappa_Light"))[:, None]
@@ -238,11 +299,11 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     - ``key + "_individual"``: each beetle, (condition, draw, beetle).
     - ``key + "_population"``: a list (off, on) for the population, ``None``
       where the model has none: a typical beetle (offsets at zero) for
-      within-individual concentration and sector probability, a new beetle's
-      agreement with the population for ``between``. The treatment model has
+      within-individual concentration and sector probability, new beetles around
+      the population direction for ``between``. The treatment model has
       no light-off population direction (LOIO prefers it to pooling the
       light-off directions), so a typical beetle's light-off exits are
-      uniform: sector probability 0.25, density 1/(2 pi), agreement 0.
+      uniform: sector probability 0.25, density 1/(2 pi), mean resultant length 0.
     """
     est = floodlight_estimands(post, flood_dir, halfwidth)
     out = {}
@@ -314,7 +375,7 @@ def draw_population_point(ax, y, samples, color, hdi_prob):
 
 def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals=True):
     """One summary panel: the population (filled, mean and HDI), each beetle
-    (small points below), and for between-individual agreement the ten
+    (small points below), and for the between-individual concentration the ten
     beetles together (open, below)."""
     pop = levels[f"{key}_population"]
     if key == "between":
@@ -325,7 +386,7 @@ def draw_level_panel(ax, levels, key, hdi_prob, *, difference=False, individuals
     else:
         sample = None
     if difference:
-        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, ON)]
+        series = [(sum(ROWS) / 2, pop, levels.get(f"{key}_individual"), None, DIFFERENCE)]
     else:
         series = [(row, pop[c],
                    levels[f"{key}_individual"][c] if f"{key}_individual" in levels else None,
@@ -343,25 +404,25 @@ def plot_concentration(idata_treat, df,
                        flood_dir=FLOOD_DIR, hdi_prob=0.90, *,
                        show_individuals=True, save=True,
                        save_path="figures/beetles/treat_concentration_plus_floodlight.pdf"):
-    """Four panels (:func:`level_summaries`): within-individual concentration
-    (mean resultant length), between-individual agreement, the probability of
+    """Four panels (:func:`level_summaries`): the within- and between-individual
+    concentrations (as mean resultant lengths), the probability of
     an exit within +/-45 deg of the floodlight, and the on-minus-off change in
     that probability.
 
     Filled points and capped bars (posterior mean, 90% HDI) are the
-    population: a typical beetle, or in the agreement panel a new beetle's
-    agreement with the population direction. With the treatment model there
+    population: a typical beetle, or for the between-individual concentration a
+    new beetle's direction around the population direction. With the treatment model there
     is no light-off population direction (LOIO prefers it to a shared one),
-    so a typical beetle's light-off exits are uniform: agreement 0,
+    so a typical beetle's light-off exits are uniform: mean resultant length 0,
     probability 0.25. With ``show_individuals`` each beetle's posterior mean
-    sits in a strip below; open points there are the ten beetles' agreement
-    with each other."""
+    sits in a strip below; open points there are the mean resultant length of
+    the ten beetles' directions."""
     ensure_style()
     levels = level_summaries(idata_treat.posterior, flood_dir)
     fig, axes = plt.subplots(1, 4, figsize=(10.0, 2.6))
     centre = sum(ROWS) / 2
     panels = (("Within-individual\nconcentration", "within", False, "Mean resultant length"),
-              ("Between-individual\nagreement", "between", False, "Mean resultant length"),
+              ("Between-individual\nconcentration", "between", False, "Mean resultant length"),
               ("Floodlight\nattraction", "mass", False, "Exit probability (+-45 deg)"),
               ("Floodlight\ntreatment effect", "difference", True,
                "Change in exit\nprobability (+-45 deg)"))
@@ -484,18 +545,18 @@ def draw_ppc_group_panel(ax, summary, quantity):
     restore_ticks(ax)
 
 
-def draw_ppc_beetle_panel(ax, summary, quantity, condition, beetles):
+def draw_ppc_individual_panel(ax, summary, quantity, condition, individuals):
     """One of the panels c-f of :func:`plot_ppc`: one row per beetle under one
     light ``condition`` (``"off"`` or ``"on"``)."""
     for row in summary[summary["condition"] == condition].itertuples():
         if row.beetle:
-            y = beetles.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
+            y = individuals.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
             draw_ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
-    ax.set_yticks(np.arange(len(beetles)))
+    ax.set_yticks(np.arange(len(individuals)))
     ax.set_yticklabels([])
     ax.invert_yaxis()
     restore_ticks(ax)
-    for y in np.arange(-0.5, len(beetles), 1.0):
+    for y in np.arange(-0.5, len(individuals), 1.0):
         ax.axhline(y, color="0.90", lw=0.5, zorder=0)
     if quantity == "mu":
         ax.set_xlim(0, 360)
@@ -505,8 +566,8 @@ def draw_ppc_beetle_panel(ax, summary, quantity, condition, beetles):
 def plot_ppc(idata_treat, model_treat, df, *, save=True,
              save_path="figures/beetles/beetle_posterior_predictive_check.pdf"):
     """Supplemental PPC figure comparing a nonparametric bootstrap of the data
-    against the model posterior: group mean direction (a) and group alignment
-    (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
+    against the model posterior: population-level mean direction (a) and between-individual
+    concentration (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
     and per-individual concentration (e = OFF, f = ON) below; each point
     shows the bootstrap (open marker) vs the posterior (filled), light OFF in
     grey and ON in gold, with 90% HDIs.
@@ -522,10 +583,10 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     return fig
 
 
-def draw_ppc_panels(summary, beetles):
+def draw_ppc_panels(summary, individuals):
     """Draw the six panels of :func:`plot_ppc` from ``summary``, the table
     returned by ``posthoc.ppc_summary``, and return the figure."""
-    n = len(beetles)
+    n = len(individuals)
     fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * n + 2.2)))
     grid = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * n)],
                             wspace=0.45, hspace=0.38)
@@ -537,15 +598,15 @@ def draw_ppc_panels(summary, beetles):
 
     draw_ppc_group_panel(group_mu, summary, "mu")
     group_mu.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360], xlabel="Mean direction (deg)",
-                 title="Population-level mean direction")
+                 title="Population mean direction")
     draw_ppc_group_panel(group_R, summary, "R")
     group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
                 title="Between-individual concentration")
-    draw_ppc_beetle_panel(mu_off, summary, "mu", "off", beetles)
-    draw_ppc_beetle_panel(mu_on, summary, "mu", "on", beetles)
-    draw_ppc_beetle_panel(R_off, summary, "R", "off", beetles)
-    draw_ppc_beetle_panel(R_on, summary, "R", "on", beetles)
-    mu_off.set_yticklabels(beetles)
+    draw_ppc_individual_panel(mu_off, summary, "mu", "off", individuals)
+    draw_ppc_individual_panel(mu_on, summary, "mu", "on", individuals)
+    draw_ppc_individual_panel(R_off, summary, "R", "off", individuals)
+    draw_ppc_individual_panel(R_on, summary, "R", "on", individuals)
+    mu_off.set_yticklabels(individuals)
 
     bottom = mu_off.get_position().y0
     for left, right, label in ((mu_off, mu_on, "Individual mean direction (deg)"),
@@ -569,10 +630,8 @@ def plot_group_loo_comparison(table, results, *, save=True,
     """(a) LOIO ELPD of each model, drawn as panel g of the publication
     figure (each model's ELPD ± 1 SE, or the paired differences from the
     best model where those intervals overlap); (b) each beetle's ELPD
-    difference, treatment minus no treatment. ``table`` and ``results`` are
-    ``posthoc.group_loo_comparison``'s outputs (treatment model first in
-    ``results``, the baseline last; an additive-offsets entry between them
-    is not drawn); ``table`` is kept for the call signature."""
+    difference, the first model minus the last one in ``results``. ``table``
+    and ``results`` are the outputs of ``posthoc.group_loo_comparison``."""
     from . import figures
 
     names = list(results)
@@ -581,17 +640,16 @@ def plot_group_loo_comparison(table, results, *, save=True,
     fig = plt.figure(figsize=(6.4, 1.9))
     figures.draw_group_loo(fig, (0.2, 0.24, 0.24, 0.56), summary)
     b = fig.add_axes((0.62, 0.24, 0.36, 0.56))
-    beetle = np.array([int(g) for g in light.groups])
-    order = np.argsort(beetle)
-    beetle, diff = beetle[order], (light.elpd_i - base.elpd_i)[order]
-    colors = [ON if d > 0 else OFF for d in diff]
+    individual = np.array([int(g) for g in light.groups])
+    order = np.argsort(individual)
+    individual, diff = individual[order], (light.elpd_i - base.elpd_i)[order]
     b.axhline(0.0, color=MUTED, lw=0.7, zorder=1)
-    b.vlines(beetle, 0, diff, color=colors, linewidth=1.5, zorder=2)
-    b.scatter(beetle, diff, color=colors, s=26, zorder=3, edgecolor="white", linewidth=0.45)
-    b.set_xticks(beetle)
-    b.set_xlim(beetle.min() - 0.6, beetle.max() + 0.6)
+    b.vlines(individual, 0, diff, color=DIFFERENCE, linewidth=1.5, zorder=2)
+    b.scatter(individual, diff, color=DIFFERENCE, s=26, zorder=3, edgecolor="white", linewidth=0.45)
+    b.set_xticks(individual)
+    b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
     b.set_xlabel("Beetle", fontsize=8, color=INK)
-    b.set_ylabel("ELPD difference\n(treatment − no treatment)", fontsize=8, color=INK)
+    b.set_ylabel("ELPD difference\n(from no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
     plots.despine(b)

@@ -6,7 +6,7 @@ checked against their SHA-256, fit metadata and input data, never refit. The
 mixture was sampled in PyMC (:func:`load_vmu_fit`). The notebook writes it in
 Bambi, and :func:`load_vmu_bambi_fit` gives it the same draws.
 With ``UNWRAP_PY_FIT_CACHE=1`` they go through
-:func:`unwrap.fit_cache.load_or_fit` instead: a valid snapshot in
+:func:`unwrap.cache.load_or_fit` instead: a valid snapshot in
 ``UNWRAP_PY_FIT_CACHE_DIR`` is loaded, anything else is refit and saved.
 
 Run as a script to sample and save the fits of each lake field (harmonic, the
@@ -36,7 +36,7 @@ from pathlib import Path
 import pymc as pm
 import xarray as xr
 
-from unwrap import fit_cache, pinned
+from unwrap import cache, pinned
 from unwrap.posterior import graph_free_rvs, graph_log_likelihood, graph_response_params
 
 if __name__ == "__main__":
@@ -72,7 +72,7 @@ def load_pinned(name, *, meta, data, label=None):
     """The pinned snapshot ``name``; never refits.
 
     A changed file raises ``ValueError``; other fit metadata or other input
-    data raises ``fit_cache.CacheMismatch``. ``data`` may differ from the stored rows only by
+    data raises ``cache.CacheMismatch``. ``data`` may differ from the stored rows only by
     floating-point drift between machines.
     """
     from bat_homing.figure_core import DATA_REVISION, INPUT_HASHES
@@ -84,10 +84,10 @@ def load_pinned(name, *, meta, data, label=None):
                            revision=DATA_REVISION, data=data, saved_rows=True, label=label)
 
 
-def _load_or_fit(name, fit_fn, *, meta, data, pick, label):
+def load_or_fit(name, fit_fn, *, meta, data, pick, label):
     """The pinned snapshot, or the development fit cache when it is on."""
-    if fit_cache.enabled():
-        return fit_cache.load_or_fit(name, fit_fn, meta=meta, data=data,
+    if cache.enabled():
+        return cache.load_or_fit(name, fit_fn, meta=meta, data=data,
                                      pick=pick, label=label)
     return load_pinned(name, meta=meta, data=data, label=label)
 
@@ -107,13 +107,13 @@ def load_vm_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vm_h2"):
     only with ``UNWRAP_PY_FIT_CACHE=1``, on a cache miss.
     """
     pinned.check_same_model(model, models.vm_model(df_track), "bats_vm_h2")
-    idata = _load_or_fit(
+    idata = load_or_fit(
         name,
         lambda: vm_log_likelihood(fit_fn(), model),
         meta={"model": "vm_baseline", "seed": int(seed), **VM_SAMPLER,
               "stripped": ["log_likelihood"]},
         data=fit_data(df_track),
-        pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
+        pick=lambda r: cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
         label=f"baseline von Mises fit ({name})",
     )
     # getattr: on a DataTree a missing group raises AttributeError
@@ -170,12 +170,12 @@ def load_vmu_bambi_fit(model, df_track, fit_fn, *, seed=SEED):
     pinned.check_same_model(model, models.vmu_model(df_track), "bats_vmu_h2",
                             same_as=models.VMU_NAMES)
     data = fit_data(df_track)
-    if fit_cache.enabled():
-        idata = fit_cache.load_or_fit(
+    if cache.enabled():
+        idata = cache.load_or_fit(
             "bats_vmu_bambi", fit_fn, data=data,
             meta={"model": "vmu_bambi", "seed": int(seed), **VMU_SAMPLER,
                   **models.MU_TAG_KAPPA_META, "stripped": ["log_likelihood"]},
-            pick=lambda r: fit_cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
+            pick=lambda r: cache.slim_snapshot(r, drop_groups=("log_likelihood",)),
             label="vMU mixture fit (bats_vmu_bambi)")
     else:
         idata = to_bambi(load_pinned("bats_vmu_h2", meta=vmu_meta(seed), data=data,
@@ -203,12 +203,12 @@ def load_vmu_fit(model, df_track, fit_fn, *, seed=SEED, name="bats_vmu_h2",
     cache miss.
     """
     pinned.check_same_model(model, models.vmu_model(df_track), name)
-    idata = _load_or_fit(
+    idata = load_or_fit(
         name,
         fit_fn,
         meta=vmu_meta(seed, sampler),
         data=fit_data(df_track),
-        pick=lambda r: fit_cache.slim_snapshot(
+        pick=lambda r: cache.slim_snapshot(
             r, drop_groups=("log_likelihood",), drop_posterior=VMU_STRIPPED_POSTERIOR),
         label=f"vMU mixture fit ({name})",
     )

@@ -1,8 +1,6 @@
-# R twin of unwrap.loo.group_marginal_log_likelihood /
-# loo_group_marginal / compare_group_loo. A group (individual,
-# recording) is scored as a new group: its own direction offset b and
-# concentration offset a are integrated over their population distributions,
-# and PSIS reweights the full-data posterior towards the fit without it.
+# Leave-one-group-out cross-validation. A group, such as an individual or a recording, is
+# scored as a new group, with its own effects integrated over their population
+# distributions.
 
 # Gauss-Hermite nodes and log weights for E[f(z)], z ~ Normal(0, 1)
 # (Golub-Welsch on the probabilists' Hermite recurrence).
@@ -37,7 +35,7 @@ wrapped_normal_logpdf <- function(b, sd) {
 
 # log int exp(C cos b + S sin b) Normal(b | 0, sd) db: a Normal direction
 # offset, integrated over the circle on equally spaced angles, as many as the
-# integrand needs (unwrap.group_integral.normal_direction, which explains the
+# integrand needs (unwrap.integrals.direction, which explains the
 # rule). C and Sn are S x G matrices and sd one value per row; -Inf where they
 # are not finite. With `moments`, also the derivatives by C and Sn: the means
 # of cos b and sin b and their variances and covariance.
@@ -164,7 +162,7 @@ scan_two_modes <- function(scan) {
 }
 
 # Adaptive quadrature over a Normal concentration offset a ~ N(0, sd_a^2)
-# (as adaptive_group_ll in unwrap/group_integral/adaptive.py for one
+# (as adaptive_group_ll in unwrap/integrals/adaptive/__init__.py for one
 # dimension). Units u are observations (w = 1, the default) or whole groups
 # with their sufficient statistics: cos_r, sin_r (S x U) are the unit's sums
 # of cos(y - mu) and sin(y - mu), eta (S x U) its linear predictor and w
@@ -365,7 +363,7 @@ sobol_points <- function(n, d, seed) {
 }
 
 # Points of the defensive QMC rule (as qmc_points in
-# unwrap/group_integral/adaptive.py): Student-t (df) points for each of
+# unwrap/integrals/adaptive/__init__.py): Student-t (df) points for each of
 # n_modes modes, each from its own scrambled Sobol sequence, and standard
 # normal points for the prior part.
 qmc_points <- function(n_points, d, df, seed, n_modes) {
@@ -380,7 +378,7 @@ qmc_points <- function(n_points, d, df, seed, n_modes) {
 }
 
 # log of the group integral by defensive importance sampling (as
-# defensive_qmc in unwrap/group_integral/adaptive.py): the proposal mixes a
+# defensive_qmc in unwrap/integrals/adaptive/__init__.py): the proposal mixes a
 # Student-t on each mode (theta = mode + L u, from the curvature there) with
 # n_points points and the population distribution N(0, diag(sd^2)) with a
 # quarter as many, so the prior part keeps the estimate sound when the
@@ -451,7 +449,7 @@ defensive_qmc_ll <- function(value, modes, sd, n_points, d, df = 3, seed = 0L) {
 }
 
 # Largest concentration at which a node of the adaptive group integral is
-# evaluated (KAPPA_MAX in unwrap/group_integral/adaptive.py): beyond it k
+# evaluated (KAPPA_MAX in unwrap/integrals/adaptive/__init__.py): beyond it k
 # cos(.) and log I0(k) cancel to within rounding, so the sum is noise that
 # can come out hugely positive, while the true log-likelihood there is far
 # below anything that matters. Such nodes are dropped.
@@ -459,7 +457,7 @@ KAPPA_MAX_NODE <- 1e8
 
 # Adaptive quadrature over d independent Normal concentration effects
 # theta ~ N(0, diag(sd^2)) (an intercept and/or slopes, X[, j] the covariate
-# of effect j), as adaptive_group_ll in unwrap/group_integral/adaptive.py:
+# of effect j), as adaptive_group_ll in unwrap/integrals/adaptive/__init__.py:
 # Newton's method for each draw's and group's mode, then adaptive
 # Gauss-Hermite with n_nodes per dimension (rule = "gauss_hermite") or the
 # sinh-mapped trapezoid rule (rule = "sinh") on theta = mode + L u, L from
@@ -699,64 +697,58 @@ adaptive_effects_ll <- function(cos_r, sin_r, eta, X, codes, sd, kb, kappa_link,
 # cos y and sin y first, which is exact and makes the integral cost depend
 # on the number of groups, not observations. Columns are the sorted unique
 # groups.
-#' Leave-one-group-out cross-validation with group effects integrated out
+#' Log-likelihood of each group, with the group's own effects integrated out
 #'
-#' Scores each group (animal, recording) as a new group: its
-#' direction and concentration offsets are integrated over their
-#' population distributions, and Pareto smoothed importance sampling
-#' reweights the full-data posterior towards the fit without it. The R
-#' twin of `unwrap.loo.loo_group_marginal` and friends.
+#' For every posterior draw and group, the log density of all observations of the group when
+#' its direction offset and its concentration offset are unknown and follow their population
+#' distributions. This is the predictive density of the data as a new group, which
+#' leave-one-group-out cross-validation scores. [loo_group_marginal()] calls it.
 #'
-#' `group_marginal_log_likelihood()` returns the draws-by-groups log-likelihood.
-#' `loo_group_marginal()` runs PSIS on it and lists the groups whose
-#' Pareto k is above `threshold` in `needs_refit`. `compare_group_loo()`
-#' ranks named `loo_group_marginal()` results, best first, with paired
-#' differences across groups.
+#' @param y Observed headings in radians, one per observation.
+#' @param group Group of each observation.
+#' @param mu Mean direction of each observation in each draw without the offsets of its group,
+#'   as a matrix of draws by observations, such as
+#'   `brms::posterior_linpred(fit, dpar = "mu", re_formula = NA)`. A vector with one value per
+#'   observation works too.
+#' @param eta Linear predictor of the concentration without the offsets of the group, in the
+#'   same shape.
+#' @param direction_kappa Concentration of a von Mises distribution of direction offsets, one
+#'   value per draw or one number.
+#' @param direction_sigma Standard deviation of a Normal distribution of direction offsets.
+#'   Give at most one of the two.
+#' @param concentration_sigma Standard deviation of Normal offsets on `eta`
+#'   (`sd_<group>__kappa_Intercept` in brms).
+#' @param concentration_slopes List of the slopes of the groups on `eta`, each as
+#'   `list(sigma = , x = )` with one standard deviation per draw and one value of the predictor
+#'   per observation.
+#' @param kappa_link Inverse link from `eta` to the concentration, as a function.
+#' @param n_nodes Nodes per dimension of the Gauss-Hermite rule.
+#' @param method `"adaptive"` places the nodes around the mode of each integrand, and
+#'   `"gauss_hermite"` spreads them over the population distribution.
+#' @param step,reach Spacing of the nodes of the rule for one concentration effect, and how far
+#'   they reach, in standard deviations of the population distribution.
+#' @param chunk Number of draws to compute at once.
+#' @param cores Number of parallel processes (not on Windows).
+#' @param rule Rule of the adaptive method: `"sinh"`, a trapezoid rule and the default for one
+#'   concentration effect, `"gauss_hermite"`, the default for several, or `"qmc"`, importance
+#'   sampling with quasi-Monte Carlo points, for many effects.
+#' @param n_qmc Number of points of the `"qmc"` rule.
+#' @return A matrix of draws by groups. The names of the columns are the sorted labels of the
+#'   groups.
+#' @details
+#' A von Mises offset of the direction has an exact integral, a ratio of Bessel functions. A
+#' Normal offset is integrated over equally spaced angles. The effects on the concentration are
+#' integrated numerically.
 #'
-#' @param y Response angles (radians), length n.
-#' @param group Group labels, length n.
-#' @param mu Mean direction without the group's offsets, an S x n matrix
-#'   (or a length-n vector), e.g. `posterior_linpred(fit, dpar = "mu",
-#'   re_formula = NA)`.
-#' @param eta Concentration linear predictor without the group's offsets,
-#'   S x n. For `loo_group_marginal()` give either `eta` or `kappa`.
-#' @param kappa Concentration, converted to `eta` with the inverse of
-#'   `kappa_link` (`softplus` or `exp`).
-#' @param direction_kappa Concentration of a von Mises direction offset,
-#'   integrated in closed form (length S or scalar).
-#' @param direction_sigma SD of a Normal direction offset, integrated over
-#'   the circle.
-#' @param concentration_sigma SD of a Normal offset on `eta`
-#'   (brms's `sd_<group>__kappa_Intercept`).
-#' @param concentration_slopes List of group slopes on `eta`, each
-#'   `list(sigma = <length-S SDs>, x = <length-n covariate>)`.
-#' @param kappa_link Inverse link for `kappa`.
-#' @param n_nodes Gauss-Hermite nodes per dimension.
-#' @param method `"adaptive"` (default) or `"gauss_hermite"`.
-#' @param step,reach Spacing and reach (in prior SDs) of the adaptive
-#'   trapezoid rule.
-#' @param chunk Draws processed at a time. When `mu` and `eta` are constant
-#'   within each group (and there are no slopes), each group is reduced to
-#'   its count and its sums of `cos(y)` and `sin(y)`, which is exact, and
-#'   the chunk is enlarged to match.
-#' @param cores Number of forked processes the chunks run on
-#'   ([parallel::mclapply()], Unix only; 1 runs them in this process).
-#' @param rule Rule of the adaptive method with several concentration
-#'   effects: `NULL` (the default) uses the sinh-mapped trapezoid rule for
-#'   one effect and adaptive Gauss-Hermite (`n_nodes` per dimension) for
-#'   more; `"qmc"` uses defensive importance sampling with `n_qmc`
-#'   randomized quasi-Monte Carlo points (Student-t around each mode, plus
-#'   the population distribution), whose cost does not grow with the number
-#'   of effects.
-#' @param n_qmc Points of the `"qmc"` rule (rounded up to a power of 2).
-#' @param chain_id Chain of each draw, for [loo::relative_eff()].
-#' @param threshold Pareto k above which a group is flagged.
-#' @param results Named list of `loo_group_marginal()` results over the
-#'   same groups.
-#' @return `group_marginal_log_likelihood()`: an S x G matrix.
-#'   `loo_group_marginal()`: a list with `elpd`, `se`, `elpd_i`,
-#'   `pareto_k`, `groups`, `needs_refit`, `threshold`, `log_lik` and
-#'   `loo`. `compare_group_loo()`: a data frame.
+#' If `mu` and `eta` are constant within each group, and there are no slopes, the headings of a
+#' group enter as their number and the sums of their cosines and sines. This is exact and much
+#' faster.
+#' @seealso [loo_group_marginal()]
+#' @examples
+#' y <- c(0.2, 0.4, 0.3, -0.7, -1.0)
+#' group <- c("a", "a", "a", "b", "b")
+#' group_marginal_log_likelihood(y, group, mu = matrix(0, 2, 5), eta = matrix(4, 2, 5),
+#'                               direction_kappa = c(5, 6), concentration_sigma = c(1, 0.8))
 #' @export
 group_marginal_log_likelihood <- function(y, group, mu, eta, direction_kappa = NULL,
                                    direction_sigma = NULL,
@@ -917,7 +909,43 @@ group_marginal_log_likelihood <- function(y, group, mu, eta, direction_kappa = N
 # groups, needs_refit (groups with pareto_k > threshold, whose PSIS scores
 # are unreliable: treat them with caution and refit without such a group if
 # its score matters), threshold, log_lik (S x G) and loo (the loo object).
-#' @rdname group_marginal_log_likelihood
+#' Leave-one-group-out cross-validation
+#'
+#' Scores every group, such as an individual or a recording, as if it had been left out of the
+#' fit and predicted as a new group. The offsets of the group are integrated over their
+#' population distributions ([group_marginal_log_likelihood()]), and Pareto smoothed importance
+#' sampling (PSIS) reweights the posterior of the full fit. One fit then replaces one refit per
+#' group.
+#'
+#' @inheritParams group_marginal_log_likelihood
+#' @param eta Linear predictor of the concentration without the offsets of the group. Give
+#'   either `eta` or `kappa`.
+#' @param kappa The concentration instead of its linear predictor, for the links [softplus()]
+#'   and `exp`.
+#' @param chain_id Chain of each draw, for the effective sample size of the scores
+#'   ([loo::relative_eff()]).
+#' @param threshold Pareto k above which a score is unreliable.
+#' @return A list with
+#'
+#'   - `elpd`, `se`: the expected log predictive density summed over the groups, and its
+#'     standard error;
+#'   - `elpd_i`, `pareto_k`: the score and the Pareto k of each group;
+#'   - `groups`: the labels of the groups;
+#'   - `needs_refit`: the groups above the `threshold`. Their scores need a refit without the
+#'     group;
+#'   - `threshold`, `log_lik` and `loo`: the threshold, the log-likelihood and the result of
+#'     [loo::loo()].
+#' @seealso [compare_group_loo()] to compare models
+#' @examples
+#' set.seed(1)
+#' group <- rep(1:8, each = 5)
+#' y <- wrap_pi(rnorm(8, 0, 0.4)[group] + rnorm(40, 0, 0.5))
+#' draws <- 200
+#' result <- loo_group_marginal(y, group, mu = matrix(0, draws, 40),
+#'                              kappa = matrix(rnorm(draws, 4, 0.2), draws, 40),
+#'                              direction_kappa = rnorm(draws, 6, 0.5))
+#' result$elpd
+#' result$needs_refit
 #' @export
 loo_group_marginal <- function(y, group, mu, eta = NULL, kappa = NULL,
                                chain_id = NULL, direction_kappa = NULL,
@@ -982,7 +1010,18 @@ group_loo_totals <- function(res) {
 
 # Rank named loo_group_marginal results (same groups), best first, with
 # paired differences across groups.
-#' @rdname group_marginal_log_likelihood
+#' Compare models by leave-one-group-out cross-validation
+#'
+#' @param results A named list of results of [loo_group_marginal()], for the same groups.
+#' @return A data frame with one row per model, the best first: `model`, `elpd` and its standard
+#'   error `se`, `delta_elpd`, the difference from the best model, with the standard error
+#'   `se_delta` of the paired differences between groups, `pareto_k_max`, the largest Pareto k,
+#'   and `n_k_over_threshold`, how many are above the threshold.
+#' @seealso [loo_group_marginal()]
+#' @examples
+#' \dontrun{
+#' compare_group_loo(list(constant = loo_constant, treatment = loo_treatment))
+#' }
 #' @export
 compare_group_loo <- function(results) {
   best <- names(results)[which.max(vapply(results, function(r) r$elpd, 0))]

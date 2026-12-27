@@ -177,13 +177,13 @@
   },
   "loio_quadratic_minus_linear": {
     "description": "PSIS leave-one-zebra-out (posthoc.group_loo_comparison defaults, JAX backend): ELPD of the model with SpeedSq minus the same model with own speed as a straight line, summed over zebras; se from the paired per-zebra differences (sqrt(n) * sd); zebras_better = zebras the quadratic predicts better.",
-    "Self": {
+    "+ focal speed": {
       "delta_elpd": -3.51,
       "se": 4.37,
       "zebras_better": 38,
       "zebras": 59
     },
-    "+ others' motion": {
+    "+ neighbor distance": {
       "delta_elpd": -1.43,
       "se": 2.3,
       "zebras_better": 36,

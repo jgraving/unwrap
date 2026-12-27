@@ -2,16 +2,16 @@
 (notebooks/zebra_group_escape/zebra_group_escape.ipynb).
 
 The notebook models spatial steps with time-aligned group predictors,
-built from the raw positions and bearings by :func:`build_zebra_step_table`
+built from the raw positions and bearings by :func:`build_step_table`
 (see that function for the method). The block-averaged table below,
-:func:`load_zebra_model_table`, is the original escape-response table; the
+:func:`load_model_table`, is the original escape-response table; the
 notebook and the paper figures no longer read it.
 
 The study fits a hierarchical von Mises GLM to block-averaged body
 orientations of a focal group of Grevy's zebra recorded by an overhead drone
 at the Mpala Conservancy. The preprocessed table (one row per 10 s window,
 per track and condition) is published in the ``jgraving/unwrap-data``
-repository; :func:`load_zebra_model_table` pulls it end to end through
+repository; :func:`load_model_table` pulls it end to end through
 :func:`unwrap.datasets.load_zebra_group_escape` (the data repository is
 shallow-cloned to ``~/.cache/unwrap-data`` on first use; afterwards the load
 resolves to local files with no network access).
@@ -26,8 +26,8 @@ giving approximately independent observations; each window is labelled
 pre-approach (baseline) or post-approach (escape response); and tracks
 appearing in only one condition are dropped. The raw source is still
 available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
-(4 zebras, 59 tracks, 3,897,536 frames) if the averaging ever needs to be
-reproduced.
+(4 flights, 59 tracks, 3,897,536 frames) and
+``tools/label_zebra_approach.py`` reproduces the averaging.
 """
 
 import os
@@ -114,7 +114,7 @@ def standardized_alignment(alignment):
     return (v - v.mean()) / v.std(ddof=1)
 
 
-def load_zebra_model_table():
+def load_model_table():
     """Load the block-averaged bearings table (end to end).
 
     Returns
@@ -143,7 +143,7 @@ def frame_grid(df, value_cols, tracks, n_frames):
     return out
 
 
-def _window_sums(cum, f0, f1):
+def window_sums(cum, f0, f1):
     """Sums over inclusive frame windows ``[f0, f1]`` from a cumulative array.
 
     ``cum`` has a leading zero along the frame axis (axis 1), so the sum over
@@ -241,8 +241,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     approach : ndarray of bool, shape (n_frames,)
         True for frames after the approach began.
 
-    Each animal's path is rediscretized into steps of ``step_length``
-    (``method="first_crossing"``, so steps stay in time order) and every
+    Each animal's path is rediscretized into steps of ``step_length`` and every
     step keeps the first and last frame it spans. Over exactly that frame
     window, the other animals (leave-one-out) give:
 
@@ -288,8 +287,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
             continue
         x, y = positions[t, ok, 0], positions[t, ok, 1]
         xr, yr, idx = rediscretize_trajectory(
-            x, y, step_length, tolerance, method="first_crossing",
-            return_index=True)
+            x, y, step_length, tolerance, return_index=True)
         if xr.size < 2:
             continue
         frames = ok[idx]
@@ -298,9 +296,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         others = np.array([j for j in range(n_tracks) if j != t])
 
         # Per-neighbor mean orientation over each step window.
-        c = _window_sums(cum_c[others], f0, f1)
-        s = _window_sums(cum_s[others], f0, f1)
-        n = _window_sums(cum_n[others], f0, f1)
+        c = window_sums(cum_c[others], f0, f1)
+        s = window_sums(cum_s[others], f0, f1)
+        n = window_sums(cum_n[others], f0, f1)
         has = n > 0
         norm = np.hypot(c, s)
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -403,8 +401,8 @@ def load_scare_frames(data_root=None):
     """``{observation: frame}`` of the approach from ``scare_frames.csv``.
 
     The frame marks when the first animal became aware of the observers.
-    The raw bearings' ``pre_scare`` flag is not used: it was built from
-    observation053's frame (53,903) for every observation.
+    :func:`unwrap.datasets.load_zebra_group_escape_raw` sets ``pre_scare``
+    from the same file.
     """
     from unwrap.datasets import _resolve_dir
     path = _resolve_dir("zebra_bearings", data_root) / "scare_frames.csv"
@@ -452,7 +450,7 @@ def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_F
     return tracks, positions, bearings, segments, approach
 
 
-def build_zebra_step_table(step_length=STEP_LENGTH_M, *,
+def build_step_table(step_length=STEP_LENGTH_M, *,
                            observations=OBSERVATIONS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
                            min_neighbors=MIN_NEIGHBORS, data_root=None,
@@ -596,11 +594,11 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     centred on that moment (:func:`centered_steps`; none while it stands, or
     across a tracking gap). Each step is measured with the step table's
     code, on the same masked and smoothed tracks: speed is the step length
-    over its duration (as in :func:`build_zebra_step_table`), and the
+    over its duration (as in :func:`build_step_table`), and the
     neighbor direction, alignment, distance and speed come from the step's
     ``neighbor_k`` nearest neighbors, ranked by mean log distance over the
-    step's frames (``neighbor_features``, the code behind the step
-    table's predictors). The relative heading is the step's direction minus
+    step's frames (:func:`neighbor_features`, which also computes the
+    step table's predictors). The relative heading is the step's direction minus
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
 
@@ -622,7 +620,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     scare = load_scare_frames(data_root)[observation]
     tracks, positions, bearings, segments, _ = flight_arrays(observation, data_root)
     if max_step_s is None:
-        table = build_zebra_step_table(data_root=data_root, neighbor_k=neighbor_k)
+        table = build_step_table(data_root=data_root, neighbor_k=neighbor_k)
         max_step_s = max(float(table["StepSeconds"].max()), 60.0)
     steps = centered_steps(positions, segments, sample_s=sample_s, max_step_s=max_step_s)
     steps["Track"] = np.asarray(tracks, dtype=object)[steps["Track"].to_numpy(int)]
@@ -691,9 +689,8 @@ def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
     trajectory) and the per-frame bearings with their pre/post-approach
     flags. Tracking glitches are dropped and each track is cut at the jumps
     (positions moving faster than 15 m/s between frames, :func:`mask_glitches`),
-    as in the step table, so no line bridges a jump on the map. The raw
-    ``pre_scare`` flag flips at observation053's approach frame in every
-    flight, so the bearings are split at this flight's own approach frame
+    as in the step table, so no line bridges a jump on the map. The
+    bearings are split at this flight's own approach frame
     (``scare_frames.csv``), as in the models.
 
     Returns ``(img, extent, df_pos, df_bearings)`` and prints their sizes.
@@ -707,8 +704,6 @@ def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
     df_pos, glitches = mask_glitches(df_pos)
     df_bearings = load_zebra_group_escape_raw()
     df_bearings = df_bearings[df_bearings["observation"] == observation]
-    scare_frame = load_scare_frames()[observation]
-    df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare_frame)
     print(f"mosaic crop {img.shape}; positions for "
           f"{df_pos['track_number'].nunique()} tracks "
           f"({len(glitches):,} glitch frames dropped); "

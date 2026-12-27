@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .models import ALL_MODELS, KAPPA_LINK, KAPPA_TERMS, MODELS
+from .models import ALL_MODELS, KAPPA_LINK, KAPPA_TERMS, MODELS, TERM_LABELS
 from .step_terms import observation_terms
 
 
@@ -187,6 +187,38 @@ def group_loo_steps(table, models=None, exclude=()):
 
 
 # --- Notebook tables ------------------------------------------------------
+
+
+_LABELS = {term: label for term, label in TERM_LABELS.items() if term != "SpeedSq"}
+#: Population parameters of the "+ neighbor alignment" model, in words.
+POPULATION_PARAMETERS = {
+    "Intercept": "Mean direction relative to the neighbors, before the approach",
+    "Approach": "Mean direction: change with the approach",
+    "1|Track_kappa": "Concentration of the zebras' shifts in mean direction",
+    "kappa_Intercept": "Concentration before the approach, average predictors",
+    "kappa_Approach": "Concentration: change with the approach",
+    **{f"kappa_{t}": f"Concentration: {label}, before the approach" for t, label in _LABELS.items()},
+    **{f"kappa_Approach:{t}": f"Concentration: change in the slope of {label} with the approach"
+       for t, label in _LABELS.items()},
+    "kappa_1|Track_sigma": "Differences between zebras: concentration (SD)",
+    "kappa_Approach|Track_sigma": "Differences between zebras: change with the approach (SD)",
+    **{f"kappa_{t}|Track_sigma": f"Differences between zebras: slope of {label} (SD)"
+       for t, label in _LABELS.items()},
+}
+
+
+def population_table(idata, hdi_prob=0.9):
+    """Mean and HDI of the population parameters of a fit, with a description of
+    each and its name in the model code. The mean directions are in radians, and
+    the concentration is on the log scale."""
+    from unwrap.diagnostics import circular_summary
+
+    names = [name for name in POPULATION_PARAMETERS if name in idata.posterior]
+    rows = circular_summary(idata, var_names=names, hdi_prob=hdi_prob,
+                            circ_var_names=["Intercept", "Approach"]).loc[names]
+    out = rows.iloc[:, [0, 2, 3]].set_axis(["mean", "low", "high"], axis=1)
+    out["name in the code"] = out.index
+    return out.set_axis([POPULATION_PARAMETERS[name] for name in names]).rename_axis("parameter")
 
 
 def gate_table(fits):

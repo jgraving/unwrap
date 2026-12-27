@@ -20,7 +20,7 @@ AX_LW = 1.0
 TICK_W = 1.0
 LINE_W = 1.0
 
-_EXTRA_RC = {
+EXTRA_RC = {
     "font.size": FONT_SZ,
     "axes.linewidth": AX_LW,
     "xtick.major.width": TICK_W,
@@ -29,10 +29,10 @@ _EXTRA_RC = {
 }
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
-def _lerp(a, b, t):
+def mix_colors(a, b, t):
     return (1.0 - t) * np.asarray(a, float) + t * np.asarray(b, float)
 
 
@@ -51,8 +51,8 @@ def cell_color(order_idx, density_idx, n_rows, n_cols,
     to = tmin + (tmax - tmin) * to
     td = tmin + (tmax - tmin) * td
     black = np.array([0.0, 0.0, 0.0], float)
-    c_order = _lerp(black, red, to)   # black -> red
-    c_dens = _lerp(black, blue, td)   # black -> blue
+    c_order = mix_colors(black, red, to)   # black -> red
+    c_dens = mix_colors(black, blue, td)   # black -> blue
     if mix == "add":
         c = c_order + c_dens
     else:  # "max": channelwise max keeps the field deep

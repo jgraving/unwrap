@@ -1,6 +1,4 @@
 """Load verified bat tracks and posterior summaries for the revised layout."""
-from functools import partial
-from unittest.mock import patch
 
 import numpy as np
 
@@ -18,22 +16,10 @@ PANEL_C_GOAL_HALF_WIDTH_DEG = 90
 
 
 def read_context(data_root):
-    # The notebook helpers resolve a lake path at import time. Supply the
-    # pinned path to those imports so a figure build does not need a checkout
-    # in the default dataset cache.
-    configured_lake_path = partial(datasets.bat_homing_lake_outline_path,
-                                   data_root=data_root)
-    with patch.object(datasets, "bat_homing_lake_outline_path",
-                      configured_lake_path):
-        from . import posthoc
-        from . import data as preprocess
-        from . import plots
+    from . import plots, posthoc
 
-    lake_path = configured_lake_path()
-    with (patch.object(core, "_import_notebook_modules",
-                       return_value=(preprocess, posthoc, plots)),
-          patch.object(plots, "LAKE_GEOJSON", str(lake_path))):
-        ctx = core.build_context(data_root)
+    ctx = core.build_context(data_root)
+    lake_path = datasets.bat_homing_lake_outline_path(data_root=data_root)
     return ctx, posthoc, plots, lake_path
 
 
@@ -55,17 +41,17 @@ def goal_window_probability(mu, kappa, half_width_degrees):
     return sector_probability(mu, kappa, np.deg2rad(half_width_degrees))
 
 
-def _directed_density_draws(bearings, mu, kappa):
+def directed_density_draws(bearings, mu, kappa):
     """Evaluate the directed von Mises PDF for each joint posterior draw."""
     return vonmises_pdf(bearings, mu[:, None], kappa[:, None])
 
 
-def _density_profile(density):
+def density_profile(density):
     lo, hi = linear_hdi(density, PANEL_C_HDI_PROB, axis=0)
     return {"mean": density.mean(axis=0), "lo": lo, "hi": hi}
 
 
-def _individual_predictions(posterior, observed, posthoc, bearings):
+def individual_predictions(posterior, observed, posthoc, bearings):
     """Return each bat's sector probability and ranked example PDFs for each treatment."""
     tags, first, inverse = np.unique(observed["tag"], return_index=True, return_inverse=True)
     treatments = observed["treatment"].to_numpy()
@@ -92,8 +78,8 @@ def _individual_predictions(posterior, observed, posthoc, bearings):
                        key=lambda i: (rows[i]["mean"], rows[i]["tag"]))
         profiles[int(level)] = {}
         for i in dict.fromkeys((group[0], group[(len(group) - 1) // 2], group[-1])):
-            density = _directed_density_draws(bearings, mu[:, i], kappa[:, i])
-            profiles[int(level)][rows[i]["tag"]] = _density_profile(density)
+            density = directed_density_draws(bearings, mu[:, i], kappa[:, i])
+            profiles[int(level)][rows[i]["tag"]] = density_profile(density)
     return {"goal_window_by_bat": rows, "individual_density_profiles": profiles}
 
 
@@ -109,9 +95,9 @@ def mixture_predictions(posterior, levels, counts, posthoc):
     density_at_goal = np.empty(kappa.shape)
     density_profiles = {}
     for i, level in enumerate(levels):
-        density = _directed_density_draws(bearings, mu[:, i], kappa[:, i])
+        density = directed_density_draws(bearings, mu[:, i], kappa[:, i])
         density_at_goal[:, i] = density[:, goal_index]
-        density_profiles[level] = _density_profile(density)
+        density_profiles[level] = density_profile(density)
 
     window_summaries = {}
     treatment_counts = [counts[level] for level in levels[1:]]
@@ -186,5 +172,5 @@ def assemble_layout_data(ctx, posthoc, plots, lake_path):
         "counts": counts,
         "scores": scores,
         **population,
-        **_individual_predictions(posterior, observed, posthoc, population["density_bearings"]),
+        **individual_predictions(posterior, observed, posthoc, population["density_bearings"]),
     }

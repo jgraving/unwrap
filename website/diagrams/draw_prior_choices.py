@@ -96,15 +96,15 @@ def concentrations():
                    fill=color == BLUE)
         handles.append(handle(color, style, f"{pct}th percentile, κ = {k:.1f}"))
     left.set(xlabel="Concentration intercept before softplus",
-             ylabel="Observation concentration κ", ylim=(0, None))
+             ylabel="Concentration κ", ylim=(0, None))
     right.text(0.5, -0.05, "heading relative to the mean direction", transform=right.transAxes,
                ha="center", va="top", size=9, color=MUTED)
     ring_legend(fig, handles, y=0.0)
     save(fig, "concentration", "A pre-softplus Normal prior and its implied heading spreads")
 
 
-def alignment():
-    fig, (left, right) = panels("Plausible between-animal alignment",
+def between_animals():
+    fig, (left, right) = panels("Plausible between-animal concentration",
                                 "Implied animal mean directions", size=(7.8, 3.8))
     width = np.log(100 / 10) / (2 * norm.ppf(0.975))
     hyperpriors = (
@@ -128,11 +128,11 @@ def alignment():
                ha="center", va="top", size=9, color=MUTED)
     ring_legend(fig, [handle(c, st, lab) for (_, lab), (c, st) in zip(hyperpriors, STYLES)],
                 ncol=2, y=0.0)
-    save(fig, "alignment", "Hyperpriors for between-animal concentration and angular offsets")
+    save(fig, "between-animals", "Hyperpriors for the between-animal concentration and angular offsets")
 
 
 def mixture_weights():
-    fig, (left, right) = panels("How much of each mode?", "What could one animal generate?")
+    fig, (left, right) = panels("How often does an animal use component 1?", "What could one animal generate?")
     scales = [0.5, 1, 2]
     for row, scale in enumerate(scales):
         low, high = expit(norm.ppf([0.025, 0.975], scale=scale))
@@ -141,7 +141,7 @@ def mixture_weights():
         left.text(0.5, row + 0.12, f"{low:.2f} to {high:.2f}", ha="center", fontsize=9)
     left.set(yticks=range(3), yticklabels=["0.5", "1", "2"], ylim=(-0.35, 2.42),
              xlim=(0, 1), xticks=(0, 0.25, 0.5, 0.75, 1), ylabel="SD on the logit scale",
-             xlabel="Probability of choosing +90° mode")
+             xlabel="Mixture weight ω of component 1")
     positive = vonmises.pdf(RADIANS, 6, loc=np.pi / 2)
     negative = vonmises.pdf(RADIANS, 6, loc=-np.pi / 2)
     positive = np.interp(THETA, RADIANS, positive)
@@ -151,7 +151,7 @@ def mixture_weights():
         ring_curve(right, density, color, scale=1.0, ls=style, fill=color == BLUE)
     right.text(0.5, -0.05, "heading", transform=right.transAxes, ha="center", va="top",
                size=9, color=MUTED)
-    ring_legend(fig, [handle(*STYLES[0], "Weight 0.50"), handle(*STYLES[1], "Weight 0.98")],
+    ring_legend(fig, [handle(*STYLES[0], "Mixture weight 0.50"), handle(*STYLES[1], "Mixture weight 0.98")],
                 y=0.0)
     save(fig, "mixture", "A prior on animal mixture weights and its consequences for headings")
 
@@ -160,5 +160,5 @@ if __name__ == "__main__":
     with figure_style():
         directions()
         concentrations()
-        alignment()
+        between_animals()
         mixture_weights()

@@ -1,19 +1,16 @@
-# Highest-density intervals of numbers and directions, and bands along a predictor.
+# Highest density intervals of numbers and angles, and bands along a predictor.
 
-#' Highest density intervals
+#' Highest density interval
 #'
-#' `linear_hdi()` is the shortest interval holding `prob` of the draws.
-#' `interval_row()` returns the mean and HDI, on the circle when
-#' `angular = TRUE` (the draws are unwrapped around their circular mean
-#' first, so endpoints can lie just beyond `+-pi`).
+#' The shortest interval that holds `prob` of the draws, for numbers that are not
+#' angles.
 #'
-#' @param x Draws.
-#' @param prob Interval mass.
-#' @param angular Treat `x` as angles in radians.
-#' @return A named numeric vector.
+#' @param x Draws, without missing values.
+#' @param prob Probability mass of the interval.
+#' @return A named vector with `low` and `high`.
+#' @seealso [interval_row()] for angles too.
 #' @examples
-#' linear_hdi(rnorm(1000), 0.9)
-#' interval_row(c(3.1, -3.1, 3.0), angular = TRUE)
+#' linear_hdi(qnorm(ppoints(1000)), prob = 0.9)
 #' @export
 linear_hdi <- function(x, prob = 0.95) {
   x <- sort(as.numeric(x))
@@ -24,7 +21,18 @@ linear_hdi <- function(x, prob = 0.95) {
   c(low = x[j], high = x[j + gap])
 }
 
-#' @rdname linear_hdi
+#' Mean and highest density interval of draws, also of angles
+#'
+#' @param x Draws of a number, or of an angle in radians.
+#' @param angular Whether `x` is an angle. The mean is then the circular mean, and
+#'   the interval is computed on the angles next to it.
+#' @param prob Probability mass of the interval.
+#' @return A named vector with `mean`, `low` and `high`. The bounds of an angle can
+#'   lie just outside `[-pi, pi]`, so that `low` is below `high`.
+#' @seealso [linear_hdi()], [circular_band()] for a mean direction along a
+#'   predictor.
+#' @examples
+#' interval_row(c(3.1, -3.1, 3.0, -3.0, 3.1), angular = TRUE, prob = 0.8)
 #' @export
 interval_row <- function(x, angular = FALSE, prob = 0.95) {
   m <- if (angular) circular_mean(x) else mean(x)
@@ -34,37 +42,25 @@ interval_row <- function(x, angular = FALSE, prob = 0.95) {
   c(mean = m, linear_hdi(z, prob))
 }
 
-#' Draw directions along a grid without jumps at the seam
+#' Mean direction and interval along a predictor, without jumps
 #'
-#' `circular_band()` gives the circular mean direction at each grid point,
-#' unwrapped along the grid, and the shortest interval of the draws around
-#' it. The angles are continuous, so they can leave `[-pi, pi]`.
-#' `wrapped_band()` makes such a curve, with or without its interval, ready
-#' to plot on an axis from `lower` to `lower + period`: it repeats the curve
-#' once for every whole turn that reaches the axis, and
-#' `ggplot2::coord_cartesian()` then clips the copies, so a band that leaves
-#' at the top comes back in at the bottom. `unwrap_angles()` removes the
-#' whole-turn jumps between neighbouring angles. These are the twins of
-#' `unwrap.intervals.circular_band`, `unwrap.plots.plot_wrapped_band` and
-#' `numpy.unwrap` in Python.
+#' At each point of a grid, the circular mean of the draws and the shortest interval of
+#' the draws around it. The angles are continuous along the grid. Wrapped angles would
+#' jump from `pi` to `-pi` where the mean direction crosses the seam.
 #'
-#' @param draws Matrix of angles in radians, one row per draw and one
-#'   column per grid point.
-#' @param prob Interval mass.
-#' @param x Grid.
-#' @param center,low,high Continuous angles along the grid, in the units of
-#'   `period`.
-#' @param lower,period Lower end of the axis and the length of one turn.
-#' @param theta Angles in radians, in order.
-#' @return `circular_band()` returns a list with `center`, `low` and `high`
-#'   in radians, `wrapped_band()` a data frame with the columns `x`,
-#'   `value`, `low`, `high` and `piece` (one number per copy, for the
-#'   `group` aesthetic), and `unwrap_angles()` a numeric vector.
+#' @param draws Angles in radians, as a matrix with one row per draw and one column per
+#'   point of the grid.
+#' @param prob Probability mass of the interval.
+#' @return A list with `center`, `low` and `high`, in radians. They can lie outside
+#'   `[-pi, pi]`.
+#' @seealso [wrapped_band()] to plot the result, [unwrap_angles()] for a single
+#'   sequence.
 #' @examples
-#' x <- seq(-1, 1, length.out = 20)
-#' draws <- outer(rnorm(200, 3, 0.1), x, `+`)
+#' x <- seq(-1, 1, length.out = 5)
+#' set.seed(1)
+#' draws <- outer(rnorm(200, 3, 0.1), x, `+`)      # one slope, 200 intercepts
 #' band <- circular_band(draws)
-#' wrapped_band(x, band$center, band$low, band$high)
+#' round(band$center, 1)
 #' @export
 circular_band <- function(draws, prob = 0.90) {
   center <- unwrap_angles(Arg(colMeans(exp(1i * draws))))

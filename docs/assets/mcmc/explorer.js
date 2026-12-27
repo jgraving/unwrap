@@ -313,11 +313,11 @@
 
   function updateTraceTitles() {
     const linked = state.traces === 'linked';
-    $('circ-mean-trace-title').innerHTML = linked ? 'Mean angle μ' : 'Mean predictor η<sub>μ</sub>';
+    $('circ-mean-trace-title').innerHTML = linked ? 'Mean direction μ' : 'Mean direction predictor η<sub>μ</sub>';
     $('circ-k-trace-title').innerHTML = linked ? 'Concentration κ' :
       'Concentration predictor η<sub>κ</sub>';
-    $('circ-weight-trace-title').innerHTML = linked ? 'Mixture weight w' :
-      'Weight predictor η<sub>w</sub>';
+    $('circ-weight-trace-title').innerHTML = linked ? 'Mixture weight ω' :
+      'Mixture weight predictor η<sub>ω</sub>';
   }
 
   function updateExample() {
@@ -334,32 +334,34 @@
     });
     $('circ-component-control').hidden = !multi;
     $('circ-group-key').hidden = state.kind !== 'treatments';
-    $('circ-weight-label').textContent = uniform ? 'von Mises weight' : 'Mixing weight';
-    $('circ-component-1-key').textContent = uniform ? 'w × von Mises' : 'w × component 1';
-    $('circ-component-2-key').textContent = uniform ? '(1 − w) × uniform' : '(1 − w) × component 2';
+    $('circ-weight-label').textContent = uniform ?
+      'Mixture weight of the von Mises component' : 'Mixture weight of component 1';
+    $('circ-component-1-key').textContent = uniform ? 'ω × von Mises component' : 'ω × component 1';
+    $('circ-component-2-key').textContent = uniform ? '(1 − ω) × uniform component' : '(1 − ω) × component 2';
     $('circ-component-label').textContent = mixture ? 'Component' : 'Treatment';
     const options = $('circ-component').options;
     for (let i = 0; i < 2; i++) options[i].textContent = mixture ? 'Component ' + (i + 1) :
       'Treatment ' + (i ? 'B' : 'A');
-    $('circ-mu-label').textContent = multi ? (mixture ? 'Mean 1' : 'Mean A') : 'Mean angle';
+    $('circ-mu-label').textContent = multi ? (mixture ? 'Mean direction 1' :
+      'Mean direction A') : 'Mean direction';
     $('circ-kappa-label').textContent = multi ? (mixture ? 'Concentration 1' : 'Concentration A') :
       'Concentration';
-    $('circ-mu2-label').textContent = mixture ? 'Mean 2' : 'Mean B';
+    $('circ-mu2-label').textContent = mixture ? 'Mean direction 2' : 'Mean direction B';
     $('circ-kappa2-label').textContent = mixture ? 'Concentration 2' : 'Concentration B';
     $('circ-example-note').textContent = uniform ?
-      'Infer a directional signal mixed with uniform background.' : mixture ?
-      'Infer two directions, two concentrations and one mixing weight.' : state.kind === 'treatments' ?
+      'Infer the mean direction, concentration and mixture weight of the von Mises component.' : mixture ?
+      'Infer two mean directions, two concentrations and the mixture weight of component 1.' : state.kind === 'treatments' ?
       'Compare two groups, each with its own mean and concentration.' :
       'Infer a mean direction and concentration.';
     $('circ-model-note').textContent = uniform ?
-      'This example separates a directional signal from a uniform background. The sampler estimates the signal’s direction, concentration and share of the observations, while allowing uncertainty about all three.' :
+      'This example combines a von Mises component, for directed headings, with a uniform component, for undirected headings. The mixture weight ω is the probability that a heading comes from the von Mises component. The sampler estimates ω and the mean direction and concentration of the von Mises component, while allowing uncertainty about all three.' :
       mixture ?
-      'This example allows two directional components, each with its own mean direction and concentration. One mixing weight describes their relative contributions. Components are kept in a consistent angular order so their parameters and curves stay aligned.' :
+      'This example has two von Mises components, each with its own mean direction and concentration. The mixture weight ω is the probability that a heading comes from component 1, and 1 − ω that it comes from component 2. Components are kept in a consistent angular order so their parameters and curves stay aligned.' :
       state.kind === 'treatments' ?
       'This example compares two known treatment groups. Each group has its own mean direction and concentration. Both groups are fitted together; the treatment selector changes which group’s posterior geometry and chains you inspect.' :
       'This example estimates one population’s mean direction and concentration. Concentration describes how tightly observations cluster around the mean direction.';
     $('circ-prior-note').textContent = weighted ?
-      'The model combines prior assumptions about plausible directions, concentrations and component weights with the evidence in the observations. Circular priors are used for mixture directions; the signal–background example modestly favors a directional signal before seeing the data.' :
+      'The model combines prior assumptions about plausible mean directions, concentrations and mixture weights with the evidence in the observations. Circular priors are used for the mean directions; the example with a uniform component modestly favors directed headings before seeing the data.' :
       'The model combines prior assumptions about plausible parameter values with the evidence in the observations. Prior values in an unconstrained space are mapped into valid circular-model parameters before they are compared with the data.';
     $('circ-contour-label').textContent = weighted ? 'Sample contours' : 'Posterior contours';
     $('circ-raw').setAttribute('aria-label', uniform ?
@@ -1060,7 +1062,7 @@
       nx,
       ny
     } = g;
-    const A = axes(view, xlim, ylim, linked ? 'Mean angle μ' : 'Mean predictor ημ', linked ?
+    const A = axes(view, xlim, ylim, linked ? 'Mean direction μ' : 'Mean direction predictor ημ', linked ?
       'Concentration κ' : 'Concentration predictor ηκ', linked ? [
         [-pi, '−180°'],
         [-pi / 2, '−90°'],

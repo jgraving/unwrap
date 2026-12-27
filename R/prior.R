@@ -1,4 +1,4 @@
-# Priors for brms: von Mises and lognormal priors on coefficients.
+# Priors for brms: von Mises priors on directions and a log-normal prior.
 
 # Vector-valued von Mises log pdf (Stan): applies a scalar von Mises
 # density to every element of a direction-coefficient vector and sums
@@ -7,29 +7,16 @@
 # family's unwrap_von_mises_lpdf from R/families.R, so supply it to
 # brm() together with stan_unwrap_fun. The Stan text is the exact block
 # the examples carried inline.
-#' Vector von Mises Stan function and posterior-target priors
+#' Stan function for a von Mises prior on several coefficients
 #'
-#' `stan_unwrap_vector_lpdf` is a [brms::stanvar()] defining
-#' `unwrap_von_mises_vect_lpdf(vector y | mu, kappa)`, the summed von Mises
-#' log density of a coefficient vector. Supply it together with
-#' [stan_unwrap_fun].
+#' A [brms::stanvar()] that defines `unwrap_von_mises_vect_lpdf(vector y | mu, kappa)`, the
+#' summed von Mises log density of a vector. [vm_vector_target_prior()] needs it. Pass it
+#' together with [stan_unwrap_fun]: `stanvars = stan_unwrap_fun + stan_unwrap_vector_lpdf`.
 #'
-#' `vm_target_prior()` adds a von Mises prior on one direction coefficient
-#' straight to the target (`target += unwrap_von_mises_lpdf(...)`), so the
-#' coefficient stays an unbounded real instead of being boxed in by a
-#' uniform prior. `vm_vector_target_prior()` does the same for a whole
-#' coefficient vector (it needs `stan_unwrap_vector_lpdf`), and
-#' `lognormal_target_prior()` adds a log-normal prior on a declared
-#' positive parameter.
-#'
-#' @param coef,param Stan name of the coefficient or parameter.
-#' @param center,kappa Prior mean direction and concentration (numbers or
-#'   Stan expressions).
-#' @param mu,sigma Log-normal location and scale.
-#' @return A `brmsprior` object (or, for `stan_unwrap_vector_lpdf`, a
-#'   `stanvars` object).
+#' @format A `stanvars` object for the `functions` block.
+#' @seealso [vm_vector_target_prior()]
 #' @examples
-#' vm_target_prior("b_Intercept", 0, 1e-16)
+#' stan_unwrap_fun + stan_unwrap_vector_lpdf
 #' @export
 stan_unwrap_vector_lpdf <- brms::stanvar(scode = "
   real unwrap_von_mises_vect_lpdf(vector y, real mu, real kappa) {
@@ -45,7 +32,29 @@ stan_unwrap_vector_lpdf <- brms::stanvar(scode = "
 # coefficient is an unconstrained real with a periodic von Mises prior:
 # its log density is added straight to the target instead of using a
 # bounded uniform (uniform boxes pin NUTS chains against the +-pi walls).
-#' @rdname stan_unwrap_vector_lpdf
+#' Von Mises prior on a direction coefficient
+#'
+#' A prior for brms on a coefficient of the mean direction, such as its intercept.
+#' `vm_target_prior()` is for one coefficient and `vm_vector_target_prior()` for all
+#' coefficients in a vector, each with the same prior.
+#'
+#' @param coef Name of the coefficient in the Stan code, such as `"b_Intercept"`, or of the
+#'   vector, such as `"b"`.
+#' @param center Mean direction of the prior in radians, as a number or a Stan expression.
+#' @param kappa Concentration of the prior, as a number or a Stan expression. A very small one,
+#'   such as `1e-16`, gives every direction the same density.
+#' @return A `brmsprior` object for the argument `prior` of [brms::brm()].
+#' @details
+#' The prior is added to the target of the Stan program
+#' (`target += unwrap_von_mises_lpdf(...)`). The coefficient stays unbounded. A uniform prior
+#' between `-pi` and `pi` would have edges, where chains get stuck.
+#'
+#' Both need `stanvars = stan_unwrap_fun` ([stan_unwrap_fun]).
+#' `vm_vector_target_prior()` also needs [stan_unwrap_vector_lpdf].
+#' @seealso [Choosing priors](https://circularstats.org/unwrap/priors/)
+#' @examples
+#' vm_target_prior("b_Intercept", center = 0, kappa = 1e-16)
+#' vm_vector_target_prior("b", center = 0, kappa = 1)
 #' @export
 vm_target_prior <- function(coef, center, kappa) {
   brms::set_prior(paste0("target += unwrap_von_mises_lpdf(", coef,
@@ -54,7 +63,7 @@ vm_target_prior <- function(coef, center, kappa) {
 
 # Same, applied to a whole direction-coefficient vector (it needs the
 # stan_unwrap_vector_lpdf Stan function supplied via stanvars).
-#' @rdname stan_unwrap_vector_lpdf
+#' @rdname vm_target_prior
 #' @export
 vm_vector_target_prior <- function(coef, center, kappa) {
   brms::set_prior(paste0("target += unwrap_von_mises_vect_lpdf(", coef,
@@ -62,7 +71,17 @@ vm_vector_target_prior <- function(coef, center, kappa) {
 }
 
 # LogNormal posterior-target prior for a declared positive parameter.
-#' @rdname stan_unwrap_vector_lpdf
+#' Log-normal prior on a positive parameter
+#'
+#' A prior for brms on a parameter that the Stan program declares with a lower bound of 0. It
+#' is added to the target of the program, for parameters that [brms::set_prior()] does not reach.
+#'
+#' @param param Name of the parameter in the Stan code.
+#' @param mu,sigma Mean and standard deviation of the logarithm of the parameter.
+#' @return A `brmsprior` object for the argument `prior` of [brms::brm()].
+#' @seealso [vm_target_prior()]
+#' @examples
+#' lognormal_target_prior("kmu_individual", mu = 1, sigma = 0.5)
 #' @export
 lognormal_target_prior <- function(param, mu, sigma) {
   brms::set_prior(paste0("target += lognormal_lpdf(", param,

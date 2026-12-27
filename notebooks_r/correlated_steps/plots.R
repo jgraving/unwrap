@@ -11,8 +11,8 @@
 #   second step (amber), concentration terms above and mean-direction terms
 #   below, and the density-order ranking by leave-one-locust-out on all steps
 #   and every third step (supp_thinning_robustness);
-# * hac_plot_metric_comparison(): directedness, heading correlation, centred
-#   heading autocorrelation and turning-angle correlation against their
+# * hac_plot_metric_comparison(): within-animal concentration, heading correlation,
+#   centred heading autocorrelation and turning-angle correlation against their
 #   within-animal permutation nulls, by treatment;
 # * hac_plot_step_length_choice(): the turning-angle correlation against
 #   step length with its two permutation nulls (supp_step_length_choice).
@@ -42,8 +42,8 @@ hac_theme <- function(base_size = 8) {
 }
 
 HAC_PANEL_TITLES <- c(
-  locust_marching = "Locust density–order\n(6 BL steps)",
-  locust_decision = "Locust mixture\n(6 BL steps)",
+  locust_marching = "Locust density–order\n(9 BL steps)",
+  locust_decision = "Locust mixture\n(9 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
   zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
   beetle_light_pollution = "Beetles\n(successive trials)")
@@ -158,6 +158,13 @@ hac_plot_thinning <- function(effects, loio = NULL,
     patchwork::plot_layout(guides = "collect") &
     theme(legend.position = "top") & tag_theme
   if (is.null(loio)) return(top)
+  p_e <- hac_plot_group_loo(loio) + labs(title = "Locust density–order model ranking", tag = "e.")
+  patchwork::wrap_plots(top, p_e + tag_theme, ncol = 1L, heights = c(2, 0.62))
+}
+
+# The ELPD difference of each density-order model from the best one (± SE), one
+# color per fit of `loio` (as in hac_plot_thinning()).
+hac_plot_group_loo <- function(loio) {
   labels <- names(loio)
   order <- loio[[labels[1]]]$model
   t <- do.call(rbind, lapply(seq_along(labels), function(j) {
@@ -169,23 +176,43 @@ hac_plot_thinning <- function(effects, loio = NULL,
                y = seq_along(order) + (j - 1.5) * 0.3)
   }))
   t$fit <- factor(t$fit, levels = labels)
-  p_e <- ggplot(t, aes(y = y, colour = fit)) +
+  ggplot(t, aes(y = y, colour = fit)) +
     geom_vline(xintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
     geom_segment(aes(x = delta - se, xend = delta + se, yend = y), linewidth = 0.7) +
     geom_point(aes(x = delta), size = 1.3) +
-    scale_colour_manual(values = setNames(colours[seq_along(labels)], labels)) +
-    scale_y_reverse(breaks = seq_along(order), labels = order,
+    scale_colour_manual(values = setNames(c(HAC_BLUE, HAC_AMBER)[seq_along(labels)], labels)) +
+    scale_y_reverse(breaks = seq_along(order), labels = unname(HAC_MODEL_LABELS[order]),
                     limits = c(length(order) + 0.5, 0.5), expand = c(0, 0)) +
-    labs(x = "Δ ELPD vs best, leave-one-individual-out (± SE)", y = NULL,
-         title = "Locust density–order model ranking", tag = "e.") +
+    labs(x = "Δ ELPD vs best, leave-one-individual-out (± SE)", y = NULL) +
     hac_theme() +
     theme(axis.ticks.y = element_blank(), legend.position = "inside",
           legend.position.inside = c(0.02, 0.98), legend.justification = c(0, 1))
-  patchwork::wrap_plots(top, p_e + tag_theme, ncol = 1L, heights = c(2, 0.62))
+}
+
+# ELPD differences between two models with their standard errors across steps
+# (grey) and across animals (blue), one row per row of hac_se_table().
+hac_plot_standard_errors <- function(se) {
+  labels <- ifelse(se$subset == "Total", se$data, paste0(se$data, ": ", se$subset))
+  kinds <- c("SE across steps", "SE across animals")
+  y <- seq_len(nrow(se))
+  t <- rbind(data.frame(delta = se$delta_elpd, se = se$se_step, y = y - 0.15, what = kinds[1]),
+             data.frame(delta = se$delta_elpd, se = se$se_animal, y = y + 0.15, what = kinds[2]))
+  t$what <- factor(t$what, levels = kinds)
+  ggplot(t, aes(y = y, colour = what)) +
+    geom_vline(xintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
+    geom_segment(aes(x = delta - se, xend = delta + se, yend = y), linewidth = 0.7) +
+    geom_point(aes(x = delta), size = 1.3) +
+    scale_colour_manual(values = setNames(c(HAC_GREY, HAC_BLUE), kinds)) +
+    scale_y_reverse(breaks = seq_along(labels), labels = labels,
+                    limits = c(length(labels) + 0.5, 0.5), expand = c(0, 0)) +
+    labs(x = "ELPD difference (± SE)", y = NULL) +
+    hac_theme() +
+    theme(axis.ticks.y = element_blank(), legend.position = "inside",
+          legend.position.inside = c(0.98, 0.02), legend.justification = c(1, 0))
 }
 
 # ----------------------------------------------------------------------
-# The two permutation nulls of hac_turning_nulls() as grey bands: turns
+# The two permutation nulls as grey bands: turns
 # shuffled (darker, dashed), the reference for the step length, and headings
 # shuffled (lighter, dotted), what independent steps would give.
 HAC_NULL_STYLE <- data.frame(name = c("turns", "headings"), alpha = c(0.4, 0.2),
@@ -214,21 +241,19 @@ hac_sweep_layers <- function(t, colour, open = FALSE) {
                   fill = if (open) "white" else colour, shape = 21, size = 1.2, stroke = 0.4))
 }
 
-HAC_CHOSEN <- c(locust = 6, zebra_group_escape = 5, bat_homing = 20)
+HAC_CHOSEN <- c(locust = 9, zebra_group_escape = 5, bat_homing = 20)
 
 # Turning-angle correlation against step length (supp_step_length_choice):
 # `sweeps` is a named list (by study key) of hac_step_length_sweep() tables.
 hac_plot_step_length_choice <- function(sweeps) {
-  nulls <- function(t) c(
-    hac_null_layers(t$step_length, t$turns_null, t$turns_null_lo, t$turns_null_hi, "turns"),
-    hac_null_layers(t$step_length, t$headings_null, t$headings_null_lo,
-                    t$headings_null_hi, "headings"))
+  nulls <- function(t)
+    hac_null_layers(t$step_length, t$turns_null, t$turns_null_lo, t$turns_null_hi, "turns")
   chosen <- function(x, label)
     list(geom_vline(xintercept = x, colour = HAC_AMBER, linetype = "dashed", linewidth = 0.4),
          annotate("text", x = x, y = Inf, label = paste0(" chosen\n ", label), hjust = 0,
                   vjust = 1.1, colour = HAC_AMBER, size = 2.6, family = "Arial"))
   ylim <- range(unlist(lapply(sweeps, function(t)
-    c(t$turning_lo, t$turning_hi, t$turns_null_lo, t$headings_null_lo))))
+    c(t$turning_lo, t$turning_hi, t$turns_null_lo))))
   base <- function(p, title, xlab, letter)
     p + geom_hline(yintercept = 0, colour = HAC_GREY, linewidth = 0.3) +
       scale_fill_manual(values = HAC_NULL_FILLS, breaks = HAC_NULL_STYLE$label) +
@@ -237,8 +262,8 @@ hac_plot_step_length_choice <- function(sweeps) {
   la <- sweeps$locust_marching
   ld <- sweeps$locust_decision
   a <- base(ggplot() + nulls(la) + nulls(ld) + hac_sweep_layers(ld, HAC_DARK, open = TRUE) +
-              hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "6 BL") +
-              scale_x_continuous(breaks = seq(2, 12, 2)),
+              hac_sweep_layers(la, HAC_BLUE) + chosen(HAC_CHOSEN[["locust"]], "9 BL") +
+              scale_x_continuous(breaks = seq(3, 15, 3)),
             "Locusts (blue: density–order, open: mixture)", "Step length (body lengths)", "a") +
     labs(y = "Turning-angle correlation")
   b <- base(ggplot() + nulls(sweeps$zebra_group_escape) +
@@ -251,17 +276,18 @@ hac_plot_step_length_choice <- function(sweeps) {
   # one legend, from the bats panel
   a <- a + guides(fill = "none")
   b <- b + guides(fill = "none")
-  c <- c + hac_null_guide()
+  c <- c + guides(fill = guide_legend(override.aes = list(alpha = HAC_NULL_STYLE$alpha[
+    HAC_NULL_STYLE$name == "turns"])))
   patchwork::wrap_plots(a, b, c, nrow = 1L, guides = "collect") &
     theme(legend.position = "bottom")
 }
 
-# Directedness and three measures of the correlation between successive
+# Within-animal concentration and three measures of the correlation between successive
 # steps against `by` (hac_metric_comparison()): observed (blue, 90%
 # bootstrap interval over animals) against the headings-shuffled null and,
 # for the turning-angle correlation, the turns-shuffled null.
 hac_plot_metric_comparison <- function(table, by = "order", xlab = "Order") {
-  titles <- c(resultant = "Directedness\n", plain = "Heading correlation\n",
+  titles <- c(resultant = "Within-animal\nconcentration", plain = "Heading correlation\n",
               centred = "Heading autocorrelation,\ncentered per animal",
               turning = "Turning-angle\ncorrelation")
   ylabs <- c(resultant = "Mean resultant length", plain = "Lag-1 correlation",

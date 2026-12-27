@@ -238,6 +238,18 @@ def test_page_places_axes_and_text_in_points_from_the_top_left():
     plt.close(page.fig)
 
 
+def test_page_uses_a_given_figure_without_pyplot():
+    from matplotlib.figure import Figure
+
+    before = plt.get_fignums()
+    fig = Figure(figsize=(200 / 72, 100 / 72))
+    page = plots.Page(200, 100, fig=fig)
+    ax = page.axes(0, 0, 10, 10)
+    ax.set_position(page.bounds(100, 50, 100, 50))
+    assert page.fig is fig and plt.get_fignums() == before
+    assert ax.get_position(original=True).bounds == pytest.approx((0.5, 0, 0.5, 0.5))
+
+
 @pytest.mark.parametrize("vertical", [False, True])
 def test_plot_interval_allows_an_estimate_outside_its_interval(vertical):
     _, ax = plt.subplots()

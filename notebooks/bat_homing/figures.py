@@ -168,13 +168,13 @@ def population_directedness(sums, counts, bin_width_m):
     over the treatment's bats, so it shows where the mean of a new set of
     similar bats would fall, not only the uncertainty for these bats.
     """
-    n_bats, n_bins, n_draws = sums.shape
-    bats_in_bin = (counts > 0).sum(axis=0)
-    supported = bats_in_bin >= POPULATION_MIN_TAGS
+    n_individuals, n_bins, n_draws = sums.shape
+    individuals_in_bin = (counts > 0).sum(axis=0)
+    supported = individuals_in_bin >= POPULATION_MIN_TAGS
     average = np.full((n_bins, n_draws), np.nan)
     average[supported] = (sums.sum(axis=0)[supported]
                           / counts.sum(axis=0)[supported, None])
-    weights = np.random.default_rng(POPULATION_BOOTSTRAP_SEED).dirichlet(np.ones(n_bats), size=n_draws)
+    weights = np.random.default_rng(POPULATION_BOOTSTRAP_SEED).dirichlet(np.ones(n_individuals), size=n_draws)
     boot = np.full_like(average, np.nan)
     boot[supported] = (np.einsum("sb,bks->ks", weights, sums[:, supported])
                        / np.einsum("sb,bk->ks", weights, counts[:, supported]))
@@ -182,7 +182,7 @@ def population_directedness(sums, counts, bin_width_m):
     x_mid = -(np.arange(n_bins) + .5) * bin_width_m
     order = np.argsort(x_mid)
     return {"x_mid": x_mid[order], "mean": average.mean(axis=1)[order],
-            "lo": lo[order], "hi": hi[order], "n_tags_by_x": bats_in_bin[order]}
+            "lo": lo[order], "hi": hi[order], "n_tags_by_x": individuals_in_bin[order]}
 
 
 def flight_directedness(ctx, posthoc, levels):
@@ -215,15 +215,15 @@ def flight_directedness(ctx, posthoc, levels):
         rows = sorted(flights, key=lambda item: (-lengths.loc[item[0]], str(item[0])))
         heatmaps[level] = np.full((len(rows), n_steps), np.nan)
         onsets[level] = []
-        bat_counts = np.zeros((len(rows), column_bin.max() + 1))
-        bat_sums = np.zeros((*bat_counts.shape, mu.shape[0]))
+        individual_counts = np.zeros((len(rows), column_bin.max() + 1))
+        individual_sums = np.zeros((*individual_counts.shape, mu.shape[0]))
         for row, (tag, flight) in enumerate(rows):
             theta = headings.loc[flight.index].to_numpy()
             valid = np.isfinite(theta)
             gaps = flight["gap_before"].to_numpy() == 1
             usable = valid & ~gaps
-            bat = tag_columns[tag]
-            scores = directed_probability(theta[:, None], mu[:, bat], kappa[:, bat])
+            individual = tag_columns[tag]
+            scores = directed_probability(theta[:, None], mu[:, individual], kappa[:, individual])
             smoothed = smooth_scores(scores, valid, gaps, source.RECENT_WINDOW)
             means = np.full(len(theta), np.nan)
             means[usable] = smoothed[usable].mean(axis=1)
@@ -233,15 +233,15 @@ def flight_directedness(ctx, posthoc, levels):
             offset = n_steps - len(positions)
             heatmaps[level][row, offset:] = means[positions]
             bins = column_bin[offset + np.flatnonzero(usable[positions])]
-            np.add.at(bat_sums[row], bins, smoothed[usable])
-            np.add.at(bat_counts[row], bins, 1)
+            np.add.at(individual_sums[row], bins, smoothed[usable])
+            np.add.at(individual_counts[row], bins, 1)
 
             onset = bout_onset(smoothed, theta, usable, gaps)
             if onset is not None:
                 steps_left = len(positions) - 1 - np.searchsorted(positions, onset[0])
                 onsets[level].append((row, *(steps_left * (source.STEP_LENGTH_M / 1000)), onset[1]))
         population[level] = population_directedness(
-            bat_sums, bat_counts, steps_per_bin * source.STEP_LENGTH_M)
+            individual_sums, individual_counts, steps_per_bin * source.STEP_LENGTH_M)
     return route_scores, heatmaps, onsets, population
 
 
@@ -259,12 +259,12 @@ def route_shades(color, n_routes):
 
 def draw_flight_heatmap(ax, scores):
     """Plot one row per individual with fine white row separators."""
-    n_bats, n_steps = scores.shape
+    n_individuals, n_steps = scores.shape
     step_km = source.STEP_LENGTH_M / 1000
     far, end = (n_steps - .5) * step_km, -.5 * step_km
-    ax.imshow(scores, extent=(far, end, n_bats, 0), aspect='auto',
+    ax.imshow(scores, extent=(far, end, n_individuals, 0), aspect='auto',
               interpolation='nearest', cmap=DIRECTEDNESS_CMAP, norm=HEATMAP_NORM)
-    ax.hlines(np.arange(1, n_bats), end, far, colors='white', linewidth=.42)
+    ax.hlines(np.arange(1, n_individuals), end, far, colors='white', linewidth=.42)
     ax.set_xlim(far, end)
 
 
@@ -425,15 +425,15 @@ def draw_individual_probabilities(data, colors, page, xlim):
     page.text(18, 425, f"Goalward probability (±{half_width:g}°)", fontsize=8.2)
     dots = {}
     for i, level in enumerate(data["levels"]):
-        bats = sorted((r for r in data["goal_window_by_bat"] if r["treatment"] == level),
+        individuals = sorted((r for r in data["goal_window_by_bat"] if r["treatment"] == level),
                       key=lambda r: (r["mean"], r["tag"]))
-        step = min(.055, .83 / max(len(bats) - 1, 1))
-        x = i + (np.arange(len(bats)) - (len(bats) - 1) / 2) * step
-        ax.vlines(x, [r["lo"] for r in bats], [r["hi"] for r in bats],
+        step = min(.055, .83 / max(len(individuals) - 1, 1))
+        x = i + (np.arange(len(individuals)) - (len(individuals) - 1) / 2) * step
+        ax.vlines(x, [r["lo"] for r in individuals], [r["hi"] for r in individuals],
                   color=colors[level], alpha=.78, lw=.60, zorder=2)
-        ax.scatter(x, [r["mean"] for r in bats], color=colors[level], s=4.8,
+        ax.scatter(x, [r["mean"] for r in individuals], color=colors[level], s=4.8,
                    edgecolors="none", zorder=3)
-        dots.update({r["tag"]: (position, r["mean"]) for r, position in zip(bats, x, strict=True)})
+        dots.update({r["tag"]: (position, r["mean"]) for r, position in zip(individuals, x, strict=True)})
     return ax, dots
 
 
@@ -910,10 +910,10 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
     """
     route_scores, heatmaps, onsets, population = flights
     levels, colors, tracks = maps["levels"], maps["colors"], maps["tracks"]
-    n_bats = {level: len(heatmaps[level]) for level in levels}
+    n_individuals = {level: len(heatmaps[level]) for level in levels}
     row_height = 4
-    upper_rows = max(n_bats[level] for level in levels[:2])
-    lower_rows = max(n_bats[level] for level in levels[2:])
+    upper_rows = max(n_individuals[level] for level in levels[:2])
+    lower_rows = max(n_individuals[level] for level in levels[2:])
     map_width = map_height * maps["map_ratio"]
     map_lefts, map_tops = (left, left + map_width + 14), (top, top + map_height + 16)
     tile_x, tile_width, tile_gap = left + 169, 159, 11
@@ -942,21 +942,21 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
 
         page.text(tile_lefts[col] + tile_width / 2, tile_tops[row] - 8, label, ha="center",
                   color=color, fontsize=9.3, weight=label_weight)
-        tile = page.axes(tile_lefts[col], tile_tops[row], tile_width, n_bats[level] * row_height)
+        tile = page.axes(tile_lefts[col], tile_tops[row], tile_width, n_individuals[level] * row_height)
         draw_flight_heatmap(tile, heatmaps[level])
         draw_onsets(tile, onsets[level])
-        tile.set(xlim=distance_limits, ylim=(n_bats[level], 0), yticks=[], xticks=(6, 3, 0))
+        tile.set(xlim=distance_limits, ylim=(n_individuals[level], 0), yticks=[], xticks=(6, 3, 0))
         tile.spines[["left", "top", "right"]].set_visible(False)
         tile.spines["bottom"].set_visible(True)
         if row == 1:
-            tile.spines["bottom"].set_position(("outward", (lower_rows - n_bats[level]) * row_height))
+            tile.spines["bottom"].set_position(("outward", (lower_rows - n_individuals[level]) * row_height))
         tile.tick_params(axis="x", labelsize=8, width=.6, length=2, pad=2,
                          bottom=True, labelbottom=True)
 
     draw_heading_evidence(page.axes(tile_lefts[0] + 10, heatmap_top + 60, 45, 45, projection="polar"),
                           bearings, heading_evidence)
     key_center, key_width = tile_lefts[1] + tile_width / 2, 110
-    key_top = heatmap_top + n_bats[levels[1]] * row_height + 26
+    key_top = heatmap_top + n_individuals[levels[1]] * row_height + 26
     draw_flight_colorbar(page.fig, page.axes(key_center - key_width / 2, key_top, key_width, 5.5))
     page.legend(key_center, key_top + 32,
                 [Line2D([], [], color=ONSET_INK, linewidth=1.1,

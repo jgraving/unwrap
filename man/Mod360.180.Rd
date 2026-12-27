@@ -10,11 +10,14 @@ Mod360.180(x)
 \item{x}{Angles in degrees.}
 }
 \value{
-Signed angles in degrees.
+The same directions in degrees, above -180 and at most 180.
 }
 \description{
 Wrap angles in degrees to (-180, 180]
 }
 \examples{
 Mod360.180(c(190, -270, 360))
+}
+\seealso{
+\code{\link[=wrap_pi]{wrap_pi()}} for radians
 }

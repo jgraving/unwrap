@@ -32,13 +32,14 @@ turn higher, at 403°. The ordinary R-hat on the stored draws is 1.73. The
 circular R-hat, on the same draws centred and wrapped as described below, is
 1.00.*
 
-The ordinary (linear) R-hat compares the chains' raw draws. It sees two
-groups of chains about $2\pi$ apart and reports that they disagree. In
-von Mises regressions fitted with Bambi, we saw linear R-hat of 1.5 to 2.4
-on intercepts and group contrasts whose chains all pointed in the same
-direction, including with Bambi's default initialisation. Wrapping $\mu$
-would not prevent this either: the coefficients that build $\mu$ would still
-sit $2\pi$ apart.
+The ordinary (linear) R-hat compares the chains' raw draws. The means of the
+two groups of chains differ by about $2\pi$, so the variance between chains is
+large and so is R-hat, although all chains sample the same direction. In von
+Mises regressions fitted with Bambi, we saw linear R-hat of 1.5 to 2.4 on
+intercepts and group contrasts whose chains all pointed in the same direction,
+including with Bambi's default initialisation. Wrapping $\mu$ would not
+prevent this either: the coefficients that build $\mu$ would still sit $2\pi$
+apart.
 
 Draws that sit near $\pm\pi$ cause a milder version of the same problem.
 Chains that straddle the seam store values near both $-\pi$ and $\pi$, so

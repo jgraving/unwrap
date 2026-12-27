@@ -3,7 +3,7 @@
 \docType{data}
 \name{modulo_circular_fun}
 \alias{modulo_circular_fun}
-\title{Stan function \code{modulo_circular()}}
+\title{Stan function that wraps an angle}
 \format{
 A \code{stanvars} object for the \code{functions} block.
 }
@@ -11,14 +11,14 @@ A \code{stanvars} object for the \code{functions} block.
 modulo_circular_fun
 }
 \description{
-A \code{\link[brms:stanvar]{brms::stanvar()}} that defines the Stan function
-\verb{real modulo_circular(real y)}, which wraps any angle to \verb{[-pi, pi)}:
-\code{y - 2*pi()*floor((y + pi())/(2*pi()))}. It is for reporting and for
-ordering mixture components; the likelihood does not need it. Add it to
-\code{stanvars} only if your Stan code calls \code{modulo_circular}.
+A \code{\link[brms:stanvar]{brms::stanvar()}} that defines \verb{real modulo_circular(real y)}, which wraps an angle to
+\verb{[-pi, pi)}. Add it to \code{stanvars} if your own Stan code needs it, for example to order the
+components of a mixture. The likelihood does not need it.
+}
+\examples{
+modulo_circular_fun
 }
 \seealso{
-\link{stan_unwrap_fun}, \link{unwrap_von_mises}, \code{\link[=wrap_pi]{wrap_pi()}} for
-the R equivalent.
+\code{\link[=wrap_pi]{wrap_pi()}} for the same in R, \link{stan_unwrap_fun}
 }
 \keyword{datasets}

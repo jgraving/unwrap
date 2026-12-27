@@ -2,31 +2,39 @@
 % Please edit documentation in R/segmentation.R
 \name{smooth_scores}
 \alias{smooth_scores}
-\title{Average scores over the most recent steps}
+\title{Average the scores of a trajectory over its most recent steps}
 \usage{
 smooth_scores(scores, valid = NULL, gap_before = NULL, window = 10L)
 }
 \arguments{
-\item{scores}{Scores of the steps of one trajectory, in the order they were
-recorded: a vector, or a matrix with one row per step and one column per
-draw.}
+\item{scores}{Scores of the steps of one trajectory, in the order they were recorded: a
+vector, or a matrix with one row per step and one column per posterior draw.}
 
-\item{valid}{\code{FALSE} marks a step without a usable score. It keeps its score
-and ends the average. By default, the steps with a missing score.}
+\item{valid}{One value per step. \code{FALSE} marks a step without a usable score. It keeps its
+score, and the average starts again after it. By default these are the steps with a missing
+score.}
 
-\item{gap_before}{\code{TRUE} marks a step whose heading spans a gap in the
-recording. It keeps its score, but is never averaged, and the average
-starts again at the next step.}
+\item{gap_before}{One value per step. \code{TRUE} marks a step whose heading spans a gap in the
+recording. It keeps its score and is never averaged, and the average starts again at the
+next step.}
 
-\item{window}{The largest number of steps to average.}
+\item{window}{The largest number of steps to average. \code{window = 1} returns the scores.}
 }
 \value{
 The smoothed scores, in the shape of \code{scores}.
 }
 \description{
-The score of step \code{i} becomes the weighted mean of steps \code{i}, \code{i - 1}, ...
-up to \code{window} steps back, with weights \code{decay^age} and
-\code{decay = 1 - 2 / (1 + sqrt(window))}. Fewer steps are averaged at the start
-of a trajectory and after a break. \code{window = 1} returns the scores. Smooth
-the posterior draws first and summarize them afterwards.
+The score of a step becomes the weighted mean of that step and of the steps before it, up to
+\code{window} steps. Later steps have more weight.
+}
+\details{
+A step that lies \code{age} steps back has the weight \code{decay^age}, with
+\code{decay = 1 - 2 / (1 + sqrt(window))}. To summarize posterior draws, smooth them first and
+summarize them afterwards, so that every draw stays one trajectory.
+}
+\examples{
+smooth_scores(c(0, 0, 1, 1, 1), window = 3)
+}
+\seealso{
+\code{\link[=find_segments]{find_segments()}}
 }

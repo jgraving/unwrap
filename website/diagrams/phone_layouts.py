@@ -77,8 +77,8 @@ LAYOUTS = {
     ],
     "mixture-vmu": [
         *stacked(240, bottom=240),
-        columns(171, 289, 357, top=240)[:2],
-        columns(171, 289, 357, top=240)[2:],
+        columns(174, 338, 405, top=240)[:2],
+        columns(174, 338, 405, top=240)[2:],
     ],
     "mixture-two-component": [
         *stacked(258, bottom=252),
@@ -108,7 +108,7 @@ LAYOUTS = {
         columns(214, 341, top=224)[:2],
         columns(214, 341, top=224)[2:],
     ],
-    "prior-alignment": [*stacked(300, bottom=237), *stacked(299, top=237)],
+    "prior-between-animals": [*stacked(300, bottom=237), *stacked(299, top=237)],
     "prior-mixture": [*stacked(300, bottom=224), [(0, 224, END, END)]],
     "bayes-heading-curves": stacked(222),
     "bayes-predictive-check": [
@@ -121,7 +121,7 @@ LAYOUTS = {
     ],
     "glmm-two-concentrations": stacked(272),
     "glmm-before-after": [*stacked(237, bottom=225), [(0, 225, END, END)]],
-    "glmm-alignment": [*stacked(257, bottom=272), *stacked(190, 341, top=272)],
+    "glmm-within-between": [*stacked(257, bottom=272), *stacked(190, 341, top=272)],
 }
 
 

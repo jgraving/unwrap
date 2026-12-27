@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:ns4="http://www.w3.org/1999/xlink" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="518.4pt" height="343.44pt" viewBox="0 0 518.4 343.44" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual agreement: the agreement of a new individual's direction with the population direction, A(κ_μ), which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption. The names describe each beetle's mean direction offsets only; concentrations are partially pooled in every model. Pooled contrast: a baseline offset per beetle plus a light-contrast offset, so each beetle's light-on direction is its light-off direction plus a light offset; this ties the two together, and light-on agreement cannot exceed light-off agreement. Pooled per treatment: separate offsets for off and on, each partially pooled around that condition's population direction. Pooled light-on only: the selected model, shown in b-e, with the light-on offsets partially pooled and a free light-off direction per beetle (uniform for a new beetle). No treatment: no light terms. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k̂ above 0.7 under the selected model.</desc><metadata>
+ <title id="figure-title">Artificial light shifts dung beetle orientation at multiple levels</title><desc id="figure-description">Artificial light shifts dung beetle orientation at multiple levels. (a) Each of ten beetles repeatedly exits the arena, with ten trials per lighting condition; four light-on bearings are missing. Matched light-off and light-on arena schematics show the two conditions experienced by the same beetles. Illustrative exits are dispersed with the light off and cluster toward the floodlight with the light on. Paths and beetle positions are schematic, not observed trajectories or a fitted sample. (b) Where a new individual exits: its predictive heading density in each condition, integrating its direction and concentration offsets over their fitted population distributions (lines, posterior means; bands, pointwise 90% intervals). With the light off the selected model has no shared direction, so a new individual's exits are uniform (justified in f). Dots show each beetle's observed circular mean bearing. Bearings increase clockwise from north, viewed from above. The lamp icon is schematic. The arc is centered at 202.5° with a 45° half-width, using the nominal south-southwest bearing reported by Foster et al. (2021), rather than a surveyed azimuth. Sector probabilities and intervals are conditional on this approximate center. In c-e, filled points and bars are the population (posterior means and 90% highest-density intervals) and small points each beetle's posterior mean, from its own fitted direction and concentration. (c) Within-individual concentration of a typical individual (offsets at zero), converted to mean resultant length using I₁(κ)/I₀(κ). (d) Between-individual concentration of the directions of new individuals around the population direction, converted to mean resultant length in the same way, which is 0 with the light off (no shared direction). (e) Probability of an exit within the marked sector for a typical individual; with the light off it is the uniform 0.25 (dashed line). (f) Leave-one-individual-out (LOIO) cross-validation justifies the uniform light-off assumption. The names describe each beetle's mean direction offsets only; concentrations are partially pooled in every model. Pooled contrast: a baseline offset per beetle plus a light-contrast offset, so each beetle's light-on direction is its light-off direction plus a light offset; this ties the two together, and the light-on concentration between individuals cannot exceed the light-off one. Pooled per treatment: separate offsets for off and on, each partially pooled around that condition's population direction. Pooled light-on only: the selected model, shown in b-e, with the light-on offsets partially pooled and a free light-off direction per beetle (uniform for a new beetle). No treatment: no light terms. Expected log predictive density (ELPD) of a held-out individual's exits, with all of its offsets integrated out, summed over the ten beetles, shown as the paired difference from the selected model (bars, one standard error of the difference across beetles); below zero means worse predictions for a new individual. No beetle has Pareto k̂ above 0.7 under the selected model.</desc><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -1014,31 +1014,31 @@
     </g>
    </g>
    <g id="line2d_68">
-    <path d="M 499.141696 242.541474  L 499.141696 249.635368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 499.29056 242.541474  L 499.29056 249.635368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_69">
-    <path d="M 507.948648 242.541474  L 507.948648 249.635368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 508.002066 242.541474  L 508.002066 249.635368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_70">
-    <path d="M 482.194689 261.018947  L 482.194689 268.112842  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 482.205472 261.018947  L 482.205472 268.112842  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_71">
-    <path d="M 496.815539 261.018947  L 496.815539 268.112842  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 496.843882 261.018947  L 496.843882 268.112842  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_72">
-    <path d="M 438.730443 279.496421  L 438.730443 286.590316  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 438.710217 279.496421  L 438.710217 286.590316  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_73">
-    <path d="M 460.8116 279.496421  L 460.8116 286.590316  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 460.762013 279.496421  L 460.762013 286.590316  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_74">
-    <path d="M 499.141696 246.088421  L 507.948648 246.088421  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 499.29056 246.088421  L 508.002066 246.088421  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #505050; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_75">
-    <path d="M 482.194689 264.565895  L 496.815539 264.565895  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 482.205472 264.565895  L 496.843882 264.565895  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #7a7a7a; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="line2d_76">
-    <path d="M 438.730443 283.043368  L 460.8116 283.043368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
+    <path d="M 438.710217 283.043368  L 460.762013 283.043368  " clip-path="url(#pfdb7b2829c)" style="fill: none; stroke: #a8a8a8; stroke-width: 1.5; stroke-linecap: square" />
    </g>
    <g id="PathCollection_31">
     <defs>
@@ -1053,7 +1053,7 @@
      <path id="m51c57522f4" d="M 0 -2.828427  L -2.828427 2.828427  L 2.828427 2.828427  z " style="stroke: #ffffff; stroke-width: 0.45" />
     </defs>
     <g>
-     <use ns4:href="#m51c57522f4" x="503.545172" y="246.088421" style="fill: #505050; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m51c57522f4" x="503.646313" y="246.088421" style="fill: #505050; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
    <g id="PathCollection_33">
@@ -1061,7 +1061,7 @@
      <path id="m3551123dfe" d="M -0 4  L 4 0  L 0 -4  L -4 -0  z " style="stroke: #ffffff; stroke-width: 0.45" />
     </defs>
     <g>
-     <use ns4:href="#m3551123dfe" x="489.505114" y="264.565895" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#m3551123dfe" x="489.524677" y="264.565895" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
    <g id="PathCollection_34">
@@ -1069,7 +1069,7 @@
      <path id="mf4cea83607" d="M -2.828427 2.828427  L 2.828427 2.828427  L 2.828427 -2.828427  L -2.828427 -2.828427  z " style="stroke: #ffffff; stroke-width: 0.45" />
     </defs>
     <g>
-     <use ns4:href="#mf4cea83607" x="449.771021" y="283.043368" style="fill: #a8a8a8; stroke: #ffffff; stroke-width: 0.45" />
+     <use ns4:href="#mf4cea83607" x="449.736115" y="283.043368" style="fill: #a8a8a8; stroke: #ffffff; stroke-width: 0.45" />
     </g>
    </g>
   </g>

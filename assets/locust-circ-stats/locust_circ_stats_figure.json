@@ -4,13 +4,15 @@
     900.0,
     844.0
   ],
-  "code_revision": "847a299b6174d16a4c4d2b16ca31541656e4cacc",
+  "code_revision": "5da3c81faa1aa340ac92793ac85fe76c81026311",
   "data_repository": "jgraving/unwrap-data",
-  "data_revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+  "data_revision": "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4",
+  "fits_repository": "jgraving/unwrap-fits",
+  "fits_revision": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
   "font_family": "Arial",
   "fonts": {
-    "normal": "arial.ttf",
-    "bold": "arialbd.ttf"
+    "normal": "Arial.TTF",
+    "bold": "Arialbd.TTF"
   },
   "python": "3.12.3",
   "packages": {
@@ -34,71 +36,73 @@
   },
   "fits": {
     "locust_direction_bimodal": {
-      "snapshot": "/home/claude/work/centralize-check/cache/locust-direction/bbf3949f60a7066f4411c1cdd87748b2280f737d/unwrap-data/fit_cache/locust_direction_bimodal.nc",
-      "sha256": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
-      "draws": 1000,
-      "mean_link": "identity",
+      "snapshot": "fit_cache/locust_direction_bimodal.nc",
+      "sha256": "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
       "model": "locust_direction_bimodal",
+      "mean_link": "identity",
+      "direction_prior": "concentration of the individual directions LogNormal(log(30), 0.3)",
       "seed": 42,
-      "target_accept": 0.9,
-      "tune": 2000
+      "tune": 4000,
+      "draws": 4000,
+      "target_accept": 0.9
     },
     "locust_direction_unimodal": {
-      "snapshot": "/home/claude/work/centralize-check/cache/locust-direction/bbf3949f60a7066f4411c1cdd87748b2280f737d/unwrap-data/fit_cache/locust_direction_unimodal.nc",
-      "sha256": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
-      "draws": 1000,
-      "mean_link": "identity",
+      "snapshot": "fit_cache/locust_direction_unimodal.nc",
+      "sha256": "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
       "model": "locust_direction_unimodal",
+      "mean_link": "identity",
+      "direction_prior": "concentration of the individual directions LogNormal(log(30), 0.3)",
       "seed": 42,
-      "target_accept": 0.9,
-      "tune": 2000
+      "tune": 4000,
+      "draws": 4000,
+      "target_accept": 0.9
     }
   },
   "plotted_values": {
     "loo_elpd": [
       {
         "model": "Bimodal",
-        "elpd": -3743.5076197066687,
-        "se": 41.508890267550235
+        "elpd": -3707.1920209960394,
+        "se": 34.24708328826113
       },
       {
         "model": "Unimodal",
-        "elpd": -3889.5642067856816,
-        "se": 41.22761829331731
+        "elpd": -3849.266101982003,
+        "se": 32.67352752048077
       }
     ],
     "hypothesis_density": [
       {
         "hypothesis": "forward",
-        "density": 0.08504492675386408,
-        "hdi_low": 0.0668493248997219,
-        "hdi_high": 0.10591712729706323
+        "density": 0.08559126393848096,
+        "hdi_low": 0.06781316111489788,
+        "hdi_high": 0.10714682289400113
       },
       {
         "hypothesis": "perpendicular",
-        "density": 0.2687531393813949,
-        "hdi_low": 0.24858130515014493,
-        "hdi_high": 0.2897084069506779
+        "density": 0.26425172246808026,
+        "hdi_low": 0.2402234717719841,
+        "hdi_high": 0.28624633901106566
       }
     ],
     "uniform_density_reference": 0.15915494309189535,
     "hypothesis_polar": {
-      "model_density_max": 0.2825309198172444,
-      "model_density_max_angle_deg": 78.7186629526462,
+      "model_density_max": 0.2718231320387214,
+      "model_density_max_angle_deg": 79.72144846796657,
       "hypothesis_densities": [
         {
           "hypothesis": "optic flow (forward)",
           "at_deg": 0.0,
-          "density": 0.08504492675386408,
-          "hdi_low": 0.0668493248997219,
-          "hdi_high": 0.10591712729706323
+          "density": 0.08559126393848096,
+          "hdi_low": 0.06781316111489788,
+          "hdi_high": 0.10714682289400113
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
           "at_deg": 90.0,
-          "density": 0.2687531393813949,
-          "hdi_low": 0.24858130515014493,
-          "hdi_high": 0.2897084069506779
+          "density": 0.26425172246808026,
+          "hdi_low": 0.2402234717719841,
+          "hdi_high": 0.28624633901106566
         }
       ],
       "uniform_density_reference": 0.15915494309189535,
@@ -106,47 +110,47 @@
     },
     "predictive_pair": {
       "bimodal": {
-        "max": 0.2532261312007904,
-        "max_angle_deg": -85.7381615598886
+        "max": 0.26441991329193115,
+        "max_angle_deg": -89.74930362116991
       },
       "unimodal": {
-        "max": 0.2159193903207779,
-        "max_angle_deg": 68.69080779944287
+        "max": 0.19630016386508942,
+        "max_angle_deg": -82.72980501392759
       },
       "data": {
-        "max": 0.27283181139345747,
-        "max_angle_deg": 70.69637883008356
+        "max": 0.291738094757294,
+        "max_angle_deg": -93.76044568245126
       },
       "estimate": "von Mises KDE, histogram estimate omitted",
       "data_line": "solid (dashed is the uniform reference on this page)"
     },
     "hypothesis_density_individual": {
-      "n_individuals": 52,
+      "n_individuals": 51,
       "reference": "mean predictive density per animal at each hypothesised direction - the geometric mean of the per-draw predictive density, i.e. exp(ELPD) - on a linear axis; dots are animals, open markers the pooled values",
       "uniform_density_reference": 0.15915494309189535,
       "by_hypothesis": [
         {
           "hypothesis": "optic flow (forward)",
-          "pooled_mean_density": 0.06830101532056519,
-          "pooled_se_elpd": 0.0012677246499401991,
-          "min": 0.004990228577031544,
-          "median": 0.0927322675596304,
-          "max": 0.23806728214019815
+          "pooled_mean_density": 0.07320829812948237,
+          "pooled_se_elpd": 0.0006404377452247401,
+          "min": 0.006167637400926882,
+          "median": 0.0813690238397097,
+          "max": 0.2841614619166593
         },
         {
           "hypothesis": "vectorial encoding (perpendicular)",
-          "pooled_mean_density": 0.24297049036332788,
-          "pooled_se_elpd": 0.00035298320095731103,
-          "min": 0.1458490758002863,
-          "median": 0.23433179131821705,
-          "max": 0.5479024429688522
+          "pooled_mean_density": 0.24361455535211912,
+          "pooled_se_elpd": 0.00019114940998934385,
+          "min": 0.15037412850063053,
+          "median": 0.2295970634962074,
+          "max": 0.4828465858388986
         }
       ],
-      "p_VE_gt_OF_median": 0.9884999999999999,
-      "frac_individuals_P_VE_gt_OF_above_half": 0.9038461538461539
+      "p_VE_gt_OF_median": 0.9854375,
+      "frac_individuals_P_VE_gt_OF_above_half": 0.9215686274509803
     },
-    "observations": 2669,
-    "individuals": 52
+    "observations": 2383,
+    "individuals": 51
   },
   "corrections": [
     "panel a records 34 path primitives: the first extraction pass kept paths above y = 300 pt only and missed the two grey flight arrows of the bottom swarm's second row (y = 301-321 pt).",
@@ -157,12 +161,12 @@
     "panel a draws at 0.85 of the reference size, scaled about the centre of its measured content (x = 209, bottom y = 348): the panel now carries a title - \"Experimental design\", centred over it like every other panel's - and the scale is what makes room for it.  Photo sampling, stroke widths, dash rhythms and the artwork's own labels scale with it; the shifted, scaled content spans x = 83.0-368.0, y = 67.9-348.",
     "panel b's forest axes draw 226 pt wide and the right column's (e's dots, f's swarm) 260, against the reference page's measured 284.8 and 296, both at the measured axes centres (285, 725.2): two forest rows and two dots read lost across the measured widths, and the wide axes pulled the titles and row labels apart from the marks.  f shares e's width - it is the same test on the same rows - and 260 is as narrow as the swarm can go without its dense vectorial-encoding stack gaining a row (the packing is done in points).",
     "the third row starts at y = 556, 44 pt into the whitespace under the reference page's second row, and the page is 844 pt tall rather than 900: the reference page has nothing below y = 545, so the gap the first builds left between the rows' content read as a hole.  The row pitch from the reference page's second row is 197.3 pt.  The page came down a further 20 pt when f's swarm went to the linear scale (the stacks flatten) and c's key closed on the polars: the bottom margin stays in step with the top ones.",
-    "panel f's axes height is read from the house swarm's own y limits after it draws (4 * the stack reach + 4 * the packing clearance = 202.5 pt at dot 4.5 pt and gap 1.25) and the axes re-placed to it: the swarm sets its limits in points, so the axes height has to equal that number or the packing the function computes is not the packing that gets drawn - and the height is not predictable from the dot size alone, because the greedy packer's stack reach is not monotonic in the packing distance.  Dots are packed 1.25 times their own diameter apart: packed at their own size they only touch, and the vectorial-encoding row, where all 52 animals fall between 0.15 and 0.5 on the density axis, then reads as one solid block."
+    "panel f's axes height is read from the house swarm's own y limits after it draws (4 * the stack reach + 4 * the packing clearance = 202.5 pt at dot 4.5 pt and gap 1.25) and the axes re-placed to it: the swarm sets its limits in points, so the axes height has to equal that number or the packing the function computes is not the packing that gets drawn - and the height is not predictable from the dot size alone, because the greedy packer's stack reach is not monotonic in the packing distance.  Dots are packed 1.25 times their own diameter apart: packed at their own size they only touch, and the vectorial-encoding row, where all animals fall between 0.15 and 0.5 on the density axis, then reads as one solid block."
   ],
   "known_differences": [
     "The page is 900 x 844 pt against the reference's 900 x 600: panels c and f are new in a third row starting 197.3 pt under the reference page's second row, and the letters follow this figure's flow of information (setup, model selection, predictive check, then hypothesis testing at three levels), so the reference page's c and d are d and e here.  Their internal geometry (radii, ticks, weights, dash rhythms) is kept exactly as measured, as is b's; what differs is where content sits inside a column - panel a's artwork shifts right and scales to 0.85, panel d's polar shifts right to centre on the panels below it, and the d, e and f titles centre over the same x - and in the two axes widths above (b 226 against 284.8, the right column 260 against 296).",
     "Text is set in Arial; the reference page uses Helvetica Neue, whose glyph widths differ by 1-4% at the same size and position.",
-    "Panel b's cached fits give ELPD unimodal -3889.56 +/- 41.23 (reference page -3502.0 +/- 38.8); bimodal -3743.51 +/- 41.51 (reference page -3403.8 +/- 39.2). The reference page predates the trajectory rediscretization fix (unwrap PR #171), which raised the directional data from 2,435 to 2,669 headings, so its ELPDs are not on the same data and differ accordingly."
+    "Panel b's cached fits give ELPD unimodal -3849.27 +/- 32.67 (reference page -3502.0 +/- 38.8); bimodal -3707.19 +/- 34.25 (reference page -3403.8 +/- 39.2). The reference page was drawn from 2,435 headings on an earlier step table; this figure has 2,383 headings, so the two sets of ELPDs are not on the same data and cannot be compared."
   ],
   "verification": {
     "panel_d_against_the_previous_build": {
@@ -181,8 +185,8 @@
     }
   },
   "outputs_sha256": {
-    ".pdf": "f431b7353ccdf0f1a8296461a803a6ffc8a163270a3a432a9f7812d0f47326de",
-    ".png": "ab699ca9f80063bbf771d917cb3c4d16757c3facb7f87846e8a5dfb3d80be876",
-    ".svg": "5c4048f5c0772dfc42b4c31d40948685b34fc29592e2e3f56e64c8334a2d524e"
+    ".pdf": "e7ad737cb1f7d8602126f63676ca89875aa11b028af27678d6b6de1dbc612a3e",
+    ".png": "1c4ff80a3752b14c25efef666a7e786f701d712c660adf3ff36bad50452b086f",
+    ".svg": "ab2712ba7664be5e9a6521996281c377e7bd03ee830b9dca58d755fab75fd229"
   }
 }

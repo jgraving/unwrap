@@ -15,7 +15,7 @@ unwrap-data checkout holding the pinned fits, and the zebra group fits) in
 :data:`LOCUST_DECISION_PIN` and :func:`zebra_group_fits`. Nothing is
 sampled or refit; posterior-predictive draws use fixed seeds. A missing
 file, a checksum mismatch, a failing script, a missing output, or a
-non-Arial font in a PDF fails that figure, and the run exits non-zero.
+font other than Arial in a PDF (or the code font of the graphical abstract) fails that figure, and the run exits non-zero.
 ``SOURCE_DATE_EPOCH`` is fixed, so a rerun writes byte-identical files.
 
 Figures with no code (:data:`STATIC_ARTWORK`) and figures whose inputs this
@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts
+from unwrap.plots.export import check_pdf_fonts
 from unwrap.pinned import sha256
 
 REPO = Path(__file__).resolve().parents[1]
@@ -63,20 +63,20 @@ DATA_REPO = "jgraving/unwrap-data"
 #: ``locust_decision/figures.py`` through ``UNWRAP_DATA_ROOT``. The script
 #: also reads the directional trajectories from the same checkout, and the
 #: zebra figure reads every zebra trajectory from it (``--data-root``), so
-#: the whole checkout is pinned to this commit (jgraving/unwrap-data#41,
-#: then bbf3949, which only extends the panel-a pose snippet to frame
-#: 13,159) and the fit files are checked against these hashes.
+#: the whole checkout is pinned to this commit (jgraving/unwrap-data#12,
+#: which adds four missing order and density files) and the fit files are
+#: checked against these hashes.
 LOCUST_DECISION_PIN = {
-    "revision": "bbf3949f60a7066f4411c1cdd87748b2280f737d",
+    "revision": "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4",
     "sha256": {
         "fit_cache/locust_direction_bimodal.nc":
-            "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
+            "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
         "fit_cache/locust_direction_bimodal.meta.json":
-            "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
+            "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
         "fit_cache/locust_direction_unimodal.nc":
-            "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
+            "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
         "fit_cache/locust_direction_unimodal.meta.json":
-            "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+            "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
     },
 }
 
@@ -89,6 +89,7 @@ CHECKOUT_CACHE_KEY = "locust-direction"
 SOURCE_DATE_EPOCH = "1767225600"
 
 SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
+SCENARIO_RUNS = SIMULATION_RUNS.with_name("scenarios.tar.xz")
 
 
 class ReproductionError(RuntimeError):
@@ -277,16 +278,17 @@ def zebra_before_after_fit(cache: Path, offline: bool) -> Path:
     return root / const["PIN_FILE"]
 
 
-def simulation_runs(cache: Path) -> Path:
-    """The committed per-dataset results of the simulation recovery check."""
-    runs = cache / "simulation-recovery" / sha256(SIMULATION_RUNS)[:16]
-    if not (runs / "glmm").is_dir():
+def simulation_runs(cache: Path, archive: Path = SIMULATION_RUNS,
+                    folders: tuple = ("glmm", "mixture")) -> Path:
+    """The committed per-dataset results of a simulation study, unpacked."""
+    runs = cache / "simulation-recovery" / sha256(archive)[:16]
+    if not (runs / folders[0]).is_dir():
         runs.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(SIMULATION_RUNS) as tar:
+        with tarfile.open(archive) as tar:
             tar.extractall(runs, filter="data")
-    for sub in ("glmm", "mixture"):
+    for sub in folders:
         if not (runs / sub).is_dir():
-            raise ReproductionError(f"{SIMULATION_RUNS} has no {sub}/ results")
+            raise ReproductionError(f"{archive} has no {sub}/ results")
     return runs
 
 
@@ -329,10 +331,10 @@ def unaccounted_figures(paper_repo: Path, plan: list) -> list[str]:
     return sorted(paper_figure_files(paper_repo) - known)
 
 TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-escape", "locust-marching",
-                "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
+                "locust-marching-model-comparison", "locust-decision", "bat-homing", "bat-homing-goalward-sweep",
                 "bat-homing-individual-ppc", "bat-homing-field-sensitivity",
                 "periwinkle-rotation", "heading-autocorrelation",
-                "heading-autocorrelation-step-length", "simulation-recovery",
+                "heading-autocorrelation-step-length", "simulation-recovery", "simulation-scenarios",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-marching-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures",
@@ -366,6 +368,8 @@ class Target:
     #: the script's subcommand, passed before its options (a study script
     #: such as ``locust_decision/figures.py`` draws several figures)
     subcommand: str | None = None
+    #: font families its PDFs may use besides Arial, as named in the PDF
+    other_fonts: tuple = ()
 
 
 def targets(cache: Path, offline: bool, only: set | None,
@@ -377,7 +381,8 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("graphical-abstract", "graphical_abstract.py",
                {f"graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
                 for ext in ("pdf", "png", "svg")},
-               numbers=("graphical_abstract.json",)),
+               numbers=("graphical_abstract.json",),
+               other_fonts=("DejaVuSansMono",)),  # its code window (AGENTS.md)
         Target("beetle-light-pollution", "beetle_light_pollution/figures.py",
                {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
                    for ext in ("pdf", "png", "svg")},
@@ -393,6 +398,9 @@ def targets(cache: Path, offline: bool, only: set | None,
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download,
                subcommand="composite"),
+        Target("locust-marching-model-comparison", "locust_marching/figure_model_comparison.py",
+               {"locust_model_comparison.pdf": "supp_locust_model_comparison.pdf"},
+               numbers=("locust_model_comparison.json",), extra_args=download),
         Target("locust-decision", "locust_decision/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
@@ -433,6 +441,12 @@ def targets(cache: Path, offline: bool, only: set | None,
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
                numbers=("simulation_recovery.json",)),
+        Target("simulation-scenarios", "simulation_recovery/scenario_figures.py",
+               {f"simulation_{stem}.{ext}": f"simulation_{stem}.{ext}"
+                for stem in ("individuals", "mixtures", "correlated_steps")
+                for ext in ("pdf", "png")},
+               numbers=("scenario_checks.csv", "scenario_parameters.csv",
+                        "scenario_selection.csv")),
         # figures the notebooks draw: the same plot functions, called on the
         # pinned fits (no refit; posterior-predictive draws use fixed seeds)
         Target("beetle-light-pollution-supplements", "beetle_light_pollution/figures.py",
@@ -497,6 +511,10 @@ def targets(cache: Path, offline: bool, only: set | None,
                              "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "simulation-recovery":
             t.extra_args = t.extra_args + ["--runs", str(simulation_runs(cache))]
+        elif t.name == "simulation-scenarios":
+            runs = simulation_runs(cache, SCENARIO_RUNS, ("first", "refit_1", "refit_2"))
+            t.extra_args = t.extra_args + ["--runs", str(runs / "first"), "--refits",
+                                           str(runs / "refit_1"), str(runs / "refit_2")]
     return out
 
 
@@ -589,7 +607,8 @@ def main(argv=None) -> int:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "driver_pins": {"locust_decision": LOCUST_DECISION_PIN,
-                        "simulation_runs_sha256": sha256(SIMULATION_RUNS)},
+                        "simulation_runs_sha256": sha256(SIMULATION_RUNS),
+                        "scenario_runs_sha256": sha256(SCENARIO_RUNS)},
         "static_artwork": STATIC_ARTWORK,
         "not_reproduced": NOT_REPRODUCED,
         "figures": {},
@@ -606,7 +625,7 @@ def main(argv=None) -> int:
         # check every PDF before copying anything, so a figure with a
         # non-Arial font fails on its own and never reaches the paper repo
         try:
-            entry["pdf_fonts"] = {dst: check_pdf_fonts(raw / t.name / src)
+            entry["pdf_fonts"] = {dst: check_pdf_fonts(raw / t.name / src, also=t.other_fonts)
                                   for src, dst in t.figures.items()
                                   if src.endswith(".pdf")}
         except ValueError as exc:
@@ -626,7 +645,8 @@ def main(argv=None) -> int:
                 shutil.copy2(path, committed)
             entry["outputs"][dst] = record
         for n in t.numbers:
-            shutil.copy2(raw / t.name / n, numbers / f"{t.name}.json")
+            name = f"{t.name}.json" if len(t.numbers) == 1 else f"{t.name}-{n}"
+            shutil.copy2(raw / t.name / n, numbers / name)
         manifest["figures"][t.name] = entry
 
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

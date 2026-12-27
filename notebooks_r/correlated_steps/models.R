@@ -16,7 +16,7 @@
 #                         iter 4000, warmup 2000, adapt_delta 0.97, the
 #                         notebook's data-derived inits;
 #   zebra                 zebra_formula / zebra_priors / zebra_init of
-#                         notebooks_r/zebra_group_escape/posthoc.R; seed 42,
+#                         notebooks_r/zebra_group_escape/models.R; seed 42,
 #                         iter 4000, warmup 2000, adapt_delta 0.95.
 #
 # The mixture and bat model definitions live inside their notebooks, so they
@@ -107,8 +107,8 @@ hac_mix_priors <- (
   set_prior("target += unwrap_von_mises_lpdf(b_poptwo[1] | 0, 1e-6)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_devone | 0, kmu_one)", check = FALSE) +
   set_prior("target += unwrap_von_mises_vect_lpdf(b_devtwo | 0, kmu_two)", check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.1)", check = FALSE) +
-  set_prior("target += lognormal_lpdf(kmu_two | log(30), 0.1)", check = FALSE) +
+  set_prior("target += lognormal_lpdf(kmu_one | log(30), 0.3)", check = FALSE) +
+  set_prior("target += lognormal_lpdf(kmu_two | log(30), 0.3)", check = FALSE) +
   prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappa") +
   prior("normal(log(exp(2) - 1), 0.5)", class = "b", coef = "Intercept", dpar = "kappatwo") +
   prior("normal(0, 1.5)", class = "sd", dpar = "kappa") +
@@ -214,15 +214,23 @@ hac_model_columns <- function(name, df) {
   df[cols]
 }
 
-# What varies between the refits: each is its study's own model, priors,
-# sampler settings and seed on a thinned step table (every `every`-th step
-# from `offset`); `init = 0` marks the refits that start every chain at zero.
+# The model names of HAC_REFITS and HAC_CANDIDATES in words.
+HAC_MODEL_LABELS <- c("1" = "No predictors", "t_density" = "Density", "t_order" = "Order",
+  "t_density + t_order" = "Density + Order", "t_density * t_order" = "Density × Order",
+  "bimodal" = "Two directions per locust", "vmu" = "von Mises–uniform mixture",
+  "+ neighbor alignment" = "+ neighbor alignment",
+  "Intercept-only" = "No predictors", "Density" = "Density", "Order" = "Order",
+  "Density + Order" = "Density + Order", "Density x Order" = "Density × Order")
+
+# The refits, one row each: the study, the model, the steps it was fitted to and
+# the name of the saved fit.
 hac_refit_table <- function(refits = names(HAC_REFITS)) {
+  every <- c("all", "every 2nd", "every 3rd")
   do.call(rbind, lapply(refits, function(n) {
     r <- HAC_REFITS[[n]]
-    data.frame(refit = n, study = r$study, model = r$model,
-               steps_kept = paste0("every ", r$every, if (r$offset) paste(" from", r$offset) else ""),
-               change = if (!is.null(r$init)) "init = 0" else "-")
+    data.frame(study = HAC_STUDIES[r$study, "title"], model = HAC_MODEL_LABELS[[r$model]],
+               steps = paste0(every[r$every], if (r$offset) ", the other half" else ""),
+               "saved fit" = n, check.names = FALSE)
   }))
 }
 

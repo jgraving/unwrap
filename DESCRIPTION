@@ -28,7 +28,6 @@ Imports:
     parallel,
     posterior,
     stats,
-    tools,
     utils
 Suggests:
     cmdstanr,
@@ -38,7 +37,6 @@ Suggests:
     Matrix,
     png,
     ragg,
-    Rcpp,
     sf,
     systemfonts,
     testthat (>= 3.0.0)

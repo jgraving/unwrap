@@ -5,8 +5,12 @@
 * `notebook_cells.py`: safe one-cell-at-a-time notebook editing (below).
 * `ipynb_to_qmd.py`: generates the R notebooks' `.qmd` files from the
   `.ipynb` sources.
+* `refit_locusts.py`: refits the locust models in Python and R with one command.
+  Its R fits run the notebooks' own cells through `run_notebook_cells.R`.
 * `prepare_zebra_map_data.py`: rebuilds the zebra map data files for
   unwrap-data.
+* `label_zebra_approach.py`: labels the zebra bearings in unwrap-data before or
+  after each flight's approach, and rebuilds the block table from them.
 The scripts that draw the docs figures are in `website/diagrams/`, and the
 locust marching figure's asset scripts are `notebooks/locust_marching/figure_*.py`
 (see `notebooks/locust_marching/FIGURE.md`).

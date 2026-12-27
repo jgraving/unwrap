@@ -3,7 +3,7 @@ sys.path.insert(0,"unwrap/notebooks"); sys.path.insert(0,"unwrap")
 import unwrap; print(unwrap.__file__)
 from locust_marching import data, models, posthoc
 from unwrap.datasets import load_locust_marching
-df=posthoc.fit_table(data.rediscretize_locust_marching(load_locust_marching())); df.to_pickle("df.pkl")
+df=data.fit_table(data.rediscretize_locust_marching(load_locust_marching())); df.to_pickle("df.pkl")
 m=models.direction_agreement_model(df,integrate=True); X=models.animal_predictors(df); ids=X.index.astype(str)
 R=pd.read_csv("locusts.csv").set_index("id"); print("ids equal",sorted(ids)==sorted(R.index.astype(str))); R.index=R.index.astype(str); g=df.groupby("animal_id",observed=True)["y"]
 print("max diff C,S,n",abs(g.apply(lambda y:np.cos(y).sum()).to_numpy()-R.C.loc[ids].to_numpy()).max(),abs(g.apply(lambda y:np.sin(y).sum()).to_numpy()-R.S.loc[ids].to_numpy()).max(),abs(g.size().to_numpy()-R.n.loc[ids].to_numpy()).max())

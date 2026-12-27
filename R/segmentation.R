@@ -1,5 +1,4 @@
-# Segmentation: runs of consecutive steps that a model or a rule supports (the R
-# version of unwrap/segmentation.py).
+# Runs of consecutive steps of a trajectory that a model supports.
 
 check_min_length <- function(min_length) {
   if (!is.numeric(min_length) || length(min_length) != 1L || is.na(min_length) ||
@@ -9,24 +8,28 @@ check_min_length <- function(min_length) {
   as.integer(min_length)
 }
 
-#' Average scores over the most recent steps
+#' Average the scores of a trajectory over its most recent steps
 #'
-#' The score of step `i` becomes the weighted mean of steps `i`, `i - 1`, ...
-#' up to `window` steps back, with weights `decay^age` and
-#' `decay = 1 - 2 / (1 + sqrt(window))`. Fewer steps are averaged at the start
-#' of a trajectory and after a break. `window = 1` returns the scores. Smooth
-#' the posterior draws first and summarize them afterwards.
+#' The score of a step becomes the weighted mean of that step and of the steps before it, up to
+#' `window` steps. Later steps have more weight.
 #'
-#' @param scores Scores of the steps of one trajectory, in the order they were
-#'   recorded: a vector, or a matrix with one row per step and one column per
-#'   draw.
-#' @param valid `FALSE` marks a step without a usable score. It keeps its score
-#'   and ends the average. By default, the steps with a missing score.
-#' @param gap_before `TRUE` marks a step whose heading spans a gap in the
-#'   recording. It keeps its score, but is never averaged, and the average
-#'   starts again at the next step.
-#' @param window The largest number of steps to average.
+#' @param scores Scores of the steps of one trajectory, in the order they were recorded: a
+#'   vector, or a matrix with one row per step and one column per posterior draw.
+#' @param valid One value per step. `FALSE` marks a step without a usable score. It keeps its
+#'   score, and the average starts again after it. By default these are the steps with a missing
+#'   score.
+#' @param gap_before One value per step. `TRUE` marks a step whose heading spans a gap in the
+#'   recording. It keeps its score and is never averaged, and the average starts again at the
+#'   next step.
+#' @param window The largest number of steps to average. `window = 1` returns the scores.
 #' @return The smoothed scores, in the shape of `scores`.
+#' @details
+#' A step that lies `age` steps back has the weight `decay^age`, with
+#' `decay = 1 - 2 / (1 + sqrt(window))`. To summarize posterior draws, smooth them first and
+#' summarize them afterwards, so that every draw stays one trajectory.
+#' @seealso [find_segments()]
+#' @examples
+#' smooth_scores(c(0, 0, 1, 1, 1), window = 3)
 #' @export
 smooth_scores <- function(scores, valid = NULL, gap_before = NULL, window = 10L) {
   if (!is.numeric(window) || length(window) != 1L || is.na(window) || window < 1 ||
@@ -59,27 +62,34 @@ smooth_scores <- function(scores, valid = NULL, gap_before = NULL, window = 10L)
   if (is.matrix(scores)) out else out[, 1L]
 }
 
-#' Find runs of supported steps
+#' Find the runs of consecutive steps whose support reaches a threshold
 #'
-#' The runs of consecutive steps whose support reaches a threshold. This is a
-#' rule applied to scores that a model already gave, not a model of when an
-#' individual changes its behavior, and it does not look for change points.
+#' This is a rule for scores that a model already gave. It is not a model of when an individual
+#' changes its behavior, and it does not estimate change points.
 #'
-#' @param support Support for each step, such as the posterior probability that
-#'   its heading is directed. The steps of a group must be in the order they
-#'   were recorded. A step with missing support ends a segment.
-#' @param group The trajectory of each step. A segment never spans two of them.
-#' @param gap_before `TRUE` marks a step after a gap in the recording. A segment
-#'   ends before it, and a new one can start at it.
+#' @param support Support for each step, in the order the steps of a group were recorded, such as
+#'   the posterior probability that its heading is directed. A step with missing support ends a
+#'   segment.
+#' @param group The trajectory of each step. A segment never spans two trajectories.
+#' @param gap_before `TRUE` marks a step after a gap in the recording. A segment ends before it,
+#'   and a new one can start at it.
 #' @param threshold A step is supported if its support is at least this.
 #' @param min_length The smallest number of steps in a segment.
-#' @param average A named list of other values to average over each segment,
-#'   ignoring missing ones.
-#' @return A data frame with one row per segment: `group` (if given), `start` and
-#'   `end` (positions of its first and last step in `support`, from 1),
-#'   `length`, `at_start` (whether it starts at the group's first step, so its
-#'   true start may lie before the recording), `mean_support` and the columns
-#'   of `average`.
+#' @param average A named list of other values to average over each segment, with missing values
+#'   left out.
+#' @return A data frame with one row per segment:
+#'
+#'   - `group`: its trajectory, if `group` is given;
+#'   - `start`, `end`: positions of its first and last step in `support`, from 1;
+#'   - `length`: number of steps;
+#'   - `at_start`: whether it starts at the first step of the trajectory, so that its true start
+#'     may lie before the recording;
+#'   - `mean_support`: mean support of its steps;
+#'   - one column per entry of `average`.
+#' @seealso [first_segment()] for posterior draws, [smooth_scores()]
+#' @examples
+#' support <- c(0.2, 0.9, 0.8, 0.9, 0.7, 0.1, 0.9, 0.3, 0.8, 0.9, 0.9)
+#' find_segments(support, min_length = 3)
 #' @export
 find_segments <- function(support, group = NULL, gap_before = NULL, threshold = 0.5,
                           min_length = 5L, average = NULL) {
@@ -138,16 +148,19 @@ find_segments <- function(support, group = NULL, gap_before = NULL, threshold = 
   out
 }
 
-#' Find the first run of supported steps in every draw
+#' Find where the first segment starts in every posterior draw
 #'
-#' @param supported A logical matrix with one row per step of a trajectory, in
-#'   the order they were recorded, and one column per posterior draw. Set a step
-#'   that cannot be used, such as one that spans a gap, to `FALSE`: it ends a
-#'   segment.
-#' @param min_length The smallest number of consecutive supported steps in a
-#'   segment.
-#' @return For every draw, the position of the first step of the first segment,
-#'   from 1, and `NA` in draws without a segment.
+#' @param supported A logical matrix with one row per step of a trajectory, in the order they
+#'   were recorded, and one column per posterior draw. Set a step that cannot be used, such as
+#'   one that spans a gap, to `FALSE`. It ends a segment.
+#' @param min_length The smallest number of consecutive supported steps in a segment.
+#' @return For every draw, the position of the first step of the first segment, from 1, or `NA`
+#'   if there is no segment.
+#' @seealso [summarize_first_segment()], [find_segments()]
+#' @examples
+#' supported <- cbind(c(FALSE, TRUE, TRUE, TRUE), c(TRUE, TRUE, TRUE, FALSE),
+#'                    c(FALSE, FALSE, TRUE, FALSE))
+#' first_segment(supported, min_length = 3)
 #' @export
 first_segment <- function(supported, min_length = 5L) {
   min_length <- check_min_length(min_length)
@@ -165,11 +178,14 @@ first_segment <- function(supported, min_length = 5L) {
 
 #' Summarize when the first segment starts
 #'
-#' @param starts The result of [first_segment()].
-#' @param prob Probability of the highest-density interval.
-#' @return A list with `probability` (the share of draws with a segment) and, over
-#'   those draws, the `median` start and its HDI (`lo`, `hi`), in steps of the
-#'   trajectory. They are `NA` if no draw has a segment.
+#' @param starts Start of the first segment in each draw, from [first_segment()].
+#' @param prob Probability mass of the highest density interval (HDI).
+#' @return A list with `probability`, the share of draws with a segment, and over these draws the
+#'   `median` start and its HDI, `lo` and `hi`, as steps of the trajectory. They are `NA` if no
+#'   draw has a segment.
+#' @seealso [first_segment()]
+#' @examples
+#' summarize_first_segment(c(2, 3, 3, 3, 4, NA, NA, 3, 2, 3))
 #' @export
 summarize_first_segment <- function(starts, prob = 0.90) {
   found <- starts[!is.na(starts)]

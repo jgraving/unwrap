@@ -2,7 +2,7 @@
 % Please edit documentation in R/targets.R
 \name{direction_field}
 \alias{direction_field}
-\title{Define the direction to an area}
+\title{Define the direction to an area, for positions around it}
 \usage{
 direction_field(
   area,
@@ -16,54 +16,58 @@ direction_field(
 )
 }
 \arguments{
-\item{area}{The target, an \code{sf} or \code{sfc} polygon in the same planar
-coordinates as the positions.}
+\item{area}{The area, as an \code{sf} or \code{sfc} polygon in the coordinates of the positions.}
 
-\item{x, y}{Positions that the field has to cover. \code{"harmonic"} and
-\code{"smoothed_distance"} are computed on a grid around them and the area.
-Compute the field once from all positions, then use it for each table or
-map.}
+\item{x, y}{Positions that the grid has to cover, in planar coordinates. Compute the field once
+from all positions, and use it for every table and map.}
 
-\item{method}{One of the four above.}
+\item{method}{What the direction to the area is: \code{"harmonic"}, \code{"smoothed_distance"},
+\code{"average"} or \code{"nearest"}. See Details.}
 
-\item{resolution}{Spacing of the grid, in the unit of the coordinates. Every
-method but \code{"nearest"} needs it. Choose it well below the size of the
-details of the edge that matter.}
+\item{resolution}{Spacing of the grid, in the unit of the coordinates. Every method but
+\code{"nearest"} needs it. Choose it well below the size of the details of the edge that matter.}
 
-\item{margin}{Distance between the outermost position and the edge of the
-grid, by default a tenth of the longer side. The harmonic direction
-depends on it near the edge of the grid.}
+\item{margin}{Distance between the outermost position and the edge of the grid. The default is
+a tenth of the longer side. The harmonic direction depends on it near the edge of the grid.}
 
-\item{smoothing}{Standard deviation of the Gaussian of
-\code{"smoothed_distance"}, in the unit of the coordinates. Three grid cells by
-default.}
+\item{smoothing}{Standard deviation of the Gaussian of \code{"smoothed_distance"}, in the unit of
+the coordinates. The default is three grid cells.}
 
-\item{round_to}{Move the edges of the grid outward to whole multiples of
-this, so the grid stays the same when the outermost positions change a
-little.}
+\item{round_to}{Move the edges of the grid outward to whole multiples of this. The grid then
+stays the same if the outermost positions change a little.}
 }
 \value{
-A list for \code{\link[=direction_to_area]{direction_to_area()}} with the \code{method}, the \code{area}, and
-for the grid methods its columns \code{x}, its rows \code{y}, and the matrices
-\code{values}, \code{dx} and \code{dy} (rows by columns).
+A list for \code{\link[=direction_to_area]{direction_to_area()}} with the \code{method}, the \code{area} and, for the methods
+with a grid, its columns \code{x}, its rows \code{y} and the matrices \code{values}, \code{dx} and \code{dy}, rows by
+columns.
 }
 \description{
-An area with an edge, such as a lake or a coast, has no single direction.
-\code{method} says what "toward the area" means:
+An area with an edge, such as a lake or a coast, has no single direction. This function offers
+four definitions of it. \code{\link[=direction_to_area]{direction_to_area()}} evaluates the result at any position.
 }
 \details{
 \itemize{
-\item \code{"harmonic"}: downhill in a potential that is 0 in the area and 1 on the
-edge of the grid (the solution of Laplace's equation between them). The
-direction varies smoothly, reaches the edge of the area at a right angle
-and is drawn by the whole edge, not only by its nearest point.
-\item \code{"smoothed_distance"}: downhill in the distance to the area, smoothed with
-a Gaussian. It is close to the nearest point, without the jumps where that
-point switches from one part of the edge to another.
-\item \code{"average"}: the circular mean of the directions to all of the area, near
-and far parts alike. Far away it points at the middle.
-\item \code{"nearest"}: straight at the nearest point of the area.
+\item \code{"harmonic"}: downhill in a potential that is 0 in the area and 1 at the edge of the grid,
+the solution of Laplace's equation between them. The direction changes smoothly, depends on
+the whole edge of the area and meets it at a right angle. It needs the package \code{Matrix}.
+\item \code{"smoothed_distance"}: downhill in the distance to the area, smoothed with a Gaussian. It is
+close to the direction to the nearest point, without the jumps where the nearest point
+switches from one part of the edge to another.
+\item \code{"average"}: the circular mean of the directions to all of the area. Far away it is the
+direction to the middle.
+\item \code{"nearest"}: the direction to the nearest point of the area.
 }
 
-Needs the package \code{sf}, and \code{"harmonic"} also \code{Matrix}.
+All methods need the package \code{sf}.
+}
+\examples{
+\dontshow{if (requireNamespace("sf", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+lake <- sf::st_sfc(sf::st_polygon(list(cbind(c(0, 4, 4, 0, 0), c(0, 0, 2, 2, 0)))))
+field <- direction_field(lake, x = c(2, 7), y = c(-5, 6), method = "average",
+                         resolution = 0.1)
+direction_to_area(x = c(2, 7), y = c(-5, 6), field)
+\dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=direction_to_area]{direction_to_area()}}, \code{\link[=direction_to_point]{direction_to_point()}}
 }

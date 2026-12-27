@@ -83,7 +83,7 @@
           </div>
           <div class="circ-control" data-mixture hidden>
             <label for="circ-weight">
-              <span id="circ-weight-label">Mixing weight</span>
+              <span id="circ-weight-label">Mixture weight</span>
               <output id="circ-weight-value">50%</output>
             </label>
             <input id="circ-weight" type="range" min="0.1" max="0.9" step="0.05" value="0.5">
@@ -92,14 +92,14 @@
         <div class="circ-control-group">
           <div class="circ-control">
             <label for="circ-mu">
-              <span id="circ-mu-label">Mean angle</span>
+              <span id="circ-mu-label">Mean direction</span>
               <output id="circ-mu-value">155°</output>
             </label>
             <input id="circ-mu" type="range" min="-180" max="180" step="1" value="155">
           </div>
           <div class="circ-control" data-multi hidden>
             <label for="circ-mu2">
-              <span id="circ-mu2-label">Mean 2</span>
+              <span id="circ-mu2-label">Mean direction 2</span>
               <output id="circ-mu2-value">60°</output>
             </label>
             <input id="circ-mu2" type="range" min="-180" max="180" step="1" value="60">
@@ -238,7 +238,7 @@
           <h3 id="circ-mean-trace-title">Mean predictor η<sub>μ</sub>
           </h3>
         </figcaption>
-        <canvas id="circ-trace-mu" role="img" aria-label="Mean angle traces for four chains; warmup is shaded."></canvas>
+        <canvas id="circ-trace-mu" role="img" aria-label="Mean direction traces for four chains; warmup is shaded."></canvas>
       </figure>
       <figure class="circ-panel">
         <figcaption>
@@ -250,10 +250,10 @@
     </div>
     <figure class="circ-panel circ-weight-trace" data-mixture hidden>
       <figcaption>
-        <h3 id="circ-weight-trace-title">Weight predictor η<sub>w</sub>
+        <h3 id="circ-weight-trace-title">Mixture weight predictor η<sub>ω</sub>
         </h3>
       </figcaption>
-      <canvas id="circ-trace-weight" role="img" aria-label="Mixing weight traces for all four chains; bimodal component weights follow the sorted means."></canvas>
+      <canvas id="circ-trace-weight" role="img" aria-label="Traces of the mixture weight for all four chains; with two von Mises components, component 1 is the first in the sorted order."></canvas>
     </figure>
     <details class="circ-method">
       <summary>Model details</summary>
@@ -280,7 +280,7 @@
             <strong id="circ-phase">Ready</strong>
           </p>
         </div>
-        <p>Dots show observations, and dashed curves show the distribution used to generate them. Both circles plot radius as 1 + density, so density zero begins on the unit circle. They share the same fixed radial limit during sampling. For mixtures, the colored component curves include their mixing weights and add to the full density. At each angle the posterior band shows the central 90% of sampled density values. The band measures uncertainty about the density height.</p>
+        <p>Dots show observations, and dashed curves show the distribution used to generate them. Both circles plot radius as 1 + density, so density zero begins on the unit circle. They share the same fixed radial limit during sampling. For mixtures, the colored component curves include their mixture weights and add to the full density. At each angle the posterior band shows the central 90% of sampled density values. The band measures uncertainty about the density height.</p>
         <p>Posterior contours mark regions containing 50%, 80% and 95% of the displayed density. The single-distribution and two-treatment panels evaluate contours numerically. The mixture, regression and hierarchical panels estimate contours from retained samples. The trace-coordinate selector lets you compare unconstrained sampling values with valid model parameters.</p>
         <p class="circ-caution" id="circ-mixing">Compare the chains to assess whether they explore the same posterior. Acceptance and divergence counts provide useful checks, but acceptance alone does not establish convergence.</p>
         <p>Repeated parameter values after a rejected proposal remain part of the posterior sample. Thin proposal paths show the sampler’s movement and are distinct from retained draws.</p>

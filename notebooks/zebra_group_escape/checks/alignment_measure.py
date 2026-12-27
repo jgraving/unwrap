@@ -107,7 +107,7 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    df = data.build_zebra_step_table(data_root=None if a.data_root is None else Path(a.data_root))
+    df = data.build_step_table(data_root=None if a.data_root is None else Path(a.data_root))
     spread = fit.fit_models(df, [MODEL])[MODEL][1]
     root = pinned.fetch(Path.home() / ".cache" / "unwrap-fits" / SCORE_REVISION,
                         {f"fit_cache/{SCORE_FIT}.nc": SCORE_SHA256}, SCORE_REVISION,

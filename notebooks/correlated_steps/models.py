@@ -5,7 +5,7 @@ priors, sampler settings and seed as the study's pinned fit, applied to a
 thinned step table (:func:`data.thin`). Nothing is redefined here except the
 bat von Mises--uniform mixture, which ``bat_homing`` keeps inside its
 notebook; :func:`bat_vmu_model` is the graph of
-``bat_homing.figure_core._vmum_model_graph`` (the notebook's cell 49 model)
+``bat_homing.figure_core.vmum_model_graph`` (the notebook's cell 49 model)
 without the sampling call.
 
 :data:`REFITS` lists the refits: ``name -> Refit``. The names are the
@@ -61,12 +61,7 @@ REFITS = {
     **{locust_refit(rhs, "every3"): Refit("locust_marching", rhs, 3, 0)
        for rhs in DENSITY_ORDER_CANDIDATES},
     # Locust direction-choice mixture, bats and zebras on every second step.
-    # The mixture with the study's 1,000 draws per chain missed the gates on
-    # one locust (35 thinned steps): max R-hat 1.030, min bulk ESS 158 on
-    # mu[32,1], kappa[32,0] and weights[32,*], 0 divergences. Only the draws
-    # are raised; tune, target_accept and seed are the study's.
-    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0,
-                                                 draws=3000),
+    "hac_locust_direction_bimodal_every2": Refit("locust_decision", "bimodal", 2, 0),
     # On the bat table that keeps the lake steps whose field ray misses the
     # lake (13,573 steps, bat_homing #376); hac_bats_vmu_every2 in
     # unwrap-data was fit on the earlier 13,406-step table.
@@ -90,11 +85,11 @@ REFITS = {
 
 def bat_vmu_model(df):
     """The bat von Mises--uniform mixture with treatment effects on the mixture
-    weight, mean direction and concentration, and tag random intercepts on all
-    three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
+    weight, mean direction and concentration, and an offset of each
+    bat on all three (``bat_homing.ipynb``, ``fit_vmum_model_full``), built on ``df``."""
     from bat_homing import figure_core
 
-    return figure_core._vmum_model_graph(df, sample=False)
+    return figure_core.vmum_model_graph(df, sample=False)
 
 
 def build(refit: Refit, df):
@@ -116,23 +111,26 @@ def build(refit: Refit, df):
     raise KeyError(refit.study)
 
 
-def refit_table(names=None):
-    """What varies between the refits: one row per refit in :data:`REFITS`.
+#: The model names of :data:`REFITS` in words.
+MODEL_LABELS = {"": "No predictors", "t_density": "Density", "t_order": "Order",
+                "t_density + t_order": "Density + Order", "t_density * t_order": "Density × Order",
+                "bimodal": "Two directions per locust", "vmu": "von Mises–uniform mixture",
+                "+ neighbor alignment": "+ neighbor alignment"}
 
-    Each refit is its study's own model (builder, priors, sampler settings and
-    seed) on a thinned step table; the table lists the study, the model, the
-    thinning (every ``every``-th step from ``offset``) and any change from the
-    study's own settings.
-    """
+
+def refit_table(names=None):
+    """The refits in :data:`REFITS`, one row each: the study, the model, the
+    steps it was fitted to and the name of the saved fit."""
     import pandas as pd
 
-    names = list(REFITS) if names is None else list(names)
+    from correlated_steps import data
+
+    every = {1: "all", 2: "every 2nd", 3: "every 3rd"}
     rows = []
-    for name in names:
+    for name in (REFITS if names is None else names):
         r = REFITS[name]
-        rows.append({"refit": name, "study": r.study, "model": r.model or "intercept only",
-                     "steps kept": f"every {r.every}" + (f" from {r.offset}" if r.offset else ""),
-                     "change": "; ".join(filter(None, [
-                         f"{r.draws} draws per chain" if r.draws else "",
-                         f"{r.step_length:g} m steps" if r.step_length else ""])) or "-"})
+        rows.append({"study": data.STUDIES[r.study].title, "model": MODEL_LABELS[r.model],
+                     "steps": every[r.every] + (", the other half" if r.offset else "")
+                     + (f", {r.step_length:g} m long" if r.step_length else ""),
+                     "saved fit": name})
     return pd.DataFrame(rows)

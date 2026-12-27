@@ -71,7 +71,7 @@ radians) are the same. Compass headings, time of day, day of year and
 phase are all circular. Statistics that treat them as numbers on a line
 go wrong near wherever the circle is cut.
 
-[Circular data basics](angle-basics.md#angles-are-periodic)
+[Circular data basics](circular-data-basics.md#angles-are-periodic)
 </div>
 </div>
 
@@ -87,7 +87,7 @@ The unit of angle used inside every model and helper: the angle at which
 the arc is as long as the radius, about 57.3°. A full turn is 2π radians,
 a half turn π. Convert with $\theta_{\text{rad}} = \theta_{\deg}\,\pi/180$.
 
-[Choose a reference and convert to radians](angle-basics.md#choose-a-reference-and-convert-to-radians)
+[Choose a reference and convert to radians](circular-data-basics.md#choose-a-reference-and-convert-to-radians)
 </div>
 </div>
 
@@ -105,7 +105,7 @@ step. A **bearing** is the direction of one place seen from another, such as
 the bearing to a goal or the bearing at which a beetle leaves an arena.
 
 [Rediscretizing trajectories](rediscretization.md) ·
-[Probability of heading toward a goal](heading-windows.md)
+[Probability of heading toward a goal](heading-toward-a-goal.md)
 </div>
 </div>
 
@@ -122,7 +122,7 @@ $(\cos\theta, \sin\theta)$, which has no discontinuity: 350° and −10° give
 the same vector. Circular summaries average these vectors rather than the
 angles.
 
-[Angles as unit vectors](angle-basics.md#angles-as-unit-vectors)
+[Angles as unit vectors](circular-data-basics.md#angles-as-unit-vectors)
 </div>
 </div>
 
@@ -140,7 +140,7 @@ average unit vector, $\bar\theta = \operatorname{atan2}\bigl(\sum\sin\theta_i,
 also the direction of highest density. It is undefined when the vectors
 cancel.
 
-[Mean direction and mean resultant length](angle-basics.md#mean-direction-and-mean-resultant-length)
+[Mean direction and mean resultant length](circular-data-basics.md#mean-direction-and-mean-resultant-length)
 </div>
 </div>
 
@@ -158,7 +158,7 @@ cosine and sine. It runs from 1, all headings identical, to 0, when the
 vectors cancel. A value near 0 can mean scattered headings or two opposite
 clusters, so look at the data too.
 
-[Circular data basics](angle-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have)
+[Circular data basics](circular-data-basics.md#a-low-mrl-does-not-tell-you-which-pattern-you-have)
 </div>
 </div>
 
@@ -258,13 +258,12 @@ autocorrelation makes uncertainty look smaller than it is.
 <div class="uw-gloss__text" markdown>
 ### Alignment and polarization
 
-How far a group heads the same way. **Polarization**, an order parameter
-of collective motion, is the mean resultant length of the group's
-headings at one moment. **Between-individual alignment** is how tightly
-individuals' own mean directions cluster, set by $\kappa_\mu$ in a
-multilevel model.
+How far a group heads the same way at one moment. **Polarization**, an order
+parameter of collective motion, is the mean resultant length of the group's
+headings. How closely the *mean directions* of individuals agree over many
+headings is a different quantity, the
+[between-individual concentration](#concentration), $\kappa_\mu$.
 
-[Circular offsets: between-animal alignment](math/glmms.md#circular-offsets-between-animal-alignment) ·
 [Locust marching example](notebooks/locust_marching.ipynb)
 </div>
 </div>
@@ -282,7 +281,7 @@ the goal direction, $\cos(\theta - \theta_{\text{goal}})$ for a unit step.
 A heading within ±90° of the goal has a positive goalward component, even
 when it is far from pointing straight at the goal.
 
-[Choose the sector from the question](heading-windows.md#choose-the-sector-from-the-question) ·
+[Choose the sector from the question](heading-toward-a-goal.md#choose-the-sector-from-the-question) ·
 [Bat homing example](notebooks/bat_homing.ipynb)
 </div>
 </div>
@@ -323,8 +322,13 @@ $\kappa \ge 0$ of the von Mises. Larger $\kappa$ gives a sharper peak; at
 $\kappa = 0$ every direction is equally likely. Report it as a mean
 resultant length, $I_1(\kappa)/I_0(\kappa)$, which is easier to read.
 
+A multilevel model has a **within-individual concentration**, $\kappa$, of the
+headings around each individual's mean direction, and a **between-individual
+concentration**, $\kappa_\mu$, of these mean directions around the population's.
+
 [Concentration and circular variation](math/von-mises.md#concentration-and-circular-variation) ·
-[Reading concentration effects](links.md#reading-concentration-effects)
+[Reading concentration effects](links.md#reading-concentration-effects) ·
+[Between-animal concentration](math/multilevel-circular-glms.md#circular-offsets-between-animal-concentration)
 </div>
 </div>
 
@@ -355,7 +359,7 @@ resultant length of a von Mises with concentration $\kappa$
 ### Circular uniform distribution
 
 Every direction equally likely, density $1/2\pi$. It is a von Mises with
-$\kappa = 0$, the null hypothesis of the Rayleigh test, the undirected
+$\kappa = 0$, the null hypothesis of the Rayleigh test, the uniform
 component of a von Mises–uniform mixture, and a common prior for a mean
 direction (`CircularUniformPrior`).
 
@@ -366,17 +370,22 @@ direction (`CircularUniformPrior`).
 
 <div class="uw-gloss__entry" markdown>
 <div class="uw-gloss__art" markdown>
-![A mixture of a directed von Mises and a uniform component.](assets/glossary/mixture.svg#only-light)
-![A mixture of a directed von Mises and a uniform component.](assets/glossary/mixture-dark.svg#only-dark)
+![A mixture of a von Mises component and a uniform component.](assets/glossary/mixture.svg#only-light)
+![A mixture of a von Mises component and a uniform component.](assets/glossary/mixture-dark.svg#only-dark)
 </div>
 <div class="uw-gloss__text" markdown>
 ### Mixture model
 
-A distribution made of several component distributions, each with a
-**mixture weight** (mixing proportion) that sums to one across components.
-A von Mises–uniform mixture separates directed from undirected headings;
-a two-component von Mises mixture describes two preferred directions.
-Predictors can change the weights.
+A distribution made of several component distributions. The **mixture
+weight** of a component is the probability that a heading comes from it, and
+the weights sum to one. In a von Mises–uniform mixture, the von Mises component
+describes the directed headings and the uniform component the undirected ones.
+A mixture of two von Mises components describes headings around two directions.
+Predictors can change the mixture weights.
+
+The **posterior component probability**, also called the **responsibility**, is
+the probability that one particular heading came from a component, given its
+angle. The mixture weight is the same probability before the angle is known.
 
 [Mixture extensions](math/mixtures.md) ·
 [Mixture weight priors](priors.md#mixture-weights-for-individual-animals)
@@ -419,7 +428,7 @@ predictor, an inverse link maps it to a parameter of the outcome's
 distribution, and the outcome follows that distribution. A circular GLM
 has one linear predictor for $\mu$ and one for $\kappa$.
 
-[Circular GLMs](math/glms.md) ·
+[Circular GLMs](math/circular-glms.md) ·
 [Visual guide to circular regression](regression-basics.md)
 </div>
 </div>
@@ -437,7 +446,7 @@ written $\eta_\mu$ for the mean direction and $\eta_\kappa$ for the
 concentration. It can take any real value; the inverse link turns it into
 a valid parameter.
 
-[Two regression equations, one angular outcome](math/glms.md#two-regression-equations-one-angular-outcome)
+[Two regression equations, one angular outcome](math/circular-glms.md#two-regression-equations-one-angular-outcome)
 </div>
 </div>
 
@@ -455,7 +464,7 @@ value when every predictor is zero (the reference condition); a
 For $\mu$ a slope is an angle per unit; for $\kappa$ it is on the
 pre-softplus scale.
 
-[Example: a cue can affect direction and consistency separately](math/glms.md#example-a-cue-can-affect-direction-and-consistency-separately)
+[Example: a cue can affect direction and consistency separately](math/circular-glms.md#example-a-cue-can-affect-direction-and-consistency-separately)
 </div>
 </div>
 
@@ -539,13 +548,14 @@ with a mean and an HDI.
 ### Multilevel (hierarchical) model
 
 A model for repeated measures, in which each individual (or group) has its
-own coefficients: population-level values plus individual **offsets**
-(random effects). The offsets come from a shared distribution whose
-spread is estimated, so the model describes both the population and each
-individual.
+own coefficients: population-level values plus individual **offsets**, the
+group- or individual-level effects. The mixed-model literature calls them
+random effects, but in a Bayesian model every parameter is a random
+variable. The offsets come from a shared distribution whose spread is
+estimated, so the model describes both the population and each individual.
 
-[Multilevel circular GLMs](math/glmms.md) ·
-[Choose the level of prediction](math/glmms.md#choose-the-level-of-prediction)
+[Multilevel circular GLMs](math/multilevel-circular-glms.md) ·
+[Choose the level of prediction](math/multilevel-circular-glms.md#choose-the-level-of-prediction)
 </div>
 </div>
 
@@ -563,7 +573,7 @@ pooling). Individual estimates are **shrunk** toward the population, most
 for individuals with few observations or unusual values.
 
 [How repeated headings share information](regression-basics.md#how-repeated-headings-share-information) ·
-[Partial pooling on the predictor scale](math/glmms.md#partial-pooling-on-the-predictor-scale)
+[Partial pooling on the predictor scale](math/multilevel-circular-glms.md#partial-pooling-on-the-predictor-scale)
 </div>
 </div>
 
@@ -655,8 +665,8 @@ distribution at a hypothesized direction, compared with the uniform
 $1/2\pi$. The **predictive mass** is the probability of a heading within a
 sector around it, such as ±30°.
 
-[Probability of heading toward a goal](heading-windows.md) ·
-[The density at the goal](heading-windows.md#the-density-at-the-goal)
+[Probability of heading toward a goal](heading-toward-a-goal.md) ·
+[The density at the goal](heading-toward-a-goal.md#the-density-at-the-goal)
 </div>
 </div>
 
@@ -750,7 +760,7 @@ predict new data, summed over observations. Higher is better. Compare
 models by their ELPD difference relative to its standard error; a
 difference of a few standard errors is clear.
 
-[Leave-one-individual-out](math/glmms.md#leave-one-individual-out)
+[Leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out)
 </div>
 </div>
 
@@ -767,7 +777,7 @@ rest, and scoring the prediction for the left-out one. Refitting once per
 observation is too slow, so in practice it is approximated from a single
 fit with PSIS.
 
-[Leave-one-individual-out](math/glmms.md#leave-one-individual-out)
+[Leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out)
 </div>
 </div>
 
@@ -785,7 +795,7 @@ weights by smoothing their largest values. The **Pareto $\hat k$** of each
 estimate flags when this fails: above 0.7 the estimate is unreliable
 (`pareto_k_report`).
 
-[Leave-one-individual-out](math/glmms.md#leave-one-individual-out)
+[Leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out)
 </div>
 </div>
 
@@ -802,7 +812,7 @@ once, so the score measures prediction for a new individual rather than
 for a new heading from a known one. Used to compare multilevel models
 (`loo_group_marginal`, then `compare_elpd`, or `compare_group_loo` in R).
 
-[Leave-one-individual-out](math/glmms.md#leave-one-individual-out) ·
+[Leave-one-individual-out](math/multilevel-circular-glms.md#leave-one-individual-out) ·
 [Zebra group escape example](notebooks/zebra_group_escape.ipynb)
 </div>
 </div>

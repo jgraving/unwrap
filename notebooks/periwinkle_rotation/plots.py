@@ -12,6 +12,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.gridspec import GridSpec
 from matplotlib.legend_handler import HandlerBase
 from matplotlib.lines import Line2D
@@ -37,6 +38,10 @@ RC = {"font.size": 7, "axes.linewidth": 0.6, "xtick.major.width": 0.6,
       "ytick.major.width": 0.6, "xtick.direction": "out", "ytick.direction": "out",
       "axes.spines.top": False, "axes.spines.right": False}
 FRAME_TITLES = {"original": "Original", "rotated": "Rotated"}
+#: The same on the example page, where "original" is spelled out.
+PAGE_TITLES = {"original": "Recorded headings", "rotated": "Rotated headings"}
+#: Top of the density scale, shared by the three models (1 = uniform).
+DENSITY_MAX = 4
 
 
 def set_style():
@@ -148,17 +153,59 @@ def model_legend(fig, **kw):
                       handler_map={Line2D: LineOnBandHandler()}, fontsize=6.5, **kw)
 
 
-def fitted_means_figure(fits, df, gate=None):
-    """Two rows (original, rotated) by three models of fitted mean direction."""
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.0), sharex=True, sharey=True)
-    for r, frame in enumerate(data.FRAMES):
-        for c, name in enumerate(models.MODELS):
-            plot_mean_direction(axes[r, c], frame, name, fits[frame][name][1], df, gate)
-        axes[r, 0].set_ylabel(f"{FRAME_TITLES[frame]}\nmean direction (rad)", fontsize=7)
-    for ax in axes[1]:
-        ax.set_xlabel("Distance (m)", fontsize=7)
-    model_legend(fig, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.02), frameon=False)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+def style_degree_axis(ax):
+    ax.set_ylim(-180, 180)
+    ax.set_yticks([-180, -90, 0, 90, 180])
+    ax.set_yticklabels(["\u2212180°", "\u221290°", "0°", "90°", "180°"])
+
+
+def headings_figure(df):
+    """The recorded and the rotated headings against distance."""
+    fig, axes = plt.subplots(1, 2, figsize=(5.6, 2.5), sharey=True)
+    for ax, (frame, column) in zip(axes, data.FRAMES.items()):
+        ax.scatter(df["distance"], np.degrees(df[column]), s=14, facecolor="white",
+                   edgecolor=INK, lw=0.8, clip_on=False, zorder=3)
+        style_degree_axis(ax)
+        ax.set_xlim(0, 125)
+        ax.set_title(PAGE_TITLES[frame], fontsize=8)
+        ax.set_xlabel("Distance (cm)")
+    axes[0].set_ylabel("Heading")
+    fig.tight_layout()
+    return fig
+
+
+def predictive_density_figure(by_frame, name, df, gate=None):
+    """Posterior predictive density of a new heading against distance, from
+    the recorded and the rotated headings, with the mean direction (90% HDI)
+    and the observed headings. Rotated fits are drawn rotated back."""
+    distances = np.linspace(df["distance"].min(), df["distance"].max(), 90)
+    directions = np.radians(np.linspace(-180, 180, 145))
+    cmap = LinearSegmentedColormap.from_list("density", ["white", COLORS[name]])
+    fig, axes = plt.subplots(1, 2, figsize=(6.0, 2.7), sharey=True, layout="constrained")
+    for ax, frame in zip(axes, data.FRAMES):
+        idata = by_frame[frame][1]
+        density = posthoc.predictive_density(
+            frame, name, idata, distances, directions)
+        image = ax.pcolormesh(distances, np.degrees(directions), 2 * np.pi * density, cmap=cmap,
+                              vmin=0, vmax=DENSITY_MAX, shading="gouraud", rasterized=True)
+        center, low, high = circular_band(
+            posthoc.mean_direction_draws(frame, name, idata, np.log1p(distances)), HDI_PROB)
+        for edge in (low, high):
+            plot_wrapped_band(ax, distances, edge, color=INK, lw=0.7, ls="--")
+        plot_wrapped_band(ax, distances, center, color=INK, lw=1.4)
+        ax.scatter(df["distance"], np.degrees(df["direction_unshifted"]), s=14,
+                   facecolor="white", edgecolor=INK, lw=0.8, clip_on=False, zorder=3)
+        style_degree_axis(ax)
+        ax.set_xlim(0, 125)
+        ax.set_title(f"Fitted to the {PAGE_TITLES[frame].lower()}", fontsize=8)
+        ax.set_xlabel("Distance (cm)")
+        if gate is not None and not posthoc.converged(gate, frame, name):
+            ax.text(0.98, 0.04, not_converged_label(gate[(frame, name)]),
+                    transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5, color=INK)
+    axes[0].set_ylabel("Heading")
+    bar = fig.colorbar(image, ax=axes, ticks=[0, 1, 2, 3, 4], extend="max", pad=0.02)
+    bar.set_label("Density relative to\nuniform headings", fontsize=7)
+    bar.outline.set_linewidth(0.6)
     return fig
 
 
@@ -166,7 +213,9 @@ def bias_figure(fits, df, gate=None):
     fig, axes = plt.subplots(1, 2, figsize=(5.0, 2.6), sharey=True)
     for ax, frame in zip(axes, data.FRAMES):
         plot_bias(ax, frame, fits[frame], df, gate)
-    axes[0].set_ylabel("Residual bias (rad)", fontsize=7)
+    for ax, frame in zip(axes, data.FRAMES):
+        ax.set_title(PAGE_TITLES[frame], fontsize=8)
+    axes[0].set_ylabel("Mean residual (rad)", fontsize=7)
     fig.tight_layout()
     return fig
 
@@ -175,6 +224,8 @@ def elpd_figure(fits, gate=None):
     fig, axes = plt.subplots(1, 2, figsize=(5.0, 2.6), sharey=True)
     elpd_ylim(axes, [plot_elpd_diff(ax, frame, fits[frame], gate)
                      for ax, frame in zip(axes, data.FRAMES)])
+    for ax, frame in zip(axes, data.FRAMES):
+        ax.set_title(PAGE_TITLES[frame], fontsize=8)
     axes[0].set_ylabel("ELPD difference", fontsize=7)
     fig.tight_layout()
     return fig
@@ -197,7 +248,7 @@ def multipanel(fits, df, gate=None):
             plot_mean_direction(ax, frame, name, fits[frame][name][1], df, gate)
             ax.tick_params(labelleft=c == 0, labelbottom=r == 1)
             if r == 1:
-                ax.set_xlabel("Distance (m)", fontsize=8)
+                ax.set_xlabel("Distance (cm)", fontsize=8)
             if c == 0:
                 ax.set_ylabel("Direction (rad)", fontsize=8)
                 ax.text(-0.06, 1.10, f"{tag}. {FRAME_TITLES[frame]}", transform=ax.transAxes,

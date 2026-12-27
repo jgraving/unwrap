@@ -20,10 +20,10 @@ that information. Its concentration describes your uncertainty about the
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles.svg#only-light)
 ![Left: a ring plot of two priors on the baseline direction, one flat and one peaking at a cue at 45°. Right: mean direction against the predictor on a wrapped axis. Two slopes reach the same heading of 90° at predictor one, but the steeper one wraps through an extra full turn.](assets/prior-angles-dark.svg#only-dark)
 
-*The cue-centered prior has concentration 4. The two slopes for the
-predictor differ by a full turn per unit, so data from only the ends of the predictor
-range cannot tell them apart, because both predict a 90° shift. Halfway, they
-predict 45° and −135°.*
+*The cue-centered prior has concentration 4. The two slopes for the predictor
+differ by a full turn per unit, so data from only the ends of the predictor
+range do not identify which one is correct: both predict a 90° shift. Halfway,
+they predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
 the contrast. A zero-centered von Mises slope prior favors small turns as
@@ -36,14 +36,14 @@ for example, is a quarter turn per predictor standard deviation.
 
 ## Concentration on the scale of observed headings
 
-The model draws its concentration intercept $\alpha_0$ and slope $\alpha_1$
-on the real line, then maps them to positive values through
-$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. Center the intercept prior
-on the softplus inverse of the concentration you expect. A symmetric Normal
-prior centered at 1 gives a median baseline concentration of 1.31, and one
-centered at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there
-almost every heading is equally likely, and the data say little about mean
-direction.
+The model draws its concentration intercept $\alpha_0$ and slope $\alpha_1$ on
+the real line, then maps them to positive values through
+$\kappa(x)=\log(1+\exp(\alpha_0+\alpha_1x))$. Center the intercept prior on
+the softplus inverse of the concentration you expect. A symmetric Normal prior
+centered at 1 gives a median baseline concentration of 1.31, and one centered
+at 3 gives 3.05. Avoid putting much mass near $\kappa=0$: there almost every
+heading is equally likely, and the data contain little information about the
+mean direction.
 
 ![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration.svg#only-light)
 ![A softplus curve maps the fifth, fiftieth and ninety-fifth percentiles of a Normal prior to concentrations 0.8, 2 and 3.5. A ring plot shows the corresponding heading distributions growing narrower.](assets/prior-concentration-dark.svg#only-dark)
@@ -61,14 +61,14 @@ at both ends of your design before choosing one.
 
 ## Between-animal concentration of mean directions
 
-In a [hierarchical model](math/glmms.md), the angular offset of animal $i$
+In a [hierarchical model](math/multilevel-circular-glms.md), the angular offset of animal $i$
 can have a $\mathrm{vonMises}(0,\kappa_\mu)$ prior. High $\kappa_\mu$ pulls
-animal **means** together. The observation-level $\kappa$ describes scatter
-among **headings** given an animal's mean. Each animal can repeat its own
+animal **mean directions** together. The within-animal concentration, $\kappa$,
+describes the scatter of an animal's **headings** around its mean direction. Each animal can repeat its own
 heading reliably even if the animals move in different directions.
 
-![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment.svg#only-light)
-![Three cumulative hyperpriors on between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-alignment-dark.svg#only-dark)
+![Three cumulative hyperpriors on the between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals.svg#only-light)
+![Three cumulative hyperpriors on the between-animal concentration, and a ring plot of the resulting densities of directional offsets. The half-Normal example allows much wider offsets than either log-normal example.](assets/prior-between-animals-dark.svg#only-dark)
 
 *Each implied density averages over its whole hyperprior, so it shows
 how far a new animal's baseline direction could sit from the population
@@ -117,25 +117,26 @@ them an LKJ prior, the standard prior on a correlation matrix in PyMC and Stan.
 
 ## Mixture weights for individual animals
 
-In a [two-component mixture](math/mixtures.md), an animal with weight
-$\omega_i=0.5$ chooses either component equally often. One with
-$\omega_i=0.98$ usually uses the same component. A prior on the logit of
+In a [two-component mixture](math/mixtures.md), $\omega_i$ is the
+mixture weight of component 1 for animal $i$. An animal with $\omega_i=0.5$
+moves in the directions of both components equally often. One with
+$\omega_i=0.98$ almost always moves in the direction of component 1. A prior on the logit of
 $\omega_i$ distinguishes these behaviors even when the two groups of
 headings look similar after pooling animals.
 
 ![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture.svg#only-light)
 ![Central 95% intervals for mixture weights widen toward zero and one as logit standard deviation increases. A ring plot shows that an animal with weight 0.50 has two equal peaks, while weight 0.98 makes one peak dominant.](assets/prior-mixture-dark.svg#only-dark)
 
-*Both directional components have concentration 6 and centers at −90° and
-+90°. Only the weight differs.*
+*Both von Mises components have concentration 6. The mean direction is +90° for
+component 1 and −90° for component 2. Only the weight differs.*
 
-Use tighter Normal offsets on the logit scale when you expect each animal
-to switch between strategies, and wider or heavier-tailed offsets when
-you expect different animals to commit to different strategies. A baseline prior
-centered at $\operatorname{logit}(0.9)$ gives a median weight of 0.9 when
-one strategy is expected to dominate. Mixtures with more than two
-components are much harder to specify and fit, and are not covered here;
-see [More than two components](math/mixtures.md#more-than-two-components).
+Use tighter Normal offsets on the logit scale when you expect each animal to
+switch between strategies, and wider or heavier-tailed offsets when you expect
+different animals to commit to different strategies. A baseline prior centered at
+$\operatorname{logit}(0.9)$ gives a median weight of 0.9 when one strategy is
+expected to dominate. Mixtures with more than two components are much harder to
+specify and fit, and are not covered here; see [More than two
+components](math/mixtures.md#more-than-two-components).
 
 ## Simulate before fitting
 
@@ -169,11 +170,11 @@ for value, sample in zip(x, mrl.T):
     print(f"x={value:+.0f}  median MRL {median:.2f}  (90% range {lower:.2f}–{upper:.2f})")
 ```
 
-At baseline the median simulated [mean resultant length](angle-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Check that this range
-covers the directional consistency you would expect in a group of that
-size, then repeat with your predictor range and trial counts. For a hierarchical
-model, draw each animal's offset once and reuse it for all of its trials.
-For a mixture, also check the fraction of animals with weights below 0.1
-or above 0.9. These checks need no observations or fitted chains.
-The [MCMC explainer](mcmc.md) shows how observed headings then update a prior.
+At baseline the median simulated [mean resultant length](circular-data-basics.md) is
+0.72, with 90% of experiments between 0.36 and 0.88. Check that this range covers
+the directional consistency you would expect in a group of that size, then repeat
+with your predictor range and trial counts. For a hierarchical model, draw each
+animal's offset once and reuse it for all of its trials. For a mixture, also check
+the fraction of animals with weights below 0.1 or above 0.9. These checks need no
+observations or fitted chains. The [MCMC explainer](mcmc.md) shows how observed
+headings then update a prior.

@@ -1,4 +1,4 @@
-"""Cheap checks of tools/reproduce_paper.py and unwrap.figure_export.stabilize_pdf.
+"""Cheap checks of tools/reproduce_paper.py and unwrap.plots.export.stabilize_pdf.
 
 They read the driver's target table and never run a figure script.
 """
@@ -33,7 +33,7 @@ def plan(driver, tmp_path_factory, monkeypatch_module):
     monkeypatch_module.setattr(driver, "zebra_group_fits", lambda c, o: cache / "fits")
     monkeypatch_module.setattr(driver, "zebra_before_after_fit", lambda c, o: cache / "ba.nc")
     monkeypatch_module.setattr(driver, "model_figure_fits", lambda c, o: cache / "model-fits")
-    monkeypatch_module.setattr(driver, "simulation_runs", lambda c: cache / "runs")
+    monkeypatch_module.setattr(driver, "simulation_runs", lambda c, *a: cache / "runs")
     return driver.targets(cache, offline=True, only=None)
 
 
@@ -72,7 +72,7 @@ def test_only_rejects_unknown_names(driver):
 
 def test_stabilize_pdf_removes_write_time_bytes(tmp_path):
     pymupdf = pytest.importorskip("pymupdf")
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
 
     paths = []
     for i, date in enumerate(("D:20260101000000Z", "D:20261212120000Z")):
@@ -216,3 +216,20 @@ def test_model_figures_get_their_own_pinned_fit_dir(tmp_path, monkeypatch):
                      (root, const["BEAR_DATA_SHA256"], const["BEAR_DATA_REVISION"], True)]
     driver.model_figure_fits(tmp_path, offline=True)
     assert calls[-1][3] is False
+
+
+def test_committed_figures_pass_the_font_check(driver, plan):
+    """The committed exports of the figures with their own rule or target:
+    the graphical abstract shows code, the locust supplement does not."""
+    import shutil
+
+    if shutil.which("pdffonts") is None:
+        pytest.importorskip("pymupdf")
+    by_name = {t.name: t for t in plan}
+    for name, path in (("graphical-abstract", "graphical-abstract/graphical_abstract.pdf"),
+                       ("locust-marching-model-comparison",
+                        "locust-model-comparison/locust_model_comparison.pdf")):
+        t = by_name[name]
+        assert Path(path).name in t.figures
+        assert driver.check_pdf_fonts(ROOT / "assets" / path, also=t.other_fonts)
+    assert [t.name for t in plan if t.other_fonts] == ["graphical-abstract"]

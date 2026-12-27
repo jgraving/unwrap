@@ -1,13 +1,14 @@
 """The periwinkle data (notebooks/periwinkle_rotation/periwinkle_rotation.ipynb).
 
 Headings and distances moved by 31 small blue periwinkles after they were
-transplanted downshore (Fisher 1993, Appendix B.20). The file is Bambi's
+transplanted downshore (Fisher 1993, Appendix B.20). Distances are in
+centimetres, headings in radians clockwise from north. The file is Bambi's
 ``periwinkles`` dataset, pinned in ``jgraving/unwrap-data``
 (``periwinkles/periwinkles.csv``) at :data:`DATA_REVISION` and checked
 against :data:`DATA_SHA256`, so the analysis no longer depends on an
 unpinned download.
 
-:func:`load_periwinkle_table` adds the model's predictor and the two
+:func:`load_model_table` adds the model's predictor and the two
 angular frames: the original headings, and the same headings rotated by
 :data:`ROTATION` (pi/2), both wrapped to [-pi, pi) with
 :func:`unwrap.link.numpy.circular_modulo`.
@@ -56,13 +57,13 @@ def data_path(data_root=None, *, download=True) -> Path:
     return root / DATA_FILE
 
 
-def load_periwinkle_table(data_root=None):
+def load_model_table(data_root=None):
     """The modelling table.
 
     Returns
     -------
     pandas.DataFrame
-        31 rows: ``distance`` and ``direction`` (radians) as published,
+        31 rows: ``distance`` (cm) and ``direction`` (radians) as published,
         ``log_distance`` = log1p(distance) (the model's predictor),
         ``direction_unshifted`` (the original frame) and
         ``direction_shifted`` (rotated by pi/2), both in [-pi, pi).

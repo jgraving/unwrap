@@ -17,7 +17,7 @@ values. This lets the same regression
 framework describe both reorientation and changes in directional
 consistency. See the [visual regression guide](regression-basics.md) for what GLMs and
 multilevel GLMs estimate, and the
-[GLM chapter](math/glms.md) for the equations.
+[GLM chapter](math/circular-glms.md) for the equations.
 
 ## Why gradients matter
 
@@ -223,7 +223,7 @@ link, centre the intercept at $\log 2\approx0.69$ for the same median.
 
 ## Mixture weights: logit
 
-A [mixture](math/mixtures.md) has a third kind of parameter, the weight
+A [mixture](math/mixtures.md) has a third kind of parameter, the mixture weight
 $\omega$ of a component, which must lie between 0 and 1. The logit link maps a
 weight to the predictor scale, and its inverse maps the predictor back:
 
@@ -234,13 +234,12 @@ g_\omega^{-1}(\eta) = \operatorname{logit}^{-1}(\eta) = \frac{1}{1+e^{-\eta}}.
 $$
 
 The inverse logit is also called the logistic or sigmoid function. In the bat
-example ([Python](notebooks/bat_homing.ipynb) ·
-[R](notebooks_r/bat_homing.ipynb)), $\omega$ is the probability that a step
-is directed and not random. In the two-direction locust example
-([Python](notebooks/locust_decision.ipynb) ·
-[R](notebooks_r/locust_decision.ipynb)), it is the probability that a
-heading comes from one direction and not the other. The logit link is
-not for $\kappa$, which can be larger than 1.
+example ([Python](notebooks/bat_homing.ipynb) · [R](notebooks_r/bat_homing.ipynb)),
+$\omega$ is the probability that a step is directed and not random. In the
+two-direction locust example ([Python](notebooks/locust_decision.ipynb) ·
+[R](notebooks_r/locust_decision.ipynb)), it is the probability that a heading comes
+from one direction and not the other. The logit link is not for $\kappa$, which can
+be larger than 1.
 
 The derivative is
 
@@ -250,16 +249,16 @@ $$
 
 It is largest at $\omega=0.5$, where $\eta_\omega=0$, and falls towards zero as
 the weight approaches 0 or 1. When almost all headings come from one component,
-the data say little about how large $\lvert\eta_\omega\rvert$ is, and the prior
-matters more. [Mixture weights for individual animals](priors.md#mixture-weights-for-individual-animals)
-shows how to choose it.
+the data contain little information about how large $\lvert\eta_\omega\rvert$
+is, and the prior has more influence on the posterior. [Mixture weights for
+individual animals](priors.md#mixture-weights-for-individual-animals) shows how
+to choose it.
 
 A coefficient adds to the log odds of the component, so it multiplies the odds
-$\omega/(1-\omega)$ by its exponential. The same coefficient changes $\omega$ less
-near 0 or 1 than near 0.5, so report predicted weights at chosen predictor
-values. To place a prior, centre the intercept at the logit of the weight you
-expect. For example, $\operatorname{logit}(0.8)\approx1.39$ gives a prior median
-weight of 0.8.
+$\omega/(1-\omega)$ by its exponential. The same coefficient changes $\omega$ less near
+0 or 1 than near 0.5, so report predicted weights at chosen predictor values. To place a
+prior, centre the intercept at the logit of the weight you expect. For example,
+$\operatorname{logit}(0.8)\approx1.39$ gives a prior median weight of 0.8.
 
 `unwrap.link` has both functions, as `logit` and `inverse_logit` (alias
 `inv_logit`). In R, use `qlogis` for the logit and `plogis` for its inverse, and
@@ -295,8 +294,8 @@ about 709. The rectifier has no inverse below its floor.
 The logit is defined for $0<\omega<1$ and diverges to $\pm\infty$ at the ends. In
 finite precision, predictors above about 37 give a weight of exactly 1.
 
-The [Python API guide](api.md#links-unwraplink) lists the functions,
-registry names and aliases that implement these links, and the
-[R API guide](api-r.md) the Stan and R versions.
+The Python reference lists the [functions and names](reference/python/link.md) that
+implement these links, and the R reference has [softplus and its
+inverse](reference/r/link.md) and the [brms family](reference/r/families.md).
 
 **Back to:** [the von Mises distribution](math/von-mises.md), the start of the mathematical guide.

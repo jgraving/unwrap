@@ -3,7 +3,7 @@
 
 The study fits von Mises hierarchy models to beetle heading angles from the
 2019 security-light experiment. The raw per-trial table lives in the
-``jgraving/unwrap-data`` repository; :func:`load_beetle_model_table` pulls
+``jgraving/unwrap-data`` repository; :func:`load_model_table` pulls
 it via :func:`unwrap.datasets.load_beetle_light_pollution` (first use
 shallow-clones the data repo to ``~/.cache/unwrap-data``) and applies the
 notebook's original transforms: a binary light indicator, a
@@ -15,11 +15,12 @@ categorisation the models expect.
 import numpy as np
 import pandas as pd
 
+from unwrap.circular import circular_mean, resultant_length
 from unwrap.datasets import load_beetle_light_pollution
 from unwrap.link.numpy import circular_modulo
 
 
-def load_beetle_model_table(data_root=None):
+def load_model_table(data_root=None):
     """Load the security-light trials and build the modelling table.
 
     ``data_root`` optionally selects an existing unwrap-data directory, avoiding
@@ -54,3 +55,23 @@ def load_beetle_model_table(data_root=None):
     df['Individual'] = df['Individual'].astype('category')
 
     return df
+
+
+def observed_table(df):
+    """The observed bearings of each lighting condition, one row each: the
+    number of bearings and beetles, the mean direction of the beetles in
+    degrees, and the mean resultant lengths within beetles (lowest, median
+    and highest beetle) and between the beetles' mean directions."""
+    rows = {}
+    for light, name in ((0, "light off"), (1, "light on")):
+        bearings = [g.to_numpy() for _, g in
+                    df[df["Light"] == light].groupby("Individual", observed=True)["HeadingRadians"]]
+        within = np.array([float(resultant_length(b)) for b in bearings])
+        means = np.array([float(circular_mean(b)) for b in bearings])
+        rows[name] = {"bearings": sum(map(len, bearings)), "beetles": len(bearings),
+                      "within beetles: lowest": within.min(),
+                      "within beetles: median": np.median(within),
+                      "within beetles: highest": within.max(),
+                      "between beetles": float(resultant_length(means)),
+                      "mean direction (°)": np.rad2deg(float(circular_mean(means))) % 360}
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("condition")

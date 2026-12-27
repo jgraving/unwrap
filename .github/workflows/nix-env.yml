@@ -71,7 +71,7 @@ jobs:
         run: nix-shell nix/default.nix --run "Rscript nix/smoke.R"
 
       - name: R fit-cache tests
-        run: nix-shell nix/default.nix --run 'Rscript tests/r/test_fit_cache.R'
+        run: nix-shell nix/default.nix --run 'Rscript tests/r/test_cache.R'
 
       - name: Python tests in a uv venv on the Nix Python
         run: |

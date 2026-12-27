@@ -14,7 +14,7 @@ sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 pytest.importorskip("jax")
 models = pytest.importorskip("zebra_group_escape.models")
 step_terms = pytest.importorskip("zebra_group_escape.step_terms")
-from unwrap import decomposition_jax  # noqa: E402
+from zebra_group_escape.decomposition import jax as decomposition_jax  # noqa: E402
 
 
 def test_window_density_grid_matches_numpy():

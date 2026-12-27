@@ -1,12 +1,15 @@
 """Post-hoc computations for the beetle light-pollution notebook.
 
 The model-structure helpers (each beetle's direction per condition, the
-between-beetle agreement), the supplemental posterior-predictive check
+mean resultant length between beetles), the supplemental posterior-predictive check
 (bootstrap data vs posterior model statistics, with a cross-check of the
 graph response parameters against the log-likelihood bambi stored during
 fitting) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
 """
+
+import copy
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -18,7 +21,7 @@ from unwrap.diagnostics import check_convergence
 from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 from unwrap.loo import (
-    GroupLOO, compare_elpd, group_marginal_log_likelihood, loo_group_marginal, loo_pointwise,
+    compare_elpd, group_marginal_log_likelihood, loo_group_marginal, psis_group_loo,
 )
 from unwrap.posterior import crosscheck_vonmises_loglike, graph_free_rvs, graph_response_params
 from scipy.special import logsumexp
@@ -55,7 +58,7 @@ def pooled_light_off(post):
     return "off|Individual" in post and not free_light_off(post)
 
 
-def beetle_values(post, name):
+def individual_values(post, name):
     """``post[name]`` as (chain, draw, beetle)."""
     da = post[name]
     dim = [d for d in da.dims if d not in ("chain", "draw")][0]
@@ -77,33 +80,33 @@ def population_directions(post):
     return circular_modulo(a), circular_modulo(a + population_draws(post, "Light"))  # pooled, additive
 
 
-def beetle_directions(post):
+def individual_directions(post):
     """Each fitted beetle's mean direction with the light off and on, two
     (chain, draw, beetle) arrays."""
     if free_light_off(post):
-        off = beetle_values(post, OFF_DIRECTIONS)
-        on = population_draws(post, ON_DIRECTION)[..., None] + beetle_values(post, ON_OFFSETS)
+        off = individual_values(post, OFF_DIRECTIONS)
+        on = population_draws(post, ON_DIRECTION)[..., None] + individual_values(post, ON_OFFSETS)
         return circular_modulo(off), circular_modulo(on)
     a, b = population_draws(post, "Intercept")[..., None], population_draws(post, "Light")[..., None]
     if pooled_light_off(post):
-        return (circular_modulo(a + beetle_values(post, "off|Individual")),
-                circular_modulo(a + b + beetle_values(post, ON_OFFSETS)))
-    base = beetle_values(post, "1|Individual")
+        return (circular_modulo(a + individual_values(post, "off|Individual")),
+                circular_modulo(a + b + individual_values(post, ON_OFFSETS)))
+    base = individual_values(post, "1|Individual")
     return (circular_modulo(a + base),
-            circular_modulo(a + b + base + beetle_values(post, "Light|Individual")))
+            circular_modulo(a + b + base + individual_values(post, "Light|Individual")))
 
 
 def between_agreement(post):
-    """Agreement among the fitted beetles in each condition, per draw, shape
-    (2, S): the resultant length of their mean directions. It summarises
+    """Mean resultant length between the fitted beetles in each condition, per
+    draw, shape (2, S): that of their mean directions. It summarises
     these ten beetles only (an observed-sample estimand)."""
-    off, on = beetle_directions(post)
+    off, on = individual_directions(post)
     n = off.shape[-1]
     return np.stack([resultant_length(off.reshape(-1, n), axis=1),
                      resultant_length(on.reshape(-1, n), axis=1)])
 
 
-def fitted_beetle_density(post, theta, *, n_draws=1000):
+def fitted_individual_density(post, theta, *, n_draws=1000):
     """The heading density averaged over the fitted beetles, each with its
     own direction and concentration, at bearings ``theta``, for ``n_draws``
     evenly spaced posterior draws: shape (2, n_draws, len(theta)), light off
@@ -112,11 +115,11 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
 
     S = post.sizes["chain"] * post.sizes["draw"]
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
-    mu = [d.reshape(S, -1)[idx] for d in beetle_directions(post)]
+    mu = [d.reshape(S, -1)[idx] for d in individual_directions(post)]
     a0 = population_draws(post, "kappa_Intercept").reshape(-1)[idx, None]
     a1 = population_draws(post, "kappa_Light").reshape(-1)[idx, None]
-    o0 = beetle_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
-    o1 = beetle_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
+    o0 = individual_values(post, "kappa_1|Individual").reshape(S, -1)[idx]
+    o1 = individual_values(post, "kappa_Light|Individual").reshape(S, -1)[idx]
     kappa = [softplus(a0 + o0), softplus(a0 + a1 + o0 + o1)]
     out = np.empty((2, idx.size, theta.size))
     for c in range(2):
@@ -126,49 +129,128 @@ def fitted_beetle_density(post, theta, *, n_draws=1000):
     return out
 
 
-def new_beetle_density(post, theta, *, n_draws=1000, n_beetles=200, seed=20261220):
-    """The predictive heading density of a new beetle at bearings ``theta``:
-    per posterior draw, the average over ``n_beetles`` simulated beetles of
+def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=20261220):
+    """The predictive heading density of a new beetle at bearings ``theta``,
+    for any of the four models.
+
+    Per posterior draw, the average over ``n_individuals`` simulated beetles of
     their von Mises densities, with concentration offsets drawn from their
-    fitted Normal distributions and direction offsets from each condition's
-    population of directions. With no light-off population direction (the
+    fitted Normal distributions and direction offsets from their fitted von
+    Mises distributions. With no light-off population direction (the
     treatment model) a new beetle's light-off direction is circular uniform,
-    so its density is exactly ``1 / (2 pi)``. Shape (2, n_draws, len(theta))."""
+    so its density is exactly ``1 / (2 pi)``. The baseline model has one
+    density for both conditions. Shape (2, n_draws, len(theta)), light off
+    and on."""
     from scipy.stats import vonmises
 
     rng = np.random.default_rng(seed)
     S = post.sizes["chain"] * post.sizes["draw"]
     idx = np.linspace(0, S - 1, min(n_draws, S)).round().astype(int)
+    has_light = "kappa_Light" in post
 
     def fixed(name):
-        return population_draws(post, name).reshape(-1)[idx]
+        return population_draws(post, name).reshape(-1)[idx][:, None]
 
-    z0 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_1|Individual_sigma")[:, None]
-    z1 = rng.standard_normal((idx.size, n_beetles)) * fixed("kappa_Light|Individual_sigma")[:, None]
-    a0, a1 = fixed("kappa_Intercept")[:, None], fixed("kappa_Light")[:, None]
-    kappa = [softplus(a0 + z0), softplus(a0 + a1 + z0 + z1)]
-    population = population_directions(post)
+    def offsets(name):
+        return vonmises.rvs(fixed(name), size=(idx.size, n_individuals), random_state=rng)
+
+    z0 = rng.standard_normal((idx.size, n_individuals)) * fixed("kappa_1|Individual_sigma")
+    kappa = [softplus(fixed("kappa_Intercept") + z0)]
+    if has_light:
+        z1 = rng.standard_normal((idx.size, n_individuals)) * fixed("kappa_Light|Individual_sigma")
+        kappa.append(softplus(fixed("kappa_Intercept") + fixed("kappa_Light") + z0 + z1))
+        population = [None if centre is None else centre.reshape(-1)[idx][:, None]
+                      for centre in population_directions(post)]
+    if not has_light:
+        mu = [fixed("Intercept") + offsets("1|Individual_kappa")]
+    elif free_light_off(post):
+        mu = [None, population[1] + offsets(KAPPA_ON)]
+    elif pooled_light_off(post):
+        mu = [population[0] + offsets(KAPPA_OFF), population[1] + offsets(KAPPA_ON)]
+    else:  # additive: the light-on offset is added to the light-off offset
+        base = offsets("1|Individual_kappa")
+        mu = [population[0] + base, population[1] + base + offsets("Light|Individual_kappa")]
+
     out = np.empty((2, idx.size, theta.size))
-    for c in range(2):
-        if population[c] is None:
+    for c, (centre, k) in enumerate(zip(mu, kappa)):
+        if centre is None:
             out[c] = 1 / (2 * np.pi)
             continue
-        centre = population[c].reshape(-1)[idx]
-        if not (free_light_off(post) or pooled_light_off(post)):
-            raise ValueError("new_beetle_density needs the treatment or pooled model")
-        k_mu = population_draws(post, KAPPA_OFF if c == 0 else KAPPA_ON).reshape(-1)[idx]
-        mu = centre[:, None] + vonmises.rvs(k_mu[:, None], size=(idx.size, n_beetles),
-                                       random_state=rng)
         for s in range(idx.size):
-            out[c, s] = vonmises.pdf(theta[:, None], kappa[c][s][None, :],
-                                loc=mu[s][None, :]).mean(axis=1)
+            out[c, s] = vonmises.pdf(theta[:, None], k[s][None, :],
+                                loc=centre[s][None, :]).mean(axis=1)
+    if not has_light:
+        out[1] = out[0]
     return out
 
 
+#: The rows of :func:`population_table`: what a parameter describes, its name
+#: in the four models, and how its draws are put on a readable scale.
+POPULATION_ROWS = (
+    ("Mean direction of the population, both conditions", ("Intercept",), "direction"),
+    ("Mean direction of the population, light off", ("Intercept",), "direction"),
+    ("Mean direction of the population, light on", ("Intercept", "Light"), "direction"),
+    ("Mean direction of the population, light on", ("on",), "direction"),
+    ("Between-beetle concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
+    ("Between-beetle concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
+    ("Concentration of the beetles' turns, κ_turn", ("Light|Individual_kappa",), "value"),
+    ("Between-beetle concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
+    ("Between-beetle concentration, κ_μ: light on", (KAPPA_ON,), "value"),
+    ("Within-beetle concentration of a typical beetle, κ: both conditions", ("kappa_Intercept",), "softplus"),
+    ("Within-beetle concentration of a typical beetle, κ: light off", ("kappa_Intercept",), "softplus"),
+    ("Within-beetle concentration of a typical beetle, κ: light on", ("kappa_Intercept", "kappa_Light"),
+     "softplus"),
+    ("Differences between beetles in κ, before softplus (SD)", ("kappa_1|Individual_sigma",),
+     "value"),
+    ("Differences between beetles in the change of κ with the light, before softplus (SD)",
+     ("kappa_Light|Individual_sigma",), "value"),
+)
+
+
+def population_table(idata, hdi_prob=0.90):
+    """The population parameters of a model, one row each: what the parameter
+    describes, its posterior mean and 90% HDI on a readable scale (directions
+    in degrees clockwise from north, concentrations as κ), and its names in
+    the code. Parameters that add up are added draw by draw."""
+    post = idata.posterior
+    has_light = "kappa_Light" in post
+    rows = []
+    for label, names, scale in POPULATION_ROWS:
+        pooled_conditions = "both conditions" in label
+        if not all(name in post for name in names) or (
+                pooled_conditions == has_light and not label.startswith("Differences")):
+            continue
+        draws = sum(population_draws(post, name) for name in names).reshape(-1)
+        if scale == "direction":
+            mean, low, high = np.rad2deg(circ_hdi_centered(draws, hdi_prob))
+            mean = mean % 360  # and the ends within half a turn of it
+            values = [f"{mean + (v - mean + 180) % 360 - 180:.0f}°" for v in (mean, low, high)]
+        else:
+            draws = softplus(draws) if scale == "softplus" else draws
+            values = [f"{v:.1f}" for v in linear_hdi_mean(draws, hdi_prob=hdi_prob)]
+        rows.append((label, values[0], f"{values[1]} to {values[2]}", " + ".join(names)))
+    return pd.DataFrame(rows, columns=["Parameter", "Mean", f"{hdi_prob:.0%} HDI",
+                                       "Name in the code"]).set_index("Parameter")
+
+
+def sampling_checks(idata):
+    """The convergence checks of a fit in one row: divergences, the highest
+    R-hat and the lowest bulk and tail ESS over every parameter (circular
+    for the directions)."""
+    post = idata.posterior
+    directions = [name for name in ("Intercept", "Light", "on", OFF_DIRECTIONS, "1|Individual",
+                                    "Light|Individual", "off|Individual", ON_OFFSETS)
+                  if name in post]
+    checks = check_convergence(idata, directions).by_variable()
+    return pd.Series({"divergences": int(idata.sample_stats.diverging.sum()),
+                      "highest R-hat": f"{checks['max_r_hat'].max():.3f}",
+                      "lowest bulk ESS": int(checks["min_ess_bulk"].min()),
+                      "lowest tail ESS": int(checks["min_ess_tail"].min())}, dtype=object)
+
+
 def population_agreement(post):
-    """Agreement among a population of beetles, per draw: the mean resultant
-    length ``A(kappa)`` of each condition's population of directions, the
-    agreement a new beetle shares with it. A list (off, on) of (S,) arrays,
+    """Mean resultant length between the beetles of the population, per draw:
+    ``A(kappa)`` of each condition's population of directions. A list (off, on) of (S,) arrays,
     zero with the light off under the treatment model (no shared light-off
     direction, so a new beetle agrees with none), ``None`` with the light on
     under the additive model (its light-on directions are a
@@ -295,19 +377,19 @@ def ppc_summary(ppc, hdi_prob=0.90):
     """
     rows = []
 
-    def add(beetle, condition, source, mu, R):
+    def add(individual, condition, source, mu, R):
         mu, R = mu[~np.isnan(mu)], R[~np.isnan(R)]
         if mu.size:
-            rows.append((beetle, condition, source, *circ_hdi_centered(mu, hdi_prob),
+            rows.append((individual, condition, source, *circ_hdi_centered(mu, hdi_prob),
                          *linear_hdi_mean(R, hdi_prob=hdi_prob)))
 
     for condition in ("off", "on"):
         add("", condition, "bootstrap", ppc["bootG"][f"mu_{condition}"], ppc["bootG"][f"R_{condition}"])
         add("", condition, "posterior", ppc[f"mu_pop_{condition}_draw"], ppc[f"R_group_{condition}_draw"])
-        for j, beetle in enumerate(ppc["indivs"]):
-            add(beetle, condition, "bootstrap",
-                ppc[f"boot_mu_{condition}"][beetle], ppc[f"boot_R_{condition}"][beetle])
-            add(beetle, condition, "posterior",
+        for j, individual in enumerate(ppc["indivs"]):
+            add(individual, condition, "bootstrap",
+                ppc[f"boot_mu_{condition}"][individual], ppc[f"boot_R_{condition}"][individual])
+            add(individual, condition, "posterior",
                 ppc[f"mu_{condition}_draw"][:, j], ppc[f"R_{condition}_draw"][:, j])
     return pd.DataFrame(rows, columns=["beetle", "condition", "source", "mu_mean", "mu_low", "mu_high",
                                        "R_mean", "R_low", "R_high"])
@@ -508,23 +590,6 @@ def condition_group_log_likelihood(idata, df, *, n_nodes=48, backend=None, chunk
         n_nodes=n_nodes, backend=backend, chunk=chunk, kappa_link=kappa_link)
 
 
-def psis_group_loo(idata, ll, labels, threshold=0.7):
-    """PSIS leave-one-group-out from each group's marginal log-likelihood ``ll``
-    (draws, groups), with the same smoothing and output as
-    :func:`unwrap.loo.loo_group_marginal`."""
-    import arviz as az
-
-    nc, nd = int(idata.posterior.sizes["chain"]), int(idata.posterior.sizes["draw"])
-    ll_c = ll.reshape(nc, nd, labels.size)
-    tmp = az.from_dict({"posterior": {"_": np.zeros((nc, nd))},
-                        "log_likelihood": {"group": ll_c}},
-                       dims={"group": ["group"]}, coords={"group": labels})
-    elpd_i, k, loo = loo_pointwise(tmp, var_name="group")
-    import xarray as xr
-    ll_da = xr.DataArray(ll_c, dims=("chain", "draw", "group"), coords={"group": labels})
-    return GroupLOO(elpd_i, k, labels, ll_da, loo, threshold)
-
-
 def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link="softplus"):
     """PSIS LOIO of a light model: the treatment model
     (:func:`condition_group_log_likelihood`) or the additive model
@@ -538,14 +603,17 @@ def group_loo_light(idata, df, *, n_grid=32, n_nodes=8, backend=None, kappa_link
     else:
         ll, labels = light_group_log_likelihood(idata, df, n_grid=n_grid, n_nodes=n_nodes,
                                                 backend=backend)
-    return psis_group_loo(idata, ll, labels)
+    sizes = idata.posterior.sizes
+    return psis_group_loo(ll.reshape(sizes["chain"], sizes["draw"], labels.size), labels)
 
 
 def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
-                    idata_additive=None, **kw):
+                    idata_additive=None, refits=None, **kw):
     """LOIO ELPD of the models, ranked with paired differences across
     beetles. With ``idata_pooled`` and ``idata_additive``, the pooled
-    light-off and additive-offsets models are scored too. Returns
+    light-off and additive-offsets models are scored too. ``refits`` is
+    ``{(model name, beetle): fit without that beetle}``: these beetles are
+    scored exactly, from the refit (:func:`exact_scores`). Returns
     ``(table, results)``: the treatment model first in ``results``, then the
     pooled and additive models, the baseline last."""
     results = {"Pooled light-on only": group_loo_light(idata_treat, df, **kw)}
@@ -554,10 +622,39 @@ def group_loo_comparison(idata_baseline, idata_treat, df, *, idata_pooled=None,
     if idata_additive is not None:
         results["Pooled contrast"] = group_loo_light(idata_additive, df, **kw)
     results["No treatment"] = group_loo_baseline(idata_baseline, df)
+    if refits:
+        results = exact_scores(results, refits, df)
     return compare_elpd(results), results
 
 
-def group_loo_by_beetle(results):
+def held_out_elpd(idata, held_out, *, baseline=False):
+    """Log predictive density of one held-out beetle's exits under a fit
+    without that beetle. ``held_out`` holds the rows of that beetle, and
+    ``baseline`` marks the model without light terms."""
+    held_out = held_out.assign(Individual=held_out["Individual"].astype(str))
+    score = group_loo_baseline if baseline else group_loo_light
+    with warnings.catch_warnings():  # PSIS, computed alongside, isn't used here
+        warnings.simplefilter("ignore", UserWarning)
+        log_lik = score(idata, held_out).log_lik.values
+    if log_lik.shape[2] != 1:
+        raise ValueError(f"{log_lik.shape[2]} beetles held out, expected one")
+    return float(logsumexp(log_lik) - np.log(log_lik.size))
+
+
+def exact_scores(results, refits, df):
+    """``results`` with the PSIS score of each beetle in ``refits``
+    (``{(model name, beetle): fit without that beetle}``) replaced by its
+    exact score. The Pareto k values stay those of PSIS."""
+    results = {name: copy.copy(result) for name, result in results.items()}
+    for (name, individual), idata in refits.items():
+        result = results[name]
+        rows = df[df["Individual"].astype(str) == individual]
+        elpd = held_out_elpd(idata, rows, baseline=name == "No treatment")
+        result.elpd_i = np.where(result.groups.astype(str) == individual, elpd, result.elpd_i)
+    return results
+
+
+def group_loo_by_individual(results):
     """Per-beetle ELPD of each model, their difference and Pareto k."""
     names = list(results)
     first = results[names[0]]
@@ -582,20 +679,3 @@ def with_log_likelihood(idata, model):
     """
     return pm.compute_log_likelihood(
         graph_free_rvs(idata, model), model=model.backend.model, progressbar=False)
-
-
-def offset_diagnostics(idata):
-    """Sampling diagnostics of the per-beetle offsets, worst case per term.
-
-    The four per-beetle terms (direction with the light off and on, or
-    baseline and light response, and concentration baseline and light
-    response), from :func:`unwrap.diagnostics.check_convergence`
-    (circular for the directions): the number of offsets, the highest R-hat
-    and the lowest bulk and tail ESS of each term.
-    """
-    direction = ([OFF_DIRECTIONS, ON_OFFSETS] if free_light_off(idata.posterior)
-                 else ["off|Individual", ON_OFFSETS] if pooled_light_off(idata.posterior)
-                 else ["1|Individual", "Light|Individual"])
-    return check_convergence(
-        idata, direction,
-        var_names=[*direction, "kappa_1|Individual", "kappa_Light|Individual"]).by_variable()

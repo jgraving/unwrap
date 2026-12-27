@@ -14,11 +14,14 @@ ROW_GAP = 1.2
 Y_OFF = 0.23
 
 
-def _asym_xerr(center, hdi):
+def hdi_error_bars(center, hdi):
+    """Distances from ``center`` to the two ends of each HDI, for ``ax.errorbar``."""
     return np.vstack([center - hdi[:, 0], hdi[:, 1] - center])
 
 
-def _indiv_figure(n_rows, row_gap=ROW_GAP):
+def individual_figure(n_rows, row_gap=ROW_GAP):
+    """A two-panel figure with one row per individual. Returns the figure, both
+    axes and the y positions of the rows."""
     fig_h = max(2.8, 0.22 * n_rows)
     fig, (axA, axB) = plt.subplots(
         1, 2, figsize=(8.2, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI,
@@ -32,7 +35,9 @@ def _indiv_figure(n_rows, row_gap=ROW_GAP):
     return fig, axA, axB, y_base
 
 
-def _panel_a_frame(axA, y_base, ytick_labels, xlabel, y_of, y_ve):
+def style_estimate_panel(axA, y_base, ytick_labels, xlabel, y_of, y_ve):
+    """Row labels, limits and letter of panel a, which shows the estimates of each
+    individual (``y_of`` and ``y_ve`` are the rows of the two sets of points)."""
     axA.set_yticks(y_base)
     axA.set_yticklabels(ytick_labels)
     axA.invert_yaxis()
@@ -46,7 +51,8 @@ def _panel_a_frame(axA, y_base, ytick_labels, xlabel, y_of, y_ve):
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
 
-def _panel_b_p_gt(axB, p_gt_all, y_base, xlabel):
+def draw_probability_panel(axB, p_gt_all, y_base, xlabel):
+    """Panel b: a posterior probability (``p_gt_all``) for each individual."""
     axB.plot(p_gt_all, y_base, "o", color="k", markersize=3.5, zorder=3)
     axB.axvline(0.5, ls="--", c="k", lw=1, zorder=1)
     axB.axvline(1.0, ls="-", c="k", lw=1, zorder=1)
@@ -58,8 +64,8 @@ def _panel_b_p_gt(axB, p_gt_all, y_base, xlabel):
              fontfamily="Arial", fontsize=16, va="bottom", ha="left")
 
 
-def _horizontal_dots(vals, xerr, xlabel, uniform=None, invert=False,
-                     xlim=None, uniform_label="Uniform", uniform_text_off=0.01):
+def horizontal_dot_plot(vals, xerr, xlabel, uniform=None, invert=False,
+                        xlim=None, uniform_label="Uniform", uniform_text_off=0.01):
     """Small horizontal-dot figure (3.0 x 1.25 in) shared by the population
     hypothesis / alignment figures:
       row 0 = "Optic flow" (forward, blue, circle)
@@ -238,10 +244,10 @@ def plot_hypothesis_density(trace_bimodal, *, save=True,
     page drawing it wider needs a bigger offset to keep the same visual
     gap."""
     stats = posthoc.hypothesis_density_stats(trace_bimodal)
-    fig, _ = _horizontal_dots(stats["centers"], stats["xerr"],
-                              "Predictive density",
-                              uniform=stats["p_uniform"], invert=True,
-                              uniform_text_off=uniform_text_off)
+    fig, _ = horizontal_dot_plot(stats["centers"], stats["xerr"],
+                                 "Predictive density",
+                                 uniform=stats["p_uniform"], invert=True,
+                                 uniform_text_off=uniform_text_off)
     _save(fig, save, save_path)
 
 
@@ -306,9 +312,9 @@ def plot_hypothesis_elpd(trace_bimodal, *, save=True,
     ``posthoc.hypothesis_elpd_stats``) with the log-uniform
     reference."""
     stats = posthoc.hypothesis_elpd_stats(trace_bimodal)
-    fig, _ = _horizontal_dots(stats["elpds"], stats["xerr"], "ELPD",
-                              uniform=stats["logp_uniform"], invert=True,
-                              uniform_text_off=0.05)
+    fig, _ = horizontal_dot_plot(stats["elpds"], stats["xerr"], "ELPD",
+                                 uniform=stats["logp_uniform"], invert=True,
+                                 uniform_text_off=0.05)
     _save(fig, save, save_path)
 
 
@@ -319,10 +325,10 @@ def plot_alignment(trace_bimodal, *, save=True,
     similarity (OF) vs axial alignment (VE), asymmetric HDI error bars,
     zero baseline; scale kept at -0.05..1.0."""
     stats = posthoc.population_alignment_stats(trace_bimodal)
-    fig, _ = _horizontal_dots(stats["means"], stats["xerr"],
-                              "Posterior mean alignment",
-                              uniform=0.0, uniform_label="",
-                              xlim=(-0.05, 1.0))
+    fig, _ = horizontal_dot_plot(stats["means"], stats["xerr"],
+                                 "Posterior mean alignment",
+                                 uniform=0.0, uniform_label="",
+                                 xlim=(-0.05, 1.0))
     _save(fig, save, save_path)
 
 
@@ -339,24 +345,24 @@ def plot_hypothesis_individual(trace_bimodal, *, save=True,
     p_gt_all = stats["p_VE_gt_OF_all"]
 
     n_rows = n_ind + 1
-    fig, axA, axB, y_base = _indiv_figure(n_rows)
+    fig, axA, axB, y_base = individual_figure(n_rows)
     y_of = y_base - Y_OFF
     y_ve = y_base + Y_OFF
 
-    axA.errorbar(center_f_all, y_of, xerr=_asym_xerr(center_f_all, hdi_f_all),
+    axA.errorbar(center_f_all, y_of, xerr=hdi_error_bars(center_f_all, hdi_f_all),
                  fmt="o", color=UNIMODAL, ecolor=UNIMODAL, elinewidth=1,
                  capsize=2, markersize=3.5, alpha=0.95, label="Optic flow", zorder=3)
-    axA.errorbar(center_p_all, y_ve, xerr=_asym_xerr(center_p_all, hdi_p_all),
+    axA.errorbar(center_p_all, y_ve, xerr=hdi_error_bars(center_p_all, hdi_p_all),
                  fmt="s", color=BIMODAL, ecolor=BIMODAL, elinewidth=1,
                  capsize=2, markersize=3.5, alpha=0.95, label="Vec. encoding", zorder=3)
     axA.axvline(stats["p_uniform"], ls="--", c="k", lw=1, zorder=1)
-    _panel_a_frame(axA, y_base, [str(i + 1) for i in range(n_ind)] + ["Pooled"],
-                   "Predictive density", y_of, y_ve)
+    style_estimate_panel(axA, y_base, [str(i + 1) for i in range(n_ind)] + ["Pooled"],
+                         "Predictive density", y_of, y_ve)
     leg = axA.legend(frameon=True, loc="upper right")
     leg.get_frame().set_facecolor("white")
     leg.get_frame().set_alpha(1.0)
 
-    _panel_b_p_gt(axB, p_gt_all, y_base, "P(Vec. encoding > Optic flow)")
+    draw_probability_panel(axB, p_gt_all, y_base, "P(Vec. encoding > Optic flow)")
 
     fig.tight_layout()
     _save(fig, save, save_path)
@@ -375,7 +381,7 @@ def plot_hypothesis_elpd_individual(trace_bimodal, *, save=True,
     p_gt_all = stats["p_gt_all"]
 
     n_rows = n_ind + 1
-    fig, axA, axB, y_base = _indiv_figure(n_rows)
+    fig, axA, axB, y_base = individual_figure(n_rows)
     y_of = y_base - Y_OFF
     y_ve = y_base + Y_OFF
 
@@ -386,19 +392,19 @@ def plot_hypothesis_elpd_individual(trace_bimodal, *, save=True,
                  color=BIMODAL, ecolor=BIMODAL, elinewidth=1, capsize=2,
                  markersize=3.5, alpha=0.95, label="Vec. encoding", zorder=3)
     axA.axvline(stats["logp_uniform"], ls="--", c="k", lw=1, zorder=1)
-    _panel_a_frame(axA, y_base, [str(i + 1) for i in range(n_ind)] + ["Pooled"],
-                   "ELPD", y_of, y_ve)
+    style_estimate_panel(axA, y_base, [str(i + 1) for i in range(n_ind)] + ["Pooled"],
+                         "ELPD", y_of, y_ve)
     leg = axA.legend(frameon=True, loc="upper left")
     leg.get_frame().set_facecolor("white")
     leg.get_frame().set_alpha(1.0)
 
-    _panel_b_p_gt(axB, p_gt_all, y_base, "P(Vec. encoding > Optic flow)")
+    draw_probability_panel(axB, p_gt_all, y_base, "P(Vec. encoding > Optic flow)")
 
     fig.tight_layout()
     _save(fig, save, save_path)
 
 
-def _swarm_offsets(values, dot_pt, pt_per_unit):
+def swarm_offsets(values, dot_pt, pt_per_unit):
     """Vertical offsets in points that pack dots of ``dot_pt`` diameter along
     the value axis without overlap - the arrangement seaborn's ``swarmplot``
     draws, computed here so the packing radius is the radius the dots are
@@ -508,7 +514,7 @@ def plot_hypothesis_density_swarm(trace_bimodal, *, save=True,
     size_pt = fig.get_size_inches() * 72.0
     width_pt = ax.get_position().width * size_pt[0]
     pack_pt = dot_pt * pack_gap           # the centre-to-centre clearance to keep
-    offsets = [_swarm_offsets(vals, pack_pt, width_pt / (xlim[1] - xlim[0]))
+    offsets = [swarm_offsets(vals, pack_pt, width_pt / (xlim[1] - xlim[0]))
                for _, _, _, vals, _ in rows]
 
     reach = float(max(np.max(np.abs(off)) if off.size else 0.0 for off in offsets))
@@ -552,25 +558,25 @@ def plot_alignment_individual(trace_bimodal, *, save=True,
     hdi_f, hdi_p = stats["hdi_f"], stats["hdi_p"]
     p_gt = stats["p_VE_gt_OF"]
 
-    fig, axA, axB, y_base = _indiv_figure(n_ind)
+    fig, axA, axB, y_base = individual_figure(n_ind)
     y_of = y_base - Y_OFF
     y_ve = y_base + Y_OFF
 
-    axA.errorbar(mean_f, y_of, xerr=_asym_xerr(mean_f, hdi_f),
+    axA.errorbar(mean_f, y_of, xerr=hdi_error_bars(mean_f, hdi_f),
                  fmt="o", color=UNIMODAL, ecolor=UNIMODAL, elinewidth=1,
                  capsize=2, markersize=3.5, alpha=0.95, label="Optic flow", zorder=3)
-    axA.errorbar(mean_p, y_ve, xerr=_asym_xerr(mean_p, hdi_p),
+    axA.errorbar(mean_p, y_ve, xerr=hdi_error_bars(mean_p, hdi_p),
                  fmt="s", color=BIMODAL, ecolor=BIMODAL, elinewidth=1,
                  capsize=2, markersize=3.5, alpha=0.95, label="Vec. encoding", zorder=3)
     axA.axvline(0.0, ls="--", c="k", lw=1, zorder=1)
-    _panel_a_frame(axA, y_base, [str(i + 1) for i in range(n_ind)],
-                   "Posterior mean alignment", y_of, y_ve)
+    style_estimate_panel(axA, y_base, [str(i + 1) for i in range(n_ind)],
+                         "Posterior mean alignment", y_of, y_ve)
     axA.set_xlim(-1, 1)
     leg = axA.legend(frameon=True, loc="upper left")
     leg.get_frame().set_facecolor("white")
     leg.get_frame().set_alpha(1.0)
 
-    _panel_b_p_gt(axB, p_gt, y_base, "P(Vec. encoding > Optic flow)")
+    draw_probability_panel(axB, p_gt, y_base, "P(Vec. encoding > Optic flow)")
 
     fig.tight_layout()
     _save(fig, save, save_path)

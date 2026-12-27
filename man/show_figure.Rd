@@ -3,7 +3,7 @@
 \name{show_figure}
 \alias{show_figure}
 \alias{save_figure}
-\title{Render a figure for a notebook}
+\title{Show a figure in a notebook and save it}
 \usage{
 show_figure(
   plot,
@@ -18,26 +18,32 @@ show_figure(
 save_figure(plot, name, width = 8, height = 4)
 }
 \arguments{
-\item{plot}{A ggplot, gtable or other printable plot.}
+\item{plot}{A ggplot, a gtable or another plot that can be printed.}
 
-\item{name}{File name without extension.}
+\item{name}{Name of the file, without the extension.}
 
 \item{width, height}{Size in inches.}
 
-\item{res}{Display resolution of the PNG; it is drawn at twice this.}
+\item{res}{Resolution of the PNG on the screen. The file has twice this.}
 
-\item{raster}{Show the PNG inline even when the SVG would be small.}
+\item{raster}{Show the PNG in Jupyter instead of an SVG.}
 
-\item{max_svg_bytes}{Largest SVG shown inline; larger figures show the PNG.}
+\item{max_svg_bytes}{Largest SVG to show in Jupyter. A larger figure is shown as a PNG.}
 }
 \value{
-\code{NULL} invisibly in Jupyter, otherwise \code{plot}.
+\code{plot}, or \code{NULL} in Jupyter, where the figure is displayed.
 }
 \description{
-\code{show_figure()} renders \code{plot} to \verb{FIG_DIR/<name>.png} with ragg and
-displays it inline in Jupyter as an SVG (or as that PNG when the SVG
-would be too large), or returns the plot elsewhere. \code{save_figure()}
-also saves a vector PDF. Notebook plumbing: \code{FIG_DIR} must be defined
-in the calling session, and the ragg (and, for Jupyter, IRdisplay)
-packages installed. Both set the figure in Arial through \code{\link[=use_arial]{use_arial()}}.
+\code{show_figure()} writes \verb{<name>.png} and shows the figure. \code{save_figure()} writes
+\verb{<name>.pdf} as well. The example notebooks use them. The variable \code{FIG_DIR} has to exist in
+the calling session, with the folder for the files.
+}
+\examples{
+\dontrun{
+FIG_DIR <- "figures"
+save_figure(plot, "headings", width = 5, height = 4)
+}
+}
+\seealso{
+\code{\link[=use_arial]{use_arial()}}
 }

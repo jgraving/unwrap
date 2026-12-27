@@ -33,9 +33,9 @@ animals differ.
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
 <div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-art="slope,directed,book,agent" data-label="What you already know"></div>
 
-- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Circular data basics](angle-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
+- **I know regression and GLMs.** The model is a GLM with two formulas, one for mean direction and one for concentration. Next: [Circular data basics](circular-data-basics.md), [visual guide to circular regression](regression-basics.md), [link functions](links.md).
 - **I know circular statistics.** Each classical test corresponds to a term in the model. Next: [which term replaces each test](classical-tests.md), [Bayesian basics](bayes-basics.md).
-- **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Circular data basics](angle-basics.md), [Bayesian basics](bayes-basics.md).
+- **I’m new to statistical modeling.** The first two lessons use ten beetle headings and no equations beyond the model itself. Next: [Circular data basics](circular-data-basics.md), [Bayesian basics](bayes-basics.md).
 - **I’m using an agent.** Paste one prompt and the agent sets itself up, then asks about your question and your data. Next: [copyable prompt](coding-agents.md#copyable-prompt).
 
 ## Get started
@@ -85,7 +85,7 @@ animals differ.
 <!-- Shown as a picker by docs/javascripts/lab/circle-lab.js. The list is the source. -->
 <div class="uw-lab-mount" data-lab="pick" data-links="buttons" data-ordered data-label="Foundation lessons" data-titles="Headings on a circle|Priors and posteriors|Regression and sampling" data-art="img:angle-basics,img:bayes-update,img:regression-cue-effects"></div>
 
-1. Read a heading on a circle and connect its mean vector to von Mises concentration. For tracked animals, turn trajectories into headings. Next: [Circular data basics](angle-basics.md), [von Mises concentration](math/von-mises.md), [trajectories to headings](rediscretization.md).
+1. Read a heading on a circle and connect its mean vector to von Mises concentration. For tracked animals, turn trajectories into headings. Next: [Circular data basics](circular-data-basics.md), [von Mises concentration](math/von-mises.md), [trajectories to headings](rediscretization.md).
 2. Update a prior on direction and concentration with ten beetle headings, and learn how to choose priors. Next: [Bayesian basics](bayes-basics.md), [choosing priors](priors.md).
 3. See what GLMs and multilevel GLMs estimate, then watch MCMC chains fit circular models. Next: [visual guide to circular regression](regression-basics.md), [MCMC explorer](mcmc.md).
 

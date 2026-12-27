@@ -1,5 +1,5 @@
 {
-  "code_revision": "4edb84cf629b6b397022ef8afd3d65b0071cb8d9",
+  "code_revision": "fd87c0a8ac72f00cd2262008f65dbd92fe76aec7",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pins": {
@@ -9,9 +9,14 @@
     "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.nc": "bce9b76241a615411db3d22762c8982e19f2eab79c2f9b7d6c908f75273733ee"
   },
   "fonts": {
-    "font_family": "Arial",
-    "file": "Arial.TTF",
-    "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    "normal": {
+      "file": "Arial.ttf",
+      "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+    },
+    "bold": {
+      "file": "Arial_Bold.ttf",
+      "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+    }
   },
   "numbers": {
     "fits": {
@@ -326,18 +331,18 @@
         "divergences": 0,
         "max_rhat": 1.0034,
         "min_ess_bulk": 1163,
-        "min_ess_tail": 972
+        "min_ess_tail": 1072
       },
       "5 m, every 2nd step": {
         "divergences": 0,
         "max_rhat": 1.0035,
         "min_ess_bulk": 1183,
-        "min_ess_tail": 1117
+        "min_ess_tail": 1220
       }
     }
   },
   "outputs": {
-    "supp_zebra_step_length.pdf": "ec17da89625c65d2c3cc5eccd9bd1cc7325626905b865777c663351b7bf2d2b3",
-    "supp_zebra_step_length.png": "7f98be43b1b4d6386b8c9f16f5b25227e49dbf6bdb788b8c73cc9b64b3101aca"
+    "supp_zebra_step_length.pdf": "2716a7196d493d7b62d582ec27e03bf59e1eb5365f56e4b4b629d22a03e8f4cd",
+    "supp_zebra_step_length.png": "d2cd08f98ef156511a0b050691c5c7723fb10928885052d0981aeef9edca7b77"
   }
 }

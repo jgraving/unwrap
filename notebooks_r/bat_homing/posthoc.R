@@ -14,7 +14,7 @@ draw_matrix <- function(fit, parameters) {
 }
 
 # NUTS divergences, then circular R-hat for the angular parameters and
-# linear R-hat for the rest, all below 1.01, and bulk ESS above 400 (the
+# linear R-hat for the rest, all below 1.01, and bulk and tail ESS above 400 (the
 # quick budget relaxes ESS on per-animal offsets); stops if a gate fails.
 bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
   quick = Sys.getenv("UNWRAP_R_QUICK") == "1") {
@@ -33,23 +33,25 @@ bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
       n = vapply(by_term, nrow, integer(1)),
       max_rhat = vapply(by_term, function(g) max(g$rhat), numeric(1)),
       min_ess_bulk = vapply(by_term, function(g) min(g$ess_bulk), numeric(1)),
+      min_ess_tail = vapply(by_term, function(g) min(g$ess_tail), numeric(1)),
       row.names = NULL), row.names = FALSE)
   }
   stopifnot(all(is.finite(summary_frame$rhat)), all(summary_frame$rhat < 1.01),
-    all(is.finite(summary_frame$ess_bulk)))
+    all(is.finite(summary_frame$ess_bulk)), all(is.finite(summary_frame$ess_tail)))
+  ess <- pmin(summary_frame$ess_bulk, summary_frame$ess_tail)
   if (quick) {
     # Smoke gate for the quick budget: the population-level
-    # parameters (b_*, sd_*, kmu_*) keep the strict bulk-ESS > 400
+    # parameters (b_*, sd_*, kmu_*) keep the strict ESS > 400
     # standard, while per-animal offsets (r_*) may sit as low as ~100
     # ESS per chain for small tags; a shortfall that spreads beyond a
     # handful of animals still fails. The full budget keeps the strict
     # standard on every parameter.
     population <- !grepl("^r_", summary_frame$parameter)
-    stopifnot(all(summary_frame$ess_bulk[population] > 400),
-      all(summary_frame$ess_bulk[!population] > 200),
-      sum(summary_frame$ess_bulk < 400) <= 5L)
+    stopifnot(all(ess[population] > 400),
+      all(ess[!population] > 200),
+      sum(ess < 400) <= 5L)
   } else {
-    stopifnot(all(summary_frame$ess_bulk > 400))
+    stopifnot(all(ess > 400))
   }
   summary_frame
 }
@@ -205,7 +207,7 @@ rvm0 <- function(n, kappa) {
 # heading straight for the goal, above nearly every real bat), and an
 # average over the observed bats describes only those bats, with an
 # interval far narrower than any treatment difference the data support.
-new_bat_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
+new_individual_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.90,
                             seed = 123) {
   lp <- function(...) t(posterior_linpred(fit, newdata = grid, re_formula = NA,
     draw_ids = draw_ids, ...))

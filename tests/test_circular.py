@@ -240,9 +240,9 @@ def test_hierarchical_bootstrap_of_several_conditions():
     rng = np.random.default_rng(4)
     group = np.repeat([f"g{i}" for i in range(12)], 90)
     condition = np.tile(["a", "b", "c"], 360)
-    own = rng.normal(0, 0.1, 12)[np.repeat(np.arange(12), 90)]
+    group_offset = rng.normal(0, 0.1, 12)[np.repeat(np.arange(12), 90)]
     shift = {"a": 0.0, "b": 1.0, "c": 3.1}
-    y = np.array([shift[c] for c in condition]) + own + rng.normal(0, 0.2, 1080)
+    y = np.array([shift[c] for c in condition]) + group_offset + rng.normal(0, 0.2, 1080)
     y[:5] = np.nan
     out = hierarchical_bootstrap(y, group, condition, n_boot=100)
     assert list(out) == ["a", "b", "c"]

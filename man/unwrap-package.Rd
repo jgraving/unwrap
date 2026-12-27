@@ -6,17 +6,15 @@
 \alias{unwrap-package}
 \title{unwrap: Bayesian circular regression of headings with brms}
 \description{
-A von Mises custom family for brms (\link{unwrap_von_mises},
-\link{stan_unwrap_fun}) with an identity link for the mean direction and a
-softplus link for the concentration, and helpers for circular summaries
-(\code{\link[=circular_mean]{circular_mean()}}, \code{\link[=linear_hdi]{linear_hdi()}}), circular R-hat (\code{\link[=circular_rhat]{circular_rhat()}}),
-convergence checks (\code{\link[=diagnose_fit]{diagnose_fit()}}), posterior-target priors
-(\code{\link[=vm_target_prior]{vm_target_prior()}}), a development fit cache (\code{\link[=unwrap_brms_fit]{unwrap_brms_fit()}}) and
-leave-one-group-out cross-validation (\code{\link[=loo_group_marginal]{loo_group_marginal()}}).
+A von Mises family for brms (\link{unwrap_von_mises} with \link{stan_unwrap_fun}), with an identity
+link for the mean direction and a softplus link for the concentration, and functions for
+priors on directions (\code{\link[=vm_target_prior]{vm_target_prior()}}), convergence checks (\code{\link[=diagnose_fit]{diagnose_fit()}}), circular
+summaries (\code{\link[=circular_mean]{circular_mean()}}, \code{\link[=interval_row]{interval_row()}}, \code{\link[=circular_band]{circular_band()}}), saved fits
+(\code{\link[=unwrap_brms_fit]{unwrap_brms_fit()}}) and leave-one-group-out cross-validation (\code{\link[=loo_group_marginal]{loo_group_marginal()}}).
 }
 \details{
-Angles are in radians unless a name says degrees. Documentation and
-worked examples: \url{https://circularstats.org/unwrap/}.
+Angles are in radians unless the name or the help of a function says degrees.
+\url{https://circularstats.org/unwrap/} has the guide and worked examples.
 }
 \seealso{
 Useful links:

@@ -25,7 +25,7 @@ step_terms = pytest.importorskip("zebra_group_escape.step_terms")
 OBS = ["observation066", "observation074", "observation088"]
 
 
-def _posterior():
+def posterior_dataset():
     rng = np.random.default_rng(0)
     c, d = 2, 3
 
@@ -50,7 +50,7 @@ def _steps():
 
 
 def test_level_draws_zero_for_reference_level():
-    post = _posterior()
+    post = posterior_dataset()
     df = _steps()
     a = step_terms.level_draws(post, "Observation", df["Observation"].astype(str))
     assert a.shape == (2, 3, 6)
@@ -61,7 +61,7 @@ def test_level_draws_zero_for_reference_level():
 
 
 def test_observation_terms_add_fixed_and_interaction():
-    post = _posterior()
+    post = posterior_dataset()
     df = _steps()
     x = df["Approach"].to_numpy(float)
     mu, eta = step_terms.observation_terms(post, df, x)
@@ -83,7 +83,7 @@ def test_observation_terms_add_fixed_and_interaction():
 
 
 def test_observation_terms_absent_for_single_flight_tables():
-    post = _posterior()
+    post = posterior_dataset()
     df = _steps().drop(columns="Observation")
     assert step_terms.observation_terms(post, df, df["Approach"].to_numpy(float)) == (0.0, 0.0)
 

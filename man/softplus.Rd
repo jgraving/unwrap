@@ -2,23 +2,25 @@
 % Please edit documentation in R/link.R
 \name{softplus}
 \alias{softplus}
-\title{Softplus inverse link}
+\title{Softplus, the inverse link of the concentration}
 \usage{
 softplus(x)
 }
 \arguments{
-\item{x}{Values on the predictor scale.}
+\item{x}{Values on the scale of the predictor.}
 }
 \value{
-Positive values.
+Positive values. For large \code{x} they are close to \code{x}.
 }
 \description{
-\code{log(1 + exp(x))}, computed stably. The inverse link for \code{kappa} in
-\link{unwrap_von_mises}.
+\code{log(1 + exp(x))}, which maps every number to a positive one. The formula for
+\code{kappa} of a model with \link{unwrap_von_mises} predicts \code{x}, and the concentration is
+\code{softplus(x)}.
 }
 \examples{
 softplus(c(-50, 0, 50))
 }
 \seealso{
-\code{\link[=inv_softplus]{inv_softplus()}}
+\code{\link[=inv_softplus]{inv_softplus()}},
+\href{https://circularstats.org/unwrap/links/}{Links and wrapping}
 }

@@ -123,7 +123,7 @@ def effects(idata, link):
         "concentration, light off": kappa_off,
         "concentration, light on": kappa_on,
         "concentration, on minus off": kappa_on - kappa_off,
-        "agreement between beetles, on minus off": agreement_on - agreement_off,
+        "resultant length between beetles, on minus off": agreement_on - agreement_off,
         "resultant length within a beetle, on minus off": within_on - within_off,
     }
 
@@ -148,7 +148,7 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
 
-    df = data.load_beetle_model_table(data_root=args.data_root)
+    df = data.load_model_table(data_root=args.data_root)
     if args.refit:
         root = args.refit
         for name in SPECS:

@@ -37,13 +37,13 @@ assert len(df) == 13573 and df["tag"].nunique() == 67, "step table differs from 
 name = args.coding if args.drop_tag is None else f"{args.coding}_drop_{args.drop_tag}"
 t0 = time.time()
 if args.coding == "full" and args.drop_tag is None:
-    from unwrap import fit_cache
+    from unwrap import cache
     fd = common.fit_data_frame(df)
-    snap = fit_cache.load_snapshot(
+    snap = cache.load_snapshot(
         "bats_vmu_h2", directory=args.cache_dir,
         expect={"model": "vmu_mixture_full", "seed": 123, "tune": 2000, "draws": 4000,
                 "target_accept": 0.9, **common.MU_TAG_KAPPA_META},
-        data_sha256=fit_cache.data_fingerprint(fd), data=fd)
+        data_sha256=cache.data_fingerprint(fd), data=fd)
     post = snap["posterior"].to_dataset()
     stats = snap["sample_stats"].to_dataset()
 else:

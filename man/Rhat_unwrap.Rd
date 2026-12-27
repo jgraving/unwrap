@@ -3,42 +3,44 @@
 \name{Rhat_unwrap}
 \alias{Rhat_unwrap}
 \alias{circular_rhat}
-\alias{circular_mcse}
-\title{Circular R-hat and Monte Carlo standard error}
+\title{R-hat of an angle}
 \usage{
 Rhat_unwrap(x, method = "mean")
 
 circular_rhat(x)
-
-circular_mcse(x)
 }
 \arguments{
-\item{x}{Draws of one angle, shaped \verb{[iteration, chain]}.}
+\item{x}{Draws of one angle in radians, as a matrix with one row per iteration and one
+column per chain.}
 
-\item{method}{\code{"mean"} (default) or \code{"median"}, the centre used.}
+\item{method}{Center of the deviations: \code{"mean"} for the circular mean or \code{"median"} for the
+circular median.}
 }
 \value{
-A number.
+R-hat. Values below 1.01 mean that the chains agree.
 }
 \description{
-R-hat for an angular parameter, measured on the circle: the draws are
-centred on the circular mean of all chains pooled, wrapped to
-\verb{(-pi, pi]} and passed to \code{\link[posterior:rhat]{posterior::rhat()}}. Chains that agree on a
-direction but whose raw values differ by a multiple of \code{2*pi} therefore
-count as agreeing. The same as \code{unwrap.diagnostics.circular_rhat} in
-Python. \code{circular_rhat()} is \code{Rhat_unwrap(x, "mean")}.
-\code{circular_mcse()} is the Monte Carlo standard error of the circular
-mean.
+R-hat compares the variance between chains with the variance within them. The von Mises
+likelihood is periodic, so two chains can sample the same direction and still differ by a
+whole turn, and the draws around \code{pi} are split between \code{pi} and \code{-pi}. The ordinary R-hat
+reads both as chains that disagree. These functions compute it from the deviations of all
+chains from one common circular mean.
 }
 \details{
-Use these for intercepts, contrasts on the mean direction, group-level
-direction offsets and mixture means; continuous slopes and kappa
-coefficients keep \code{\link[posterior:rhat]{posterior::rhat()}}.
+\code{circular_rhat(x)} is \code{Rhat_unwrap(x, "mean")}.
+
+Use it for intercepts of the mean direction, differences between directions, direction
+offsets of groups and mean directions of a mixture. Slopes of continuous predictors and
+coefficients of the concentration are not angles and keep \code{\link[posterior:rhat]{posterior::rhat()}}.
 }
 \examples{
+# two chains with the same direction, a whole turn apart
+set.seed(1)
 x <- matrix(c(rnorm(500, pi, 0.1), rnorm(500, -pi, 0.1)), ncol = 2)
 circular_rhat(x)
+posterior::rhat(x)
 }
 \seealso{
-\code{\link[=diagnose_fit]{diagnose_fit()}}, \code{\link[=UnwrapRhats]{UnwrapRhats()}}
+\code{\link[=diagnose_fit]{diagnose_fit()}} for all parameters of a fit, \code{\link[=circular_mcse]{circular_mcse()}},
+\href{https://circularstats.org/unwrap/math/diagnostics/}{Circular diagnostics}
 }

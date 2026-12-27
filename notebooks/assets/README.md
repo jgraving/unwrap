@@ -47,4 +47,5 @@ a provenance JSON), committed for the same reason as
 `../assets/beetles-publication/`: so a reviewer can look at the rendered figure
 without running the fit. `comparison_vs_reference.png` and
 `panel_comparison.png` place that output next to the reference page for the same
-check.
+check. They show the output for steps of 6 body lengths, before the steps
+became 9.

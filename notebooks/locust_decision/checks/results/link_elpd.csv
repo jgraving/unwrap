@@ -1,0 +1,3 @@
+index,model,n,elpd,se,delta_elpd,se_delta,n_groups,se_delta_group,n_better,pareto_k_max,n_k_over_threshold
+0,log,2383,-3711.2889,34.654,8.8537,3.4596,51,8.3849,30,0.7183,1
+1,softplus,2383,-3720.1425,33.9269,0.0,0.0,51,0.0,0,0.5425,0

@@ -110,7 +110,7 @@ def test_each_fitted_bat_is_counted_once_in_its_observed_treatment():
     weight = np.array([[0.9, 0.2, 0.], [0.3, 0.8, 0.]])
     posterior = individual_posterior(tag_index, mu, kappa, weight)
     bearings = np.deg2rad(np.arange(-180, 181))
-    predictions = layout._individual_predictions(posterior, observed, posthoc, bearings)
+    predictions = layout.individual_predictions(posterior, observed, posthoc, bearings)
     rows = predictions["goal_window_by_bat"]
     curves = predictions["individual_density_profiles"]
     assert set(curves) == {1, 3}
@@ -127,7 +127,7 @@ def test_each_fitted_bat_is_counted_once_in_its_observed_treatment():
     assert rows[2]["mean"] < 0.01
     observed.loc[7, "treatment"] = 4
     with pytest.raises(ValueError, match="more than one treatment"):
-        layout._individual_predictions(posterior, observed, posthoc, bearings)
+        layout.individual_predictions(posterior, observed, posthoc, bearings)
 
 
 def test_exemplars_use_each_treatments_ranks_and_individual_joint_posteriors():
@@ -149,7 +149,7 @@ def test_exemplars_use_each_treatments_ranks_and_individual_joint_posteriors():
                        [0., 0., .70, .70, .25, .35]])[:, index]
     posterior = individual_posterior(tag_index, mu, kappa, weight)
     angle = np.deg2rad(np.arange(-180, 181))
-    predictions = layout._individual_predictions(posterior, observed, posthoc, angle)
+    predictions = layout.individual_predictions(posterior, observed, posthoc, angle)
     grouped = predictions["individual_density_profiles"]
     assert {level: list(profiles) for level, profiles in grouped.items()} == {
         1: ["1-mid-a", "1-broad-a", "1-upper-mid"],

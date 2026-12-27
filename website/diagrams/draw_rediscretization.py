@@ -12,9 +12,6 @@ the step as straight-line distance between kept points.
 Headings are drawn as compass bearings (zero up the page, clockwise), so a
 track that runs up the page has headings near 0°.
 """
-
-import warnings
-
 import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle
@@ -26,9 +23,10 @@ from docs_figure_style import (
     AMBER, BLUE, DARK, DATA, GREY, INK, MUTED, PAPER, RULE, THETA, figure_style, ring_axes,
     ring_curve, save,
 )
+from unwrap.autocorrelation import step_length_correlation
 from unwrap.trajectory import rediscretize_trajectory
 
-STEP = 6.0  # step length in body lengths, as in the locust studies
+STEP = 6.0  # step length in body lengths
 
 
 # --------------------------------------------------------------------------
@@ -66,9 +64,7 @@ def sample_in_time(x, y, s, speed, dt, noise, seed=0):
 
 
 def resample(x, y, step):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        return rediscretize_trajectory(x, y, step, tolerance=step / 2000, method="nearest")
+    return rediscretize_trajectory(x, y, step, tolerance=step / 2000)
 
 
 def bearings(x, y):
@@ -334,7 +330,7 @@ def how_figure():
 
 def correlation_measures_figure():
     """What three measures of correlation between steps read on animals
-    whose steps are independent or correlated, as directedness rises."""
+    whose steps are independent or correlated, as their mean resultant length rises."""
     levels = np.linspace(0.1, 0.95, 12)
     series = {0.0: BLUE, 0.5: AMBER}
     stats = (heading_correlation, centred_correlation, turning_correlation)
@@ -351,7 +347,7 @@ def correlation_measures_figure():
 
     fig = plt.figure(figsize=(7.8, 5.4), layout="constrained")
     gs = fig.add_gridspec(2, 3, height_ratios=[1.05, 1])
-    # a: one example animal of each kind, at the same directedness
+    # a: one example animal of each kind, with the same mean resultant length
     ax = fig.add_subplot(gs[0, :])
     path_axes(ax)
     R_ex = 0.8
@@ -363,7 +359,7 @@ def correlation_measures_figure():
         x, y = y + off, x  # heading 0 runs up the page
         ax.plot(x, y, color=series[rho], lw=1.4, zorder=2)
         ax.scatter(x, y, s=10, color=series[rho], lw=0, zorder=3)
-        ax.text(x[0], y[0] - 2.5, f"{label}\ndirectedness {mrl(np.rad2deg(h)):.2f}",
+        ax.text(x[0], y[0] - 2.5, f"{label}\nR = {mrl(np.rad2deg(h)):.2f}",
                 ha="center", va="top", size=9, color=series[rho])
     ax.set_ylim(-10, None)
     panel_label(ax, "a", "Two animals heading up the page, 40 steps each")
@@ -387,7 +383,7 @@ def correlation_measures_figure():
         ax.axhline(0, color=RULE, lw=0.6, zorder=0)
         ax.set_ylim(-0.6, 1.0)
         ax.set_xlim(0, 1)
-        ax.set_xlabel("Directedness")
+        ax.set_xlabel("Mean resultant length R")
         ax.set_title(title, size=9.5, weight="normal", loc="left")
         ax.text(-0.02, 1.2 if "\n" in title else 1.1, letter, transform=ax.transAxes,
                 weight="bold", size=11, ha="right", va="bottom")
@@ -400,16 +396,16 @@ def correlation_measures_figure():
     hi = int(np.argmin(np.abs(levels - 0.8)))
     save(fig, "rediscretization-correlation-measures",
          "Which measure of correlation between steps to use",
-         "a: two simulated animals heading up the page with directedness near 0.8, "
+         "a: two simulated animals heading up the page with a mean resultant length near 0.8, "
          "one whose steps are independent and zig-zag about a straight line, one whose "
          "successive steps are correlated and wander smoothly. b to d: three measures "
-         "against directedness for 30 such animals of each kind, with gray 90% bands "
+         "against the mean resultant length for 30 such animals of each kind, with gray 90% bands "
          "for each animal's headings shuffled among its own steps. b: the heading "
          "correlation of independent steps rises from near 0 to "
          f"{obs[0.0][0, -1]:.2f} and lies on its shuffled null, so it measures "
-         "directedness; correlated steps sit only a little above it. c: the centered "
+         "how directed the animals are; correlated steps sit only a little above it. c: the centered "
          "heading correlation stays at zero for independent steps and at "
-         f"{obs[0.5][1, hi]:.2f} for correlated steps at directedness 0.8, with the "
+         f"{obs[0.5][1, hi]:.2f} for correlated steps at a mean resultant length of 0.8, with the "
          "null at zero throughout. d: the turning-angle correlation of independent "
          f"steps falls to {obs[0.0][2, -1]:.2f}, along its headings-shuffled null, "
          "while the turns-shuffled null stays at zero.")
@@ -420,7 +416,7 @@ def step_length_figure():
     """Trade-offs when choosing the step length, from many simulated tracks."""
     steps = np.array([0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24])
     noise = 0.15
-    err, persist, count, band = [], [], [], []
+    err, count = [], []
     tracks = []
     for seed in range(40):
         x, y, s = true_path(n=6000, ds=0.02, seed=100 + seed)
@@ -430,30 +426,27 @@ def step_length_figure():
                  rng_t[1] + np.random.default_rng(2000 + seed).normal(0, noise, rng_t[1].size))
         tracks.append((rng_t, noisy))
     for L in steps:
-        e_all, p_all, c_all = [], [], []
+        e_all, c_all = [], []
         for (tx, ty), (nx, ny) in tracks:
             # Heading error: resample the true track at straight-line step L,
             # then read the true and the noisy track at the same samples.
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", RuntimeWarning)
-                _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50, method="nearest",
-                                                    return_index=True)
+            _, _, idx = rediscretize_trajectory(tx, ty, L, tolerance=L / 50, return_index=True)
             bt = np.deg2rad(bearings(tx[idx], ty[idx]))
             bn = np.deg2rad(bearings(nx[idx], ny[idx]))
             e_all.append(np.angle(np.exp(1j * (bn - bt))))
-            # Dependence: headings of the true track, for the turning-angle
-            # correlation and its turns-shuffled null.
-            p_all.append(bt)
             c_all.append(len(bt))
         e = np.concatenate(e_all)
         err.append(np.rad2deg(np.sqrt(-2 * np.log(np.hypot(np.cos(e).mean(),
                                                             np.sin(e).mean())))))
-        persist.append(turning_correlation(p_all))
-        band.append(null_band(turning_correlation, p_all, shuffle_turns))
         count.append(np.mean(c_all))
-    err, persist, count, band = map(np.asarray, (err, persist, count, band))
-    # the shortest step whose turning-angle correlation is inside the null
-    chosen = steps[np.flatnonzero(persist <= band[:, 2])[0]]
+    err, count = np.asarray(err), np.asarray(count)
+    # The turning-angle correlation, on tracks four times as long so that every
+    # start has enough turns at the longest step.
+    turning = step_length_correlation(
+        [np.column_stack(true_path(n=24000, ds=0.02, seed=100 + seed)[:2])[::5]
+         for seed in range(40)], steps, n_draws=300)
+    persist = turning["r"].to_numpy()
+    chosen = steps[turning["passes"].to_numpy(bool)][0]
 
     fig, axes = plt.subplots(1, 3, figsize=(7.8, 2.8), layout="constrained")
     specs = (
@@ -464,8 +457,10 @@ def step_length_figure():
         (count, "Headings per track", "c", DATA, lambda v: f"{v:.0f}"),
     )
     ax = axes[1]
-    ax.fill_between(steps, band[:, 1], band[:, 2], color=GREY, alpha=0.35, lw=0, zorder=1)
-    ax.plot(steps, band[:, 0], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    ax.fill_between(steps, turning["null_lo"], turning["null_hi"], color=GREY, alpha=0.35, lw=0,
+                    zorder=1)
+    ax.plot(steps, turning["null_mean"], color=GREY, lw=0.9, ls=(0, (4, 2)), zorder=1)
+    ax.fill_between(steps, turning["lo"], turning["hi"], color=BLUE, alpha=0.2, lw=0, zorder=2)
     ax.text(steps[0], -0.06, "turns shuffled", ha="left", va="top", size=8.5, color=MUTED)
     ax.annotate(f"shortest step inside\nthe null: {chosen:g}", (chosen, persist[steps == chosen][0]),
                 xytext=(0, 34), textcoords="offset points", ha="center", size=8.5,
@@ -486,7 +481,7 @@ def step_length_figure():
             ax.annotate(fmt(vals[k]), (STEP, vals[k]), xytext=(5, 5),
                         textcoords="offset points", size=8.5, color=color)
     axes[0].set_ylim(0, None)
-    axes[1].set_ylim(min(-0.2, persist.min() - 0.05), 1.02)
+    axes[1].set_ylim(persist.min() - 0.05, 0.6)
     axes[1].axhline(0, color=RULE, lw=0.6, zorder=0)
     axes[2].set_ylim(0, None)
     save(fig, "rediscretization-step-length",
@@ -500,7 +495,7 @@ def step_length_figure():
          f"{chosen:g} body lengths. "
          f"The number of headings per track falls in proportion, from {count[0]:.0f} to "
          f"{count[steps == STEP][0]:.0f}. A dashed line marks {STEP:g} body lengths.")
-    return chosen, dict(zip(steps, zip(err.round(1), persist.round(2), band[:, 2].round(2),
+    return chosen, dict(zip(steps, zip(err.round(1), persist.round(2), turning["null_hi"].round(2),
                                        count.round(0))))
 
 

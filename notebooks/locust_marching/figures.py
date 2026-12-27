@@ -57,12 +57,12 @@ import numpy as np
 import xarray as xr
 
 from unwrap import pinned
-from unwrap.figure_export import round_ticks
+from unwrap.plots.export import round_ticks
 from unwrap.pinned import sha256
 from unwrap.intervals import linear_hdi
 from unwrap.vonmises import vonmises_logpdf
 from unwrap.link.numpy import softplus
-from unwrap.plots import resolve_fonts
+from unwrap.plots import Page, resolve_fonts
 
 
 # ---------------------------------------------------------------------------
@@ -95,10 +95,10 @@ if str(NB) not in sys.path:
 ASSETS = NB / "assets/locust_density_order"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
-FIT_REVISION = "b463752bc7ed74c1a4e241e8ba5140a3cdd8075d"
+FIT_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
 DIRECTION_AGREEMENT_FIT = "fit_cache/locust_density_own_direction_t_densityxt_order_integrated.nc"
 INPUT_HASHES = {
-    DIRECTION_AGREEMENT_FIT: "5673fa5175c615aef4e1c2a60e1792f28676994271b5e6505cef47b0fb02abb9",
+    DIRECTION_AGREEMENT_FIT: "fa0ae0c5e5d1455db91d96f77d5fa4294044edf16fd40addd9fa40b77a09339c",
 }
 #: where the fit is downloaded
 FITS_ROOT = ROOT / ".cache/locust-figure" / FIT_REVISION
@@ -112,7 +112,7 @@ CAPTION = (
     "arrow indicates the virtual march direction. (e) Seeded illustrations of "
     "density (top) and motion order (bottom); these are stimulus schematics, "
     "not recorded trajectories. Panels f-i come from a model in which each of "
-    "the 444 individuals has its own mean direction. Red marks density and "
+    "the 454 individuals has its own mean direction. Red marks density and "
     "purple order throughout. "
     "(f) Model selection by PSIS leave-one-individual-out: ELPD difference of "
     "each model from the best one, with bars of ±1 standard error. "
@@ -295,12 +295,6 @@ def artwork_placements():
     return pieces
 
 
-def axes_at(fig, x, y, w, h):
-    """An axes at ``(x, y, w, h)`` page points, from the page's top left."""
-    width, height = PAGE_WIDTH, PAGE_HEIGHT
-    return fig.add_axes([x/width, (height-y-h)/height, w/width, h/height])
-
-
 def page_style(family="Arial"):
     """The page's rcParams (type, mathtext, SVG output)."""
     # The sizes are set here too, so a style active in the notebook cannot
@@ -317,71 +311,65 @@ def page_style(family="Arial"):
 
 
 def new_page():
-    """A blank page of the paper figure."""
-    fig = plt.figure(figsize=(PAGE_WIDTH/72, PAGE_HEIGHT/72))
-    fig.patch.set_visible(False)
-    return fig
+    """A blank page of the paper figure (:class:`unwrap.plots.Page`)."""
+    page = Page(PAGE_WIDTH, PAGE_HEIGHT)
+    page.fig.patch.set_visible(False)
+    return page
 
 
-def page_text(fig, x, y, text, **kwargs):
-    """Text at ``(x, y)`` page points from the page's top left."""
-    return fig.text(x / PAGE_WIDTH, 1 - y / PAGE_HEIGHT, text, **kwargs)
-
-
-def panel_letter(fig, x, y, letter, **kwargs):
+def panel_letter(page, x, y, letter, **kwargs):
     """A panel letter whose top left corner is at ``(x, y)`` page points."""
-    page_text(fig, x, y, f"{letter}.", va="top", fontsize=16, weight="bold", **kwargs)
+    page.text(x, y, f"{letter}.", va="top", fontsize=16, weight="bold", **kwargs)
 
 
-def march_arrow(fig, x0, x1, y):
+def march_arrow(page, x0, x1, y):
     """An arrow in the marching direction (rightwards), in page points."""
-    fig.add_artist(FancyArrowPatch((x0 / PAGE_WIDTH, 1 - y / PAGE_HEIGHT),
-                                   (x1 / PAGE_WIDTH, 1 - y / PAGE_HEIGHT),
-                                   transform=fig.transFigure, arrowstyle="-|>", color=INK,
-                                   lw=1.2, mutation_scale=9, shrinkA=0, shrinkB=0))
+    page.fig.add_artist(FancyArrowPatch(page.point(x0, y), page.point(x1, y),
+                                        transform=page.fig.transFigure, arrowstyle="-|>",
+                                        color=INK, lw=1.2, mutation_scale=9, shrinkA=0,
+                                        shrinkB=0))
 
 
-def draw_artwork_labels(fig, *, family="Arial"):
+def draw_artwork_labels(page, *, family="Arial"):
     """The lettering of panels a-e around the placed original artwork."""
     pieces = {panel: (x, y, (box[2] - box[0]) * scale)
               for panel, box, x, y, scale in artwork_placements()}
     for panel, label in (("a", "Real locust"), ("b", "Virtual locust"), ("c", "Virtual reality arena"),
                          ("d-real", "Real swarm"), ("d-virtual", "Virtual swarm")):
         x, y, width = pieces[panel]
-        page_text(fig, x + width / 2, PHOTO_TOP + PHOTO_HEIGHT + 5, label, ha="center", va="top")
+        page.text(x + width / 2, PHOTO_TOP + PHOTO_HEIGHT + 5, label, ha="center", va="top")
         if panel in "abc":
-            panel_letter(fig, x + 7, y + 5, panel, color="white" if panel == "c" else INK)
-    panel_letter(fig, 480, PHOTO_TOP + 1, "d")
-    page_text(fig, 611, 146, "Marching direction", ha="right", va="center")
-    march_arrow(fig, 618, 662, 146)
+            panel_letter(page, x + 7, y + 5, panel, color="white" if panel == "c" else INK)
+    panel_letter(page, 480, PHOTO_TOP + 1, "d")
+    page.text(611, 146, "Marching direction", ha="right", va="center")
+    march_arrow(page, 618, 662, 146)
 
-    panel_letter(fig, 19, 159, "e")
-    page_text(fig, STIMULUS_LEFT + 2.5 * STIMULUS_STEP + STIMULUS_SIZE / 2, 162, "Virtual swarm stimuli",
+    panel_letter(page, 19, 159, "e")
+    page.text(STIMULUS_LEFT + 2.5 * STIMULUS_STEP + STIMULUS_SIZE / 2, 162, "Virtual swarm stimuli",
               ha="center", va="top", fontsize=11, weight="bold")
-    page_text(fig, 35, DENSITY_TOP + STIMULUS_SIZE / 2 - 6, "Density", ha="center", va="center")
-    add_compact_unit_label(fig, 35, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 9),
+    page.text(35, DENSITY_TOP + STIMULUS_SIZE / 2 - 6, "Density", ha="center", va="center")
+    add_compact_unit_label(page.fig, 35, PAGE_HEIGHT - (DENSITY_TOP + STIMULUS_SIZE / 2 + 9),
                            "", "m", -2, family=family)
-    page_text(fig, 35, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
-    march_arrow(fig, 21.5, 48.5, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
+    page.text(35, ORDER_TOP + STIMULUS_SIZE / 2 - 4, "Order", ha="center", va="center")
+    march_arrow(page, 21.5, 48.5, ORDER_TOP + STIMULUS_SIZE / 2 + 8)
     for level, (density, order) in enumerate(zip(DENSITY_LEVELS, ORDER_LEVELS, strict=True)):
         x = STIMULUS_LEFT + level * STIMULUS_STEP + STIMULUS_SIZE / 2
-        page_text(fig, x, DENSITY_TOP + STIMULUS_SIZE + 4, f"{density:g}", ha="center", va="top")
-        page_text(fig, x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
+        page.text(x, DENSITY_TOP + STIMULUS_SIZE + 4, f"{density:g}", ha="center", va="top")
+        page.text(x, ORDER_TOP + STIMULUS_SIZE + 4, f"{order:.1f}", ha="center", va="top")
 
 
-def draw_selection_titles(fig, *, second="Individual-level prediction"):
+def draw_selection_titles(page, *, second="Individual-level prediction"):
     """The letters and titles of panels f and g, and the key of f's symbols
     in the empty upper left of its axes."""
-    panel_letter(fig, 352, 159, "f")
-    panel_letter(fig, 558, 159, "g")
+    panel_letter(page, 352, 159, "f")
+    panel_letter(page, 558, 159, "g")
     for text, x in (("Model selection", 482.0), (second, 658.0)):
-        page_text(fig, x, 162, text, ha="center", va="top", fontsize=11, weight="bold")
+        page.text(x, 162, text, ha="center", va="top", fontsize=11, weight="bold")
     key = [Line2D([], [], color=color, marker=marker, ms=5.7, lw=1.1, label=label)
            for color, marker, label in ((ORDER_INCLUDED_COLOR, "o", "Order included"),
                                         (ORDER_EXCLUDED_COLOR, "s", "Order excluded"))]
-    fig.legend(handles=key, frameon=False, loc="upper left", fontsize=9,
-               bbox_to_anchor=(428 / PAGE_WIDTH, 1 - 184 / PAGE_HEIGHT),
-               handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
+    page.legend(428, 184, key, loc="upper left", fontsize=9,
+                handlelength=1.8, handletextpad=.5, labelspacing=.4, borderpad=0, borderaxespad=0)
 
 
 def draw_model_name(ax, y, name):
@@ -394,11 +382,11 @@ def draw_model_name(ax, y, name):
         box_alignment=(1, .5), frameon=False, pad=0, annotation_clip=False))
 
 
-def draw_selection_panel(fig, selection):
+def draw_selection_panel(page, selection):
     """Panel f on the page: each candidate model's leave-one-individual-out
     ELPD difference from the best model with its standard error. Purple
     circles are models with order, grey squares models without it."""
-    ax = axes_at(fig, 422.0, 182.0, 122.0, 130.0)  # as tall as panel g
+    ax = page.axes(422.0, 182.0, 122.0, 130.0)  # as tall as panel g
     style_axis(ax)
     rows = selection["models"]
     for y, row in enumerate(rows[::-1]):
@@ -470,10 +458,10 @@ def level_statistics(post, centres):
     return out
 
 
-def draw_ring(fig, ax, center, top, size, ring, point, color):
+def draw_ring(page, ax, center, top, size, ring, point, color):
     """A predictive density drawn outward from a unit circle (0 degrees, the
     marching direction, to the right), joined to its ``point`` on ``ax``."""
-    rax = axes_at(fig, center - size / 2, top, size, size)
+    rax = page.axes(center - size / 2, top, size, size)
     rax.set_aspect("equal"); rax.axis("off")
     rax.set_xlim(-2.2, 2.2); rax.set_ylim(-2.2, 2.2)
     cos, sin, r = np.cos(RING_THETA), np.sin(RING_THETA), 1 + ring["mean"]
@@ -487,7 +475,7 @@ def draw_ring(fig, ax, center, top, size, ring, point, color):
                                   clip_on=False))
 
 
-def draw_level_curves(fig, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH,
+def draw_level_curves(page, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH,
                       step=LEVEL_STEP, key_at=None):
     """Two plots of the predictive density in the marching direction, against
     order (one curve per density) and against density (one curve per order),
@@ -497,7 +485,7 @@ def draw_level_curves(fig, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH,
              ("over_density", "density_grid", ORDER_LEVELS, plt.cm.Purples, "Density", "Order"))
     for column, (key, grid, levels, cmap, xlabel, legend) in enumerate(plots):
         x = left + column * step
-        ax = axes_at(fig, x, top, width, LEVEL_HEIGHT)
+        ax = page.axes(x, top, width, LEVEL_HEIGHT)
         style_axis(ax)
         handles = []
         for i in range(len(levels) - 1, -1, -1):
@@ -521,32 +509,33 @@ def draw_level_curves(fig, stats, prefix, left, top, ymax, *, width=LEVEL_WIDTH,
             fraction = at if key == "over_order" else np.log2(at) / 6
             center = np.clip(x + width * fraction, x + RING_SIZE / 2, x + width - RING_SIZE / 2)
             f0 = ring["mean"][len(RING_THETA) // 2]
-            draw_ring(fig, ax, center, top - 50, RING_SIZE, ring, (at, f0), cmap(.95))
+            draw_ring(page, ax, center, top - 50, RING_SIZE, ring, (at, f0), cmap(.95))
         if key_at:
             labels = [f"{v:g}" if key == "over_order" else f"{v:.1f}" for v in levels[::-1]]
-            fig.legend(handles, labels, title=legend, loc="upper left",
-                       bbox_to_anchor=(key_at[0] / PAGE_WIDTH, 1 - (key_at[1] + 82 * column) / PAGE_HEIGHT),
-                       alignment="left", frameon=False, fontsize=9, title_fontsize=9,
-                       handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0,
-                       borderaxespad=0)
+            page.legend(key_at[0], key_at[1] + 82 * column, handles, labels=labels, title=legend,
+                        loc="upper left", alignment="left", fontsize=9, title_fontsize=9,
+                        handlelength=1.4, handletextpad=.5, labelspacing=.1, borderpad=0,
+                        borderaxespad=0)
 
 
-def draw_level_panels(fig, stats, *, family="Arial"):
+def draw_level_panels(page, stats, *, family="Arial", letters=True):
     """Panels h and i on the page: the predictive density in the marching
     direction of the individuals' mean directions (h) and of the headings
     within an individual (i), each against order (left, one curve per
     density) and density (right, one curve per order). All four plots share
     their vertical axis and the two keys. ``stats`` is
-    :func:`level_statistics`."""
+    :func:`level_statistics`. ``letters=False`` leaves out the
+    panel letters."""
     highest = max(curve["high"].max() for _, _, prefix, _ in LEVELS
                   for key in ("over_order", "over_density") for curve in stats[prefix][key])
     for letter, title, prefix, left in LEVELS:
-        panel_letter(fig, left - (43 if letter == "h" else 26), 347, letter)
-        page_text(fig, left + (LEVEL_STEP + LEVEL_WIDTH) / 2, 350, title, ha="center", va="top",
+        if letters:
+            panel_letter(page, left - (43 if letter == "h" else 26), 347, letter)
+        page.text(left + (LEVEL_STEP + LEVEL_WIDTH) / 2, 350, title, ha="center", va="top",
                   fontsize=11, weight="bold")
-        draw_level_curves(fig, stats, prefix, left, LEVEL_TOP, max(1.2, 1.04 * highest),
+        draw_level_curves(page, stats, prefix, left, LEVEL_TOP, max(1.2, 1.04 * highest),
                           key_at=(680, 372) if letter == "i" else None)
-    add_compact_unit_label(fig, 34, PAGE_HEIGHT - (LEVEL_TOP + LEVEL_HEIGHT / 2),
+    add_compact_unit_label(page.fig, 34, PAGE_HEIGHT - (LEVEL_TOP + LEVEL_HEIGHT / 2),
                            "Predictive density", "rad", -1, fontsize=9, family=family, rotation=90)
 
 
@@ -565,7 +554,7 @@ def ranked_differences(scores, first, second):
     return np.sort(difference)[::-1]
 
 
-def draw_ranked_scores(fig, scores):
+def draw_ranked_scores(page, scores):
     """Panel g on the page: how much higher each held-out individual's ELPD is
     under each :data:`RANKED` model than under :data:`REFERENCE`, ranked. The
     numbers count the individuals above zero (coloured) and below it (grey).
@@ -576,7 +565,7 @@ def draw_ranked_scores(fig, scores):
     total = len(RANKED) * (height + gap) - gap
     for row, ((model, color), v) in enumerate(zip(RANKED, values)):
         n, higher = len(v), int((v > 0).sum())
-        ax = axes_at(fig, 600.0, 182.0 + row * (height + gap), 136.0, height)
+        ax = page.axes(600.0, 182.0 + row * (height + gap), 136.0, height)
         style_axis(ax)
         for part, start, c in ((v[:higher], 0, color), (v[higher:], higher, WITHOUT_COLOR)):
             if len(part):
@@ -593,17 +582,18 @@ def draw_ranked_scores(fig, scores):
         if row < len(RANKED) - 1:
             ax.tick_params(labelbottom=False)
     ax.set_xlabel("Individuals (ranked)", labelpad=3)
-    page_text(fig, 571, 182.0 + total / 2, "ELPD difference", rotation=90,
+    page.text(571, 182.0 + total / 2, "ELPD difference", rotation=90,
               ha="center", va="center")
 
 
 def load_comparison(path=None):
-    """The table behind panels f and g (``figure_direction_agreement.py``):
+    """The scores drawn in panels f and g (``direction_agreement.json``, written by
+    ``figure_direction_agreement.py``):
     ``models``, best first, with the ELPD difference from the best model and
     its standard error, and the between-individual SD of the concentration;
     ``scores``, each individual's held-out ELPD by model; and ``centres``, the
     predictor means that the models subtract."""
-    return json.loads((path or ASSETS / "own_direction.json").read_text(encoding="utf-8"))
+    return json.loads((path or ASSETS / "direction_agreement.json").read_text(encoding="utf-8"))
 
 
 def draw_figure(stats, comparison, *, family="Arial", original=True):
@@ -613,22 +603,22 @@ def draw_figure(stats, comparison, *, family="Arial", original=True):
     :func:`load_comparison`. ``original=False`` leaves out the artwork.
     """
     with mpl.rc_context(page_style(family)):
-        fig = new_page()
-        draw_artwork_labels(fig, family=family)
-        draw_selection_titles(fig)
-        draw_selection_panel(fig, comparison)
-        draw_ranked_scores(fig, comparison["scores"])
-        draw_level_panels(fig, stats, family=family)
+        page = new_page()
+        draw_artwork_labels(page, family=family)
+        draw_selection_titles(page)
+        draw_selection_panel(page, comparison)
+        draw_ranked_scores(page, comparison["scores"])
+        draw_level_panels(page, stats, family=family)
         buffer = io.StringIO()
         # the former script name, kept so the outputs stay byte-identical
-        fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
-        plt.close(fig)
+        page.fig.savefig(buffer, format="svg", metadata={"Date": None, "Creator": "unwrap locust_density_figure.py"})
+        plt.close(page.fig)
     if not original:
         return buffer.getvalue()
     return embed_original_panels(buffer.getvalue())
 
 
-def _path_bounds(node):
+def path_bounds(node):
     """Page bounds ``(x0, y0, x1, y1)`` of a clip rectangle or path whose
     transform (if any) is an axis-aligned ``matrix``."""
     xs, ys = [], []
@@ -644,13 +634,13 @@ def _path_bounds(node):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _visible_bounds(group, clips):
+def visible_bounds(group, clips):
     """Intersection of a group's clip with those of its only children."""
     bounds = (0.0, 0.0, float(SOURCE_WIDTH), float(SOURCE_HEIGHT))
     while group is not None:
         if group.get("clip-path"):
             shape = clips[group.get("clip-path")[5:-1]][0]
-            box = _path_bounds(shape)
+            box = path_bounds(shape)
             bounds = (max(bounds[0], box[0]), max(bounds[1], box[1]),
                       min(bounds[2], box[2]), min(bounds[3], box[3]))
         group = group[0] if len(group) == 1 and group[0].tag == f"{{{SVG}}}g" else None
@@ -670,7 +660,7 @@ def arrange_original_panels(root):
     visible = next(node for node in root if node.get("clip-path") == "url(#original-visible-panels)")
     layers = []
     for layer in visible[0]:
-        bounds = _visible_bounds(layer, clips)
+        bounds = visible_bounds(layer, clips)
         if len(layer) and bounds != (0.0, 0.0, SOURCE_WIDTH, SOURCE_HEIGHT):
             layers.append((bounds, layer))
     root.remove(visible)
@@ -779,6 +769,23 @@ def paper_figure(idata, comparison=None, *, family="Arial"):
     return DisplaySVG(draw_figure(stats, comparison, family=family))
 
 
+def plot_predictive_density(idata, df, *, save_path=None, family="Arial"):
+    """Panels h and i of the paper figure on their own: the predictive density
+    in the marching direction between and within individuals, from the density
+    x order fit ``idata`` of the steps ``df``. Returns the figure."""
+    centres = {"t_density": float(df["t_density"].mean()), "t_order": float(df["t_order"].mean()),
+               "t_density:t_order": float((df["t_density"] * df["t_order"]).mean())}
+    top = 342.0
+    with mpl.rc_context(page_style(family)):
+        page = Page(PAGE_WIDTH, PAGE_HEIGHT - top, top=top)
+        draw_level_panels(page, level_statistics(idata.posterior, centres), family=family,
+                          letters=False)
+        if save_path:
+            Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+            page.fig.savefig(save_path, facecolor="white")
+    return page.fig
+
+
 def notebook_artwork(region="a-c", width=900):
     """The photographs and schematics of panels a-e (``region`` "a-c" or
     "d-e"), from the committed snapshot of the paper figure. Returns an
@@ -821,7 +828,7 @@ def write_outputs(output, stats, comparison, metadata, *, family="Arial"):
     stem.with_suffix(".svg").write_text(svg)
     cairosvg.svg2pdf(bytestring=svg.encode(), write_to=str(stem.with_suffix(".pdf")))
     restore_pdf_source_images(stem.with_suffix(".pdf"))
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
     stabilize_pdf(stem.with_suffix(".pdf"))
     import fitz
     with fitz.open(stem.with_suffix(".pdf")) as document:
@@ -898,7 +905,7 @@ Draws the seven supplementary figures of the paper that
   (re-discretized tracking data)
 * ``order_density_polar_pdfs_grid.pdf``, ``order_density_alignment_ppc_bootstrap.pdf``,
   ``order_density_cell_ppc_dots.pdf``, ``order_density_individual_cell_ppc.pdf``
-  (the full model's density x order fit, the notebook's ``idata_own``)
+  (the full model's density x order fit, the notebook's ``idata_full``)
 
 The tracks come from a ``jgraving/unwrap-data`` checkout at
 :data:`SUPP_DATA_REVISION` (``--data-root``, the directory that holds
@@ -908,7 +915,7 @@ checked against :data:`SUPP_INPUT_HASHES` or :data:`INPUT_HASHES`; a missing,
 extra or changed file stops the run. Nothing is sampled or refit. Posterior-predictive simulations and bootstraps use the
 notebook's fixed seeds.
 
-The re-discretized step table (about 20 s from the 870 MB of raw parts)
+The re-discretized step table (about 20 s from the 950 MB of raw parts)
 is cached under ``<repo>/.cache/locust_density_supplement_figures/``, keyed
 by the input hashes and the preprocessing code; ``--no-step-cache`` skips it.
 
@@ -932,7 +939,7 @@ SUPP_STEM = "locust_density_supplement_figures"
 STEP_CACHE = ROOT / ".cache" / SUPP_STEM
 
 DATA_REPO = "jgraving/unwrap-data"
-SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
+SUPP_DATA_REVISION = "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4"
 NOTEBOOK_SEED = 123
 
 #: SHA-256 of every input file, relative to the unwrap-data checkout.
@@ -947,6 +954,10 @@ SUPP_INPUT_HASHES = {
     "density_order/XY_part_00007.parquet": "f4b5c9f29b63507e687b4b21372693a2feab8caa99b00af53dc99e969b4e438d",
     "density_order/XY_part_00008.parquet": "03d248727d6eb0c4a6c8b6ec66962f5fe2ff5f806cc66eda905ab99239a1bbaf",
     "density_order/XY_part_00009.parquet": "f205e99658d485703fd978f1b128d1f57a7aa35772d7f312ff487b981175cd43",
+    "density_order/XY_part_00010.parquet": "0451fb13091e9f2d819b3eae6ba4b9a16520e962de20eeffd109419417ef74b1",
+    "density_order/XY_part_00011.parquet": "e34669500d57fb7a87afd134d9b8720e9e65070235c27c13191232a59b12f1a8",
+    "density_order/XY_part_00012.parquet": "5475c02c2a9c55aad68bff5ccd1f56ae07f61978a2d22967b0416006c88c9992",
+    "density_order/XY_part_00013.parquet": "647db71c6961b772e34a3aa7cfcd2c89be5d7b59102c36866a97fb256ab70ca2",
     "density_order/XY_part_00014.parquet": "96a9108f245ff4b363dddfb2e5eef61eb83d47b743a30af5cc96a9b776b37044",
     "density_order/XY_part_00015.parquet": "78c8f7a76416833cb7736c1f69cc5b2dba159a4e15b1234f2b6164bd81fdeea5",
     "density_order/XY_part_00016.parquet": "0012d0a4ecad661bdd9e827ea5b433c29c496daa60159c11007613a70cb626ec",
@@ -1056,16 +1067,15 @@ CODE_FILES = (
     "notebooks/locust_marching/result_plots.py",
     "notebooks/locust_marching/ppc_plots.py",
     "notebooks/locust_marching/posthoc.py",
-    "notebooks/locust_marching/step_table.py",
     "notebooks/locust_marching/direction_agreement.py",
     "notebooks/locust_marching/order_density_effects.py",
     "notebooks/locust_marching/model_comparison.py",
     "notebooks/locust_marching/ppc.py",
     "notebooks/locust_marching/data.py",
-    "unwrap/fit_cache.py",
+    "unwrap/cache.py",
     "unwrap/trajectory.py",
-    "unwrap/plots.py",
-    "unwrap/figure_export.py",
+    "unwrap/plots/__init__.py",
+    "unwrap/plots/export.py",
 )
 
 # ---------------------------------------------------------------------------
@@ -1101,7 +1111,7 @@ RC_PPC_BOOTSTRAP = {  # plot_alignment_ppc_bootstrap (no lines.linewidth)
     "savefig.dpi": 300, "figure.dpi": 100,
     "pdf.fonttype": 42, "ps.fonttype": 42,
 }
-RC_46_49 = {  # _rc_params_46_49 (plot_cell_ppc_dots / plot_individual_ppc)
+RC_PPC = {  # ppc_plots.set_ppc_style (plot_cell_ppc_dots, plot_individual_ppc)
     "font.size": 8, "ytick.major.width": 1, "xtick.major.width": 1,
     "axes.linewidth": 1, "font.family": "Arial",
 }
@@ -1117,8 +1127,8 @@ RC_ARIAL_MATHTEXT = {
     "mathtext.fallback": None,
 }
 
-#: The notebook's figure cells in order, as (cell label, rcParams update it
-#: leaves behind). Cells that do not touch rcParams carry ``None``.
+#: The notebook's figure cells in order, as (cell label, rcParams update that
+#: stays in effect after it). Cells that do not touch rcParams carry ``None``.
 NOTEBOOK_RC_SEQUENCE = (
     ("trajectories_order_by_density_grid", None),
     ("mean_vectors_order_by_density_grid", None),
@@ -1127,8 +1137,8 @@ NOTEBOOK_RC_SEQUENCE = (
     ("order_density_alignment", RC_ALIGNMENT),  # not drawn here
     ("order_density_polar_pdfs_grid", RC_SMALL),
     ("order_density_alignment_ppc_bootstrap", RC_PPC_BOOTSTRAP),
-    ("order_density_cell_ppc_dots", RC_46_49),
-    ("order_density_individual_cell_ppc", RC_46_49),
+    ("order_density_cell_ppc_dots", RC_PPC),
+    ("order_density_individual_cell_ppc", RC_PPC),
 )
 
 #: Figures drawn here: file stem -> (plot function name, inputs it takes).
@@ -1294,7 +1304,7 @@ def main_supplements(argv=None):
 
     fonts = resolve_fonts(args.font_dir)
 
-    from locust_marching import plots, posthoc, ppc_plots, result_plots, trajectory_plots
+    from locust_marching import data, plots, posthoc, ppc_plots, result_plots, trajectory_plots
 
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -1322,7 +1332,7 @@ def main_supplements(argv=None):
     if "merged_df" in needs or "df" in needs:
         inputs["merged_df"], cache_record = load_steps(args.data_root, not args.no_step_cache)
         if "df" in needs:
-            inputs["df"] = posthoc.fit_table(inputs["merged_df"])
+            inputs["df"] = data.fit_table(inputs["merged_df"])
         timings["load_steps"] = time.perf_counter() - t0
     if "idata" in needs:
         t1 = time.perf_counter()

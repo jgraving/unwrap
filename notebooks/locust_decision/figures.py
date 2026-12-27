@@ -22,7 +22,7 @@ Panels:
      plus the image placements, vector paths and text spans extracted from
      the reference PDF, replayed through matplotlib).
   b. LOO ELPD comparison - the house ``plot_loo_elpd`` panel, drawn onto the
-     composite page by the house function itself (see ``_house_panel``).
+     composite page by the house function itself (see ``HousePanel``).
   c. Predictive check as a pair of polar plots, one per model: each model's
      replicated posterior-predictive direction density against the observed
      bootstrap KDE (drawn solid; dashed is the uniform reference on this
@@ -44,8 +44,8 @@ Panels:
 
 Data and fits: trajectories from ``unwrap-data`` through
 ``unwrap.datasets.load_locust_decision`` + ``data.decision_steps``; the
-bimodal and unimodal fits load from the pinned fit cache in the same
-repository (``fit_cache/locust_direction_{bimodal,unimodal}.nc``). The
+bimodal and unimodal fits are the pinned ones of ``unwrap-fits``
+(``fit.load_pinned``, checked against their SHA-256). The
 models are rebuilt only to attach the per-observation log-likelihood the
 LOO/ELPD post-hoc reads (PyMC 6 replacement for ``idata_kwargs=
 {"log_likelihood": True}``), mirroring notebook cells 10 and 14.
@@ -105,10 +105,10 @@ REPO = NB.parent
 sys.path.insert(0, str(NB))
 
 import unwrap  # noqa: E402
-from unwrap import fit_cache, pinned  # noqa: E402
-from unwrap.figure_export import check_pdf_fonts, round_ticks  # noqa: E402
+from unwrap import pinned  # noqa: E402
+from unwrap.plots.export import check_pdf_fonts, round_ticks  # noqa: E402
 from unwrap.pinned import sha256  # noqa: E402
-from unwrap.plots import ARIAL_MATHTEXT, resolve_fonts  # noqa: E402
+from unwrap.plots import ARIAL_MATHTEXT, Page, resolve_fonts  # noqa: E402
 
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc, result_plots  # noqa: E402
@@ -134,9 +134,7 @@ STEM = "locust_circ_stats_figure"
 CAPTION = (
     "Locust circular statistics. (a) Lateral virtual swarms presented to a marching "
     "locust. (b) Leave-one-out expected log predictive density of the bimodal "
-    "and unimodal course models (+/- one standard error). Influential steps in "
-    "the unimodal fit (48 with Pareto k above 0.7) limit the precision of this "
-    "comparison. (c) Predictive check, "
+    "and unimodal course models (+/- one standard error). (c) Predictive check, "
     "one polar plot per model: each model's replicated posterior-predictive "
     "direction density (von Mises KDE, median and pointwise 90% HDI band) against the "
     "observed bootstrap KDE (solid line). (d) The hypothesis test on the "
@@ -239,7 +237,7 @@ PANEL_F_INSET_Y = PANEL_D[1] - ROW_2_TOP
 #: The swarm's dots. ``SWARM_DOT_PT`` is the drawn diameter in points and
 #: ``SWARM_PACK_GAP`` the packing clearance as a multiple of it: at gap 1.0 the
 #: dots only just touch, and the densely-populated vectorial-encoding row - all
-#: 52 animals crowded between 0.15 and 0.5 - merges into a solid block of
+#: animals crowded between 0.15 and 0.5 - merges into a solid block of
 #: squares.
 #: PANEL_F's height is set from the packing itself at draw time (see build):
 #: the house function works in points, so any other height draws a packing it
@@ -380,30 +378,22 @@ def build_models(df):
     return models.build_models(df)
 
 
-def load_fits(model_bimodal, model_unimodal):
-    """Load the pinned bimodal/unimodal fit snapshots from unwrap-data
+def load_fits(model_bimodal, model_unimodal, df):
+    """Load the pinned bimodal/unimodal fits (:func:`fit.load_pinned`)
     and attach the per-observation log-likelihood."""
-    data_root = pathlib.Path(os.environ.get("UNWRAP_DATA_ROOT",
-                                            str(pathlib.Path.home() / ".cache" / "unwrap-data")))
-    os.environ["UNWRAP_PY_FIT_CACHE"] = "1"
-    os.environ["UNWRAP_PY_FIT_CACHE_DIR"] = str(data_root / "unwrap-data" / "fit_cache")
-
     out = []
-    for name, model in (("locust_direction_bimodal", model_bimodal),
-                        ("locust_direction_unimodal", model_unimodal)):
-        snap = fit_cache.load_snapshot(name)
-        idata = az.from_netcdf(snap) if not isinstance(snap, az.InferenceData) else snap
-        idata = models.name_sorted(idata)
+    for kind, model in (("bimodal", model_bimodal), ("unimodal", model_unimodal)):
+        idata = fit.load_pinned(kind, df=df)
         with model:
             idata = pm.compute_log_likelihood(idata, progressbar=False)
         out.append(idata)
-    return out
+    return tuple(out)
 
 
 # ---------------------------------------------------------------------------
 # panel a: replay the reference artwork geometry
 # ---------------------------------------------------------------------------
-def _path_from_items(items):
+def path_from_items(items):
     """Turn extracted PDF path items into a matplotlib Path.
 
     PDF path construction is continuous: every segment starts where the
@@ -461,7 +451,7 @@ PHOTO_OVERSAMPLE = 2.0
 PHOTO_BG_FLOOR = 250
 
 
-def _photo_alpha(sprite, floor=PHOTO_BG_FLOOR):
+def photo_alpha(sprite, floor=PHOTO_BG_FLOOR):
     """Alpha for the sprite: 0 over the photographic background.
 
     The reference figure clips every placement to the locust's outline, so
@@ -482,7 +472,7 @@ def _photo_alpha(sprite, floor=PHOTO_BG_FLOOR):
     return np.where(background, 0, 255).astype("uint8")
 
 
-def _photo_layer(spec, oversample=PHOTO_OVERSAMPLE):
+def photo_layer(spec, oversample=PHOTO_OVERSAMPLE):
     """Stitch the locust photos into one RGBA layer.
 
     The reference panel places twelve clipped windows of a single
@@ -496,7 +486,7 @@ def _photo_layer(spec, oversample=PHOTO_OVERSAMPLE):
     ``(left, top, right, bottom)`` in points, top-left origin.
     """
     sprite = PIL.Image.open(ASSETS / spec["sprite"]).convert("RGB")
-    alpha = PIL.Image.fromarray(_photo_alpha(sprite), mode="L")
+    alpha = PIL.Image.fromarray(photo_alpha(sprite), mode="L")
     w_px, h_px = sprite.size
 
     # page-space bounds of all the windows (top-left origin).  The placements
@@ -549,13 +539,13 @@ def draw_panel_a(ax, spec):
     _x = lambda v: v * s + off_x        # noqa: E731 - one-liners in a replay
     _y = lambda v: v * s + off_y
 
-    layer, (left, top, right, bottom) = _photo_layer(spec)
+    layer, (left, top, right, bottom) = photo_layer(spec)
     ax.imshow(np.asarray(layer),
               extent=(_x(left), _x(right), _y(top), _y(bottom)),
               origin="lower", zorder=50, interpolation="lanczos")
 
     for i, d in enumerate(spec["paths"]):
-        p = _path_from_items(d["items"])
+        p = path_from_items(d["items"])
         if p is None:
             continue
         p = p.transformed(Affine2D().scale(s, s).translate(off_x, off_y))
@@ -679,7 +669,7 @@ POLAR_TICK_LABELS = (
 )
 
 
-def _page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
+def page_polar_axes(page, centre, r_out, ylim_max, tick_labels=None):
     """A polar axes on the page's grid, calibrated so that the r = 1.0 grid
     circle is a circle of ``r_out`` points about ``centre``.
 
@@ -693,16 +683,15 @@ def _page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
     the reference radius) scaled with the radius, which suits a polar of a
     similar size - a smaller panel sharing its column should pass labels
     hugging its own circle instead."""
-    ax = fig.add_axes([0, 0, 1, 1], projection="polar")
+    size = 2.0 * r_out * max(ylim_max, 1.0)
+    ax = page.axes(centre[0] - size / 2, centre[1] - size / 2, size, size, projection="polar")
     ax.set_ylim(0, ylim_max)
     ax.set_xlim(-np.pi, np.pi)
-    size = 2.0 * r_out * max(ylim_max, 1.0)
-    _place(ax, (centre[0] - size / 2, centre[1] - size / 2, size, size))
     centre_pt = np.asarray(ax.transData.transform((0.0, 0.0)), dtype=float)
     rim = np.asarray(ax.transData.transform((0.0, 1.0)), dtype=float)
-    r_pt = np.hypot(*(rim - centre_pt)) / fig.dpi * 72.0
+    r_pt = np.hypot(*(rim - centre_pt)) / page.fig.dpi * 72.0
     size *= r_out / r_pt
-    _place(ax, (centre[0] - size / 2, centre[1] - size / 2, size, size))
+    ax.set_position(page.bounds(centre[0] - size / 2, centre[1] - size / 2, size, size))
 
     ax.grid(color=GRID_GREY, linewidth=GRID_LW)
     ax.add_artist(PathPatch(Path.circle((0, 0), EDGE_RADIUS),
@@ -720,13 +709,11 @@ def _page_polar_axes(fig, centre, r_out, ylim_max, tick_labels=None):
         tick_labels = [(dx * scale, dy * scale, ha, text)
                        for dx, dy, ha, text in POLAR_TICK_LABELS]
     for dx, dy, ha, label in tick_labels:
-        fig.text((centre[0] + dx) / PAGE_W,
-                 (PAGE_H - (centre[1] + dy)) / PAGE_H, label,
-                 ha=ha, va="center", fontsize=TYPE_SZ, zorder=8)
+        page.text(centre[0] + dx, centre[1] + dy, label, ha=ha, fontsize=TYPE_SZ, zorder=8)
     return ax
 
 
-def draw_hypothesis_polar(fig, trace_bimodal, df):
+def draw_hypothesis_polar(page, trace_bimodal, df):
     """Panel d: the hypothesis test on the polar axes - the bimodal fit's
     posterior-predictive direction density (``posthoc
     .population_validation_stats``, a solid line over a tinted band, drawn
@@ -744,7 +731,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
         stats["density_median"], stats["density_lower"], stats["density_upper"])
 
     ylim_max = EDGE_RADIUS + np.max(density_upper) * 1.2
-    ax = _page_polar_axes(fig, POLAR_CENTER, POLAR_R_OUT, ylim_max)
+    ax = page_polar_axes(page, POLAR_CENTER, POLAR_R_OUT, ylim_max)
 
     # the model's predictive density over the uniform reference: solid line,
     # tinted band, both drawn above the dashed circle (the band is where the
@@ -780,11 +767,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
     # like panel a.  They go on a page-point overlay rather than on the polar
     # axes: the measured triangle heads come out exact in page coordinates,
     # and nothing needs to survive a polar transform.
-    overlay = fig.add_axes([0, 0, 1, 1], zorder=7)
-    overlay.set_xlim(0, PAGE_W)
-    overlay.set_ylim(PAGE_H, 0)  # top-left origin, like the panel-a stage
-    overlay.set_axis_off()
-    overlay.patch.set_visible(False)
+    overlay = page.canvas(zorder=7)
     cx, cy = POLAR_CENTER
     for theta, tip_r in ARROW_TIP_R.items():
         color = plots.UNIMODAL if theta == 0.0 else plots.BIMODAL
@@ -822,7 +805,7 @@ def draw_hypothesis_polar(fig, trace_bimodal, df):
     return ax, plotted
 
 
-def _pair_tick_labels(r_out):
+def pair_tick_labels(r_out):
     """The predictive-check pair's polar tick labels, a fixed distance outside
     their own r = 1.0 grid circle.  The reference page's offsets
     (``POLAR_TICK_LABELS``) are measured at its radius; scaled down by the
@@ -836,7 +819,7 @@ def _pair_tick_labels(r_out):
             (-(r_out + 3.8), 0.0, "right", "±180°"))
 
 
-def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
+def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
     Each polar carries one model's replicated posterior-predictive direction
@@ -865,7 +848,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
                                        np.max(stats["Unimodal"]["kde_upper"]),
                                        np.max(obs["kde_upper_bounds"]))
 
-    def _peak(median, grid):
+    def peak(median, grid):
         return {"max": float(np.max(median)),
                 "max_angle_deg": float(np.degrees(grid[int(np.argmax(median))]))}
 
@@ -874,8 +857,8 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
                                        ("Unimodal", plots.UNIMODAL)),
                                       POLAR_PAIR_CENTRES):
         model = stats[name]
-        ax = _page_polar_axes(fig, centre, POLAR_PAIR_R_OUT, ylim_max,
-                              tick_labels=_pair_tick_labels(POLAR_PAIR_R_OUT))
+        ax = page_polar_axes(page, centre, POLAR_PAIR_R_OUT, ylim_max,
+                             tick_labels=pair_tick_labels(POLAR_PAIR_R_OUT))
         ax.set_zorder(5)
         # the data first, then the model over it: the model's reproduction of
         # the data's shape is the subject of each polar, the data is the
@@ -895,7 +878,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
         ax.text(0.0, 0.0, name, color=colour, fontsize=KEY_SZ, ha="center",
                 va="center", zorder=7, clip_on=False,
                 bbox=dict(facecolor="white", edgecolor="none", pad=1.2))
-        plotted[name.lower()] = _peak(model["kde_median"], angles)
+        plotted[name.lower()] = peak(model["kde_median"], angles)
 
     # One key for the pair: what the solid black line is.  The key repeats
     # the data's drawn look - the grey bootstrap band behind the line, at the
@@ -910,11 +893,11 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     probe = stage.text(key_x, key_y, "Data", fontsize=KEY_SZ, family=FONT_FAMILY,
                        ha="left", va="center")
     try:
-        renderer = fig.canvas.get_renderer()
+        renderer = page.fig.canvas.get_renderer()
     except AttributeError:      # a bare Figure() only grows its Agg renderer at draw
         from matplotlib.backends.backend_agg import RendererAgg
-        renderer = RendererAgg(10, 10, fig.dpi)
-    text_w = probe.get_window_extent(renderer=renderer).width * 72.0 / fig.dpi
+        renderer = RendererAgg(10, 10, page.fig.dpi)
+    text_w = probe.get_window_extent(renderer=renderer).width * 72.0 / page.fig.dpi
     probe.remove()
     x0 = key_x - 0.5 * (line_len + gap + text_w)
     stage.fill_between([x0, x0 + line_len], key_y - 0.5 * band_h,
@@ -927,7 +910,7 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
     stage.text(x0 + line_len + gap, key_y, "Data", fontsize=KEY_SZ,
                family=FONT_FAMILY, ha="left", va="center", zorder=6)
 
-    plotted["data"] = _peak(obs["kde_median"], obs["kde_angles"])
+    plotted["data"] = peak(obs["kde_median"], obs["kde_angles"])
     plotted["estimate"] = "von Mises KDE, histogram estimate omitted"
     plotted["data_line"] = "solid (dashed is the uniform reference on this page)"
     return plotted
@@ -936,14 +919,8 @@ def draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df):
 # ---------------------------------------------------------------------------
 # composite
 # ---------------------------------------------------------------------------
-def _place(ax, rect):
-    """Position an axes with a PDF-point rectangle (x, y_top, w, h)."""
-    x, y, w, h = rect
-    ax.set_position([x / PAGE_W, (PAGE_H - y - h) / PAGE_H, w / PAGE_W, h / PAGE_H])
-
-
-class _house_panel:
-    """Run a house plotting function so it draws onto ``fig`` at ``rect``.
+class HousePanel:
+    """Run a house plotting function so it draws onto ``page`` at ``rect``.
 
     The house panels make a figure of their own (``plt.subplots(figsize=…,
     dpi=…)``), then ``plt.tight_layout()``, and set their type and stroke
@@ -962,28 +939,27 @@ class _house_panel:
     file.
     """
 
-    def __init__(self, fig, rect, mark_scale=MARK_SCALE, dash=None):
-        self.fig, self.rect, self.mark_scale, self.dash = fig, rect, mark_scale, dash
+    def __init__(self, page, rect, mark_scale=MARK_SCALE, dash=None):
+        self.page, self.rect, self.mark_scale, self.dash = page, rect, mark_scale, dash
         self.ax = None
 
     def __enter__(self):
-        fig, rect, scale = self.fig, self.rect, self.mark_scale
+        page, rect, scale = self.page, self.rect, self.mark_scale
 
         def subplots(*args, **kwargs):
             nrows = args[0] if args else 1
             ncols = args[1] if len(args) > 1 else 1
             if nrows * ncols != 1:
                 raise NotImplementedError(
-                    f"_house_panel places one axes; {nrows}x{ncols} requested")
+                    f"HousePanel places one axes; {nrows}x{ncols} requested")
             projection = (kwargs.get("subplot_kw") or {}).get("projection")
-            ax = fig.add_axes([0, 0, 1, 1], projection=projection)
-            _place(ax, rect)
-            ax.errorbar = _scaled(ax.errorbar, scale,
-                                  ("markersize", "capsize", "elinewidth",
-                                   "markeredgewidth"))
-            ax.axvline = _styled_vline(ax.axvline, scale, self.dash)
+            ax = page.axes(*rect, projection=projection)
+            ax.errorbar = with_scaled_style(ax.errorbar, scale,
+                                            ("markersize", "capsize", "elinewidth",
+                                             "markeredgewidth"))
+            ax.axvline = with_scaled_vline(ax.axvline, scale, self.dash)
             self.ax = ax
-            return fig, ax
+            return page.fig, ax
 
         self._saved = plt.subplots, plt.tight_layout, result_plots.FONT_SZ
         plt.subplots = subplots
@@ -995,7 +971,7 @@ class _house_panel:
         plt.subplots, plt.tight_layout, result_plots.FONT_SZ = self._saved
 
 
-def _scaled(method, factor, keys):
+def with_scaled_style(method, factor, keys):
     """Wrap a drawing call so the named style kwargs are scaled up."""
     def wrapper(*args, **kwargs):
         for key in keys:
@@ -1005,7 +981,7 @@ def _scaled(method, factor, keys):
     return wrapper
 
 
-def _styled_vline(method, factor, dash):
+def with_scaled_vline(method, factor, dash):
     """Wrap ``axvline``: scale the line width, and use the reference dash
     rhythm (``dash`` is a period in points) for any dashed reference line."""
     def wrapper(*args, **kwargs):
@@ -1043,7 +1019,7 @@ def unit_density_xlabel(fig, ax):
     return patch
 
 
-def _page_style():
+def set_page_style():
     """The page's type and stroke sizes: the house style moved to the
     reference figure's scale. Changes the global rcParams, so callers that
     should leave the notebook's style alone wrap it in ``mpl.rc_context``."""
@@ -1068,21 +1044,18 @@ def _page_style():
 
 
 def new_page():
-    """A blank page of the composite: ``(fig, stage)``, where ``stage`` is a
-    full-page axes in PDF points with a top-left origin."""
-    fig = Figure(figsize=(PAGE_W / 72.0, PAGE_H / 72.0), dpi=72)
-    stage = fig.add_axes([0, 0, 1, 1], zorder=0)
-    stage.set_xlim(0, PAGE_W)
-    stage.set_ylim(PAGE_H, 0)  # top-left origin
-    stage.set_axis_off()
-    return fig, stage
+    """A blank page of the composite: ``(page, stage)``, an :class:`unwrap.plots.Page`
+    and its full-page axes in points. The figure is not one of pyplot's, so a
+    notebook does not show it a second time."""
+    page = Page(PAGE_W, PAGE_H, fig=Figure(figsize=(PAGE_W / 72, PAGE_H / 72), dpi=72))
+    return page, page.canvas()
 
 
-def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
+def draw_loo_panel(page, trace_bimodal, trace_unimodal):
     """Panel b: PSIS-LOO ELPD of the two models with standard errors, drawn
     by the house ``plots.plot_loo_elpd`` onto the page. Returns the axes and
     the (model, ELPD, SE) rows."""
-    with _house_panel(fig, PANEL_B) as panel_b:
+    with HousePanel(page, PANEL_B) as panel_b:
         models = {"Bimodal": trace_bimodal, "Unimodal": trace_unimodal}
         plots.plot_loo_elpd(models, save=False)
     rows = posthoc.loo_elpd_rows(models)
@@ -1093,12 +1066,12 @@ def draw_loo_panel(fig, trace_bimodal, trace_unimodal):
     return panel_b.ax, rows
 
 
-def draw_density_panel(fig, trace_bimodal):
+def draw_density_panel(page, trace_bimodal):
     """Panel e: the posterior predictive density of the population mixture at
     the two hypothesised directions with 90% HDIs, against the uniform
     density, drawn by the house ``plots.plot_hypothesis_density``. Returns
     the axes and ``posthoc.hypothesis_density_stats``."""
-    with _house_panel(fig, PANEL_D, dash=UNIFORM_DASH) as panel_d:
+    with HousePanel(page, PANEL_D, dash=UNIFORM_DASH) as panel_d:
         plots.plot_hypothesis_density(trace_bimodal, save=False,
                                       uniform_text_off=PANEL_E_UNIFORM_OFF)
     stats = posthoc.hypothesis_density_stats(trace_bimodal)
@@ -1109,7 +1082,7 @@ def draw_density_panel(fig, trace_bimodal):
     return panel_d.ax, stats
 
 
-def draw_swarm_panel(fig, trace_bimodal):
+def draw_swarm_panel(page, trace_bimodal):
     """Panel f: the hypothesis test of panel e, one dot per animal, drawn by
     the house ``plots.plot_hypothesis_density_swarm``. Returns the axes.
 
@@ -1126,14 +1099,14 @@ def draw_swarm_panel(fig, trace_bimodal):
     sit level with panel c's polars. (The height cannot be predicted from
     the dot size alone: the greedy packer's stack reach is not monotonic in
     the packing distance.)"""
-    with _house_panel(fig, PANEL_F, dash=UNIFORM_DASH) as panel_f:
+    with HousePanel(page, PANEL_F, dash=UNIFORM_DASH) as panel_f:
         plots.plot_hypothesis_density_swarm(
             trace_bimodal, save=False, dot_pt=SWARM_DOT_PT,
             pack_gap=SWARM_PACK_GAP, xlim=PANEL_F_XLIM, xticks=PANEL_F_XTICKS,
             uniform_label=False)
     f_x, _, f_w, _ = PANEL_F
     f_h = abs(panel_f.ax.get_ylim()[0]) * 2
-    _place(panel_f.ax, (f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
+    panel_f.ax.set_position(page.bounds(f_x, PANEL_F_CENTER_Y - 0.5 * f_h, f_w, f_h))
     return panel_f.ax
 
 
@@ -1146,39 +1119,39 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     log-likelihood) are loaded from the pinned snapshots unless they are
     passed, as the notebook does. ``schematic_only`` draws panel a alone,
     which needs neither."""
-    _page_style()
+    set_page_style()
 
     if not schematic_only and (df is None or trace_bimodal is None or trace_unimodal is None):
         df = load_data()
         model_bimodal, model_unimodal = build_models(df)
-        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal)
+        trace_bimodal, trace_unimodal = load_fits(model_bimodal, model_unimodal, df)
 
-    fig, stage = new_page()
+    page, stage = new_page()
 
     # panel a from the reference artwork geometry
     spec = json.loads((ASSETS / "panel_a.json").read_text())
     draw_panel_a(stage, spec)
     draw_panel_titles(stage)
     if schematic_only:
-        return fig, {}
+        return page.fig, {}
 
     # panels b and e: the house functions, drawn straight onto the page
-    ax_b, rows = draw_loo_panel(fig, trace_bimodal, trace_unimodal)
-    ax_e, stats = draw_density_panel(fig, trace_bimodal)
+    ax_b, rows = draw_loo_panel(page, trace_bimodal, trace_unimodal)
+    ax_e, stats = draw_density_panel(page, trace_bimodal)
 
     # panel d: the hypothesis test on the predictive-density scale, polar,
     # with the two hypothesis densities marked at their angles
-    ax_d, polar_plotted = draw_hypothesis_polar(fig, trace_bimodal, df)
+    ax_d, polar_plotted = draw_hypothesis_polar(page, trace_bimodal, df)
     ax_d.set_zorder(5)
 
     # panel c: the predictive check, one polar per model against the data;
     # sets its own axes zorder
-    predictive_plotted = draw_predictive_pair(fig, stage, trace_bimodal,
+    predictive_plotted = draw_predictive_pair(page, stage, trace_bimodal,
                                               trace_unimodal, df)
     stage.set_zorder(0)
 
     # panel f: panel e's test, one dot per animal
-    ax_f = draw_swarm_panel(fig, trace_bimodal)
+    ax_f = draw_swarm_panel(page, trace_bimodal)
 
     hip = posthoc.hypothesis_elpd_individual_stats(trace_bimodal)
     n_ind = int(hip["n_ind"])
@@ -1230,8 +1203,8 @@ def build_figure(df=None, trace_bimodal=None, trace_unimodal=None, *,
     }
     # panels e and f share the density/order figure's density units
     for ax in (ax_e, ax_f):
-        unit_density_xlabel(fig, ax)
-    return fig, plotted
+        unit_density_xlabel(page.fig, ax)
+    return page.fig, plotted
 
 
 
@@ -1253,7 +1226,7 @@ NOTEBOOK_DPI = 110
 
 
 def show_page(fig, region=None, dpi=NOTEBOOK_DPI):
-    """Display ``fig`` (a page from :func:`new_page`), or only the page
+    """Display ``fig`` (the figure of a page from :func:`new_page`), or only the page
     ``region`` that a panel occupies (see :data:`NOTEBOOK_REGIONS`), as a
     PNG at ``dpi``."""
     import io
@@ -1280,56 +1253,56 @@ def schematic():
 def panel_b(trace_bimodal, trace_unimodal):
     """Panel b from the fits: PSIS-LOO ELPD of the two models."""
     with mpl.rc_context():
-        _page_style()
-        fig, stage = new_page()
+        set_page_style()
+        page, stage = new_page()
         draw_panel_titles(stage, "b")
-        draw_loo_panel(fig, trace_bimodal, trace_unimodal)
-        return show_page(fig, "b")
+        draw_loo_panel(page, trace_bimodal, trace_unimodal)
+        return show_page(page.fig, "b")
 
 
 def panel_c(trace_bimodal, trace_unimodal, df):
     """Panel c from the fits: each model's replicated heading density
     against the data, one polar plot per model."""
     with mpl.rc_context():
-        _page_style()
-        fig, stage = new_page()
+        set_page_style()
+        page, stage = new_page()
         draw_panel_titles(stage, "c")
-        draw_predictive_pair(fig, stage, trace_bimodal, trace_unimodal, df)
-        return show_page(fig, "c")
+        draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df)
+        return show_page(page.fig, "c")
 
 
 def panel_d(trace_bimodal, df):
     """Panel d from the bimodal fit: its predictive heading density, with
     the two hypotheses marked where they score."""
     with mpl.rc_context():
-        _page_style()
-        fig, stage = new_page()
+        set_page_style()
+        page, stage = new_page()
         draw_panel_titles(stage, "d")
-        draw_hypothesis_polar(fig, trace_bimodal, df)
-        return show_page(fig, "d")
+        draw_hypothesis_polar(page, trace_bimodal, df)
+        return show_page(page.fig, "d")
 
 
 def panel_e(trace_bimodal):
     """Panel e from the bimodal fit: the predictive density at the two
     hypothesised directions against the uniform density."""
     with mpl.rc_context():
-        _page_style()
-        fig, stage = new_page()
+        set_page_style()
+        page, stage = new_page()
         draw_panel_titles(stage, "e")
-        ax, _ = draw_density_panel(fig, trace_bimodal)
-        unit_density_xlabel(fig, ax)
-        return show_page(fig, "e")
+        ax, _ = draw_density_panel(page, trace_bimodal)
+        unit_density_xlabel(page.fig, ax)
+        return show_page(page.fig, "e")
 
 
 def panel_f(trace_bimodal):
     """Panel f from the bimodal fit: panel e's test for each animal."""
     with mpl.rc_context():
-        _page_style()
-        fig, stage = new_page()
+        set_page_style()
+        page, stage = new_page()
         draw_panel_titles(stage, "f")
-        ax = draw_swarm_panel(fig, trace_bimodal)
-        unit_density_xlabel(fig, ax)
-        return show_page(fig, "f")
+        ax = draw_swarm_panel(page, trace_bimodal)
+        unit_density_xlabel(page.fig, ax)
+        return show_page(page.fig, "f")
 
 
 def paper_figure(df, trace_bimodal, trace_unimodal):
@@ -1341,21 +1314,17 @@ def paper_figure(df, trace_bimodal, trace_unimodal):
 # ---------------------------------------------------------------------------
 # output: generated figures + committed review snapshots
 # ---------------------------------------------------------------------------
-def _fit_spec(name):
-    """The sampling settings recorded alongside the cached snapshot."""
-    meta = fit_cache.cache_dir() / f"{name}.meta.json"
-    if not meta.exists():
-        return {"snapshot": None}
-    info = json.loads(meta.read_text())
-    return {"snapshot": str(fit_cache.cache_dir() / f"{name}.nc"),
-            "sha256": info.get("sha256"), **info.get("extra", {})}
+def fit_spec(kind):
+    """The pinned fit's file, checksum and sampling settings."""
+    path = f"fit_cache/{fit.FITS[kind]}.nc"
+    return {"snapshot": path, "sha256": fit.PIN_SHA256[path], **fit.meta(kind)}
 
 
 #: panel b's ELPDs as printed on the reference page (pre-rediscretization data)
 REFERENCE_PAGE_ELPD = {"Unimodal": (-3502.0, 38.8), "Bimodal": (-3403.8, 39.2)}
 
 
-def _panel_b_elpd_note(loo_elpd):
+def panel_b_elpd_note(loo_elpd, n_headings):
     """Provenance line comparing panel b's plotted ELPDs with the reference
     page's, read from the plotted values so a refit cannot leave it stale."""
     got = {row["model"]: (row["elpd"], row["se"]) for row in loo_elpd}
@@ -1363,10 +1332,9 @@ def _panel_b_elpd_note(loo_elpd):
              f"(reference page {ref[0]:.1f} +/- {ref[1]:.1f})"
              for name, ref in REFERENCE_PAGE_ELPD.items()]
     return ("Panel b's cached fits give ELPD " + "; ".join(parts) + ". The "
-            "reference page predates the trajectory rediscretization fix "
-            "(unwrap PR #171), which raised the directional data from 2,435 to "
-            "2,669 headings, so its ELPDs are not on the same data and differ "
-            "accordingly.")
+            "reference page was drawn from 2,435 headings on an earlier step "
+            f"table; this figure has {n_headings:,} headings, so the two sets of "
+            "ELPDs are not on the same data and cannot be compared.")
 
 
 def provenance(plotted):
@@ -1383,6 +1351,8 @@ def provenance(plotted):
         "code_revision": pinned.code_revision(REPO),
         "data_repository": "jgraving/unwrap-data",
         "data_revision": pinned.code_revision(data_root / "unwrap-data"),
+        "fits_repository": pinned.FITS_REPO,
+        "fits_revision": fit.PIN_REVISION,
         "font_family": FONT_FAMILY,
         "fonts": {face: font["file"] for face, font in resolve_fonts(family=FONT_FAMILY).items()},
         "python": platform.python_version(),
@@ -1395,8 +1365,7 @@ def provenance(plotted):
                     "reference PDF and replayed; the sprite is the virtual-swarm "
                     "photograph inside it",
         },
-        "fits": {name: _fit_spec(name) for name in
-                 ("locust_direction_bimodal", "locust_direction_unimodal")},
+        "fits": {fit.FITS[kind]: fit_spec(kind) for kind in ("bimodal", "unimodal")},
         "plotted_values": plotted,
         "corrections": [
             "panel a records 34 path primitives: the first extraction pass kept "
@@ -1456,7 +1425,7 @@ def provenance(plotted):
             "the dot size alone, because the greedy packer's stack reach is not "
             "monotonic in the packing distance.  Dots are packed 1.25 times "
             "their own diameter apart: packed at their own size they only touch, "
-            "and the vectorial-encoding row, where all 52 animals fall between "
+            "and the vectorial-encoding row, where all animals fall between "
             "0.15 and 0.5 on the density axis, then reads as one solid block.",
         ],
         "known_differences": [
@@ -1474,7 +1443,7 @@ def provenance(plotted):
             "right column 260 against 296).",
             "Text is set in Arial; the reference page uses Helvetica Neue, whose "
             "glyph widths differ by 1-4% at the same size and position.",
-            _panel_b_elpd_note(plotted["loo_elpd"]),
+            panel_b_elpd_note(plotted["loo_elpd"], plotted["observations"]),
         ],
         "verification": {
             "panel_d_against_the_previous_build": {
@@ -1649,16 +1618,17 @@ def main_composite(argv=None):
 
 SUPP_STEM = "locust_direction_supplement_figures"
 
-#: unwrap-data revision the fits and trajectories come from (the driver's
-#: LOCUST_DECISION_PIN in tools/reproduce_paper.py).
-DATA_REVISION = fit.PIN_REVISION
+#: unwrap-data revision the trajectories come from (the driver's
+#: LOCUST_DECISION_PIN in tools/reproduce_paper.py). The fits are from
+#: unwrap-fits (``fit.PIN_REVISION``).
+DATA_REVISION = "4b566bc18e07f0e2b9124c122a54ad3f7c0f63e4"
 
 #: Every file this script reads from the unwrap-data checkout.
 INPUT_SHA256 = {
-    "fit_cache/locust_direction_bimodal.nc": "602c2d12dca71836177f21bfa4c61ff226a6db6531b0405b20af0de10ca0452c",
-    "fit_cache/locust_direction_bimodal.meta.json": "1f6fd5d269169bbfba9d1318e190679866940f10a4b52cbb2547affbdc865719",
-    "fit_cache/locust_direction_unimodal.nc": "62c681aa3ac250a5a282afd224004d31b1d2ca8930edc5deb4ade48f29d33b4d",
-    "fit_cache/locust_direction_unimodal.meta.json": "1f2e8ea90f2206541424b1fa0734f121881772297f28255a0c1ba254a3a788b7",
+    "fit_cache/locust_direction_bimodal.nc": "d6b78012d36cb92c6b12dc595256720743b5a47089ab91de376ecfb437abcb66",
+    "fit_cache/locust_direction_bimodal.meta.json": "9a9858dd721dea8288dea394c876dbd83a7adcfda7e5c81a375615d7703e5565",
+    "fit_cache/locust_direction_unimodal.nc": "4cae3d3bf62562d44fc4ad3452ab0de2c17ca1283d828f1bc0f7599e57bda749",
+    "fit_cache/locust_direction_unimodal.meta.json": "8e132e7b81e35c2fa954024d2e48fc36494e892120b1b510d57d606e38adc2fa",
     "directional/XY_raw_50cm__20230826_1021.parquet": "22c937bd7fefe5261fd4f91935ec982c2cde6e6a4dfcd6fe526683255a93ba0b",
     "directional/XY_raw_50cm__20230826_1051.parquet": "a87da7354b721691ab99a173f3bceb93167ca713531f5e5189837a8d1a541d15",
     "directional/XY_raw_50cm__20230826_1121.parquet": "20ac8fc5c816c90b50299efec08c142da039b6bac5f972c07a9964fb37cde6e1",
@@ -1826,7 +1796,7 @@ def main_supplements(argv=None):
 
     apply_style(plots)
 
-    df = fit.load_steps(data_root=checkout)
+    df = fit.load_steps(data_root=checkout.parent)
     need = sorted({fit for n in names for fit in FIGURES[n][2]})
     fits = supp_load_fits(checkout, df, need)
 

@@ -1,27 +1,13 @@
 # Locust density/order: post-fit computation.
 #
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb (no standalone
-# output). R twin of notebooks/locust_marching/posthoc.py: the five predictor
-# sets, the sampling gates, the summaries of the model of one mean direction per
+# output). R twin of notebooks/locust_marching/posthoc.py: the sampling
+# gates, the summaries of the model of one mean direction per
 # locust, and the bootstrap and posterior predictive simulation of the full
 # model. The full model itself, its leave-one-individual-out comparison and its
 # predictions are in direction_agreement.R. The notebook keeps the data, the
 # preprocessing, the seeds and the printed diagnostics, and calls the figure
 # builders from plots.R (this folder).
-
-
-# The five predictor sets of the full model, each used for both concentrations
-# (R twin of locust_marching models.MODELS).
-candidate_rhs <- c("Intercept-only" = "1", "Density" = "t_density",
-  "Order" = "t_order", "Density + Order" = "t_density + t_order",
-  "Density x Order" = "t_density * t_order")
-
-rhs_terms <- function(rhs) {
-  if (rhs == "1") return(character())
-  c(if (grepl("t_density", rhs, fixed = TRUE)) "t_density",
-    if (grepl("t_order", rhs, fixed = TRUE)) "t_order",
-    if (grepl("*", rhs, fixed = TRUE)) "t_density:t_order")
-}
 
 # Hard gates on every population, group-level and sd parameter: R-hat,
 # bulk ESS and tail ESS (posterior package definitions) and the number of
@@ -91,9 +77,9 @@ individual_ppc_simulation <- function(fit, data) {
     empirical <- replicate(B_INDIV, mean(cos(y[sample.int(length(y), length(y), replace = TRUE)])))
     predictive <- rowMeans(cos(yrep[, ii, drop = FALSE]))
     rbind(data.frame(animal_metadata[j, ], source = "data bootstrap",
-      as.list(interval_row(empirical))),
+      as.list(interval_row(empirical, prob = 0.9))),
       data.frame(animal_metadata[j, ], source = "posterior predictive",
-      as.list(interval_row(predictive))))
+      as.list(interval_row(predictive, prob = 0.9))))
   }))
   list(yrep = yrep, animal_rows = animal_rows, animal_metadata = animal_metadata,
   individual_ppc = individual_ppc)
@@ -120,9 +106,9 @@ cell_ppc_stats <- function(animal_metadata, data, animal_rows, yrep) {
     })
     g <- animal_metadata[animals[1], c("order", "density")]
     rbind(data.frame(g, source = "data bootstrap", n_an = length(animals),
-      as.list(interval_row(empirical))),
+      as.list(interval_row(empirical, prob = 0.9))),
       data.frame(g, source = "posterior predictive", n_an = length(animals),
-      as.list(interval_row(predictive))))
+      as.list(interval_row(predictive, prob = 0.9))))
   }))
 }
 
@@ -130,28 +116,105 @@ cell_ppc_stats <- function(animal_metadata, data, animal_rows, yrep) {
 # ---------------------------------------------------------------------
 # Step 1: one mean direction per locust
 # ---------------------------------------------------------------------
-# One row per locust: the direction y of its mean step (the steps have equal
-# length) and its scaled predictors.
-mean_direction_table <- function(data) {
-  ids <- droplevels(factor(data$animal_id))
-  first <- match(levels(ids), as.character(data$animal_id))
-  data.frame(animal_id = levels(ids),
-    y = atan2(as.vector(rowsum(sin(data$y), ids)), as.vector(rowsum(cos(data$y), ids))),
-    data[first, c("order", "density", "t_density", "t_order")], row.names = NULL)
-}
-
-# Agreement between the locusts' mean directions by order, at the mean density
+# Between-locust concentration by order, at the mean density
 # over the headings: mean resultant length with its 90% HDI.
 mean_direction_order_effects <- function(fit, data) {
   grid <- data.frame(t_order = 2 * order_levels - 1, t_density = mean(data$t_density))
   k <- posterior_linpred(fit, newdata = grid, dpar = "kappa", transform = TRUE)
   do.call(rbind, lapply(seq_along(order_levels), function(j)
-    data.frame(quantity = "agreement", order = order_levels[j],
+    data.frame(level = "between", order = order_levels[j],
       as.list(interval_row(resultant_length_from_concentration(k[, j]), prob = 0.9)))))
 }
 
-# Mean resultant length of the locusts' mean directions at each order.
-observed_agreement <- function(means) {
-  g <- split(means$y, factor(means$order))
-  data.frame(order = sort(unique(means$order)), observed = vapply(g, resultant_length, 0))
+# The two quantities that the models describe, computed from the headings at
+# each order: `within` is the mean resultant length of a locust's headings,
+# averaged over the locusts with at least `min_steps` steps (with few steps it
+# is biased upwards), and `between` that of the locusts' mean directions.
+observed_resultant_lengths <- function(data, min_steps = 10) {
+  means <- mean_direction_table(data)
+  headings <- split(data$y, droplevels(factor(data$animal_id)))
+  within <- vapply(headings, resultant_length, 0)[means$animal_id]
+  enough <- lengths(headings)[means$animal_id] >= min_steps
+  order <- factor(means$order)
+  data.frame(level = rep(c("within", "between"), each = nlevels(order)),
+    order = rep(as.numeric(levels(order)), 2),
+    value = c(tapply(within[enough], order[enough], mean), tapply(means$y, order, resultant_length)))
+}
+
+# ---------------------------------------------------------------------
+# Tables
+# ---------------------------------------------------------------------
+# What each population parameter describes, by its name in the code.
+model_terms <- c(density = "t_density", order = "t_order", "density \u00d7 order" = "t_density:t_order")
+MEAN_DIRECTION_PARAMETERS <- c(
+  "Mean direction: intercept" = "b_Intercept",
+  stats::setNames(paste0("b_", model_terms), paste0("Mean direction: ", names(model_terms))),
+  "Between locusts, \u03ba: intercept" = "b_kappa_Intercept",
+  stats::setNames(paste0("b_kappa_", model_terms),
+                  paste0("Between locusts, \u03ba: ", names(model_terms))))
+FULL_MODEL_PARAMETERS <- c(
+  "Mean direction of all locusts, \u03bc" = "mu",
+  "Between locusts, \u03ba_\u03bc: intercept" = "kmu_intercept",
+  stats::setNames(sprintf("kmu_slope[%s]", model_terms),
+                  paste0("Between locusts, \u03ba_\u03bc: ", names(model_terms))),
+  "Within locusts, \u03ba: intercept" = "kappa_intercept",
+  stats::setNames(sprintf("kappa_slope[%s]", model_terms),
+                  paste0("Within locusts, \u03ba: ", names(model_terms))),
+  "Within locusts, \u03ba: SD of the differences between locusts" = "sigma")
+
+# Mean and 90% HDI of the population parameters in `draws`, described in words
+# with their names in the code. `parameters` is one of the two lists above.
+# Directions (the first parameter of both) are in radians.
+population_table <- function(draws, parameters) {
+  parameters <- parameters[parameters %in% posterior::variables(draws)]
+  rows <- vapply(seq_along(parameters), function(i) interval_row(
+    as.numeric(posterior::extract_variable(draws, parameters[[i]])), angular = i == 1L, prob = 0.9),
+    c(mean = 0, low = 0, high = 0))
+  data.frame(parameter = names(parameters), round(t(rows), 2), name = unname(parameters))
+}
+
+# The estimates of the figures (order_effects_plot) as a table: one row per
+# order, with the mean and 90% HDI of each level.
+effects_table <- function(effects) {
+  effects$text <- sprintf("%.2f [%.2f, %.2f]", effects$mean, effects$low, effects$high)
+  columns <- lapply(split(effects$text, factor(effects$level, intersect(c("within", "between"), effects$level))), c)
+  data.frame(order = sort(unique(effects$order)), columns)
+}
+
+# ---------------------------------------------------------------------
+# Posterior predictive check of both levels
+# ---------------------------------------------------------------------
+# Mean resultant length within and between locusts in each condition, from each
+# locust's mean vector `z` (complex, draw x locust), its number of headings `n`
+# and its condition (a factor). `within` averages the lengths of the locusts
+# with at least `min_steps` headings, `between` is the length of the mean of all
+# locusts' directions. Returns two matrices (draw x condition).
+condition_resultant_lengths <- function(z, n, condition, min_steps = 10) {
+  of <- function(f) vapply(levels(condition), f, numeric(nrow(z)))
+  shape <- function(x) matrix(x, nrow(z), dimnames = list(NULL, levels(condition)))
+  list(within = shape(of(function(k)
+         rowMeans(Mod(z[, condition == k & n >= min_steps, drop = FALSE])))),
+       between = shape(of(function(k) {
+         here <- z[, condition == k, drop = FALSE]
+         Mod(rowMeans(here / Mod(here)))
+       })))
+}
+
+# Compares the variation within and between locusts in the data with new
+# experiments simulated from the full model (simulate_new_individuals), one per
+# posterior draw. One row per level and condition: the observed value, and the
+# mean and 90% HDI of the simulations.
+resultant_length_ppc <- function(fit, data, n_draws = 1000L, min_steps = 10) {
+  d <- fit$data
+  first <- match(d$ids, as.character(data$animal_id))
+  condition <- interaction(data$order[first], data$density[first], drop = TRUE)
+  one <- first[match(levels(condition), as.character(condition))]
+  lengths_of <- function(z) condition_resultant_lengths(z, d$n, condition, min_steps)
+  observed <- lengths_of(matrix(complex(real = d$C, imaginary = d$S) / d$n, 1))
+  simulated <- lengths_of(simulate_new_individuals(fit,
+    sample.int(posterior::ndraws(fit$draws), n_draws)))
+  do.call(rbind, lapply(c("within", "between"), function(level)
+    data.frame(level = level, order = data$order[one], density = data$density[one],
+      observed = observed[[level]][1, ],
+      t(apply(simulated[[level]], 2, interval_row, prob = 0.9)), row.names = NULL)))
 }

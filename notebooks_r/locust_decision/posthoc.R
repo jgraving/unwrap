@@ -3,8 +3,8 @@
 # Sourced by notebooks_r/locust_decision/locust_decision.ipynb
 # (no standalone output). R twin of notebooks/locust_decision/posthoc.py: the von
 # Mises mixture math and KDE helpers, the posterior state extraction
-# and convergence diagnostics, the PSIS-LOO helper, the hypothesis and
-# alignment summary builders, and the PSOCK posterior-predictive
+# and convergence diagnostics, the PSIS-LOO helper, the parameter
+# and hypothesis tables, and the PSOCK posterior-predictive
 # simulation. The notebook keeps the data, the preprocessing, the fits
 # (and their fit-cache names), the seeds and the printed post-hoc
 # tables, and calls the figure builders from
@@ -70,7 +70,7 @@ kde_basis <- function(theta, y, bw) {
 }
 
 density_frame <- function(theta, draws) {
-  qs <- t(apply(draws, 1, quantile, probs = c(0.025, 0.5, 0.975)))
+  qs <- t(apply(draws, 1, quantile, probs = c(0.05, 0.5, 0.95)))
   data.frame(theta = theta, low = qs[, 1], center = qs[, 2], high = qs[, 3])
 }
 
@@ -90,7 +90,8 @@ extract_state <- function(fit, bimodal = TRUE) {
   }
   m1 <- wrap_pi(predict_matrix("mu"))
   k1 <- predict_matrix("kappa", transform = TRUE)
-  p1 <- get("b_popone_Intercept")
+  # The one-direction model's population direction is the parameter mu_pop.
+  p1 <- get(if (bimodal) "b_popone_Intercept" else "mu_pop")
   kp1 <- softplus(get("b_kappa_Intercept"))
   if (!bimodal) {
     return(list(draws = draw_index, muone = m1, kone = k1,
@@ -180,6 +181,7 @@ check_sorted_names <- function(state) {
   invisible(TRUE)
 }
 
+# Prints the convergence checks and stops if one fails.
 diagnose_state <- function(fit, state) {
   check_sorted_names(state)
   # NUTS divergences from the sampler parameters (count_divergences).
@@ -196,15 +198,18 @@ diagnose_state <- function(fit, state) {
   # Angular R-hat is the centred circular R-hat (circular_rhat). Every ESS
   # and R-hat calculation receives an [iteration x chain] matrix.
   failed <- table[!is.finite(table$rhat) | table$rhat >= 1.01 |
-    !is.finite(table$ess_bulk) | table$ess_bulk <= 400, , drop = FALSE]
+    !is.finite(table$ess_bulk) | table$ess_bulk <= 400 |
+    !is.finite(table$ess_tail) | table$ess_tail <= 400, , drop = FALSE]
   # Print the evidence, not only the failures: an empty failure table alone
   # can't be told apart from a table that checked nothing.
   worst_rhat <- which.max(table$rhat)
   worst_ess <- which.min(table$ess_bulk)
-  cat(sprintf("[gate] %d quantities (%d angular): rhat_max=%.4f @%s ess_bulk_min=%.0f @%s failed=%d\n",
+  worst_tail <- which.min(table$ess_tail)
+  cat(sprintf("[gate] %d quantities (%d angular): rhat_max=%.4f @%s ess_bulk_min=%.0f @%s ess_tail_min=%.0f @%s failed=%d\n",
     nrow(table), sum(is_direction(table$parameter)),
     table$rhat[worst_rhat], table$parameter[worst_rhat],
-    table$ess_bulk[worst_ess], table$parameter[worst_ess], nrow(failed)))
+    table$ess_bulk[worst_ess], table$parameter[worst_ess],
+    table$ess_tail[worst_tail], table$parameter[worst_tail], nrow(failed)))
   if (nrow(failed) > 0L) print(failed, row.names = FALSE)
   stopifnot(nrow(failed) == 0L, is.na(divergences) || divergences == 0)
   table
@@ -239,7 +244,7 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
   result
 }
 
-# The 52 animal sections of the predictive check are independent, so
+# The animal sections of the predictive check are independent, so
 # they run on a PSOCK cluster (fresh child R processes) instead of
 # in the kernel. Workers are seeded per (model, animal), so results do
 # not depend on the core count. (The earlier parallelize attempt used
@@ -352,21 +357,11 @@ hypothesis_arrays <- function(state, clip = FALSE) {
   list(forward = forward, perpendicular = log_add_exp(left, right) - log(2))
 }
 
-hypothesis_interval <- function(x, mode = c("density", "elpd", "alignment")) {
-  mode <- match.arg(mode)
-  if (mode == "elpd") {
-    center <- mean(x)
-    error <- 1.96 * sd(x) / sqrt(length(x))
-    return(c(center = center, low = center - error, high = center + error))
-  }
-  bounds <- linear_hdi(x)
-  if (mode == "density") {
-    return(c(center = exp(median(x)), low = exp(unname(bounds[1])), high = exp(unname(bounds[2]))))
-  }
-  c(center = mean(x), low = unname(bounds[1]), high = unname(bounds[2]))
-}
-
-make_hyp_table <- function(arrays, mode, pooled = FALSE) {
+# One row per hypothesis and locust (and the mean over locusts, `Pooled`):
+# median and 90% HDI of the predictive density in the hypothesis's direction,
+# and the posterior probability that the lateral density is higher. `arrays`
+# holds log densities (hypothesis_arrays).
+make_hyp_table <- function(arrays, pooled = FALSE) {
   f <- arrays$forward
   p <- arrays$perpendicular
   stopifnot(is.matrix(f), identical(dim(f), dim(p)))
@@ -376,18 +371,53 @@ make_hyp_table <- function(arrays, mode, pooled = FALSE) {
     p <- rbind(p, colMeans(p))
     labels <- c(labels, "Pooled")
   }
+  interval <- function(x) exp(c(median(x), linear_hdi(x, 0.9)))
   do.call(rbind, lapply(seq_len(nrow(f)), function(i) {
-    z <- rbind(hypothesis_interval(f[i, ], mode), hypothesis_interval(p[i, ], mode))
+    z <- rbind(interval(f[i, ]), interval(p[i, ]))
     data.frame(individual = labels[i], hypothesis = c("Optic flow", "Vec. encoding"),
       center = z[, 1], low = z[, 2], high = z[, 3],
       probability = mean(p[i, ] > f[i, ]), row.names = NULL)
   }))
 }
 
-alignment_arrays <- function(state) {
-  w <- state$weight
-  stopifnot(is.matrix(w), identical(dim(w), dim(state$muone)))
-  list(forward = w * cos(state$muone) + (1 - w) * cos(state$mutwo),
-       perpendicular = w * cos(2 * (state$muone - pi / 2)) +
-         (1 - w) * cos(2 * (state$mutwo - pi / 2)))
+# The comparison of the two hypotheses for the population: the predictive
+# density in each direction and their ratio (median and 90% HDI).
+hypothesis_table <- function(arrays) {
+  forward <- exp(as.numeric(arrays$forward))
+  lateral <- exp(as.numeric(arrays$perpendicular))
+  rows <- list("Forward, 0\u00b0 (optic flow)" = forward,
+               "Lateral, \u00b190\u00b0 (vectorial encoding)" = lateral,
+               "Lateral / forward" = lateral / forward)
+  data.frame(density = names(rows), round(t(vapply(rows, function(x)
+    c(median = median(x), linear_hdi(x, 0.9)), c(median = 0, low = 0, high = 0))), 2),
+    row.names = NULL)
+}
+
+# Mean and 90% HDI of the population parameters of either model (extract_state).
+# Directions are in degrees, the concentrations are values of kappa, and the SDs
+# are on the scale of the link (softplus for the concentrations and logit for
+# the weight).
+population_table <- function(state) {
+  q <- state$quantities
+  names <- if (is.null(state$mutwo)) {
+    c("Mean direction \u03bc\u2080 (degrees)" = "mu_pop",
+      "Between-locust concentration, \u03ba_\u03bc" = "mu_kappa",
+      "Within-locust concentration, \u03ba\u2080" = "kappa_pop",
+      "SD of \u03ba between locusts, \u03c3_\u03ba" = "kappa_sigma")
+  } else {
+    c(unlist(lapply(1:2, function(k) stats::setNames(
+        sprintf(c("mu_pop_sorted[%d]", "mu_kappa_sorted[%d]", "kappa_pop_sorted[%d]",
+                  "kappa_sigma_sorted[%d]"), k),
+        sprintf(c("Component %d: mean direction (degrees)",
+                  "Component %d: between-locust concentration, \u03ba_\u03bc",
+                  "Component %d: within-locust concentration, \u03ba",
+                  "Component %d: SD of \u03ba between locusts"), k)))),
+      "Mixture weight of component 1, \u03c9" = "weights_pop_sorted",
+      "SD of \u03c9 between locusts" = "logit_sigma")
+  }
+  rows <- vapply(names, function(n) {
+    row <- interval_row(q[[n]], angular = is_direction(n), prob = 0.9)
+    if (is_direction(n)) row * 180 / pi else row
+  }, c(mean = 0, low = 0, high = 0))
+  data.frame(parameter = names(names), round(t(rows), 2), row.names = NULL)
 }

@@ -41,19 +41,19 @@ if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
 
 from beetle_light_pollution.plots import (  # noqa: E402
-    OFF, ON, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
+    OFF, ON, DIFFERENCE, STUDY, STUDY_PATH, FLOOD_DIR, FLOOD_HALFWIDTH,
     floodlight_estimands, level_summaries, typical_mass,
 )
-from beetle_light_pollution.data import load_beetle_model_table  # noqa: E402
+from beetle_light_pollution.data import load_model_table  # noqa: E402
 from beetle_light_pollution.posthoc import (  # noqa: E402
-    beetle_directions, between_agreement, fitted_beetle_density, free_light_off,
-    new_beetle_density, pooled_light_off,
+    individual_directions, between_agreement, fitted_individual_density, free_light_off,
+    new_individual_density, pooled_light_off,
     population_directions,
 )
 from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi_mean
 from unwrap import pinned
-from unwrap.figure_export import check_pdf_fonts, redirect_save
+from unwrap.plots.export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts, ring_density
 
@@ -65,8 +65,10 @@ INPUT_HASHES = {
     "beetle_security_light/SecurityLightBergsig.txt":
         "5a3acd579c166c4357204566fbf9eca1233d220af0faf48cffd87ccf2155f78f",
 }
-#: The treatment fit and the LOIO ELPD per beetle (``fit.py --group-loo``), from
-#: jgraving/unwrap-fits at :data:`fit.FITS_PIN_REVISION`.
+#: jgraving/unwrap-fits commit of :data:`FITS_HASHES`: the treatment fit (the
+#: file that ``fit.py`` pins) and the leave-one-beetle-out ELPD per beetle, with exact
+#: refits where Pareto k exceeds 0.7 (``checks/exact_loio.py``).
+FITS_REVISION = "08d89ca89a1ac5e0f0d0b35c321b608ca7e619bc"
 FIT_NAME = "beetles_light_fit"
 FITS_HASHES = {
     "fit_cache/beetles_light_fit.nc":
@@ -74,13 +76,13 @@ FITS_HASHES = {
     "fit_cache/beetles_light_fit.meta.json":
         "d24580d174c82383c3342d2cf7be2ebd468422dc146368f66614b2039d53f895",
     "fit_cache/beetles_loio_light.csv":
-        "baf9e26c24eccb0b0158d40a393910aa76b9e522cc402686732270cc29ca9af0",
+        "b589e8423a27904dcc24ea9bd7641c72bcaa79463f4f17210acb8f9b69c5d6fe",
     "fit_cache/beetles_loio_pooled.csv":
-        "eb40677027f52f17a38814c5ae032a09bbd823c83f410f7fb465f89e2f286f25",
+        "77e18eacaa3f6cdf506bea50bc8421e1228711b6f05833b5f0ba5ad77c411752",
     "fit_cache/beetles_loio_additive.csv":
-        "bc364a13c8296d0dd6a57e4ad6612b257aecd9d706aa8ad9b7e06b128b6d03c7",
+        "aaf2d38f74d8e80be052d5b4e57ebae3d56ee78f1c9953254ae0d4361300c8ef",
     "fit_cache/beetles_loio_baseline.csv":
-        "c5dfce0376938f39643f97f53301bffef16d80095f66ce7250692400c90c9f62",
+        "3f289f66997c20ef4a9655fc9720710de8b1a60396210e8a29b97852354e03de",
 }
 #: Panel f rows, top to bottom, with their tick labels, inks and markers
 #: (neutral, as in the bat figure's LOIO panel, so they don't
@@ -134,9 +136,9 @@ CAPTION = (
     "mean, from its own fitted direction and concentration. "
     "(c) Within-individual concentration of a typical individual (offsets at "
     "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
-    "(d) Between-individual agreement: the agreement of a new individual's "
-    "direction with the population direction, A(κ_μ), which is 0 with the "
-    "light off (no shared direction). "
+    "(d) Between-individual concentration of the directions of new individuals "
+    "around the population direction, converted to mean resultant length in the "
+    "same way, which is 0 with the light off (no shared direction). "
     "(e) Probability of an exit within the marked sector for a typical individual; "
     "with the light off it is the uniform 0.25 (dashed line). "
     "(f) Leave-one-individual-out (LOIO) cross-validation justifies the "
@@ -144,8 +146,8 @@ CAPTION = (
     "direction offsets only; concentrations are partially pooled in every "
     "model. Pooled contrast: a baseline offset per beetle plus a light-contrast offset, so "
     "each beetle's light-on direction is its light-off direction plus a "
-    "light offset; this ties the two together, and light-on agreement "
-    "cannot exceed light-off agreement. Pooled per treatment: separate offsets "
+    "light offset; this ties the two together, and the light-on concentration "
+    "between individuals cannot exceed the light-off one. Pooled per treatment: separate offsets "
     "for off and on, each partially pooled around that condition's population "
     "direction. Pooled light-on only: the selected model, shown in "
     "b-e, with the light-on offsets partially pooled and a free light-off "
@@ -163,10 +165,8 @@ CAPTION = (
 def prepare_inputs(root, *, download=False):
     """Fetch only the pinned files, or validate an existing local copy (never replaced).
     """
-    from beetle_light_pollution import fit
-
     pinned.fetch(root, INPUT_HASHES, DATA_REVISION, download=download)
-    return pinned.fetch(root, FITS_HASHES, fit.FITS_PIN_REVISION, download=download,
+    return pinned.fetch(root, FITS_HASHES, FITS_REVISION, download=download,
                         repo=pinned.FITS_REPO)
 
 
@@ -178,8 +178,8 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     beetles per draw (the average of each beetle's value; for ``between`` the
     resultant length of their directions), ``key_individual`` holds each
     beetle and ``key_population`` (off, on) the population: a typical beetle
-    (offsets at zero), or for ``between`` a new beetle's agreement with the
-    population, ``None`` where the model has none (the light off under the
+    (offsets at zero), or for ``between`` new beetles around the population
+    direction, ``None`` where the model has none (the light off under the
     treatment model, which gives each beetle its own light-off direction).
     ``mu`` holds the population directions (``None`` likewise) and
     ``predictive`` the heading density averaged over the fitted beetles
@@ -206,17 +206,17 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         out[key] = np.stack(levels[f"{key}_population"])
     out["difference"] = out["mass"][1] - out["mass"][0]
     out["density_difference"] = out["density"][1] - out["density"][0]
-    # d: a new beetle's agreement with the population (filled), and the ten
-    # beetles' agreement with each other (open).
+    # d: new beetles around the population direction (filled), and the ten
+    # beetles around their own mean (open).
     if any(p is None for p in levels["between_population"]):  # the additive model
         out["between_sample"] = None
     else:
         out["between_sample"] = levels["between"]
         out["between"] = np.stack(levels["between_population"])
     out["mu"] = [None if m is None else m.ravel() for m in population_directions(post)]
-    out["predictive"] = (new_beetle_density(post, PREDICTIVE_THETA)
+    out["predictive"] = (new_individual_density(post, PREDICTIVE_THETA)
                          if free_light_off(post) or pooled_light_off(post)
-                         else fitted_beetle_density(post, PREDICTIVE_THETA))
+                         else fitted_individual_density(post, PREDICTIVE_THETA))
     return out
 
 
@@ -313,7 +313,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
     ball_shift = position - linear @ np.array(pose["anchor"])
     body_shift = (position + size * np.array(pose["rest"])
                   - linear @ np.array(pose["abdomen"]))
-    beetle = ET.Element(f"{{{SVG}}}g", id=f"{prefix}-beetle-{index}",
+    individual = ET.Element(f"{{{SVG}}}g", id=f"{prefix}-beetle-{index}",
                         attrib={"data-source-pose": str(pose["ball"])})
 
     def add_part(number, shift):
@@ -324,7 +324,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
             # Adjust individual legs in the source pose's coordinates,
             # retaining its filled-triangle silhouette and stroke weight.
             part.set("d", pose["leg_shapes"][number])
-        beetle.append(part)
+        individual.append(part)
 
     add_part(pose["ball"], ball_shift)
     # Keep the five visible leg silhouettes of each original view. Far-side
@@ -334,7 +334,7 @@ def rolling_beetle(original, prefix, index, position, radial, size):
         add_part(number, body_shift)
     for number in pose["body"]:
         add_part(number, body_shift)
-    return beetle, linear @ np.array(pose["head"]) + body_shift
+    return individual, linear @ np.array(pose["head"]) + body_shift
 
 
 def arena_vector(condition):
@@ -357,14 +357,14 @@ def arena_vector(condition):
     # Original path IDs and foreground sprite anchors in SVG coordinates.
     path_ids = ("path3", "path4", "path23", "path24")
     bearings = FLOOD_DIR + np.deg2rad([-40, -12, 13, 40])
-    beetles = []
+    individuals = []
     for index, (path_id, bearing) in enumerate(zip(path_ids, bearings)):
         rim = ARENA_CENTRE + ARENA_RADII * np.array([np.sin(bearing), -np.cos(bearing)])
         radial = rim - ARENA_CENTRE
         direction = radial / np.linalg.norm(radial)
         depth = (rim[1] - ARENA_CENTRE[1]) / ARENA_RADII[1]
         size = 0.94 + 0.08 * depth
-        beetle, trail_end = rolling_beetle(original, prefix, index, rim, radial, size)
+        individual, trail_end = rolling_beetle(original, prefix, index, rim, radial, size)
         # Two gentle cubic curves reach the back of each beetle. Monotone
         # progress along the exit ray avoids loops when the path is short.
         target = trail_end - ARENA_CENTRE
@@ -377,9 +377,9 @@ def arena_vector(condition):
         path = deepcopy(original[f"{prefix}-{path_id}"])
         path.set("d", f"M {coordinates[0]} C {' '.join(coordinates[1:4])} C {' '.join(coordinates[4:])}")
         root.append(path)
-        beetles.append((rim[1], beetle))
-    for _, beetle in sorted(beetles, key=lambda item: item[0]):
-        root.append(beetle)
+        individuals.append((rim[1], individual))
+    for _, individual in sorted(individuals, key=lambda item: item[0]):
+        root.append(individual)
     return root
 
 
@@ -503,14 +503,15 @@ def rows_index(row):
 
 def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
                  individuals=None, lim=(0.0, 1.0), ticks=(0, 0.25, 0.5, 0.75, 1),
-                 rect=None, categories=True, sample=None):
+                 rect=None, categories=True, sample=None, difference_color=ON):
     """Population posterior mean and HDI, with individual posterior means below it.
 
     Values run horizontally (the measurement is the x-axis label), and the
     light-off and light-on rows are the categories on the y-axis.
     ``uniform`` is the reference level for a uniform heading distribution.
     ``individuals`` holds draws per beetle: (condition, draw, beetle), or
-    (draw, beetle) for a difference. ``categories=False`` hides the row
+    (draw, beetle) for a difference, which has the color ``difference_color``.
+    ``categories=False`` hides the row
     labels, for a panel that shares the rows of its left neighbour.
     ``sample`` (condition, draw) is drawn as an open point and interval in
     the strip below each row: a summary of the ten fitted beetles together.
@@ -518,7 +519,7 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
     left, bottom, width, height = rect or (x + 0.06, 0.2, 0.16, 0.17)
     ax = fig.add_axes([left, bottom, width, height])
     centre = sum(ROWS) / 2
-    series = [(centre, samples, ON, individuals)] if difference else [
+    series = [(centre, samples, difference_color, individuals)] if difference else [
         (ROWS[0], samples[0], OFF, None if individuals is None else individuals[0]),
         (ROWS[1], samples[1], ON, None if individuals is None else individuals[1])]
     lower, top = lim
@@ -590,13 +591,13 @@ def group_loo_summary(root):
     frames = {m: pd.read_csv(Path(root) / f"fit_cache/beetles_loio_{m}.csv", dtype={"beetle": str})
               for m, _ in GROUP_LOO_MODELS
               if (Path(root) / f"fit_cache/beetles_loio_{m}.csv").exists()}
-    beetles = frames["light"]["beetle"].to_numpy()
+    individuals = frames["light"]["beetle"].to_numpy()
     for m, f in frames.items():
-        if not (f["beetle"].to_numpy() == beetles).all():
+        if not (f["beetle"].to_numpy() == individuals).all():
             raise ValueError(f"beetles_loio_{m}.csv lists the beetles in a different order")
     elpd = {m: f["elpd"].to_numpy(float) for m, f in frames.items()}
     best = max(elpd, key=lambda m: elpd[m].sum())
-    n = beetles.size
+    n = individuals.size
     out = {}
     for m, f in frames.items():
         diff = elpd[m] - elpd[best]
@@ -924,12 +925,12 @@ def nice_ticks(top, count=4):
     return tuple(np.round(np.arange(0, top + 1e-9, step), 6))
 
 
-def draw_density_figure(arrays):
+def draw_density_figure(arrays, difference_color=ON):
     """The floodlight-density supplement on a new figure: (a) the predictive
     density at the lamp bearing by condition and (b) its change with the
     light on. Filled points and bars summarise the ten fitted beetles
     (posterior mean, 90% HDI) and small points are each beetle's posterior
-    mean."""
+    mean. The change has the color ``difference_color``."""
     density, individual = arrays["density"], arrays["density_individual"]
     top = max(individual.mean(axis=1).max(), *(linear_hdi_mean(d, HDI_PROB)[2] for d in density))
     ticks = nice_ticks(top)
@@ -940,7 +941,7 @@ def draw_density_figure(arrays):
         (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
          "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
         (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
-         "density_difference", "density_difference_individual", dict(difference=True)),
+         "density_difference", "density_difference_individual", dict(difference=True, difference_color=difference_color)),
     ):
         ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],
                           lim=(0.0, ticks[-1]), ticks=ticks,
@@ -1022,8 +1023,8 @@ SUMMARY_LAYOUT = (0.6, 0.66, 1.44)
 
 
 def summary_panels(idata, *, group_loo_results=None, family="Arial"):
-    """Panels c-f (c-g with ``loio_results``) from a fit: concentration
-    within and between beetles, the probability of an exit within ±45° of
+    """Panels c-f (c-g with ``loio_results``) from a fit: within- and between-beetle
+    concentration, the probability of an exit within ±45° of
     the lamp and its change, and the leave-one-beetle-out comparison.
     Population posterior means with 90% HDIs; the small points are the
     beetles' posterior means."""
@@ -1043,9 +1044,10 @@ def summary_panels(idata, *, group_loo_results=None, family="Arial"):
 
 
 def density_figure(idata, *, family="Arial"):
-    """The floodlight-density supplement from a fit."""
+    """The floodlight-density supplement from a fit. Grey and gold stand for the
+    light, so the change between the conditions is blue here."""
     with mpl.rc_context(notebook_style(family)):
-        return draw_density_figure(posterior_arrays(idata.posterior))
+        return draw_density_figure(posterior_arrays(idata.posterior), DIFFERENCE)
 
 
 #: Panel a's part of the composite (x0, y0, x1, y1 as fractions of its width
@@ -1077,17 +1079,13 @@ def schematic(*, family="Arial"):
 
 
 def group_loo_summary_from_results(results):
-    """:func:`group_loo_summary` from the notebook's ``posthoc.group_loo_comparison``
-    results (the treatment model first, the baseline last, and the
-    additive-offsets model between them when it was scored) instead of the
-    pinned per-beetle tables."""
-    values = list(results.values())
-    elpd = {"light": np.asarray(values[0].elpd_i, float)}
-    if len(values) > 2:
-        elpd["additive"] = np.asarray(values[1].elpd_i, float)
-    elpd["baseline"] = np.asarray(values[-1].elpd_i, float)
+    """:func:`group_loo_summary` from the scores of
+    ``posthoc.group_loo_comparison``, by model name, instead of the pinned
+    per-beetle tables."""
+    key_of = {label: key for key, label in GROUP_LOO_MODELS}
+    elpd = {key_of[name]: np.asarray(score.elpd_i, float) for name, score in results.items()}
     best = max(elpd, key=lambda m: elpd[m].sum())
-    n = elpd["light"].size
+    n = elpd[best].size
     out = {}
     for m, values in elpd.items():
         diff = values - elpd[best]
@@ -1109,7 +1107,7 @@ def paper_figure(idata, df, *, group_loo_results=None, family="Arial"):
 
 def write_outputs(output, arrays, df, metadata, *, family="Arial", group_loo=None):
     import cairosvg
-    from unwrap.figure_export import stabilize_pdf
+    from unwrap.plots.export import stabilize_pdf
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -1164,16 +1162,10 @@ figcaption{{max-width:94ch;margin:24px auto}}a{{color:#665017}}nav{{margin-botto
     return stem
 
 
-def pinned_fits_revision():
-    from beetle_light_pollution import fit
-
-    return fit.FITS_PIN_REVISION
-
-
 def main_composite(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-root", type=Path,
-                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{pinned_fits_revision()[:8]}")
+                        default=REPO / ".cache" / "beetle-figure" / f"{DATA_REVISION}-{FITS_REVISION[:8]}")
     parser.add_argument("--download", action="store_true", help="Fetch missing pinned beetle inputs (about 4 MB).")
     parser.add_argument("--output-dir", type=Path, default=REPO / "figures" / "beetles")
     parser.add_argument("--font-dir", type=Path, help="Directory containing licensed Arial regular/bold fonts.")
@@ -1181,7 +1173,7 @@ def main_composite(argv=None):
     args = parser.parse_args(argv)
     fonts = resolve_fonts(args.font_dir, args.font_family)
     data_root = prepare_inputs(args.data_root, download=args.download)
-    df = load_beetle_model_table(data_root=data_root)
+    df = load_model_table(data_root=data_root)
     fit_path = data_root / "fit_cache" / f"{FIT_NAME}.nc"
     with xr.open_dataset(fit_path, group="posterior", engine="h5netcdf") as dataset:
         post = dataset.load()
@@ -1197,7 +1189,7 @@ def main_composite(argv=None):
         raise ValueError("The pinned dataset does not match the ten-beetle figure design.")
     metadata = {
         "data_repository": "jgraving/unwrap-data", "data_revision": DATA_REVISION,
-        "fits_repository": pinned.FITS_REPO, "fits_revision": pinned_fits_revision(),
+        "fits_repository": pinned.FITS_REPO, "fits_revision": FITS_REVISION,
         "inputs_sha256": {**INPUT_HASHES, **FITS_HASHES},
         "loio": group_loo, "code_revision": pinned.code_revision(REPO),
         "source_sha256": {p.relative_to(REPO).as_posix(): sha256(p) for p in
@@ -1276,11 +1268,11 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "notebooks/beetle_light_pollution/posthoc.py",
                 "notebooks/beetle_light_pollution/data.py",
                 "notebooks/beetle_light_pollution/study.json",
-                "unwrap/loo.py", "unwrap/group_integral/adaptive.py",
-                "unwrap/group_integral/single_vonmises.py", "unwrap/posterior.py",
+                "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
+                "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots.py",
-                "unwrap/pinned.py", "unwrap/figure_export.py")
+                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
 def render_ppc(data_root, out_dir):
@@ -1290,7 +1282,7 @@ def render_ppc(data_root, out_dir):
     from beetle_light_pollution import models, plots
     from unwrap.posterior import graph_log_likelihood
 
-    df = load_beetle_model_table(data_root=data_root)
+    df = load_model_table(data_root=data_root)
     model_treat = models.treatment_model(df)
     model_treat.build()  # the PyMC graph, without sampling
     idata_treat = az.from_netcdf(Path(data_root) / "fit_cache" / f"{FIT_NAME}.nc")

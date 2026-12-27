@@ -292,9 +292,9 @@ def summarize_taglevel_from_model_terms(
     if len(tag_codes_model) != n_tag:
         raise ValueError("Tag code mismatch between df grouping and np.unique. Check df contents.")
 
-    params = mixture_draws(post, n_treat, max_draws=max_draws, seed=seed, bats=True)
-    if params.bat_mu.shape[1] != len(tag_codes_model):
-        raise ValueError(f"mu_tag has n={params.bat_mu.shape[1]} but df unique tags "
+    params = mixture_draws(post, n_treat, max_draws=max_draws, seed=seed, individuals=True)
+    if params.individual_mu.shape[1] != len(tag_codes_model):
+        raise ValueError(f"mu_tag has n={params.individual_mu.shape[1]} but df unique tags "
                          f"has {len(tag_codes_model)}.")
 
     # tag index lookup in model order
@@ -314,7 +314,7 @@ def summarize_taglevel_from_model_terms(
 
         t_idx = treat_levels.index(t)
 
-        mu_s, eta_k_s, logit_s = params.of_bat(t_idx, i_tag)
+        mu_s, eta_k_s, logit_s = params.of_individual(t_idx, i_tag)
         kappa_s = softplus(eta_k_s)
         p_s = inverse_logit(logit_s)
         dens0_s, align0_s = goal_density_and_alignment(p_s, mu_s, kappa_s, kappa_uniform)
@@ -345,7 +345,7 @@ def summarize_taglevel_from_model_terms(
     return out, treat_levels
 
 
-def treatment_new_bat_average(
+def treatment_new_individual_average(
     idata_mix_full,
     df_fit,
     *,
@@ -353,7 +353,7 @@ def treatment_new_bat_average(
     treat_name_col="treatmentName",
     hdi_prob=0.90,
     max_draws=2000,
-    n_new_bats=500,
+    n_new_individuals=500,
     kappa_uniform=KAPPA_UNIFORM,
     seed=123,
 ):
@@ -361,7 +361,7 @@ def treatment_new_bat_average(
     ``kappa``, predictive density at the goal ``dens0`` and alignment
     ``align0`` of a new bat (posterior mean and ``hdi_prob`` HDI).
 
-    In each posterior draw, ``n_new_bats`` bat offsets are drawn from the
+    In each posterior draw, ``n_new_individuals`` bat offsets are drawn from the
     fitted between-bat distributions (direction offset von Mises with
     concentration estimated by the fit, concentration and weight offsets
     Normal with their fitted SDs), and each
@@ -386,11 +386,11 @@ def treatment_new_bat_average(
         stack_draws(post[terms[key].spread], draws.index).reshape(S, 1)
         for key in ("mu", "eta_kappa", "logit_p"))
 
-    # New-bat offsets, one set per draw (S, n_new_bats), shared by every
+    # New-bat offsets, one set per draw (S, n_new_individuals), shared by every
     # treatment so the treatments are compared on the same bats.
-    mu_new = np.stack([rng.vonmises(0.0, k, size=n_new_bats) for k in mu_tag_kappa[:, 0]])
-    zk = rng.standard_normal((S, n_new_bats))
-    zp = rng.standard_normal((S, n_new_bats))
+    mu_new = np.stack([rng.vonmises(0.0, k, size=n_new_individuals) for k in mu_tag_kappa[:, 0]])
+    zk = rng.standard_normal((S, n_new_individuals))
+    zp = rng.standard_normal((S, n_new_individuals))
 
     rows = []
     for t_idx, t in enumerate(treat_levels):

@@ -19,14 +19,6 @@ import pymc as pm
 from scipy.stats import circmean
 
 
-# The models (formulas, priors, sampling settings and fit-cache codes) are
-# defined in models.py; they are re-exported here for the post-hoc code and
-# for callers that read them as ``posthoc.MODELS`` etc.
-from .models import (  # noqa: F401
-    ALL_MODELS, CACHE_CODES, KAPPA_LINK, KAPPA_TERMS, MODEL_SAMPLING, MODEL_TERMS,
-    MODEL_VARIANTS, MODELS, build_model, model_priors, speed_sq_of,
-)
-
 from .step_terms import (  # noqa: E402
     SUMMARY_HDI_PROB,
     SPEED_NODES,
@@ -42,15 +34,12 @@ from .model_comparison import (  # noqa: E402
     group_loo_comparison,
     group_loo_steps,
     gate_table,
+    population_table,
     pareto_k_table,
 )
 from .response_curves import (  # noqa: E402
-    alignment_response,
     speed_density_curves,
     predictor_density_curves,
-    speed_alignment_response,
-    resultant_length_table,
-    observed_alignment_bins,
     observed_alignment_bins_boot,
     approach_effects,
     group_summary_stats,

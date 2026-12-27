@@ -16,7 +16,7 @@ library(unwrap)  # also attaches brms
 ```
 
 On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
-first. The [R API guide](api-r.md) documents every function.
+first. The [R reference](api-r.md) documents every function.
 
 ## The pinned environment for the examples
 
@@ -151,7 +151,7 @@ $\kappa=\log(1+\exp(\eta))$. Both the direction and the concentration
 depend on a predictor.
 The [visual regression guide](regression-basics.md) shows what GLMs and
 multilevel GLMs for repeated observations of animals or groups estimate,
-and the [R API guide](api-r.md) shows how to write them with brms.
+and the [R reference](api-r.md#model-formulas-with-brms) shows how to write them with brms.
 
 On a machine that is already set up, a fresh clone plus step 3
 re-checks the pinned versions. Steps 4 and 5 run once per machine.
@@ -258,7 +258,7 @@ The animal-behavior notebooks download their observations from the
 Git) into an `unwrap-data/` folder inside the repository, and reuse that
 copy after that. Set `UNWRAP_DATA_ROOT` to an existing copy to reuse it.
 
-`locust_marching` downloads roughly 870 MB of tracking parts and
+`locust_marching` downloads roughly 950 MB of tracking parts and
 fits five hierarchical candidate models to every
 heading. Allow substantial time and memory. The notebooks follow a
 shorter draw budget when `UNWRAP_R_QUICK=1` is set. Unset, they run
@@ -287,7 +287,7 @@ for example the locust ones:
 
 A snapshot is reused only when its
 model name, seed, draw budget, and warmup all match the fit cell,
-and the fixed-effects size is unchanged. Otherwise the cell says the
+and the number of population-level effects is unchanged. Otherwise the cell says the
 cache entry is stale and refits as usual. Leave the cache unset for
 `UNWRAP_R_QUICK` runs: a quick-budget fit saves under the same name
 and would replace the full-budget snapshot. The stored notebook

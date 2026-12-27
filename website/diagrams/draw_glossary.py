@@ -407,19 +407,19 @@ def uniform():
 def mixture():
     fig, ax = ring(left=0.34)
     w = 0.6
-    directed = w * vm(0, 5)
+    von_mises = w * vm(0, 5)
     flat = (1 - w) * np.full_like(THETA, 1 / (2 * np.pi))
     ring_curve(ax, flat, GREY, scale=1.1, fill=False, lw=1.1, ls=(0, (3, 2)))
-    ring_curve(ax, directed, AMBER, scale=1.1, fill=False, lw=1.1)
-    ring_curve(ax, directed + flat, BLUE, scale=1.1, lw=1.6)
+    ring_curve(ax, von_mises, AMBER, scale=1.1, fill=False, lw=1.1)
+    ring_curve(ax, von_mises + flat, BLUE, scale=1.1, lw=1.6)
     handles = [Line2D([], [], color=BLUE, lw=1.5, label="mixture"),
-               Line2D([], [], color=AMBER, lw=1.1, label="0.6 × directed"),
+               Line2D([], [], color=AMBER, lw=1.1, label="0.6 × von Mises"),
                Line2D([], [], color=GREY, lw=1.1, ls=(0, (3, 2)), label="0.4 × uniform")]
     fig.legend(handles=handles, loc="lower left", fontsize=6.5, handlelength=1.3,
                borderaxespad=0.1, labelspacing=0.15)
     out(fig, "mixture", "A von Mises–uniform mixture",
-        "The mixture density is the sum of a directed von Mises component with weight 0.6 "
-        "and a flat uniform component with weight 0.4.")
+        "The mixture density is the sum of a von Mises component with mixture weight 0.6 "
+        "and a flat uniform component with mixture weight 0.4.")
 
 
 def label_switching():

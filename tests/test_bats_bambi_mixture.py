@@ -71,7 +71,7 @@ def test_helpers_read_the_bambi_fit(notebook_model, df_track):
     notebook_model.predict(idata, kind="response_params")
     post = idata.posterior
     tag_idx, treat_idx, levels = models.indices(df_track)
-    mu, eta_kappa, logit_w = mixture_draws(post, len(levels), bats=True).of_bat(treat_idx, tag_idx)
+    mu, eta_kappa, logit_w = mixture_draws(post, len(levels), individuals=True).of_individual(treat_idx, tag_idx)
     steps = {name: stack_draws(step_parameter(post, name)) for name in ("mu", "kappa", "w")}
     np.testing.assert_allclose(np.exp(1j * mu), np.exp(1j * steps["mu"]), atol=1e-9)
     np.testing.assert_allclose(softplus(eta_kappa), steps["kappa"])
@@ -80,7 +80,7 @@ def test_helpers_read_the_bambi_fit(notebook_model, df_track):
     table = posthoc.vmu_convergence(idata)
     assert set(table.index) == set(VMU_BAMBI_CHECK_VARS)
     assert table["n"].sum() == 3 * (1 + 3 + N_BATS + 1)
-    new_bats = posthoc.treatment_new_bat_average(idata, df_track, n_new_bats=5)
+    new_bats = posthoc.treatment_new_individual_average(idata, df_track, n_new_individuals=5)
     assert np.isfinite(new_bats.filter(like="_mean").to_numpy()).all()
 
 
@@ -94,7 +94,7 @@ def test_loader_adds_the_parameters_of_each_step(notebook_model, df_track, monke
                                progressbar=False)
     whole = graph_response_params(idata, notebook_model, ("mu", "kappa", "w"))
     monkeypatch.setenv("UNWRAP_PY_FIT_CACHE", "1")
-    monkeypatch.setattr(fit.fit_cache, "load_or_fit", lambda *args, **kwargs: idata)
+    monkeypatch.setattr(fit.cache, "load_or_fit", lambda *args, **kwargs: idata)
     recwarn.clear()
     loaded = fit.load_vmu_bambi_fit(notebook_model, df_track, fit_fn=None)
     assert not [w for w in recwarn if "DataTree.ds" in str(w.message)]

@@ -2,7 +2,7 @@
 #
 # Sourced by the R notebooks after library(ggplot2). It is the ggplot2
 # counterpart of the Python figure code (notebooks/*/figures.py and
-# unwrap/plots.py): Arial, 0.6 pt axes with outward ticks, no grid and no
+# unwrap/plots/__init__.py): Arial, 0.6 pt axes with outward ticks, no grid and no
 # top or right spines, and the colours by role of AGENTS.md ("Figure
 # style"). `theme_set(theme_paper())` makes it the default for a notebook.
 

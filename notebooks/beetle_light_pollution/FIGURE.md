@@ -55,7 +55,7 @@ python notebooks/beetle_light_pollution/figures.py --download
 The command downloads only the raw beetle table from `jgraving/unwrap-data`
 revision `31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc`, and the treatment fit,
 its metadata and the per-beetle LOIO tables from `jgraving/unwrap-fits` at
-`fit.FITS_PIN_REVISION` (about 4 MB in all). It verifies every SHA-256
+`figures.FITS_REVISION` (about 4 MB in all). It verifies every SHA-256
 checksum before reading them. It does not sample or execute the notebook.
 Subsequent runs work offline. Existing files are never replaced by a download.
 
@@ -127,7 +127,7 @@ environment replication, preserve the JSON and pin those versions.
   Each beetle has ten trials per condition; four light-on bearings are missing.
 - **b:** The population's predictive heading density in each condition:
   the exits of a new beetle, with its direction and concentration offsets
-  drawn from their fitted population distributions (`posthoc.new_beetle_density`;
+  drawn from their fitted population distributions (`posthoc.new_individual_density`;
   posterior mean line and pointwise 90% band). The selected model has no
   light-off population direction, so the light-off density is uniform, a flat
   ring; panel f is the evidence for that. Dots are **observed circular mean
@@ -137,10 +137,10 @@ environment replication, preserve the JSON and pin those versions.
   `I1(kappa) / I0(kappa)` after applying the softplus link to the fixed
   effects (a typical beetle, offsets at zero). Small points are each beetle's
   own value.
-- **d:** Population-level between-individual agreement: a new beetle's
-  agreement with the population direction, `A(kappa_mu)` of the light-on
-  offsets, and zero with the light off (no shared direction). The ten fitted
-  beetles' own agreement (0.21 off, 0.95 on) is reported in the notebook, not
+- **d:** Population-level between-individual concentration, expressed as a mean
+  resultant length: `A(kappa_mu)` of the light-on offsets, and zero with the
+  light off (no shared direction). The mean resultant length of the ten fitted
+  beetles' directions (0.21 off, 0.95 on) is reported in the notebook, not
   drawn.
 - **e:** Von Mises probability within the 157.5°–247.5° analysis sector,
   centred on the nominal south-southwest bearing (202.5°), for a typical
@@ -151,20 +151,22 @@ environment replication, preserve the JSON and pin those versions.
   concentration. The on-minus-off change is reported in the notebook; the
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`fit_cache/beetles_loio_*.csv` in unwrap-fits,
-  written by `fit.py --group-loo`) of four models: the selected model ("Pooled light-on only":
+  written by `checks/exact_loio.py`) of four models: the selected model ("Pooled light-on only":
   each beetle has its own light-off direction, uniform for a new beetle, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Pooled per treatment"), the
   additive-offsets model ("Pooled contrast") and a model with no light
   terms ("No treatment"). Pooled and unpooled refer to the mean directions
   only; concentrations are partially pooled in every model. Each beetle is held out whole and its exits are scored with all of
-  its own terms integrated out (PSIS from the pinned fits). The axis is the
+  its own terms integrated out: by PSIS from the pinned fits, and by an
+  exact refit for the two beetles with Pareto k̂ above 0.7 (beetle 3 under
+  pooled per treatment, 0.83, and beetle 6 under no treatment, 0.78). The axis is the
   paired ELPD difference from the best model, summed over the ten beetles,
-  with bars of one standard error of the difference: pooled per treatment −8.6
-  (4.5), pooled contrast −22.9 (7.5), no treatment −114.1 (30.1). The axis is
+  with bars of one standard error of the difference: pooled per treatment −8.5
+  (4.4), pooled contrast −22.9 (7.5), no treatment −114.2 (30.1). The axis is
   broken so the no-treatment model fits without squashing the others
   (`broken_scale`). No beetle has Pareto k̂ above 0.7 under the selected
-  model (the largest is 0.61, beetle 3).
+  model (the largest is 0.68, beetle 3).
 - The key under c–e reads "Population" (filled point and bar) and
   "Individual" (small points).
 
@@ -258,11 +260,10 @@ import sys
 sys.path.insert(0, "notebooks")
 import numpy as np
 import xarray as xr
-from beetle_light_pollution.figures import DATA_REVISION, posterior_arrays
+from beetle_light_pollution.figures import DATA_REVISION, FITS_REVISION, posterior_arrays
 from unwrap.intervals import linear_hdi_mean
-from beetle_light_pollution.fit import FITS_PIN_REVISION
 
-path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_PIN_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
+path = f".cache/beetle-figure/{DATA_REVISION}-{FITS_REVISION[:8]}/fit_cache/beetles_light_fit.nc"
 with xr.open_dataset(path, group="posterior", engine="h5netcdf") as ds:
     post = ds.load()
 for degrees in (191.25, 202.5, 213.75, 225):
@@ -309,11 +310,12 @@ they are not represented as completed checks in this PR.
 
 ## Exact LOIO tables
 
-`checks/exact_loio.py` (formerly `tools/beetle_loio.py`) writes the beetle LOIO
-tables that the paper's beetle LOIO numbers come from: PSIS LOIO of both
-pinned fits, plus an exact refit without each beetle whose Pareto k exceeds
-0.7, scored with its offsets integrated out. It refits models, so run it on
-a compute machine:
+`checks/exact_loio.py` writes the per-beetle tables
+(`beetles_loio_<model>.csv`) that panel f and the paper read: PSIS of the four
+pinned fits, with an exact refit for every beetle whose Pareto k exceeds 0.7,
+scored with its offsets integrated out. `fit.py --group-loo` writes the same
+tables from PSIS alone. The exact version refits models, so run it on a compute
+machine:
 
 ```sh
 python notebooks/beetle_light_pollution/checks/exact_loio.py --out /path/to/output

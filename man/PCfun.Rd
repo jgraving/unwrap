@@ -17,21 +17,28 @@ PCfun(
 \arguments{
 \item{angles}{Angles in degrees.}
 
-\item{col}{Colour.}
+\item{col}{Color of the points.}
 
-\item{shrink}{Passed to \code{\link[circular:plot.circular]{circular::plot.circular()}}.}
+\item{shrink}{Size of the plot, as in \code{\link[circular:plot.circular]{circular::plot.circular()}}. Larger values make the circle
+smaller.}
 
-\item{title}{Title text.}
+\item{title}{Text of the title.}
 
 \item{plot_rho}{Draw the mean vector.}
 
-\item{side}{Margin side of the title.}
+\item{side}{Margin of the title: 1 for the bottom, 3 for the top.}
 
-\item{...}{Passed to \code{\link[circular:plot.circular]{circular::plot.circular()}}.}
+\item{...}{Other arguments of \code{\link[circular:plot.circular]{circular::plot.circular()}}.}
 }
 \value{
-Called for its side effect.
+Nothing. It draws a plot.
 }
 \description{
-Angles in degrees, clockwise, zero at the top.
+Zero is at the top, and angles increase clockwise.
+}
+\examples{
+PCfun(c(10, 25, 40, 55, 80), title = "Headings")
+}
+\seealso{
+\code{\link[=PlotCI_vM]{PlotCI_vM()}} to add an interval
 }

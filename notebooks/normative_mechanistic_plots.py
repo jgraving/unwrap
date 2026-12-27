@@ -1,10 +1,7 @@
 """Figure helpers for the normative_mechanistic example notebook.
 
-The notebook defines the models and runs every simulation (the von Mises
-steering policy, the circular Kalman filter, the ring attractor, the spin
-model and the two-goal heading posterior); the simulations *are* the
-analysis, so they stay inline. This module only draws the figures from
-their results and exports them.
+The simulations are in ``normative_mechanistic_models.py``. This module draws
+the figures from their results and saves them.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
 figures render at display resolution (100 dpi) in the notebook cell and are
@@ -106,7 +103,7 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
     mu0 = np.arctan2(target[1] - x_start[1], target[0] - x_start[0])
     Rmax = R_policy + amp
     goal_dir = np.array([np.cos(mu0), np.sin(mu0)], dtype=np.float32)
-    target_top = x_start + (Rmax + 0.22) * goal_dir  # marker just outside the curve
+    target_top = x_start + (Rmax + 0.45) * goal_dir  # marker just outside the curve
 
     fig, axes = plt.subplots(2, n, figsize=(1.10 * n, 2.20), squeeze=False)
 
@@ -124,7 +121,7 @@ def plot_navigation(x_start, target, kappas, theta_grid, radials, trajectories,
         ax.set_title(rf"$\kappa$ = {float(kappa):g}", pad=2)
         ax.set_aspect("equal", adjustable="box")
         hide_axis(ax)
-        pad = 0.30
+        pad = 0.85 if top_target else 0.30
         ax.set_xlim(x_start[0] - Rmax - pad, x_start[0] + Rmax + pad)
         ax.set_ylim(x_start[1] - Rmax - pad, x_start[1] + Rmax + pad)
 
@@ -328,11 +325,11 @@ def draw_ring_density(ax, grid, density, scale, **kw):
 def plot_goal_mixture(grid, k, seps, mixtures, fits, sep_curve, kappa_curve,
                       threshold, *, save=True,
                       save_path="figures/normative_mechanistic/goal_mixture.pdf"):
-    """Left: the heading posterior with an unknown goal (two-component von
-    Mises mixture, dark grey) and the single von Mises fitted to it by
+    """Left: the density of headings toward one of two goals (von Mises
+    mixture, dark grey) and the single von Mises fitted to it by
     maximum likelihood (blue, dashed), for a few goal separations. Right:
     the fitted concentration against separation, with the separation at
-    which the posterior becomes bimodal.
+    which the mixture has two peaks.
 
     ``fits`` is a list of (mu, kappa) pairs, one per separation.
     """

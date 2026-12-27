@@ -20,7 +20,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "notebooks"))
-from unwrap.figure_export import (  # noqa: E402
+from unwrap.plots.export import (  # noqa: E402
     PDF_ID_RE, restore_jpeg_images, stabilize_pdf_id,
 )
 from zebra_group_escape import figures as figure  # noqa: E402

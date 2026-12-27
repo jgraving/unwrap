@@ -2,34 +2,36 @@
 # and the modelling table.
 #
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb. R twin of
-# notebooks/locust_marching/data.py and posthoc.fit_table.
+# notebooks/locust_marching/data.py.
 
 # The raw per-animal tracking parts (X, Y, file name, order, density) from
-# the density_order data directory; unreadable parts are skipped with a
-# note.
+# the density_order data directory. Stops on an unreadable part.
 locust_load_raw <- function(data_dir) {
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
-  stopifnot(length(files) > 0L)
-  parts <- lapply(files, function(f) {
-    tryCatch(as.data.frame(arrow::read_parquet(f,
-      col_select = c("X", "Y", "fname", "order", "density"))),
-      error = function(e) {
-        cat("Skipped unreadable part:", basename(f), conditionMessage(e), "\n")
-        NULL
-      })
-  })
-  parts <- Filter(Negate(is.null), parts)
-  stopifnot(length(parts) > 0L)
+  # a missing part would drop its recordings; checkouts made before 2026-12-24 lack four
+  missing <- setdiff(sprintf("XY_part_%05d.parquet", seq_len(111L) - 1L), basename(files))
+  if (length(missing) > 0L) {
+    stop(length(missing), " of 111 locust files are missing in ", data_dir, " (",
+         paste(head(missing, 4L), collapse = ", "), "). Update the unwrap-data checkout with git pull.",
+         call. = FALSE)
+  }
+  # an unreadable part stops here: leaving it out would drop its recordings
+  parts <- lapply(files, function(f) as.data.frame(arrow::read_parquet(f,
+    col_select = c("X", "Y", "fname", "order", "density"))))
   raw <- do.call(rbind, parts)
   raw$fname <- as.character(raw$fname)
   raw
 }
 
-# Steps of 6 body lengths along every track. rediscretize_trajectory()
-# (R/trajectory.R) densifies each track to one point per tolerance
-# (0.1 mm) and walks it: from the current point, the next is the dense point
-# further along whose distance is closest to the step length. It runs
-# compiled (Rcpp). One row per step with its condition, end point,
+# Step length of both locust studies: 9 body lengths of 4 cm, in the units of
+# the recorded positions (m). Set it in Python (locust_marching/data.py) and in
+# the data.R of both studies.
+LOCUST_STEP_LENGTH <- 9 * 0.04
+
+# Steps of LOCUST_STEP_LENGTH along every track. rediscretize_trajectory()
+# (R/trajectory.R) fills in each track with points at most 0.1 mm apart and
+# walks it: from the current point, the next is where the track first gets one
+# step length away. One row per step with its condition, end point,
 # displacement and direction; animal_id numbers the animals densely from 0.
 locust_rediscretize <- function(raw) {
   raw_ids <- unique(raw$fname)
@@ -39,7 +41,7 @@ locust_rediscretize <- function(raw) {
     g <- g[complete.cases(g[c("X", "Y")]), ]
     if (nrow(g) < 2L) return(NULL)
     stopifnot(length(unique(g$order)) == 1L, length(unique(g$density)) == 1L)
-    path <- rediscretize_trajectory(g$X, g$Y, step_length = 6 * 0.04, tolerance = 0.0001)
+    path <- rediscretize_trajectory(g$X, g$Y, step_length = LOCUST_STEP_LENGTH, tolerance = 0.0001)
     if (nrow(path) < 2L) return(NULL)
     dx <- diff(path$X)
     dy <- diff(path$Y)
@@ -62,4 +64,14 @@ locust_fit_table <- function(merged_df) {
   data$t_order <- 2 * data$order - 1
   data$t_density <- 2 * log2(data$density) / log2(64) - 1
   data
+}
+
+# One row per locust: the direction y of its mean step (the steps have equal
+# length) and its scaled predictors.
+mean_direction_table <- function(data) {
+  ids <- droplevels(factor(data$animal_id))
+  first <- match(levels(ids), as.character(data$animal_id))
+  data.frame(animal_id = levels(ids),
+    y = atan2(as.vector(rowsum(sin(data$y), ids)), as.vector(rowsum(cos(data$y), ids))),
+    data[first, c("order", "density", "t_density", "t_order")], row.names = NULL)
 }

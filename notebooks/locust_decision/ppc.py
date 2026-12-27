@@ -1,4 +1,4 @@
-"""Posterior predictive checks, and the check on the unimodal model's chains."""
+"""Posterior predictive checks."""
 import numpy as np
 import pandas as pd
 
@@ -20,7 +20,7 @@ PRED_SEED = 42        # notebook SEED: draw pick and per-animal replication
 
 
 def individual_ppc_stats(trace_bimodal, df):
-    """52-panel individual-level PPC arrays.
+    """Individual-level PPC arrays, one panel per animal.
 
     Model side: per-individual posterior mean mixture density plus a
     pointwise 90% HDI band across draws. Data side: per-individual
@@ -108,14 +108,14 @@ def individual_ppc_stats(trace_bimodal, df):
     }
 
 
-def _reps_summary(reps, axis):
+def replicate_summary(reps, axis):
     """Median and pointwise 90% HDI band across a replicate axis."""
     lo, hi = linear_hdi(reps, HDI_PROB, axis=axis)
     return lo, np.median(reps, axis=axis), hi
 
 
-def _replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
-                     angles_ind, bins, draw_ids, seed_tag):
+def replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
+                    angles_ind, bins, draw_ids, seed_tag):
     """Per-animal replicated headings for one model.
 
     ``mu``/``kappa``/``weights`` are flattened (draws, individuals[, 2])
@@ -183,8 +183,8 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
     kappa_u = np.asarray(posterior_u["kappa"].values, float)
 
     n_ind = mu_b.shape[2]
-    if mu_b.shape[:2] != mu_u.shape[:2] or mu_u.shape[2] != n_ind:
-        raise ValueError("The two fits must share shape (chain, draw, I[, c]).")
+    if mu_u.shape[2] != n_ind:
+        raise ValueError("The two fits must have the same animals.")
 
     directions = wrap_pi(df["direction"].to_numpy(float))
     individuals = np.asarray(df["animal_id"].to_numpy(), int)
@@ -197,7 +197,7 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
     bins = np.linspace(-np.pi, np.pi, N_BINS + 1)
     bin_centers = (bins[:-1] + bins[1:]) / 2
 
-    def _run(mu, kappa, weights, model_tag):
+    def run(mu, kappa, weights, model_tag):
         rng_pick = np.random.default_rng(seed + model_tag)
         n_rows = mu.shape[0] * mu.shape[1]
         n_comp = 2 if weights is not None else 1
@@ -206,20 +206,20 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         mu_r = mu.reshape(-1, n_ind, n_comp)
         kappa_r = kappa.reshape(-1, n_ind, n_comp)
         weights_r = None if weights is None else weights.reshape(-1, n_ind, 2)
-        return _replicate_model(
+        return replicate_model(
             mu_r, kappa_r, weights_r, n_steps_per_ind, angles_pop,
             angles_ind, bins, draw_ids,
             seed + 90_000 + 1000 * model_tag)
 
-    hist_b, pop_b, ind_b = _run(mu_b, kappa_b, weights_b, model_tag=1)
-    hist_u, pop_u, ind_u = _run(mu_u, kappa_u, None, model_tag=2)
+    hist_b, pop_b, ind_b = run(mu_b, kappa_b, weights_b, model_tag=1)
+    hist_u, pop_u, ind_u = run(mu_u, kappa_u, None, model_tag=2)
 
-    def _bundle(hist, pop, ind):
+    def bundle(hist, pop, ind):
         pop_hist = hist.mean(axis=0)                   # (reps, bins)
         pop_kde = pop.mean(axis=0)                     # (reps, angles)
-        hi_lo, hi_med, hi_hi = _reps_summary(pop_hist, axis=0)
-        pd_lo, pd_med, pd_hi = _reps_summary(pop_kde, axis=0)
-        lo, med, hi = _reps_summary(ind, axis=1)       # (I, angles)
+        hi_lo, hi_med, hi_hi = replicate_summary(pop_hist, axis=0)
+        pd_lo, pd_med, pd_hi = replicate_summary(pop_kde, axis=0)
+        lo, med, hi = replicate_summary(ind, axis=1)       # (I, angles)
         return {
             "hist_median": hi_med, "hist_lower": hi_lo, "hist_upper": hi_hi,
             "kde_median": pd_med, "kde_lower": pd_lo, "kde_upper": pd_hi,
@@ -232,38 +232,6 @@ def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
         "individual_angles": angles_ind,
         "bin_centers": bin_centers,
         "bins": bins,
-        "Bimodal": _bundle(hist_b, pop_b, ind_b),
-        "Unimodal": _bundle(hist_u, pop_u, ind_u),
+        "Bimodal": bundle(hist_b, pop_b, ind_b),
+        "Unimodal": bundle(hist_u, pop_u, ind_u),
     }
-
-
-def unimodal_chain_gate(trace_bimodal, trace_unimodal, *, n_se=4.0):
-    """The mixture against each chain of the one-component fit, by PSIS-LOO.
-
-    The one-component posterior has several modes, so its R-hat and ESS are
-    not gated. Instead each of its chains is scored on its own, and the
-    mixture must beat every one by more than ``n_se`` standard errors of the
-    paired difference (the best chain is the most favourable mode for the
-    baseline); otherwise this raises ``AssertionError``. Prints the
-    mixture's ELPD and returns one row per chain.
-    """
-    from unwrap.loo import elpd_diff_from_pointwise, loo_pointwise
-
-    elpd_i_bimodal, _, _ = loo_pointwise(trace_bimodal)
-    rows = []
-    for chain in trace_unimodal.posterior.chain.values:
-        elpd_i_chain, _, loo_chain = loo_pointwise(trace_unimodal.sel(chain=[chain]))
-        diff, diff_se = elpd_diff_from_pointwise(elpd_i_bimodal, elpd_i_chain)
-        rows.append({
-            "chain": int(chain),
-            "lp_mean": float(trace_unimodal.sample_stats.logp.sel(chain=chain).mean()),
-            "elpd_loo": float(loo_chain.elpd),
-            "se": float(loo_chain.se),
-            "bimodal_minus_chain": diff,
-            "diff_se": diff_se,
-        })
-    table = pd.DataFrame(rows)
-    print("Bimodal elpd_loo (all chains): %.1f" % elpd_i_bimodal.sum())
-    assert (table["bimodal_minus_chain"] > n_se * table["diff_se"]).all(), \
-        f"the mixture does not beat every unimodal chain by > {n_se:g} SE"
-    return table

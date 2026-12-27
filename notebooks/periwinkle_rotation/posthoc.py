@@ -5,6 +5,10 @@
   intercept, which is an angle);
 * :func:`mean_direction_draws`: posterior draws of the mean direction on a
   grid of distances, shown in the original frame;
+* :func:`predictive_density`: the posterior predictive density of a new
+  heading at each distance, in the original frame;
+* :func:`estimates_table`: the estimates of one model from the recorded and
+  the rotated headings, side by side;
 * :func:`residual_bias`: per draw, the circular mean of the residuals
   (observed heading minus fitted mean direction), the model's systematic
   bias, in the original frame;
@@ -17,9 +21,13 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
+import pandas as pd
+from scipy.special import ive
+from scipy.stats import norm, vonmises
 
 from unwrap.circular import circular_mean
 from unwrap.diagnostics import check_convergence
+from unwrap.intervals import circ_hdi_centered, linear_hdi_mean
 from unwrap.loo import compare_elpd, loo_pointwise, pareto_k_report
 
 from periwinkle_rotation import data, models
@@ -62,12 +70,18 @@ def convergence_gate(fits):
     return gate
 
 
+def model_label(name):
+    """The model's name on one line, for tables and printed checks."""
+    return models.LABELS[name].replace("\n", " ")
+
+
 def check_gate(gate):
     """Print the gate and raise if a fit that should converge did not."""
     for (frame, name), g in gate.items():
         verdict = "pass" if g["passed"] else (
             "FAIL" if g["should_converge"] else "did not converge (expected)")
-        print(f"{frame:8s} {name:12s} R-hat {g['rhat']:.3f} ({g['param']}), "
+        headings = "recorded" if frame == "original" else frame
+        print(f"{model_label(name)}, {headings} headings: R-hat {g['rhat']:.3f} ({g['param']}), "
               f"bulk ESS {g['ess']:.0f}, divergences {g['divs']}: {verdict}")
     bad = [k for k, g in gate.items() if g["should_converge"] and not g["passed"]]
     if bad:
@@ -93,6 +107,59 @@ def mean_direction_draws(frame, name, idata, x):
     return mu - frame_offset(frame)
 
 
+def predictive_density(frame, name, idata, distances, directions, n_terms=40):
+    """Posterior predictive density per radian, ``(len(directions),
+    len(distances))``, of a new heading in the original frame: the model's
+    density averaged over the posterior draws. The Normal density is wrapped
+    onto the circle.
+
+    The density of one draw is a Fourier series in the heading,
+    ``(1 + 2 sum_n rho_n cos(n (y - mu))) / (2 pi)``, with ``rho_n`` equal to
+    ``I_n(kappa) / I_0(kappa)`` for the von Mises and to
+    ``exp(-n^2 sigma^2 / 2)`` for the wrapped Normal distribution. Averaging
+    the coefficients over the draws averages the density."""
+    mu = mean_direction_draws(frame, name, idata, np.log1p(distances))
+    spread = parameter_draws(idata, "sigma" if name == "gaussian" else "kappa").reshape(-1, 1)
+    total = np.ones((len(directions), len(distances)))
+    for n in range(1, n_terms + 1):
+        rho = (np.exp(-0.5 * (n * spread) ** 2) if name == "gaussian"
+               else ive(n, spread) / ive(0, spread))
+        moment = np.mean(rho * np.exp(-1j * n * mu), axis=0)
+        total += 2 * np.real(np.exp(1j * n * np.asarray(directions, float))[:, None] * moment)
+    return total / (2 * np.pi)
+
+
+def interval_text(mean, low, high, digits=0, unit=""):
+    text = [f"{v:.{digits}f}{unit}".replace("-", "\u2212") for v in (mean, low, high)]
+    return f"{text[0]} [{text[1]}, {text[2]}]"
+
+
+def estimates_table(by_frame, name, gate=None, distances=(5, 20, 100)):
+    """Estimates of the model ``name`` from the recorded and the rotated
+    headings: posterior mean and 90% HDI. Mean directions are rotated back,
+    so that the columns can be compared. ``by_frame`` is
+    ``{frame: (model, idata)}`` (:func:`fit.load_frames`)."""
+    slope = ("Slope before the link" if name == "vm_tan2" else "Slope, radians")
+    spread = (("Standard deviation, \u03c3 (radians)", "sigma") if name == "gaussian"
+              else ("Concentration, \u03ba", "kappa"))
+    rows = [f"Mean direction at {d} cm" for d in distances] + [slope, spread[0]]
+    names = [""] * len(distances) + [models.PREDICTOR, spread[1]]
+    columns = {}
+    for frame, (_, idata) in by_frame.items():
+        if gate is not None and not converged(gate, frame, name):
+            values = ["did not converge"] * len(rows)
+        else:
+            mu = mean_direction_draws(frame, name, idata, np.log1p(np.array(distances, float)))
+            values = [interval_text(*np.degrees(circ_hdi_centered(draws, 0.9)), unit="\u00b0")
+                      for draws in mu.T]
+            values += [interval_text(*linear_hdi_mean(parameter_draws(idata, v).ravel(),
+                                                  hdi_prob=0.9), digits=2)
+                       for v in (models.PREDICTOR, spread[1])]
+        columns[f"{frame.capitalize().replace('Original', 'Recorded')} headings"] = values
+    return pd.DataFrame({"Parameter": rows, **columns, "Name in the code": names}).set_index(
+        "Parameter")
+
+
 def fitted_mu(frame, name, idata, df):
     """Draws ``(n_draws, n_obs)`` of the mean direction at the observed
     distances, rotated back into the original frame."""
@@ -106,8 +173,6 @@ def check_mean_direction(frame, name, idata, df, atol=1e-8):
 
     This guards against reading Bambi's own ``mu`` for the 2arctan link,
     which is the wrapped linear predictor rather than 2 arctan(eta)."""
-    from scipy.stats import norm, vonmises
-
     y = df[data.FRAMES[frame]].to_numpy()
     mu = fitted_mu(frame, name, idata, df) + frame_offset(frame)
     ll = idata.log_likelihood[data.FRAMES[frame]].transpose("chain", "draw", ...).values

@@ -28,7 +28,7 @@ UNIMODAL = "tab:blue"    # Optic flow
 OBSERVED = "#3a3a3a"     # observations (the paper's colour by role)
 MODEL_RED = BIMODAL      # the bimodal model's posterior predictive curves (as in the paper figure)
 
-_EXTRA_RC = {
+EXTRA_RC = {
     "font.size": FONT_SZ,
     "axes.linewidth": AX_LW,
     "xtick.major.width": TICK_W,
@@ -40,7 +40,7 @@ _EXTRA_RC = {
 DEGREE_TICKS = ["\u2212180\u00b0", "\u221290\u00b0", "0\u00b0", "90\u00b0", "180\u00b0"]
 
 
-set_style, _save = plots.study_style(FIG_DIR, _EXTRA_RC)
+set_style, _save = plots.study_style(FIG_DIR, EXTRA_RC)
 
 
 def density_disc(ax, edge_radius, density_max):

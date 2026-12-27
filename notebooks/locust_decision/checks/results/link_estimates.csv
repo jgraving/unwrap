@@ -1,0 +1,11 @@
+fit,quantity,mean,lo,hi
+softplus,direction_1_deg,-87.0685,-92.1393,-81.8866
+softplus,kappa_1,2.2838,1.72,2.8625
+softplus,direction_2_deg,79.5684,74.2275,84.9903
+softplus,kappa_2,1.8623,1.3769,2.3309
+softplus,weight_1,0.4639,0.3513,0.5805
+log,direction_1_deg,-87.4351,-92.4914,-82.2969
+log,kappa_1,2.0592,1.4584,2.6095
+log,direction_2_deg,79.6392,74.5477,85.0512
+log,kappa_2,1.781,1.3233,2.2205
+log,weight_1,0.4737,0.3599,0.5859

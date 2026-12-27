@@ -15,7 +15,6 @@ from matplotlib.patches import (
 )
 
 from unwrap import plots
-from unwrap.datasets import bat_homing_lake_outline_path
 
 
 #: Publication figures for this study live in
@@ -89,7 +88,6 @@ EVIDENCE_LABEL = "Posterior directedness"
 
 # ------------------------------------------------------------------ anchors
 #: map anchors and the Web Mercator EPSG for every basemap figure
-LAKE_GEOJSON = bat_homing_lake_outline_path()
 #: the lake is the homing destination, so it reads as water against the
 #: pale basemap: cyan fill with a deeper shore line, shared by the map
 #: cells and the composite's flight maps (and its legend key)

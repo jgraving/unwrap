@@ -87,28 +87,16 @@ mean, lo, hi = circ_hdi_centered(effect_draws, prob=0.9)
 array of draws to mean resultant lengths. Convert each draw first and summarise afterwards.
 
 In R, `diagnose_fit` reports the number of divergent transitions and, for
-each parameter, R-hat and bulk effective sample size, with circular versions
-for the parameters you name. `diagnose_fit` does not report tail effective
-sample size, so compute tail ESS separately. For an angle, centre the draws
-on their circular mean and wrap them first, as `diagnose_fit` does:
+each parameter, R-hat and the bulk and tail effective sample sizes, with
+circular versions for the parameters you name:
 
 ```r
 diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_treatment"))
-
-draws <- posterior::as_draws_array(fit)
-
-# An ordinary parameter: iteration by chain matrix of draws
-x <- posterior::extract_variable_matrix(draws, "b_kappa_treatment")
-posterior::ess_tail(x)
-
-# An angle: deviations from the circular mean of all chains pooled
-a <- posterior::extract_variable_matrix(draws, "b_treatment")
-posterior::ess_tail(wrap_pi(a - circular_mean(a)))
 ```
 
 `resultant_length_from_concentration(kappa)` converts concentration draws to mean resultant length. The
-[Python API guide](api.md#convergence-checks-and-summaries-unwrapdiagnostics) and
-the [R API guide](api-r.md#convergence-checks) describe these functions.
+Python reference describes [`circular_summary`](reference/python/diagnostics.md#unwrap.diagnostics.circular_summary),
+and the R reference [`diagnose_fit`](reference/r/diagnostics.md#diagnose_fit).
 
 ## A methods paragraph to adapt
 
@@ -116,7 +104,7 @@ Replace the bracketed parts. Delete sentences that do not apply.
 
 > We modelled headings with a multilevel von Mises generalized linear model
 > fitted with the `unwrap` package [version] (Graving et al.) in
-> [Bambi and PyMC / brms and CmdStan] [versions]. Mean direction and
+> [Bambi and PyMC / brms and CmdStan] \[versions\]. Mean direction and
 > concentration were each given a linear predictor containing [treatment /
 > covariates], with [animal]-specific intercepts [and treatment effects] to
 > account for repeated measurements. Mean direction used an identity link,
@@ -146,8 +134,9 @@ A change in concentration at two levels:
 
 > Individual beetles held consistent bearings in both conditions (mean
 > resultant length within beetles: 0.89 [0.87, 0.91] with the light off and
-> 0.92 [0.90, 0.94] with the light on). Agreement between beetles rose from
-> 0.28 [0.22, 0.35] to 0.89 [0.86, 0.93].
+> 0.92 [0.90, 0.94] with the light on). The beetles' mean directions agreed much
+> more closely with the light on (mean resultant length between beetles: 0.28
+> [0.22, 0.35] with the light off and 0.89 [0.86, 0.93] with the light on).
 
 A prediction on the scale of the behavior:
 

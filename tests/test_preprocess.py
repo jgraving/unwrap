@@ -1,5 +1,4 @@
 """Equal straight-line step rediscretization (``unwrap.trajectory``)."""
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -47,18 +46,15 @@ def test_issue_169_track_is_not_cut_short(tolerance):
     # used to get no interior dense points, so the walk stopped after the
     # first point at the default tolerance (jgraving/unwrap#169).
     x, y = _straight_track(2.9e-4)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
-        xr, yr = rediscretize_trajectory(x, y, 0.05, tolerance=tolerance, method="nearest")
-    assert len(xr) == 21
+    xr, yr = rediscretize_trajectory(x, y, 0.05, tolerance=tolerance)
+    # Every step overshoots by up to the tolerance, so the last one doesn't fit.
+    assert len(xr) == 20
     steps = np.hypot(np.diff(xr), np.diff(yr))
     np.testing.assert_allclose(steps, 0.05, atol=tolerance)
-    assert x[-1] - xr[-1] < 0.05
+    assert x[-1] - xr[-1] <= 0.05
 
 
 def test_steps_within_tolerance_on_curved_track():
-    # A gentle sine path that never comes back near itself (find_next_point
-    # takes the global argmin, so a self-approaching path can jump ahead).
     x = np.linspace(0, 4.0, 9000)
     y = 0.3 * np.sin(2 * np.pi * x / 2.0)
     for tolerance in (TOLERANCE, 5e-4):
@@ -68,40 +64,24 @@ def test_steps_within_tolerance_on_curved_track():
         assert np.all(np.abs(steps - 0.24) <= tolerance)
 
 
-def test_truncation_warns(monkeypatch):
-    # Reinstate the old, too-sparse interpolation to force an early stop.
-    def sparse(x, y, tolerance):
-        return x.copy(), y.copy()
-
-    monkeypatch.setattr(pre, "densely_interpolate", sparse)
-    x, y = _straight_track(2.9e-4)
-    with pytest.warns(RuntimeWarning, match="stopped early"):
-        xr, _ = pre.rediscretize_trajectory(x, y, 0.05, method="nearest")
-    assert len(xr) == 1
-
-
-def test_short_track_does_not_warn():
+def test_a_track_shorter_than_one_step_keeps_its_first_point():
     x, y = _straight_track(1e-3, length=0.03)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
-        xr, _ = rediscretize_trajectory(x, y, 0.05)
+    xr, _ = rediscretize_trajectory(x, y, 0.05)
     assert len(xr) == 1
 
 
 # ---------------------------------------------------------------------------
-# method="first_crossing" and return_index (used by the zebra notebook)
+# return_index, and paths that come back
 # ---------------------------------------------------------------------------
 def test_return_index_maps_steps_to_input_samples():
     # Constant speed along x: sample k sits at x = 0.01 k.
     x = np.arange(0, 1.0001, 0.01)
     y = np.zeros_like(x)
-    for method in ("nearest", "first_crossing"):
-        xr, yr, idx = rediscretize_trajectory(x, y, 0.1, tolerance=1e-3,
-                                              method=method, return_index=True)
-        assert idx.shape == xr.shape
-        assert idx[0] == 0
-        assert np.all(np.diff(idx) > 0)
-        np.testing.assert_allclose(x[idx], xr, atol=0.006)
+    xr, _, idx = rediscretize_trajectory(x, y, 0.1, tolerance=1e-3, return_index=True)
+    assert idx.shape == xr.shape
+    assert idx[0] == 0
+    assert np.all(np.diff(idx) > 0)
+    np.testing.assert_allclose(x[idx], xr, atol=0.006)
 
 
 def test_return_index_skips_stationary_samples():
@@ -109,7 +89,7 @@ def test_return_index_skips_stationary_samples():
     x = np.concatenate([np.linspace(0, 1, 11), np.full(50, 1.0), np.linspace(1, 2, 11)[1:]])
     y = np.zeros_like(x)
     xr, _, idx = rediscretize_trajectory(x, y, 0.5, tolerance=1e-3,
-                                         method="first_crossing", return_index=True)
+                                         return_index=True)
     np.testing.assert_allclose(xr, [0, 0.5, 1.0, 1.5, 2.0], atol=2e-3)
     # The step from x=1.0 to 1.5 starts at the first sample at x = 1.0 ...
     assert idx[2] in (10, 11)
@@ -118,13 +98,12 @@ def test_return_index_skips_stationary_samples():
 
 
 def test_first_crossing_follows_a_path_that_returns():
-    # Out 2 units along x, step 0.2 north, and back: "nearest" may jump
-    # across to the return leg, "first_crossing" walks the path in order.
+    # Out 2 units along x, step 0.2 north, and back.
     out = np.linspace(0, 2, 201)
     x = np.concatenate([out, out[::-1]])
     y = np.concatenate([np.zeros_like(out), np.full_like(out, 0.2)])
     xr, yr, idx = rediscretize_trajectory(x, y, 0.5, tolerance=1e-3,
-                                          method="first_crossing", return_index=True)
+                                          return_index=True)
     steps = np.hypot(np.diff(xr), np.diff(yr))
     assert np.all(steps >= 0.5 - 1e-9) and np.all(steps <= 0.5 + 2e-3)
     assert np.all(np.diff(idx) > 0)
@@ -132,9 +111,20 @@ def test_first_crossing_follows_a_path_that_returns():
     assert xr.max() >= 2.0 - 0.5
 
 
-def test_unknown_method_rejected():
-    with pytest.raises(ValueError, match="method"):
-        rediscretize_trajectory(np.arange(3.0), np.zeros(3), 1.0, method="bogus")
+def test_a_large_loop_is_walked_not_skipped():
+    # A circle of radius 1 from the origin and back, then straight on. The
+    # path crosses the circle around the start again on its way back, and a
+    # step to that later crossing would lose the whole loop.
+    angle = np.linspace(0, 2 * np.pi, 2000)
+    x = np.concatenate([np.sin(angle), np.linspace(0, 2, 500)])
+    y = np.concatenate([1 - np.cos(angle), np.zeros(500)])
+    xr, yr, idx = rediscretize_trajectory(x, y, 0.5, return_index=True)
+    steps = np.hypot(np.diff(xr), np.diff(yr))
+    assert np.all((steps >= 0.5) & (steps <= 0.5 + 5e-4))
+    assert yr.max() > 1.7
+    # Whatever a step passes over stays within one step length of its start.
+    for a, b, x0, y0 in zip(idx[:-1], idx[1:], xr, yr):
+        assert np.hypot(x[a:b] - x0, y[a:b] - y0).max() < 0.5 + 2e-3
 
 
 def test_default_tolerance_follows_the_step_length():

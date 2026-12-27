@@ -1,4 +1,4 @@
-"""General group effects in ``group_marginal_log_likelihood`` (``unwrap.group_integral``).
+"""General group effects in ``group_marginal_log_likelihood`` (``unwrap.integrals``).
 
 Each case is checked against a brute-force tensor grid over the effects,
 with the likelihood written out independently below (small groups, so the

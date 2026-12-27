@@ -2,18 +2,28 @@
 % Please edit documentation in R/datasets.R
 \name{ensure_data}
 \alias{ensure_data}
-\title{Fetch one study's data from jgraving/unwrap-data}
+\title{Download the data of an example study}
 \usage{
 ensure_data(subdir)
 }
 \arguments{
-\item{subdir}{Study subdirectory of the data repository.}
+\item{subdir}{Name of the folder of the study.}
 }
 \value{
-The path of the study data.
+The path of the data.
 }
 \description{
-Sparse-clones \verb{https://github.com/jgraving/unwrap-data} into \code{data_root}
-(on first use) and checks out \code{subdir}. Needs \code{git}. Notebook plumbing:
-\code{data_root} must be defined in the calling session.
+Downloads one folder of \url{https://github.com/jgraving/unwrap-data} with git, if it is
+not there yet. The example notebooks use it. The variable \code{data_root} has to exist in
+the calling session, with the folder in which to keep the data.
+}
+\examples{
+\dontrun{
+data_root <- "~/unwrap-data"
+ensure_data("beetle_security_light")
+}
+}
+\seealso{
+\href{https://circularstats.org/unwrap/datasets/}{Datasets} lists the studies and
+how to cite their data.
 }

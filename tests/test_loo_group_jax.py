@@ -75,11 +75,11 @@ def test_jax_callable_link_falls_back():
 
 
 def test_falls_back_without_jax(monkeypatch):
-    from unwrap import group_integral
+    from unwrap.integrals import adaptive
 
     # The import fails.
-    monkeypatch.setitem(sys.modules, "unwrap.group_integral.adaptive_jax", None)
-    monkeypatch.delattr(group_integral, "adaptive_jax", raising=False)
+    monkeypatch.setitem(sys.modules, "unwrap.integrals.adaptive.jax", None)
+    monkeypatch.delattr(adaptive, "jax", raising=False)
     y, g, mu, eta, x, kb, sa, sc = _data(S=4)
     ref, _ = group_marginal_log_likelihood(y, g, mu, eta, concentration_sigma=sa[:4])
     with pytest.warns(UserWarning, match="needs JAX"):
@@ -96,7 +96,7 @@ def test_rejects_unknown_backend():
 
 def test_jax_halves_batches_on_out_of_memory(monkeypatch):
     pytest.importorskip("jax")
-    from unwrap.group_integral import adaptive_jax
+    from unwrap.integrals.adaptive import jax as adaptive_jax
 
     y, g, mu, eta, x, kb, sa, sc = _data(seed=3, S=20)
     kw = dict(concentration_sigma=sa, direction_kappa=kb)
@@ -126,7 +126,7 @@ def test_jax_halves_batches_on_out_of_memory(monkeypatch):
 
 def test_jax_reports_when_one_draw_does_not_fit(monkeypatch):
     pytest.importorskip("jax")
-    from unwrap.group_integral import adaptive_jax
+    from unwrap.integrals.adaptive import jax as adaptive_jax
 
     def no_memory(*args, **kwargs):
         raise RuntimeError("RESOURCE_EXHAUSTED: Out of memory")
@@ -140,7 +140,7 @@ def test_jax_reports_when_one_draw_does_not_fit(monkeypatch):
 
 def test_jax_other_errors_are_not_retried(monkeypatch):
     pytest.importorskip("jax")
-    from unwrap.group_integral import adaptive_jax
+    from unwrap.integrals.adaptive import jax as adaptive_jax
 
     def broken(*args, **kwargs):
         raise ValueError("something else")
@@ -153,7 +153,7 @@ def test_jax_other_errors_are_not_retried(monkeypatch):
 
 def test_jax_start_batch_from_device_memory(monkeypatch):
     pytest.importorskip("jax")
-    from unwrap.group_integral import adaptive_jax
+    from unwrap.integrals.adaptive import jax as adaptive_jax
 
     class Device:
         def memory_stats(self):
@@ -170,7 +170,7 @@ def test_jax_start_batch_from_device_memory(monkeypatch):
 
 def test_jax_node_padding_has_zero_weight():
     pytest.importorskip("jax")
-    from unwrap.group_integral import adaptive_jax
+    from unwrap.integrals.adaptive import jax as adaptive_jax
 
     U, LW = adaptive_jax.pad_nodes(np.ones((33, 2)), np.zeros(33))
     assert U.shape == (40, 2) and np.isneginf(LW[33:]).all() and (LW[:33] == 0).all()

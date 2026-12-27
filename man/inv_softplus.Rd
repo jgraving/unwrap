@@ -2,24 +2,25 @@
 % Please edit documentation in R/link.R
 \name{inv_softplus}
 \alias{inv_softplus}
-\title{Inverse of the softplus link}
+\title{Softplus link: from a concentration to the scale of the predictor}
 \usage{
 inv_softplus(x)
 }
 \arguments{
-\item{x}{Positive values.}
+\item{x}{Positive values, such as concentrations.}
 }
 \value{
-Values on the pre-softplus scale.
+Values on the scale of the predictor.
 }
 \description{
-\code{log(exp(x) - 1)}, which maps a positive value (such as a prior
-\code{kappa}) to the predictor scale. The same as
-\code{unwrap.link.inverse_softplus} in Python.
+\code{log(exp(x) - 1)}, the inverse of \code{\link[=softplus]{softplus()}}. Use it to express a plausible
+concentration on the scale of the predictor, for example to choose a prior.
 }
 \examples{
+inv_softplus(c(0.5, 2, 10))
 softplus(inv_softplus(2))
 }
 \seealso{
-\code{\link[=softplus]{softplus()}}
+\code{\link[=softplus]{softplus()}},
+\href{https://circularstats.org/unwrap/priors/}{Choosing priors}
 }

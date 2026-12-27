@@ -17,7 +17,7 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python }} / ${{ matrix.dependencies }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30  # the suite takes about 20 minutes on Windows
     strategy:
       fail-fast: false
       matrix:

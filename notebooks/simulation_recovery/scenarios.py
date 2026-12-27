@@ -4,10 +4,10 @@
 studies here vary the design, to show where the models recover the truth and
 where they do not:
 
-* ``own_directions``: every individual has its own mean direction, and a
+* ``individual_directions``: every individual has its own mean direction, and a
   covariate changes how closely the individuals agree, how concentrated each
   individual is, both or neither (the locust order-density model). One more
-  candidate leaves the individual directions out;
+  candidate has a single direction that all individuals share;
 * ``few_individuals``: 5 to 40 individuals tested with and without a
   treatment, whose directions agree closely or loosely, under a narrow and a
   wide prior on that agreement (the beetle and bat designs);
@@ -15,8 +15,8 @@ where they do not:
   with equal or unequal weights, against one direction (the locust decision
   model), and headings around one direction with correlated steps;
 * ``part_directed``: a directed and a uniform component, for a range of
-  concentrations and directed fractions (the bat model), against a von Mises,
-  and von Mises headings with and without correlated steps;
+  concentrations and mixture weights of the von Mises component (the bat model),
+  against a von Mises, and von Mises headings with and without correlated steps;
 * ``correlated_steps``: headings that depend on the previous ones, fitted as if
   they were independent, on all steps and on every second and fourth step.
 
@@ -24,7 +24,7 @@ Correlated headings come from a Gaussian copula (:func:`correlated_headings`),
 so their marginal distribution is exactly the one of the fitted model. The
 correlation changes how much information the steps carry, not the distribution
 that the model describes, so these simulations check the uncertainty: the width of
-the intervals, the size of ELPD differences, and chance clumps in short tracks.
+the intervals and the size of ELPD differences.
 
 Usage::
 
@@ -38,6 +38,7 @@ across machines (``--start``) and resumed. The fits are not saved.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import sys
@@ -242,20 +243,20 @@ def residual_correlation(df, model, idata):
 
 
 # ----------------------------------------------------------------------
-# Individuals with their own mean directions
+# Individual mean directions
 # ----------------------------------------------------------------------
-OWN = {"mu": 2.8, "kappa_intercept": float(np.log(2.0)), "kappa_slope": 0.4, "sigma": 0.5,
-       "agreement_intercept": 1.5, "agreement_slope": 1.5}
-OWN_STEPS = 30
+COVARIATE = {"mu": 2.8, "kappa_intercept": float(np.log(2.0)), "kappa_slope": 0.4, "sigma": 0.5,
+             "agreement_intercept": 1.5, "agreement_slope": 1.5}
+COVARIATE_STEPS = 30
 #: Which of the two concentrations depend on the covariate.
-OWN_MODELS = {"neither": (False, False), "concentration": (True, False),
-              "agreement": (False, True), "both": (True, True)}
-NO_DIRECTIONS = "no own directions"
+COVARIATE_MODELS = {"neither": (False, False), "concentration": (True, False),
+                    "agreement": (False, True), "both": (True, True)}
+SHARED_DIRECTION = "shared direction"
 
 
-def simulate_own_directions(cell, rng):
-    on_kappa, on_agreement = OWN_MODELS[cell["truth"]]
-    truth = dict(OWN)
+def simulate_individual_directions(cell, rng):
+    on_kappa, on_agreement = COVARIATE_MODELS[cell["truth"]]
+    truth = dict(COVARIATE)
     truth["kappa_slope"] *= on_kappa
     truth["agreement_slope"] *= on_agreement
     x = np.repeat(np.linspace(-1, 1, 5), cell["n_ind"] // 5)
@@ -263,11 +264,11 @@ def simulate_own_directions(cell, rng):
                    + truth["sigma"] * rng.normal(size=x.size))
     agreement = softplus(truth["agreement_intercept"] + truth["agreement_slope"] * x)
     direction = rng.vonmises(truth["mu"], agreement)
-    y = rng.vonmises(direction[:, None], kappa[:, None], (x.size, OWN_STEPS))
+    y = rng.vonmises(direction[:, None], kappa[:, None], (x.size, COVARIATE_STEPS))
     return long_table(y, x=x[:, None]), truth
 
 
-def own_directions_model(df, on_kappa, on_agreement, own_directions=True):
+def individual_directions_model(df, on_kappa, on_agreement, individual_directions=True):
     """The locust order-density model with one covariate. The individual
     directions are integrated out, as in
     ``locust_marching.models.direction_agreement_model``."""
@@ -287,7 +288,7 @@ def own_directions_model(df, on_kappa, on_agreement, own_directions=True):
         sigma = pm.HalfNormal("sigma", 1.0)
         kappa = pt.exp(eta + sigma * pm.Normal("z", 0.0, 1.0, shape=x.size))
         norm = n * (log_i0(kappa) + np.log(2 * np.pi))
-        if own_directions:
+        if individual_directions:
             eta_mu = pm.Normal("agreement_intercept", inverse_softplus(2.0), 1.0)
             if on_agreement:
                 eta_mu = eta_mu + pm.Normal("agreement_slope", 0.0, 2.0) * x
@@ -300,11 +301,10 @@ def own_directions_model(df, on_kappa, on_agreement, own_directions=True):
     return model
 
 
-def own_directions_group_loo(idata, df, own_directions):
+def individual_directions_group_loo(idata, df, individual_directions):
     """Leave-one-individual-out. The agreement differs between levels of ``x``,
     so the individuals of each level are integrated separately."""
-    import arviz as az
-    from unwrap.loo import GroupLOO, group_marginal_log_likelihood, loo_pointwise
+    from unwrap.loo import group_marginal_log_likelihood, psis_group_loo
 
     post = thin(idata, GROUP_LOO_DRAWS).posterior
     shape = (post.sizes["chain"], post.sizes["draw"])
@@ -318,28 +318,24 @@ def own_directions_group_loo(idata, df, own_directions):
         agreement = softplus(value("agreement_intercept") + value("agreement_slope") * x)
         ll, ids = group_marginal_log_likelihood(
             level["y"].to_numpy(), level["ind"].astype(str).to_numpy(), value("mu")[:, None],
-            eta[:, None], direction_kappa=agreement if own_directions else None,
+            eta[:, None], direction_kappa=agreement if individual_directions else None,
             concentration_sigma=value("sigma"), kappa_link="exp")
         parts.append(ll)
         labels.append(ids)
     ll, labels = np.concatenate(parts, axis=1), np.concatenate(labels)
     order = np.argsort(labels)
-    ll, labels = ll[:, order].reshape(*shape, -1), labels[order]
-    by_group = az.from_dict({"posterior": {"_": np.zeros(shape)}, "log_likelihood": {"group": ll}},
-                            dims={"group": ["group"]}, coords={"group": labels})
-    elpd_i, k, loo = loo_pointwise(by_group, var_name="group")
-    return GroupLOO(elpd_i, k, labels, None, loo, 0.7)
+    return psis_group_loo(ll[:, order].reshape(*shape, -1), labels[order])
 
 
-def run_own_directions(cell, seeds):
-    df, truth = simulate_own_directions(cell, np.random.default_rng(seeds[0]))
-    candidates = {**{name: (*terms, True) for name, terms in OWN_MODELS.items()},
-                  NO_DIRECTIONS: (True, False, False)}
+def run_individual_directions(cell, seeds):
+    df, truth = simulate_individual_directions(cell, np.random.default_rng(seeds[0]))
+    candidates = {**{name: (*terms, True) for name, terms in COVARIATE_MODELS.items()},
+                  SHARED_DIRECTION: (True, False, False)}
     fits, params, scores = {}, {}, {}
     for seed, (name, terms) in zip(seeds[1:], candidates.items()):
-        idata, fits[name] = fit(own_directions_model(df, *terms), seed, ("mu",))
-        scores[name] = own_directions_group_loo(idata, df, terms[2])
-        if name in ("both", NO_DIRECTIONS):
+        idata, fits[name] = fit(individual_directions_model(df, *terms), seed, ("mu",))
+        scores[name] = individual_directions_group_loo(idata, df, terms[2])
+        if name in ("both", SHARED_DIRECTION):
             params[name] = score_parameters(idata.posterior, truth, ("mu",))
     return {"truth": truth, "fits": fits, "params": params, "loo": {"group": compare(scores)}}
 
@@ -472,7 +468,7 @@ def simulate_two_directions(cell, rng):
 
 def two_directions_model(df):
     import bambi as bmb
-    from unwrap.families import TwoVonMises
+    from unwrap.families import VonMisesMixture
     from unwrap.prior import CircularUniformPrior
 
     rhs = "1 + (1 | ind)"
@@ -482,17 +478,17 @@ def two_directions_model(df):
          "mu2": {"Intercept": CircularUniformPrior(), "1|ind": direction_offsets()},
          "kappa1": concentration_priors(), "kappa2": concentration_priors(),
          "w": {"Intercept": bmb.Prior("Normal", mu=0.0, sigma=1.5), "1|ind": normal_offsets()}},
-        family=TwoVonMises())
+        family=VonMisesMixture())
 
 
 def run_two_directions(cell, seeds):
-    from unwrap.mixture import sort_two_vonmises
+    from unwrap.mixture import sort_vonmises_mixture
 
     rng = np.random.default_rng(seeds[0])
     single = cell["truth"] == "one direction"
     df, truth = (simulate_one_direction if single else simulate_two_directions)(cell, rng)
     return run_mixture(df, truth, single, "two directions", two_directions_model, seeds,
-                       ("Intercept", "mu2_Intercept", "1|ind", "mu2_1|ind"), sort_two_vonmises)
+                       ("Intercept", "mu2_Intercept", "1|ind", "mu2_1|ind"), sort_vonmises_mixture)
 
 
 # ----------------------------------------------------------------------
@@ -616,7 +612,7 @@ LOCUST_LIKE = {"truth": "one direction", "kappa": 1.5, "rho": 0.7, "agreement": 
                "spread": 1.5, "n_ind": 51, "n_steps": 47}
 BAT_LIKE = {"truth": "one direction", "kappa": 2.0, "rho": 0.8, "agreement": 6.0,
             "spread": 1.5, "n_ind": 67, "n_steps": 203}
-#: The correlation measured in these datasets, around each animal's own mean, is
+#: The correlation measured in these datasets, around each animal's mean, is
 #: 0.50 and 0.67, below the 0.63 and 0.75 of the data. With these values it is
 #: 0.64 and 0.76.
 LOCUST_CORRELATION, BAT_CORRELATION = 0.82, 0.86
@@ -631,7 +627,8 @@ def cells(**factors):
 
 
 STUDIES = {
-    "own_directions": (run_own_directions, cells(truth=list(OWN_MODELS), n_ind=[20, 60])),
+    "individual_directions": (run_individual_directions,
+                              cells(truth=list(COVARIATE_MODELS), n_ind=[20, 60])),
     "few_individuals": (run_few_individuals,
                         cells(n_ind=[5, 10, 20, 40], agreement=[3.0, 30.0], effect=[True, False])),
     "two_directions": (run_two_directions,
@@ -649,13 +646,16 @@ STUDIES = {
 
 def run_one(task):
     """Simulate, fit and score one dataset, and write its JSON file."""
-    study, c, rep, out = task
+    study, c, rep, out, attempt = task
     path = Path(out) / study / f"{study}_{c:02d}_{rep:03d}.json"
     if path.exists():
         return None
     run, design = STUDIES[study]
     entropy = [SEED, list(STUDIES).index(study), c, rep]
     seeds = [int(s) for s in np.random.SeedSequence(entropy).generate_state(10) % 2 ** 31]
+    if attempt:  # the same data, with new seeds for the fits
+        new = np.random.SeedSequence(entropy + [attempt]).generate_state(9) % 2 ** 31
+        seeds[1:] = [int(s) for s in new]
     t0 = time.time()
     try:
         result = run(design[c], seeds)
@@ -664,6 +664,7 @@ def run_one(task):
         error.write_text(traceback.format_exc())
         return f"{path.stem}: ERROR, see {error}"
     result = {"study": study, "cell": design[c], "cell_index": c, "rep": rep,
+              "attempt": attempt,
               "seconds": time.time() - t0,
               "draws": int(os.environ.get("SIM_DRAWS", DRAWS)), **result}
     partial = path.with_suffix(".partial")
@@ -682,6 +683,10 @@ def main():
     ap.add_argument("--workers", type=int, default=1, help="datasets fitted at a time")
     ap.add_argument("--draws", type=int, default=DRAWS, help="draws per chain")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--refit", type=Path,
+                    help="CSV of the datasets (study, cell, rep) to fit again with new seeds")
+    ap.add_argument("--attempt", type=int, default=0,
+                    help="1, 2, ... choose the new seeds of a refit; the data stay the same")
     ap.add_argument("--list", action="store_true", help="print the design and stop")
     a = ap.parse_args()
     if a.list:
@@ -692,23 +697,31 @@ def main():
         return
     if a.out is None:
         ap.error("--out is required")
-    tasks = []
-    for study in a.study or STUDIES:
+    if (a.refit is None) != (a.attempt == 0):
+        ap.error("--refit and --attempt go together")
+    datasets = []
+    if a.refit is not None:
+        with a.refit.open() as f:
+            datasets = [(d["study"], int(d["cell"]), int(d["rep"])) for d in csv.DictReader(f)]
+    else:
+        for study in a.study or STUDIES:
+            n_cells = len(STUDIES[study][1])
+            datasets += [(study, c, rep) for rep in range(a.start, a.start + a.reps)
+                         for c in (a.cell or range(n_cells))]
+    for study in {d[0] for d in datasets}:
         (a.out / study).mkdir(parents=True, exist_ok=True)
-        n_cells = len(STUDIES[study][1])
-        tasks += [(study, c, rep, str(a.out)) for rep in range(a.start, a.start + a.reps)
-                  for c in (a.cell or range(n_cells))]
+    tasks = [(*d, str(a.out), a.attempt) for d in datasets]
     # One thread per dataset: the four chains of a fit run one after the other.
-    from concurrent.futures import ProcessPoolExecutor
     from multiprocessing import get_context
 
     os.environ.update({v: "1" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                         "MKL_NUM_THREADS", "NUMBA_NUM_THREADS", "SIM_CORES")})
     os.environ["SIM_DRAWS"] = str(a.draws)
     # A worker's memory grows by about 80 MB per dataset, so it is replaced after 20.
-    with ProcessPoolExecutor(a.workers, mp_context=get_context("spawn"),
-                             max_tasks_per_child=20) as pool:
-        for message in pool.map(run_one, tasks):
+    # Not a ProcessPoolExecutor: with ``max_tasks_per_child`` it can hang when all
+    # workers reach the limit together.
+    with get_context("spawn").Pool(a.workers, maxtasksperchild=20) as pool:
+        for message in pool.imap(run_one, tasks):
             if message:
                 print(message, flush=True)
 

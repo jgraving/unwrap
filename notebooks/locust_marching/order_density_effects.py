@@ -1,4 +1,5 @@
-"""How agreement and alignment depend on order and density, for a new locust."""
+"""How the within- and between-locust concentrations, and the alignment with the
+group, depend on order and density, for a new locust."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,13 +8,13 @@ import pandas as pd
 from unwrap.intervals import linear_hdi, linear_hdi_mean
 from unwrap.vonmises import resultant_length_from_concentration
 
-from .step_table import design_matrix, factor_levels
+from .data import design_matrix, factor_levels, mean_direction_table
 
 
-def _population(idata, df, X):
+def population_draws(idata, df, X):
     """Draws of the full model for a new animal at the rows of ``X`` (raw
     scaled predictors): ``mu`` (draw, 1), the linear predictor of the
-    concentration without an offset and the agreement ``kappa_mu``, both
+    concentration without an offset and the between-animal concentration ``kappa_mu``, both
     (draw, row), and ``sigma`` (draw, 1)."""
     from locust_marching.models import TERMS
 
@@ -30,7 +31,7 @@ def _population(idata, df, X):
             post["sigma"].values.reshape(-1, 1))
 
 
-def _offset_nodes(n=21):
+def offset_nodes(n=21):
     """Gauss-Hermite nodes and weights of a standard normal."""
     x, w = np.polynomial.hermite_e.hermegauss(n)
     return x, w / w.sum()
@@ -41,7 +42,7 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     alignment of the headings with the animal's mean direction, averaged over
     the concentration offset, times that of the mean direction with the
     march."""
-    x, w = _offset_nodes()
+    x, w = offset_nodes()
     within = sum(wi * resultant_length_from_concentration(np.exp(eta + sigma * xi)) for xi, wi in zip(x, w))
     return within * resultant_length_from_concentration(kmu) * np.cos(mu)
 
@@ -53,7 +54,7 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
     ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
     from unwrap.vonmises import log_i0
 
-    x, w = _offset_nodes()
+    x, w = offset_nodes()
     out = 0.0
     for xi, wi in zip(x, w):
         k = np.exp(eta + sigma * xi)
@@ -64,11 +65,11 @@ def new_animal_pdf(theta, mu, eta, kmu, sigma):
 
 def order_effects(idata, df, hdi_prob=0.9):
     """Mean resultant lengths by order, at the mean density of the steps, of
-    the mean-direction model (``agreement`` between animals) or an
-    direction-agreement model, the PyMC one or the :func:`standard_names` of a Bambi
-    one (``agreement``, and the ``concentration`` of a typical animal's
-    headings). The agreement of a Bambi one does not depend on density. One row per quantity and order level: ``mean``, ``low``,
-    ``high``."""
+    the mean-direction model (only ``between`` animals) or a direction-agreement
+    model, the PyMC one or the :func:`standard_names` of a Bambi one
+    (``between`` animals, and ``within`` a typical animal). In a Bambi one the
+    value between animals does not depend on density. One row per quantity and
+    order level: ``mean``, ``low``, ``high``."""
     from scipy.special import i0e, i1e
 
     from locust_marching.models import TERMS
@@ -83,21 +84,22 @@ def order_effects(idata, df, hdi_prob=0.9):
         X = X - np.array([d, df["t_order"].mean(), product.mean()])
         parts = {q: (post[f"{name}_intercept"].values.reshape(-1, 1),
                      post[f"{name}_slope"].sel(term=TERMS).values.reshape(-1, len(TERMS)))
-                 for q, name in (("concentration", "kappa"), ("agreement", "kmu"))}
+                 for q, name in (("within", "kappa"), ("between", "kmu"))}
     elif "agreement" in post:  # standard_names of a Bambi fit
-        parts = {"concentration": (
+        parts = {"within": (
             post["kappa_intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
         k = post["agreement"].values
-        direct["agreement"] = np.broadcast_to(k.reshape(k.shape[0] * k.shape[1], -1),
+        direct["between"] = np.broadcast_to(k.reshape(k.shape[0] * k.shape[1], -1),
                                               (k.shape[0] * k.shape[1], len(orders)))
     else:  # Bambi stores the intercept for uncentred predictors
-        parts = {"agreement": (
+        parts = {"between": (
             post["kappa_Intercept"].values.reshape(-1, 1),
             np.column_stack([post[f"kappa_{t}"].values.ravel() for t in TERMS]))}
     rows = []
-    # log link for the concentration of the headings, softplus for the agreement
-    inverse = {"concentration": np.exp, "agreement": lambda x: np.logaddexp(0.0, x)}
+    # log link for the concentration of the headings, softplus for the
+    # between-animal concentration
+    inverse = {"within": np.exp, "between": lambda x: np.logaddexp(0.0, x)}
     kappas = {q: inverse[q](intercept + slope @ X.T)
               for q, (intercept, slope) in parts.items()} | direct
     for quantity, k in kappas.items():
@@ -109,10 +111,35 @@ def order_effects(idata, df, hdi_prob=0.9):
     return pd.DataFrame(rows)
 
 
+def effects_table(effects):
+    """The table of :func:`order_effects` for reading: one row per order, the
+    mean and 90 % HDI of the mean resultant length within and between animals."""
+    text = [f"{row.mean:.2f} [{row.low:.2f}, {row.high:.2f}]"
+            for row in effects.itertuples()]
+    return effects.assign(text=text).pivot(index="order", columns="quantity", values="text")[
+        list(dict.fromkeys(effects["quantity"]))].rename_axis(columns=None)
+
+
 def observed_agreement(means):
     """Mean resultant length of the animals' mean directions at each order."""
     g = means.assign(z=np.exp(1j * means["y"])).groupby(means["t_order"].round(6))["z"].mean()
     return pd.Series(np.abs(g.to_numpy()), index=((g.index + 1) / 2).round(6), name="observed")
+
+
+def observed_resultant_lengths(df, min_steps=10):
+    """The two quantities that the models describe, computed from the headings
+    at each order: ``within`` is the mean resultant length of a locust's
+    headings, averaged over the locusts with at least ``min_steps`` steps
+    (with few steps it is biased upwards), and ``between`` that of the
+    locusts' mean directions (:func:`observed_agreement`)."""
+
+    g = df.assign(z=np.exp(1j * df["y"])).groupby("animal_id", observed=True).agg(
+        z=("z", "mean"), n=("z", "size"), t_order=("t_order", "first"))
+    enough = g[g["n"] >= min_steps]
+    within = enough["z"].abs().groupby(enough["t_order"].round(6)).mean()
+    between = observed_agreement(mean_direction_table(df))
+    return pd.DataFrame({"within": within.to_numpy(), "between": between.to_numpy()},
+                        index=between.index.rename("order"))
 
 
 def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=123):
@@ -129,7 +156,7 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
     rows = rng.choice(total, size=min(max_draws, total), replace=False)
 
     def _at(X):
-        align = new_animal_alignment(*(v[rows] for v in _population(idata, df, X)))
+        align = new_animal_alignment(*(v[rows] for v in population_draws(idata, df, X)))
         low, high = linear_hdi(align, hdi_prob, axis=0)
         return {"mean": align.mean(axis=0), "low": low, "high": high}
 
@@ -170,7 +197,7 @@ def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
         for d in dens_levels:
             X = design_matrix(np.array([o], dtype=float), np.array([d], dtype=float))
             pdfs = new_animal_pdf(theta[None, :],
-                                  *(v[rows] for v in _population(idata, df, X)))
+                                  *(v[rows] for v in population_draws(idata, df, X)))
             lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)
             summ[(float(o), float(d))] = dict(med=np.median(pdfs, axis=0), lo=lo, hi=hi)
             peak_max = max(peak_max, hi.max())

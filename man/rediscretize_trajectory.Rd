@@ -2,42 +2,42 @@
 % Please edit documentation in R/trajectory.R
 \name{rediscretize_trajectory}
 \alias{rediscretize_trajectory}
-\title{Re-discretize a trajectory to fixed-length steps}
+\title{Resample a trajectory into points at equal straight-line distances}
 \usage{
 rediscretize_trajectory(
   x,
   y,
   step_length,
   tolerance = step_length/1000,
-  engine = c("auto", "cpp", "r"),
-  warn = TRUE
+  return_index = FALSE
 )
 }
 \arguments{
-\item{x, y}{Coordinates of the trajectory.}
+\item{x, y}{Coordinates of the trajectory, in time order.}
 
-\item{step_length}{Step length, in the units of \code{x} and \code{y}.}
+\item{step_length}{Straight-line length of a step, in the unit of the coordinates.}
 
-\item{tolerance}{Spacing of the dense points, by default a thousandth of
-\code{step_length}.}
+\item{tolerance}{Spacing of the points that are filled in between the recorded positions. The
+steps are longer than \code{step_length} by at most this.}
 
-\item{engine}{\code{"auto"} (the compiled engine when Rcpp and a compiler are
-available, otherwise the R loop), \code{"cpp"} or \code{"r"}. Both engines return
-identical results.}
-
-\item{warn}{Warn when the walk stops more than \code{step_length} from the end
-of the trajectory.}
+\item{return_index}{Also return the recorded position nearest to each point.}
 }
 \value{
-A data frame with the step points \code{X}, \code{Y} (the first is the
-first point of the trajectory).
+A data frame with the points, \code{X} and \code{Y}, and with \code{return_index} the \code{index} of the
+nearest recorded position, from 1. It gives the time of each step.
 }
 \description{
-Densifies the polyline \verb{(x, y)} to one point per \code{tolerance} along each
-segment (as \code{seq(..., length.out = )}), then walks it: from the current
-point, the next point is the dense point further along the path whose
-straight-line distance is closest to \code{step_length} (the first such point
-on ties), and the walk stops when that distance is below
-\code{step_length - tolerance}. This is \code{method = "nearest"} of the Python
-\code{unwrap.trajectory.rediscretize_trajectory}.
+The walk starts at the first point and goes along the path. The next point is where the path
+first leaves the circle with the radius \code{step_length} around the current point. It ends when
+the path does not leave that circle again.
+}
+\examples{
+# a path with a right angle, cut into steps of the length 2
+path <- rediscretize_trajectory(c(0, 1, 2, 3, 3, 3, 3), c(0, 0, 0, 0, 1, 2, 3), 2)
+path
+atan2(diff(path$Y), diff(path$X))     # the heading of each step
+}
+\seealso{
+\code{\link[=step_length_correlation]{step_length_correlation()}} to choose the step length,
+\href{https://circularstats.org/unwrap/rediscretization/}{Rediscretizing trajectories}
 }
