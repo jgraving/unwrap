@@ -1,5 +1,5 @@
 {
-  "code_revision": "62d7dada5ea5cecedb68c72c902d8b6f528c381b",
+  "code_revision": "475065b706936ca1e19836843307d2eeee2708b2",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pin_revision_locusts": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
@@ -29,11 +29,11 @@
   },
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.ttf",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arial_Bold.ttf",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -1452,8 +1452,8 @@
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "8f83c12075240b8a14094c340043dd413cbf2d44652b0d43c3ac729ccba54dba",
-    "supp_autocorrelation.png": "8d4ee1a47eb4258d8161d6a2f7f479110e1fcdf981a79af9ee0250beaf983499",
+    "supp_autocorrelation.pdf": "fb5992528ccff5634c499b38287f834200f25a19d478cb5d470b58a0e178a789",
+    "supp_autocorrelation.png": "b3251c74f63a64b4b8adfe68e9b739ba9856aea7ad7e1028e5d5dadf69dd96fb",
     "supp_thinning_robustness.pdf": "71ffba2702c7023671869060e22f446fc53e60288423aff4b7478b4c431a22c1",
     "supp_thinning_robustness.png": "afaa44f4028ef575938f121dc3182726628e0d3767ee4d7ab83034b1f360cafb"
   }
