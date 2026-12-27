@@ -10,7 +10,7 @@ Writes, as PDF and PNG:
 * ``simulation_correlated_steps``: headings that depend on the previous ones.
 
 It also writes the tables of ``scenario_summary.py``. The tables and the figure of the
-mixtures use the refits. Coverage and errors use the fits that passed the convergence
+mixtures use the refits. The errors use the fits that passed the convergence
 checks. The model comparisons use every dataset.
 """
 from __future__ import annotations
@@ -41,6 +41,18 @@ from simulation_recovery.scenarios import SHARED_DIRECTION, COVARIATE_MODELS, ST
 #: locusts (density and order) and the bats (treatment) differ between individuals.
 STEP_LEVEL_EXAMPLES = {"zebras": 0.42}
 BETWEEN_INDIVIDUAL_EXAMPLES = {"locusts": 0.51, "bats": 0.75}
+#: Each kind of comparison has its own colors, mostly from seaborn's colorblind palette.
+#: Differences between individuals accounted for or ignored: offsets for μ, and the SE.
+INDIVIDUALS, NO_INDIVIDUALS = "#029e73", "#d55e00"
+NARROW_PRIOR, WIDE_PRIOR = "#cc78bc", "#1b4f72"
+TRUE_MODEL, OTHER_MODEL = BLUE, AMBER
+#: Low to high mixture weight of component 1, and of the directed component (seaborn
+#: "crest"), and few to all steps kept ("flare").
+COMPONENT_WEIGHTS = ("#e8998d", "#9b2226")
+DIRECTED_WEIGHTS = ("#98c691", "#33858d", "#2b3a76")
+STEPS_KEPT = ("#eca479", "#c14168", "#562666")
+#: The colors of the studies in their main figures.
+STUDY_COLORS = {"locusts": "#de8f05", "bats": "#0072b2"}
 MODEL_LABELS = {"neither": "no effect", "concentration": "κ", "agreement": "κμ", "both": "κ and κμ",
                 SHARED_DIRECTION: "κ, no μ offsets"}
 
@@ -60,22 +72,18 @@ def title(ax, text):
     ax.set_title(text, fontsize=7, pad=4)
 
 
-def coverage_axis(ax, label=True):
-    ax.axhline(90, color=GREY, lw=0.8, ls=(0, (3, 2)), zorder=0)
-    ax.set_ylim(-3, 103)
-    ax.set_yticks([0, 25, 50, 75, 90, 100])
-    if label:
-        ax.set_ylabel("Coverage of 90% intervals (%)", fontsize=6.5, labelpad=2)
-    style_axes(ax)
+def mean_and_range(ax, x, values, color, *, marker="o", ls="-", ms=3.2):
+    """The mean of ``values`` over datasets and the range of 90% of them."""
+    ax.plot([x, x], np.quantile(values, [0.05, 0.95]), color=color, lw=0.9, ls=ls)
+    ax.plot(x, np.mean(values), marker, ms=ms, color=color, mec="none")
 
 
-def coverage_line(ax, x, groups, color, *, label=None, ls="-", marker="o", face=None):
-    """Coverage with its binomial standard error. ``groups`` holds one Series of
-    covered or not for each ``x``."""
-    p = np.array([g.mean() for g in groups])
-    se = np.sqrt(p * (1 - p) / [len(g) for g in groups])
-    ax.errorbar(x, 100 * p, 100 * se, color=color, ls=ls, lw=1.0, elinewidth=0.6, marker=marker,
-                ms=3.6, mec=color, mew=0.8, mfc=color if face is None else face, label=label)
+def elpd_gains(selection, study, comparison, model, without):
+    """The ELPD of ``model`` minus that of the model ``without`` the effect, per dataset."""
+    g = selection[(selection["study"] == study) & (selection["comparison"] == comparison)
+                  & (selection["unit"] == "by_score")]
+    wide = g.pivot(index=["study", "condition", "rep"], columns="model", values="delta_elpd")
+    return factors((wide[model] - wide[without]).rename("gain").reset_index())
 
 
 # ----------------------------------------------------------------------
@@ -89,7 +97,8 @@ def individuals_figure(params, selection):
                                       ("kappa_slope", "Effect on κ (log)"),
                                       ("sigma", "SD of κ between\nindividuals (log)"))):
         ax = fig.add_subplot(top[k])
-        for m, (fit, color, dy) in enumerate((("both", BLUE, -0.16), (SHARED_DIRECTION, AMBER, 0.16))):
+        for m, (fit, color, dy) in enumerate((("both", INDIVIDUALS, -0.16),
+                                              (SHARED_DIRECTION, NO_INDIVIDUALS, 0.16))):
             for i, truth in enumerate(COVARIATE_MODELS):
                 for n, shift, face in ((20, -0.06, "white"), (60, 0.06, color)):
                     e = errors[(errors["parameter"] == name) & (errors["fit"] == fit)
@@ -107,7 +116,8 @@ def individuals_figure(params, selection):
             ax.set_ylabel("Simulated effect on", fontsize=6.5, labelpad=2)
             panel_label(ax, "a", x=-0.28)
     handles = [mpl.lines.Line2D([], [], color=c, marker="o", ms=3.4, lw=0.9, label=t)
-               for c, t in ((BLUE, "individual offsets for μ"), (AMBER, "no individual offsets for μ"))]
+               for c, t in ((INDIVIDUALS, "individual offsets for μ"),
+                            (NO_INDIVIDUALS, "no individual offsets for μ"))]
     handles += [mpl.lines.Line2D([], [], color=DARK, marker="o", ms=3.4, lw=0, mfc=f, label=t)
                 for f, t in (("white", "20 individuals"), (DARK, "60 individuals"))]
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.0), ncol=4, fontsize=6.5,
@@ -122,7 +132,7 @@ def individuals_figure(params, selection):
     for truth in COVARIATE_MODELS:
         first = y
         for model in [*(m for m in COVARIATE_MODELS if m != truth), SHARED_DIRECTION]:
-            color = AMBER if model == SHARED_DIRECTION else BLUE
+            color = NO_INDIVIDUALS if model == SHARED_DIRECTION else INDIVIDUALS
             for n, shift, face in ((20, -0.17, "white"), (60, 0.17, color)):
                 d = elpd[(elpd["truth"] == truth) & (elpd["model"] == model)
                          & (elpd["n_ind"] == n)]["difference"]
@@ -154,48 +164,59 @@ def individuals_figure(params, selection):
     bottom = gs[1].subgridspec(1, 5, wspace=0.42)
     few = factors(params[(params["study"] == "few_individuals") & params["passed"]])
     sizes = [5, 10, 20, 40]
-    for k, (name, text) in enumerate((("Intercept", "Population direction"),
+    for k, (name, text) in enumerate((("Intercept", "Population\ndirection (°)"),
                                       ("1|ind_kappa", "Between-individual\nconcentration κμ"),
-                                      ("treated", "Effect on direction"),
+                                      ("treated", "Effect on\ndirection (°)"),
                                       ("kappa_treated", "Effect on κ"))):
         ax = fig.add_subplot(bottom[k])
-        for agreement, ls, marker in ((3.0, "-", "o"), (30.0, (0, (2, 1.5)), "s")):
-            for prior, color in (("narrow", BLUE), ("wide", AMBER)):
+        between = name == "1|ind_kappa"
+        unit = 1 if between or name == "kappa_treated" else np.degrees(1)
+        shifts = iter((-0.27, -0.09, 0.09, 0.27))
+        for agreement, marker in ((3.0, "o"), (30.0, "s")):
+            for prior, color in (("narrow", NARROW_PRIOR), ("wide", WIDE_PRIOR)):
                 g = few[(few["parameter"] == name) & (few["fit"] == prior)
                         & (few["agreement"] == agreement)]
-                shift = {"narrow": 0.97, "wide": 1.03}[prior]
-                coverage_line(ax, np.array(sizes) * shift,
-                              [g[g["n_ind"] == n]["covered"].astype(float) for n in sizes], color,
-                              ls=ls, marker=marker)
-        coverage_axis(ax, k == 0)
-        ax.set_xscale("log")
-        ax.set_xticks(sizes, sizes)
+                shift = next(shifts)
+                for i, n in enumerate(sizes):
+                    mean_and_range(ax, i + shift, unit * g[g["n_ind"] == n]["mean" if between else "error"],
+                                   color, marker=marker)
+        if between:
+            ax.set_yscale("log")
+            ax.set_ylim(1.5, 80)
+            ax.set_yticks([3, 10, 30], ["3", "10", "30"])
+            ax.set_ylabel("Estimate", fontsize=6.5, labelpad=1)
+        elif k == 0:
+            ax.set_ylabel("Estimate − true", fontsize=6.5, labelpad=2)
+        for value in (3, 30) if between else (0,):
+            ax.axhline(value, color=GREY, lw=1.0, zorder=0)
         ax.minorticks_off()
+        ax.set_xlim(-0.5, 3.5)
+        ax.set_xticks(range(4), sizes)
         ax.set_xlabel("Individuals", fontsize=6.5, labelpad=1)
+        style_axes(ax)
         title(ax, text)
         if k == 0:
             panel_label(ax, "c", x=-0.28)
     handles = [mpl.lines.Line2D([], [], color=c, lw=1, label=t)
-               for c, t in ((BLUE, "narrow prior, expects κμ ≈ 30"), (AMBER, "wide prior on κμ"))]
-    handles += [mpl.lines.Line2D([], [], color=DARK, lw=1, ls=ls, marker=m, ms=3.4, label=t)
-                for ls, m, t in (("-", "o", "true κμ = 3"),
-                                 ((0, (2, 1.5)), "s", "true κμ = 30"))]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 0.475), ncol=4,
+               for c, t in ((NARROW_PRIOR, "narrow prior, expects κμ ≈ 30"),
+                            (WIDE_PRIOR, "wide prior on κμ"))]
+    handles += [mpl.lines.Line2D([], [], color=DARK, lw=0.9, marker=m, ms=3.4, label=t)
+                for m, t in (("o", "true κμ = 3"), ("s", "true κμ = 30"))]
+    handles.append(mpl.lines.Line2D([], [], color=GREY, lw=1, label="true value"))
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 0.475), ncol=5,
                fontsize=6.5, frameon=False, columnspacing=1.4, handletextpad=0.5)
     ax = fig.add_subplot(bottom[4])
-    other = factors(selection[(selection["study"] == "few_individuals")
-                              & (selection["comparison"] == "narrow")
-                              & (selection["model"] == "no treatment")])
-    other = other.assign(ahead=other["delta_elpd"] < -2 * other["se_delta"])
-    for effect, color, text in ((True, BLUE, "effect"), (False, GREY, "no effect")):
-        g = other[other["effect"] == effect]
-        coverage_line(ax, sizes, [g[g["n_ind"] == n]["ahead"].astype(float) for n in sizes], color)
-        ax.text(40, {True: 93, False: 4}[effect], text, fontsize=6.5, color=DARK, ha="right", va="top" if effect else "bottom")
-    ax.set_xscale("log")
-    ax.set_xticks(sizes, sizes)
-    ax.minorticks_off()
-    ax.set_ylim(-3, 103)
-    ax.set_ylabel("Treatment model ahead by 2 SE (%)", fontsize=6.5, labelpad=1)
+    gain = elpd_gains(selection, "few_individuals", "narrow", "treatment", "no treatment")
+    for effect, color in ((True, DARK), (False, GREY)):
+        g = gain[gain["effect"].astype(bool) == effect]
+        for i, n in enumerate(sizes):
+            mean_and_range(ax, i, g[g["n_ind"] == n]["gain"], color)
+    ax.axhline(0, color=GREY, lw=0.8, ls=(0, (3, 2)), zorder=0)
+    ax.text(2.7, 165, "effect", fontsize=6.5, color=DARK, ha="right")
+    ax.text(3.4, 12, "no effect", fontsize=6.5, color="#6f6f6f", ha="right")
+    ax.set_xlim(-0.5, 3.5)
+    ax.set_xticks(range(4), sizes)
+    ax.set_ylabel("ELPD gain from the treatment", fontsize=6.5, labelpad=1)
     ax.set_xlabel("Individuals", fontsize=6.5, labelpad=1)
     title(ax, "Model comparison")
     style_axes(ax)
@@ -225,13 +246,13 @@ def gain_panel(cell, table, labels, rows, groups, rng):
     neighbors are written once, below the second. ``rows`` names both. Returns the axes
     of the gains."""
     fig = plt.gcf()
-    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.22], hspace=0.12)
+    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.3], hspace=0.32)
     ax, strip = fig.add_subplot(grid[0]), fig.add_subplot(grid[1])
     for i, c in enumerate(labels):
         g = table[table["condition"] == c]
         x = i + rng.uniform(-0.28, 0.28, len(g))
         ok = g["passed"].to_numpy()
-        ax.plot(x[ok], g["gain"][ok], "o", ms=2.2, color=BLUE, mec="none", alpha=0.75)
+        ax.plot(x[ok], g["gain"][ok], "o", ms=2.2, color=TRUE_MODEL, mec="none", alpha=0.75)
         ax.plot(x[~ok], g["gain"][~ok], "o", ms=2.2, mfc="none", mec=GREY, mew=0.5)
         if len(g):
             ax.plot([i - 0.34, i + 0.34], [g["gain"].median()] * 2, color=DARK, lw=1.2)
@@ -245,11 +266,14 @@ def gain_panel(cell, table, labels, rows, groups, rng):
         ax.text((start + stop) / 2, 1.03, text, transform=ax.get_xaxis_transform(), ha="center",
                 va="bottom", fontsize=6.5, color=DARK)
     share = 100 * table.groupby("condition")[["passed", "other"]].mean().loc[list(labels)]
-    for name, color, shift in (("other", AMBER, 0.07), ("passed", BLUE, -0.07)):
-        strip.plot(np.arange(len(labels)) + shift, share[name], "o", ms=3.2, color=color, mec="none",
-                   clip_on=False, zorder=3)
+    for name, color, shift, label in (("passed", TRUE_MODEL, -0.15, "true model"),
+                                      ("other", OTHER_MODEL, 0.15, "other model")):
+        strip.bar(np.arange(len(labels)) + shift, share[name], width=0.28, color=color, label=label)
+    strip.legend(loc="lower left", bbox_to_anchor=(0, 1.1), ncol=2, fontsize=6.5, frameon=False,
+                 borderaxespad=0.2, borderpad=0, columnspacing=1.4, handletextpad=0.4,
+                 handlelength=1.0, handleheight=0.8)
     strip.set_ylim(0, 100)
-    strip.set_yticks([0, 100])
+    strip.set_yticks([0, 50, 100])
     strip.set_ylabel("Converged\n(%)", fontsize=6.5, labelpad=2, rotation=0, ha="right", va="center")
     numbers = [n for n in labels.values() if n]
     strip.set_xticks(range(len(numbers)), [second for _, second in numbers], fontsize=6.5)
@@ -280,8 +304,8 @@ def mixtures_figure(entries):
     and correlated steps are not shown: an individual that keeps another heading for a
     while has a second direction, which a mixture describes correctly."""
     rng = np.random.default_rng(0)
-    fig = plt.figure(figsize=(7.2, 7.0))
-    gs = fig.add_gridspec(3, 1, hspace=0.48, left=0.106, right=0.985, top=0.95, bottom=0.065,
+    fig = plt.figure(figsize=(7.2, 7.6))
+    gs = fig.add_gridspec(3, 1, hspace=0.5, left=0.106, right=0.985, top=0.95, bottom=0.065,
                           height_ratios=[1.2, 1.2, 0.9])
     two = {c: (f"{d['separation']}°", f"{d['weight']:g}") for c, d in enumerate(STUDIES["two_directions"][1])
            if d["truth"] == "two directions"}
@@ -300,14 +324,13 @@ def mixtures_figure(entries):
                [(0, 8, "Simulated with directed and undirected headings"), (9, 9, "All directed")], rng)
     ax.set_ylabel("ELPD\nvMU − vM", fontsize=6.5, labelpad=2)
     panel_label(ax, "b", x=-0.055, y=1.03)
-    handles = [mpl.lines.Line2D([], [], ls="", marker="o", ms=3, color=BLUE, label="true model converged"),
+    handles = [mpl.lines.Line2D([], [], ls="", marker="o", ms=3, color=TRUE_MODEL, label="true model converged"),
                mpl.lines.Line2D([], [], ls="", marker="o", ms=3, mfc="none", mec=GREY, label="true model did not converge"),
-               mpl.lines.Line2D([], [], ls="", marker="o", ms=3.2, color=AMBER, label="other model converged"),
                mpl.lines.Line2D([], [], color=DARK, lw=1.2, label="median")]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=4, fontsize=6.5,
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=3, fontsize=6.5,
                frameon=False, columnspacing=1.4, handletextpad=0.4)
 
-    bottom = gs[2].subgridspec(1, 4, wspace=0.42)
+    bottom = gs[2].subgridspec(2, 4, wspace=0.42, hspace=0, height_ratios=[0.1, 1])
     _, params, _ = tables(entries)
     good = factors(params[params["passed"]])
 
@@ -325,12 +348,23 @@ def mixtures_figure(entries):
             ax.set_xlim(-0.5, len(xs) - 0.5)
         style_axes(ax)
 
+    def weight_legend(ax, name, colors):
+        """The colors of a pair of panels, above the left one, ``ax``."""
+        handles = [mpl.lines.Line2D([], [], marker="o", ms=3.4, lw=0.9, color=color, mec="none", label=f"{w:g}")
+                   for w, color in colors.items()]
+        handles.append(mpl.lines.Line2D([], [], color=GREY, lw=0.8, label="true value"))
+        label = ax.text(0, 1.3, name, transform=ax.transAxes, fontsize=6.5, va="bottom")
+        right = label.get_window_extent().transformed(ax.transAxes.inverted()).x1
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(right + 0.06, 1.305),
+                  ncol=len(handles), fontsize=6.5, frameon=False, borderaxespad=0, borderpad=0,
+                  columnspacing=1.0, handletextpad=0.4, handlelength=1.3)
+
     def expit(v):
         return 1 / (1 + np.exp(-v))
 
-    shades = {0.5: BLUE, 0.8: AMBER}
+    shades = dict(zip((0.5, 0.8), COMPONENT_WEIGHTS))
     t = good[(good["study"] == "two_directions") & (good["fit"] == "two directions")]
-    ax = fig.add_subplot(bottom[0])
+    ax = fig.add_subplot(bottom[1, 0])
     wide = t.pivot(index=["condition", "rep", "separation", "weight"], columns="parameter", values="mean").reset_index()
     wide["estimate"] = np.degrees((wide["mu2_Intercept"] - wide["Intercept"]) % (2 * np.pi))
     estimates(ax, wide, "separation", lambda h: h["estimate"], "weight", shades)
@@ -339,31 +373,30 @@ def mixtures_figure(entries):
     title(ax, "Separation (°)")
     ax.set_xlabel("True separation (°)", fontsize=6.5, labelpad=1)
     ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
-    panel_label(ax, "c", x=-0.28)
-    ax = fig.add_subplot(bottom[1])
+    panel_label(ax, "c", x=-0.28, y=1.29)
+    weight_legend(ax, "True p(component 1)", shades)
+    ax = fig.add_subplot(bottom[1, 1])
     estimates(ax, t[t["parameter"] == "w_Intercept"], "separation", lambda h: expit(h["mean"]), "weight", shades)
     for w in shades:
         ax.axhline(w, color=GREY, lw=0.8, zorder=0)
-        ax.text(3.45, w + (0.08 if w > 0.6 else -0.16), f"weight {w:g}", fontsize=6, ha="right", va="bottom", color=DARK)
     ax.set_ylim(0, 1)
     title(ax, "Mixture weight,\np(component 1)")
     ax.set_xlabel("True separation (°)", fontsize=6.5, labelpad=1)
     p = good[(good["study"] == "part_directed") & (good["fit"] == "part directed")]
-    shades = {0.3: GREY, 0.6: BLUE, 0.9: AMBER}
-    ax = fig.add_subplot(bottom[2])
+    shades = dict(zip((0.3, 0.6, 0.9), DIRECTED_WEIGHTS))
+    ax = fig.add_subplot(bottom[1, 2])
     estimates(ax, p[p["parameter"] == "w_Intercept"], "kappa", lambda h: expit(h["mean"]), "weight", shades)
     for w in shades:
         ax.axhline(w, color=GREY, lw=0.8, zorder=0)
     ax.set_ylim(0, 1)
     title(ax, "Mixture weight,\np(directed)")
     ax.set_xlabel("True κ", fontsize=6.5, labelpad=1)
-    panel_label(ax, "d", x=-0.2)
-    ax = fig.add_subplot(bottom[3])
+    panel_label(ax, "d", x=-0.2, y=1.29)
+    weight_legend(ax, "True p(directed)", shades)
+    ax = fig.add_subplot(bottom[1, 3])
     estimates(ax, p[p["parameter"] == "kappa_Intercept"], "kappa", lambda h: np.logaddexp(0, h["mean"]), "weight", shades)
     for i, v in enumerate((1, 2, 4)):
         ax.plot([i - 0.35, i + 0.35], [v, v], color=GREY, lw=0.8, zorder=0)
-    for j, (w, color) in enumerate(shades.items()):
-        ax.text(0.04, 0.97 - 0.1 * j, f"p(directed) {w:g}", transform=ax.transAxes, fontsize=6.5, va="top", color=color if color != GREY else "#6f6f6f")
     ax.set_ylim(bottom=0)
     title(ax, "Within-individual\nconcentration κ")
     ax.set_xlabel("True κ", fontsize=6.5, labelpad=1)
@@ -381,73 +414,82 @@ def correlated_figure(params, selection, entries):
     rhos = sorted(table["rho"].unique())
     measured = [np.mean([e["residual_autocorrelation"][0]["mean"] for e in entries
                          if e["study"] == "correlated_steps" and e["cell"]["rho"] == r]) for r in rhos]
+    # The step-level effects of the example data have a residual autocorrelation of 0.42.
+    # The results at the two highest values, 0.70 and 0.82, are in the tables only.
+    step_level = rhos[:3]
     fig, axes = plt.subplots(2, 4, figsize=(7.2, 4.6))
     fig.subplots_adjust(left=0.075, right=0.985, top=0.86, bottom=0.09, hspace=0.6, wspace=0.35)
-    fits = {"every 1": (BLUE, "every step"), "every 2": (AMBER, "every second step"),
-            "every 4": (GREY, "every fourth step")}
-    panels = [("x", "Step-level effect\non direction"), ("kappa_x", "Step-level effect\non κ"),
-              ("treated", "Between-individual effect\non direction"),
-              ("kappa_treated", "Between-individual effect\non κ")]
-    for ax, (name, text), letter in zip(axes[0], panels, "abcd"):
-        g = table[table["parameter"] == name]
-        for fit, (color, _) in fits.items():
-            h = g[g["fit"] == fit]
-            coverage_line(ax, measured, [h[h["rho"] == r]["covered"].astype(float) for r in rhos], color)
-        coverage_axis(ax, letter == "a")
+    fits = {"every 1": (STEPS_KEPT[2], "every step"), "every 2": (STEPS_KEPT[1], "every second step"),
+            "every 4": (STEPS_KEPT[0], "every fourth step")}
+    panels = [("x", "Step-level effect\non direction (°)", (-4, 20)),
+              ("kappa_x", "Step-level effect\non κ", (-0.2, 1.0)),
+              ("treated", "Between-individual effect\non direction (°)", (-8, 40)),
+              ("kappa_treated", "Between-individual effect\non κ", (-0.4, 2.0))]
+    for ax, (name, text, limits), letter in zip(axes[0], panels, "abcd"):
+        g = table[(table["parameter"] == name) & (table["true"] != 0)]
+        unit = 1 if name.startswith("kappa") else np.degrees(1)
+        ax.axhline(0, color=DARK, lw=0.6, ls=(0, (3, 2)), zorder=0)
+        ax.axhline(unit * g["true"].iloc[0], color=GREY, lw=1.0, zorder=0)
+        for (fit, (color, _)), shift in zip(fits.items(), (-0.028, 0, 0.028)):
+            for at, rho in zip(measured, rhos if letter in "cd" else step_level):
+                mean_and_range(ax, at + shift, unit * g.loc[(g["fit"] == fit) & (g["rho"] == rho), "mean"], color)
+        ax.set_ylim(*limits)
+        if letter == "a":
+            ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
+        style_axes(ax)
         title(ax, text)
         panel_label(ax, letter, x=-0.1, y=1.03)
     panels = [("kappa_Intercept", "Within-individual\nconcentration κ", 4),
               ("1|ind_kappa", "Between-individual\nconcentration κμ", 10),
               ("kappa_1|ind_sigma", "SD of κ between\nindividuals", 3)]
     for ax, (name, text, top), letter in zip(axes[1], panels, "efg"):
-        for i, (study, condition) in enumerate(MATCHED.values()):
+        for i, (name_of_study, (study, condition)) in enumerate(MATCHED.items()):
+            color = STUDY_COLORS[name_of_study]
             g = params[(params["study"] == study) & (params["condition"] == condition)
                        & (params["parameter"] == name)]
             link = (lambda v: np.logaddexp(0, v)) if name == "kappa_Intercept" else np.asarray
             e = link(g["mean"].to_numpy())
             ax.plot([i - 0.3, i + 0.3], [link(g["true"].iloc[0])] * 2, color=GREY, lw=1.0, zorder=0)
-            ax.plot([i, i], np.quantile(e, [0.05, 0.95]), color=BLUE, lw=0.9)
-            ax.plot(i, e.mean(), "o", ms=3.6, color=BLUE, mec="none")
+            ax.plot([i, i], np.quantile(e, [0.05, 0.95]), color=color, lw=0.9)
+            ax.plot(i, e.mean(), "o", ms=3.6, color=color, mec="none")
         ax.set_xlim(-0.6, 1.6)
         ax.set_xticks([0, 1], list(MATCHED))
         ax.set_ylim(0, top)
         ax.set_xlabel("Simulations matched to", fontsize=6.5, labelpad=1)
         if letter == "e":
             ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
-            ax.text(-0.3, link(params[(params["study"] == "two_directions") & (params["condition"] == 14)
-                                      & (params["parameter"] == name)]["true"].iloc[0]) - 0.12, "true value",
-                    fontsize=6, color="#6f6f6f", va="top")
         style_axes(ax)
         title(ax, text)
         panel_label(ax, letter, x=-0.1, y=1.03)
     ax = axes[1, 3]
-    s = factors(selection[(selection["study"] == "correlated_steps") & (selection["model"] == "no x")
-                          & (selection["comparison"] == "step, every 1")])
-    s = s[~s["effect"].astype(bool)]
-    s = s.assign(ahead=s["delta_elpd"] < -2 * s["se_delta"])
-    for unit, color, text in (("by_score", AMBER, "SE across steps"), ("by_individual", BLUE, "SE across individuals")):
-        h = s[s["unit"] == unit]
-        coverage_line(ax, measured, [h[h["rho"] == r]["ahead"].astype(float) for r in rhos], color, label=text)
-    ax.legend(fontsize=6, frameon=False, loc="upper left", handlelength=1.4, borderaxespad=0)
-    ax.set_ylim(-3, 103)
-    ax.set_ylabel("Absent effect ahead by 2 SE (%)", fontsize=6.5, labelpad=1)
+    gain = elpd_gains(selection, "correlated_steps", "step, every 1", "x", "no x")
+    for effect, color in ((True, DARK), (False, GREY)):
+        for at, rho in zip(measured, step_level):
+            mean_and_range(ax, at, gain[(gain["effect"].astype(bool) == effect) & (gain["rho"] == rho)]["gain"], color)
+    ax.axhline(0, color=GREY, lw=0.8, ls=(0, (3, 2)), zorder=0)
+    ax.text(0.19, 60, "effect", fontsize=6.5, color=DARK, ha="center")
+    ax.text(0.19, 4, "no effect", fontsize=6.5, color="#6f6f6f", ha="center")
+    ax.set_ylim(-30, 100)
+    ax.set_ylabel("ELPD gain from the step-level effect", fontsize=6.5, labelpad=1)
     style_axes(ax)
     title(ax, "Model comparison")
     panel_label(ax, "h", x=-0.1, y=1.03)
     for ax, examples in ((axes[0, 0], STEP_LEVEL_EXAMPLES), (axes[0, 1], STEP_LEVEL_EXAMPLES),
                          (axes[0, 2], BETWEEN_INDIVIDUAL_EXAMPLES),
                          (axes[0, 3], BETWEEN_INDIVIDUAL_EXAMPLES), (axes[1, 3], STEP_LEVEL_EXAMPLES)):
-        ax.set_xlim(-0.05, 0.95)
+        ax.set_xlim(-0.08, 0.95 if examples is BETWEEN_INDIVIDUAL_EXAMPLES else 0.7)
         ax.set_xticks([0, 0.25, 0.5, 0.75], ["0", "0.25", "0.5", "0.75"])
+        if examples is STEP_LEVEL_EXAMPLES:
+            ax.set_xticks([0, 0.25, 0.5], ["0", "0.25", "0.5"])
         ax.set_xlabel("Residual autocorrelation", fontsize=6.5, labelpad=1)
-        low = 0.12 if ax is axes[1, 3] else 0.0
         for name, value in examples.items():
-            ax.plot([value] * 2, [low, low + 0.06], transform=ax.get_xaxis_transform(), color=DARK, lw=1.0)
-            ax.text(value, low + 0.08, name, transform=ax.get_xaxis_transform(), fontsize=6,
+            ax.plot([value] * 2, [0, 0.06], transform=ax.get_xaxis_transform(), color=DARK, lw=1.0)
+            ax.text(value, 0.08, name, transform=ax.get_xaxis_transform(), fontsize=6,
                     color=DARK, ha="center", va="bottom")
     handles = [mpl.lines.Line2D([], [], color=c, marker="o", ms=3.4, lw=1, label=t) for c, t in fits.values()]
+    handles.append(mpl.lines.Line2D([], [], color=GREY, lw=1, label="true value"))
     handles.append(mpl.lines.Line2D([], [], color=DARK, marker="|", ms=6, lw=0, label="studies with such an effect"))
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.0), ncol=4, fontsize=6.5,
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.0), ncol=5, fontsize=6.5,
                frameon=False, columnspacing=1.6)
     return fig
 
