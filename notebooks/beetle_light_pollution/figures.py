@@ -1241,8 +1241,8 @@ code revision and output hashes.
 SUPP_DATA_REVISION = "e1fb83f9ea854da8a16e40d826c28ee4bd782f61"
 SUPP_STEM = "beetle_light_pollution_supplements"
 SUPP_FIGURES = ("beetle_ppc_OFF_ON.pdf",)
-#: Seed of the notebook (the fit's seed; ``plot_ppc``'s bootstraps use their
-#: own fixed seeds 123, 1000 + j and 2000 + j).
+#: Seed of the notebook, which is the seed of the fit and of the headings that
+#: ``plot_ppc`` simulates.
 SUPP_SEED = 42
 #: Files under --data-root: the observations from unwrap-data at
 #: SUPP_DATA_REVISION and the treatment fit from unwrap-fits at
@@ -1271,7 +1271,7 @@ SUPP_SOURCES = ("notebooks/beetle_light_pollution/figures.py",
                 "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
                 "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/vonmises.py", "unwrap/predictive.py", "unwrap/plots/__init__.py",
                 "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
@@ -1328,8 +1328,7 @@ def main_supplements(argv=None):
     t = time.perf_counter()
     info = render_ppc(args.data_root, out_dir)
     seconds = time.perf_counter() - t
-    record["seeds"] = {"notebook_seed": SUPP_SEED, "group_bootstrap": 123,
-                       "individual_bootstraps": "1000 + j (off), 2000 + j (on)"}
+    record["seeds"] = {"notebook_seed": SUPP_SEED, "simulated_headings": SUPP_SEED}
     record["details"] = {"beetle_ppc_OFF_ON.pdf": {
         "divergences": info["divergences"], "posterior": info["posterior"],
         "fit_meta": info["fit_meta"], "pdf_fonts": check_pdf_fonts(info["path"])}}

@@ -3,12 +3,12 @@
 A posterior predictive check compares the observed headings with headings that
 the fitted model simulates. :func:`predictive_check` does so for one summary,
 such as the mean resultant length, in any cells of the data: per condition, per
-individual, or in bins of a predictor.
+individual, or in bins of a predictor. It summarizes the headings, or the mean
+directions of groups of them, so it checks a multilevel model at each of its levels.
 """
 import numpy as np
 import pandas as pd
 
-from unwrap.bootstrap import resample_groups
 from unwrap.cells import label_cells
 from unwrap.circular import circular_mean, resultant_length, wrap_pi
 from unwrap.intervals import linear_hdi
@@ -149,12 +149,13 @@ def summarize_replicates(values, prob, circular):
 
 
 def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_length",
-                     circular=None, n_boot=1000, prob=0.90, seed=0):
+                     circular=None, prob=0.90):
     """Compare observed headings with headings simulated from the fitted model.
 
     One summary of the headings, such as the mean resultant length, is computed for
     the observed data and for one simulated data set per posterior draw, in every
-    cell of ``by``.
+    cell of ``by``. The simulated data sets have as many headings as the data, so
+    their interval includes the variation expected in a sample of this size.
 
     Parameters
     ----------
@@ -169,8 +170,9 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
         several as columns. By default all headings are one cell.
     group : array_like, optional
         The group of each heading: the sampling unit, such as an individual. The
-        bootstrap of the observed summary then resamples groups and the headings
-        within them. Without it, the headings of each cell are resampled.
+        summary is then computed from the mean direction of each group in a cell,
+        instead of from the headings, and describes the variation between groups. To
+        check that variation, simulate ``y_rep`` for new groups from the population.
     statistic : str or callable
         The summary: ``"resultant_length"`` for how closely the headings agree,
         ``"mean_direction"``, or ``"alignment"`` for their mean cosine (measure the
@@ -179,25 +181,19 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
     circular : bool, optional
         Whether the summary is an angle. Only needed if ``statistic`` is a function
         that returns one.
-    n_boot : int
-        Number of bootstrap samples of the observed headings, or 0 for none.
     prob : float
         Probability mass of the highest density intervals (HDI).
-    seed : int
-        Seed of the bootstrap.
 
     Returns
     -------
     pandas.DataFrame
         One row per cell, with the labels of ``by`` as columns and
 
-        - ``n``: number of headings;
+        - ``n``: number of headings, or of groups if ``group`` is given;
         - ``observed``: the summary of the observed headings;
-        - ``boot_mean``, ``boot_low``, ``boot_high``: mean and HDI of its bootstrap;
         - ``ppc_mean``, ``ppc_low``, ``ppc_high``: mean and HDI of the summary of
           the simulated headings;
-        - ``inside``: whether the observed value lies in the interval of the
-          simulated ones.
+        - ``inside``: whether the observed value lies in that interval.
 
         The interval of an angle is unwrapped around its mean, so a bound can lie
         outside ``[-π, π)``.
@@ -223,12 +219,20 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
     >>> kappa = np.where(condition == "control", 1.0, 4.0)
     >>> y = rng.vonmises(0.0, kappa)
     >>> y_rep = simulate_headings(np.zeros((500, 100)), kappa)
-    >>> table = predictive_check(y, y_rep, by={"condition": condition}, n_boot=200)
+    >>> table = predictive_check(y, y_rep, by={"condition": condition})
     >>> print(table[["condition", "observed", "ppc_low", "ppc_high", "inside"]]
     ...       .round(2).to_string(index=False))
     condition  observed  ppc_low  ppc_high  inside
       control      0.38     0.34      0.60    True
       treated      0.85     0.82      0.91    True
+
+    Ten individuals per condition. The mean resultant length of their mean
+    directions shows how closely the individuals agree:
+
+    >>> individual = np.tile(np.arange(10), 10)
+    >>> between = predictive_check(y, y_rep, by={"condition": condition}, group=individual)
+    >>> between["n"].tolist()
+    [10, 10]
     """
     y = np.asarray(y, float)
     y_rep = np.asarray(y_rep, float)
@@ -245,37 +249,22 @@ def predictive_check(y, y_rep, by=None, *, group=None, statistic="resultant_leng
             raise ValueError(f"unknown statistic {statistic!r}: use one of {sorted(STATISTICS)} "
                              "or a function")
         statistic = STATISTICS[statistic]
-    rng = np.random.default_rng(seed)
-
-    cells = label_cells(by, y.size)
-    rows = [index for _, index in cells]
-    cell = np.full(y.size, -1)
-    for c, index in enumerate(rows):
-        cell[index] = c
-
-    simulated = np.stack([statistic(y_rep[:, r], axis=1) for r in rows], axis=1)
-    boot = np.full((n_boot, len(rows)), np.nan)
     if group is not None:
-        codes = pd.factorize(np.asarray(group), sort=True)[0]
-        members = [np.flatnonzero(codes == i) for i in range(codes.max() + 1)]
-    for b in range(n_boot):
-        if group is None:
-            boot[b] = [statistic(y[rng.choice(r, r.size)], axis=0) for r in rows]
-        else:
-            pick = np.concatenate(resample_groups(members, rng))
-            resampled, in_cell = y[pick], cell[pick]
-            for c in range(len(rows)):
-                if np.any(in_cell == c):
-                    boot[b, c] = statistic(resampled[in_cell == c], axis=0)
+        group = pd.factorize(np.asarray(group))[0]
+        if group.shape != y.shape or (group < 0).any():
+            raise ValueError("group needs one label per heading, without missing ones")
 
-    out = pd.DataFrame([labels for labels, _ in cells], index=range(len(cells)))
-    out["n"] = [r.size for r in rows]
-    out["observed"] = [float(statistic(y[r], axis=0)) for r in rows]
-    for name, replicates in (("boot", boot), ("ppc", simulated)):
-        if len(replicates):
-            out[[f"{name}_mean", f"{name}_low", f"{name}_high"]] = [
-                summarize_replicates(replicates[:, c], prob, circular) for c in range(len(rows))]
-    above_low = out["observed"] - out["ppc_low"]
-    out["inside"] = (above_low % (2 * np.pi) if circular else above_low).between(
-        0, out["ppc_high"] - out["ppc_low"])
-    return out
+    rows = []
+    for labels, index in label_cells(by, y.size):
+        observed, simulated = y[index], y_rep[:, index]
+        if group is not None:
+            members = [np.flatnonzero(group[index] == g) for g in np.unique(group[index])]
+            observed, simulated = (
+                np.stack([circular_mean(headings[..., m], axis=-1) for m in members], axis=-1)
+                for headings in (observed, simulated))
+        value = float(statistic(observed, axis=0))
+        mean, low, high = summarize_replicates(statistic(simulated, axis=1), prob, circular)
+        above_low = (value - low) % (2 * np.pi) if circular else value - low
+        rows.append({**labels, "n": observed.size, "observed": value, "ppc_mean": mean,
+                     "ppc_low": low, "ppc_high": high, "inside": 0 <= above_low <= high - low})
+    return pd.DataFrame(rows)

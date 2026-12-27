@@ -4,9 +4,8 @@ The notebook keeps the statistical work (loading the data, fitting the von Mises
 GLM with ``bambi``/``unwrap``, and the post-hoc computations in
 ``posthoc``). This module holds the matplotlib "how": the palette,
 polar grids, KDE rings, error bars, layout, and the export of the figures.
-``plot_ppc`` additionally runs the PPC post-hoc statistics (via
-``posthoc.ppc_bootstrap_stats`` and ``posthoc.ppc_summary``) internally, so its cell is a single
-call.
+``plot_ppc`` additionally calculates its statistics (``posthoc.ppc_stats``), so
+its cell is a single call.
 
 Style and saving follow the shared house convention from ``unwrap.plots``:
 figures render at display resolution (100 dpi) in the notebook cell and are
@@ -28,9 +27,7 @@ from matplotlib.lines import Line2D
 
 from unwrap import plots
 from unwrap.circular import circular_mean, resultant_length
-from unwrap.intervals import (
-    circ_xerr_from_interval, linear_hdi_mean,
-)
+from unwrap.intervals import linear_hdi_mean
 from unwrap.vonmises import sector_probability, resultant_length_from_concentration
 
 from unwrap.link.numpy import softplus
@@ -41,8 +38,7 @@ from .posthoc import (
     between_agreement,
     population_agreement,
     population_directions,
-    ppc_bootstrap_stats,
-    ppc_summary,
+    ppc_stats,
 )
 
 #: Publication figures for this study live in <repo>/figures/beetles/, anchored
@@ -507,118 +503,100 @@ PPC_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: supplemental PPC — bootstrap (data) vs posterior (model).
+# Figure 4: posterior predictive check, between and within beetles.
 # ---------------------------------------------------------------------------
-def to_360(rad):
-    """Radians to degrees in [0, 360)."""
-    return (np.degrees(rad) + 360) % 360
-
-
 def restore_ticks(ax):
     """Draw 0.6 pt, 3 pt long tick marks, which seaborn styles remove."""
     plots.tick_style(ax, width=0.6, length=3)
 
 
-def draw_ppc_point(ax, row, y, quantity, *, ms, mew, lw):
-    """One row of ``posthoc.ppc_summary``: the direction (``"mu"``) or the
-    resultant length (``"R"``), open for the data and filled for the model."""
+def draw_ppc_row(ax, row, y, quantity, *, offset=0.14, ms=3.0):
+    """One condition of ``posthoc.ppc_stats``: the observed value (open marker)
+    above the mean and HDI of the simulated data (filled marker), for the mean
+    direction (``"mu"``, in degrees from 0 to 360) or the mean resultant length (``"R"``)."""
     color, marker = {"off": (OFF, "s"), "on": (ON, "o")}[row.condition]
-    mean, low, high = (getattr(row, f"{quantity}_{part}") for part in ("mean", "low", "high"))
+    observed, mean, low, high = (getattr(row, f"{quantity}_{part}")
+                                 for part in ("observed", "mean", "low", "high"))
     if quantity == "mu":
-        below, above = circ_xerr_from_interval(mean, low, high)
-        mean = to_360(mean)
+        below, above = np.degrees([mean - low, high - mean])
+        observed, mean = np.degrees([observed, mean]) % 360
         low, high = mean - below, mean + above
-    plots.plot_interval(ax, y, mean, low, high, color=color, marker=marker, capsize=2,
-                        capthick=mew, mfc=color if row.source == "posterior" else "white",
-                        ms=ms, mew=mew, lw=lw)
-
-
-def draw_ppc_group_panel(ax, summary, quantity):
-    """Panel a or b of :func:`plot_ppc`: all beetles together, light off above
-    light on, each with the data just above the model."""
-    for row in summary[summary["beetle"] == ""].itertuples():
-        model = row.source == "posterior"
-        y = (row.condition == "on") + (0.12 if model else -0.12)
-        draw_ppc_point(ax, row, y, quantity, ms=3.2, mew=0.9, lw=1.2 if model else 1.0)
-    ax.set_yticks([0, 1])
-    ax.set_yticklabels(["Off", "On"])
-    restore_ticks(ax)
-
-
-def draw_ppc_individual_panel(ax, summary, quantity, condition, individuals):
-    """One of the panels c-f of :func:`plot_ppc`: one row per beetle under one
-    light ``condition`` (``"off"`` or ``"on"``)."""
-    for row in summary[summary["condition"] == condition].itertuples():
-        if row.beetle:
-            y = individuals.index(row.beetle) + (0.14 if row.source == "posterior" else -0.14)
-            draw_ppc_point(ax, row, y, quantity, ms=2.7, mew=0.8, lw=0.9)
-    ax.set_yticks(np.arange(len(individuals)))
-    ax.set_yticklabels([])
-    ax.invert_yaxis()
-    restore_ticks(ax)
-    for y in np.arange(-0.5, len(individuals), 1.0):
-        ax.axhline(y, color="0.90", lw=0.5, zorder=0)
-    if quantity == "mu":
-        ax.set_xlim(0, 360)
-        ax.set_xticks([0, 180, 360])
+    plots.plot_interval(ax, y + offset, mean, low, high, color=color, marker=marker, capsize=2,
+                        capthick=0.8, ms=ms, mew=0.8, lw=1.0)
+    ax.plot(observed, y - offset, marker, mfc="white", mec=color, ms=ms, mew=0.8, zorder=5,
+            clip_on=False)
 
 
 def plot_ppc(idata_treat, model_treat, df, *, save=True,
              save_path="figures/beetles/beetle_posterior_predictive_check.pdf"):
-    """Supplemental PPC figure comparing a nonparametric bootstrap of the data
-    against the model posterior: population-level mean direction (a) and between-individual
-    concentration (b) by condition on top, per-individual mean direction (c = OFF, d = ON)
-    and per-individual concentration (e = OFF, f = ON) below; each point
-    shows the bootstrap (open marker) vs the posterior (filled), light OFF in
-    grey and ON in gold, with 90% HDIs.
+    """Posterior predictive check of the light model at its two levels.
 
-    The numbers are computed here, by ``posthoc.ppc_bootstrap_stats`` and
-    ``posthoc.ppc_summary``, so the notebook cell is a single call.
+    Open markers are the observed values and filled markers the mean and 90% HDI
+    of data simulated from the model (``posthoc.ppc_stats``), light off in grey and
+    light on in amber.
+
+    * a, b: the mean direction and the mean resultant length of the beetles' mean
+      directions, against new beetles. The model has no population direction with
+      the light off, so a shows the light on only;
+    * c, d: the mean direction of each beetle, against new headings of that beetle;
+    * e, f: its mean resultant length, in the same way.
     """
-    ppc = ppc_bootstrap_stats(idata_treat, model_treat, df)
+    between, within = ppc_stats(idata_treat, model_treat, df, hdi_prob=PPC_HDI_PROB)
     ensure_style()
     with plt.rc_context(PPC_RC):
-        fig = draw_ppc_panels(ppc_summary(ppc, PPC_HDI_PROB), ppc["indivs"])
+        fig = draw_ppc_panels(between, within)
         _save(fig, save, save_path)
     return fig
 
 
-def draw_ppc_panels(summary, individuals):
-    """Draw the six panels of :func:`plot_ppc` from ``summary``, the table
-    returned by ``posthoc.ppc_summary``, and return the figure."""
-    n = len(individuals)
-    fig = plt.figure(figsize=(8.8, max(3.4, 0.28 * n + 2.2)))
-    grid = fig.add_gridspec(2, 4, height_ratios=[0.55, max(1.2, 0.55 + 0.05 * n)],
-                            wspace=0.45, hspace=0.38)
+def draw_ppc_panels(between, within):
+    """Draw the six panels of :func:`plot_ppc` from the two tables of
+    ``posthoc.ppc_stats``, and return the figure."""
+    beetles = sorted(within["beetle"].unique(), key=int)
+    fig = plt.figure(figsize=(7.2, 4.4))
+    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.62,
+                            left=0.075, right=0.985, top=0.93, bottom=0.17)
     group_mu, group_R = fig.add_subplot(grid[0, 0:2]), fig.add_subplot(grid[0, 2:4])
-    mu_off, mu_on, R_off, R_on = (fig.add_subplot(grid[1, column]) for column in range(4))
-    for ax, letter in zip((group_mu, group_R, mu_off, mu_on, R_off, R_on), "abcdef"):
-        ax.text(0.05, 1.0, f"{letter}.", transform=ax.transAxes, ha="left", va="top",
-                fontsize=10, fontweight="bold", fontfamily="Arial", clip_on=False, zorder=10)
+    panels = {(quantity, condition): fig.add_subplot(grid[1, column]) for column, (quantity, condition)
+              in enumerate((("mu", "off"), ("mu", "on"), ("R", "off"), ("R", "on")))}
 
-    draw_ppc_group_panel(group_mu, summary, "mu")
-    group_mu.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360], xlabel="Mean direction (deg)",
-                 title="Population mean direction")
-    draw_ppc_group_panel(group_R, summary, "R")
-    group_R.set(xlim=(0, 1.0), xlabel="Mean resultant length",
-                title="Between-individual concentration")
-    draw_ppc_individual_panel(mu_off, summary, "mu", "off", individuals)
-    draw_ppc_individual_panel(mu_on, summary, "mu", "on", individuals)
-    draw_ppc_individual_panel(R_off, summary, "R", "off", individuals)
-    draw_ppc_individual_panel(R_on, summary, "R", "on", individuals)
-    mu_off.set_yticklabels(individuals)
+    for ax, quantity in ((group_mu, "mu"), (group_R, "R")):
+        for row in between.itertuples():
+            if quantity == "R" or row.condition == "on":
+                draw_ppc_row(ax, row, ["on", "off"].index(row.condition), quantity)
+        ax.set(ylim=(1.5, -0.5), yticks=[0, 1], yticklabels=["On", "Off"])
+    group_mu.set_title("Between beetles: mean direction")
+    group_R.set_title("Between beetles: mean resultant length")
 
-    bottom = mu_off.get_position().y0
-    for left, right, label in ((mu_off, mu_on, "Individual mean direction (deg)"),
-                               (R_off, R_on, "Individual concentration (mean resultant length)")):
+    for (quantity, condition), ax in panels.items():
+        for row in within[within["condition"] == condition].itertuples():
+            draw_ppc_row(ax, row, beetles.index(row.beetle), quantity)
+        ax.set(ylim=(len(beetles) - 0.5, -0.5), yticks=range(len(beetles)))
+        ax.set_yticklabels(beetles if (quantity, condition) == ("mu", "off") else [])
+        ax.set_title(f"Light {condition}")
+    panels["mu", "off"].set_ylabel("Beetle")
+
+    for letter, ax in zip("abcdef", (group_mu, group_R, *panels.values())):
+        plots.despine(ax)
+        restore_ticks(ax)
+        ax.annotate(letter, (0, 1), (-14, 5), xycoords="axes fraction", textcoords="offset points",
+                    fontsize=9, fontweight="bold", ha="left", va="bottom")
+    for ax in (group_mu, panels["mu", "off"], panels["mu", "on"]):
+        ax.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360] if ax is group_mu else [0, 180, 360])
+        ax.xaxis.set_major_formatter("{x:g}°")
+    group_R.set(xlim=(0, 1), xticks=[0, 0.5, 1])
+    lowest = min(within["R_low"].min(), within["R_observed"].min())
+    for condition in ("off", "on"):
+        panels["R", condition].set_xlim(np.floor(lowest * 10) / 10, 1)
+
+    for left, right, label in ((panels["mu", "off"], panels["mu", "on"], "Mean direction"),
+                               (panels["R", "off"], panels["R", "on"], "Mean resultant length")):
         center = 0.5 * (left.get_position().x0 + right.get_position().x1)
-        fig.text(center, bottom - 0.04, label, ha="center", va="top")
+        fig.text(center, 0.095, label, ha="center", va="top")
     fig.legend(handles=[
-        Line2D([0], [0], marker="o", linestyle="none", mfc="white", mec="k", label="Bootstrap (data)"),
-        Line2D([0], [0], marker="o", linestyle="none", mfc="k", mec="k", label="Posterior (model)"),
-        Line2D([0], [0], color=OFF, marker="s", label="Light Off"),
-        Line2D([0], [0], color=ON, marker="o", label="Light On"),
-    ], loc="upper center", ncol=4, bbox_to_anchor=(0.5, bottom - 0.09))
+        Line2D([], [], marker="o", ls="none", mfc="white", mec="0.25", ms=4, label="Data"),
+        Line2D([], [], marker="o", color="0.25", ms=4, lw=1, label="Simulated from the model (90% HDI)"),
+    ], loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0))
     return fig
 
 
