@@ -25,7 +25,6 @@ simulated data.
 [Goalward component](#goalward-component) ·
 [HDI](#highest-density-interval-hdi) ·
 [Heading, bearing, track](#heading-bearing-and-track) ·
-[Hierarchical bootstrap](#hierarchical-bootstrap) ·
 [Interaction](#interaction) ·
 [Intercept and slope](#intercept-and-slope) ·
 [Label switching](#label-switching-and-identifiability) ·
@@ -612,26 +611,12 @@ analysis reports: every value's plausibility after the data.
 A check that the fitted model can reproduce the data. Simulate new data
 sets from the **posterior predictive distribution** (headings predicted
 with parameters drawn from the posterior) and compare a summary, such as
-the mean direction or MRL, with the observed value.
+the mean direction or MRL, with the observed value. In a multilevel
+model, new headings of the same individuals check the variation within
+individuals, and headings of new individuals drawn from the population
+check the variation between them.
 
 [Check what the model can reproduce](bayes-basics.md#check-what-the-model-can-reproduce)
-</div>
-</div>
-
-<div class="uw-gloss__entry" markdown>
-<div class="uw-gloss__art" markdown>
-![Individuals resampled with replacement, then observations within each.](assets/glossary/hierarchical-bootstrap.svg#only-light)
-![Individuals resampled with replacement, then observations within each.](assets/glossary/hierarchical-bootstrap-dark.svg#only-dark)
-</div>
-<div class="uw-gloss__text" markdown>
-### Hierarchical bootstrap
-
-A resampling estimate of the uncertainty in an observed summary that
-respects repeated measures: resample individuals with replacement, then
-observations within each chosen individual. The examples compare these
-intervals with posterior predictive ones in their checks.
-
-[Check, evaluate and compare](workflow.md#3-check-evaluate-and-compare)
 </div>
 </div>
 

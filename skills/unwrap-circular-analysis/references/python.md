@@ -140,10 +140,18 @@ uses centred predictors. For predictions at new predictor values, use
 `model.predict(idata, data=new_df, kind="response_params")`, or the raw
 (uncentred) predictors with the stored coefficients.
 
-Then check the summaries you report, per condition and per animal:
-`y_rep = unwrap.predictive.simulate_headings(mu_draws, kappa_draws, seed=SEED)`
-and `predictive_check(y, y_rep, by=df[["treatment"]], group=df["animal"],
-statistic="resultant_length")` (also `"mean_direction"`).
+Then check the model against the observed mean direction and mean
+resultant length at each of its levels, with
+`unwrap.predictive.predictive_check`:
+
+- Within animals: `y_rep = simulate_headings(mu_draws, kappa_draws, seed=SEED)`
+  and `predictive_check(y, y_rep, by=df[["treatment", "animal"]])`.
+- Between animals: draw a new direction and concentration for every animal
+  from the population in each draw, simulate `y_new` from them, and use
+  `predictive_check(y, y_new, by=df[["treatment"]], group=df["animal"])`,
+  which compares the animals' mean directions.
+
+Plot the observed value beside the mean and 90% HDI of the simulated ones.
 
 For steps along tracks, also check how much dependence between successive
 steps the model leaves: `unwrap.autocorrelation.residual_autocorrelation(y,

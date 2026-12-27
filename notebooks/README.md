@@ -57,8 +57,7 @@ against the uniform reference.
 
 Each new panel has a standalone twin that `locust_decision/locust_decision.ipynb`
 also calls. `plot_hypothesis_density_polar` is panel d on its own.
-`plot_predictive_models_polar` draws a pair of polar plots, one per model, each
-against the observed KDE drawn solid. `plot_hypothesis_density_swarm` shows one
+`plot_hypothesis_density_swarm` shows one
 dot per animal, at that animal's geometric-mean predictive density on a linear
 axis. So every panel of the composite also appears in the notebook.
 
