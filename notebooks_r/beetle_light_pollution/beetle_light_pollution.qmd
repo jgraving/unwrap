@@ -107,7 +107,7 @@ quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
 # Hierarchical models need longer adaptation and more retained draws than
 # the introductory GLM. Quick mode keeps the full data and model, shortening only
-# sampling and Monte Carlo plotting/bootstrapping budgets.
+# sampling and Monte Carlo budgets.
 ITER <- if (quick_run) 3000L else 4000L
 WARMUP <- if (quick_run) 1500L else 2000L
 ADAPT_DELTA <- 0.97
@@ -544,40 +544,27 @@ The result is the same. The density at the floodlight is 0.16 with the light off
 
 ## Does the model reproduce the data?
 
-The figure below compares the model with the data at the two levels. The top row shows the group: the mean direction of the ten beetles, and the mean resultant length of their mean directions. The other panels show the mean direction and the mean resultant length of each beetle, with the light off and on. Filled points are the posterior. Open points are estimates from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) of the data, which resamples whole beetles with both of their conditions, and then the trials of each beetle. Bars are 90% intervals.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. We check the model at each of its two levels.
+
+- **Between beetles** (top row): we simulate ten new beetles from the population, and compare the mean direction of the beetles and the mean resultant length of their mean directions. The model has no population direction with the light off, so the first panel shows only the light on.
+- **Within beetles** (bottom row): we simulate new headings of the same ten beetles, and compare the mean direction and the mean resultant length of each beetle.
+
+Open markers are the data. Filled markers are the mean and 90% HDI of the simulated data.
+
 
 ```{r}
 #| cell-id: "beetles-25"
-B_GROUP <- if (quick_run) 200L else 2000L
-B_INDIV <- if (quick_run) 150L else 1500L
-prediction_data <- posterior$prediction_data
-ys <- beetle_observed_by_cell(data, prediction_data)
 set.seed(SEED + 10L)
-bootstrap <- ppc_bootstrap_stats(posterior$mu, prediction_data, ys, posterior$J,
-  B_GROUP, B_INDIV, condition_labels, posterior$group_alignment)
-p_check <- ppc_twin_plot(posterior$J, posterior$ids, posterior$individual_summary,
-  bootstrap$boot_individual, bootstrap$boot_group_mu, bootstrap$boot_group_R,
-  bootstrap$population_mu, posterior$group_alignment, condition_labels, condition_colors)
-save_figure(p_check, "beetle_posterior_predictive_check", 8.8,
-  max(3.4, 0.28 * posterior$J + 2.2))
+ys <- beetle_observed_by_cell(data, posterior$prediction_data)
+check <- ppc_stats(fit_light, posterior, ys, n_draws = if (quick_run) 100L else 1000L)
+save_figure(ppc_plot(check, condition_colors), "beetle_posterior_predictive_check", 8.8, 5)
+
+# How many observed values lie inside the 90% HDI.
+beetle_checks_inside(check)
+
 ```
 
 The estimates agree with the data for the group and for each beetle. The mean direction of the group is uncertain with the light off, as expected when the beetles move in different directions.
-
-### Directions simulated from the model
-
-We also simulate new directions for each beetle from its fitted mean direction and concentration, as many as were observed, and calculate their mean resultant length. In the figure below, open circles are the observed values, and filled circles and bars are the means and 90% HDIs of the simulations.
-
-```{r}
-#| cell-id: "beetles-27"
-set.seed(SEED + 20L)
-draw_ids <- sample.int(nrow(posterior$mu), min(nrow(posterior$mu), if (quick_run) 100L else 400L))
-rep_stats <- replicated_stats(posterior$mu, posterior$kappa, ys, draw_ids, prediction_data)
-p_replicates <- replicated_r_plot(rep_stats, condition_colors)
-save_figure(p_replicates, "ppc_replicated", 10, 4)
-```
-
-The observed values lie within the simulated range, with no consistent difference across beetles or conditions.
 
 ## What the light does to the beetles
 

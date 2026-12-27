@@ -2,7 +2,7 @@
 #
 # Sourced by notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb (no standalone output). R twin of
 # notebooks/beetle_light_pollution/plots.py: the notebook keeps the fit, the diagnostic
-# values, the KDE grids and the bootstrap tables; only the plot
+# values, the KDE grids and the tables of the checks; only the plot
 # construction lives here.
 
 # One ring per beetle, drawn like panel b of the paper figure (twin of
@@ -154,193 +154,60 @@ floodlight_density_plot <- function(population_density, individual_density,
     theme(plot.margin = margin(4, 12, 4, 4))
 }
 
-# Python-twin supplemental PPC figure: group mean direction (a) and group
-# alignment (b) by condition on top, per-individual mean direction
-# (c = OFF, d = ON) and per-individual concentration (e = OFF, f = ON)
-# below. Bootstrap = open marker, posterior = filled; light OFF grey,
-# light ON gold; circular intervals wrapped to 0-360 degrees with
-# minimal-arc error widths.
-ppc_twin_plot <- function(J, ids, individual_summary, boot_individual,
-  boot_group_mu, boot_group_R, population_mu, group_alignment,
-  condition_labels, condition_colors) {
-    off_idx <- 1L
-  on_idx <- 2L
-  nT <- J
-to360 <- function(rad) (rad * 180 / pi + 360) %% 360
-  # Python twin reports every bootstrap/posterior interval at 90% HDI
-  # (beetle_light_pollution/plots.py's PPC_HDI_PROB).
-  dir_iv <- function(samples) interval_row(samples, angular = TRUE, prob = 0.90)
-  lin_iv <- function(samples) interval_row(samples, prob = 0.90)
-  ppc_cond_colors <- c(Off = condition_colors[["light OFF"]],
-    On = condition_colors[["light ON"]])
-  ppc_fill_vals <- c(boot_Off = "white", post_Off = ppc_cond_colors[["Off"]],
-    boot_On = "white", post_On = ppc_cond_colors[["On"]])
-  mu_row <- function(iv, cond, y, kind) {
-    m <- iv["mean"]; lo <- iv["low"]; hi <- iv["high"]
-    w <- c(abs(wrap_pi(m - lo)), abs(wrap_pi(hi - m))) * 180 / pi
-    x <- to360(m)
-    data.frame(cond = cond, y = y, x = x, xlo = x - w[1], xhi = x + w[2],
-      kind = kind)
+# Posterior predictive check of ppc_stats() (twin of Python's plot_ppc). Open
+# markers are the data, and filled markers the mean and 90% HDI of the simulations.
+# Top: the mean direction and the mean resultant length of the beetles' mean
+# directions, against new beetles. The light-off population has no mean direction.
+# Below: the mean direction and the mean resultant length of each beetle.
+ppc_plot <- function(check, condition_colors) {
+  shapes <- stats::setNames(c(15, 16), names(condition_colors))
+  open_shapes <- stats::setNames(c(22, 21), names(condition_colors))
+  panel <- function(rows, y, labels, title) {
+    rows$y <- y
+    angular <- rows$quantity[1] == "mu"
+    if (angular) {
+      # Degrees, with copies a turn apart so that a bar can cross 0\u00b0.
+      rows$observed <- rows$mean + wrap_pi(rows$observed - rows$mean)
+      turned <- lapply(c(-360, 0, 360), function(turn) {
+        for (v in c("observed", "mean", "low", "high")) rows[[v]] <- rows[[v]] * 180 / pi + turn
+        rows
+      })
+      rows <- do.call(rbind, turned)
+    }
+    rows$condition <- as.character(rows$condition)
+    ggplot(rows, aes(colour = condition, shape = condition)) +
+      geom_segment(aes(x = low, xend = high, y = y + 0.14, yend = y + 0.14),
+        linewidth = pt(1)) +
+      geom_point(aes(x = mean, y = y + 0.14), size = 1.5) +
+      geom_point(aes(x = observed, y = y - 0.14), shape = open_shapes[rows$condition],
+        fill = "white", size = 1.5) +
+      scale_colour_manual(values = condition_colors, guide = "none") +
+      scale_shape_manual(values = shapes, guide = "none") +
+      scale_y_reverse(breaks = seq_along(labels), labels = labels) +
+      scale_x_continuous(breaks = if (angular) seq(0, 360, 90) else c(0, 0.5, 1),
+        labels = if (angular) function(v) paste0(v, "\u00b0") else c("0", "0.5", "1")) +
+      coord_cartesian(xlim = if (angular) c(0, 360) else c(0, 1),
+        ylim = c(length(labels) + 0.5, 0.5), expand = FALSE) +
+      labs(x = if (angular) "Mean direction" else "Mean resultant length", y = NULL,
+        title = title) +
+      theme(plot.title = element_text(size = 9), plot.margin = margin(4, 8, 4, 4))
   }
-  lin_row <- function(iv, cond, y, kind) {
-    data.frame(cond = cond, y = y, x = iv["mean"], xlo = iv["low"],
-      xhi = iv["high"], kind = kind)
-  }
-  add_key <- function(d) {
-    d$key <- paste(d$kind, d$cond, sep = "_")
-    d
-  }
-  df_gmu <- rbind(
-    mu_row(dir_iv(boot_group_mu[, off_idx]), "Off", -0.12, "boot"),
-    mu_row(dir_iv(population_mu[, off_idx]), "Off", 0.12, "post"),
-    mu_row(dir_iv(boot_group_mu[, on_idx]), "On", 1 - 0.12, "boot"),
-    mu_row(dir_iv(population_mu[, on_idx]), "On", 1 + 0.12, "post"))
-  df_gr <- rbind(
-    lin_row(lin_iv(boot_group_R[, off_idx]), "Off", -0.12, "boot"),
-    lin_row(lin_iv(group_alignment[, off_idx]), "Off", 0.12, "post"),
-    lin_row(lin_iv(boot_group_R[, on_idx]), "On", 1 - 0.12, "boot"),
-    lin_row(lin_iv(group_alignment[, on_idx]), "On", 1 + 0.12, "post"))
-  top_y <- scale_y_continuous(limits = c(-0.35, 1.35), expand = c(0, 0),
-    breaks = c(0, 1), labels = c("OFF", "ON"))
-  panel_label <- function(txt, x, y) annotate("text", x = x, y = y,
-    label = txt, size = 3.6, fontface = "bold", hjust = 0, vjust = 1,
-    colour = "black")
-  p_g_mu <- ggplot(add_key(df_gmu), aes(x = x, y = y)) +
-    # na.rm: bootstrap-CI ends missing or outside the panel scale are
-    # intentionally dropped (they are simply not drawn); the stat warning
-    # would only be noise in the published notebook.
-    geom_segment(aes(xend = xlo, yend = y, colour = cond), linewidth = 0.3, na.rm = TRUE) +
-    geom_segment(aes(xend = xhi, yend = y, colour = cond), linewidth = 0.3, na.rm = TRUE) +
-    geom_point(aes(shape = cond, colour = cond, fill = key), size = 1.5) +
-    scale_colour_manual(values = ppc_cond_colors, guide = "none") +
-    scale_fill_manual(values = ppc_fill_vals, guide = "none") +
-    scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
-    scale_x_continuous(limits = c(0, 360), breaks = c(0, 90, 180, 270, 360)) +
-    top_y +
-    labs(x = "Mean direction (deg)", y = "",
-      title = "Population mean direction") +
-    panel_label("a.", 4, 1.32) +
-    theme_classic(base_size = 10) +
-    theme(plot.title = element_text(hjust = 0.5, size = 11.5),
-      legend.position = "none")
-  p_gr <- ggplot(add_key(df_gr), aes(x = x, y = y)) +
-    geom_segment(aes(xend = xlo, yend = y, colour = cond), linewidth = 0.3, na.rm = TRUE) +
-    geom_segment(aes(xend = xhi, yend = y, colour = cond), linewidth = 0.3, na.rm = TRUE) +
-    geom_point(aes(shape = cond, colour = cond, fill = key), size = 1.5) +
-    scale_colour_manual(values = ppc_cond_colors, guide = "none") +
-    scale_fill_manual(values = ppc_fill_vals, guide = "none") +
-    scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
-    scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
-    top_y +
-    labs(x = "Mean resultant length", y = "", title = "Between-individual concentration") +
-    panel_label("b.", 0.02, 1.32) +
-    theme_classic(base_size = 10) +
-    theme(plot.title = element_text(hjust = 0.5, size = 11.5),
-      legend.position = "none")
-  # Per-individual rows: open bootstrap (y - 0.14) under filled posterior
-  # (y + 0.14) for every beetle in every condition.
-  ind_mu_off <- ind_mu_on <- NULL
-  ind_r_off <- ind_r_on <- NULL
-  po_pick <- function(id, cond, qty) {
-    x <- individual_summary[individual_summary$id == id &
-      individual_summary$condition == cond & individual_summary$quantity == qty, ]
-    stopifnot(nrow(x) == 1L)
-    c(mean = x$mean[1], low = x$low[1], high = x$high[1])
-  }
-  for (t in seq_len(J)) {
-    id <- as.character(ids[t])
-    ind_mu_off <- rbind(ind_mu_off,
-      mu_row(dir_iv(boot_individual[[t]]$mu), "Off", t - 0.14, "boot"),
-      mu_row(po_pick(id, condition_labels[1], "mean direction (rad)"),
-        "Off", t + 0.14, "post"))
-    ind_r_off <- rbind(ind_r_off,
-      lin_row(lin_iv(boot_individual[[t]]$R), "Off", t - 0.14, "boot"),
-      lin_row(po_pick(id, condition_labels[1], "within-individual R(kappa)"),
-        "Off", t + 0.14, "post"))
-    ind_mu_on <- rbind(ind_mu_on,
-      mu_row(dir_iv(boot_individual[[J + t]]$mu), "On", t - 0.14, "boot"),
-      mu_row(po_pick(id, condition_labels[2], "mean direction (rad)"),
-        "On", t + 0.14, "post"))
-    ind_r_on <- rbind(ind_r_on,
-      lin_row(lin_iv(boot_individual[[J + t]]$R), "On", t - 0.14, "boot"),
-      lin_row(po_pick(id, condition_labels[2], "within-individual R(kappa)"),
-        "On", t + 0.14, "post"))
-  }
-  ind_y <- function(show_labels) scale_y_reverse(
-    limits = c(0.25, nT + 0.75), expand = c(0, 0),
-    breaks = seq_len(nT),
-    labels = if (show_labels) as.character(ids) else NULL)
-  ind_grid <- geom_hline(yintercept = seq(0.5, nT - 0.5, by = 1),
-    colour = "#e6e6e6", linewidth = 0.15)
-  ind_mu_panel <- function(rows, lab, show_labels, xlab) {
-    ggplot(add_key(rows), aes(x = x, y = y)) +
-      ind_grid +
-      geom_segment(aes(xend = xlo, yend = y, colour = cond), linewidth = 0.25, na.rm = TRUE) +
-      geom_segment(aes(xend = xhi, yend = y, colour = cond), linewidth = 0.25, na.rm = TRUE) +
-      geom_point(aes(shape = cond, colour = cond, fill = key), size = 1.9) +
-      scale_colour_manual(values = ppc_cond_colors, guide = "none") +
-      scale_fill_manual(values = ppc_fill_vals, guide = "none") +
-      scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
-      scale_x_continuous(limits = c(0, 360), breaks = c(0, 180, 360)) +
-      ind_y(show_labels) +
-      labs(x = xlab, y = "") +
-      panel_label(lab, 3, 0.3) +
-      theme_classic(base_size = 9) +
-      theme(legend.position = "none")
-  }
-  ind_r_panel <- function(rows, lab, show_labels, xlab) {
-    ggplot(add_key(rows), aes(x = x, y = y)) +
-      ind_grid +
-      geom_segment(aes(xend = xlo, yend = y, colour = cond), linewidth = 0.25, na.rm = TRUE) +
-      geom_segment(aes(xend = xhi, yend = y, colour = cond), linewidth = 0.25, na.rm = TRUE) +
-      geom_point(aes(shape = cond, colour = cond, fill = key), size = 1.9) +
-      scale_colour_manual(values = ppc_cond_colors, guide = "none") +
-      scale_fill_manual(values = ppc_fill_vals, guide = "none") +
-      scale_shape_manual(values = c(Off = 22, On = 21), guide = "none") +
-      scale_x_continuous(expand = c(0.05, 0.05)) +
-      ind_y(show_labels) +
-      labs(x = xlab, y = "") +
-      panel_label(lab, 0.55, 0.3) +
-      theme_classic(base_size = 9) +
-      theme(legend.position = "none")
-  }
-  p_c <- ind_mu_panel(ind_mu_off, "c.", TRUE, "")
-  p_d <- ind_mu_panel(ind_mu_on, "d.", FALSE, "Individual mean direction (deg)")
-  p_e <- ind_r_panel(ind_r_off, "e.", FALSE, "")
-  p_f <- ind_r_panel(ind_r_on, "f.", FALSE, "Individual concentration (R)")
-  # Manual figure legend row (the Python fig.legend items).
-  leg_items <- data.frame(
-    x = c(0.7, 2.9, 5.0, 7.0),
-    label = c("Bootstrap (data)", "Posterior (model)", "Light OFF", "Light ON"))
-  p_leg <- ggplot(leg_items, aes(x = x, y = 1)) +
-    geom_point(shape = c(21, 21, 15, 16),
-      colour = c("black", "black", ppc_cond_colors[["Off"]],
-        ppc_cond_colors[["On"]]),
-      fill = c("white", "black", ppc_cond_colors[["Off"]],
-        ppc_cond_colors[["On"]]),
-      size = 2.2) +
-    geom_text(aes(x = x + 0.34, y = 1, label = label),
-      hjust = 0, size = 3.6, colour = "black") +
-    scale_x_continuous(limits = c(0, 8.4), expand = c(0, 0)) +
-    theme_void(base_size = 10)
-  ppc_twin <- ((p_g_mu | p_gr) /
-      (p_c | p_d | p_e | p_f) / p_leg) +
-    patchwork::plot_layout(heights = c(0.55, 1.2, 0.16))
-  ppc_twin
-}
-
-# Conventional replicated-data check: replicated mean resultant length
-# per individual/condition with the observed R as an open marker.
-replicated_r_plot <- function(rep_stats, condition_colors) {
-  p_replicates <- ggplot(rep_stats, aes(id, mean, colour = condition)) +
-    geom_pointrange(aes(ymin = low, ymax = high)) +
-    geom_point(aes(y = observed), shape = 1) +
-    facet_wrap(~ condition) + scale_colour_manual(values = condition_colors) +
-    labs(x = "Beetle", y = "Replicated mean resultant length (90% HDI)\nopen: observed",
-      colour = NULL) +
-    theme(
-          legend.position = "bottom")
-  p_replicates
+  conditions <- rev(names(condition_colors))
+  between <- lapply(c("mu", "R"), function(quantity) {
+    rows <- check[check$level == "between" & check$quantity == quantity &
+      (quantity == "R" | check$condition == conditions[1]), ]
+    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Between beetles")
+  })
+  beetles <- unique(check$beetle[check$level == "within"])
+  beetles <- beetles[order(as.numeric(beetles))]
+  within <- lapply(c("mu", "R"), function(quantity) lapply(rev(conditions), function(condition) {
+    rows <- check[check$level == "within" & check$quantity == quantity &
+      check$condition == condition, ]
+    panel(rows, match(rows$beetle, beetles), beetles,
+      if (condition == conditions[1]) "Light on" else "Light off")
+  }))
+  patchwork::wrap_plots(patchwork::wrap_plots(between, nrow = 1),
+    patchwork::wrap_plots(do.call(c, within), nrow = 1), ncol = 1, heights = c(1, 4))
 }
 
 # Leave-one-beetle-out comparison (as plot_group_loo_comparison in

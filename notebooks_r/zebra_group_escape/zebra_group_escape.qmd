@@ -526,15 +526,20 @@ In all flights, zebras follow their neighbors more closely when the neighbors ar
 
 ## Check the model against the data
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors and the effects of its zebra. We then compare the mean resultant length of the headings relative to the neighbor direction with the data, in bins of alignment (a) and for each zebra before and after the approach (b). The intervals of the data come from a bootstrap that resamples zebras, and then steps within each zebra. Open markers are the data and filled markers are the simulations.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors. We then compare the mean resultant length of the headings relative to the neighbor direction. In the figure below, open markers are the data, and filled markers are the mean and 90% HDI of the simulations.
+
+- **a.** New zebras, simulated from the population, in bins of alignment.
+- **b.** Each observed zebra, before and after the approach.
 
 The Python notebook also checks the mean direction and describes where the model fits the data and where it does not.
+
 
 ```{r}
 #| cell-id: "e74d9110"
 set.seed(SEED + 10L)
 ppc <- zebra_ppc_stats(fit_best, df_steps)
-save_figure(zebra_ppc_plot(ppc), "zebra_group_ppc", 3.6, 3.9)
+save_figure(zebra_ppc_plot(ppc), "zebra_group_ppc", 5, 3.9)
+
 ```
 
 ## What this means for the zebras

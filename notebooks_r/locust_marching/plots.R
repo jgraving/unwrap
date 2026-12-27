@@ -401,26 +401,32 @@ order_effects_plot <- function(effects, observed) {
       labels = LEVEL_LABELS, name = NULL)
 }
 
-# Mean resultant length within (top) and between locusts (bottom) against order,
-# one column per density: the data (open markers) and the simulated experiments
-# (filled markers, 90% HDI) of resultant_length_ppc.
-resultant_length_ppc_plot <- function(check) {
-  check$row <- factor(check$level, c("within", "between"), c("Within locusts", "Between locusts"))
+# The summaries of condition_ppc() against order, one row per summary and one column
+# per density: the data (open markers) and the simulated experiments (filled markers,
+# 90% HDI).
+SUMMARY_COLOURS <- c(LEVEL_COLOURS, alignment = "#3a3a3a")
+SUMMARY_SHAPES <- c(LEVEL_SHAPES, alignment = 18)
+SUMMARY_OPEN_SHAPES <- c(LEVEL_OPEN_SHAPES, alignment = 5)
+condition_ppc_plot <- function(check) {
+  check$row <- factor(check$summary, c("within", "between", "alignment"),
+    c("Within locusts\n(mean resultant length)", "Between locusts\n(mean resultant length)",
+      "Alignment\nwith the group"))
   check$column <- factor(check$density, sort(unique(check$density)),
     paste("Density", sort(unique(check$density))))
-  ggplot(check, aes(order, colour = level, shape = level)) +
-    geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0.06,
+  ggplot(check, aes(order, colour = summary, shape = summary)) +
+    geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0,
       linewidth = pt(0.9)) +
     geom_point(aes(x = order + 0.025, y = mean), size = 1.4) +
-    geom_point(aes(x = order - 0.025, y = observed), shape = LEVEL_OPEN_SHAPES[check$level],
-      size = 1.8) +
-    facet_grid(row ~ column, switch = "y", axes = "all", axis.labels = "margins") +
-    scale_colour_manual(values = LEVEL_COLOURS, guide = "none") +
-    scale_shape_manual(values = LEVEL_SHAPES, guide = "none") +
-    scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+    geom_point(aes(x = order - 0.025, y = observed), shape = SUMMARY_OPEN_SHAPES[check$summary],
+      size = 1.6) +
+    facet_grid(row ~ column, switch = "y", scales = "free_y", axes = "all",
+      axis.labels = "margins") +
+    scale_colour_manual(values = SUMMARY_COLOURS, guide = "none") +
+    scale_shape_manual(values = SUMMARY_SHAPES, guide = "none") +
+    scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
+      limits = c(-0.09, 1.09), expand = c(0, 0)) +
     scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
-    coord_cartesian(xlim = c(-0.09, 1.09), ylim = c(0, 1), expand = FALSE) +
-    labs(x = "Order", y = "Mean resultant length") +
+    labs(x = "Order", y = NULL) +
     theme(strip.background = element_blank(), strip.placement = "outside",
       panel.spacing = grid::unit(6, "pt"))
 }
@@ -535,239 +541,30 @@ polar_pdfs_plot <- function(pdf_summary, theta) {
   patchwork::wrap_plots(p_row_orders, p_row_density, ncol = 1)
 }
 
-model_red <- "#D62728"
-
-fmt_num <- function(v) format(v, digits = 15, trim = TRUE)
-
-individual_ppc_plot <- function(individual_ppc) {
-  dens_levels_ppc <- sort(unique(individual_ppc$density))
-  order_levels_ppc <- sort(unique(individual_ppc$order))
-  nrows_ppc <- length(dens_levels_ppc)
-  ncols_ppc <- length(order_levels_ppc)
-  model_red <- "#D62728"
-  fmt_num <- function(v) format(v, digits = 15, trim = TRUE)
-  ppc_panel <- function(sub, show_y, top_row, left_col, last_panel, o, d) {
-    sub <- sub[order(as.character(sub$animal_id)), , drop = FALSE]
-    aids <- unique(sub$animal_id)
-    n_an <- length(aids)
-    xpos <- match(sub$animal_id, aids) +
-      ifelse(sub$source == "data bootstrap", -0.14, 0.14)
-    pdata <- data.frame(x = xpos[sub$source == "data bootstrap"],
-      y = sub$mean[sub$source == "data bootstrap"],
-      low = sub$low[sub$source == "data bootstrap"],
-      high = sub$high[sub$source == "data bootstrap"])
-    pmodel <- data.frame(x = xpos[sub$source == "posterior predictive"],
-      y = sub$mean[sub$source == "posterior predictive"],
-      low = sub$low[sub$source == "posterior predictive"],
-      high = sub$high[sub$source == "posterior predictive"])
-    p <- ggplot() +
-      geom_segment(data = pdata, inherit.aes = FALSE,
-        aes(x = x, y = y, xend = x, yend = low),
-        colour = "black", linewidth = 0.32) +
-      geom_segment(data = pdata, inherit.aes = FALSE,
-        aes(x = x, y = y, xend = x, yend = high),
-        colour = "black", linewidth = 0.32) +
-      geom_segment(data = pmodel, inherit.aes = FALSE,
-        aes(x = x, y = y, xend = x, yend = low),
-        colour = model_red, linewidth = 0.35) +
-      geom_segment(data = pmodel, inherit.aes = FALSE,
-        aes(x = x, y = y, xend = x, yend = high),
-        colour = model_red, linewidth = 0.35) +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
-      geom_point(data = pdata, inherit.aes = FALSE, aes(x = x, y = y),
-        shape = 21, colour = "black", fill = "white", size = 1.4) +
-      geom_point(data = pmodel, inherit.aes = FALSE, aes(x = x, y = y),
-        shape = 16, colour = model_red, size = 1.3) +
-      scale_x_continuous(
-        limits = c(0.25, n_an + if (last_panel) 4.2 else 0.75),
-        breaks = seq_len(n_an), labels = aids, expand = c(0, 0)) +
-      scale_y_continuous(limits = c(-1.05, 1.05), expand = c(0, 0),
-        breaks = seq(-1, 1, by = 0.5)) +
-      labs(x = NULL, y = if (left_col) paste0("Density=", fmt_num(d),
-        "\nAlignment") else "") +
-      theme_classic(base_size = 7) +
-      theme(axis.text.x = element_text(size = 5.5, angle = 90, hjust = 1,
-        vjust = 0.5),
-        axis.title.y = element_text(size = 7),
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank())
-    if (!show_y) {
-      p <- p + theme(axis.text.y = element_blank(),
-        axis.ticks.y = element_blank())
-    }
-    if (top_row) {
-      p <- p + labs(title = paste0("Order=", fmt_num(o))) +
-        theme(plot.title = element_text(size = 8, hjust = 0.5))
-    }
-    if (last_panel) {
-      lg_x <- n_an + 0.30
-      p <- p +
-        annotate("rect", xmin = lg_x, xmax = lg_x + 3.6,
-          ymin = -1.00, ymax = -0.56,
-          fill = "white", colour = "black", linewidth = 0.3) +
-        annotate("point", x = lg_x + 0.30, y = -0.66, shape = 16,
-          colour = model_red, size = 1.5) +
-        annotate("text", x = lg_x + 0.50, y = -0.66, hjust = 0,
-          vjust = 0.5, size = 2.4, colour = "black", label = "Model") +
-        annotate("point", x = lg_x + 0.30, y = -0.90, shape = 21,
-          colour = "black", fill = "white", size = 1.5) +
-        annotate("text", x = lg_x + 0.50, y = -0.90, hjust = 0,
-          vjust = 0.5, size = 2.4, colour = "black", label = "Data")
-    }
-    p
-  }
-  ppc_panels <- list()
-  for (ri in seq_len(nrows_ppc)) {
-    for (ci in seq_len(ncols_ppc)) {
-      d <- dens_levels_ppc[ri]
-      o <- order_levels_ppc[ci]
-      sub <- individual_ppc[individual_ppc$density == d &
-        individual_ppc$order == o, , drop = FALSE]
-      ppc_panels[[length(ppc_panels) + 1L]] <- ppc_panel(
-        sub, show_y = (ci == 1L), top_row = (ri == 1L),
-        left_col = (ci == 1L),
-        last_panel = (ri == nrows_ppc && ci == ncols_ppc), o, d)
-    }
-  }
-  p_individual_ppc <- do.call(patchwork::wrap_plots,
-    c(ppc_panels, list(ncol = ncols_ppc)))
-  list(plt = p_individual_ppc, width = max(6.8, 2.2 * ncols_ppc),
-    height = max(3.2, 1.8 * nrows_ppc))
+# Alignment of each locust, from individual_ppc(): the data (open markers) and
+# simulated headings of the same locust (filled markers, 90% HDI). One panel per
+# condition, with its locusts in the order of their observed alignment.
+individual_ppc_plot <- function(check) {
+  condition <- interaction(check$order, check$density, drop = TRUE)
+  check$rank <- stats::ave(check$observed, condition, FUN = rank_first)
+  label <- function(name, values) factor(values, sort(unique(values)),
+    paste(name, sort(unique(values))))
+  check$row <- label("Density", check$density)
+  check$column <- label("Order", check$order)
+  ggplot(check, aes(rank)) +
+    geom_hline(yintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.5)) +
+    geom_segment(aes(x = rank + 0.15, xend = rank + 0.15, y = low, yend = high),
+      colour = PAPER_POSTERIOR, linewidth = pt(0.8)) +
+    geom_point(aes(x = rank + 0.15, y = mean), colour = PAPER_POSTERIOR, size = 0.8) +
+    geom_point(aes(x = rank - 0.15, y = observed), shape = 21, colour = "#3a3a3a",
+      fill = "white", stroke = 0.4, size = 1) +
+    facet_grid(row ~ column, scales = "free_x", axes = "all", axis.labels = "margins") +
+    scale_x_continuous(breaks = NULL) +
+    scale_y_continuous(breaks = c(-1, 0, 1), limits = c(-1, 1)) +
+    labs(x = "Locusts, ordered by their observed alignment", y = "Alignment with the group") +
+    theme(strip.background = element_blank(), panel.spacing = grid::unit(5, "pt"))
 }
-
-cell_ppc_plot <- function(cell_ppc) {
-  dens_row <- rev(sort(unique(cell_ppc$density)))
-  order_row <- rev(sort(unique(cell_ppc$order)))
-  dens_reds <- c("64" = "#980C13", "32" = "#B81419", "16" = "#D32020",
-    "8" = "#ED392B", "4" = "#F75B40", "1" = "#FB7A5A")
-  order_purples <- c("1" = "#4F1F8B", "0.8" = "#5F3C99", "0.6" = "#6F5BA8",
-    "0.4" = "#7F7BB9", "0.2" = "#9490C3", "0" = "#AAA8D0")
-  msize <- function(n) (2.6 + 0.12 * sqrt(n)) * 25.4 / 72.27
-  pcc_thm <- function(bottom) {
-    theme_classic(base_size = 8) +
-      theme(axis.line = element_line(colour = "black", linewidth = 0.28),
-        panel.grid = element_blank(),
-        axis.text.x = if (bottom) element_text(size = 7) else element_blank(),
-        plot.title = element_text(size = 8, hjust = 0.5),
-        plot.margin = margin(1, 1, 1, 1, "pt"))
-  }
-  p_cell_left <- lapply(seq_along(dens_row), function(r) {
-    d <- as.character(dens_row[r])
-    sub <- cell_ppc[cell_ppc$density == dens_row[r], , drop = FALSE]
-    sub$xd <- sub$order - 0.02
-    sub$xm <- sub$order + 0.02
-    sub$col <- dens_reds[d]
-    p <- ggplot(sub, aes(mean, mean, colour = col)) +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, y = mean, xend = xd, yend = low),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, y = mean, xend = xd, yend = high),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd - 0.02, y = low, xend = xd + 0.02, yend = low),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd - 0.02, y = high, xend = xd + 0.02, yend = high),
-        linewidth = 0.32) +
-      geom_point(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, size = msize(n_an)), shape = 1, fill = "white") +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, y = mean, xend = xm, yend = low),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, y = mean, xend = xm, yend = high),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm - 0.02, y = low, xend = xm + 0.02, yend = low),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm - 0.02, y = high, xend = xm + 0.02, yend = high),
-        linewidth = 0.35) +
-      geom_point(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, size = msize(n_an) * sqrt(0.9)), shape = 16) +
-      scale_colour_identity(guide = "none") +
-      scale_x_continuous(limits = c(-0.05, 1.05),
-        breaks = seq(0, 1, by = 0.2),
-        labels = format(seq(0, 1, by = 0.2), nsmall = 1)) +
-      scale_y_continuous(limits = c(-0.55, 1.05), breaks = c(-0.5, 0, 0.5, 1)) +
-      pcc_thm(r == length(dens_row)) +
-      labs(title = paste0("Density = ", d),
-        x = if (r == length(dens_row)) "Order" else "",
-        y = if (r == 1L) "Alignment" else "") +
-      scale_size_identity(guide = "none")
-    p
-  })
-  p_cell_right <- lapply(seq_along(order_row), function(r) {
-    o <- order_row[r]
-    sub <- cell_ppc[cell_ppc$order == o, , drop = FALSE]
-    sub$xd <- sub$density / 1.08
-    sub$xm <- sub$density * 1.08
-    sub$col <- order_purples[format(o, nsmall = 0)]
-    p <- ggplot(sub, aes(mean, mean, colour = col)) +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, y = mean, xend = xd, yend = low),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, y = mean, xend = xd, yend = high),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd / 1.02, y = low, xend = xd * 1.02, yend = low),
-        linewidth = 0.32) +
-      geom_segment(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd / 1.02, y = high, xend = xd * 1.02, yend = high),
-        linewidth = 0.32) +
-      geom_point(data = sub[sub$source == "data bootstrap", , drop = FALSE],
-        aes(x = xd, size = msize(n_an)), shape = 1, fill = "white") +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, y = mean, xend = xm, yend = high),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, y = mean, xend = xm, yend = low),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm / 1.02, y = high, xend = xm * 1.02, yend = high),
-        linewidth = 0.35) +
-      geom_segment(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm / 1.02, y = low, xend = xm * 1.02, yend = low),
-        linewidth = 0.35) +
-      geom_point(data = sub[sub$source == "posterior predictive", , drop = FALSE],
-        aes(x = xm, size = msize(n_an) * sqrt(0.9)), shape = 16) +
-      scale_colour_identity(guide = "none") +
-      scale_x_continuous(
-        transform = scales::trans_new("log2", log2, function(x) 2 ^ x),
-        limits = c(0.8, 75), breaks = c(1, 2, 4, 8, 16, 32, 64)) +
-      scale_y_continuous(limits = c(-0.55, 1.05), breaks = c(-0.5, 0, 0.5, 1)) +
-      pcc_thm(r == length(order_row)) +
-      labs(title = paste0("Order = ", format(o, nsmall = 0)),
-        x = if (r == length(order_row)) "Density" else "",
-        y = "") +
-      scale_size_identity(guide = "none")
-    if (r == length(order_row)) {
-      # framed Model/Data legend in the bottom-right panel, drawn by hand in
-      # data coordinates (legend positions in corners are dropped silently
-      # by this ggplot2 build).
-      p <- p +
-        annotate("rect", xmin = 32, xmax = 74, ymin = 0.48, ymax = 0.99,
-          fill = "white", colour = "black", linewidth = 0.3) +
-        annotate("point", x = 40, y = 0.85, shape = 16, colour = "black",
-          size = 2.2) +
-        annotate("text", x = 48, y = 0.85, label = "Model", hjust = 0,
-          vjust = 0.5, size = 2.2) +
-        annotate("point", x = 40, y = 0.60, shape = 1, colour = "black",
-          fill = "white", size = 2.2) +
-        annotate("text", x = 48, y = 0.60, label = "Data", hjust = 0,
-          vjust = 0.5, size = 2.2)
-    }
-    p
-  })
-  patchwork::wrap_plots(
-    patchwork::wrap_plots(p_cell_left, ncol = 1),
-    patchwork::wrap_plots(p_cell_right, ncol = 1),
-    ncol = 2)
-}
+rank_first <- function(x) rank(x, ties.method = "first")
 
 # The two data grids, one panel per (order, density) condition: every
 # trajectory, and every animal's mean displacement in step-length units

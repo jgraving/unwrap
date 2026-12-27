@@ -143,13 +143,11 @@ CHAINS <- 4L
 # baseline's `mu_pop` reached R-hat 1.0141 with bulk ESS 194.7 (seed
 # 42, steps of six body lengths) and one per-animal quantity had bulk
 # ESS 386.8, over the 1.01/400 hard gates.
-# Quick mode keeps this MCMC budget and shortens only the cheap
-# bootstrap, KDE, and predictive budgets.
+# Quick mode keeps this MCMC budget and shortens only the predictive
+# check.
 ITER <- 8000L
 WARMUP <- 4000L
-N_BOOTSTRAPS <- if (quick_run) 150L else 1000L
-N_BOOT_KDE <- if (quick_run) 100L else 1000L
-N_PREDICTIVE <- if (quick_run) 25L else 100L
+N_PREDICTIVE <- if (quick_run) 50L else 400L
 # These are execution budgets, not convergence claims. Keep the complete
 # dataset and both model structures; hard gates apply at either budget.
 ```
@@ -465,167 +463,37 @@ save_figure(p_elpd_individual + p_delta,
 
 ```
 
-## The population's headings
-
-The figure below shows the posterior predictive density of the headings from the model with two directions, for a typical locust. A typical locust has the population values of all parameters. The distribution is bimodal: the headings form two broad peaks, toward the left and right groups, with few headings straight ahead. The model follows the two peaks and the low density between them.
-
-The histogram and the kernel density of the data give every locust the same weight. Their intervals come from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) that resamples locusts, and then headings within each locust.
-
-```{r}
-#| cell-id: "locust-r-032"
-# Fitted population density (median and 90% band) with the histogram (16 bins)
-# and the von Mises kernel density of the data.
-population_state <- list(muone = state_bimodal$pop_muone,
-  mutwo = state_bimodal$pop_mutwo, kone = state_bimodal$pop_kone,
-  ktwo = state_bimodal$pop_ktwo, weight = state_bimodal$pop_weight,
-  eta = state_bimodal$pop_eta)
-theta_grid <- seq(-pi, pi, length.out = 360L)
-pop_mu <- rbind(as.numeric(population_state$muone), as.numeric(population_state$mutwo))
-pop_kappa <- rbind(as.numeric(population_state$kone), as.numeric(population_state$ktwo))
-pop_pdf <- mixture_grid(theta_grid, pop_mu, pop_kappa, as.numeric(population_state$weight))
-stopifnot(identical(dim(pop_pdf), c(length(theta_grid), nrow(state_bimodal$draws))))
-# Python population_density summarizes log density first, then exponentiates.
-q_pop <- exp(t(apply(log(pop_pdf), 1, quantile, probs = c(0.05, 0.5, 0.95))))
-model_density <- data.frame(theta = theta_grid,
-  low = q_pop[, 1], center = q_pop[, 2], high = q_pop[, 3])
-rm(pop_pdf)
-rows_by_animal <- split(seq_len(nrow(df)), df$animal)
-bins <- seq(-pi, pi, length.out = 17L)
-bin_width <- diff(bins)[1]
-bin_id <- findInterval(wrap_pi(df$direction), bins, rightmost.closed = TRUE)
-stopifnot(all(bin_id >= 1L & bin_id <= 16L))
-hist_kernel <- matrix(0, nrow = 16L, ncol = nrow(df))
-hist_kernel[cbind(bin_id, seq_len(nrow(df)))] <- 1 / bin_width
-# Each column is one observed heading's VM kernel on the theta grid.
-kde_kernel <- kde_basis(theta_grid, df$direction, bw = 30)
-boot_hist <- matrix(0, nrow = 16L, ncol = N_BOOTSTRAPS)
-boot_kde <- matrix(0, nrow = length(theta_grid), ncol = N_BOOTSTRAPS)
-set.seed(123)
-for (b in seq_len(N_BOOTSTRAPS)) {
-  selected <- sample.int(num_individuals, num_individuals, replace = TRUE)
-  weights <- numeric(nrow(df))
-  for (i in selected) {
-    ii <- rows_by_animal[[i]]
-    draw <- sample.int(length(ii), length(ii), replace = TRUE)
-    weights[ii] <- weights[ii] + tabulate(draw, nbins = length(ii)) /
-      (num_individuals * length(ii))
-  }
-  stopifnot(abs(sum(weights) - 1) < 1e-10)
-  boot_hist[, b] <- as.numeric(hist_kernel %*% weights)
-  boot_kde[, b] <- as.numeric(kde_kernel %*% weights)
-}
-bin_centers <- head(bins, -1L) + bin_width / 2
-hist_density <- density_frame(bin_centers, boot_hist)
-kde_density <- density_frame(theta_grid, boot_kde)
-rm(hist_kernel, kde_kernel, boot_hist, boot_kde)
-invisible(gc())
-p_validation_cartesian <- validation_cartesian_plot()
-save_figure(p_validation_cartesian, "population_directional_validation_cartesian", 4.5, 3.6)
-```
-
-```{r}
-#| cell-id: "locust-r-033"
-# The same density as a polar plot.
-p_validation_polar <- population_validation_polar()
-save_figure(p_validation_polar, "population_directional_validation", 4.5, 3.4)
-```
-
-## Each locust's headings
-
-The next figure shows the predictive density of each locust. Some locusts turn mostly to one side, and others turn to both sides. Vectors show the two fitted directions, longer for a higher weight and concentration. Outward ticks are observed headings. Inward ticks mark the same headings and are longer where the fitted density is low.
-
-```{r}
-#| cell-id: "locust-r-036"
-# One panel per locust: fitted density with its 90% band (orange) and the
-# bootstrap band of the kernel density of the data (gray).
-individual_theta <- -pi + (0:359) * (2 * pi / 360)
-individual_curves <- vector("list", num_individuals)
-individual_ticks <- vector("list", num_individuals)
-individual_arrows <- vector("list", num_individuals)
-for (i in seq_len(num_individuals)) {
-  y <- wrap_pi(df$direction[rows_by_animal[[i]]])
-  mu <- rbind(state_bimodal$muone[i, ], state_bimodal$mutwo[i, ])
-  kappa <- rbind(state_bimodal$kone[i, ], state_bimodal$ktwo[i, ])
-  weight <- state_bimodal$weight[i, ]
-  pdf <- mixture_grid(individual_theta, mu, kappa, clip_mixture_weight(weight))
-  bounds <- t(apply(pdf, 1, quantile, probs = c(0.05, 0.95)))
-  # Source semantics: PDF of posterior mean parameters, not mean PDF.
-  mu_mean <- wrap_pi(rowMeans(mu))
-  kappa_mean <- rowMeans(kappa)
-  w_mean <- clip_mixture_weight(mean(weight))
-  plugin <- as.numeric(mixture_grid(individual_theta,
-    matrix(mu_mean, ncol = 1L), matrix(kappa_mean, ncol = 1L), w_mean))
-  kernel <- kde_basis(individual_theta, y, bw = 15)
-  boot <- matrix(0, nrow = length(individual_theta), ncol = N_BOOT_KDE)
-  set.seed(123L + 10000L + i - 1L)
-  for (b in seq_len(N_BOOT_KDE)) {
-    boot[, b] <- rowMeans(kernel[, sample.int(length(y), length(y), replace = TRUE), drop = FALSE])
-  }
-  kde <- t(apply(boot, 1, quantile, probs = c(0.05, 0.5, 0.95)))
-  curve <- data.frame(individual = i, theta = individual_theta,
-    model = plugin, model_low = bounds[, 1], model_high = bounds[, 2],
-    kde_low = kde[, 1], kde = kde[, 2], kde_high = kde[, 3])
-  # Close the periodic curve explicitly with the first grid value.
-  end <- curve[1, ]
-  end$theta <- pi
-  individual_curves[[i]] <- rbind(curve, end)
-  inv_grid <- 1 / plugin
-  integral <- sum(diff(individual_theta) *
-                  (head(inv_grid, -1L) + tail(inv_grid, -1L)) / 2)
-  at_data <- as.numeric(mixture_grid(y, matrix(mu_mean, ncol = 1L),
-                                     matrix(kappa_mean, ncol = 1L), w_mean))
-  individual_ticks[[i]] <- data.frame(individual = i, theta = y,
-    residual = -1 / (at_data * (integral + 1e-12)))
-  individual_arrows[[i]] <- data.frame(individual = i, theta = mu_mean,
-    length = c(w_mean, 1 - w_mean) * resultant_length_from_concentration(kappa_mean))
-}
-ppc_curves <- do.call(rbind, individual_curves)
-ppc_ticks <- do.call(rbind, individual_ticks)
-ppc_arrows <- do.call(rbind, individual_arrows)
-ppc_levels <- seq_len(num_individuals)
-for (name in c("ppc_curves", "ppc_ticks", "ppc_arrows")) {
-  object <- get(name)
-  object$individual <- factor(object$individual, levels = ppc_levels,
-                              labels = paste("Individual", ppc_levels))
-  assign(name, object)
-}
-rmax <- max(2, 1 + max(ppc_curves$model_high, ppc_curves$kde_high) * 1.15)
-p_individual_ppc <- individual_ppc_plot(ppc_curves, ppc_ticks, ppc_arrows, rmax)
-save_figure(p_individual_ppc, "locust_directional_individual_ppc", 7.2, 8)
-```
-
 ## Posterior predictive checks
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), for each posterior draw we simulate as many headings for each locust as were observed, and summarize them in the same way as the data. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts lower, broader peaks with more headings straight ahead than were observed. The figures below show this for the population and for each locust. This checks the distribution of the headings, not their order in time.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. We simulate as many headings for each locust as were observed, and summarize them in the same way as the data, with a kernel density in which every locust has the same weight.
+
+The figure below checks the population. For each posterior draw, we simulate 51 new locusts, each with new directions, concentrations and a new mixture weight. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts too many headings straight ahead and too few to the sides.
+
 
 ```{r}
 #| cell-id: "p3-ppc-draws"
+# Kernel density of all headings: data (black) and new locusts simulated from
+# each model (median and 90% HDI).
 set.seed(SEED + 1L)
-ppc_bimodal <- predictive_checks(state_bimodal, "Bimodal", model_tag = 1L)
-set.seed(SEED + 2L)
-ppc_unimodal <- predictive_checks(state_unimodal, "Unimodal", model_tag = 2L)
+population_checks <- list(
+  Bimodal = density_ppc(state_bimodal, "population", N_PREDICTIVE),
+  Unimodal = density_ppc(state_unimodal, "population", N_PREDICTIVE))
+save_figure(population_ppc_plot(population_checks), "population_ppc", 5, 2.7)
 
 ```
 
-```{r}
-#| cell-id: "p3-ppc-pop"
-population_predictive <- rbind(ppc_bimodal$population, ppc_unimodal$population)
-observed_hist <- transform(hist_density, estimate = "Histogram")
-observed_kde <- transform(kde_density, estimate = "Von Mises KDE")
-p_population_predictive <- population_predictive_plot(population_predictive, observed_hist, observed_kde)
-save_figure(p_population_predictive, "population_predictive_both_models", 5, 3.8)
-
-```
+The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
 
 ```{r}
 #| cell-id: "p3-ppc-ind"
-individual_predictive <- rbind(ppc_bimodal$individual, ppc_unimodal$individual)
-individual_predictive$individual <- factor(individual_predictive$individual,
-                                            levels = levels(ppc_curves$individual))
-# Density is 0 at the ring with radius 1, and all panels share one scale. The
-# dashed line is the kernel density of the data.
-p_individual_predictive <- individual_predictive_plot(individual_predictive, ppc_curves)
-save_figure(p_individual_predictive, "individual_predictive_both_models", 7.2, 8)
+# One panel per locust, from the most to the fewest headings, with 0° to the
+# right. Dots are the observed headings and the black line their kernel density.
+# Orange shows simulated headings of the same locust (median and 90% HDI).
+set.seed(SEED + 2L)
+individual_check <- density_ppc(state_bimodal, "individual", N_PREDICTIVE)
+save_figure(individual_ppc_plot(individual_check, df$direction, df$animal_id + 1L),
+  "locust_directional_individual_ppc", 7.2, 5.2)
+
 ```
 
 ## Comparing the two hypotheses
@@ -643,6 +511,10 @@ If headings were uniform, the density would be $1/(2\pi)\approx0.16$ per radian 
 #| cell-id: "hypothesis-table"
 # Predictive density at the directions of the two hypotheses (median and 90%
 # HDI), and the posterior probability that the lateral density is higher.
+population_state <- list(muone = state_bimodal$pop_muone,
+  mutwo = state_bimodal$pop_mutwo, kone = state_bimodal$pop_kone,
+  ktwo = state_bimodal$pop_ktwo, weight = state_bimodal$pop_weight,
+  eta = state_bimodal$pop_eta)
 hyp_pop <- hypothesis_arrays(population_state)
 cat("P(lateral > forward) =", mean(hyp_pop$perpendicular > hyp_pop$forward), "\n")
 hypothesis_table(hyp_pop)

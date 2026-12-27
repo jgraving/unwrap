@@ -2,7 +2,7 @@
 #
 # Sourced by notebooks_r/beetle_light_pollution/beetle_light_pollution.ipynb (no standalone output). R twin of
 # the Python notebook's local posthoc code: the per-draw direction posteriors
-# and the data-bootstrap PPC tables. The circular and interval math and the
+# and the posterior predictive check. The circular and interval math and the
 # convergence diagnostics are in the package (R/). The notebook keeps the
 # fit, prints the
 # returned summary table and the seeds, and calls the figure builders from
@@ -54,52 +54,68 @@ posterior_directions <- function(fit, data, condition_labels) {
     individual_summary = individual_summary)
 }
 
-# Supplemental PPC: data bootstraps (group and per-individual) and the
-# posterior group mean direction of the fitted beetles that the twin
-# figure compares against. `mu` is posterior_directions()'s draws x
-# (beetle, condition) matrix.
-ppc_bootstrap_stats <- function(mu, prediction_data, ys, J,
-  B_group, B_indiv, condition_labels, group_alignment) {
-  bootstrap_pair <- function(y, B) {
-    z <- replicate(B, mean(exp(1i * y[sample.int(length(y), length(y), replace = TRUE)])))
-    list(mu = Arg(z), R = Mod(z))
-  }
-  boot_individual <- lapply(ys, bootstrap_pair, B = B_indiv)
-  boot_group_mu <- boot_group_R <- matrix(0, nrow = B_group, ncol = 2)
-  for (b in seq_len(B_group)) {
-    selected <- sample.int(J, J, replace = TRUE)
-    for (c in 1:2) {
-      jj <- selected + (c - 1L) * J
-      directions <- vapply(jj, function(j) {
-        y <- ys[[j]]
-        circular_mean(y[sample.int(length(y), length(y), replace = TRUE)])
-      }, numeric(1))
-      boot_group_mu[b, c] <- circular_mean(directions)
-      boot_group_R[b, c] <- resultant_length(directions)
-    }
-  }
-  # The group mean direction of the fitted beetles per draw, comparable
-  # with the bootstrap's group mean (the light-off population has no mean
-  # direction; twin of Python's mu_pop_off_draw / mu_pop_on_draw).
-  population_mu <- cbind(Arg(rowMeans(exp(1i * mu[, seq_len(J), drop = FALSE]))),
-    Arg(rowMeans(exp(1i * mu[, J + seq_len(J), drop = FALSE]))))
-  list(boot_individual = boot_individual, boot_group_mu = boot_group_mu,
-    boot_group_R = boot_group_R, population_mu = population_mu)
+# --- Posterior predictive check ------------------------------------------------
+# Mean direction and concentration of as many new beetles as in the data, drawn
+# from the population of each posterior draw in `draw_ids`: draws x (beetle,
+# condition) matrices with the columns of posterior_directions(). With the light
+# off, the directions of new beetles are uniform.
+new_individuals <- function(fit, J, draw_ids) {
+  fixed <- function(name) beetle_draw(fit, name)[draw_ids]
+  S <- length(draw_ids)
+  normal <- function(name) matrix(rnorm(S * J, 0, rep(fixed(name), J)), S)
+  off <- matrix(runif(S * J, -pi, pi), S)
+  on <- wrap_pi(fixed("b_betaon_Intercept") +
+    matrix(brms::rvon_mises(S * J, 0, rep(fixed("kmu_on"), J)), S))
+  eta <- fixed("b_kappa_Intercept") + normal("sd_Individual__kappa_Intercept")
+  change <- fixed("b_kappa_Light") + normal("sd_Individual__kappa_Light")
+  list(mu = cbind(off, on), kappa = softplus(cbind(eta, eta + change)))
 }
 
-# Conventional replicated-data check: each individual's own conditional
-# likelihood resampled on the observed sample size, summarised as the
-# replicated mean resultant length next to the observed one.
-replicated_stats <- function(mu, kappa, ys, draw_ids, prediction_data) {
-  rep_stats <- do.call(rbind, lapply(seq_along(ys), function(j) {
-    rep_mu <- matrix(mu[draw_ids, j], nrow = length(draw_ids), ncol = length(ys[[j]]))
-    rep_kappa <- matrix(kappa[draw_ids, j], nrow = length(draw_ids), ncol = length(ys[[j]]))
-    yrep <- simulate_angles(rep_mu, rep_kappa)
-    data.frame(id = as.character(prediction_data$Individual[j]),
-      condition = prediction_data$condition[j],
-      as.list(interval_row(apply(yrep, 1, resultant_length), prob = 0.90)),
-      observed = resultant_length(ys[[j]]))
-  }))
+# The mean vector of the headings simulated for each beetle and condition, as many
+# as observed (`n`): a complex draws x (beetle, condition) matrix.
+simulated_vectors <- function(mu, kappa, n) {
+  vapply(seq_along(n), function(j) {
+    shape <- function(x) matrix(x, length(x), n[j])
+    rowMeans(exp(1i * simulate_angles(shape(mu[, j]), shape(kappa[, j]))))
+  }, complex(nrow(mu)))
+}
+
+# Posterior predictive check at both levels (twin of Python's ppc_stats). `between`
+# compares the mean directions of the beetles with those of new beetles, and
+# `within` the headings of each beetle with new headings of the same beetle. One row
+# per level, condition, beetle and quantity ("mu", the mean direction, or "R", the
+# mean resultant length): the observed value, and the mean and HDI of the
+# simulations.
+ppc_stats <- function(fit, posterior, ys, n_draws = 1000L, prob = 0.90) {
+  J <- posterior$J
+  condition <- posterior$prediction_data$condition
+  draw_ids <- sample.int(nrow(posterior$mu), min(n_draws, nrow(posterior$mu)))
+  observed <- vapply(ys, function(y) mean(exp(1i * y)), complex(1))
+  row <- function(level, condition, beetle, observed, simulated) rbind(
+    data.frame(level, condition, beetle, quantity = "mu", observed = Arg(observed),
+      as.list(interval_row(Arg(simulated), angular = TRUE, prob = prob))),
+    data.frame(level, condition, beetle, quantity = "R", observed = Mod(observed),
+      as.list(interval_row(Mod(simulated), prob = prob))))
+  same <- simulated_vectors(posterior$mu[draw_ids, ], posterior$kappa[draw_ids, ], lengths(ys))
+  within <- lapply(seq_along(ys), function(j) row("within", condition[j],
+    as.character(posterior$prediction_data$Individual[j]), observed[j], same[, j]))
+  new <- new_individuals(fit, J, draw_ids)
+  new <- simulated_vectors(new$mu, new$kappa, lengths(ys))
+  between <- lapply(list(posterior$pre, posterior$post), function(j) row("between",
+    condition[j[1]], "", mean(observed[j] / Mod(observed[j])),
+    rowMeans(new[, j] / Mod(new[, j]))))
+  do.call(rbind, c(between, within))
+}
+
+# How many of the observed values of ppc_stats() lie inside the HDI of the
+# simulations, by level and quantity. Directions are compared on the circle.
+beetle_checks_inside <- function(check) {
+  angular <- check$quantity == "mu"
+  distance <- check$observed - check$mean
+  distance[angular] <- wrap_pi(distance[angular])
+  check$inside <- distance >= check$low - check$mean & distance <= check$high - check$mean
+  check$quantity <- ifelse(angular, "mean direction", "mean resultant length")
+  aggregate(cbind(inside, values = 1) ~ level + quantity, check, sum)
 }
 
 # --- Leave-one-beetle-out: light model vs baseline ---------------------------

@@ -114,7 +114,7 @@ SEED <- 123
 set.seed(SEED)
 quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
-# Quick mode shortens the bootstraps and simulations below. The fits keep their
+# Quick mode shortens the simulations below. The fits keep their
 # full number of draws, which their R-hat and ESS checks need.
 ITER <- 4000L
 WARMUP <- 2000L
@@ -454,49 +454,37 @@ save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
 
 ## Check the model against the data
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. The full model describes variation at two levels, so we check each level separately. From each of 1,000 posterior draws we simulate a new experiment with as many locusts in each condition and as many headings per locust as in the data. Every simulated locust gets a new mean direction and a new concentration. We then calculate two mean resultant lengths for each condition, in the same way for the simulated and the observed headings:
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. The full model describes variation at two levels, so we check each level separately. From each of 1,000 posterior draws we simulate a new experiment with as many locusts in each condition and as many headings per locust as in the data. Every simulated locust gets a new mean direction and a new concentration. We then calculate three summaries of each condition, in the same way for the simulated and the observed headings:
 
 - **Within locusts:** the mean resultant length of the headings of each locust, averaged over the locusts with at least 10 steps.
 - **Between locusts:** the mean resultant length of the locusts' mean directions.
+- **Alignment with the group:** the mean cosine of the headings of each locust, averaged over the locusts. It is 1 when all headings point in the direction of the group and 0 when they are uniform. It combines the variation within and between locusts.
 
 ```{r}
 #| cell-id: "level-check"
-# Mean resultant length within (top) and between locusts (bottom) in each
-# condition: the data (open markers) and experiments simulated from the full
-# model (filled markers, 90% HDI). The table counts the conditions whose
-# observed value is inside the interval.
+# The three summaries in each condition: the data (open markers) and experiments
+# simulated from the full model (filled markers, 90% HDI). The table counts the
+# conditions whose observed value is inside the interval.
 set.seed(SEED + 30L)
-level_check <- resultant_length_ppc(fit, data, n_draws = if (quick_run) 200L else 1000L)
-save_figure(resultant_length_ppc_plot(level_check), "order_density_resultant_length_ppc", 7.4, 3.0)
+level_check <- condition_ppc(fit, data, n_draws = if (quick_run) 200L else 1000L)
+save_figure(condition_ppc_plot(level_check), "order_density_condition_ppc", 7.4, 4.2)
 level_check$inside <- with(level_check, observed >= low & observed <= high)
-aggregate(cbind(inside, conditions = 1) ~ level, level_check, sum)
+aggregate(cbind(inside, conditions = 1) ~ summary, level_check, sum)
+
 ```
 
-The model reproduces the variation at both levels. Within locusts, the observed value lies inside the 90% HDI in all 36 conditions. Between locusts, it does so in 33 of 36, close to the 32 expected for a 90% interval. The intervals between locusts are wide because each condition has only about 13 locusts. The three conditions outside the interval have a lower observed value than the model predicts.
+The model reproduces the variation at both levels. Within locusts, the observed value lies inside the 90% HDI in all 36 conditions. Between locusts, it does so in 31 of 36, close to the 32 expected for a 90% interval, and for the alignment in 32 of 36. The intervals between locusts are wide because each condition has only about 13 locusts.
 
-We also check the alignment with the group, which combines the variation within and between locusts and depends on the direction relative to the group. Alignment is the mean cosine of the headings, $E[\cos Y]$. It is 1 when all headings point in the direction of the group and 0 when they are uniform. The observed alignment of a locust is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and every locust has the same weight in the mean of a condition. The intervals of the data come from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) that resamples locusts, and then headings within each locust.
+The figure below checks each locust. We simulate as many headings as observed from its fitted mean direction and concentration, and compare their alignment with the observed one. Each panel is one condition, with its locusts in the order of their observed alignment.
 
-For the two figures below, we simulate headings for the observed locusts from their fitted directions and concentrations, with the same number of steps, and calculate the alignment in the same way.
-
-```{r}
-#| cell-id: "ppc-condition"
-# Alignment in each condition: data (open markers) and simulated headings of the
-# same locusts (filled markers), with 90% HDIs. Marker size grows with the
-# number of locusts.
-B_DATA <- if (quick_run) 150L else 1000L
-B_MODEL <- if (quick_run) 100L else 600L
-B_INDIV <- if (quick_run) 150L else 800L
-N_REPLICATES <- if (quick_run) 100L else 400L
-ppc_sim <- individual_ppc_simulation(fit, data)
-cell_ppc <- cell_ppc_stats(ppc_sim$animal_metadata, data, ppc_sim$animal_rows, ppc_sim$yrep)
-save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
-```
 
 ```{r}
 #| cell-id: "ppc-individual"
-# The same for each locust, one panel per condition (90% HDI).
-ind_ppc <- individual_ppc_plot(ppc_sim$individual_ppc)
-save_figure(ind_ppc$plt, "order_density_individual_cell_ppc", ind_ppc$width, ind_ppc$height)
+# Alignment of each locust: data (open markers) and simulated headings of the
+# same locust (90% HDI).
+save_figure(individual_ppc_plot(individual_ppc(fit, data, if (quick_run) 100L else 400L)),
+  "order_density_individual_cell_ppc", 7.4, 6.5)
+
 ```
 
 ## Biological interpretation

@@ -2,31 +2,13 @@
 #
 # Sourced by notebooks_r/locust_decision/locust_decision.ipynb
 # (no standalone output). R twin of notebooks/locust_decision/posthoc.py: the von
-# Mises mixture math and KDE helpers, the posterior state extraction
+# Mises mixture math, the posterior state extraction
 # and convergence diagnostics, the PSIS-LOO helper, the parameter
-# and hypothesis tables, and the PSOCK posterior-predictive
-# simulation. The notebook keeps the data, the preprocessing, the fits
+# and hypothesis tables, and the posterior predictive
+# check. The notebook keeps the data, the preprocessing, the fits
 # (and their fit-cache names), the seeds and the printed post-hoc
 # tables, and calls the figure builders from
 # plots.R (this folder).
-
-# Every prediction/density matrix in this notebook is [grid x draws].
-vm_grid <- function(theta, mu, kappa) {
-  stopifnot(length(mu) == length(kappa))
-  G <- length(theta)
-  K <- matrix(rep(kappa, each = G), nrow = G)
-  delta <- outer(theta, mu, "-")
-  exp(K * (cos(delta) - 1) - log(2 * pi) -
-    matrix(rep(log(besselI(kappa, 0, expon.scaled = TRUE)), each = G), nrow = G))
-}
-
-mixture_grid <- function(theta, mu, kappa, weight) {
-  stopifnot(nrow(mu) == 2L, identical(dim(mu), dim(kappa)),
-            ncol(mu) == length(weight))
-  W <- matrix(rep(weight, each = length(theta)), nrow = length(theta))
-  W * vm_grid(theta, mu[1, ], kappa[1, ]) +
-    (1 - W) * vm_grid(theta, mu[2, ], kappa[2, ])
-}
 
 clip_mixture_weight <- function(w) {
   w1 <- pmax(w, 1e-12)
@@ -47,31 +29,6 @@ mixture_at <- function(theta, state, clip = FALSE) {
   }
   log_add_exp(log_w1 + vonmises_logpdf(theta, state$muone, state$kone),
           log_w2 + vonmises_logpdf(theta, state$mutwo, state$ktwo))
-}
-
-circular_kde <- function(theta, y, bw) {
-  # The grid is passed as an explicit circular object: density.circular
-  # would otherwise coerce the raw numeric grid internally, which emits
-  # a default-value coercion warning on every call (thousands of them in
-  # the bootstrap cells).
-  y <- circular::circular(wrap_pi(y), units = "radians", template = "none",
-                          modulo = "asis")
-  z <- circular::circular(theta, units = "radians", template = "none",
-                          modulo = "asis")
-  circular::density.circular(y, z = z, bw = bw, kernel = "vonmises")$y
-}
-
-kde_basis <- function(theta, y, bw) {
-  # The KDE is linear in observation weights. Repeating a single angle
-  # twice keeps density.circular's kernel matrix two dimensional and
-  # gives the same kernel as that angle alone.
-  vapply(y, function(yi) circular_kde(theta, rep(yi, 2L), bw),
-         numeric(length(theta)))
-}
-
-density_frame <- function(theta, draws) {
-  qs <- t(apply(draws, 1, quantile, probs = c(0.05, 0.5, 0.95)))
-  data.frame(theta = theta, low = qs[, 1], center = qs[, 2], high = qs[, 3])
 }
 
 extract_state <- function(fit, bimodal = TRUE) {
@@ -244,110 +201,73 @@ explicit_loo <- function(state, bimodal = TRUE, chunk_size = 128L) {
   result
 }
 
-# The animal sections of the predictive check are independent, so
-# they run on a PSOCK cluster (fresh child R processes) instead of
-# in the kernel. Workers are seeded per (model, animal), so results do
-# not depend on the core count. (The earlier parallelize attempt used
-# parallel::mclapply, whose fork is not safe under IRkernel: workers
-# inherit the kernel's live ZMQ socket and the fork corrupts it. This
-# also re-seeds the PPC draw streams relative to the original
-# shared-stream implementation; the values move by Monte Carlo noise
-# only, and the in-notebook gates are on the fit, not on these draws.
-# The workers are plain top-level functions, which serialize as
-# ~50-byte closures over the globalenv; all data flows through the
-# explicit parLapply arguments.)
-ppc_worker <- function(i, state, draws, n, theta_grid, bins, bin_widths,
-                       bin_centers, rng_seed) {
-  wrap_pi <- function(x) (x + pi) %% (2 * pi) - pi
-  circular_kde <- function(theta, y, bw) {
-    yc <- circular::circular(wrap_pi(y), units = "radians", template = "none",
-                             modulo = "asis")
-    z <- circular::circular(theta, units = "radians", template = "none",
-                            modulo = "asis")
-    circular::density.circular(yc, z = z, bw = bw,
-                               kernel = "vonmises")$y
-  }
-  bin_heading_density <- function(y) {
-    b <- findInterval(wrap_pi(y), bins, rightmost.closed = TRUE)
-    tabulate(b, nbins = length(bin_centers)) /
-      (length(y) * bin_widths)
-  }
-  draw_vm <- function(n, mu, kappa) {
-    if (!n) return(numeric())
-    vmu <- circular::circular(mu, units = "radians", template = "none",
-                              modulo = "2pi")
-    as.numeric(circular::rvonmises(n, vmu, kappa,
-      control.circular = list(units = "radians", template = "none",
-                              modulo = "2pi")))
-  }
-  if (is.null(state$weight)) {
-    rep_head <- function(draw) {
-      wrap_pi(draw_vm(n, state$muone[i, draw], state$kone[i, draw]))
-    }
-  } else {
-    rep_head <- function(draw) {
-      first <- rbinom(1, n, state$weight[i, draw])
-      wrap_pi(c(draw_vm(first, state$muone[i, draw], state$kone[i, draw]),
-             draw_vm(n - first, state$mutwo[i, draw], state$ktwo[i,
-               draw])))
-    }
-  }
-  set.seed(rng_seed)
-  y_rep <- lapply(draws, rep_head)
-  # ``circular::density.circular`` fails on a single observation ("dim(X)
-  # must have a positive length"). Duplicating a lone replicate heading
-  # leaves the circular mean and resultant length unchanged, which is the
-  # n = 1 limit of the estimator, and leaves histogram weights identical.
-  y_rep <- lapply(y_rep, function(y) if (length(y) == 1L) c(y, y) else y)
-  list(hist = vapply(y_rep, bin_heading_density,
-                     numeric(length(bin_centers))),
-    population = vapply(y_rep, function(y) {
-      circular_kde(theta_grid, y, bw = 30)
-    }, numeric(length(theta_grid))),
-    individual = vapply(y_rep, function(y) {
-      circular_kde(theta_grid, y, bw = 15)
-    }, numeric(length(theta_grid))))
+# --- Posterior predictive check ------------------------------------------------
+# Twin of notebooks/locust_decision/ppc.py: kernel densities of the observed and of
+# simulated headings, with as many headings for each locust as were observed.
+
+# Mean directions, concentrations and mixture weight of component 1 of the observed
+# locusts, as matrices (locust x draw). The model with one direction has weight 1.
+observed_individuals <- function(state, draws) {
+  of <- function(x) x[, draws, drop = FALSE]
+  if (is.null(state$mutwo))
+    return(list(mu = list(of(state$muone)), kappa = list(of(state$kone)),
+      weight = 1 + 0 * of(state$muone)))
+  list(mu = list(of(state$muone), of(state$mutwo)),
+    kappa = list(of(state$kone), of(state$ktwo)), weight = of(state$weight))
 }
 
-ppc_task <- function(i, state, draws, n_all, theta_grid, bins,
-                     bin_widths, bin_centers, rng_tag) {
-  ppc_worker(i, state, draws, n_all[i], theta_grid, bins, bin_widths,
-             bin_centers, rng_tag + i)
+# The same for as many new locusts, drawn from the population of each draw.
+new_individuals <- function(state, draws) {
+  quantity <- function(name) state$quantities[[name]][draws]
+  G <- num_individuals
+  shape <- function(x) matrix(x, G, length(draws))
+  each <- function(x) rep(x, each = G)
+  normal <- function(mean, sd) shape(rnorm(G * length(draws), each(mean), each(sd)))
+  two <- !is.null(state$mutwo)
+  name <- function(base, k) if (two) sprintf("%s_sorted[%d]", base, k) else base
+  components <- if (two) 1:2 else 1L
+  list(
+    mu = lapply(components, function(k) shape(wrap_pi(each(quantity(name("mu_pop", k))) +
+      brms::rvon_mises(G * length(draws), 0, each(quantity(name("mu_kappa", k))))))),
+    kappa = lapply(components, function(k) softplus(normal(
+      inverse_softplus(quantity(name("kappa_pop", k))), quantity(name("kappa_sigma", k))))),
+    weight = if (two) plogis(normal(qlogis(quantity("weights_pop_sorted")),
+      quantity("logit_sigma"))) else shape(1))
 }
 
-predictive_checks <- function(state, model, model_tag) {
-  draws <- sample.int(nrow(state$draws), N_PREDICTIVE)
-  n_all <- vapply(rows_by_animal, length, integer(1L))
-  ppc_cores <- min(8L, max(2L, parallel::detectCores()))
-  cl <- parallel::makePSOCKcluster(ppc_cores)
-  on.exit(parallel::stopCluster(cl), add = TRUE)
-  parallel::clusterEvalQ(cl, quote({
-    .libPaths(c(Filter(nzchar, c(Sys.getenv("R_LIBS_USER"),
-      Sys.getenv("R_LIBS_SITE"))), .libPaths()))
-  }))
-  parallel::clusterExport(cl, c("ppc_worker", "ppc_task"),
-                          envir = globalenv())
-  individuals <- parallel::parLapply(
-    cl, seq_len(num_individuals), ppc_task,
-    state = state, draws = draws, n_all = n_all, theta_grid = theta_grid,
-    bins = bins, bin_widths = bin_width, bin_centers = bin_centers,
-    rng_tag = SEED + 90000L + 1000L * model_tag)
-  pop_hist <- matrix(0, nrow = length(bin_centers), ncol = length(draws))
-  pop_kde <- matrix(0, nrow = length(theta_grid), ncol = length(draws))
-  for (ind in individuals) {
-    pop_hist <- pop_hist + ind$hist / num_individuals
-    pop_kde <- pop_kde + ind$population / num_individuals
+# Kernel density of each locust's headings (angle x locust), with von Mises kernels
+# of concentration `bw`.
+individual_densities <- function(theta, headings, individual, bw) {
+  kernel <- exp(bw * (tcrossprod(cbind(cos(theta), sin(theta)),
+    cbind(cos(headings), sin(headings))) - 1)) / (2 * pi * besselI(bw, 0, expon.scaled = TRUE))
+  t(rowsum(t(kernel), individual) / as.numeric(table(individual)))
+}
+
+# The density of all headings, with the same weight for every locust and new locusts
+# simulated (level = "population"), or of each locust's headings, with new headings of
+# the same locust (level = "individual"). One row per angle (and locust), with the
+# observed density and the median and 90% HDI of the simulated ones.
+density_ppc <- function(state, level, n_draws = 400L) {
+  theta <- seq(-pi, pi, length.out = 360L)
+  individual <- df$animal_id + 1L
+  n <- length(individual)
+  bw <- if (level == "population") 30 else 15
+  density <- function(headings) {
+    d <- individual_densities(theta, headings, individual, bw)
+    if (level == "population") rowMeans(d) else as.numeric(d)
   }
-  stopifnot(all(abs(colSums(pop_hist) * bin_width - 1) < 1e-10))
-  population <- rbind(
-    transform(density_frame(bin_centers, pop_hist), estimate = "Histogram"),
-    transform(density_frame(theta_grid, pop_kde), estimate = "Von Mises KDE"))
-  individual <- do.call(rbind, lapply(seq_along(individuals), function(i) {
-    transform(density_frame(theta_grid, individuals[[i]]$individual),
-              individual = paste("Individual", i))
-  }))
-  list(population = transform(population, model = model),
-       individual = transform(individual, model = model))
+  draws <- sample.int(nrow(state$draws), n_draws)
+  parameters <- (if (level == "population") new_individuals else observed_individuals)(state, draws)
+  simulated <- vapply(seq_along(draws), function(d) {
+    k <- 1L + (runif(n) > parameters$weight[individual, d])
+    pick <- function(x) if (length(x) == 1L) x[[1]][individual, d] else
+      ifelse(k == 1L, x[[1]][individual, d], x[[2]][individual, d])
+    density(wrap_pi(pick(parameters$mu) + brms::rvon_mises(n, 0, pick(parameters$kappa))))
+  }, numeric(length(theta) * if (level == "population") 1L else num_individuals))
+  bounds <- t(apply(simulated, 1, function(x) c(median(x), linear_hdi(x, 0.9))))
+  data.frame(theta = theta, observed = density(df$direction), median = bounds[, 1],
+    low = bounds[, 2], high = bounds[, 3],
+    individual = if (level == "population") NA else rep(seq_len(num_individuals), each = length(theta)))
 }
 
 hypothesis_arrays <- function(state, clip = FALSE) {
