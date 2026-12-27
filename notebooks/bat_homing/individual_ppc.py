@@ -61,7 +61,7 @@ def main(argv=None):
         "fit": fit,
         "interval": {"kind": "pointwise highest-density interval",
                      "probability": ppc.HDI_PROB},
-        "kde_kappa": ppc.KAPPA_KDE_INDIVIDUAL,
+        "kde_kappa": "1.5 * n ** 0.4",
         "posterior_draws_per_bat": ppc.N_DRAWS,
         "seed": ppc.SEED,
         "share_of_angles_inside": {str(c["tag"]): c["inside"] for c in individuals},

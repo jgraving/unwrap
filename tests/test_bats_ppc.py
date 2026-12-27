@@ -48,7 +48,7 @@ def table():
 def test_binned_density_matches_the_kernel_density():
     y = np.random.default_rng(0).vonmises(3.0, 2, 200)
     angles = np.linspace(-np.pi, np.pi, 91)
-    assert_allclose(ppc.binned_kde(y, angles, 30)[0], vonmises_kde(y, angles, 30), atol=2e-3)
+    assert_allclose(vonmises_kde(y[None], angles, 30)[0], vonmises_kde(y, angles, 30), atol=2e-3)
 
 
 def test_new_bats_have_the_direction_of_their_treatment():
@@ -84,13 +84,13 @@ def test_smoothed_predictions_match_the_kernel_density_of_simulated_bearings():
     kappa = predictions.softplus(rng.normal(draws.eta_kappa[0, 1], draws.kappa_sd[0], n))
     weight = predictions.inverse_logit(rng.normal(draws.logit_w[0, 1], draws.w_sd[0], n))
     y = np.where(rng.random(n) < weight, rng.vonmises(mu, kappa), rng.uniform(-np.pi, np.pi, n))
-    assert_allclose(bearings[1, 0], ppc.binned_kde(y, theta, kernel)[0], atol=0.01)
+    assert_allclose(bearings[1, 0], vonmises_kde(y[None], theta, kernel)[0], atol=0.01)
 
 
 def test_smoothed_density_of_a_bat_matches_the_exact_one_smoothed_on_a_grid(table):
     df = table.assign(treatment=pd.Categorical(table["treatment"], categories=[1, 2, 3, 4]))
     post = fit_with_all_effects().assign_coords(tag=np.arange(N_BATS).astype(str))
-    theta, kernel = np.linspace(-np.pi, np.pi, 360, endpoint=False), ppc.KAPPA_KDE_INDIVIDUAL
+    theta, kernel = np.linspace(-np.pi, np.pi, 360, endpoint=False), 15.0
     exact = predictions.individual_density(post, df, theta)[0]
     smooth = predictions.individual_density(post, df, theta, kernel=kernel)[0]
     weights = predictions.vonmises.pdf(theta[:, None], kernel, loc=theta) * (theta[1] - theta[0])

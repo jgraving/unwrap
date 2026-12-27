@@ -46,7 +46,6 @@ from .hypothesis_tests import (
 )
 from .ppc import (
     KAPPA_KDE_POPULATION,
-    KAPPA_KDE_INDIVIDUAL,
     N_DRAWS,
     SEED,
     population_ppc,

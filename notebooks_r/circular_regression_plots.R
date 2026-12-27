@@ -56,9 +56,6 @@ headings_plot <- function(data) {
   patchwork::wrap_plots(left, right, guides = "collect") & theme(legend.position = "bottom")
 }
 
-# Concentration of the kernel of the densities, as in the checks of the studies.
-KDE_KAPPA <- 15
-
 # Posterior predictive density of a heading at a few cue strengths, as ring
 # plots. `predictions` maps a name in DENSITY_COLORS to list(mu, kappa), draws
 # by cue. `observed` is a list of rows of the data, one item per line. Dark lines
@@ -67,6 +64,7 @@ KDE_KAPPA <- 15
 predictive_density_plot <- function(cues, predictions, observed) {
   base <- 0.6
   scale <- 0.75
+  kernel <- kde_concentration(sum(abs(observed[[1]]$x - cues[1]) < 1e-9))
   theta <- seq(0, 2 * pi, length.out = 361)
   panel <- function(j) factor(paste("Cue strength", minus_labels(cues[j])),
                               levels = paste("Cue strength", minus_labels(cues)))
@@ -74,10 +72,10 @@ predictive_density_plot <- function(cues, predictions, observed) {
     data.frame(f(j), cue = panel(j))))
   curves <- do.call(rbind, lapply(names(predictions), function(name) each_cue(function(j)
     cbind(predictive_density(theta, predictions[[name]]$mu[, j], predictions[[name]]$kappa[, j],
-                             kernel = KDE_KAPPA), name = name))))
+                             kernel = kernel), name = name))))
   data_lines <- do.call(rbind, lapply(seq_along(observed), function(k) each_cue(function(j) {
     y <- observed[[k]]$y[abs(observed[[k]]$x - cues[j]) < 1e-9]
-    data.frame(theta, density = kernel_density(y, theta, KDE_KAPPA), set = k)
+    data.frame(theta, density = kernel_density(y, theta, kernel), set = k)
   })))
   curves$name <- factor(curves$name, levels = names(predictions))
   ggplot(curves, aes(theta)) +

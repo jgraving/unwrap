@@ -229,7 +229,7 @@ new_individual_plot <- function(density, df_track) {
 # The bearings of a few observed bats and the density that each model gives
 # them. `densities` is a named list of bat_individual_density(), one per model.
 # The dark line is the kernel density of the bearings, and `densities` are smoothed
-# with the same kernel (KAPPA_KDE_INDIVIDUAL). The dotted line is the uniform density. The last model has the color of the treatment.
+# with the same kernel (kde_concentration()). The dotted line is the uniform density. The last model has the color of the treatment.
 # `title` says how the bats were chosen.
 individual_bearings_plot <- function(densities, df_track, title = NULL) {
   models <- names(densities)
@@ -240,7 +240,7 @@ individual_bearings_plot <- function(densities, df_track, title = NULL) {
   angles <- seq(-pi, pi, length.out = 361)
   observed <- do.call(rbind, lapply(tags, function(tag) data.frame(tag = tag, theta = angles,
     density = vonmises_kde(df_track$HeadingRadians[df_track$tag == tag], angles,
-                           KAPPA_KDE_INDIVIDUAL))))
+                           kde_concentration(sum(df_track$tag == tag))))))
   titles <- setNames(paste0(treatment_names[as.character(treatment)], " (individual ", tags, ")"), tags)
   curves$tag <- factor(curves$tag, levels = tags)
   observed$tag <- factor(observed$tag, levels = tags)

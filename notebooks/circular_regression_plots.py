@@ -20,7 +20,7 @@ import numpy as np
 from unwrap import plots
 from unwrap.circular import wrap_pi
 from unwrap.intervals import circular_band, linear_hdi
-from unwrap.vonmises import vonmises_kde
+from unwrap.vonmises import kde_concentration, vonmises_kde
 
 import circular_regression_posthoc as posthoc
 
@@ -164,10 +164,6 @@ def plot_headings(data, *, save=True, save_path="figures/circular_regression/hea
     return fig
 
 
-#: Concentration of the kernel of the densities, as in the checks of the studies.
-KDE_KAPPA = 15.0
-
-
 def plot_predictive_density(cues, predictions, observed, *, save=True,
                             save_path="figures/circular_regression/density.svg"):
     """Posterior predictive density of a heading at a few cue strengths, as
@@ -179,6 +175,7 @@ def plot_predictive_density(cues, predictions, observed, *, save=True,
     their kernel densities. Colored curves are the posterior mean and the pointwise
     90% HDI of the model's density, smoothed with the same kernel."""
     theta = np.linspace(-np.pi, np.pi, 361)
+    kernel = kde_concentration(np.isclose(observed[0].x, cues[0]).sum())
     base, scale = 0.6, 0.75
     fig, axes = plt.subplots(1, len(cues), figsize=(2.5 * len(cues), 3.1),
                              subplot_kw={"projection": "polar"})
@@ -186,10 +183,10 @@ def plot_predictive_density(cues, predictions, observed, *, save=True,
         plots.ring_axes(ax, base=base, rim=1.25, label_size=7)
         for name, (mu, kappa) in predictions.items():
             plots.ring_density(ax, theta, *posthoc.predictive_density(
-                                   theta, mu[:, j], kappa[:, j], kernel=KDE_KAPPA),
+                                   theta, mu[:, j], kappa[:, j], kernel=kernel),
                                color=DENSITY_COLORS[name], scale=scale, lw=1.5, label=name)
         for rows in observed:
-            density = vonmises_kde(rows.y[np.isclose(rows.x, cue)], theta, KDE_KAPPA)
+            density = vonmises_kde(rows.y[np.isclose(rows.x, cue)], theta, kernel)
             plots.ring_density(ax, theta, density, color=TRUTH_COLOR, scale=scale, lw=1.0,
                                fill=False, zorder=4, label="Data")
         ax.set_title(f"Cue strength {cue:g}".replace("-", "\u2212"), fontsize=9, pad=10)

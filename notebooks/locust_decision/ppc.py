@@ -9,13 +9,12 @@ import numpy as np
 from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.link.numpy import inverse_softplus, softplus
-from unwrap.vonmises import vonmises_kde
+from unwrap.vonmises import kde_concentration, vonmises_kde
 
 from .settings import HDI_PROB, N_POINTS
 
-KAPPA_KDE_POPULATION = 30.0  #: Concentration of the kernels of the population's density.
-KAPPA_KDE_INDIVIDUAL = 15.0  #: Concentration of the kernels of one locust's density.
-N_DRAWS = 400                #: Posterior draws with one simulated dataset each.
+KAPPA_KDE_POPULATION = 15.0  #: Concentration of the kernels of the population's density, from leave-one-individual-out cross-validation.
+N_DRAWS = 4000               #: Posterior draws with one simulated dataset each.
 SEED = 42                    #: Seed of the posterior draws and the simulated headings.
 
 
@@ -77,10 +76,10 @@ def simulate_headings(mu, kappa, weights, individual, seed=SEED):
                                 kappa[row, individual, component]))
 
 
-def individual_densities(headings, individual, angles, kappa):
-    """Kernel density of each locust's headings, as an array (locusts, angles)."""
-    return np.array([vonmises_kde(headings[individual == i], angles, kappa)
-                     for i in range(individual.max() + 1)])
+def by_individual(headings, individual):
+    """The headings of each locust, a list of arrays. ``headings`` has one column per
+    heading, with or without rows for posterior draws."""
+    return [headings[..., individual == i] for i in range(individual.max() + 1)]
 
 
 def compare(observed, simulated):
@@ -97,32 +96,34 @@ def population_ppc(trace, df, n_draws=N_DRAWS, seed=SEED):
     ``observed`` and the ``median``, ``lower`` and ``upper`` bound (90% HDI) of the
     simulated densities."""
     individual = df["animal_id"].to_numpy(int)
+    observed = df["direction"].to_numpy(float)
     angles = np.linspace(-np.pi, np.pi, N_POINTS)
 
     def density(headings):
-        return individual_densities(headings, individual, angles,
-                                    KAPPA_KDE_POPULATION).mean(axis=0)
+        return np.mean([vonmises_kde(y, angles, KAPPA_KDE_POPULATION)
+                        for y in by_individual(headings, individual)], axis=0)
 
     new = new_individuals(trace, individual.max() + 1, n_draws, seed)
-    simulated = simulate_headings(*new, individual, seed)
     return {"angles": angles,
-            **compare(density(df["direction"].to_numpy(float)),
-                      np.array([density(headings) for headings in simulated]))}
+            **compare(density(observed),
+                      density(simulate_headings(*new, individual, seed)))}
 
 
 def individual_ppc(trace, df, n_draws=N_DRAWS, seed=SEED):
     """Density of each locust's headings, observed and simulated for the same locust.
 
     The keys of ``population_ppc`` with one row per locust, and ``headings``, a list
-    of each locust's observed headings."""
+    of each locust's observed headings. The concentration of the kernel depends on the
+    number of headings (:func:`unwrap.vonmises.kde_concentration`)."""
     individual = df["animal_id"].to_numpy(int)
-    observed = df["direction"].to_numpy(float)
     angles = np.linspace(-np.pi, np.pi, N_POINTS)
-    simulated = simulate_headings(*observed_individuals(trace, n_draws, seed),
-                                  individual, seed)
-    return {"angles": angles,
-            "headings": [observed[individual == i] for i in range(individual.max() + 1)],
-            **compare(individual_densities(observed, individual, angles, KAPPA_KDE_INDIVIDUAL),
-                      np.array([individual_densities(headings, individual, angles,
-                                                     KAPPA_KDE_INDIVIDUAL)
-                                for headings in simulated]))}
+    headings = by_individual(df["direction"].to_numpy(float), individual)
+    simulated = by_individual(simulate_headings(*observed_individuals(trace, n_draws, seed),
+                                                individual, seed), individual)
+    checks = []
+    for y, new in zip(headings, simulated):
+        kernel = kde_concentration(len(y))
+        checks.append(compare(vonmises_kde(y, angles, kernel),
+                              vonmises_kde(new, angles, kernel)))
+    return {"angles": angles, "headings": headings,
+            **{name: np.array([check[name] for check in checks]) for name in checks[0]}}

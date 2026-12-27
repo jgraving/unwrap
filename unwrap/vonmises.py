@@ -18,6 +18,7 @@ __all__ = [
     "vonmises_logpdf",
     "sector_probability",
     "vonmises_kde",
+    "kde_concentration",
     "resultant_length_from_concentration",
     "concentration_from_resultant_length",
     "log_i0",
@@ -164,16 +165,24 @@ def vonmises_kde(data, points, kappa):
     Parameters
     ----------
     data : array_like
-        Observed angles, in radians.
+        Observed angles, in radians. With two dimensions, every row is a sample, such as
+        a simulated data set.
     points : array_like
         Angles at which to evaluate the density, in radians. One dimension.
     kappa : float
         Concentration of the kernel. A higher value smooths less.
+        :func:`kde_concentration` gives one for the number of angles.
 
     Returns
     -------
     numpy.ndarray
-        The density per radian at every point.
+        The density per radian at every point, with one row per sample for ``data`` with
+        two dimensions.
+
+    Notes
+    -----
+    For many samples, the angles are first counted in bins that are much narrower than the
+    kernel (1° or less). The densities of all samples are then one matrix product.
 
     See Also
     --------
@@ -187,7 +196,57 @@ def vonmises_kde(data, points, kappa):
     >>> vonmises_kde(headings, [0, np.pi / 2, np.pi], kappa=10).round(3)
     array([0.75 , 0.   , 0.233])
     """
-    return vonmises_pdf(np.asarray(points, float)[:, None], data, kappa).mean(axis=1)
+    data, points = np.asarray(data, float), np.asarray(points, float)
+    if data.ndim == 1:
+        return vonmises_pdf(points[:, None], data, kappa).mean(axis=1)
+    n_samples, n = data.shape
+    n_bins = max(360, int(np.ceil(20 * np.pi * np.sqrt(kappa))))
+    width = TWO_PI / n_bins
+    in_bin = np.minimum(((wrap_pi(data) + np.pi) / width).astype(int), n_bins - 1)
+    counts = np.bincount((in_bin + n_bins * np.arange(n_samples)[:, None]).ravel(),
+                         minlength=n_samples * n_bins).reshape(n_samples, n_bins)
+    centers = (np.arange(n_bins) + 0.5) * width - np.pi
+    return counts @ vonmises_pdf(centers[:, None], points, kappa) / n
+
+
+def kde_concentration(n, scale=1.5):
+    """Concentration of the kernel of a density estimate from ``n`` angles.
+
+    The concentration is ``scale * n ** 0.4``, so that fewer angles are smoothed more.
+
+    Parameters
+    ----------
+    n : array_like
+        Number of angles.
+    scale : float, optional
+        Concentration of the kernel for one angle. A higher value smooths less.
+
+    Returns
+    -------
+    float or numpy.ndarray
+        The concentration of the kernel, for :func:`vonmises_kde`.
+
+    Notes
+    -----
+    The width of the best kernel decreases with the number of data points as
+    ``n ** -0.2`` [1]_, and the concentration of a narrow von Mises distribution is the
+    inverse of its squared width. The default ``scale`` had the highest leave-one-out
+    log-likelihood of the values we tried for the headings of 51 individuals with one or
+    two preferred directions (2 to 144 headings each). To compare data with
+    simulations, use the same concentration for both.
+
+    References
+    ----------
+    .. [1] Silverman, B. W. (1986). Density Estimation for Statistics and Data Analysis.
+       Chapman and Hall.
+
+    Examples
+    --------
+    >>> from unwrap.vonmises import kde_concentration
+    >>> kde_concentration([10, 100, 1000]).round(1)
+    array([ 3.8,  9.5, 23.8])
+    """
+    return scale * np.asarray(n, float) ** 0.4
 
 
 def resultant_length_from_concentration(kappa):

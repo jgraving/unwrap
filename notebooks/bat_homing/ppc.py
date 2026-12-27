@@ -14,16 +14,15 @@ from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
 from unwrap.link import softplus
 from unwrap.posterior import stack_draws
-from unwrap.vonmises import vonmises_pdf
+from unwrap.vonmises import kde_concentration, vonmises_kde
 
 from .numerics import KAPPA_UNIFORM, mixture_draws, mixture_terms, treat_levels_and_labels
 
-N_DRAWS = 2000               #: Posterior draws with one simulated dataset each.
+N_DRAWS = 4000               #: Posterior draws with one simulated dataset each.
 N_ANGLES = 181               #: Angles at which the densities are evaluated.
 SEED = 123                   #: Seed of the posterior draws and the simulated bearings.
 HDI_PROB = 0.90              #: Probability of the pointwise intervals.
-KAPPA_KDE_POPULATION = 30.0  #: Concentration of the kernel for a treatment.
-KAPPA_KDE_INDIVIDUAL = 15.0  #: Concentration of the kernel for one bat.
+KAPPA_KDE_POPULATION = 10.0  #: Concentration of the kernel for a treatment, from leave-one-individual-out cross-validation.
 
 
 def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dict]:
@@ -92,32 +91,25 @@ def simulate_bearings(mu, kappa, weight, n, rng):
                     rng.vonmises(0.0, KAPPA_UNIFORM, shape))
 
 
-def binned_kde(bearings, angles, kappa):
-    """Von Mises kernel density at ``angles`` of each row of ``bearings``, counted in 1°
-    bins first. The kernels are more than 10° wide, so the bins do not change the result
-    visibly, and one matrix product gives the densities of all rows."""
-    edges = np.radians(np.arange(-180, 181))
-    kernel = vonmises_pdf(np.radians(np.arange(-179.5, 180))[:, None], angles, kappa)
-    counts = np.array([np.histogram(wrap_pi(row), edges)[0] for row in np.atleast_2d(bearings)])
-    return counts @ kernel / np.shape(bearings)[-1]
-
-
-def bearing_densities(idata, df, individuals, kappa, seed=SEED):
+def bearing_densities(idata, df, individuals, kappa=None, seed=SEED):
     """Kernel density of each bat's bearings: ``observed`` (bats, angles) and
     ``simulated`` (bats, draws, angles), with as many bearings as observed.
 
     ``individuals`` is :func:`new_individuals` or :func:`observed_individuals`, and
-    ``kappa`` the concentration of the von Mises kernel."""
+    ``kappa`` the concentration of the von Mises kernel. Without ``kappa``, it depends
+    on the number of bearings (:func:`unwrap.vonmises.kde_concentration`)."""
     tags, steps, treatment = numbered_individuals(df)
-    bearings = df["HeadingRadians"].to_numpy(float)
+    bearings = [df["HeadingRadians"].to_numpy(float)[rows] for rows in steps]
     angles = np.linspace(-np.pi, np.pi, N_ANGLES)
     parameters = individuals(idata, treatment)
     rng = np.random.default_rng(seed)
-    observed = np.array([binned_kde(bearings[rows], angles, kappa)[0] for rows in steps])
+    kernels = [kappa or kde_concentration(len(y)) for y in bearings]
+    observed = np.array([vonmises_kde(y, angles, kernel)
+                         for y, kernel in zip(bearings, kernels)])
     simulated = np.array([
-        binned_kde(simulate_bearings(*(values[:, i] for values in parameters), len(rows), rng),
-                   angles, kappa)
-        for i, rows in enumerate(steps)])
+        vonmises_kde(simulate_bearings(*(values[:, i] for values in parameters), len(y), rng),
+                     angles, kernels[i])
+        for i, y in enumerate(bearings)])
     return {"angles": angles, "tag": tags, "treatment": treatment,
             "observed": observed, "simulated": simulated}
 
@@ -152,7 +144,7 @@ def individual_ppc(idata, df):
 
     Returns the grid ``angles`` and ``individuals``, one dict per bat with its ``tag``,
     the position of its ``treatment`` and the keys of :func:`population_ppc`."""
-    result = bearing_densities(idata, df, observed_individuals, KAPPA_KDE_INDIVIDUAL)
+    result = bearing_densities(idata, df, observed_individuals)
     individuals = [{"tag": tag, "treatment": int(treatment), **compare(observed, simulated)}
                    for tag, treatment, observed, simulated in zip(
                        result["tag"], result["treatment"], result["observed"],

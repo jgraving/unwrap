@@ -8,10 +8,10 @@ from matplotlib.lines import Line2D
 from unwrap import plots
 from unwrap.circular import circular_mean
 from unwrap.intervals import linear_hdi_mean
-from unwrap.vonmises import vonmises_kde
+from unwrap.vonmises import kde_concentration, vonmises_kde
 
 from .plot_common import INK, PALETTE, _save
-from .ppc import KAPPA_KDE_INDIVIDUAL, KAPPA_KDE_POPULATION
+from .ppc import KAPPA_KDE_POPULATION
 from .predictions import TREATMENTS, individual_density, new_individual_density
 
 #: Radius of the ring where the density is zero and of the circles for the mean
@@ -87,7 +87,7 @@ def plot_individual_bearings(fits, df_track, tags, title=None, *, save=True, sav
     the bats were chosen."""
     theta = np.linspace(-np.pi, np.pi, 361)
     densities = {label: individual_density(idata.posterior, df_track, theta,
-                                           kernel=KAPPA_KDE_INDIVIDUAL)
+                                           kernel=kde_concentration)
                  for label, idata in fits.items()}
     levels = list(df_track["treatment"].cat.categories)
     fig, axes = plt.subplots(1, len(tags), figsize=(7.4, 2.25), sharey=True)
@@ -103,7 +103,8 @@ def plot_individual_bearings(fits, df_track, tags, title=None, *, save=True, sav
             ax.fill_between(np.rad2deg(theta), low, high, color=color, alpha=0.25, lw=0)
             ax.plot(np.rad2deg(theta), density[tag].mean(axis=0), color=color, lw=1.5,
                     ls="-" if last else (0, (4, 2)))
-        ax.plot(np.rad2deg(theta), vonmises_kde(bat["HeadingRadians"], theta, KAPPA_KDE_INDIVIDUAL),
+        ax.plot(np.rad2deg(theta), vonmises_kde(bat["HeadingRadians"], theta,
+                                                     kde_concentration(len(bat))),
                 color=INK, lw=1.0, zorder=4)
         ax.set_title(f"{TREATMENTS[treatment]} (individual {tag})", fontsize=8.5, color=PALETTE[treatment])
         ax.set(xlim=(-180, 180), xticks=[-180, -90, 0, 90, 180], ylim=(0, None))

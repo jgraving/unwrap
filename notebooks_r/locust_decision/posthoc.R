@@ -236,10 +236,12 @@ new_individuals <- function(state, draws) {
 }
 
 # Kernel density of each locust's headings (angle x locust), with von Mises kernels
-# of concentration `bw`.
+# of concentration `bw`, one for all locusts or one for each.
 individual_densities <- function(theta, headings, individual, bw) {
-  kernel <- exp(bw * (tcrossprod(cbind(cos(theta), sin(theta)),
-    cbind(cos(headings), sin(headings))) - 1)) / (2 * pi * besselI(bw, 0, expon.scaled = TRUE))
+  bw <- rep_len(bw, max(individual))[individual]
+  kernel <- exp(rep(bw, each = length(theta)) * (tcrossprod(cbind(cos(theta), sin(theta)),
+    cbind(cos(headings), sin(headings))) - 1)) /
+    rep(2 * pi * besselI(bw, 0, expon.scaled = TRUE), each = length(theta))
   t(rowsum(t(kernel), individual) / as.numeric(table(individual)))
 }
 
@@ -247,11 +249,11 @@ individual_densities <- function(theta, headings, individual, bw) {
 # simulated (level = "population"), or of each locust's headings, with new headings of
 # the same locust (level = "individual"). One row per angle (and locust), with the
 # observed density and the median and 90% HDI of the simulated ones.
-density_ppc <- function(state, level, n_draws = 400L) {
+density_ppc <- function(state, level, n_draws = 4000L) {
   theta <- seq(-pi, pi, length.out = 360L)
   individual <- df$animal_id + 1L
   n <- length(individual)
-  bw <- if (level == "population") 30 else 15
+  bw <- if (level == "population") 15 else kde_concentration(as.numeric(table(individual)))
   density <- function(headings) {
     d <- individual_densities(theta, headings, individual, bw)
     if (level == "population") rowMeans(d) else as.numeric(d)

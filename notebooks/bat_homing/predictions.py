@@ -171,10 +171,11 @@ def new_individual_density(post, theta, *, n_draws=None, n_nodes=20, kernel=None
     return np.array(bearings), np.array(directions)
 
 
-def individual_density(post, df_track, theta, *, n_draws=500, kernel=None):
+def individual_density(post, df_track, theta, *, n_draws=4000, kernel=None):
     """The density of the bearings of each observed bat at the angles ``theta``,
     from its own direction, concentration and mixture weight, smoothed with a von
-    Mises ``kernel`` as in :func:`new_individual_density`.
+    Mises ``kernel`` as in :func:`new_individual_density`, or with the concentration
+    that the function ``kernel`` gives for the number of bearings of the bat.
     Returns ``{tag: (n_draws, len(theta))}``."""
     draws = population_draws(post, n_draws)
     S = post.sizes["chain"] * post.sizes["draw"]
@@ -185,6 +186,7 @@ def individual_density(post, df_track, theta, *, n_draws=500, kernel=None):
     treatment = df_track.drop_duplicates("tag").set_index("tag")["treatment"]
     tags = {str(tag): tag for tag in treatment.index}  # Bambi's coordinates are strings
     tags = [tags[str(tag)] for tag in post["1|tag"].coords[post["1|tag"].dims[-1]].values]
+    n = df_track["tag"].value_counts()
     out = {}
     for i, tag in enumerate(tags):
         t = levels.index(treatment[tag])
@@ -193,8 +195,9 @@ def individual_density(post, df_track, theta, *, n_draws=500, kernel=None):
         if kernel is None:
             directed = vonmises.pdf(np.asarray(theta)[None, :], kappa[:, None], loc=mu[:, None])
         else:
+            width = kernel(n[tag]) if callable(kernel) else kernel
             directed = fourier_density(
-                mu, von_mises_harmonics(kappa) * von_mises_harmonics(kernel), theta)
+                mu, von_mises_harmonics(kappa) * von_mises_harmonics(width), theta)
         w = 1.0 if draws.logit_w is None else inverse_logit(
             draws.logit_w[:, t] + offsets["w_"][:, i])[:, None]
         out[tag] = w * directed + (1 - w) / (2 * np.pi)
