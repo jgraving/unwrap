@@ -527,7 +527,7 @@ In all flights, zebras follow their neighbors more closely when the neighbors ar
 
 ## Check the model against the data
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors. We then compare the mean resultant length of the headings relative to the neighbor direction. In the figure below, open markers are the data, and filled markers are the mean and 90% HDI of the simulations.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors. We then compare the mean resultant length of the headings relative to the neighbor direction. In the figure below, open markers are the data, and filled markers are the mean and 90% HDI of the simulations. Orange squares are before the approach, and purple circles are after it.
 
 - **a.** New zebras, simulated from the population, in bins of alignment.
 - **b.** Each observed zebra, before and after the approach.

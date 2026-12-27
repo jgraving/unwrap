@@ -564,7 +564,7 @@ beetle_checks_inside(check)
 
 ```
 
-The estimates agree with the data for the group and for each beetle. The mean direction of the group is uncertain with the light off, as expected when the beetles move in different directions.
+The model reproduces the data at both levels. Between beetles, all observed values lie inside the 90% HDI. With the light off, the interval of the mean resultant length is wide and includes values near 0, as expected when the beetles move in different directions. Within beetles, the mean direction is inside the interval for all 10 beetles in both conditions, and the mean resultant length in 17 of 20 cases. The three others are close to a bound of the interval.
 
 ## What the light does to the beetles
 
