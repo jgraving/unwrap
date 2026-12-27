@@ -7,8 +7,8 @@
 # figure construction lives here (plus the colour and axis-label
 # constants the builders share).
 
-BLUE <- "#1F77B4"
-ORANGE <- "#FF7F0E"
+BLUE <- "#0173B2"    # seaborn colorblind
+ORANGE <- "#DE8F05"  # seaborn colorblind
 HYP_COLORS <- c("Optic flow" = BLUE, "Vec. encoding" = ORANGE)
 
 model_labels <- c(Bimodal = "Bimodal\n(Vec. encoding)",

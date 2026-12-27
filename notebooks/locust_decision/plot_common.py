@@ -20,8 +20,8 @@ AX_LW = 1.0
 TICK_W = 1.0
 LINE_W = 1.0
 
-BIMODAL = "tab:orange"   # Vec. encoding
-UNIMODAL = "tab:blue"    # Optic flow
+BIMODAL = "#de8f05"   # Vec. encoding (seaborn colorblind orange)
+UNIMODAL = "#0173b2"  # Optic flow (seaborn colorblind blue)
 OBSERVED = "#3a3a3a"     # observations (the paper's colour by role)
 
 EXTRA_RC = {
