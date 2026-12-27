@@ -134,6 +134,7 @@ plugins:
 hooks:
   - website/hooks/notebook_css.py
   - website/hooks/notebook_figures.py
+  - website/hooks/notebook_tables.py
   - website/hooks/phone_diagrams.py
   - website/hooks/notebook_links.py
   - website/hooks/notebook_titles.py
@@ -338,7 +339,9 @@ extra_css:
 
 extra_javascript:
   - javascripts/mathjax.js
-  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+  # The build with every TeX extension in one file. The smaller builds fetch some of
+  # them, such as \boldsymbol, separately, and if that fails no equation is drawn.
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml-full.js
   - javascripts/mathjax-instant.js
   - javascripts/motion.js
   - javascripts/figure-zoom.js

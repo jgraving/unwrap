@@ -853,7 +853,7 @@ def pareto_k():
     ax.text(79, 0.73, "0.7", color=AMBER_TEXT, size=7.5, ha="right", va="bottom")
     ax.set(xlim=(-2, 81), ylim=(-0.4, 1.1), xticks=[], yticks=[0, 0.5, 1])
     ax.set_xlabel("observation", size=8, labelpad=2)
-    ax.set_ylabel(r"Pareto $\hat{k}$", size=8, labelpad=1)
+    ax.set_ylabel("Pareto $k$", size=8, labelpad=1)
     out(fig, "pareto-k", "Pareto k-hat",
         "One Pareto k-hat per observation. Most are well below 0.7; the two above the line "
         "are observations whose leave-one-out estimate is unreliable.")

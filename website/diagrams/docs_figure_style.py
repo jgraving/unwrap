@@ -44,6 +44,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.font_manager import FontProperties  # noqa: E402
 
 from unwrap import plots  # noqa: E402
@@ -265,6 +266,8 @@ def save(fig, name, title, description, *, phone=False):
     ``phone`` writes the narrow version of a figure that is one wide panel, as
     ``name-phone``.svg or ``name-dark-phone``.svg (see ``phone_layouts.py``).
     """
+    if fig.get_facecolor() != to_rgba(PAPER):
+        raise RuntimeError(f"Draw {name} inside figure_style(): its background is not {PAPER}")
     stem = file_stem(name) + ("-phone" if phone else "")
     svg = StringIO()
     fig.savefig(svg, format="svg", metadata={"Title": title, "Date": None})
