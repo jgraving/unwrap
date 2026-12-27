@@ -386,8 +386,8 @@ def correlated_figure(params, selection, entries):
     fits = {"every 1": (BLUE, "every step"), "every 2": (AMBER, "every second step"),
             "every 4": (GREY, "every fourth step")}
     panels = [("x", "Step-level effect\non direction"), ("kappa_x", "Step-level effect\non κ"),
-              ("treated", "Effect between individuals\non direction"),
-              ("kappa_treated", "Effect between individuals\non κ")]
+              ("treated", "Between-individual effect\non direction"),
+              ("kappa_treated", "Between-individual effect\non κ")]
     for ax, (name, text), letter in zip(axes[0], panels, "abcd"):
         g = table[table["parameter"] == name]
         for fit, (color, _) in fits.items():

@@ -189,7 +189,7 @@ order) and the bats (treatment) differ between individuals.
   cover the truth in 86% of the datasets, as without correlation. Those of an effect on direction cover the truth in 88% of the datasets without correlation and in 78,
   69, 62 and 42% at correlations of 0.38, 0.58, 0.70 and 0.82. Fitting every fourth step
   raises this to 86, 88, 82 and 76%.
-- **Effects between individuals** keep close to 90%, and 80 to 85% for an effect on direction
+- **Between-individual effects** keep close to 90%, and 80 to 85% for an effect on direction
   at the two highest correlations.
 - **κ, κ_μ and the SD of κ between individuals** (panels e to g) are shown for simulations matched to
   the size, individual differences and residual autocorrelation of the locust decision and bat data.
