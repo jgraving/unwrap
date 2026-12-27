@@ -11,7 +11,7 @@ Answer: the log link is much better for ``kappa``: with softplus for
 15.0, better for 280 of 454 locusts). For ``kappa_mu``, softplus is slightly
 better (by 7.3, SE 2.6, with softplus for ``kappa``). No effect of density or
 order that excludes zero changes sign. One effect starts to exclude zero: at
-order 0.2, that of density on the between-locust concentration is 0.17 (90%
+order 0.2, that of density on the between-individual concentration is 0.17 (90%
 interval -0.09 to 0.43) with the study's links, and 0.21 (0.01 to 0.41) with a
 log link for both.
 
@@ -56,7 +56,7 @@ MAIN = "softplus for both"
 #: The study's links.
 STUDY = "log for kappa"
 
-#: Prior SDs of the intercept, slopes and between-locust SD on each scale. The
+#: Prior SDs of the intercept, slopes and between-individual SD on each scale. The
 #: matched ones are the softplus ones times the slope of softplus where the
 #: concentration is 2.
 SOFTPLUS_SD = {"kappa": 0.5, "kmu": 1.0, "slope": 2.0, "sigma": 2.0}

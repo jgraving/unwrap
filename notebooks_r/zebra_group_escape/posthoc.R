@@ -26,16 +26,16 @@ zebra_population_table <- function(fit, prob = 0.9) {
   described <- c(
     b_beta0_Intercept = "Mean direction relative to the neighbors, before the approach",
     b_beta0_Approach = "Mean direction: change with the approach",
-    kmu_intercept = "Concentration of the zebras' shifts in mean direction",
+    kmu_intercept = "Concentration of the individuals' shifts in mean direction",
     b_kappa_Intercept = "Concentration before the approach, average predictors",
     b_kappa_Approach = "Concentration: change with the approach",
     setNames(paste0("Concentration: ", terms, ", before the approach"),
              paste0("b_kappa_", names(terms))),
     setNames(paste0("Concentration: change in the slope of ", terms, " with the approach"),
              paste0("b_kappa_Approach:", names(terms))),
-    sd_Track__kappa_Intercept = "Differences between zebras: concentration (SD)",
-    sd_Track__kappa_Approach = "Differences between zebras: change with the approach (SD)",
-    setNames(paste0("Differences between zebras: slope of ", terms, " (SD)"),
+    sd_Track__kappa_Intercept = "Differences between individuals: concentration (SD)",
+    sd_Track__kappa_Approach = "Differences between individuals: change with the approach (SD)",
+    setNames(paste0("Differences between individuals: slope of ", terms, " (SD)"),
              paste0("sd_Track__kappa_", names(terms))))
   d <- posterior::as_draws_df(fit)
   rows <- t(sapply(names(described), function(name)
@@ -114,7 +114,7 @@ zebra_fixed_parts <- function(d, data) {
 # Student-t around the mode, plus the population distribution), where a
 # tensor grid would grow too fast (loo_group_marginal in R/loo.R). chunk
 # sets how many draws are integrated at a time and cores how many chunks run
-# at once. se_delta is the SE of the paired differences across zebras;
+# at once. se_delta is the SE of the paired differences across individuals;
 # pareto_k above 0.7 flags zebras whose PSIS estimate is unreliable. The
 # per-zebra ELPDs and Pareto k are kept as attributes elpd_i and pareto_k
 # (for zebra_group_loo_steps). verbose = TRUE reports each model's draws and
@@ -397,7 +397,7 @@ zebra_alignment_by_flight <- function(fit, data) {
   flights <- split(data, as.character(data$Observation))
   parts <- lapply(names(flights), function(o) {
     d <- flights[[o]]
-    label <- sprintf("Flight %s\n(%d zebras)", sub("observation", "", o),
+    label <- sprintf("Flight %s\n(%d individuals)", sub("observation", "", o),
                      length(unique(as.character(d$Track))))
     lapply(zebra_flight_alignment(fit, d), function(x) cbind(x, flight = label))
   })

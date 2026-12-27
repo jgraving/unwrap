@@ -57,14 +57,14 @@ def population_table(trace):
     if "mu_pop_sorted" in post:
         for k, side in enumerate(("Component 1", "Component 2")):
             add(f"{side}: mean direction (degrees)", post["mu_pop_sorted"][..., k], direction=True)
-            add(f"{side}: between-locust concentration, κ_μ", post["mu_kappa_sorted"][..., k])
-            add(f"{side}: within-locust concentration, κ", post["kappa_pop_sorted"][..., k])
-            add(f"{side}: SD of κ between locusts", post["kappa_sigma_sorted"][..., k])
+            add(f"{side}: between-individual concentration, κ_μ", post["mu_kappa_sorted"][..., k])
+            add(f"{side}: within-individual concentration, κ", post["kappa_pop_sorted"][..., k])
+            add(f"{side}: SD of κ between individuals", post["kappa_sigma_sorted"][..., k])
         add("Mixture weight of component 1, ω", post["weights_pop_sorted"][..., 0])
-        add("SD of ω between locusts", post["logit_sigma"])
+        add("SD of ω between individuals", post["logit_sigma"])
     else:
         add("Mean direction μ₀ (degrees)", post["mu_pop"], direction=True)
-        add("Between-locust concentration, κ_μ", post["mu_kappa"])
-        add("Within-locust concentration, κ₀", np.logaddexp(0.0, post["kappa_log_pop"]))
-        add("SD of κ between locusts, σ_κ", post["kappa_sigma"])
+        add("Between-individual concentration, κ_μ", post["mu_kappa"])
+        add("Within-individual concentration, κ₀", np.logaddexp(0.0, post["kappa_log_pop"]))
+        add("SD of κ between individuals, σ_κ", post["kappa_sigma"])
     return pd.DataFrame(rows, index=["mean", "low", "high"]).T

@@ -88,15 +88,15 @@ def plot_alignment_by_flight(idata, df, *, save=True,
             for grid, mean in prep[f"R_ind_{k}"]:
                 bottom.plot(grid, mean, color=color, lw=0.6, alpha=0.6)
         top.set_title(f"Flight {str(flight).removeprefix('observation')}\n"
-                      f"({sub['Track'].nunique()} zebras)")
+                      f"({sub['Track'].nunique()} individuals)")
         bottom.set_xlabel("Neighbor alignment")
         for ax in (top, bottom):
             ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.6, ls="--")
             despine(ax)
     axes[0, 0].set(xlim=(0, 1), ylim=(0, None))
     axes[0, 0].set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_ylabel("Typical zebra\ndensity (rad$^{-1}$)")
-    axes[1, 0].set_ylabel("Each zebra\ndensity (rad$^{-1}$)")
+    axes[0, 0].set_ylabel("Population\ndensity (rad$^{-1}$)")
+    axes[1, 0].set_ylabel("Individuals\ndensity (rad$^{-1}$)")
     handles = [Line2D([], [], color=color, lw=1.6, label=label)
                for color, label in ((PRE_COLOR, "Before the approach"),
                                     (POST_COLOR, "After the approach"))]

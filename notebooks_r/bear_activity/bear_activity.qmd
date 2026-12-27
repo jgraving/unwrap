@@ -172,7 +172,7 @@ fit_hour <- fit_model("black_bear_hour",
   bf(success | trials(trials) ~ (hour + hour_squared) * Season + (1 | Site)))
 ```
 
-The figure below shows the detection rate that the model predicts for the 100 sites (posterior mean and 90% HDI), with the observed rates as open circles.
+In the figure below, *Model* is the detection rate that the model predicts for the 100 sites (posterior mean and 90% HDI), and *Data* are the observed rates.
 
 ```{r}
 #| cell-id: "hour-figure"
@@ -290,7 +290,7 @@ In spring, the rate is highest at 07:52 [07:42, 08:06] and 19:11 [19:00, 19:24],
 
 ## Do simulated detections look like the observed ones?
 
-As a [check against the data](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate the detections at the same sites and with the same number of camera-hours from the model with two cycles. The figure below compares the simulated number of detections per hour (mean and 90% interval) with the observed number.
+As a [check against the data](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate the detections at the same sites and with the same number of camera-hours from the model with two cycles. In the figure below, *Data* are the observed numbers of detections per hour, and *Model* is the simulated number (mean and 90% interval).
 
 ```{r}
 #| cell-id: "ppc"

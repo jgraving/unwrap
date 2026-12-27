@@ -73,6 +73,6 @@ def test_observed_table_measures_both_levels():
         "Individual": pd.Categorical(np.tile(np.repeat(["1", "2"], 4), 2)),
         "HeadingRadians": np.r_[np.zeros(4), np.full(4, np.pi), np.full(8, 0.5)]})
     table = data.observed_table(df)
-    np.testing.assert_allclose(table["within beetles: median"], 1)
-    np.testing.assert_allclose(table["between beetles"], [0, 1], atol=1e-12)
+    np.testing.assert_allclose(table["within individuals: median"], 1)
+    np.testing.assert_allclose(table["between individuals"], [0, 1], atol=1e-12)
     assert table["bearings"].tolist() == [8, 8]

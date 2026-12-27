@@ -97,14 +97,27 @@ zebra_alignment_by_flight_plot <- function(summary) {
   top <- panels(ggplot(summary$band, aes(alignment, mean, colour = condition,
                                          fill = condition)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
-    geom_line(linewidth = 0.6), density_label("Typical zebra\ndensity"), NULL)
+    geom_line(linewidth = 0.6), density_label("Population\ndensity"), NULL)
   bottom <- panels(ggplot(summary$curves, aes(alignment, density, colour = condition,
                                               group = interaction(condition, Track))) +
-    geom_line(linewidth = 0.3, alpha = 0.6), density_label("Each zebra\ndensity"),
+    geom_line(linewidth = 0.3, alpha = 0.6), density_label("Individuals\ndensity"),
     "Neighbor alignment") + theme(strip.text = element_blank()) + guides(colour = "none")
   patchwork::wrap_plots(top, bottom, ncol = 1, guides = "collect") &
     theme(legend.position = "bottom")
 }
+
+# Labels for the means of bins, with `digits` decimals, or as many more as a value needs
+# to differ from the others and from 1 (0.98, 0.99, 0.996).
+distinct_labels <- function(values, digits = 2L) vapply(unname(values), function(value) {
+  n <- digits
+  repeat {
+    label <- sprintf("%.*f", n, value)
+    others <- sprintf("%.*f", n, values)
+    if (n >= 8L || (sum(others == label) == 1L && !(value < 1 && as.numeric(label) == 1)))
+      return(label)
+    n <- n + 1L
+  }
+}, character(1))
 
 # Posterior predictive check of zebra_ppc_stats(): open markers are the data, and
 # filled markers the mean and 90% HDI of the simulations. a. New zebras, by bin of
@@ -114,15 +127,19 @@ zebra_ppc_plot <- function(ppc) {
     before <- table$condition == "pre-approach"
     table$x <- x + ifelse(before, -0.2, 0.2)
     ggplot(table, aes(colour = condition)) +
-      geom_linerange(aes(x + 0.08, ymin = low, ymax = high), linewidth = 0.35) +
-      geom_point(aes(x + 0.08, mean, shape = condition), size = 1.1) +
-      geom_point(aes(x - 0.08, observed), shape = ifelse(before, 22, 21), fill = "white",
-        size = 1.1, stroke = 0.4) +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
+      geom_linerange(aes(x + 0.08, ymin = low, ymax = high), linewidth = 0.35,
+        show.legend = FALSE) +
+      geom_point(aes(x + 0.08, mean, shape = condition, alpha = "Model"), size = 1.1) +
+      geom_point(aes(x - 0.08, observed, alpha = "Data"), shape = ifelse(before, 22, 21),
+        fill = "white", size = 1.1, stroke = 0.4) +
+      scale_colour_manual(values = zebra_condition_colors, name = NULL,
+        breaks = c("pre-approach", "post-approach"), labels = c("Pre", "Post"),
+        guide = guide_legend(order = 1, override.aes = list(size = 1.6,
+          shape = unname(zebra_condition_shapes[c("pre-approach", "post-approach")])))) +
       scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
       scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
         labels = c("0", "0.5", "1.0")) +
-      zebra_theme()
+      zebra_theme() + data_model_key()
   }
   bins <- ppc$population
   centers <- tapply(bins$alignment, bins$bin, mean)
@@ -131,14 +148,15 @@ zebra_ppc_plot <- function(ppc) {
   tracks <- unique(c(before$Track[order(before$observed)], individuals$Track))
   patchwork::wrap_plots(
     panel(bins, bins$bin) +
-      scale_x_continuous(breaks = seq_along(centers), labels = sprintf("%.2f", centers)) +
-      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "New zebras",
+      scale_x_continuous(breaks = seq_along(centers), labels = distinct_labels(centers)) +
+      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "Population",
         tag = "a"),
     panel(individuals, match(individuals$Track, tracks)) +
       scale_x_continuous(breaks = NULL) +
-      labs(x = "Zebras, ordered by their observed value before the approach",
-        y = "Mean resultant length", title = "Each zebra", tag = "b"),
-    ncol = 1) & theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
+      labs(x = "Individuals, sorted by their value before the approach",
+        y = "Mean resultant length", title = "Individuals", tag = "b"),
+    ncol = 1, guides = "collect") & theme(legend.position = "bottom",
+    plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
 
 # Horizontal waterfall of zebra_approach_decomposition (twin of Python's

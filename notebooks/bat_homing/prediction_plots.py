@@ -55,7 +55,7 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
                                     for _, bat in treated[t].groupby("tag", observed=True)], axis=0)
                 plots.ring_density(ax, theta, observed, color=INK, base=RING, scale=scale,
                                    lw=1.0, fill=False, zorder=4)
-                ax.set_title(f"{TREATMENTS[t]}\n{treated[t]['tag'].nunique()} bats", fontsize=9,
+                ax.set_title(f"{TREATMENTS[t]}\n{treated[t]['tag'].nunique()} individuals", fontsize=9,
                              color=color, pad=5)
             else:
                 angles = [float(circular_mean(bat["HeadingRadians"].to_numpy()))
@@ -64,13 +64,13 @@ def plot_new_individual(idata, df_track, *, save=True, save_path=None):
                            edgecolor=INK, linewidth=0.8, zorder=5, clip_on=False)
             ax.set_ylim(0, 1.06)
     fig.legend(handles=[
-        Line2D([], [], color=INK, lw=1.0),
+        (Line2D([], [], color=INK, lw=1.0),
+         Line2D([], [], color=INK, marker="o", mfc="white", mew=0.8, ls="none", ms=4.2)),
         (Line2D([], [], color="0.45", lw=6, alpha=0.3), Line2D([], [], color="0.45", lw=1.5)),
-        Line2D([], [], color=INK, marker="o", mfc="white", mew=0.8, ls="none", ms=4.2),
-    ], labels=["Data", "Model prediction (mean, 90% HDI)", "Mean direction of one bat"],
-        loc="lower center", ncol=3, frameon=False, fontsize=8, handlelength=1.8,
+    ], labels=["Data", "Model"],
+        loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
         columnspacing=1.8, bbox_to_anchor=(0.5, 0.0))
-    for y, label in ((0.66, "Bearings"), (0.27, "Mean direction\nof a bat")):
+    for y, label in ((0.66, "Bearings"), (0.27, "Mean direction")):
         fig.text(0.03, y, label, rotation=90, ha="center", va="center", fontsize=8.5, color=INK)
     fig.subplots_adjust(left=0.05, right=0.99, top=0.84, bottom=0.05, wspace=0, hspace=0)
     if save_path is not None:
@@ -105,7 +105,7 @@ def plot_individual_bearings(fits, df_track, tags, title=None, *, save=True, sav
                     ls="-" if last else (0, (4, 2)))
         ax.plot(np.rad2deg(theta), vonmises_kde(bat["HeadingRadians"], theta, KAPPA_KDE_INDIVIDUAL),
                 color=INK, lw=1.0, zorder=4)
-        ax.set_title(f"{TREATMENTS[treatment]} (bat {tag})", fontsize=8.5, color=PALETTE[treatment])
+        ax.set_title(f"{TREATMENTS[treatment]} (individual {tag})", fontsize=8.5, color=PALETTE[treatment])
         ax.set(xlim=(-180, 180), xticks=[-180, -90, 0, 90, 180], ylim=(0, None))
         ax.set_xticklabels(["", "−90°", "goal", "90°", ""], fontsize=7.5)
         ax.tick_params(axis="y", labelsize=7.5)

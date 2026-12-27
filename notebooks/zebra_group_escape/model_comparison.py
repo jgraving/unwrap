@@ -11,7 +11,7 @@ def loo_comparison(fits, df):
 
     ``delta_elpd`` is each model minus the best. ``se_delta`` is the usual
     pointwise SE of the difference; ``se_delta_track`` sums the pointwise
-    differences within each zebra first, then takes the SE across the 18
+    differences within each individual first, then takes the SE across the 18
     zebras, which allows for dependence between steps of the same animal
     (the more conservative of the two).
     """
@@ -104,7 +104,7 @@ def group_loo_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     full-data posterior towards the fit without that zebra
     (:func:`unwrap.loo.loo_group_marginal`), so this asks how well a
     model predicts a new zebra. ``se_delta`` is the SE of the
-    paired differences across zebras. ``pareto_k`` above 0.7 flags zebras
+    paired differences across individuals. ``pareto_k`` above 0.7 flags zebras
     whose PSIS estimate is unreliable (they would need an exact refit
     without that zebra). ``backend`` is passed to ``loo_group_marginal``;
     None uses ``"jax"`` when JAX is installed (the same numbers, much
@@ -149,7 +149,7 @@ def group_loo_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     for col, i in (("mu", 1), ("kappa", 2), ("question", 3)):
         table[col] = [ALL_MODELS[m][i] for m in table["model"]]
     # Column names shared with loo_comparison, so the plots take either
-    # table: here every difference is already across zebras.
+    # table: here every difference is already across individuals.
     table["elpd"] = table["elpd_loio"]
     table["se_delta_track"] = table["se_delta"]
     table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
@@ -194,15 +194,15 @@ _LABELS = {term: label for term, label in TERM_LABELS.items() if term != "SpeedS
 POPULATION_PARAMETERS = {
     "Intercept": "Mean direction relative to the neighbors, before the approach",
     "Approach": "Mean direction: change with the approach",
-    "1|Track_kappa": "Concentration of the zebras' shifts in mean direction",
+    "1|Track_kappa": "Concentration of the individuals' shifts in mean direction",
     "kappa_Intercept": "Concentration before the approach, average predictors",
     "kappa_Approach": "Concentration: change with the approach",
     **{f"kappa_{t}": f"Concentration: {label}, before the approach" for t, label in _LABELS.items()},
     **{f"kappa_Approach:{t}": f"Concentration: change in the slope of {label} with the approach"
        for t, label in _LABELS.items()},
-    "kappa_1|Track_sigma": "Differences between zebras: concentration (SD)",
-    "kappa_Approach|Track_sigma": "Differences between zebras: change with the approach (SD)",
-    **{f"kappa_{t}|Track_sigma": f"Differences between zebras: slope of {label} (SD)"
+    "kappa_1|Track_sigma": "Differences between individuals: concentration (SD)",
+    "kappa_Approach|Track_sigma": "Differences between individuals: change with the approach (SD)",
+    **{f"kappa_{t}|Track_sigma": f"Differences between individuals: slope of {label} (SD)"
        for t, label in _LABELS.items()},
 }
 
@@ -249,7 +249,7 @@ def pareto_k_table(table, models=None, threshold=0.7):
     models = list(MODELS) if models is None else list(models)
     k_table = pd.DataFrame(
         [{"model": m, "max k": float(k[m].max()),
-          f"zebras with k > {threshold}": ", ".join(k[m].index[k[m] > threshold])}
+          f"individuals with k > {threshold}": ", ".join(k[m].index[k[m] > threshold])}
          for m in models])
     high_k = sorted({z for m in models for z in k[m].index[k[m] > threshold]})
     return k_table, high_k

@@ -71,7 +71,7 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
         ax.fill_between(head["separation"], head["lo"], head["hi"], color=GREY,
                         alpha=0.3, lw=0)
         ax.plot(head["separation"], head["mean"], color=DARK, lw=1.0, marker="o", ms=3,
-                mfc="white", mew=0.8, label="Heading, centered per animal")
+                mfc="white", mew=0.8, label="Heading, centered per individual")
         ax.fill_between(x, resid["lo"], resid["hi"], color=BLUE, alpha=0.3, lw=0)
         ax.plot(x, resid["mean"], color=BLUE, lw=1.2, marker="o", ms=3, label="Residual")
         study = data.STUDIES[key]
@@ -80,7 +80,7 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
         ax.set_xlim(0, None)
     np.atleast_1d(axes)[0].set_ylabel("Autocorrelation")
     handles, labels = np.atleast_1d(axes)[0].get_legend_handles_labels()
-    order = [labels.index(n) for n in ("Residual", "Heading, centered per animal",
+    order = [labels.index(n) for n in ("Residual", "Heading, centered per individual",
                                        "Residual, permutation null (90%)")]
     fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="lower center",
                ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.12))
@@ -334,7 +334,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     for length, r in sorted(residual_lag1.items()):
         ax.plot(length, r["mean"], "D", color=BLUE, ms=6, zorder=5)
         ax.plot([length, length], [r["lo"], r["hi"]], color=BLUE, lw=1.2, zorder=5)
-    ax.text(0.98, 0.97, "Heading,\ncentered per animal", transform=ax.transAxes,
+    ax.text(0.98, 0.97, "Heading,\ncentered per individual", transform=ax.transAxes,
             color=DARK, ha="right", va="top", fontsize=7)
     ax.text(0.98, 0.35, "Heading relative\nto neighbors", transform=ax.transAxes,
             color=AMBER, ha="right", va="center", fontsize=7)
@@ -354,7 +354,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     cx = fig.add_subplot(top[2])
     cx.plot(x, sweep["median_post_steps"], color=DARK, marker="o", ms=3.5, lw=1.2)
     cx.set_yscale("log")
-    cx.set_ylabel("Steps per zebra")
+    cx.set_ylabel("Steps per individual")
     cx2 = cx.twinx()
     cx2.plot(x, sweep["median_step_s"], color=AMBER, marker="s", ms=3.5, lw=1.2)
     cx2.set_ylabel("Median step duration (s)", color=AMBER)
@@ -363,7 +363,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     cx2.spines["right"].set_color(AMBER)
     cx2.spines["top"].set_visible(False)
     cx2.set_ylim(0, None)
-    cx.set_title("Data per zebra and covariate window")
+    cx.set_title("Steps per individual")
     for letter, a in zip("abc", (ax, bx, cx)):
         a.axvline(CHOSEN["zebra_group_escape"], color=GREY, ls="--", lw=0.8, zorder=0)
         a.set_xlabel("Step length (m)")
@@ -376,7 +376,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     kap = effects[effects["kind"] == "kappa"]
     draw_dodged_effects(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
     dx.set_ylabel("Concentration\n(log link, per SD)")
-    dx.set_title("Concentration effects by step length (posterior mean, 90% interval)")
+    dx.set_title("Concentration effects")
     # one row of keys in headroom above the data
     low, high = dx.get_ylim()
     dx.set_ylim(low, high + 0.15 * (high - low))
@@ -393,7 +393,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
 
 
 def plot_metric_comparison(table, by="order", xlabel="Order"):
-    """Within-animal concentration and three measures of dependence between successive
+    """Within-individual concentration and three measures of dependence between successive
     steps against ``by`` (:func:`posthoc.metric_comparison`): the observed
     value (blue, 90% bootstrap interval over animals) and the 90% range of
     the within-animal permutation null of the headings (light grey band,
@@ -403,9 +403,9 @@ def plot_metric_comparison(table, by="order", xlabel="Order"):
     the null with each animal's turns permuted (darker grey, dashed), which keeps the
     persistence of the headings but makes successive turns independent."""
     metrics = list(posthoc.METRICS)
-    titles = {"resultant": "Within-animal\nconcentration",
+    titles = {"resultant": "Within-individual\nconcentration",
               "plain": "Heading correlation\n",
-              "centred": "Heading autocorrelation,\ncentered per animal",
+              "centred": "Heading autocorrelation,\ncentered per individual",
               "turning": "Turning-angle\ncorrelation"}
     ylabels = {"resultant": "Mean resultant length", "plain": "Lag-1 correlation",
                "centred": "Lag-1 autocorrelation", "turning": "Lag-1 correlation"}

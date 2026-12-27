@@ -115,8 +115,9 @@ density_ring <- function(check, colour, base, scale, line) {
       linewidth = 0.25) +
     geom_ribbon(aes(ymin = base + low / scale, ymax = base + high / scale), fill = colour,
       alpha = 0.25) +
-    geom_line(aes(y = base + median / scale), colour = colour, linewidth = line) +
-    geom_line(aes(y = base + observed / scale), colour = "#3a3a3a", linewidth = 0.8 * line) +
+    geom_line(aes(y = base + median / scale, alpha = "Model"), colour = colour, linewidth = line) +
+    geom_line(aes(y = base + observed / scale, alpha = "Data"), colour = "#3a3a3a",
+      linewidth = 0.8 * line) +
     scale_y_continuous(limits = c(0, NA), expand = c(0, 0)) +
     coord_polar(start = pi / 2, direction = -1, clip = "off")
 }
@@ -132,7 +133,9 @@ population_ppc_plot <- function(checks) {
         expand = c(0, 0)) +
       labs(title = model) + theme_void(base_size = 8) +
       theme(axis.text.x = element_text(colour = "black"),
-        plot.title = element_text(colour = colours[[model]], hjust = 0.5))), nrow = 1)
+        plot.title = element_text(colour = colours[[model]], hjust = 0.5)) +
+      data_model_key(shape = NA, linetype = "solid")), nrow = 1, guides = "collect") &
+    theme(legend.position = "bottom")
 }
 
 # The check of each locust, from the most to the fewest headings, with the observed
@@ -149,7 +152,8 @@ individual_ppc_plot <- function(check, headings, individual) {
       stroke = 0) +
     scale_x_continuous(limits = c(-pi, pi), expand = c(0, 0)) +
     facet_wrap(~ panel, ncol = 9) + theme_void(base_size = 8) +
-    theme(strip.text = element_blank(), panel.spacing = grid::unit(2, "pt"))
+    theme(strip.text = element_blank(), panel.spacing = grid::unit(2, "pt")) +
+    data_model_key(shape = NA, linetype = "solid", colour = c("#3a3a3a", ORANGE))
 }
 
 population_dots <- function(table, label, baseline, invert = FALSE,

@@ -299,22 +299,22 @@ beetle_population_table <- function(fit, prob = 0.9) {
   has_light <- "b_kappa_Light" %in% available
   condition <- if (has_light) "light off" else "both conditions"
   row <- function(label, names, scale = "value") list(label = label, names = names, scale = scale)
-  between <- "Between-beetle concentration, \u03ba_\u03bc: "
-  within <- "Within-beetle concentration of a typical beetle, \u03ba: "
+  between <- "Between-individual concentration, \u03ba_\u03bc: "
+  within <- "Within-individual concentration of a typical individual, \u03ba: "
   rows <- list(
     row(paste0("Mean direction of the population, ", condition), "b_beta0_Intercept", "direction"),
     row("Mean direction of the population, light on",
         c("b_beta0_Intercept", "b_beta1_Intercept"), "direction"),
     row("Mean direction of the population, light on", "b_betaon_Intercept", "direction"),
     row(paste0(between, condition), "kmu_intercept"),
-    row("Concentration of the beetles' turns, \u03ba_turn", "kmu_turn"),
+    row("Concentration of the individuals' turns, \u03ba_turn", "kmu_turn"),
     row(paste0(between, "light off"), "kmu_off"),
     row(paste0(between, "light on"), "kmu_on"),
     row(paste0(within, condition), "b_kappa_Intercept", "softplus"),
     row(paste0(within, "light on"), c("b_kappa_Intercept", "b_kappa_Light"), "softplus"),
-    row("Differences between beetles in \u03ba, before softplus (SD)",
+    row("Differences between individuals in \u03ba, before softplus (SD)",
         "sd_Individual__kappa_Intercept"),
-    row("Differences between beetles in the change of \u03ba with the light, before softplus (SD)",
+    row("Differences between individuals in the change of \u03ba with the light, before softplus (SD)",
         "sd_Individual__kappa_Light"))
   rows <- Filter(function(r) all(r$names %in% available), rows)
   out <- do.call(rbind, lapply(rows, function(r) {
@@ -415,7 +415,7 @@ typical_density <- function(mu, kappa, at) {
 # The agreement expected for a new beetle, draws x condition (twin of
 # Python's new_beetle_agreement): the mean resultant length of each
 # condition's population of directions, 0 with the light off (circular
-# uniform) and A(kmu_on) with it on. The between-beetle panel shows the
+# uniform) and A(kmu_on) with it on. The between-individual panel shows the
 # agreement of the ten fitted beetles (posterior_directions()'s
 # group_alignment) with these as open points.
 beetle_new_agreement <- function(fit) {

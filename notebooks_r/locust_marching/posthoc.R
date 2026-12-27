@@ -79,7 +79,7 @@ individual_ppc <- function(fit, data, n_draws = 400L) {
 # ---------------------------------------------------------------------
 # Step 1: one mean direction per locust
 # ---------------------------------------------------------------------
-# Between-locust concentration by order, at the mean density
+# Between-individual concentration by order, at the mean density
 # over the headings: mean resultant length with its 90% HDI.
 mean_direction_order_effects <- function(fit, data) {
   grid <- data.frame(t_order = 2 * order_levels - 1, t_density = mean(data$t_density))
@@ -112,18 +112,18 @@ model_terms <- c(density = "t_density", order = "t_order", "density \u00d7 order
 MEAN_DIRECTION_PARAMETERS <- c(
   "Mean direction: intercept" = "b_Intercept",
   stats::setNames(paste0("b_", model_terms), paste0("Mean direction: ", names(model_terms))),
-  "Between locusts, \u03ba: intercept" = "b_kappa_Intercept",
+  "Between individuals, \u03ba: intercept" = "b_kappa_Intercept",
   stats::setNames(paste0("b_kappa_", model_terms),
-                  paste0("Between locusts, \u03ba: ", names(model_terms))))
+                  paste0("Between individuals, \u03ba: ", names(model_terms))))
 FULL_MODEL_PARAMETERS <- c(
-  "Mean direction of all locusts, \u03bc" = "mu",
-  "Between locusts, \u03ba_\u03bc: intercept" = "kmu_intercept",
+  "Mean direction of all individuals, \u03bc" = "mu",
+  "Between individuals, \u03ba_\u03bc: intercept" = "kmu_intercept",
   stats::setNames(sprintf("kmu_slope[%s]", model_terms),
-                  paste0("Between locusts, \u03ba_\u03bc: ", names(model_terms))),
-  "Within locusts, \u03ba: intercept" = "kappa_intercept",
+                  paste0("Between individuals, \u03ba_\u03bc: ", names(model_terms))),
+  "Within individuals, \u03ba: intercept" = "kappa_intercept",
   stats::setNames(sprintf("kappa_slope[%s]", model_terms),
-                  paste0("Within locusts, \u03ba: ", names(model_terms))),
-  "Within locusts, \u03ba: SD of the differences between locusts" = "sigma")
+                  paste0("Within individuals, \u03ba: ", names(model_terms))),
+  "Within individuals, \u03ba: SD of the differences between individuals" = "sigma")
 
 # Mean and 90% HDI of the population parameters in `draws`, described in words
 # with their names in the code. `parameters` is one of the two lists above.

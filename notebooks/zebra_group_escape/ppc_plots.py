@@ -47,6 +47,19 @@ def draw_data_and_model(ax, x, row, color, marker, offset, size=3.2):
             zorder=4)
 
 
+def distinct_labels(values, digits=2):
+    """Labels for the means of bins, with ``digits`` decimals, or as many more as a
+    value needs to differ from the others and from 1 (0.98, 0.99, 0.996)."""
+    labels = []
+    for value in values:
+        n = digits
+        while n < 8 and ([f"{v:.{n}f}" for v in values].count(f"{value:.{n}f}") > 1
+                         or (value < 1 and float(f"{value:.{n}f}") == 1)):
+            n += 1
+        labels.append(f"{value:.{n}f}")
+    return labels
+
+
 def draw_binned(ax, table, x_column):
     """Draw every bin of ``table``, orange before and purple after the approach
     (:data:`CONDITIONS`), at equal distances. The bins are labeled with their mean
@@ -58,8 +71,9 @@ def draw_binned(ax, table, x_column):
         lambda v: v.mean() if x_column == "alignment"
         else np.rad2deg(circular_mean(np.deg2rad(v))) % 360)
     ax.set_xlim(-0.6, centers.index.max() + 0.6)
-    ax.set_xticks(centers.index, [f"{c:.2f}" if x_column == "alignment" else f"{c:.0f}°"
-                                  for c in centers])
+    ax.set_xticks(centers.index, distinct_labels(centers.to_numpy()) if x_column == "alignment"
+                  else [f"{c:.0f}°" for c in centers],
+                  rotation=45, ha="right", rotation_mode="anchor")
     ax.tick_params(axis="x", labelsize=6)
 
 
@@ -126,7 +140,7 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
       direction (``dir_ind``) of each zebra, labeled by flight and track id.
     * **f to h. Alignment effect of each zebra** (``thirds``, from
       :func:`posthoc.ppc_individual_alignment`): observed against simulated mean
-      resultant length, in the lower, middle and upper third of the zebra's own
+      resultant length, in the low, medium and high third of the zebra's own
       alignment.
     """
     positions = individual_positions(indiv["Track"].unique())
@@ -142,20 +156,22 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
                               (top[2], dir_pop_group, "group_direction")):
         draw_binned(ax, table, column)
         ax.set_xlabel("Neighbor alignment" if column == "alignment" else "Neighbor direction")
+        ax.set_title("Population")
     draw_individuals(individuals[0], indiv, positions)
     draw_individuals(individuals[1], dir_ind, positions)
-    individuals[1].set_xlabel("Zebra")
+    individuals[0].set_title("Individuals")
+    individuals[1].set_xlabel("Individual")
     for ax in (top[0], individuals[0]):
         unit_y_axis(ax)
         ax.set_ylabel("Mean resultant length")
     for ax, limit, step in ((top[1], 75, 25), (top[2], 75, 25), (individuals[1], 180, 90)):
         direction_axis(ax, limit, step)
         ax.set_ylabel("Mean direction")
-    for ax, k, name in zip(bottom, range(3), ("Lower", "Middle", "Upper")):
+    for ax, k, name in zip(bottom, range(3), ("Low", "Medium", "High")):
         draw_observed_against_simulated(ax, thirds[thirds["bin"] == k])
-        ax.set_title(f"{name} third of alignment")
-        ax.set_xlabel("Simulated mean resultant length")
-    bottom[0].set_ylabel("Observed mean\nresultant length")
+        ax.set_title(f"{name} alignment")
+        ax.set_xlabel("Mean resultant length, model")
+    bottom[0].set_ylabel("Mean resultant\nlength, data")
 
     for ax, letter in zip((*top, *individuals, *bottom), "abcdefgh"):
         despine(ax)
@@ -169,7 +185,7 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
         Line2D([0], [0], color=POST_COLOR, marker=POST_MARK, label="Post", **point),
         Line2D([0], [0], color="0.3", marker="o", mfc="white", label="Data", **point),
         Line2D([0], [0], color="0.3", marker="o", lw=0.8, ms=LEGEND_MS,
-               label="Simulated from the model (90% HDI)"),
+               label="Model"),
     ], loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.0))
     _save(fig, save, save_path)
     return fig

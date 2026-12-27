@@ -32,12 +32,12 @@ ppc_ring_plot <- function(check, line) {
     geom_segment(data = function(d) d[abs(d$theta) < 1e-9, ], aes(xend = theta, y = 1, yend = 2),
                  colour = "grey78", linewidth = 0.25) +
     geom_ribbon(aes(ymin = 1 + low, ymax = 1 + high), alpha = 0.3, colour = NA) +
-    geom_line(aes(y = 1 + median, linetype = "Simulated from the model (90% HDI)"), linewidth = line) +
+    geom_line(aes(y = 1 + median, linetype = "Model"), linewidth = line) +
     geom_line(aes(y = 1 + observed, linetype = "Data"), colour = PAPER_INK, linewidth = 0.7 * line) +
     scale_x_continuous(limits = c(-pi, pi), expand = c(0, 0)) +
     scale_y_continuous(limits = c(0, NA), expand = c(0, 0)) +
     scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"), guide = "none") +
-    scale_linetype_manual(values = c("Data" = "solid", "Simulated from the model (90% HDI)" = "solid"),
+    scale_linetype_manual(values = c("Data" = "solid", "Model" = "solid"),
                           name = NULL) +
     guides(linetype = guide_legend(override.aes = list(colour = c(PAPER_INK, "grey45")))) +
     coord_polar(start = pi, clip = "off") + theme_void(base_size = 8, base_family = "Arial") +
@@ -55,7 +55,7 @@ scale_densities <- function(check, top) {
 
 # The check of new bats, one ring per treatment on one scale.
 population_ppc_plot <- function(check, tag_grid) {
-  labels <- setNames(paste0(treatment_names, "\n", table(tag_grid$treatment), " bats"),
+  labels <- setNames(paste0(treatment_names, "\n", table(tag_grid$treatment), " individuals"),
                      names(treatment_names))
   ppc_ring_plot(scale_densities(check, max(check$high, check$observed)), line = 0.6) +
     facet_wrap(~ treatment, nrow = 1, labeller = labeller(treatment = labels))
@@ -173,7 +173,7 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
 # and its band the uncertainty of this average.
 new_individual_plot <- function(density, df_track) {
   ring <- 0.5
-  scale <- (1 - ring) / c("Bearings" = 0.60, "Mean direction\nof a bat" = 1.15)
+  scale <- (1 - ring) / c("Bearings" = 0.60, "Mean direction" = 1.15)
   kinds <- names(scale)
   density$kind <- factor(kinds[density$kind], levels = kinds)
   density$theta <- density$theta %% (2 * pi)
@@ -195,27 +195,29 @@ new_individual_plot <- function(density, df_track) {
     theta = circle, r = radius(rowMeans(by_bat[, bats$treatment == t, drop = FALSE]), kinds[1]),
     treatment = factor(t, levels = levels(factor(bats$treatment))),
     kind = factor(kinds[1], levels = kinds))))
-  labels <- setNames(paste0(treatment_names, "\n", table(bats$treatment), " bats"),
+  labels <- setNames(paste0(treatment_names, "\n", table(bats$treatment), " individuals"),
                      names(treatment_names))
   ggplot(density, aes(theta, colour = treatment, fill = treatment)) +
     paper_ring(ring = ring, rmax = 1.06, crosshair = FALSE) +
     annotate("segment", x = 0, xend = 0, y = ring, yend = 1.06, colour = "#9a9a9a",
              linewidth = pt(0.7)) +
     geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.3, colour = NA) +
-    geom_path(aes(y = mean, linetype = "Model prediction (mean, 90% HDI)"), linewidth = pt(1.5)) +
+    geom_path(aes(y = mean, linetype = "Model"), linewidth = pt(1.5)) +
     geom_path(data = observed, aes(y = r, linetype = "Data"), colour = PAPER_INK,
               linewidth = pt(1)) +
-    geom_point(data = points, aes(y = r, shape = "Mean direction of one bat"), fill = "white",
+    geom_point(data = points, aes(y = r, shape = "Data"), fill = "white",
                colour = PAPER_INK, stroke = 0.6, size = 1.3) +
     facet_grid(kind ~ treatment, switch = "y", labeller = labeller(treatment = labels)) +
     scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"),
                         guide = "none") +
-    scale_linetype_manual(values = c("Data" = "solid", "Model prediction (mean, 90% HDI)" = "solid"),
+    scale_linetype_manual(values = c("Data" = "solid", "Model" = "solid"),
                           name = NULL) +
-    scale_shape_manual(values = c("Mean direction of one bat" = 21), name = NULL) +
-    guides(linetype = guide_legend(order = 1, override.aes = list(
+    # The same limits as the lines, so that the curve and the circles share one key.
+    scale_shape_manual(values = c("Data" = 21, "Model" = NA),
+                       limits = c("Data", "Model"), name = NULL) +
+    guides(linetype = guide_legend(override.aes = list(
              colour = c(PAPER_INK, "grey45"), linewidth = pt(c(1, 1.5)))),
-           shape = guide_legend(order = 2)) +
+           shape = guide_legend()) +
     theme(legend.position = "bottom", legend.text = element_text(size = 8),
           strip.text = element_text(size = 9, colour = PAPER_INK, lineheight = 1),
           strip.text.y.left = element_text(size = 8.5, angle = 90),
@@ -239,7 +241,7 @@ individual_bearings_plot <- function(densities, df_track, title = NULL) {
   observed <- do.call(rbind, lapply(tags, function(tag) data.frame(tag = tag, theta = angles,
     density = vonmises_kde(df_track$HeadingRadians[df_track$tag == tag], angles,
                            KAPPA_KDE_INDIVIDUAL))))
-  titles <- setNames(paste0(treatment_names[as.character(treatment)], " (bat ", tags, ")"), tags)
+  titles <- setNames(paste0(treatment_names[as.character(treatment)], " (individual ", tags, ")"), tags)
   curves$tag <- factor(curves$tag, levels = tags)
   observed$tag <- factor(observed$tag, levels = tags)
   last <- if (length(models) > 1L) curves$model == models[length(models)] else FALSE

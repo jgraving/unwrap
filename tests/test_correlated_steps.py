@@ -167,7 +167,7 @@ def test_sd_ratio_table_groups_every_effect():
     assert len(table) == 7
     row = table.loc[("Bats", "Effects of the treatments on κ")]
     assert (row["smallest ratio"], row["largest ratio"]) == (1.0, 2.0)
-    assert table.loc[("Locust mixture", "Differences between locusts in κ (SD)"), "largest ratio"] == 1.0
+    assert table.loc[("Locust mixture", "Differences between individuals in κ (SD)"), "largest ratio"] == 1.0
 
 
 def test_refit_table_describes_every_refit():

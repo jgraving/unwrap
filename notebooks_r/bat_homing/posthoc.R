@@ -153,11 +153,11 @@ rvm0 <- function(n, kappa) {
 
 # Per treatment, the expected value of each quantity for a new bat, with a
 # 90% HDI. In each posterior draw, n_new bat offsets are drawn from that
-# draw's fitted between-bat distributions (direction offset von Mises with
+# draw's fitted between-individual distributions (direction offset von Mises with
 # concentration kmu_tag, concentration and weight offsets Normal with SDs
 # sd_tag__kappa_Intercept and sd_tag__pgoal_Intercept) and the quantity is
 # averaged over them, so the interval carries both the uncertainty in the
-# treatment terms and the spread between bats: the question a treatment
+# treatment terms and the spread between individuals: the question a treatment
 # comparison asks and leave-one-individual-out scores. The population row
 # of parameter_summary() instead sets every bat offset to zero (one bat
 # heading straight for the goal, above nearly every real bat), and an
@@ -270,7 +270,7 @@ bat_population_draws <- function(fit, max_draws = NULL) {
 
 # The population parameters of a model, one row each, as the posterior mean and
 # 90% HDI: the parameters of a typical bat (its own offsets at zero) under each
-# treatment, and the parameters for the differences between bats, which all
+# treatment, and the parameters for the differences between individuals, which all
 # treatments share. The direction and its SD are in degrees.
 bat_population_table <- function(fit, prob = 0.90) {
   draws <- bat_population_draws(fit)
@@ -282,18 +282,18 @@ bat_population_table <- function(fit, prob = 0.90) {
   shared <- function(label, value, name) c(label, rep("", 4), value, name)
   rows <- list(
     row("Mean direction relative to the goal, \u03bc (\u00b0)", apply(draws$mu, 2, degrees), draws$names$mu),
-    row("Within-bat concentration, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
+    row("Within-individual concentration, \u03ba", apply(softplus(draws$eta_kappa), 2, linear),
         draws$names$kappa),
     if (!is.null(draws$logit_w)) row("Mixture weight, p(directed), \u03c9",
         apply(plogis(draws$logit_w), 2, linear, digits = 2), draws$names$w),
-    if (!is.null(draws$direction_sd)) shared("Between bats: SD of the mean directions (\u00b0)",
+    if (!is.null(draws$direction_sd)) shared("Between individuals: SD of the mean directions (\u00b0)",
         linear(draws$direction_sd * 180 / pi, 0), "sd_tag__tagshift_Intercept"),
     if (!is.null(draws$direction_kappa)) shared(
-        "Between-bat concentration, \u03ba_\u03bc",
+        "Between-individual concentration, \u03ba_\u03bc",
         linear(draws$direction_kappa), "kmu_tag"),
-    shared("Between bats: SD of \u03ba, before softplus", linear(draws$kappa_sd),
+    shared("Between individuals: SD of \u03ba, before softplus", linear(draws$kappa_sd),
            "sd_tag__kappa_Intercept"),
-    if (!is.null(draws$w_sd)) shared("Between bats: SD of \u03c9, on the logit scale",
+    if (!is.null(draws$w_sd)) shared("Between individuals: SD of \u03c9, on the logit scale",
         linear(draws$w_sd), "sd_tag__pgoal_Intercept"))
   out <- as.data.frame(do.call(rbind, rows))
   setNames(out, c("Parameter", treatment_names, "All treatments", "Name in the code"))

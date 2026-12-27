@@ -26,7 +26,7 @@ beetle_light_pollution:
       No. Every effect leads to the same conclusion with a log link.
     answer: >-
       No reported effect changes sign, or stops or starts excluding zero, with a
-      log link instead of softplus. The log link predicts a new beetle slightly
+      log link instead of softplus. The log link predicts a new individual slightly
       better, but so does softplus with wider priors.
     results:
       - beetle_light_pollution/checks/results/link_fits.csv
@@ -34,7 +34,7 @@ beetle_light_pollution:
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: beetle_light_pollution/checks/direction_prior.py
     drawing: prior
-    question: Can the prior on the between-beetle concentration be weaker?
+    question: Can the prior on the between-individual concentration be weaker?
     short: >-
       Not when directions are pooled in both conditions. Those models do not
       converge.
@@ -65,14 +65,14 @@ bat_homing:
       - bat_homing/checks/results/one_switch.csv
   - script: bat_homing/checks/treatment_loio/
     drawing: leave_out
-    question: How are the scores for a new bat calculated?
+    question: How are the scores for a new individual calculated?
     short: >-
       Fits the mixtures with one shared effect and with none, and leaves out one
       bat at a time.
     answer: >-
       Fits the mixtures with one effect of covered eyes and with no effect of the
       treatments. It scores each mixture by leaving out one bat at a time and
-      integrating over the direction, concentration and mixture weight of a new bat.
+      integrating over the direction, concentration and mixture weight of a new individual.
   - script: bat_homing/checks/lake_reference.py
     drawing: area
     question: Does the way the lake's direction is measured change the results?
@@ -95,14 +95,14 @@ bat_homing:
     answer: >-
       With matched priors, no reported effect changes sign, or stops or starts
       excluding zero, with a log link instead of softplus. The log link predicts a
-      new bat better by less than two standard errors.
+      new individual better by less than two standard errors.
     results:
       - bat_homing/checks/results/link_fits.csv
       - bat_homing/checks/results/link_effects.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: bat_homing/checks/direction_prior.py
     drawing: prior
-    question: How wide should the prior on the between-bat concentration be?
+    question: How wide should the prior on the between-individual concentration be?
     short: >-
       The widest of the three tested. The treatment effects barely change.
     answer: >-
@@ -129,9 +129,9 @@ zebra_group_escape:
     drawing: neighbors
     question: How many nearest neighbors should describe the group?
     short: >-
-      Three. They predict a new zebra far better than all tracked group mates.
+      Three. They predict a new individual far better than all tracked group mates.
     answer: >-
-      Three. They predict a new zebra far better than all tracked group mates (ELPD
+      Three. They predict a new individual far better than all tracked group mates (ELPD
       +1,031, SE 106). Two do about as well, but with two, alignment is only the
       agreement of two directions. Four or more do worse.
     results:
@@ -144,7 +144,7 @@ zebra_group_escape:
       As the angular spread of their headings, which predicts better than a 0 to
       1 score.
     answer: >-
-      As the angular spread of their headings, which predicts a new zebra better
+      As the angular spread of their headings, which predicts a new individual better
       than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of the approach
       and its parts are nearly the same.
     results:
@@ -154,9 +154,9 @@ zebra_group_escape:
     drawing: shape
     question: Is a straight line enough for the effect of the zebra's own speed?
     short: >-
-      Yes. A squared term does not improve the prediction of a new zebra.
+      Yes. A squared term does not improve the prediction of a new individual.
     answer: >-
-      Yes. Adding a squared term does not improve the prediction of a new zebra
+      Yes. Adding a squared term does not improve the prediction of a new individual
       (ELPD -0.2, SE 2.8).
     results:
       - zebra_group_escape/checks/results/speed_shape.json
@@ -168,7 +168,7 @@ zebra_group_escape:
       In part. The direct effect of the approach changes sign, and the log link
       predicts much better.
     answer: >-
-      In part, and the log link is much better: softplus predicts a new zebra worse
+      In part, and the log link is much better: softplus predicts a new individual worse
       (ELPD -326, SE 30). The total effect of the approach and its parts through
       speed, distance and alignment are positive with both links, but the direct
       effect is negative with the log link and slightly positive with softplus.
@@ -211,8 +211,8 @@ locust_marching:
       The effects hardly do, but the predictions do.
     answer: >-
       The effects hardly do, but the predictions do. For the concentration of a
-      locust's headings, the log link predicts a new locust much better than
-      softplus (ELPD +62.8, SE 15.0). For the between-locust concentration, softplus is
+      locust's headings, the log link predicts a new individual much better than
+      softplus (ELPD +62.8, SE 15.0). For the between-individual concentration, softplus is
       slightly better. The study uses that combination. No effect that excludes zero
       changes sign, but with a log link for it, density also has a clear
       effect on it at order 0.2.
@@ -273,7 +273,7 @@ locust_decision:
     fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
     drawing: prior
-    question: How wide can the prior on the between-locust concentration be?
+    question: How wide can the prior on the between-individual concentration be?
     short: >-
       An SD of 0.3, the only one tested with which both models pass the sampling
       checks.

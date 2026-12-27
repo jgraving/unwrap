@@ -56,17 +56,17 @@ def standard_names(idata, df):
 
 #: What each population parameter is, in the order of :func:`population_table`.
 POPULATION_PARAMETERS = {
-    "mu": "Mean direction of all locusts, μ",
-    "agreement": "Between locusts, κ_μ",
-    "kmu_intercept": "Between locusts, κ_μ: intercept",
-    "kmu_slope[t_density]": "Between locusts, κ_μ: density",
-    "kmu_slope[t_order]": "Between locusts, κ_μ: order",
-    "kmu_slope[t_density:t_order]": "Between locusts, κ_μ: density × order",
-    "kappa_intercept": "Within locusts, κ: intercept",
-    "kappa_slope[t_density]": "Within locusts, κ: density",
-    "kappa_slope[t_order]": "Within locusts, κ: order",
-    "kappa_slope[t_density:t_order]": "Within locusts, κ: density × order",
-    "sigma": "Within locusts, κ: SD of the differences between locusts, σ_κ",
+    "mu": "Mean direction of all individuals, μ",
+    "agreement": "Between individuals, κ_μ",
+    "kmu_intercept": "Between individuals, κ_μ: intercept",
+    "kmu_slope[t_density]": "Between individuals, κ_μ: density",
+    "kmu_slope[t_order]": "Between individuals, κ_μ: order",
+    "kmu_slope[t_density:t_order]": "Between individuals, κ_μ: density × order",
+    "kappa_intercept": "Within individuals, κ: intercept",
+    "kappa_slope[t_density]": "Within individuals, κ: density",
+    "kappa_slope[t_order]": "Within individuals, κ: order",
+    "kappa_slope[t_density:t_order]": "Within individuals, κ: density × order",
+    "sigma": "Within individuals, κ: SD of the differences between individuals, σ_κ",
 }
 
 #: The same for ``models.mean_direction_model``, with the names Bambi gives them.
@@ -75,10 +75,10 @@ MEAN_DIRECTION_PARAMETERS = {
     "t_density": "Mean direction: density",
     "t_order": "Mean direction: order",
     "t_density:t_order": "Mean direction: density × order",
-    "kappa_Intercept": "Between locusts, κ: intercept",
-    "kappa_t_density": "Between locusts, κ: density",
-    "kappa_t_order": "Between locusts, κ: order",
-    "kappa_t_density:t_order": "Between locusts, κ: density × order",
+    "kappa_Intercept": "Between individuals, κ: intercept",
+    "kappa_t_density": "Between individuals, κ: density",
+    "kappa_t_order": "Between individuals, κ: order",
+    "kappa_t_density:t_order": "Between individuals, κ: density × order",
 }
 
 

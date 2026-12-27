@@ -215,8 +215,8 @@ def plot_polar_pdfs(idata, df, *, save=True,
 
 #: Colour, marker and label of each quantity of ``posthoc.order_effects``.
 ORDER_EFFECT_STYLE = {
-    "between": ("#2f64ad", "o", "between individuals: concentration\nof locusts' mean directions"),
-    "within": ("#f4a300", "s", "within individuals: concentration\nof each locust's headings"),
+    "between": ("#54278f", "o", "between individuals: concentration\nof mean directions"),
+    "within": ("#9e9ac8", "s", "within individuals: concentration\nof headings"),
 }
 
 
@@ -253,7 +253,7 @@ def plot_order_effects(effects, observed=None, *, save=True,
                     mew=0.8)
     if observed is not None:
         ax.plot([], [], "o", mfc="none", mec="#3a3a3a", ms=6, mew=0.8,
-                label="observed (open markers)")
+                label="Data")
     ax.set(xlabel="Order", ylabel="Mean resultant length", ylim=(0, 1), xlim=(-0.05, 1.05),
            yticks=[0, 0.5, 1], xticks=[0, 0.2, 0.4, 0.6, 0.8, 1])
     style_axis(ax)

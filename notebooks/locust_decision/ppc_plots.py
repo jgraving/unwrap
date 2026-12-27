@@ -8,8 +8,6 @@ from unwrap import plots
 from . import posthoc
 from .plot_common import BIMODAL, OBSERVED, _save
 
-SIMULATED_LABEL = "Simulated from the model (90% HDI)"
-
 
 def plot_individual_ppc(trace, df, *, color=BIMODAL, save=True,
                         save_path="figures/locust/locust_directional_individual_ppc.pdf"):
@@ -44,6 +42,6 @@ def plot_individual_ppc(trace, df, *, color=BIMODAL, save=True,
                (mlines.Line2D([], [], color=color, lw=6, alpha=0.3),
                 mlines.Line2D([], [], color=color, lw=1))]
     fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.05, wspace=0.05, hspace=0.05)
-    fig.legend(handles, ["Data", SIMULATED_LABEL], loc="lower center", ncol=2,
+    fig.legend(handles, ["Data", "Model"], loc="lower center", ncol=2,
                frameon=False, fontsize=7)
     _save(fig, save, save_path)

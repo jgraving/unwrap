@@ -36,7 +36,7 @@ data_polar_plot <- function(data, condition_colors, flood_dir, flood_halfwidth) 
     geom_text(data = compass, aes(theta, r, label = label), colour = PAPER_MUTED,
       size = 7 / .pt, family = "Arial") +
     facet_wrap(~ Individual, ncol = 5,
-      labeller = as_labeller(function(v) paste("Beetle", v))) +
+      labeller = as_labeller(function(v) paste("Individual", v))) +
     theme(strip.text = element_text(size = 8, colour = PAPER_INK, family = "Arial"),
       panel.spacing = grid::unit(8, "pt"))
 }
@@ -69,9 +69,10 @@ new_individual_plot <- function(density, data, condition_colors, flood_dir, floo
     geom_path(data = ring, aes(theta, radius(1 / (2 * pi)), group = condition),
       inherit.aes = FALSE, colour = PAPER_MUTED, linewidth = pt(0.7), linetype = "42") +
     geom_ribbon(aes(ymin = radius(low), ymax = radius(high)), alpha = 0.3, colour = NA) +
-    geom_path(aes(y = radius(mean)), linewidth = pt(1.7)) +
-    geom_point(data = means, aes(y = 1), shape = 21, fill = "white", stroke = 0.9,
-      size = 1.9) +
+    geom_path(aes(y = radius(mean), alpha = "Model"), linewidth = pt(1.7)) +
+    geom_point(data = means, aes(y = 1, alpha = "Data"), shape = 21, fill = "white",
+      stroke = 0.9, size = 1.9) +
+    data_model_key(shape = c(21, NA), linetype = c("blank", "solid"), linewidth = pt(1.7)) +
     geom_text(data = compass, aes(theta, r, label = label), inherit.aes = FALSE,
       colour = PAPER_MUTED, size = 7.5 / .pt, family = "Arial") +
     paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.15)
@@ -101,7 +102,7 @@ individual_points <- function(mats, labels, colours) {
 }
 
 # Panels c-e of the paper figure (twin of figures.py's summary_panels): the
-# mean resultant length within a typical beetle and between beetles, and the
+# mean resultant length within a typical individual and between individuals, and the
 # probability of an exit within the floodlight sector (dashed line: the
 # uniform 0.25). Large points and bars are the population (posterior mean and
 # 90% HDI), small points each beetle's posterior mean. population_kappa,
@@ -178,8 +179,8 @@ ppc_plot <- function(check, condition_colors) {
     ggplot(rows, aes(colour = condition, shape = condition)) +
       geom_segment(aes(x = low, xend = high, y = y + 0.14, yend = y + 0.14),
         linewidth = pt(1)) +
-      geom_point(aes(x = mean, y = y + 0.14), size = 1.5) +
-      geom_point(aes(x = observed, y = y - 0.14), shape = open_shapes[rows$condition],
+      geom_point(aes(x = mean, y = y + 0.14, alpha = "Model"), size = 1.5) +
+      geom_point(aes(x = observed, y = y - 0.14, alpha = "Data"), shape = open_shapes[rows$condition],
         fill = "white", size = 1.5) +
       scale_colour_manual(values = condition_colors, guide = "none") +
       scale_shape_manual(values = shapes, guide = "none") +
@@ -190,13 +191,14 @@ ppc_plot <- function(check, condition_colors) {
         ylim = c(length(labels) + 0.5, 0.5), expand = FALSE) +
       labs(x = if (angular) "Mean direction" else "Mean resultant length", y = NULL,
         title = title) +
+      data_model_key() +
       theme(plot.title = element_text(size = 9), plot.margin = margin(4, 8, 4, 4))
   }
   conditions <- rev(names(condition_colors))
   between <- lapply(c("mu", "R"), function(quantity) {
     rows <- check[check$level == "between" & check$quantity == quantity &
       (quantity == "R" | check$condition == conditions[1]), ]
-    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Between beetles")
+    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Population")
   })
   beetles <- unique(check$beetle[check$level == "within"])
   beetles <- beetles[order(as.numeric(beetles))]
@@ -204,15 +206,16 @@ ppc_plot <- function(check, condition_colors) {
     rows <- check[check$level == "within" & check$quantity == quantity &
       check$condition == condition, ]
     panel(rows, match(rows$beetle, beetles), beetles,
-      if (condition == conditions[1]) "Light on" else "Light off")
+      if (condition == conditions[1]) "Individuals, light on" else "Individuals, light off")
   }))
   patchwork::wrap_plots(patchwork::wrap_plots(between, nrow = 1),
-    patchwork::wrap_plots(do.call(c, within), nrow = 1), ncol = 1, heights = c(1, 4))
+    patchwork::wrap_plots(do.call(c, within), nrow = 1), ncol = 1, heights = c(1, 4),
+    guides = "collect") & theme(legend.position = "bottom")
 }
 
 # Leave-one-beetle-out comparison (as plot_group_loo_comparison in
 # notebooks/beetle_light_pollution/plots.py): (a) panel g of the paper
-# figure, each model's LOIO ELPD +/- 1 SE across beetles (or the paired
+# figure, each model's LOIO ELPD +/- 1 SE across individuals (or the paired
 # differences from the best model where those intervals overlap); (b) each
 # beetle's ELPD difference, treatment minus no treatment, in blue because grey and
 # gold stand for the light. `table` is
@@ -268,8 +271,8 @@ group_loo_comparison_plot <- function(table, results) {
       size = 2.2) +
     scale_x_continuous(breaks = sort(d$beetle)) +
     scale_y_continuous(labels = function(v) sub("-", "\u2212", v)) +
-    labs(x = "Beetle", y = "ELPD difference\n(from no treatment)",
-      title = "b. Per-beetle difference") +
+    labs(x = "Individual", y = "ELPD difference\n(from no treatment)",
+      title = "b. Per-individual difference") +
     theme_paper() + theme(plot.title = element_text(hjust = 0))
   patchwork::wrap_plots(p_a, p_b, widths = c(1, 1.5))
 }

@@ -1,8 +1,8 @@
 """Post-hoc computations for the beetle light-pollution notebook.
 
 The model-structure helpers (each beetle's direction per condition, the
-mean resultant length between beetles), the posterior predictive check between
-and within beetles (:func:`ppc_stats`) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
+mean resultant length between individuals), the posterior predictive check between
+and within individuals (:func:`ppc_stats`) and leave-one-beetle-out (LOIO) ELPD. The notebook calls these
 functions as one-liners; figure construction is in ``plots.py``.
 """
 
@@ -191,18 +191,18 @@ POPULATION_ROWS = (
     ("Mean direction of the population, light off", ("Intercept",), "direction"),
     ("Mean direction of the population, light on", ("Intercept", "Light"), "direction"),
     ("Mean direction of the population, light on", ("on",), "direction"),
-    ("Between-beetle concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
-    ("Between-beetle concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
-    ("Concentration of the beetles' turns, κ_turn", ("Light|Individual_kappa",), "value"),
-    ("Between-beetle concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
-    ("Between-beetle concentration, κ_μ: light on", (KAPPA_ON,), "value"),
-    ("Within-beetle concentration of a typical beetle, κ: both conditions", ("kappa_Intercept",), "softplus"),
-    ("Within-beetle concentration of a typical beetle, κ: light off", ("kappa_Intercept",), "softplus"),
-    ("Within-beetle concentration of a typical beetle, κ: light on", ("kappa_Intercept", "kappa_Light"),
+    ("Between-individual concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
+    ("Between-individual concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
+    ("Concentration of the individuals' turns, κ_turn", ("Light|Individual_kappa",), "value"),
+    ("Between-individual concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
+    ("Between-individual concentration, κ_μ: light on", (KAPPA_ON,), "value"),
+    ("Within-individual concentration of a typical individual, κ: both conditions", ("kappa_Intercept",), "softplus"),
+    ("Within-individual concentration of a typical individual, κ: light off", ("kappa_Intercept",), "softplus"),
+    ("Within-individual concentration of a typical individual, κ: light on", ("kappa_Intercept", "kappa_Light"),
      "softplus"),
-    ("Differences between beetles in κ, before softplus (SD)", ("kappa_1|Individual_sigma",),
+    ("Differences between individuals in κ, before softplus (SD)", ("kappa_1|Individual_sigma",),
      "value"),
-    ("Differences between beetles in the change of κ with the light, before softplus (SD)",
+    ("Differences between individuals in the change of κ with the light, before softplus (SD)",
      ("kappa_Light|Individual_sigma",), "value"),
 )
 
@@ -249,7 +249,7 @@ def sampling_checks(idata):
 
 
 def population_agreement(post):
-    """Mean resultant length between the beetles of the population, per draw:
+    """Mean resultant length between the individuals of the population, per draw:
     ``A(kappa)`` of each condition's population of directions. A list (off, on) of (S,) arrays,
     zero with the light off under the treatment model (no shared light-off
     direction, so a new beetle agrees with none), ``None`` with the light on
@@ -301,7 +301,7 @@ def simulate_new_individuals(idata, df, *, n_draws=4000, seed=42):
 
 
 def ppc_stats(idata_treat, model_treat, df, *, hdi_prob=0.90, seed=42):
-    """Posterior predictive check of the light model between and within beetles.
+    """Posterior predictive check of the light model between and within individuals.
 
     Returns two tables with one row per light condition (``condition``) and, in the
     second, beetle (``beetle``). The columns ``mu_*`` hold the mean direction and

@@ -66,7 +66,7 @@ SOFTPLUS_REVISION = "be2165860614681a11fa5fe6045bb39e31670d31"
 def two_directions(df, link="softplus", concentration_sd=0.5, between_sd=1.5,
                    direction_sd=models.DIRECTION_SD):
     """``models.build_bimodal(df)`` with another link for the concentration, or
-    other prior SDs: of the population concentrations, of the between-locust
+    other prior SDs: of the population concentrations, of the between-individual
     concentrations, and of the log concentration of the locusts' directions
     around the population's. The defaults are the study's model."""
     inverse = {"softplus": pt.softplus, "log": pt.exp}[link]

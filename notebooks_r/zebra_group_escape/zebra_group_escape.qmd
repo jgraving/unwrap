@@ -29,7 +29,7 @@ We answer these questions with six models. The first one is a model of its own. 
 
 | Question | Model |
 | --- | --- |
-| Do the zebras agree more on a direction after the approach, and does each zebra keep more closely to its own? | [Marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/) of the compass headings, with one concentration within and one between zebras |
+| Do the zebras agree more on a direction after the approach, and does each zebra keep more closely to its own? | [Marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/) of the compass headings, with one concentration within and one between individuals |
 | How closely does a zebra follow the direction that its neighbors face? | Von Mises model of the headings relative to the neighbors, whose concentration depends on the approach |
 | Does its own speed matter? | + focal speed |
 | Does the speed of its neighbors matter as well? | + neighbor speed |
@@ -146,7 +146,7 @@ We divide each track into **5 m steps** (about two body lengths) and take one he
 - the **neighbor distance** is the geometric mean of their distances to the focal zebra;
 - the **neighbors' speed** is the geometric mean of their speeds, $\exp\big(\mathrm{mean}_k \log((d_k + 0.05\,\mathrm{m})/\Delta t)\big)$, where $d_k$ is how far neighbor $k$ moved during the $\Delta t$ seconds of the step. A few neighbors did not move at all, and the logarithm of 0 is undefined, so we add 0.05 m. This is about the tracking error of a standing zebra. Adding 0.1 m instead leaves every estimate below within its interval.
 
-Models with three neighbors predict new zebras much better than models with all tracked zebras (1,031 ± 106 ELPD, better for 56 of 59 zebras) and about as well as models with two (15 ± 44 ELPD better; `zebra_group_escape/checks/neighbors.py`).
+Models with three neighbors predict new individuals much better than models with all tracked zebras (1,031 ± 106 ELPD, better for 56 of 59 zebras) and about as well as models with two (15 ± 44 ELPD better; `zebra_group_escape/checks/neighbors.py`).
 
 We cut each track where it moves faster than 15 m/s, which is a tracking error, and drop pieces shorter than 1 s. This includes a shift of all positions in flight 083 at frame 33,008. The rest is smoothed with a 0.5 s rolling median. We drop steps that include the start of the approach and steps with fewer than three tracked neighbors.
 
@@ -183,8 +183,8 @@ per_flight
 
 Headings vary at two levels, and we measure each with a [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length), which is 0 when directions are spread evenly around the circle and 1 when they are identical:
 
-- **Within zebras:** how concentrated the headings of a zebra are around its own mean direction, averaged over zebras with their number of steps as weight.
-- **Between zebras:** how closely the mean directions of different zebras agree.
+- **Within individuals:** how concentrated the headings of a zebra are around its own mean direction, averaged over zebras with their number of steps as weight.
+- **Between individuals:** how closely the mean directions of different zebras agree.
 
 Both need only three numbers for each zebra and period: the number of headings $n$, and the sums $C$ and $S$ of their cosines and sines. The first table shows them for a few zebras, and the second one the two mean resultant lengths for each flight and period.
 
@@ -198,13 +198,13 @@ head(individuals)
 print(zebra_observed_table(individuals), digits = 2)
 ```
 
-In every flight, the headings are more concentrated after the approach, both within and between zebras. Within zebras, the mean resultant length is 0.34 to 0.60 before the approach and 0.72 to 0.95 after it. Between zebras, it is 0.45 to 0.98 before and 0.97 to 1.00 after.
+In every flight, the headings are more concentrated after the approach, both within and between individuals. Within individuals, the mean resultant length is 0.34 to 0.60 before the approach and 0.72 to 0.95 after it. Between individuals, it is 0.45 to 0.98 before and 0.97 to 1.00 after.
 
 These numbers do not show how certain the change is. Flight 074 has only 55 steps from 12 zebras before the approach, and the headings of a zebra with very few steps look concentrated by chance. A model takes this into account.
 
 ## Do the zebras agree more on a direction after the approach?
 
-The first model describes the compass headings of the steps, without the neighbors. It has a concentration at each of the two levels, so it shows whether the headings change within zebras, between zebras or both. The heading $\theta$ of zebra $i$ in flight $f$ varies around the zebra's mean direction $m_{i,x}$ in each period $x$ (0 before and 1 after the approach):
+The first model describes the compass headings of the steps, without the neighbors. It has a concentration at each of the two levels, so it shows whether the headings change within individuals, between individuals or both. The heading $\theta$ of zebra $i$ in flight $f$ varies around the zebra's mean direction $m_{i,x}$ in each period $x$ (0 before and 1 after the approach):
 
 $$
 \theta_{i,x} \sim \mathrm{VonMises}(m_{i,x}, \kappa_{i,x}), \qquad
@@ -215,22 +215,22 @@ $$
 Each flight has three parameters before the approach and three after it:
 
 - $\mu$ is the mean direction of the zebras.
-- $\kappa_\mu$ is the concentration of the mean directions **between zebras**. It is high when different zebras move in similar directions.
-- $\kappa=\exp(\alpha)$ is the concentration of the headings **within a typical zebra**. It is high when the headings of a zebra vary little around its own mean direction.
+- $\kappa_\mu$ is the concentration of the mean directions **between individuals**. It is high when different zebras move in similar directions.
+- $\kappa=\exp(\alpha)$ is the concentration of the headings **within a typical individual**. It is high when the headings of a zebra vary little around its own mean direction.
 
-$u_i$ is an individual-level intercept and $v_i$ an individual-level slope: they describe how the concentration, and its change with the approach, differ between zebras. The mixed-model literature calls them random intercepts and slopes. Both are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling), so a zebra with few headings borrows information from the others.
+$u_i$ is an individual-level intercept and $v_i$ an individual-level slope: they describe how the concentration, and its change with the approach, differ between individuals. The mixed-model literature calls them random intercepts and slopes. Both are [partially pooled](https://circularstats.org/unwrap/glossary/#partial-pooling), so a zebra with few headings borrows information from the others.
 
-This is a [marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/): the mean directions $m_{i,x}$ are integrated out of the likelihood (marginalized), so the model is fitted to the table with one row per zebra and period. This matters here, because the zebras of some flights move in almost the same direction after the approach. $\kappa_\mu$ is then very large, and sampling it together with every mean direction is very slow. In brms, the family `marginal_von_mises` has a formula for each of $\mu$, $\kappa$ and $\kappa_\mu$ (`kappamu`, because brms does not allow an underscore in the name).
+This is a [marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/): the mean directions $m_{i,x}$ are integrated out of the likelihood (marginalized), so the model is fitted to the table with one row per individual and period. This matters here, because the zebras of some flights move in almost the same direction after the approach. $\kappa_\mu$ is then very large, and sampling it together with every mean direction is very slow. In brms, the family `marginal_von_mises` has a formula for each of $\mu$, $\kappa$ and $\kappa_\mu$ (`kappamu`, because brms does not allow an underscore in the name).
 
 The table lists the priors, with central 90% ranges. They are the same for every flight and period.
 
 | Parameter | Prior | 90% range | Reason | Name in the code |
 | --- | --- | --- | --- | --- |
 | Mean direction of the zebras, $\mu$ | Normal(0, $2\pi$), which is uniform on the circle | every direction | Zebras can move in any compass direction. | `b, mu` |
-| Between-zebra concentration, $\kappa_\mu$ | LogNormal($\log 2$, 2) | 0.07 to 54 (mean resultant length 0.04 to 0.99) | Allows anything from almost no agreement to almost the same direction. | `b, kappamu` |
-| Within-zebra concentration of a typical zebra, $\kappa$ | LogNormal($\log 2$, 1) | 0.4 to 10 (mean resultant length 0.19 to 0.95) | Allows headings from very variable to nearly constant. | `b, kappa` |
-| Differences between zebras in $\log\kappa$ (SD of $u_i$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, kappa` |
-| Differences between zebras in the change of $\log\kappa$ with the approach (SD of $v_i$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, kappa` |
+| Between-individual concentration, $\kappa_\mu$ | LogNormal($\log 2$, 2) | 0.07 to 54 (mean resultant length 0.04 to 0.99) | Allows anything from almost no agreement to almost the same direction. | `b, kappamu` |
+| Within-individual concentration of a typical individual, $\kappa$ | LogNormal($\log 2$, 1) | 0.4 to 10 (mean resultant length 0.19 to 0.95) | Allows headings from very variable to nearly constant. | `b, kappa` |
+| Differences between individuals in $\log\kappa$ (SD of $u_i$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, kappa` |
+| Differences between individuals in the change of $\log\kappa$ with the approach (SD of $v_i$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, kappa` |
 
 The sampler treats a mean direction as a number on a line, where 0° and 360° are different values. With a completely flat prior, the chains can drift along this line by any number of full turns, and the model does not converge. A normal prior with a standard deviation of a full turn prevents this. Wrapped onto the circle, it is uniform.
 
@@ -271,7 +271,7 @@ stopifnot(checks_ba$passed)
 save_figure(zebra_before_after_plot(fit_ba), "zebra_before_after", 7.2, 1.7)
 ```
 
-In the figure above, orange squares are before the approach and purple circles are after it. Inside each ring are the mean directions of the zebras, with north at the top. The curve outside the ring is the distribution of the mean directions in the population, and its height is the square root of the density. The two panels on the right show the posterior predictive density at the mean direction (posterior mean and 90% HDI): between zebras, for the mean directions, and within a typical zebra, for its headings. The dashed line is the density of uniform directions, 0.16 per radian.
+In the figure above, orange squares are before the approach and purple circles are after it. Inside each ring are the mean directions of the zebras, with north at the top. The curve outside the ring is the distribution of the mean directions in the population, and its height is the square root of the density. The two panels on the right show the posterior predictive density at the mean direction (posterior mean and 90% HDI): between individuals, for the mean directions, and within a typical individual, for its headings. The dashed line is the density of uniform directions, 0.16 per radian.
 
 The next figure and table show the concentrations themselves.
 
@@ -303,7 +303,7 @@ $$
 \mu = \bar g + \beta_0 + \beta_1\,\mathrm{approach} + b_i, \qquad b_i\sim\mathrm{VonMises}(0,\kappa_b).
 $$
 
-The neighbor direction is an offset, so its coefficient is fixed at 1. A shift near 0 means that zebras move in the direction that their neighbors face. $b_i$ is the individual-level effect of zebra $i$ on the shift, and $\kappa_b$ is the concentration of these shifts between zebras.
+The neighbor direction is an offset, so its coefficient is fixed at 1. A shift near 0 means that zebras move in the direction that their neighbors face. $b_i$ is the individual-level effect of zebra $i$ on the shift, and $\kappa_b$ is the concentration of these shifts between individuals.
 
 **Concentration.** The concentration $\kappa$ describes how closely a zebra follows this direction. We parameterize the model to allow $\kappa$ to vary with the approach and with the predictors $x_j$. Each predictor has an [interaction](https://circularstats.org/unwrap/glossary/#interaction) with the approach ($\delta_j$), so its slope can change after the approach:
 
@@ -342,8 +342,8 @@ The full model, "+ Neighbor alignment", has all four predictors. We use it for a
 | Concentration before the approach, at average predictors, $\exp(\alpha_0)$ | LogNormal($\log 2$, 1) | 0.4 to 10 | Allows a mean resultant length from 0.19 to 0.95. |
 | Change of $\log\kappa$ with the approach, $\alpha_1$ | Normal(0, 2) | $\kappa$ changes by a factor of up to 27 | No expected increase or decrease. |
 | Slopes $\gamma_j$ and their changes with the approach $\delta_j$ | Normal(0, 1) | $\kappa$ changes by a factor of up to 5 for one standard deviation of the predictor | No expected increase or decrease. |
-| Differences between zebras in $\log\kappa$ (SD of $a_{0i}$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. |
-| Differences between zebras in the change with the approach and in each slope (SD of $a_{1i}$ and $c_{ji}$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. |
+| Differences between individuals in $\log\kappa$ (SD of $a_{0i}$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. |
+| Differences between individuals in the change with the approach and in each slope (SD of $a_{1i}$ and $c_{ji}$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. |
 
 In brms the mean direction is a nonlinear formula. `beta0` holds the intercept and the change with the approach, `bias0` the shift of each zebra, and `GroupHeading` is the neighbor direction. The family `zebra_von_mises` (`zebra_group_escape/models.R`) is the von Mises distribution with a log link for the concentration. The zebra effects on the concentration are independent of each other (`||`), as in Bambi.
 
@@ -424,9 +424,9 @@ fits <- zebra_fit_models(df_steps, seed = SEED, chains = CHAINS,
 zebra_gate_table(fits)
 ```
 
-## Which predictors improve the predictions for a new zebra?
+## Which predictors improve the predictions for a new individual?
 
-We compare the models by how well they predict all headings of a **new zebra**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one zebra, predict its headings from the fit to the others, and repeat this for every zebra. The score is the expected log predictive density (ELPD), and higher is better. The shift and the concentration of the new zebra are unknown, so the score integrates over their estimated distributions across zebras. PSIS approximates the result from the fit to all data, so the models do not have to be refitted. Standard errors are across the 59 zebras.
+We compare the models by how well they predict all headings of a **new individual**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one zebra, predict its headings from the fit to the others, and repeat this for every zebra. The score is the expected log predictive density (ELPD), and higher is better. The shift and the concentration of the new individual are unknown, so the score integrates over their estimated distributions across individuals. PSIS approximates the result from the fit to all data, so the models do not have to be refitted. Standard errors are across the 59 zebras.
 
 The figure below shows the score of each model relative to the full model.
 
@@ -453,7 +453,7 @@ steps <- zebra_group_loo_steps(loo_table)
 steps
 ```
 
-Every added predictor improves the predictions by more than four standard errors: focal speed by 718 ELPD (SE 86, better for 54 of 59 zebras), the neighbors' speed by 413 (SE 58, 49 zebras), neighbor distance by 175 (SE 38, 44 zebras) and neighbor alignment by 350 (SE 53, 54 zebras). The alignment of the neighbors therefore helps to predict how closely a new zebra follows them, beyond what their speed and distance show. This supports the full model.
+Every added predictor improves the predictions by more than four standard errors: focal speed by 718 ELPD (SE 86, better for 54 of 59 zebras), the neighbors' speed by 413 (SE 58, 49 zebras), neighbor distance by 175 (SE 38, 44 zebras) and neighbor alignment by 350 (SE 53, 54 zebras). The alignment of the neighbors therefore helps to predict how closely a new individual follows them, beyond what their speed and distance show. This supports the full model.
 
 The PSIS approximation is [unreliable](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) for a zebra with a Pareto $k$ above 0.7. We repeat the comparison without the zebras that exceed it in any model.
 
@@ -471,7 +471,7 @@ Which zebras exceed 0.7 depends on the posterior draws, so they are not all the 
 
 ## How does each predictor change how closely zebras follow their neighbors?
 
-The figure below shows the **posterior predictive density** of the full model at the neighbor direction, for a typical zebra (zebra effects at zero). The higher it is, the more closely the zebra follows its neighbors. For uniform directions it is $1/(2\pi)\approx0.16$ per radian (dashed line). From left to right, the density is shown against
+The figure below shows the **posterior predictive density** of the full model at the neighbor direction, for a typical individual (zebra effects at zero). The higher it is, the more closely the zebra follows its neighbors. For uniform directions it is $1/(2\pi)\approx0.16$ per radian (dashed line). From left to right, the density is shown against
 
 - the speed, which is the same for the zebra and its neighbors;
 - the distance to the neighbors;
@@ -489,7 +489,7 @@ Zebras follow their neighbors more closely when the group moves faster, when the
 
 ## Direct and indirect effects of the approach
 
-The approach also changes the predictors themselves: the zebras move faster, closer together and in more similar directions. A mediation analysis splits its **total effect** on a new zebra into two parts:
+The approach also changes the predictors themselves: the zebras move faster, closer together and in more similar directions. A mediation analysis splits its **total effect** on a new individual into two parts:
 
 - the **indirect effect** is the part that acts through the mediators speed, neighbor distance and alignment. It is the change in the prediction when the mediators change from their values before the approach to those after it;
 - the **direct effect** is the part that does not act through the mediators. It is the change in the prediction with the approach when the mediators stay the same.
@@ -515,7 +515,7 @@ The three nearest neighbors are a choice. The Python notebook repeats this with 
 
 ## Is the effect of alignment the same in every flight?
 
-The figure below shows the posterior predictive density at the mean direction of the headings against neighbor alignment, for a typical zebra of each flight (top, with 90% HDI) and for every zebra (bottom, posterior means). The dashed line is the density of uniform directions.
+The figure below shows the posterior predictive density at the mean direction of the headings against neighbor alignment, for a typical individual of each flight (top, with 90% HDI) and for every zebra (bottom, posterior means). The dashed line is the density of uniform directions.
 
 ```{r}
 #| cell-id: "779b2b1d"
@@ -527,10 +527,10 @@ In all flights, zebras follow their neighbors more closely when the neighbors ar
 
 ## Check the model against the data
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors. We then compare the mean resultant length of the headings relative to the neighbor direction. In the figure below, open markers are the data, and filled markers are the mean and 90% HDI of the simulations. Orange squares are before the approach, and purple circles are after it.
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we compare data simulated from the full model with the observed data. We draw 400 sets of parameters from the posterior and simulate a direction for every observed step, using its own predictors. We then compare the mean resultant length of the headings relative to the neighbor direction. In the figure below, *Data* (open markers) are the observed values, and *Model* (filled markers and bars) is the mean and 90% HDI of the simulated values. Orange squares are before the approach, and purple circles are after it.
 
-- **a.** New zebras, simulated from the population, in bins of alignment.
-- **b.** Each observed zebra, before and after the approach.
+- **a. Population:** in each simulation, the individuals are drawn from the fitted population. This checks the average over individuals, in bins of alignment.
+- **b. Individuals:** each observed zebra is simulated from its own fitted parameters, before and after the approach.
 
 The Python notebook also checks the mean direction and describes where the model fits the data and where it does not.
 

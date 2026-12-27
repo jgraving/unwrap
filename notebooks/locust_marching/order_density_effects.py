@@ -1,4 +1,4 @@
-"""How the within- and between-locust concentrations, and the alignment with the
+"""How the within- and between-individual concentrations, and the alignment with the
 group, depend on order and density, for a new locust."""
 from __future__ import annotations
 

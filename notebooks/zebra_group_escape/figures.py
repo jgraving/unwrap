@@ -2224,7 +2224,7 @@ def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=
 
 def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf"):
     """b: each flight's directions before and after the approach, and the
-    predictive density between and within zebras, from the fit ``idata`` of
+    predictive density between and within individuals, from the fit ``idata`` of
     :mod:`before_after` to the step table ``df``. Returns the figure."""
     from zebra_group_escape import before_after, before_after_plots, plots
 

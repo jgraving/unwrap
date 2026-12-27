@@ -156,7 +156,7 @@ CAPTION = (
     "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
-    "model (bars, one standard error of the difference across beetles); "
+    "model (bars, one standard error of the difference across individuals); "
     "below zero means worse predictions for a new individual. No beetle "
     "has Pareto k̂ above 0.7 under the selected model."
 )
@@ -585,7 +585,7 @@ def draw_summary(fig, x, samples, label, *, difference=False, uniform=None,
 
 def group_loo_summary(root):
     """Total LOIO ELPD of each model and its paired difference
-    from the best model, with the standard error across beetles."""
+    from the best model, with the standard error across individuals."""
     import pandas as pd
 
     frames = {m: pd.read_csv(Path(root) / f"fit_cache/beetles_loio_{m}.csv", dtype={"beetle": str})
@@ -1023,7 +1023,7 @@ SUMMARY_LAYOUT = (0.6, 0.66, 1.44)
 
 
 def summary_panels(idata, *, group_loo_results=None, family="Arial"):
-    """Panels c-f (c-g with ``loio_results``) from a fit: within- and between-beetle
+    """Panels c-f (c-g with ``loio_results``) from a fit: within- and between-individual
     concentration, the probability of an exit within ±45° of
     the lamp and its change, and the leave-one-beetle-out comparison.
     Population posterior means with 90% HDIs; the small points are the

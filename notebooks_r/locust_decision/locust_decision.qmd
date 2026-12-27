@@ -226,7 +226,7 @@ $$
 
 This is a [multilevel model](https://circularstats.org/unwrap/math/multilevel-circular-glms/) with two concentrations:
 
-- $\kappa_i$ is the concentration **within** locust $i$: how close its headings are to its own mean direction. The population value is $\kappa_0$, and $\sigma_\kappa$ is the standard deviation between locusts on the scale of the [softplus link](https://circularstats.org/unwrap/links/).
+- $\kappa_i$ is the concentration **within** locust $i$: how close its headings are to its own mean direction. The population value is $\kappa_0$, and $\sigma_\kappa$ is the standard deviation between individuals on the scale of the [softplus link](https://circularstats.org/unwrap/links/).
 - $\kappa_\mu$ is the concentration **between** locusts: how close the mean directions of different locusts are to the population direction $\mu_0$.
 
 The table lists the priors (see [choosing priors](https://circularstats.org/unwrap/priors/)), with central 90% ranges.
@@ -234,9 +234,9 @@ The table lists the priors (see [choosing priors](https://circularstats.org/unwr
 | Parameter | Prior | Why |
 | --- | --- | --- |
 | Population direction $\mu_0$ | Uniform on the circle | The prior favors neither hypothesis, so the data determine the direction. |
-| Between-locust concentration $\kappa_\mu$ | LogNormal(log 30, 0.3) | We expect locusts that turn to the same side to head in similar directions. The range is $\kappa_\mu=18$ to 49, a mean resultant length of 0.97 to 0.99. |
-| Within-locust concentration $\kappa_0$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$, a moderate concentration. The range is $\kappa=1.3$ to 2.7, a mean resultant length of 0.55 to 0.79. |
-| Differences between locusts $\sigma_\kappa$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
+| Between-individual concentration $\kappa_\mu$ | LogNormal(log 30, 0.3) | We expect locusts that turn to the same side to head in similar directions. The range is $\kappa_\mu=18$ to 49, a mean resultant length of 0.97 to 0.99. |
+| Within-individual concentration $\kappa_0$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$, a moderate concentration. The range is $\kappa=1.3$ to 2.7, a mean resultant length of 0.55 to 0.79. |
+| Differences between individuals $\sigma_\kappa$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
 
 ```{r}
 #| cell-id: "locust-r-023"
@@ -295,7 +295,7 @@ save_figure(state_trace_plot(state_unimodal,
 population_table(state_unimodal)
 ```
 
-The population direction is close to straight ahead, but this does not mean that locusts march straight ahead. Left and right turns cancel in the mean. The model accounts for the turns with a low concentration at each level. The between-locust concentration is far below the 90% range of its prior, because locusts that turn left and locusts that turn right share one population direction.
+The population direction is close to straight ahead, but this does not mean that locusts march straight ahead. Left and right turns cancel in the mean. The model accounts for the turns with a low concentration at each level. The between-individual concentration is far below the 90% range of its prior, because locusts that turn left and locusts that turn right share one population direction.
 
 ## Step 2: does each locust switch between two directions?
 
@@ -308,7 +308,7 @@ y_{ij}\sim\omega_i\,\operatorname{vonMises}(\mu_{i,1},\kappa_{i,1})
 +(1-\omega_i)\,\operatorname{vonMises}(\mu_{i,2},\kappa_{i,2}).
 $$
 
-The mixture has two **components**, each with its own mean direction and concentration. The mixture weight $\omega_i$ of component 1 is the probability that a heading of locust $i$ comes from this component, and $1-\omega_i$ is the probability that it comes from component 2. We parameterize the model to allow every parameter to vary between locusts:
+The mixture has two **components**, each with its own mean direction and concentration. The mixture weight $\omega_i$ of component 1 is the probability that a heading of locust $i$ comes from this component, and $1-\omega_i$ is the probability that it comes from component 2. We parameterize the model to allow every parameter to vary between individuals:
 
 $$
 \mu_{i,k}\sim\operatorname{vonMises}(\mu_{0,k},\kappa_{\mu,k}),\qquad
@@ -321,11 +321,11 @@ The priors for the two population directions are uniform, so they contain no inf
 | Parameter | Prior | Why |
 | --- | --- | --- |
 | Population directions $\mu_{0,k}$ | Uniform on the circle | The prior favors neither hypothesis. |
-| Between-locust concentration $\kappa_{\mu,k}$ | LogNormal(log 30, 0.3) | Locusts that turn to the same side should head in similar directions. The range is a mean resultant length of 0.97 to 0.99. |
-| Within-locust concentration $\kappa_{0,k}$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$. The range is a mean resultant length of 0.55 to 0.79. |
-| Differences between locusts $\sigma_{\kappa,k}$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
+| Between-individual concentration $\kappa_{\mu,k}$ | LogNormal(log 30, 0.3) | Locusts that turn to the same side should head in similar directions. The range is a mean resultant length of 0.97 to 0.99. |
+| Within-individual concentration $\kappa_{0,k}$ | Normal($\operatorname{softplus}^{-1}(2)$, 0.5) | Centered on $\kappa=2$. The range is a mean resultant length of 0.55 to 0.79. |
+| Differences between individuals $\sigma_{\kappa,k}$ | HalfNormal(1.5) | Allows anything from nearly identical locusts to large differences. |
 | Mixture weight of component 1 in the population, $\omega_0$ | Normal(0, 0.5) on the logit scale | Centered on equal use of the two directions. The range is $\omega_0=0.31$ to 0.69. |
-| Differences between locusts in the mixture weight, $\sigma_\omega$ | HalfNormal(3) | Allows locusts that use both directions equally and locusts that almost always use one. |
+| Differences between individuals in the mixture weight, $\sigma_\omega$ | HalfNormal(3) | Allows locusts that use both directions equally and locusts that almost always use one. |
 
 ```{r}
 #| cell-id: "locust-r-017"
@@ -406,7 +406,7 @@ save_figure(state_trace_plot(state_bimodal,
 population_table(state_bimodal)
 ```
 
-The two directions are about 87° to one side and 80° to the other, close to the positions of the two groups at ±90°. Locusts as a whole use the two sides about equally ($\omega=0.46$). The differences between locusts in $\omega$ are large, so many locusts prefer one side.
+The two directions are about 87° to one side and 80° to the other, close to the positions of the two groups at ±90°. Locusts as a whole use the two sides about equally ($\omega=0.46$). The differences between individuals in $\omega$ are large, so many locusts prefer one side.
 
 ## Compare the models
 
@@ -467,7 +467,7 @@ save_figure(p_elpd_individual + p_delta,
 
 In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. We simulate as many headings for each locust as were observed, and summarize them in the same way as the data, with a kernel density in which every locust has the same weight.
 
-The figure below checks the population. For each posterior draw, we simulate 51 new locusts, each with new directions, concentrations and a new mixture weight. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts too many headings straight ahead and too few to the sides.
+The figure below checks the population. For each posterior draw, we simulate 51 new individuals, each with new directions, concentrations and a new mixture weight. The black line is the data, and the colored line and band are the median and 90% HDI of each model. The model with two directions reproduces the two lateral peaks and the low density between them. The model with one direction predicts too many headings straight ahead and too few to the sides.
 
 
 ```{r}
@@ -482,7 +482,7 @@ save_figure(population_ppc_plot(population_checks), "population_ppc", 5, 2.7)
 
 ```
 
-The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
+The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. *Data* is the kernel density of the observed headings, which are also shown as dots. *Model* is the median and 90% HDI of the same density for the simulated headings. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
 
 ```{r}
 #| cell-id: "p3-ppc-ind"
@@ -498,7 +498,7 @@ save_figure(individual_ppc_plot(individual_check, df$direction, df$animal_id + 1
 
 ## Comparing the two hypotheses
 
-We compare the [density](https://circularstats.org/unwrap/heading-toward-a-goal/#the-density-at-the-goal) that the model with two directions predicts for a typical locust, $f_0$, at the directions of the two hypotheses. Optic flow predicts headings straight ahead (0°). Vectorial encoding predicts headings toward one of the groups (−90° or 90°), so we take the mean density of these two directions:
+We compare the [density](https://circularstats.org/unwrap/heading-toward-a-goal/#the-density-at-the-goal) that the model with two directions predicts for a typical individual, $f_0$, at the directions of the two hypotheses. Optic flow predicts headings straight ahead (0°). Vectorial encoding predicts headings toward one of the groups (−90° or 90°), so we take the mean density of these two directions:
 
 $$
 p_{\to}=f_0(0),\qquad

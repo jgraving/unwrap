@@ -125,7 +125,7 @@ def plot_data_polar(df, *, save=True,
                                         mutation_scale=7, shrinkA=0, shrinkB=0),
                         zorder=5)
         ax.set_ylim(0, 1.5)
-        ax.set_title(f"Beetle {individual}", fontsize=8, color=INK, pad=2)
+        ax.set_title(f"Individual {individual}", fontsize=8, color=INK, pad=2)
     for ax in list(axes.flat)[len(individuals):]:
         ax.set_visible(False)
     # Compass labels once, on the first ring.
@@ -190,9 +190,9 @@ def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
         ax.set_ylim(0, 1.3)
         ax.set_title(name, fontsize=9, color=INK, pad=7)
     fig.legend(handles=[
-        Line2D([], [], color=INK, lw=1.7, label="Model prediction (mean, 90% HDI)"),
+        Line2D([], [], color=INK, lw=1.7, label="Model"),
         Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
-               label="Observed mean direction of a beetle"),
+               label="Data"),
         Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
         Line2D([], [], color=INK, lw=0.9, label="Floodlight ±45°"),
     ], loc="lower center", ncol=2, frameon=False, fontsize=8, handlelength=1.8,
@@ -438,10 +438,10 @@ def plot_concentration(idata_treat, df,
         axes[3].set_xlim(floor - 0.025, 1.0)
         axes[3].axvline(0, color="k", lw=0.6, zorder=1)
     handles = [
-        Line2D([], [], color="k", marker="o", ms=5, lw=1, label="Population (typical or new beetle)"),
-        Line2D([], [], color="k", marker="o", ms=3, lw=0, alpha=0.85, label="Each beetle"),
+        Line2D([], [], color="k", marker="o", ms=5, lw=1, label="Population"),
+        Line2D([], [], color="k", marker="o", ms=3, lw=0, alpha=0.85, label="Individuals"),
         Line2D([], [], color="k", marker="o", ms=5, lw=1, markerfacecolor="white",
-               label="The ten beetles together"),
+               label="Ten individuals together"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
                bbox_to_anchor=(0.5, -0.02))
@@ -503,7 +503,7 @@ PPC_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: posterior predictive check, between and within beetles.
+# Figure 4: posterior predictive check, between and within individuals.
 # ---------------------------------------------------------------------------
 def restore_ticks(ax):
     """Draw 0.6 pt, 3 pt long tick marks, which seaborn styles remove."""
@@ -554,7 +554,7 @@ def draw_ppc_panels(between, within):
     ``posthoc.ppc_stats``, and return the figure."""
     beetles = sorted(within["beetle"].unique(), key=int)
     fig = plt.figure(figsize=(7.2, 4.4))
-    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.62,
+    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.72,
                             left=0.075, right=0.985, top=0.93, bottom=0.17)
     group_mu, group_R = fig.add_subplot(grid[0, 0:2]), fig.add_subplot(grid[0, 2:4])
     panels = {(quantity, condition): fig.add_subplot(grid[1, column]) for column, (quantity, condition)
@@ -565,16 +565,17 @@ def draw_ppc_panels(between, within):
             if quantity == "R" or row.condition == "on":
                 draw_ppc_row(ax, row, ["on", "off"].index(row.condition), quantity)
         ax.set(ylim=(1.5, -0.5), yticks=[0, 1], yticklabels=["On", "Off"])
-    group_mu.set_title("Between beetles: mean direction")
-    group_R.set_title("Between beetles: mean resultant length")
+    for ax, label in ((group_mu, "Mean direction"), (group_R, "Mean resultant length")):
+        ax.set_title("Population")
+        ax.set_xlabel(label)
 
     for (quantity, condition), ax in panels.items():
         for row in within[within["condition"] == condition].itertuples():
             draw_ppc_row(ax, row, beetles.index(row.beetle), quantity)
         ax.set(ylim=(len(beetles) - 0.5, -0.5), yticks=range(len(beetles)))
         ax.set_yticklabels(beetles if (quantity, condition) == ("mu", "off") else [])
-        ax.set_title(f"Light {condition}")
-    panels["mu", "off"].set_ylabel("Beetle")
+        ax.set_title(f"Individuals, light {condition}")
+    panels["mu", "off"].set_ylabel("Individual")
 
     for letter, ax in zip("abcdef", (group_mu, group_R, *panels.values())):
         plots.despine(ax)
@@ -595,7 +596,7 @@ def draw_ppc_panels(between, within):
         fig.text(center, 0.095, label, ha="center", va="top")
     fig.legend(handles=[
         Line2D([], [], marker="o", ls="none", mfc="white", mec="0.25", ms=4, label="Data"),
-        Line2D([], [], marker="o", color="0.25", ms=4, lw=1, label="Simulated from the model (90% HDI)"),
+        Line2D([], [], marker="o", color="0.25", ms=4, lw=1, label="Model"),
     ], loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0))
     return fig
 
@@ -626,7 +627,7 @@ def plot_group_loo_comparison(table, results, *, save=True,
     b.scatter(individual, diff, color=DIFFERENCE, s=26, zorder=3, edgecolor="white", linewidth=0.45)
     b.set_xticks(individual)
     b.set_xlim(individual.min() - 0.6, individual.max() + 0.6)
-    b.set_xlabel("Beetle", fontsize=8, color=INK)
+    b.set_xlabel("Individual", fontsize=8, color=INK)
     b.set_ylabel("ELPD difference\n(from no treatment)", fontsize=8, color=INK)
     b.tick_params(length=3, width=0.7, direction="out", labelsize=8, colors=INK)
     b.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace("-", "−")))
@@ -635,7 +636,7 @@ def plot_group_loo_comparison(table, results, *, save=True,
         b.spines[spine].set_linewidth(0.7)
         b.spines[spine].set_color(INK)
     b.grid(False)
-    for x, letter, title in ((0.015, "a", "Model comparison"), (0.53, "b", "Per-beetle difference")):
+    for x, letter, title in ((0.015, "a", "Model comparison"), (0.53, "b", "Per-individual difference")):
         figures.panel_heading(fig, x, 0.95, letter, title, x + 0.035, align="left")
     _save(fig, save, save_path)
     return fig

@@ -76,7 +76,7 @@ def population_draws(post, max_draws=None):
 def population_table(idata, hdi_prob=0.90):
     """The population parameters of a model, one row each, as the posterior mean
     and 90% HDI: the parameters of a typical bat (its own offsets at zero) under
-    each treatment, and the parameters for the differences between bats, which
+    each treatment, and the parameters for the differences between individuals, which
     all treatments share. The direction and its SD are in degrees."""
     draws = population_draws(idata.posterior)
 
@@ -97,21 +97,21 @@ def population_table(idata, hdi_prob=0.90):
 
     rows = {"Mean direction relative to the goal, μ (°)":
             ([degrees(c) for c in draws.mu.T], names("")),
-            "Within-bat concentration, κ":
+            "Within-individual concentration, κ":
             ([linear(softplus(c)) for c in draws.eta_kappa.T], names("kappa_"))}
     if draws.logit_w is not None:
         rows["Mixture weight, p(directed), ω"] = (
             [linear(inverse_logit(c), 2) for c in draws.logit_w.T], names("w_"))
     shared = {}
     if draws.direction_sd is not None:
-        shared["Between bats: SD of the mean directions (°)"] = (
+        shared["Between individuals: SD of the mean directions (°)"] = (
             linear(np.rad2deg(draws.direction_sd), 0), "1|tag_sigma")
     else:
-        shared["Between-bat concentration, κ_μ"] = (
+        shared["Between-individual concentration, κ_μ"] = (
             linear(draws.direction_kappa), "1|tag_kappa")
-    shared["Between bats: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
+    shared["Between individuals: SD of κ, before softplus"] = (linear(draws.kappa_sd), "kappa_1|tag_sigma")
     if draws.w_sd is not None:
-        shared["Between bats: SD of ω, on the logit scale"] = (linear(draws.w_sd), "w_1|tag_sigma")
+        shared["Between individuals: SD of ω, on the logit scale"] = (linear(draws.w_sd), "w_1|tag_sigma")
     table = [[label, *values, "", name] for label, (values, name) in rows.items()]
     table += [[label, *[""] * len(TREATMENTS), value, name] for label, (value, name) in shared.items()]
     columns = ["Parameter", *TREATMENTS, "All treatments", "Name in the code"]

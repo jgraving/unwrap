@@ -64,7 +64,7 @@ SHA256 = {
 }
 
 #: Link, and the prior SD shared by the concentration's intercept, treatment
-#: effects and between-bat SD. The intercept's prior median is a concentration
+#: effects and between-individual SD. The intercept's prior median is a concentration
 #: of 5 in every fit.
 SPECS = {
     MAIN: ("softplus", 1.0),

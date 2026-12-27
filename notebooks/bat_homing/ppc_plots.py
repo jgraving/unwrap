@@ -10,7 +10,6 @@ from unwrap import plots
 
 from .plot_common import INK, PALETTE, _save
 
-SIMULATED_LABEL = "Simulated from the model (90% HDI)"
 TREATMENT_LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 
 
@@ -29,7 +28,7 @@ def check_legend(fig, y):
     """The legend of :func:`draw_check` at the height ``y`` of the figure."""
     handles = [Line2D([], [], color=INK, lw=1),
                (Line2D([], [], color="0.45", lw=6, alpha=0.3), Line2D([], [], color="0.45", lw=1))]
-    fig.legend(handles, ["Data", SIMULATED_LABEL], loc="lower center", ncol=2, frameon=False,
+    fig.legend(handles, ["Data", "Model"], loc="lower center", ncol=2, frameon=False,
                fontsize=7, bbox_to_anchor=(0.5, y))
 
 
@@ -46,7 +45,7 @@ def plot_population_ppc(check, *, save=True, save_path=None):
     scale = density_scale(treatments)
     for ax, treatment, label, color in zip(axes, treatments, TREATMENT_LABELS, PALETTE):
         draw_check(ax, check["angles"], treatment, color, scale, lw=1.4)
-        ax.set_title(f"{label}\n{treatment['n']} bats", color=color, fontsize=8, pad=2)
+        ax.set_title(f"{label}\n{treatment['n']} individuals", color=color, fontsize=8, pad=2)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.84, bottom=0.11, wspace=0.05)
     check_legend(fig, 0.0)
     _save(fig, save, save_path)

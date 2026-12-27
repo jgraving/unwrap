@@ -185,7 +185,7 @@ estimates_table(fits_normal, "gaussian")
 
 Both fits converged. The table shows the posterior mean and the 90% highest-density interval (HDI) of each estimate. The estimates from the rotated headings are rotated back by 90°, so the two columns should be equal. They are not. At 100 cm, the mean direction is 85° [51°, 116°] with the recorded headings, and −27° [−96°, 45°] with the rotated headings.
 
-The figure below shows the **posterior predictive density**: how likely a new snail is to head in each direction, after moving a given distance. A value of 1 is the density of headings spread evenly around the circle. We wrap the Normal density onto the circle, so that a heading of 190° counts as −170°. This gives a **wrapped normal** distribution. The solid line is the mean direction, the dashed lines are its 90% HDI, and open circles are the observed headings.
+The figure below shows the **posterior predictive density**: how likely a new snail is to head in each direction, after moving a given distance. A value of 1 is the density of headings spread evenly around the circle. We wrap the Normal density onto the circle, so that a heading of 190° counts as −170°. This gives a **wrapped normal** distribution. *Model* (solid line) is the mean direction, with its 90% HDI as dashed lines, and *Data* (open circles) are the observed headings.
 
 ```{r}
 #| cell-id: "normal-figure"

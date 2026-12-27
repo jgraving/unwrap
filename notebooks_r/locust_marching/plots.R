@@ -364,9 +364,9 @@ selection_forest_plot <- function(sweep_df) {
       axis.line.y = element_blank(), plot.margin = margin(5.5, 5.5, 5.5, 72))
 }
 
-LEVEL_LABELS <- c(within = "within individuals: concentration\nof each locust's headings",
-                  between = "between individuals: concentration\nof locusts' mean directions")
-LEVEL_COLOURS <- c(within = "#f4a300", between = "#2f64ad")
+LEVEL_LABELS <- c(within = "within individuals: concentration\nof headings",
+                  between = "between individuals: concentration\nof mean directions")
+LEVEL_COLOURS <- c(within = "#9e9ac8", between = "#54278f")
 LEVEL_SHAPES <- c(within = 15, between = 16)
 LEVEL_OPEN_SHAPES <- c(within = 0, between = 1)  # observed values
 order_effect_scales <- function() {
@@ -377,7 +377,7 @@ order_effect_scales <- function() {
        labs(x = "Order", y = "Mean resultant length"))
 }
 
-# Observed mean resultant lengths within and between locusts at each order
+# Observed mean resultant lengths within and between individuals at each order
 # (observed_resultant_lengths).
 observed_resultant_lengths_plot <- function(observed) {
   ggplot(observed, aes(order, value, colour = level, shape = level)) +
@@ -386,7 +386,7 @@ observed_resultant_lengths_plot <- function(observed) {
       labels = LEVEL_LABELS, name = NULL)
 }
 
-# Estimated mean resultant lengths within and between locusts at each order
+# Estimated mean resultant lengths within and between individuals at each order
 # with 90% HDIs, and the values in the data (observed_resultant_lengths, open
 # markers).
 order_effects_plot <- function(effects, observed) {
@@ -404,29 +404,26 @@ order_effects_plot <- function(effects, observed) {
 # The summaries of condition_ppc() against order, one row per summary and one column
 # per density: the data (open markers) and the simulated experiments (filled markers,
 # 90% HDI).
-SUMMARY_COLOURS <- c(LEVEL_COLOURS, alignment = "#3a3a3a")
-SUMMARY_SHAPES <- c(LEVEL_SHAPES, alignment = 18)
-SUMMARY_OPEN_SHAPES <- c(LEVEL_OPEN_SHAPES, alignment = 5)
 condition_ppc_plot <- function(check) {
   check$row <- factor(check$summary, c("within", "between", "alignment"),
-    c("Within locusts\n(mean resultant length)", "Between locusts\n(mean resultant length)",
-      "Alignment\nwith the group"))
+    c("Within individuals\n(mean resultant length)", "Between individuals\n(mean resultant length)",
+      "Alignment with\ngroup direction"))
   check$column <- factor(check$density, sort(unique(check$density)),
     paste("Density", sort(unique(check$density))))
-  ggplot(check, aes(order, colour = summary, shape = summary)) +
+  colours <- level_colours(sort(unique(check$density)), DENSITY_RAMP)
+  ggplot(check, aes(order, colour = format(density))) +
     geom_errorbar(aes(x = order + 0.025, ymin = low, ymax = high), width = 0,
       linewidth = pt(0.9)) +
-    geom_point(aes(x = order + 0.025, y = mean), size = 1.4) +
-    geom_point(aes(x = order - 0.025, y = observed), shape = SUMMARY_OPEN_SHAPES[check$summary],
-      size = 1.6) +
+    geom_point(aes(x = order + 0.025, y = mean, alpha = "Model"), size = 1.4) +
+    geom_point(aes(x = order - 0.025, y = observed, alpha = "Data"), shape = 21,
+      colour = "#3a3a3a", fill = "white", stroke = 0.6, size = 1.6) +
     facet_grid(row ~ column, switch = "y", scales = "free_y", axes = "all",
       axis.labels = "margins") +
-    scale_colour_manual(values = SUMMARY_COLOURS, guide = "none") +
-    scale_shape_manual(values = SUMMARY_SHAPES, guide = "none") +
+    scale_colour_manual(values = colours, guide = "none") +
     scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
       limits = c(-0.09, 1.09), expand = c(0, 0)) +
     scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
-    labs(x = "Order", y = NULL) +
+    labs(x = "Order", y = NULL) + data_model_key(colour = c("#3a3a3a", colours[[4]])) +
     theme(strip.background = element_blank(), strip.placement = "outside",
       panel.spacing = grid::unit(6, "pt"))
 }
@@ -551,17 +548,20 @@ individual_ppc_plot <- function(check) {
     paste(name, sort(unique(values))))
   check$row <- label("Density", check$density)
   check$column <- label("Order", check$order)
-  ggplot(check, aes(rank)) +
+  colours <- level_colours(sort(unique(check$density)), DENSITY_RAMP)
+  ggplot(check, aes(rank, colour = format(density))) +
     geom_hline(yintercept = 0, colour = PAPER_MUTED, linewidth = pt(0.5)) +
     geom_segment(aes(x = rank + 0.15, xend = rank + 0.15, y = low, yend = high),
-      colour = PAPER_POSTERIOR, linewidth = pt(0.8)) +
-    geom_point(aes(x = rank + 0.15, y = mean), colour = PAPER_POSTERIOR, size = 0.8) +
-    geom_point(aes(x = rank - 0.15, y = observed), shape = 21, colour = "#3a3a3a",
-      fill = "white", stroke = 0.4, size = 1) +
+      linewidth = pt(0.8)) +
+    geom_point(aes(x = rank + 0.15, y = mean, alpha = "Model"), size = 0.8) +
+    geom_point(aes(x = rank - 0.15, y = observed, alpha = "Data"), shape = 21,
+      colour = "#3a3a3a", fill = "white", stroke = 0.4, size = 1) +
     facet_grid(row ~ column, scales = "free_x", axes = "all", axis.labels = "margins") +
     scale_x_continuous(breaks = NULL) +
     scale_y_continuous(breaks = c(-1, 0, 1), limits = c(-1, 1)) +
-    labs(x = "Locusts, ordered by their observed alignment", y = "Alignment with the group") +
+    labs(x = "Individuals, sorted by alignment", y = "Alignment with group direction") +
+    scale_colour_manual(values = colours, guide = "none") +
+    data_model_key(colour = c("#3a3a3a", colours[[4]])) +
     theme(strip.background = element_blank(), panel.spacing = grid::unit(5, "pt"))
 }
 rank_first <- function(x) rank(x, ties.method = "first")
