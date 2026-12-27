@@ -133,23 +133,24 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
     after the approach. Open markers are the data, and filled markers the mean and
     90% HDI of 400 simulated data sets.
 
-    * **a to c. New zebras:** mean resultant length in eight bins of alignment
+    * **a to c. Population:** mean resultant length in eight bins of alignment
       (``pop``), and mean direction in the same bins (``dir_pop``) and in bins of the
       neighbor direction (``dir_pop_group``).
-    * **d, e. The observed zebras:** mean resultant length (``indiv``) and mean
-      direction (``dir_ind``) of each zebra, labeled by flight and track id.
-    * **f to h. Alignment effect of each zebra** (``thirds``, from
-      :func:`posthoc.ppc_individual_alignment`): observed against simulated mean
-      resultant length, in the low, medium and high third of the zebra's own
-      alignment.
+    * **d, e. Individuals:** mean resultant length (``indiv``) and mean direction
+      (``dir_ind``) of each individual, labeled by flight and track id.
+    * **f to h. Low, medium and high alignment** (``thirds``, from
+      :func:`posthoc.ppc_individual_alignment`): mean resultant length of each
+      individual in the data against the model, with the individual's steps split
+      into three equal groups by alignment.
     """
     positions = individual_positions(indiv["Track"].unique())
-    fig = plt.figure(figsize=(7.2, 7.4))
-    outer = fig.add_gridspec(4, 1, height_ratios=[1.35, 1.2, 1.2, 1.5], hspace=0.62, left=0.085,
-                             right=0.99, top=0.965, bottom=0.1)
-    top, bottom = (outer[i].subgridspec(1, 3, wspace=0.38) for i in (0, 3))
+    fig = plt.figure(figsize=(7.2, 7.7))
+    # the odd rows are the gaps for tick labels, axis labels and titles
+    outer = fig.add_gridspec(7, 1, height_ratios=[1.35, 0.95, 1.2, 0.68, 1.2, 1.15, 1.5], hspace=0,
+                             left=0.085, right=0.99, top=0.965, bottom=0.1)
+    top, bottom = (outer[i].subgridspec(1, 3, wspace=0.38) for i in (0, 6))
     top = [fig.add_subplot(top[i]) for i in range(3)]
-    individuals = [fig.add_subplot(outer[i]) for i in (1, 2)]
+    individuals = [fig.add_subplot(outer[i]) for i in (2, 4)]
     bottom = [fig.add_subplot(bottom[i]) for i in range(3)]
 
     for ax, table, column in ((top[0], pop, "alignment"), (top[1], dir_pop, "alignment"),
