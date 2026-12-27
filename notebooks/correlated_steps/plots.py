@@ -334,7 +334,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     for length, r in sorted(residual_lag1.items()):
         ax.plot(length, r["mean"], "D", color=BLUE, ms=6, zorder=5)
         ax.plot([length, length], [r["lo"], r["hi"]], color=BLUE, lw=1.2, zorder=5)
-    ax.text(0.98, 0.97, "Heading,\ncentered per individual", transform=ax.transAxes,
+    ax.text(0.98, 1.0, "Heading,\ncentered per\nindividual", transform=ax.transAxes,
             color=DARK, ha="right", va="top", fontsize=7)
     ax.text(0.98, 0.35, "Heading relative\nto neighbors", transform=ax.transAxes,
             color=AMBER, ha="right", va="center", fontsize=7)
