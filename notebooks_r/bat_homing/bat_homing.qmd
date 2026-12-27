@@ -662,81 +662,36 @@ Bats of the same treatment differ much more than the treatments do. The mixture 
 
 ## Does the model reproduce the data?
 
-We compare the bearings with bearings simulated from the mixture, for the same bats with the same number of steps. In the figure below, dashed lines are the data, estimated from bootstrap samples that resample bats and then the bearings of each bat. Solid lines are simulated from the model. The bands are 90% HDIs.
+We compare the bearings with bearings simulated from the mixture, with the same numbers of bats and steps. The first figure compares each treatment with **new bats**, drawn from the fitted differences between bats, and gives every bat the same weight. This checks how the model describes the differences between bats. Dark lines are the densities of the data. Colored lines and bands are the median and 90% HDI of the simulated densities.
 
 ```{r}
 #| cell-id: "goldshtein-bats-081"
-# Densities of the observed bearings (1,000 bootstrap samples) and of bearings
-# simulated from the mixture (4,000 posterior draws).
-N_WORKERS <- min(8L, max(2L, parallel::detectCores()))
-N_BOOT_OBS <- if (quick_run) 150L else 1000L
-N_PPC_DRAWS <- if (quick_run) 150L else 4000L
-N_INDIV_BOOT <- if (quick_run) 100L else 500L
-N_INDIV_DRAWS <- if (quick_run) 100L else 500L
-angles <- seq(0, 2 * pi, length.out = 361)[-361]
-bins <- seq(-pi, pi, length.out = 17)
-bin_centers <- (head(bins, -1) + tail(bins, -1)) / 2
-set.seed(123)
-nd <- posterior::ndraws(posterior::as_draws_array(fit_all))
-ppc_ids <- sample.int(nd, min(nd, max(N_PPC_DRAWS, N_INDIV_DRAWS)))
-ppc_par <- response_parameters(fit_all, tag_grid, mixture = TRUE, draw_ids = ppc_ids)
-tag_rows <- split(seq_len(nrow(df_track)), df_track$tag)
-stopifnot(identical(names(tag_rows), as.character(tag_grid$tag)))
-population_ppc <- do.call(rbind, parallel::mclapply(levels(df_track$treatment), function(t) {
-  set.seed(9000L + as.integer(t))
-  jj <- which(tag_grid$treatment == t)
-  observed <- lapply(jj, function(j) df_track$HeadingRadians[tag_rows[[j]]])
-  obs_kde <- obs_hist <- pred_kde <- pred_hist <- NULL
-  for (b in seq_len(N_BOOT_OBS)) {
-    y <- hier_y(observed)
-    obs_kde <- cbind(obs_kde, kde_vm(y, angles, 30))
-    obs_hist <- cbind(obs_hist, hist_pdf(y))
-  }
-  for (d in seq_len(min(N_PPC_DRAWS, ncol(ppc_par$mu)))) {
-    replicated <- lapply(jj, function(j) sim_one_tag(j, d))
-    y <- hier_y(replicated)
-    pred_kde <- cbind(pred_kde, kde_vm(y, angles, 30))
-    pred_hist <- cbind(pred_hist, hist_pdf(y))
-  }
-  rbind(band_table(obs_kde, angles, t, "observed bootstrap", "KDE"),
-    band_table(pred_kde, angles, t, "posterior predictive", "KDE"),
-    band_table(obs_hist, bin_centers, t, "observed bootstrap", "histogram"),
-    band_table(pred_hist, bin_centers, t, "posterior predictive", "histogram"))
-}, mc.cores = N_WORKERS))
-population_ppc$treatment <- factor(population_ppc$treatment, levels = 1:4)
-p_population_ppc <- population_ppc_plot(population_ppc)
-
-individual_ppc <- do.call(rbind, parallel::mclapply(seq_along(tag_rows), function(j) {
-  set.seed(10000L + j - 1L)
-  y <- df_track$HeadingRadians[tag_rows[[j]]]
-  observed <- replicate(N_INDIV_BOOT, {
-    boot <- y[sample.int(length(y), length(y), replace = TRUE)]
-    kde_vm(boot, angles, 15)
-  })
-  predicted <- vapply(seq_len(min(N_INDIV_DRAWS, ncol(ppc_par$mu))),
-    function(d) kde_vm(sim_one_tag(j, d), angles, 15), numeric(length(angles)))
-  z <- rbind(band_table(observed, angles, tag_grid$treatment[j], "observed bootstrap", "KDE", TRUE),
-    band_table(predicted, angles, tag_grid$treatment[j], "posterior predictive", "KDE", TRUE))
-  z$tag <- as.character(tag_grid$tag[j])
-  z
-}, mc.cores = N_WORKERS))
-p_individual_ppc <- individual_ppc_plot(individual_ppc)
+# 400 posterior draws, with one simulated dataset each.
+N_PPC_DRAWS <- if (quick_run) 50L else 400L
+population_ppc <- bat_ppc(fit_all, df_track, tag_grid, "population", N_PPC_DRAWS)
+individual_ppc <- bat_ppc(fit_all, df_track, tag_grid, "individual", N_PPC_DRAWS)
 ```
 
 ```{r}
 #| cell-id: "goldshtein-bats-082"
-save_figure(p_population_ppc, "bat_population_ppc_by_treatment", 7.4, 2.7)
+save_figure(population_ppc_plot(population_ppc, tag_grid), "bat_population_ppc_by_treatment", 7.2, 2.5)
+population_ppc$inside <- with(population_ppc, observed >= low & observed <= high)
+data.frame(treatment = treatment_names, inside = round(tapply(population_ppc$inside, population_ppc$treatment, mean), 2),
+           row.names = NULL)
 ```
 
-The model reproduces the peak at the goal and the spread around it in every treatment. The next figure makes the same comparison for each bat.
+The model reproduces the peak at the goal and the spread around it in every treatment. The observed density is inside the interval at 88% of the angles for the control bats, at 92% with covered eyes, and at all angles in the other two treatments.
+
+The next figure compares each **observed bat** with new bearings of the same bat, from its own fitted direction, concentration and mixture weight. Each panel has its own scale.
 
 ```{r}
 #| cell-id: "goldshtein-bats-084"
-save_figure(p_individual_ppc, "bat_individual_ppc_bootstrap_vs_ppc_kde", 6.9, 7.7)
-
+save_figure(individual_ppc_plot(individual_ppc), "bat_individual_ppc", 7.2, 5.8)
+# Share of the angles inside the 90% HDI, averaged over bats.
+round(with(individual_ppc, mean(observed >= low & observed <= high)), 2)
 ```
 
-The two lines are close for nearly all bats. The check describes the distribution of the bearings. It does not test their order along the flight. Successive bearings are more similar than the model assumes, which the [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines.
+The densities have the same shape for most bats, but the observed one is more uneven. On average, it is inside the 90% HDI at 80% of the angles. One reason is that successive bearings are more similar than the model assumes, so a bat has several bearings in nearly the same direction. The [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines this.
 
 ## Where along the flight are the bats directed?
 

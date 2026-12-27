@@ -26,11 +26,11 @@
   "data_revision": "9a216041d403e04ec4861bde0093e31792e9e6e1",
   "fonts": {
     "normal": {
-      "file": "arial.ttf",
+      "file": "Arial.TTF",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "arialbd.ttf",
+      "file": "Arialbd.TTF",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -40,284 +40,76 @@
     "probability": 0.9
   },
   "kde_kappa": 15.0,
-  "bootstrap_resamples_per_bat": 500,
-  "posterior_draws_per_bat": 500,
+  "posterior_draws_per_bat": 400,
   "seed": 123,
-  "n_bats_by_treatment": {
-    "Control": 29,
-    "Eye cover": 14,
-    "+ Magnet": 15,
-    "+ Anosmia": 9
+  "share_of_angles_inside": {
+    "7535": 0.6077348066298343,
+    "7537": 0.8729281767955801,
+    "7538": 0.8176795580110497,
+    "7539": 0.8784530386740331,
+    "7541": 0.6132596685082873,
+    "7542": 0.9668508287292817,
+    "7544": 0.7348066298342542,
+    "7546": 0.5911602209944752,
+    "7547": 0.8950276243093923,
+    "7548": 0.8287292817679558,
+    "7549": 0.6685082872928176,
+    "7550": 0.9502762430939227,
+    "7551": 0.430939226519337,
+    "7552": 0.8839779005524862,
+    "7553": 0.7845303867403315,
+    "7567": 1.0,
+    "7568": 0.9337016574585635,
+    "7580": 0.9116022099447514,
+    "7583": 0.8895027624309392,
+    "7584": 0.9116022099447514,
+    "7586": 0.8397790055248618,
+    "7587": 0.5138121546961326,
+    "7588": 0.9226519337016574,
+    "7591": 0.47513812154696133,
+    "7592": 0.6685082872928176,
+    "7595": 0.9116022099447514,
+    "7598": 0.7900552486187845,
+    "7599": 0.5303867403314917,
+    "7601": 0.7292817679558011,
+    "7602": 0.9613259668508287,
+    "7603": 0.6906077348066298,
+    "7604": 0.9171270718232044,
+    "7606": 0.8397790055248618,
+    "7609": 0.7348066298342542,
+    "7610": 0.8839779005524862,
+    "7611": 0.8287292817679558,
+    "7613": 0.6519337016574586,
+    "7614": 0.7182320441988951,
+    "7615": 0.9005524861878453,
+    "7616": 0.9392265193370166,
+    "7617": 0.7845303867403315,
+    "7736": 0.7900552486187845,
+    "7738": 0.6353591160220995,
+    "7739": 0.9392265193370166,
+    "7741": 0.7237569060773481,
+    "7742": 0.56353591160221,
+    "7743": 0.8895027624309392,
+    "7744": 0.9502762430939227,
+    "7747": 0.9005524861878453,
+    "7748": 0.9060773480662984,
+    "7749": 0.861878453038674,
+    "7750": 0.8121546961325967,
+    "7751": 1.0,
+    "7753": 0.7513812154696132,
+    "7755": 1.0,
+    "7757": 0.6298342541436464,
+    "7759": 0.8232044198895028,
+    "7760": 0.8397790055248618,
+    "7763": 0.8839779005524862,
+    "7765": 0.7071823204419889,
+    "7768": 0.8397790055248618,
+    "7769": 0.9281767955801105,
+    "7770": 0.5414364640883977,
+    "7772": 0.8176795580110497,
+    "7773": 0.7679558011049724,
+    "7774": 0.8839779005524862,
+    "7776": 0.7624309392265194
   },
-  "observed_median_inside_model_interval": {
-    "7537": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.8833333333333333
-    },
-    "7538": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.8722222222222222
-    },
-    "7539": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.925
-    },
-    "7541": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.6277777777777778
-    },
-    "7544": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7083333333333334
-    },
-    "7548": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7972222222222223
-    },
-    "7550": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9888888888888889
-    },
-    "7551": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.4388888888888889
-    },
-    "7553": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7583333333333333
-    },
-    "7580": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9055555555555556
-    },
-    "7583": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9111111111111111
-    },
-    "7587": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.525
-    },
-    "7598": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7888888888888889
-    },
-    "7601": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7111111111111111
-    },
-    "7602": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9555555555555556
-    },
-    "7603": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.6361111111111111
-    },
-    "7604": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9166666666666666
-    },
-    "7606": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.8388888888888889
-    },
-    "7609": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7111111111111111
-    },
-    "7613": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.6611111111111111
-    },
-    "7750": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7583333333333333
-    },
-    "7751": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 1.0
-    },
-    "7755": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 1.0
-    },
-    "7763": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9027777777777778
-    },
-    "7765": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.7222222222222222
-    },
-    "7768": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.8388888888888889
-    },
-    "7769": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.9333333333333333
-    },
-    "7770": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.5194444444444445
-    },
-    "7772": {
-      "treatment": "Control",
-      "observed_median_inside_model_interval": 0.8472222222222222
-    },
-    "7549": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.6444444444444445
-    },
-    "7592": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.675
-    },
-    "7599": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.525
-    },
-    "7611": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.8166666666666667
-    },
-    "7614": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.7027777777777777
-    },
-    "7615": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.9138888888888889
-    },
-    "7617": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.7638888888888888
-    },
-    "7738": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.6361111111111111
-    },
-    "7739": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.9166666666666666
-    },
-    "7741": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.7277777777777777
-    },
-    "7743": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.8555555555555555
-    },
-    "7747": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.8777777777777778
-    },
-    "7753": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.7888888888888889
-    },
-    "7760": {
-      "treatment": "Eye cover",
-      "observed_median_inside_model_interval": 0.8333333333333334
-    },
-    "7535": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.5972222222222222
-    },
-    "7542": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.975
-    },
-    "7546": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.6222222222222222
-    },
-    "7547": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.8333333333333334
-    },
-    "7552": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.8777777777777778
-    },
-    "7567": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 1.0
-    },
-    "7584": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.9083333333333333
-    },
-    "7591": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.4166666666666667
-    },
-    "7595": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.9388888888888889
-    },
-    "7610": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.8888888888888888
-    },
-    "7744": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.975
-    },
-    "7748": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.8861111111111111
-    },
-    "7773": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.7472222222222222
-    },
-    "7774": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.9
-    },
-    "7776": {
-      "treatment": "+ Magnet",
-      "observed_median_inside_model_interval": 0.7638888888888888
-    },
-    "7568": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.9277777777777778
-    },
-    "7586": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.8361111111111111
-    },
-    "7588": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.9
-    },
-    "7616": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.9972222222222222
-    },
-    "7736": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.7972222222222223
-    },
-    "7742": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.5277777777777778
-    },
-    "7749": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.8222222222222222
-    },
-    "7757": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.6666666666666666
-    },
-    "7759": {
-      "treatment": "+ Anosmia",
-      "observed_median_inside_model_interval": 0.8222222222222222
-    }
-  },
-  "bats_with_observed_median_inside_model_interval_at_90pct_of_headings": 21
+  "mean_share_of_angles_inside": 0.7992908386245567
 }

@@ -1,38 +1,30 @@
-"""Posterior predictive checks of the bat homing mixture: the population
-hierarchical bootstrap and the per-tag panels, with their progress bars
-(:func:`quiet_progress` silences them). Re-exported by
+"""Posterior predictive checks of the bat homing mixture: the density of the
+observed bearings beside the densities of bearings simulated from the model, for
+new bats in each treatment and for each observed bat. Re-exported by
 :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
 
+from typing import Dict
+
 import numpy as np
-import pandas as pd
 from scipy.special import expit
-from contextlib import contextmanager
-from dataclasses import dataclass
-from typing import Dict, List, Tuple
 
-from unwrap.link import inverse_logit, softplus
-from unwrap.bootstrap import resample_groups
-from unwrap.circular import wrap_0_2pi, wrap_pi
+from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.vonmises import vonmises_kde
+from unwrap.link import softplus
+from unwrap.posterior import stack_draws
+from unwrap.vonmises import vonmises_pdf
 
-from unwrap.plots import bare_polar
+from .numerics import KAPPA_UNIFORM, mixture_draws, mixture_terms, treat_levels_and_labels
 
-from .numerics import (
-    KAPPA_UNIFORM,
-    mixture_draws,
-    step_parameter,
-    stack_draws,
-    treat_levels_and_labels,
-)
+N_DRAWS = 400                #: Posterior draws with one simulated dataset each.
+N_ANGLES = 181               #: Angles at which the densities are evaluated.
+SEED = 123                   #: Seed of the posterior draws and the simulated bearings.
+HDI_PROB = 0.90              #: Probability of the pointwise intervals.
+KAPPA_KDE_POPULATION = 30.0  #: Concentration of the kernel for a treatment.
+KAPPA_KDE_INDIVIDUAL = 15.0  #: Concentration of the kernel for one bat.
 
-
-def tqdm(*args, **kwargs):
-    """Load the notebook progress bar on use so the notebook can override it."""
-    from tqdm.auto import tqdm as progress_bar
-    return progress_bar(*args, **kwargs)
 
 def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dict]:
     """Treatment-minus-control contrasts in the vMU's von Mises component.
@@ -59,478 +51,110 @@ def directed_component_contrasts(posterior, prob: float = 0.90) -> Dict[str, dic
     return out
 
 
-# ============================================================
-# Grouping utilities
-# ============================================================
-
-@dataclass
-class GroupData:
-    treat_level: str
-    tag_values: np.ndarray
-    y_by_tag: List[np.ndarray]
-
-
-# ============================================================
-# Summaries + plot
-# ============================================================
-
-def summarize_band(mat: np.ndarray, prob: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """
-    mat: (S, T)
-    returns: median, lo, hi (T,)
-    """
-    return np.median(mat, axis=0), *linear_hdi(mat, prob, axis=0)
+def numbered_individuals(df):
+    """The bats in the order of the fits, and for each of them its row numbers in
+    ``df`` and the position of its treatment."""
+    levels, _ = treat_levels_and_labels(df)
+    tags = np.unique(df["tag"].to_numpy())
+    steps = [np.flatnonzero(df["tag"].to_numpy() == tag) for tag in tags]
+    treatment = np.array([levels.index(df["treatment"].iloc[rows[0]]) for rows in steps])
+    return tags, steps, treatment
 
 
-def format_polar(ax, edge_radius: float, outer_radius: float):
-    bare_polar(ax, rings=[(edge_radius, "0.35", 0.7), (outer_radius, "0.85", 0.7)],
-               ray=(edge_radius, outer_radius, "0.85", 0.8))
-    ax.set_theta_zero_location("N")
-    ax.set_theta_direction(-1)
-
-    # Force full circle in [0, 2pi)
-    ax.set_xlim(0, 2 * np.pi)
-
-    ax.set_thetagrids(
-        [0, 90, 180, 270],
-        labels=[" 0°", "", "", ""]
-    )
-
-    # keep labels, but remove the tick marks (the little line at the rim)
-    ax.tick_params(axis="x", which="major", pad=-2, length=0)
+def observed_individuals(idata, treatment, n_draws=N_DRAWS, seed=SEED):
+    """Mean direction, concentration and mixture weight of the observed bats, in arrays
+    (draws, bats). ``treatment`` is the position of each bat's treatment."""
+    params = mixture_draws(idata.posterior, max_draws=n_draws, seed=seed, individuals=True)
+    mu, eta_kappa, logit_p = params.of_individual(treatment, np.arange(len(treatment)))
+    return mu, softplus(eta_kappa), expit(logit_p)
 
 
-def hist_density(data: np.ndarray, bin_edges: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Histogram density (per radian) + bin centers.
-    """
-    h, _ = np.histogram(data, bins=bin_edges, density=True)
-    centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
-    return centers, h
-
-
-@contextmanager
-def tqdm_joblib(tqdm_object):
-    """
-    Context manager to patch joblib to report into tqdm progress bar.
-    """
-    import joblib
-    class TqdmBatchCompletionCallback(joblib.parallel.BatchCompletionCallBack):
-        def __call__(self, *args, **kwargs):
-            tqdm_object.update(n=self.batch_size)
-            return super().__call__(*args, **kwargs)
-
-    old = joblib.parallel.BatchCompletionCallBack
-    joblib.parallel.BatchCompletionCallBack = TqdmBatchCompletionCallback
-    try:
-        yield tqdm_object
-    finally:
-        joblib.parallel.BatchCompletionCallBack = old
-        tqdm_object.close()
-
-
-def build_groups(
-    df: pd.DataFrame,
-    y_col: str = "HeadingRadians",
-    tag_col: str = "tag",
-    treat_col: str = "treatment",
-) -> Tuple[List[str], Dict[str, GroupData]]:
-    """
-    Build per-treatment lists of per-tag y arrays for fast hierarchical bootstrap.
-    """
-    df = df.copy()
-
-    # ensure treatment categorical (stable ordering)
-    treat_cat = pd.Categorical(df[treat_col])
-    df[treat_col] = treat_cat
-    treat_levels = list(treat_cat.categories)
-
-    groups: Dict[str, GroupData] = {}
-    for t in treat_levels:
-        sub = df[df[treat_col] == t]
-        tags = sub[tag_col].to_numpy()
-        y = wrap_pi(sub[y_col].to_numpy())
-
-        uniq_tags = np.unique(tags)
-        y_by_tag = []
-        for tg in uniq_tags:
-            y_by_tag.append(y[tags == tg])
-        groups[t] = GroupData(treat_level=str(t), tag_values=uniq_tags, y_by_tag=y_by_tag)
-
-    return treat_levels, groups
-
-
-def hier_boot_resample_y(y_by_tag: List[np.ndarray], rng: np.random.Generator) -> np.ndarray:
-    """
-    Hierarchical bootstrap:
-      - resample tags with replacement
-      - within each selected tag, resample observations with replacement (same count as original tag)
-    Returns a pooled y* array.
-    """
-    return wrap_pi(np.concatenate(resample_groups(y_by_tag, rng)))
-
-
-# ============================================================
-# Observed bootstrap summaries
-# ============================================================
-
-def one_obs_boot_rep(
-    y_by_tag: List[np.ndarray],
-    angles: np.ndarray,
-    bin_edges: np.ndarray,
-    kde_kappa: float,
-    seed: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+def new_individuals(idata, treatment, n_draws=N_DRAWS, seed=SEED):
+    """:func:`observed_individuals` for as many new bats, whose individual-level effects
+    are drawn from the fitted distributions of the bats."""
+    params = mixture_draws(idata.posterior, max_draws=n_draws, seed=seed)
     rng = np.random.default_rng(seed)
-    y_star = hier_boot_resample_y(y_by_tag, rng)
-    kde = vonmises_kde(y_star, angles, kappa=kde_kappa)
-    _, h = hist_density(y_star, bin_edges)
-    return kde, h
+    spread = {name: stack_draws(idata.posterior[term.spread], params.index).reshape(-1, 1)
+              for name, term in mixture_terms(idata.posterior).items()}
+    shape = (len(params.mu), len(treatment))
+    mu = params.mu[:, treatment] + rng.vonmises(0.0, spread["mu"], shape)
+    eta_kappa = params.eta_kappa[:, treatment] + spread["eta_kappa"] * rng.normal(size=shape)
+    logit_p = params.logit_p[:, treatment] + spread["logit_p"] * rng.normal(size=shape)
+    return wrap_pi(mu), softplus(eta_kappa), expit(logit_p)
 
 
-def bootstrap_observed(
-    groups: Dict[str, GroupData],
-    angles: np.ndarray,
-    bin_edges: np.ndarray,
-    n_boot: int,
-    kde_kappa: float,
-    n_jobs: int,
-    seed: int,
-) -> Dict[str, Dict[str, np.ndarray]]:
-    """
-    Returns dict:
-      obs_boot[treat]["kde"]  shape (B, P)
-      obs_boot[treat]["hist"] shape (B, BINS)
-    """
-    from joblib import Parallel, delayed
-
-    obs_boot: Dict[str, Dict[str, np.ndarray]] = {}
-    base_rng = np.random.default_rng(seed)
-
-    for t, gd in groups.items():
-        seeds = base_rng.integers(1, 2**31 - 1, size=n_boot, dtype=np.int64)
-
-        with tqdm_joblib(tqdm(total=n_boot, desc=f"Observed bootstrap ({t})", leave=False)):
-            reps = Parallel(n_jobs=n_jobs)(
-                delayed(one_obs_boot_rep)(gd.y_by_tag, angles, bin_edges, kde_kappa, int(s))
-                for s in seeds
-            )
-
-        kde_mat = np.stack([r[0] for r in reps], axis=0)
-        hist_mat = np.stack([r[1] for r in reps], axis=0)
-        obs_boot[t] = {"kde": kde_mat, "hist": hist_mat}
-
-    return obs_boot
+def simulate_bearings(mu, kappa, weight, n, rng):
+    """``n`` bearings of one bat per posterior draw, in an array (draws, n): from the von
+    Mises component with probability ``weight``, otherwise from the uniform one."""
+    shape = (len(mu), n)
+    directed = rng.random(shape) < weight[:, None]
+    return np.where(directed, rng.vonmises(mu[:, None], kappa[:, None], shape),
+                    rng.vonmises(0.0, KAPPA_UNIFORM, shape))
 
 
-# ============================================================
-# Posterior extraction + simulation from fitted model (includes tag REs)
-# ============================================================
+def binned_kde(bearings, angles, kappa):
+    """Von Mises kernel density at ``angles`` of each row of ``bearings``, counted in 1°
+    bins first. The kernels are more than 10° wide, so the bins do not change the result
+    visibly, and one matrix product gives the densities of all rows."""
+    edges = np.radians(np.arange(-180, 181))
+    kernel = vonmises_pdf(np.radians(np.arange(-179.5, 180))[:, None], angles, kappa)
+    counts = np.array([np.histogram(wrap_pi(row), edges)[0] for row in np.atleast_2d(bearings)])
+    return counts @ kernel / np.shape(bearings)[-1]
 
-def extract_simulation_arrays(idata, n_draws: int, seed: int = 123):
-    """
-    Draws ``(S, N)`` of each step's mu, kappa and mixture weight, for simulation.
-    """
-    mu, kappa, p_dir = (stack_draws(step_parameter(idata.posterior, name))
-                        for name in ("mu", "kappa", "w"))
 
-    S = mu.shape[0]
+def bearing_densities(idata, df, individuals, kappa, seed=SEED):
+    """Kernel density of each bat's bearings: ``observed`` (bats, angles) and
+    ``simulated`` (bats, draws, angles), with as many bearings as observed.
+
+    ``individuals`` is :func:`new_individuals` or :func:`observed_individuals`, and
+    ``kappa`` the concentration of the von Mises kernel."""
+    tags, steps, treatment = numbered_individuals(df)
+    bearings = df["HeadingRadians"].to_numpy(float)
+    angles = np.linspace(-np.pi, np.pi, N_ANGLES)
+    parameters = individuals(idata, treatment)
     rng = np.random.default_rng(seed)
-
-    if n_draws is not None and S > n_draws:
-        idx = rng.choice(S, size=n_draws, replace=False)
-        mu = mu[idx]
-        kappa = kappa[idx]
-        p_dir = p_dir[idx]
-
-    return mu, kappa, p_dir
-
-
-def simulate_one_draw(
-    mu_s: np.ndarray,
-    kappa_s: np.ndarray,
-    p_s: np.ndarray,
-    rng: np.random.Generator,
-    kappa_uniform: float = 1e-6,
-) -> np.ndarray:
-    """
-    Simulate y_rep for ONE posterior draw, for all observations (length N).
-    Uses numpy's vonmises sampler.
-    """
-    N = mu_s.size
-    u = rng.random(N)
-    is_goal = u < p_s
-
-    y_rep = np.empty(N, float)
-    if is_goal.any():
-        y_rep[is_goal] = rng.vonmises(mu_s[is_goal], kappa_s[is_goal])
-    if (~is_goal).any():
-        y_rep[~is_goal] = rng.vonmises(0.0, kappa_uniform, size=(~is_goal).sum())
-
-    return wrap_pi(y_rep)
+    observed = np.array([binned_kde(bearings[rows], angles, kappa)[0] for rows in steps])
+    simulated = np.array([
+        binned_kde(simulate_bearings(*(values[:, i] for values in parameters), len(rows), rng),
+                   angles, kappa)
+        for i, rows in enumerate(steps)])
+    return {"angles": angles, "tag": tags, "treatment": treatment,
+            "observed": observed, "simulated": simulated}
 
 
-# ============================================================
-# Posterior predictive summaries (simulate -> hierarchical bootstrap summaries)
-# ============================================================
-
-def one_ppc_rep_for_treatment(
-    y_rep: np.ndarray,
-    df: pd.DataFrame,
-    treat_level: str,
-    angles: np.ndarray,
-    bin_edges: np.ndarray,
-    kde_kappa: float,
-    seed: int,
-    n_boot_within: int = 1,
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    For a fixed simulated dataset y_rep (length N), compute *n_boot_within* hierarchical-bootstrap
-    summaries within one treatment. Returns the average over within-draw boot replicates.
-    """
-    rng = np.random.default_rng(seed)
-
-    sub = df[df["treatment"] == treat_level]
-    idx = sub.index.to_numpy()
-    tags = sub["tag"].to_numpy()
-    y_t = y_rep[idx]
-
-    uniq_tags = np.unique(tags)
-    y_by_tag = [y_t[tags == tg] for tg in uniq_tags]
-
-    kde_acc = []
-    hist_acc = []
-    for _ in range(n_boot_within):
-        y_star = hier_boot_resample_y(y_by_tag, rng)
-        kde_acc.append(vonmises_kde(y_star, angles, kappa=kde_kappa))
-        _, h = hist_density(y_star, bin_edges)
-        hist_acc.append(h)
-
-    return np.mean(np.stack(kde_acc, axis=0), axis=0), np.mean(np.stack(hist_acc, axis=0), axis=0)
+def compare(observed, simulated):
+    """The observed density with the median and pointwise HDI of the simulated ones."""
+    lower, upper = linear_hdi(simulated, HDI_PROB, axis=0)
+    return {"observed": observed, "median": np.median(simulated, axis=0),
+            "lower": lower, "upper": upper,
+            "inside": float(np.mean((observed >= lower) & (observed <= upper)))}
 
 
-def posterior_predictive_summaries(
-    idata,
-    df: pd.DataFrame,
-    treat_levels: List[str],
-    angles: np.ndarray,
-    bin_edges: np.ndarray,
-    kde_kappa: float,
-    n_draws: int,
-    n_boot_within_draw: int,
-    n_jobs: int,
-    seed: int,
-) -> Dict[str, Dict[str, np.ndarray]]:
-    """
-    Returns dict:
-      ppc[treat]["kde"]  shape (S, P)
-      ppc[treat]["hist"] shape (S, BINS)
-    where S = n_draws used.
-    """
-    from joblib import Parallel, delayed
+def population_ppc(idata, df):
+    """Density of the bearings in each treatment, observed and simulated for new bats.
 
-    mu, kappa, p_dir = extract_simulation_arrays(idata, n_draws=n_draws, seed=seed)
-    S, N = mu.shape
-
-    if N != len(df):
-        raise ValueError(f"Posterior N={N} does not match df length={len(df)}. Check indexing/order.")
-
-    base_rng = np.random.default_rng(seed)
-    draw_seeds = base_rng.integers(1, 2**31 - 1, size=S, dtype=np.int64)
-
-    def work_one_draw(s: int):
-        rng = np.random.default_rng(int(draw_seeds[s]))
-        y_rep = simulate_one_draw(mu[s], kappa[s], p_dir[s], rng, kappa_uniform=KAPPA_UNIFORM)
-
-        out = {}
-        treat_seeds = rng.integers(1, 2**31 - 1, size=len(treat_levels), dtype=np.int64)
-        for j, t in enumerate(treat_levels):
-            kde_j, hist_j = one_ppc_rep_for_treatment(
-                y_rep=y_rep,
-                df=df,
-                treat_level=t,
-                angles=angles,
-                bin_edges=bin_edges,
-                kde_kappa=kde_kappa,
-                seed=int(treat_seeds[j]),
-                n_boot_within=n_boot_within_draw,
-            )
-            out[t] = (kde_j, hist_j)
-        return out
-
-    with tqdm_joblib(tqdm(total=S, desc="Posterior predictive (draws)", leave=False)):
-        draw_results = Parallel(n_jobs=n_jobs)(
-            delayed(work_one_draw)(s) for s in range(S)
-        )
-
-    ppc: Dict[str, Dict[str, np.ndarray]] = {t: {"kde": [], "hist": []} for t in treat_levels}
-    for out in draw_results:
-        for t in treat_levels:
-            kde_j, hist_j = out[t]
-            ppc[t]["kde"].append(kde_j)
-            ppc[t]["hist"].append(hist_j)
-
-    for t in treat_levels:
-        ppc[t]["kde"] = np.stack(ppc[t]["kde"], axis=0)
-        ppc[t]["hist"] = np.stack(ppc[t]["hist"], axis=0)
-
-    return ppc
+    Every bat has the same weight in the density. Returns the grid ``angles`` and
+    ``treatments``, one dict per treatment with its ``label``, the ``observed`` density,
+    the ``median``, ``lower`` and ``upper`` bound (90% HDI) of the simulated ones, and
+    ``inside``, the share of the angles at which the observed density is in the interval."""
+    result = bearing_densities(idata, df, new_individuals, KAPPA_KDE_POPULATION)
+    treatments = []
+    for t, label in enumerate(treat_levels_and_labels(df)[1]):
+        here = result["treatment"] == t
+        treatments.append({"label": label, "n": int(here.sum()),
+                           **compare(result["observed"][here].mean(axis=0),
+                                     result["simulated"][here].mean(axis=0))})
+    return {"angles": result["angles"], "treatments": treatments}
 
 
-# ---------------------------------------------------------------------------
-# Individual-level posterior predictive check (per-tag bootstrap KDE vs
-# simulated KDE, one panel per tag)
-# ---------------------------------------------------------------------------
+def individual_ppc(idata, df):
+    """Density of each bat's bearings, observed and simulated for the same bat.
 
-RNG_SEED = 123
-EDGE_RADIUS = 0.55    # radial offset for the polar panels
-AMP = 1.00            # polar radial gain
-THETA_N = 360         # angles per panel
-HDI_PROB = 0.90      # pointwise HDI of the per-tag KDE bands (paper convention)
-KAPPA_KDE = 15.0      # von Mises KDE concentration for the per-tag bands
-N_BOOT = 500          # observed-bootstrap resamples per tag
-MAX_DRAWS = 500       # posterior subsample size per tag
-N_JOBS = -1
-PREFER = "threads"
-
-
-def tag_bands(headings, draws, angles, rng):
-    """Median and 90% band of one tag's bootstrap KDE (``obs_*``) and
-    posterior-predictive KDE (``ppc_*``), and the largest upper limit of the
-    two bands (``peak``).
-
-    ``draws`` holds the tag's ``(mu, eta_kappa, logit_p)``. A tag with fewer
-    than 5 headings gets NaN bands.
-    """
-    n = headings.size
-    if n < 5:
-        observed = simulated = np.full((1, angles.size), np.nan)
-    else:
-        observed = np.array([
-            vonmises_kde(headings[rng.integers(0, n, size=n)], angles, kappa=KAPPA_KDE)
-            for _ in range(N_BOOT)])
-        mu, eta_kappa, logit_p = draws
-        simulated = np.array([
-            vonmises_kde(wrap_0_2pi(simulate_tag(n, *draw, rng)), angles, kappa=KAPPA_KDE)
-            for draw in zip(mu, softplus(eta_kappa), inverse_logit(logit_p))])
-    bands = {}
-    for name, curves in (("obs", observed), ("ppc", simulated)):
-        median, low, high = summarize_band(curves, prob=HDI_PROB)
-        bands |= {f"{name}_med": median, f"{name}_lo": low, f"{name}_hi": high}
-    bands["peak"] = float(max(bands["obs_hi"].max(), bands["ppc_hi"].max()))
-    return bands
-
-
-def simulate_tag(n, mu, kappa, p_directed, rng):
-    """Simulate ``n`` headings of one bat from the vMU mixture: with
-    probability ``p_directed`` from the von Mises(``mu``, ``kappa``), otherwise
-    from the uniform component."""
-    directed = rng.uniform(size=n) < p_directed
-    headings = np.empty(n)
-    headings[directed] = rng.vonmises(mu, kappa, size=directed.sum())
-    headings[~directed] = rng.vonmises(0.0, KAPPA_UNIFORM, size=n - directed.sum())
-    return headings
-
-
-def individual_ppc(idata_mix_full, df_track, *, n_cols=8):
-    """Per-tag PPC: observed hierarchical-style bootstrap KDE vs the
-    posterior-predictive KDE of each tag's goal-relative headings, with
-    per-tag median + pointwise 90% HDI bands rescaled to the polar radius.
-
-    Subsamples the vMU posterior to ``MAX_DRAWS`` draws and evaluates
-    every tag in parallel (threads; the von Mises draws run in numpy).
-    Returns a dict consumed by
-    ``plots.plot_individual_ppc_grid``: ``results``
-    (one row per tag with the band arrays), ``angles``, ``to_r``
-    (density -> polar radius), ``RMAX``, the treatment labels and
-    the tag ordering.
-    """
-    from joblib import Parallel, delayed
-
-    treat_levels, labels = treat_levels_and_labels(df_track)
-    by_tag = df_track.groupby("tag", observed=False)
-    tag_to_rows = by_tag.groups
-    tag_to_treat = by_tag["treatment"].first()
-
-    angles = np.linspace(0.0, 2.0 * np.pi, THETA_N, endpoint=False)
-    params = mixture_draws(idata_mix_full.posterior, len(treat_levels), max_draws=MAX_DRAWS,
-                           seed=RNG_SEED, individuals=True)
-    # The model numbers the tags in sorted order.
-    tag_to_model_idx = {tag: i for i, tag in enumerate(np.unique(df_track["tag"].to_numpy()))}
-
-    def one_tag(tag, seed):
-        treat = tag_to_treat[tag]
-        draws = params.of_individual(treat_levels.index(treat), tag_to_model_idx[tag])
-        headings = wrap_0_2pi(df_track.loc[tag_to_rows[tag], "HeadingRadians"].to_numpy(dtype=float))
-        return {"tag": tag, "treat": treat,
-                **tag_bands(headings, draws, angles, np.random.default_rng(seed))}
-
-    results = Parallel(n_jobs=N_JOBS, prefer=PREFER)(
-        delayed(one_tag)(tag, seed=10_000 + i)
-        for i, tag in enumerate(tqdm(tag_to_rows, desc="Individual PPC (bootstrap KDE + PPC KDE)"))
-    )
-
-    treat_order = {t: i for i, t in enumerate(treat_levels)}
-    results = sorted(results, key=lambda r: treat_order.get(r["treat"], 10**9))
-
-    peak_max = max(r["peak"] for r in results if np.isfinite(r["peak"])) + 1e-12
-
-    def to_r(density):
-        return EDGE_RADIUS + AMP * (density / peak_max)
-
-    RMAX = EDGE_RADIUS + AMP * 1.01
-
-    return {
-        "results": results,
-        "angles": angles,
-        "to_r": to_r,
-        "RMAX": RMAX,
-        "EDGE_RADIUS": EDGE_RADIUS,
-        "AMP": AMP,
-        "treat_levels": treat_levels,
-        "nice_treat_label": dict(zip(treat_levels, labels)),
-        "treat_order": treat_order,
-    }
-
-
-class QuietBar:
-    """Stand-in for tqdm that renders nothing."""
-
-    def __init__(self, iterable=None, *_a, **_k):
-        self._it = iterable
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_exc):
-        return False
-
-    def __iter__(self):
-        return iter(self._it if self._it is not None else [])
-
-    def update(self, *_a, **_k):
-        pass
-
-    def close(self):
-        pass
-
-
-@contextmanager
-def quiet_progress():
-    """Silence this module's tqdm progress bars (in a notebook they show as
-    widget placeholders) while the deterministic, seeded computations run."""
-    global tqdm
-    original = tqdm
-    tqdm = QuietBar
-    try:
-        yield
-    finally:
-        tqdm = original
-
-
-def ppc_grid(n_kde_points=360, n_hist_bins=16):
-    """The KDE evaluation angles, histogram bin edges and bin centres of
-    the population PPC."""
-    angles = np.linspace(-np.pi, np.pi, n_kde_points, endpoint=False)
-    bin_edges = np.linspace(-np.pi, np.pi, n_hist_bins + 1)
-    return angles, bin_edges, 0.5 * (bin_edges[:-1] + bin_edges[1:])
+    Returns the grid ``angles`` and ``individuals``, one dict per bat with its ``tag``,
+    the position of its ``treatment`` and the keys of :func:`population_ppc`."""
+    result = bearing_densities(idata, df, observed_individuals, KAPPA_KDE_INDIVIDUAL)
+    individuals = [{"tag": tag, "treatment": int(treatment), **compare(observed, simulated)}
+                   for tag, treatment, observed, simulated in zip(
+                       result["tag"], result["treatment"], result["observed"],
+                       result["simulated"])]
+    return {"angles": result["angles"], "individuals": individuals}

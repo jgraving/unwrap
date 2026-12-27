@@ -22,201 +22,59 @@ elpd_individual_plot <- function(delta_individual) {
       strip.text = element_text(size = 9))
 }
 
-polar_ring360 <- function(r) {
-  a <- seq(0, 2 * pi, length.out = 361L)
-  data.frame(x = a, y = r)
+# Ring plots of a bat_ppc() table: the observed density as a dark line, the simulated
+# ones as a colored line and band, and a line toward the goal at 0 degrees. The densities
+# are drawn outward from the ring at 1.
+ppc_ring_plot <- function(check, line) {
+  ggplot(check, aes(theta, colour = treatment, fill = treatment)) +
+    geom_line(aes(y = 1), colour = "grey78", linewidth = 0.25) +
+    geom_line(aes(y = 2), colour = "grey78", linewidth = 0.25) +
+    geom_segment(data = function(d) d[abs(d$theta) < 1e-9, ], aes(xend = theta, y = 1, yend = 2),
+                 colour = "grey78", linewidth = 0.25) +
+    geom_ribbon(aes(ymin = 1 + low, ymax = 1 + high), alpha = 0.3, colour = NA) +
+    geom_line(aes(y = 1 + median, linetype = "Simulated from the model (90% HDI)"), linewidth = line) +
+    geom_line(aes(y = 1 + observed, linetype = "Data"), colour = PAPER_INK, linewidth = 0.7 * line) +
+    scale_x_continuous(limits = c(-pi, pi), expand = c(0, 0)) +
+    scale_y_continuous(limits = c(0, NA), expand = c(0, 0)) +
+    scale_colour_manual(values = treatment_colors, aesthetics = c("colour", "fill"), guide = "none") +
+    scale_linetype_manual(values = c("Data" = "solid", "Simulated from the model (90% HDI)" = "solid"),
+                          name = NULL) +
+    guides(linetype = guide_legend(override.aes = list(colour = c(PAPER_INK, "grey45")))) +
+    coord_polar(start = pi, clip = "off") + theme_void(base_size = 8) +
+    theme(legend.position = "bottom", legend.text = element_text(size = 8))
 }
 
-# Polar population PPC, one panel per treatment: 0 deg
-# at top, clockwise; edge ring at r = 0.55 (density 0); observed headings
-# black dashed with a 90% HDI band; posterior-predictive headings in the
-# treatment's colour with a band; Data/Model legend at the
-# bottom. The histogram rows stay in the table; the figure shows KDE
-# bands only, as in the Python twin.
-population_ppc_plot <- function(population_ppc) {
-  ppc_plot <- population_ppc[population_ppc$kind == "KDE", , drop = FALSE]
-  ppc_plot$key <- ifelse(ppc_plot$source == "observed bootstrap", "Data", "Model")
-  tlabel_vec <- treatment_names[levels(df_track$treatment)]
-  ppc_plot$tlabel <- factor(tlabel_vec[as.character(ppc_plot$treatment)],
-    levels = tlabel_vec)
-  edge_ppc <- 0.55
-  amp_ppc <- 0.5
-  rmax_ppc <- edge_ppc + amp_ppc * 1.15
-  ppc_plot$ymed <- pmin(edge_ppc + ppc_plot$median, rmax_ppc)
-  ppc_plot$ylow <- pmin(edge_ppc + ppc_plot$low, rmax_ppc)
-  ppc_plot$yhi <- pmin(edge_ppc + ppc_plot$high, rmax_ppc)
-  # The model rows carry their treatment's colour through the
-  # treatment code; the data rows carry "Data" (black). The colour and
-  # fill maps are therefore named identically to the data, stay hidden
-  # from the legend, and the legend shows the Data/Model line styles.
-  ppc_plot$cmap <- ifelse(ppc_plot$key == "Data", "Data",
-    as.character(ppc_plot$treatment))
-  tcol_pop <- c(Data = "black", setNames(treatment_colors[
-    levels(df_track$treatment)], as.character(levels(df_track$treatment))))
-  ppc_obs <- ppc_plot[ppc_plot$source == "observed bootstrap", , drop = FALSE]
-  ppc_mod <- ppc_plot[ppc_plot$source == "posterior predictive", , drop = FALSE]
-  ggplot(ppc_plot, aes(x, ymed)) +
-    geom_ribbon(aes(ymin = ylow, ymax = yhi, group = interaction(key, tlabel),
-      fill = cmap), alpha = 0.25, colour = NA) +
-    geom_line(data = ppc_obs, aes(group = interaction(key, tlabel),
-      linetype = key), colour = "black", linewidth = 0.3) +
-    geom_line(data = ppc_mod, aes(group = interaction(key, tlabel),
-      linetype = key, colour = cmap), linewidth = 0.3) +
-    geom_path(data = polar_ring360(edge_ppc), inherit.aes = FALSE, aes(x, y),
-      colour = "#595959", linewidth = 0.25) +
-    geom_path(data = polar_ring360(edge_ppc + amp_ppc), inherit.aes = FALSE, aes(x, y),
-      colour = "#d9d9d9", linewidth = 0.25) +
-    geom_path(data = data.frame(x = c(0, 0), y = c(edge_ppc, edge_ppc + amp_ppc)),
-      inherit.aes = FALSE, aes(x, y), colour = "#d9d9d9", linewidth = 0.3) +
-    annotate("text", x = 0, y = edge_ppc + amp_ppc + 0.035,
-      label = "0\u00b0", size = 2.0) +
-    facet_wrap(~ tlabel, ncol = 4) +
-    scale_x_continuous(limits = c(0, 2 * pi), expand = c(0, 0),
-      breaks = 0, labels = "0°") +
-    coord_polar() +
-    scale_y_continuous(limits = c(0, rmax_ppc), expand = c(0, 0)) +
-    scale_colour_manual(values = tcol_pop, name = NULL, guide = "none") +
-    scale_fill_manual(values = tcol_pop, name = NULL, guide = "none") +
-    scale_linetype_manual(values = c(Data = "dashed", Model = "solid"), name = NULL) +
-    theme_minimal(base_size = 9) +
-    theme(axis.line = element_blank(), axis.ticks = element_blank(),
-      axis.text.y = element_blank(),
-      axis.text.x = element_text(size = 6, colour = "grey25"),
-      panel.grid = element_blank(), panel.border = element_blank(),
-      panel.spacing = grid::unit(-10, "pt"), strip.clip = "off",
-      strip.background = element_blank(), strip.text = element_text(size = 9),
-      legend.position = "bottom", legend.background = element_blank(),
-      legend.key = element_blank(), legend.text = element_text(size = 8)) +
-    labs(x = "", y = "")
+# Densities as shares of `top`, at which they reach the outer ring.
+scale_densities <- function(check, top) {
+  columns <- c("observed", "median", "low", "high")
+  check[columns] <- 0.9 * check[columns] / top
+  check
 }
 
-# Per-tag polar PPC grid: 8 columns, 0 deg at top and
-# clockwise, only the 0-deg label, two grey rings and a 0-deg spoke;
-# observed bootstrap black dashed + grey band, posterior-predictive in the
-# tag's treatment colour (colorblind) + band; bold tag titles; legend with
-# Data/Model plus the named treatments.
-individual_ppc_plot <- function(individual_ppc) {
-  ind_edge <- 0.55
-  ind_rmax <- ind_edge + 1.01
-  ind <- individual_ppc
-  # Twin panel order: treatment blocks (sorted treatment code), tags
-  # ascending within each block; the stable-sorted twin order is the one the
-  # grid reads off.
-  ind$taglabel <- as.character(ind$tag)
-  tags_by_treatment <- unlist(Map(
-    function(t) {
-      z <- as.character(tag_grid$tag[as.character(tag_grid$treatment) == t])
-      z[order(as.numeric(z))]
-    },
-    levels(df_track$treatment)))
-  ind$taglabel <- factor(ind$taglabel,
-    levels = intersect(unique(tags_by_treatment), unique(ind$taglabel)))
-  # The factor level names double as the display labels: manual scales
-  # match the data by level name, so the values and the scale keys must
-  # be byte-identical.
-  key_treat <- treatment_names[levels(df_track$treatment)]
-  ind$key <- ifelse(ind$source == "observed bootstrap", "Data",
-    key_treat[match(as.character(ind$treatment), levels(df_track$treatment))])
-  ind$key <- factor(ind$key, levels = c("Data", "Model", key_treat))
-  ind$fcol <- ifelse(ind$source == "observed bootstrap", "grey20",
-    treatment_colors[as.character(ind$treatment)])
-  # Peak normalization follows the Python twin: radius = 0.55 + 1 *
-  # d/peak_max, where peak_max is the maximum of all per-tag 90% band
-  # peaks, so the twin's 1.56 outer limit is preserved.
-  peak_max_ind <- max(ind$high)
-  ind$ymed <- pmin(ind_edge + ind$median / peak_max_ind, ind_rmax)
-  ind$ylow <- pmin(ind_edge + ind$low / peak_max_ind, ind_rmax)
-  ind$yhi <- pmin(ind_edge + ind$high / peak_max_ind, ind_rmax)
-  ind_obs <- ind[ind$source == "observed bootstrap", , drop = FALSE]
-  ind_ppc <- ind[ind$source == "posterior predictive", , drop = FALSE]
-  p_individual_ppc <- ggplot(ind, aes(x, ymed)) +
-    geom_ribbon(data = ind_obs, aes(ymin = ylow, ymax = yhi, group = tag),
-      fill = "grey20", alpha = 0.18, colour = NA) +
-    geom_ribbon(data = ind_ppc, aes(ymin = ylow, ymax = yhi, group = tag),
-      fill = ind_ppc$fcol, alpha = 0.28, colour = NA) +
-    geom_line(data = ind_obs, aes(group = tag), colour = "grey5",
-      linetype = "dashed", linewidth = 0.3) +
-    geom_line(data = ind_ppc, aes(group = tag, colour = key, linetype = key),
-      linewidth = 0.4) +
-    geom_path(data = polar_ring360(ind_edge), inherit.aes = FALSE, aes(x, y),
-      colour = "#cccccc", linewidth = 0.2) +
-    geom_path(data = polar_ring360(ind_edge + 0.5), inherit.aes = FALSE, aes(x, y),
-      colour = "#dbdbdb", linewidth = 0.2) +
-    geom_path(data = data.frame(x = c(0, 0), y = c(ind_edge, ind_rmax)),
-      inherit.aes = FALSE, aes(x, y), colour = "#d9d9d9", linewidth = 0.3) +
-    facet_wrap(~ taglabel, ncol = 8) +
-    scale_x_continuous(limits = c(0, 2 * pi), expand = c(0, 0),
-      breaks = 0, labels = "0°") +
-    coord_polar() +
-    scale_y_continuous(limits = c(0, ind_rmax), expand = c(0, 0)) +
-    scale_colour_manual(values = c(Data = "black", Model = "black",
-      setNames(treatment_colors[levels(df_track$treatment)], key_treat)), name = NULL) +
-    scale_linetype_manual(values = c(Data = "dashed", Model = "solid",
-      setNames(rep("solid", length(key_treat)), key_treat))) +
-    theme_minimal(base_size = 9) +
-    theme(axis.line = element_blank(), axis.ticks = element_blank(),
-      axis.text.y = element_blank(),
-      axis.text.x = element_text(size = 6, colour = "grey25"),
-      panel.grid = element_blank(), panel.border = element_blank(),
-      panel.spacing = grid::unit(-10, "pt"), strip.clip = "off",
-      strip.background = element_blank(),
-      strip.text = element_text(size = 7, face = "bold"),
-      legend.position = "none") +
-    labs(x = "", y = "")
+# The check of new bats, one ring per treatment on one scale.
+population_ppc_plot <- function(check, tag_grid) {
+  labels <- setNames(paste0(treatment_names, "\n", table(tag_grid$treatment), " bats"),
+                     names(treatment_names))
+  ppc_ring_plot(scale_densities(check, max(check$high, check$observed)), line = 0.6) +
+    facet_wrap(~ treatment, nrow = 1, labeller = labeller(treatment = labels))
+}
 
-  # One framed legend row under the grid (the twin of the shared Python
-  # fig.legend): Data (dashed), Model (solid) and the named treatments in
-  # one row, sized against the 6.9 in page width.
-  leg_items <- data.frame(
-    label = c("Data", "Model", key_treat),
-    colour = c("black", "black",
-      as.character(treatment_colors[levels(df_track$treatment)])),
-    dashed = c(TRUE, FALSE, rep(FALSE, length(key_treat))),
-    stringsAsFactors = FALSE)
-  # Hand-drawn one-row legend (the Python twin's fig.legend: six framed
-  # keys). A one-row gtable with explicit inch units has a deterministic
-  # width that centres itself in the full-width legend row; a gTree of
-  # absolute-inch children does not (its extent is viewport-dependent),
-  # which clipped the last key on the narrower 67-tag grid.
-  tw_in <- strwidth(leg_items$label, units = "inches") * (8 / 12)  # 8 pt glyphs
-  lbl_pad <- 0.04  # room for glyph anti-aliasing past the measured width
-  key_in <- 0.18; gkt_in <- 0.05; gi_in <- 0.10; leg_pad <- 0.08
-  row_in <- sum(tw_in) + nrow(leg_items) * (key_in + gkt_in) +
-    (nrow(leg_items) - 1) * gi_in + nrow(leg_items) * lbl_pad
-  if (2 * leg_pad + row_in > 5.7) {
-    key_in <- 0.14; gi_in <- 0.06
-    row_in <- sum(tw_in) + nrow(leg_items) * (key_in + gkt_in) +
-      (nrow(leg_items) - 1) * gi_in + nrow(leg_items) * lbl_pad
-  }
-  ws <- leg_pad
-  for (i in seq_len(nrow(leg_items))) {
-    ws <- c(ws, key_in, gkt_in, tw_in[i] + lbl_pad)
-    if (i < nrow(leg_items)) ws <- c(ws, gi_in)
-  }
-  ws <- c(ws, leg_pad)
-  leg_gtable <- gtable::gtable(widths = unit(ws, "in"), heights = unit(0.34, "in"))
-  leg_gtable <- gtable::gtable_add_grob(leg_gtable,
-    grid::rectGrob(gp = grid::gpar(fill = "white", col = "grey60", lwd = 0.3)),
-    t = 1, l = 1, r = length(ws))
-  for (i in seq_len(nrow(leg_items))) {
-    it <- leg_items[i, ]
-    ckey <- 1 + (i - 1) * 4 + 1  # columns: pad + per item (key, gap, label, gap)
-    leg_gtable <- gtable::gtable_add_grob(leg_gtable,
-      grid::segmentsGrob(x0 = unit(0, "npc"), x1 = unit(1, "npc"),
-        y0 = unit(0.5, "npc"), y1 = unit(0.5, "npc"), default.units = "npc",
-        gp = grid::gpar(col = it$colour, lwd = 1.1,
-          lty = if (it$dashed) "dashed" else "solid")), t = 1, l = ckey)
-    leg_gtable <- gtable::gtable_add_grob(leg_gtable,
-      grid::textGrob(it$label, x = unit(0, "npc"), y = unit(0.5, "npc"),
-        just = "left", gp = grid::gpar(fontsize = 8)), t = 1, l = ckey + 2)
-  }
-  base_ppc_grob <- ggplotGrob(p_individual_ppc)
-  base_rows <- max(base_ppc_grob$layout$b)
-  gt_ind <- gtable::gtable_add_rows(base_ppc_grob,
-    heights = unit(0.5, "in"), pos = base_rows + 1)
-  gt_ind <- gtable::gtable_add_grob(gt_ind, leg_gtable, t = base_rows + 1,
-    l = 1, r = max(base_ppc_grob$layout$r))
-  gt_ind
+# The check of each bat, with the bats of each treatment together. Each panel has its
+# own scale.
+individual_ppc_plot <- function(check) {
+  check <- scale_densities(check, ave(pmax(check$high, check$observed), check$tag, FUN = max))
+  tags <- check[!duplicated(check$tag), ]
+  place <- ave(seq_along(tags$tag), tags$treatment, FUN = seq_along) - 1L
+  rows <- cumsum(c(0, head(ceiling(table(tags$treatment) / 10), -1)))
+  row <- rows[as.integer(tags$treatment)] + place %/% 10
+  check$column <- (place %% 10)[match(check$tag, tags$tag)]
+  check$row <- row[match(check$tag, tags$tag)]
+  names_by_row <- setNames(rep("", max(row) + 1), 0:max(row))
+  names_by_row[as.character(rows)] <- treatment_names
+  ppc_ring_plot(check, line = 0.4) +
+    facet_grid(row ~ column, switch = "y", labeller = labeller(row = names_by_row)) +
+    theme(strip.text.x = element_blank(), strip.text.y.left = element_text(size = 8, hjust = 0),
+          strip.clip = "off", panel.spacing = grid::unit(1, "pt"))
 }
 
 # The directedness of each bat over the distance to its destination

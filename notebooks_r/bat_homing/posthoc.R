@@ -33,19 +33,10 @@ bat_diagnose_fit <- function(fit, angular = character(), parameters = NULL,
   summary_frame
 }
 
-theta_grid <- seq(0, 2 * pi, length.out = 360)
 KAPPA_UNIFORM <- 1e-6
 # Preserve the source post-hoc helpers' near-uniform proxy in display/PPC
 # summaries. The fitted mixture likelihood and the posterior component
 # probabilities use the exact uniform-circle density, as in Python.
-
-kde_vm <- function(y, theta = theta_grid, kappa = 30) {
-  # Matrix form of the grid-point averages: exp(vonmises_logpdf(t, y, kappa))
-  # = exp(kappa*cos(t - y)) / (2*pi*I0(kappa)); rowMeans takes the mean
-  # over the observations at each grid point, as the vapply did.
-  rowMeans(exp(kappa * cos(outer(theta, y, `-`))) /
-    (2 * pi * besselI(kappa, 0, expon.scaled = FALSE)))
-}
 
 response_parameters <- function(fit, newdata, mixture = FALSE,
                                 population = FALSE, draw_ids = NULL) {
@@ -213,40 +204,6 @@ log_evid_ratio <- function(y, mu, kappa) {
   kappa * (cos(y - mu) - 1) - log(besselI(kappa, 0, expon.scaled = TRUE))
 }
 
-hist_pdf <- function(y) hist(wrap_pi(y), breaks = bins, plot = FALSE)$density
-
-sim_one_tag <- function(j, d) {
-  n <- length(tag_rows[[j]])
-  goal <- runif(n) < ppc_par$p[j, d]
-  # One n-draw call per component: the draw stream of each call matches
-  # the n-scalar-call stream exactly (probed), at a large constant-factor
-  # speedup. The two pools are drawn separately rather than interleaved
-  # row by row, so replicated steps here are stream-different (though
-  # distribution-identical) to the earlier interleaved version.
-  gd <- as.numeric(circular::rvonmises(n, vmu(ppc_par$mu[j, d]),
-    ppc_par$kappa[j, d], control.circular = vm_ctrl))
-  fd <- as.numeric(circular::rvonmises(n, vmu(0), KAPPA_UNIFORM,
-    control.circular = vm_ctrl))
-  wrap_pi(ifelse(goal, gd, fd))
-}
-
-hier_y <- function(ys) {
-  selected <- sample.int(length(ys), length(ys), replace = TRUE)
-  unlist(lapply(selected, function(j) {
-    y <- ys[[j]]
-    y[sample.int(length(y), length(y), replace = TRUE)]
-  }), use.names = FALSE)
-}
-
-band_table <- function(draws, x, treatment, source, kind, equal_tail = FALSE) {
-  # draws are [grid x draws]; summarize each grid row independently.
-  # Pointwise 90% HDI bands, matching the paper. equal_tail is kept for the
-  # notebook's existing calls and no longer switches to quantile bands.
-  bounds <- t(apply(draws, 1, linear_hdi, prob = 0.90))
-  data.frame(x = x, median = apply(draws, 1, median), low = bounds[, 1],
-    high = bounds[, 2], treatment = treatment, source = source, kind = kind)
-}
-
 # The mean directedness of each bat in bins of the distance to its destination.
 # steps has one row per step, with tag, treatment and dist_to_dest_grad_m (m), and
 # directedness is [steps x draws]. In each draw, the steps of a bat that fall in a
@@ -386,6 +343,65 @@ bat_new_individual_density <- function(fit, theta, n_draws = 500L, n_individuals
                  t(apply(d, 2, interval_row, prob = prob)))
     }))
   }))
+}
+
+# Mean direction, concentration and mixture weight [bats x draws] of as many new bats
+# as observed. `treatment` is the treatment of each bat, and the differences between
+# bats are drawn from their fitted distributions.
+bat_new_individuals <- function(fit, treatment, n_draws) {
+  draws <- bat_population_draws(fit, n_draws)
+  S <- length(draws$idx)
+  G <- length(treatment)
+  normal <- function(sd) t(matrix(rnorm(S * G), S) * sd)
+  list(mu = t(draws$mu[, treatment]) + vapply(draws$direction_kappa, function(k) rvm0(G, k), numeric(G)),
+       kappa = softplus(t(draws$eta_kappa[, treatment]) + normal(draws$kappa_sd)),
+       p = plogis(t(draws$logit_w[, treatment]) + normal(draws$w_sd)))
+}
+
+# The kernel density of the bearings beside those of bearings simulated from the
+# mixture, with the same numbers of bats and steps: per treatment for new bats
+# (level = "population", every bat with the same weight), or for each observed bat
+# (level = "individual"). One row per angle and treatment or bat, with the observed
+# density and the median and 90% HDI of the simulated ones.
+bat_ppc <- function(fit, df_track, tag_grid, level, n_draws = 400L, seed = 123) {
+  set.seed(seed)
+  theta <- seq(-pi, pi, length.out = 181L)
+  treatment <- as.integer(tag_grid$treatment)
+  bearings <- split(df_track$HeadingRadians, df_track$tag)[as.character(tag_grid$tag)]
+  bw <- if (level == "population") 30 else 15
+  parameters <- if (level == "population") bat_new_individuals(fit, treatment, n_draws) else {
+    idx <- bat_population_draws(fit, n_draws)$idx
+    response_parameters(fit, tag_grid, mixture = TRUE, draw_ids = idx)
+  }
+  # Bearings are counted in bins of 1 degree, so that one matrix product gives the
+  # densities of all simulations of a bat. The kernels are more than 10 degrees wide.
+  edges <- seq(-180, 180) * pi / 180
+  mids <- (edges[-1] + edges[-361]) / 2
+  kernel <- exp(bw * (cos(outer(theta, mids, "-")) - 1)) /
+    (2 * pi * besselI(bw, 0, expon.scaled = TRUE))
+  density <- function(y) kernel %*% tabulate(findInterval(wrap_pi(y), edges, all.inside = TRUE), 360L) /
+    length(y)
+  observed <- vapply(bearings, density, numeric(length(theta)))
+  simulated <- lapply(seq_along(bearings), function(j) {
+    n <- length(bearings[[j]])
+    vapply(seq_len(ncol(parameters$mu)), function(d) {
+      directed <- runif(n) < parameters$p[j, d]
+      y <- runif(n, -pi, pi)
+      y[directed] <- parameters$mu[j, d] + rvm0(sum(directed), parameters$kappa[j, d])
+      density(y)
+    }, numeric(length(theta)))
+  })
+  compare <- function(rows, tag) {
+    average <- Reduce(`+`, simulated[rows]) / length(rows)
+    bounds <- t(apply(average, 1, function(x) c(median(x), linear_hdi(x, 0.90))))
+    data.frame(theta = theta, treatment = tag_grid$treatment[rows[1]], tag = tag,
+               observed = rowMeans(observed[, rows, drop = FALSE]), median = bounds[, 1],
+               low = bounds[, 2], high = bounds[, 3])
+  }
+  if (level == "population")
+    do.call(rbind, lapply(sort(unique(treatment)), function(t) compare(which(treatment == t), NA)))
+  else
+    do.call(rbind, lapply(seq_along(bearings), function(j) compare(j, names(bearings)[j])))
 }
 
 # The density of the bearings of the observed bats `tags` at the angles `theta`,

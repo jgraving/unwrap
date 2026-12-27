@@ -50,8 +50,6 @@ from unwrap.link import circular_modulo, softplus
 from .posthoc import (
     KAPPA_UNIFORM,
     stack_draws,
-    summarize_band,
-    format_polar,
 )
 
 from .plot_common import (  # noqa: E402
@@ -79,8 +77,8 @@ from .treatment_plots import (  # noqa: E402
     plot_mean_hdi_horizontal_on_ax,
 )
 from .ppc_plots import (  # noqa: E402
-    plot_ppc_by_treatment,
-    plot_individual_ppc_grid,
+    plot_population_ppc,
+    plot_individual_ppc,
 )
 from .curve_plots import (  # noqa: E402
     plot_population_curve_smooth_compact,
