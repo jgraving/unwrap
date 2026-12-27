@@ -147,7 +147,7 @@ CHAINS <- 4L
 # check.
 ITER <- 8000L
 WARMUP <- 4000L
-N_PREDICTIVE <- if (quick_run) 50L else 400L
+N_PREDICTIVE <- if (quick_run) 50L else 4000L
 # These are execution budgets, not convergence claims. Keep the complete
 # dataset and both model structures; hard gates apply at either budget.
 ```
@@ -482,7 +482,7 @@ save_figure(population_ppc_plot(population_checks), "population_ppc", 5, 2.7)
 
 ```
 
-The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. *Data* is the kernel density of the observed headings, which are also shown as dots. *Model* is the median and 90% HDI of the same density for the simulated headings. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
+The figure below checks each locust, with new headings of the same locust simulated from the model with two directions. *Data* is the kernel density of the observed headings, which are also shown as dots. *Model* is the median and 90% HDI of the same density for the simulated headings. We simulate as many headings as each individual has, so the band is wider for individuals with few headings. The kernel is also wider for them (`kde_concentration`), in the data and the model. Some locusts turn mostly to one side, and others turn to both sides. The model reproduces both. This checks the distribution of the headings, not their order in time.
 
 ```{r}
 #| cell-id: "p3-ppc-ind"

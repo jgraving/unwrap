@@ -327,7 +327,7 @@ example_bats <- c(7550, 7617, 7547, 7588)
 example_title <- "Example individuals"
 angles_line <- seq(-pi, pi, length.out = 361)
 density_single <- bat_individual_density(fit_single, df_track, example_bats, angles_line,
-                                         kernel = KAPPA_KDE_INDIVIDUAL)
+                                         kernel = kde_concentration)
 
 p_bats_single <- individual_bearings_plot(list("Single von Mises" = density_single), df_track,
                                           example_title)
@@ -409,7 +409,7 @@ The concentration is higher than in the first model, because it now describes on
 ```{r}
 #| cell-id: "mixture-individual-figure"
 density_all <- bat_individual_density(fit_all, df_track, example_bats, angles_line,
-                                         kernel = KAPPA_KDE_INDIVIDUAL)
+                                         kernel = kde_concentration)
 p_bats_all <- individual_bearings_plot(
   list("Single von Mises" = density_single, "Mixture" = density_all), df_track, example_title)
 save_figure(p_bats_all, "example_bats_mixture", 7.4, 2.4)
@@ -671,7 +671,7 @@ We compare the bearings with bearings simulated from the mixture, with the same 
 ```{r}
 #| cell-id: "goldshtein-bats-081"
 # 2,000 posterior draws, with one simulated dataset each.
-N_PPC_DRAWS <- if (quick_run) 50L else 2000L
+N_PPC_DRAWS <- if (quick_run) 50L else 4000L
 population_ppc <- bat_ppc(fit_all, df_track, tag_grid, "population", N_PPC_DRAWS)
 individual_ppc <- bat_ppc(fit_all, df_track, tag_grid, "individual", N_PPC_DRAWS)
 ```
@@ -695,7 +695,7 @@ save_figure(individual_ppc_plot(individual_ppc), "bat_individual_ppc", 7.2, 5.8)
 round(with(individual_ppc, mean(observed >= low & observed <= high)), 2)
 ```
 
-The densities have the same shape for most bats, but the observed one is more uneven. On average, it is inside the 90% HDI at 81% of the angles. One reason is that successive bearings are more similar than the model assumes, so a bat has several bearings in nearly the same direction. The [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines this.
+The densities have the same shape for most bats, but the observed one is more uneven. On average, it is inside the 90% HDI at 82% of the angles. One reason is that successive bearings are more similar than the model assumes, so a bat has several bearings in nearly the same direction. The [correlated steps example](../correlated_steps/correlated_steps.ipynb) examines this.
 
 ## Where along the flight are the bats directed?
 
