@@ -238,7 +238,7 @@ def gain_panel(cell, table, labels, rows, groups, rng):
     neighbors are written once, below the second. ``rows`` names both. Returns the axes
     of the gains."""
     fig = plt.gcf()
-    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.3], hspace=0.12)
+    grid = cell.subgridspec(2, 1, height_ratios=[1, 0.3], hspace=0.32)
     ax, strip = fig.add_subplot(grid[0]), fig.add_subplot(grid[1])
     for i, c in enumerate(labels):
         g = table[table["condition"] == c]
@@ -258,8 +258,12 @@ def gain_panel(cell, table, labels, rows, groups, rng):
         ax.text((start + stop) / 2, 1.03, text, transform=ax.get_xaxis_transform(), ha="center",
                 va="bottom", fontsize=6.5, color=DARK)
     share = 100 * table.groupby("condition")[["passed", "other"]].mean().loc[list(labels)]
-    for name, color, shift in (("passed", TRUE_MODEL, -0.15), ("other", OTHER_MODEL, 0.15)):
-        strip.bar(np.arange(len(labels)) + shift, share[name], width=0.28, color=color)
+    for name, color, shift, label in (("passed", TRUE_MODEL, -0.15, "true model"),
+                                      ("other", OTHER_MODEL, 0.15, "other model")):
+        strip.bar(np.arange(len(labels)) + shift, share[name], width=0.28, color=color, label=label)
+    strip.legend(loc="lower left", bbox_to_anchor=(0, 1.1), ncol=2, fontsize=6.5, frameon=False,
+                 borderaxespad=0.2, borderpad=0, columnspacing=1.4, handletextpad=0.4,
+                 handlelength=1.0, handleheight=0.8)
     strip.set_ylim(0, 100)
     strip.set_yticks([0, 50, 100])
     strip.set_ylabel("Converged\n(%)", fontsize=6.5, labelpad=2, rotation=0, ha="right", va="center")
@@ -292,7 +296,7 @@ def mixtures_figure(entries):
     and correlated steps are not shown: an individual that keeps another heading for a
     while has a second direction, which a mixture describes correctly."""
     rng = np.random.default_rng(0)
-    fig = plt.figure(figsize=(7.2, 7.0))
+    fig = plt.figure(figsize=(7.2, 7.3))
     gs = fig.add_gridspec(3, 1, hspace=0.48, left=0.106, right=0.985, top=0.95, bottom=0.065,
                           height_ratios=[1.2, 1.2, 0.9])
     two = {c: (f"{d['separation']}°", f"{d['weight']:g}") for c, d in enumerate(STUDIES["two_directions"][1])
@@ -314,9 +318,8 @@ def mixtures_figure(entries):
     panel_label(ax, "b", x=-0.055, y=1.03)
     handles = [mpl.lines.Line2D([], [], ls="", marker="o", ms=3, color=TRUE_MODEL, label="true model converged"),
                mpl.lines.Line2D([], [], ls="", marker="o", ms=3, mfc="none", mec=GREY, label="true model did not converge"),
-               mpl.patches.Patch(color=OTHER_MODEL, label="other model converged"),
                mpl.lines.Line2D([], [], color=DARK, lw=1.2, label="median")]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=4, fontsize=6.5,
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.005), ncol=3, fontsize=6.5,
                frameon=False, columnspacing=1.4, handletextpad=0.4)
 
     bottom = gs[2].subgridspec(1, 4, wspace=0.42)
