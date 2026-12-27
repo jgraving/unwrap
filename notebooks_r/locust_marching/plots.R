@@ -59,9 +59,9 @@ grid_color_key <- function(n_rows, n_cols) {
     annotate("text", x = -0.60, y = 0.5, label = "high", hjust = 1, size = 2.3) +
     annotate("text", x = -1.60, y = n_rows / 2, label = "Order", angle = 90,
       size = 2.3) +
-    coord_equal() +
+    coord_equal(clip = "off") +
     theme_void(base_size = 7) +
-    theme(plot.margin = margin(1.5, 1.5, 1.5, 1.5, "pt"))
+    theme(plot.margin = margin(1.5, 6, 1.5, 6, "pt"))
 }
 
 trajectory_grid_plot <- function(df, n_cols) {
@@ -216,10 +216,10 @@ stimulus_grid_plot <- function() {
       size = 2.3) +
     annotate("text", x = -1.75, y = n_rows_s / 2, label = "Order",
       angle = 90, size = 2.3) +
-    coord_equal() +
+    coord_equal(clip = "off") +
     labs(title = "") +
     theme_void(base_size = 7) +
-    theme(plot.margin = margin(1.5, 1.5, 1.5, 1.5, "pt"))
+    theme(plot.margin = margin(1.5, 6, 1.5, 6, "pt"))
   p_title <- ggplot(data.frame(), aes(x = 0, y = 0)) +
     # Plotmath superscript with the minus as text, so every glyph is Arial
     # (Arial has no superscript minus, U+207B).
