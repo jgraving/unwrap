@@ -161,11 +161,11 @@ ppc_plot <- function(levels, observed, predicted) {
   one <- function(which) ggplot(intervals[intervals$panel == which, ], aes(x, colour = name)) +
     geom_errorbar(aes(ymin = low, ymax = high), width = 0.04, linewidth = 0.6) +
     geom_point(aes(y = center), size = 1.5) +
-    geom_point(data = points[points$panel == which, ], aes(x, value, shape = "Observed"),
+    geom_point(data = points[points$panel == which, ], aes(x, value, shape = "Data"),
                inherit.aes = FALSE, fill = "white", colour = TRUTH_COLOR, size = 2) +
     scale_colour_manual(values = DENSITY_COLORS, breaks = names(predicted), name = NULL,
                         labels = paste(names(predicted), "(90% predictive interval)")) +
-    scale_shape_manual(values = c(Observed = 21), name = NULL) + cue_axis()
+    scale_shape_manual(values = c(Data = 21), name = NULL) + cue_axis()
   patchwork::wrap_plots(one("direction") + direction_axis(),
     one("length") + coord_cartesian(ylim = c(0, 1), expand = FALSE, xlim = c(-1.07, 1.07)) +
       labs(y = "Mean resultant length"), guides = "collect") & theme(legend.position = "bottom")
