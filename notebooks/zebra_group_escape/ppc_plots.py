@@ -157,10 +157,10 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
                               (top[2], dir_pop_group, "group_direction")):
         draw_binned(ax, table, column)
         ax.set_xlabel("Neighbor alignment" if column == "alignment" else "Neighbor direction")
-        ax.set_title("Population")
+        ax.set_title("Population level")
     draw_individuals(individuals[0], indiv, positions)
     draw_individuals(individuals[1], dir_ind, positions)
-    individuals[0].set_title("Individuals")
+    individuals[0].set_title("Individual level")
     individuals[1].set_xlabel("Individual")
     for ax in (top[0], individuals[0]):
         unit_y_axis(ax)
