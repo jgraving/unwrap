@@ -40,7 +40,7 @@ The approach also changes how fast, how close together and how well aligned the 
 
 The data are four drone flights over Grevy's zebras (*Equus grevyi*) at Mpala Conservancy, Kenya (observations 066, 074, 083 and 088, with 11 to 18 zebras each), from B. Koger et al., *Journal of Animal Ecology* **92**(7), 1357–1371 (2023), [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904). Body orientations (from the base of the tail to the base of the neck) come from tracking with DeepPoseKit (J. M. Graving et al., *eLife* **8**, e47994 (2019), [doi:10.7554/eLife.47994](https://doi.org/10.7554/eLife.47994)). The approach starts at the frame in which the first animal noticed the observers. We leave out the impala that appear in two flights.
 
-The models are the same as in the [Python notebook](https://circularstats.org/unwrap/notebooks/zebra_group_escape/), which also shows the map of the flight, the whole predicted distributions, maps of two predictors at a time and checks of the mean direction.
+The models are the same as in the [Python notebook](https://circularstats.org/unwrap/notebooks/zebra_group_escape/), which also shows the whole predicted distributions, maps of two predictors at a time and checks of the mean direction.
 
 ## Setup
 
@@ -55,7 +55,7 @@ The models are the same as in the [Python notebook](https://circularstats.org/un
 # the R setup page first (docs/getting-started-r.md).
 
 required <- c("brms", "posterior", "loo", "circular", "ggplot2", "patchwork",
-  "ragg", "arrow")
+  "ragg", "arrow", "png", "jsonlite")
 missing <- required[!vapply(required, requireNamespace, logical(1),
   quietly = TRUE)]
 if (length(missing))
@@ -102,6 +102,7 @@ source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "posthoc.R"))
 source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "plots.R"))
 source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "before_after.R"))
+source(file.path(repo_root, "notebooks_r", "zebra_group_escape", "maps.R"))
 use_arial()  # set every figure in Arial; stops if Arial is not installed
 
 # The figure code writes to the repository-relative figures directory.
@@ -162,6 +163,17 @@ df_steps <- build_step_table(data_dir)
 df_steps$Track <- factor(df_steps$Track, levels = unique(df_steps$Track))
 stopifnot(nrow(df_steps) == 5862L, nlevels(df_steps$Track) == 59L)
 head(df_steps)
+```
+
+The maps below show the steps of each flight. For one focal zebra per flight, each step is an arrow, orange before the approach and purple after it. The steps of the other zebras are thin lines. All maps have the same scale and north at the top. The aerial image is available for flight 088 only.
+
+```{r}
+#| cell-id: "step-maps"
+map_image <- zebra_map_image(data_dir)  # the aerial image of flight 088
+zebra_save_step_map(df_steps, "observation066")
+zebra_save_step_map(df_steps, "observation074")
+zebra_save_step_map(df_steps, "observation083")
+zebra_save_step_map(df_steps, "observation088", map_image)
 ```
 
 The periods differ a lot in how much data they have. Flight 074 has only 55 steps before the approach, and flight 083 has only 74 steps from 4 zebras after it. The neighbors are usually well aligned, with a mean alignment of 0.72 to 0.97 per flight and period (0.63 in flight 083 after the approach).

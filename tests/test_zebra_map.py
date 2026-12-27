@@ -1,11 +1,11 @@
-"""Tests for the zebra escape-map figure path.
+"""Tests for the zebra maps.
 
 Everything runs on synthetic fixtures: a fake ``zebra_bearings`` data
 directory (tiny mosaic tiles + posture parquets) and hand-built
-trajectories, so no ``unwrap-data`` checkout is needed. Covers the two
+step tables, so no ``unwrap-data`` checkout is needed. Covers the two
 map loaders in ``unwrap.datasets`` (tile stitching, window slicing,
-downsampling; posture split loading), the distance-mode arrow sampler in
-``zebra_group_escape.plots``, and a smoke render of the map panel.
+downsampling; posture split loading) and the maps of the steps in
+``zebra_group_escape.plots``.
 """
 import json
 import sys
@@ -25,7 +25,7 @@ sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
 from unwrap.datasets import (  # noqa: E402
     load_zebra_group_escape_mosaic, load_zebra_group_escape_postures)
-from zebra_group_escape import plots  # noqa: E402
+from zebra_group_escape import data, plots  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -149,149 +149,54 @@ def test_postures_missing_observation_errors(data_tree):
 
 
 # ---------------------------------------------------------------------------
-# frames_every_distance_greedy
+# maps of the steps
 # ---------------------------------------------------------------------------
 
-def test_greedy_sampler_fixed_spacing():
-    # start_offset 0 places the first arrow at the frame right after the
-    # anchor, then every spacing_m from the last anchor (published behavior)
-    x = np.arange(20, dtype=float)
-    y = np.zeros_like(x)
-    idx = plots.frames_every_distance_greedy(x, y, spacing_m=3.0)
-    assert list(idx) == [1, 4, 7, 10, 13, 16, 19]
-
-
-def test_greedy_sampler_start_offset():
-    x = np.arange(20, dtype=float)
-    y = np.zeros_like(x)
-    idx = plots.frames_every_distance_greedy(x, y, spacing_m=3.0, start_offset_m=10.0)
-    assert list(idx) == [10, 13, 16, 19]
-
-
-def test_greedy_sampler_gap_reanchors():
-    # 1 m apart, NaN gap on 5..7; after the gap the walk re-anchors at 8
-    # and the next placement lands at 11 (8 + 3 m)
-    x = np.arange(12, dtype=float)
-    y = np.zeros_like(x)
-    x[5:8] = np.nan
-    y[5:8] = np.nan
-    idx = plots.frames_every_distance_greedy(x, y, spacing_m=3.0)
-    assert list(idx) == [1, 4, 11]
-
-
-def test_greedy_sampler_all_nan_empty():
-    x = np.full(10, np.nan)
-    y = np.full(10, np.nan)
-    assert len(plots.frames_every_distance_greedy(x, y, spacing_m=1.0)) == 0
-
-
-def test_greedy_sampler_bad_spacing():
-    with pytest.raises(ValueError):
-        plots.frames_every_distance_greedy([1.0, 2.0], [0.0, 0.0], spacing_m=0.0)
-
-
-# ---------------------------------------------------------------------------
-def test_decimate_points_endpoints_and_spacing():
-    rng = np.random.default_rng(7)
-    x = np.cumsum(rng.normal(0.05, 0.1, 2000))
-    y = np.cumsum(rng.normal(0.0, 0.1, 2000))
-    sel = plots.decimate_points(x, y, spacing_m=1.0)
-    assert sel[0] == 0 and sel[-1] == 1999
-    assert np.all(np.diff(sel) > 0)
-    pts = np.column_stack([x[sel], y[sel]])
-    d = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 1]))
-    # every greedy-placed vertex is at least spacing_m from the previous
-    # kept vertex (the final endpoint is appended unconditionally)
-    assert np.all(d[:-1] >= 1.0 - 1e-9)
-
-
-def test_decimate_points_nan_runs_select_nothing():
-    x = np.arange(100, dtype=float)
-    y = np.zeros(100)
-    x[40:60] = np.nan
-    sel = plots.decimate_points(x, y, 10.0)
-    assert not np.isin(sel, np.arange(40, 60)).any()
-    assert sel[0] == 0 and sel[-1] == 99
-
-
-def test_decimate_points_two_valid_points():
-    x = np.array([1.0, np.nan, np.nan, 4.0])
-    y = np.array([0.0, np.nan, np.nan, 0.0])
-    sel = plots.decimate_points(x, y, 10.0)
-    assert list(sel) == [0, 3]
-
-
-# plot_escape_map smoke
-# ---------------------------------------------------------------------------
-
-def _map_inputs():
-    img, extent = IMG, (EXTENT["left"], EXTENT["right"], EXTENT["bottom"], EXTENT["top"])
-    pos = pd.DataFrame({
-        "frame": np.tile(np.arange(10), 3),
-        "track_number": np.repeat([f"observationT-{t}" for t in range(3)], 10),
-        "kp0_x": np.concatenate([t + np.arange(10) for t in range(3)]).astype(float),
-        "kp0_y": np.full(30, 2.0),
+def _steps(observation="observation066"):
+    """Two zebras with 5 m steps: the focal one east then north, with the
+    approach before its last step; the other one two steps south."""
+    focal = data.FOCAL_INDIVIDUALS[observation]
+    return pd.DataFrame({
+        "Observation": observation,
+        "Track": [focal] * 3 + [f"{observation}-99"] * 2,
+        "X": [5.0, 10.0, 10.0, 20.0, 20.0],
+        "Y": [0.0, 0.0, 5.0, 15.0, 10.0],
+        "Heading": [np.pi / 2, np.pi / 2, 0.0, np.pi, np.pi],
+        "Approach": [0, 0, 1, 0, 1],
     })
-    bearings = pd.DataFrame({
-        "track_number": np.repeat("observationT-0", 10),
-        "frame": np.arange(10),
-        "compass_bearing": np.linspace(0, 90, 10),
-        "pre_scare": np.arange(10) < 5,
-    })
-    return img, extent, pos, bearings
 
 
-def test_plot_escape_map_distance_mode_smoke():
-    img, extent, pos, bearings = _map_inputs()
-    fig = plots.plot_escape_map(
-        img, extent, pos, bearings, focal_track="observationT-0",
-        arrow_mode="distance", arrows_every_m=3.0, arrow_length=0.5,
-        save=False,
-    )
-    ax = fig.axes[0]
+def test_step_ends_go_one_step_back_along_the_heading():
+    start, end = plots.step_ends(_steps())
+    assert np.allclose(start, [[0, 0], [5, 0], [10, 0], [20, 20], [20, 15]])
+    assert np.allclose(end[:3], [[5, 0], [10, 0], [10, 5]])
+
+
+def test_draw_step_map_arrows_for_the_focal_zebra_and_lines_for_the_others():
     from matplotlib.collections import LineCollection
+    from matplotlib.colors import to_rgba
     from matplotlib.patches import FancyArrowPatch
-    lc = [c for c in ax.collections if isinstance(c, LineCollection)]
-    arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
-    # focal + non-focal LineCollections; arrows at frames 1,4,7 (sampler
-    # candidates [1,4,7,10,...] intersected with the bearing frames 0..9)
-    assert len(lc) >= 2
-    assert len([a for a in arrows if a.get_zorder() == 4.0]) == 3
-    plt.close(fig)
-
-
-def test_draw_escape_map_distance_uses_frame_ids():
-    img, extent, pos, bearings = _map_inputs()
-    pos["frame"] = 100 + 2 * pos["frame"]
-    bearings["frame"] = 100 + 2 * bearings["frame"]
+    steps = _steps()
     fig, ax = plt.subplots()
     try:
-        plots.draw_escape_map(
-            ax, img, extent, pos, bearings, focal_track="observationT-0",
-            arrows_every_m=3.0, frame_max=108,
-        )
-        assert len(ax.patches) == 2  # focal rows 1 and 4, frames 102 and 108
+        plots.draw_step_map(ax, steps, steps["Track"][0])
+        arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+        assert [a.get_facecolor() for a in arrows] == [
+            to_rgba(c) for c in (plots.PRE_COLOR, plots.PRE_COLOR, plots.POST_COLOR)]
+        lines, = [c for c in ax.collections if isinstance(c, LineCollection)]
+        assert np.allclose(lines.get_segments(), [[[20, 20], [20, 15]], [[20, 15], [20, 10]]])
     finally:
         plt.close(fig)
 
 
-def test_plot_escape_map_time_mode_smoke():
-    img, extent, pos, bearings = _map_inputs()
-    fig = plots.plot_escape_map(
-        img, extent, pos, bearings, focal_track="observationT-0",
-        arrow_mode="time", fps=1.0, arrow_every_s=1.0, arrow_length=0.5,
-        save=False,
-    )
-    from matplotlib.patches import FancyArrowPatch
-    arrows = [p for p in fig.axes[0].patches
-              if isinstance(p, FancyArrowPatch) and p.get_zorder() == 4.0]
-    assert len(arrows) == 10  # every frame at 1 fps / 1 s spacing
-    plt.close(fig)
-
-
-def test_plot_escape_map_bad_mode():
-    img, extent, pos, bearings = _map_inputs()
-    with pytest.raises(ValueError, match="arrow_mode"):
-        plots.plot_escape_map(img, extent, pos, bearings,
-                              focal_track="observationT-0",
-                              arrow_mode="sideways", save=False)
+@pytest.mark.parametrize("observation", data.OBSERVATIONS)
+def test_plot_step_map_draws_every_flight(observation):
+    image = dict(img=IMG, extent=(0, 10, 0, 4)) if observation == "observation088" else {}
+    fig = plots.plot_step_map(_steps(observation), observation, save=False, **image)
+    try:
+        ax, = fig.axes
+        assert ax.get_title() == f"Flight {observation[-3:]}"
+        assert len(ax.images) == len(image) // 2
+        assert ax.get_legend() is not None
+    finally:
+        plt.close(fig)
