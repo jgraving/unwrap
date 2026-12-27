@@ -33,7 +33,7 @@ def plan(driver, tmp_path_factory, monkeypatch_module):
     monkeypatch_module.setattr(driver, "zebra_group_fits", lambda c, o: cache / "fits")
     monkeypatch_module.setattr(driver, "zebra_before_after_fit", lambda c, o: cache / "ba.nc")
     monkeypatch_module.setattr(driver, "model_figure_fits", lambda c, o: cache / "model-fits")
-    monkeypatch_module.setattr(driver, "simulation_runs", lambda c: cache / "runs")
+    monkeypatch_module.setattr(driver, "simulation_runs", lambda c, *a: cache / "runs")
     return driver.targets(cache, offline=True, only=None)
 
 

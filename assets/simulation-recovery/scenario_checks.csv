@@ -1,0 +1,227 @@
+study,condition,design,fit,datasets,passed,worst_rhat,divergent_fits,median_seconds
+individual_directions,0,"truth=neither, n_ind=20",neither,100,100,1.0044,0,8.5112
+individual_directions,0,"truth=neither, n_ind=20",concentration,100,100,1.005,0,8.7026
+individual_directions,0,"truth=neither, n_ind=20",agreement,100,100,1.0055,0,10.466
+individual_directions,0,"truth=neither, n_ind=20",both,100,100,1.0063,0,10.676
+individual_directions,0,"truth=neither, n_ind=20",shared direction,100,96,1.5513,1,3.9054
+individual_directions,1,"truth=neither, n_ind=60",neither,100,100,1.0057,0,19.793
+individual_directions,1,"truth=neither, n_ind=60",concentration,100,100,1.0062,0,19.692
+individual_directions,1,"truth=neither, n_ind=60",agreement,100,100,1.006,0,24.591
+individual_directions,1,"truth=neither, n_ind=60",both,100,100,1.0061,0,25.313
+individual_directions,1,"truth=neither, n_ind=60",shared direction,100,100,1.0053,0,7.9862
+individual_directions,2,"truth=concentration, n_ind=20",neither,100,100,1.0046,0,8.5236
+individual_directions,2,"truth=concentration, n_ind=20",concentration,100,99,1.0117,0,8.7833
+individual_directions,2,"truth=concentration, n_ind=20",agreement,100,100,1.0054,0,10.468
+individual_directions,2,"truth=concentration, n_ind=20",both,100,100,1.0084,0,10.772
+individual_directions,2,"truth=concentration, n_ind=20",shared direction,100,98,1.5305,0,4.0351
+individual_directions,3,"truth=concentration, n_ind=60",neither,100,100,1.0056,0,20.192
+individual_directions,3,"truth=concentration, n_ind=60",concentration,100,100,1.0054,0,20.369
+individual_directions,3,"truth=concentration, n_ind=60",agreement,100,100,1.0071,0,25.25
+individual_directions,3,"truth=concentration, n_ind=60",both,100,100,1.0071,0,25.793
+individual_directions,3,"truth=concentration, n_ind=60",shared direction,100,100,1.0069,0,7.9891
+individual_directions,4,"truth=agreement, n_ind=20",neither,100,100,1.0059,0,8.3056
+individual_directions,4,"truth=agreement, n_ind=20",concentration,100,100,1.0074,0,8.5472
+individual_directions,4,"truth=agreement, n_ind=20",agreement,100,100,1.0071,0,10.672
+individual_directions,4,"truth=agreement, n_ind=20",both,100,100,1.0072,0,10.677
+individual_directions,4,"truth=agreement, n_ind=20",shared direction,100,97,1.0149,2,4.023
+individual_directions,5,"truth=agreement, n_ind=60",neither,100,100,1.006,0,19.667
+individual_directions,5,"truth=agreement, n_ind=60",concentration,100,100,1.0072,0,20.131
+individual_directions,5,"truth=agreement, n_ind=60",agreement,100,100,1.0069,0,25.653
+individual_directions,5,"truth=agreement, n_ind=60",both,100,100,1.0054,0,26.154
+individual_directions,5,"truth=agreement, n_ind=60",shared direction,100,99,1.5304,0,8.3023
+individual_directions,6,"truth=both, n_ind=20",neither,100,100,1.0048,0,8.3621
+individual_directions,6,"truth=both, n_ind=20",concentration,100,100,1.0075,0,8.7342
+individual_directions,6,"truth=both, n_ind=20",agreement,100,100,1.0053,0,10.563
+individual_directions,6,"truth=both, n_ind=20",both,100,100,1.0065,0,10.817
+individual_directions,6,"truth=both, n_ind=20",shared direction,100,97,1.0093,3,3.9987
+individual_directions,7,"truth=both, n_ind=60",neither,100,100,1.0061,0,19.912
+individual_directions,7,"truth=both, n_ind=60",concentration,100,100,1.0062,0,20.177
+individual_directions,7,"truth=both, n_ind=60",agreement,100,100,1.0057,0,25.916
+individual_directions,7,"truth=both, n_ind=60",both,100,100,1.0057,0,26.009
+individual_directions,7,"truth=both, n_ind=60",shared direction,100,100,1.0059,0,8.3122
+few_individuals,0,"n_ind=5, agreement=3.0, effect=True","treatment, narrow",100,99,1.0062,1,9.0207
+few_individuals,0,"n_ind=5, agreement=3.0, effect=True","no treatment, narrow",100,99,1.0086,1,7.3938
+few_individuals,0,"n_ind=5, agreement=3.0, effect=True","treatment, wide",100,96,1.0656,4,8.2991
+few_individuals,0,"n_ind=5, agreement=3.0, effect=True","no treatment, wide",100,96,1.0093,4,7.4701
+few_individuals,1,"n_ind=5, agreement=3.0, effect=False","treatment, narrow",100,99,1.0068,1,9.1505
+few_individuals,1,"n_ind=5, agreement=3.0, effect=False","no treatment, narrow",100,97,1.1073,1,7.3663
+few_individuals,1,"n_ind=5, agreement=3.0, effect=False","treatment, wide",100,94,1.0197,5,8.3434
+few_individuals,1,"n_ind=5, agreement=3.0, effect=False","no treatment, wide",100,95,1.0094,4,7.4458
+few_individuals,2,"n_ind=5, agreement=30.0, effect=True","treatment, narrow",100,95,1.0067,5,8.71
+few_individuals,2,"n_ind=5, agreement=30.0, effect=True","no treatment, narrow",100,94,1.0109,5,7.4022
+few_individuals,2,"n_ind=5, agreement=30.0, effect=True","treatment, wide",100,99,1.007,1,8.0937
+few_individuals,2,"n_ind=5, agreement=30.0, effect=True","no treatment, wide",100,96,1.0086,4,7.4457
+few_individuals,3,"n_ind=5, agreement=30.0, effect=False","treatment, narrow",100,98,1.0072,1,8.6947
+few_individuals,3,"n_ind=5, agreement=30.0, effect=False","no treatment, narrow",100,97,1.0104,2,7.2227
+few_individuals,3,"n_ind=5, agreement=30.0, effect=False","treatment, wide",100,97,1.0078,2,8.0727
+few_individuals,3,"n_ind=5, agreement=30.0, effect=False","no treatment, wide",100,98,1.0099,1,7.4096
+few_individuals,4,"n_ind=10, agreement=3.0, effect=True","treatment, narrow",100,99,1.0127,0,13.116
+few_individuals,4,"n_ind=10, agreement=3.0, effect=True","no treatment, narrow",100,99,1.0124,0,11.779
+few_individuals,4,"n_ind=10, agreement=3.0, effect=True","treatment, wide",100,100,1.0084,0,13.084
+few_individuals,4,"n_ind=10, agreement=3.0, effect=True","no treatment, wide",100,99,1.0062,1,12.125
+few_individuals,5,"n_ind=10, agreement=3.0, effect=False","treatment, narrow",100,100,1.0076,0,13.193
+few_individuals,5,"n_ind=10, agreement=3.0, effect=False","no treatment, narrow",100,100,1.0086,0,11.786
+few_individuals,5,"n_ind=10, agreement=3.0, effect=False","treatment, wide",100,100,1.0089,0,12.581
+few_individuals,5,"n_ind=10, agreement=3.0, effect=False","no treatment, wide",100,100,1.0067,0,11.811
+few_individuals,6,"n_ind=10, agreement=30.0, effect=True","treatment, narrow",100,100,1.0077,0,13.537
+few_individuals,6,"n_ind=10, agreement=30.0, effect=True","no treatment, narrow",100,100,1.0045,0,12.408
+few_individuals,6,"n_ind=10, agreement=30.0, effect=True","treatment, wide",100,100,1.0059,0,13.148
+few_individuals,6,"n_ind=10, agreement=30.0, effect=True","no treatment, wide",100,100,1.0077,0,12.538
+few_individuals,7,"n_ind=10, agreement=30.0, effect=False","treatment, narrow",100,100,1.0071,0,13.114
+few_individuals,7,"n_ind=10, agreement=30.0, effect=False","no treatment, narrow",100,100,1.0082,0,11.76
+few_individuals,7,"n_ind=10, agreement=30.0, effect=False","treatment, wide",100,100,1.0073,0,12.725
+few_individuals,7,"n_ind=10, agreement=30.0, effect=False","no treatment, wide",100,99,1.0094,1,12.113
+few_individuals,8,"n_ind=20, agreement=3.0, effect=True","treatment, narrow",100,100,1.007,0,23.993
+few_individuals,8,"n_ind=20, agreement=3.0, effect=True","no treatment, narrow",100,100,1.0056,0,23.577
+few_individuals,8,"n_ind=20, agreement=3.0, effect=True","treatment, wide",100,100,1.0064,0,24.319
+few_individuals,8,"n_ind=20, agreement=3.0, effect=True","no treatment, wide",100,100,1.0087,0,23.638
+few_individuals,9,"n_ind=20, agreement=3.0, effect=False","treatment, narrow",100,100,1.0052,0,23.095
+few_individuals,9,"n_ind=20, agreement=3.0, effect=False","no treatment, narrow",100,100,1.0078,0,22.386
+few_individuals,9,"n_ind=20, agreement=3.0, effect=False","treatment, wide",100,100,1.0063,0,23.575
+few_individuals,9,"n_ind=20, agreement=3.0, effect=False","no treatment, wide",100,100,1.0059,0,22.581
+few_individuals,10,"n_ind=20, agreement=30.0, effect=True","treatment, narrow",100,100,1.0095,0,25.18
+few_individuals,10,"n_ind=20, agreement=30.0, effect=True","no treatment, narrow",100,100,1.0055,0,24.355
+few_individuals,10,"n_ind=20, agreement=30.0, effect=True","treatment, wide",100,100,1.0058,0,25.031
+few_individuals,10,"n_ind=20, agreement=30.0, effect=True","no treatment, wide",100,100,1.0055,0,24.533
+few_individuals,11,"n_ind=20, agreement=30.0, effect=False","treatment, narrow",100,100,1.0056,0,24.502
+few_individuals,11,"n_ind=20, agreement=30.0, effect=False","no treatment, narrow",100,99,1.0099,0,23.606
+few_individuals,11,"n_ind=20, agreement=30.0, effect=False","treatment, wide",100,100,1.0052,0,24.723
+few_individuals,11,"n_ind=20, agreement=30.0, effect=False","no treatment, wide",100,100,1.0054,0,23.441
+few_individuals,12,"n_ind=40, agreement=3.0, effect=True","treatment, narrow",100,100,1.0065,0,51.105
+few_individuals,12,"n_ind=40, agreement=3.0, effect=True","no treatment, narrow",100,99,1.0059,0,50.443
+few_individuals,12,"n_ind=40, agreement=3.0, effect=True","treatment, wide",100,100,1.0068,0,51.608
+few_individuals,12,"n_ind=40, agreement=3.0, effect=True","no treatment, wide",100,100,1.0072,0,50.169
+few_individuals,13,"n_ind=40, agreement=3.0, effect=False","treatment, narrow",100,99,1.0068,0,50.203
+few_individuals,13,"n_ind=40, agreement=3.0, effect=False","no treatment, narrow",100,100,1.0086,0,48.636
+few_individuals,13,"n_ind=40, agreement=3.0, effect=False","treatment, wide",100,100,1.008,0,50.402
+few_individuals,13,"n_ind=40, agreement=3.0, effect=False","no treatment, wide",100,100,1.006,0,48.979
+few_individuals,14,"n_ind=40, agreement=30.0, effect=True","treatment, narrow",100,99,1.0064,0,51.756
+few_individuals,14,"n_ind=40, agreement=30.0, effect=True","no treatment, narrow",100,100,1.0069,0,50.77
+few_individuals,14,"n_ind=40, agreement=30.0, effect=True","treatment, wide",100,100,1.0066,0,52.197
+few_individuals,14,"n_ind=40, agreement=30.0, effect=True","no treatment, wide",100,100,1.0063,0,50.76
+few_individuals,15,"n_ind=40, agreement=30.0, effect=False","treatment, narrow",100,99,1.007,0,50.738
+few_individuals,15,"n_ind=40, agreement=30.0, effect=False","no treatment, narrow",100,100,1.0072,0,49.247
+few_individuals,15,"n_ind=40, agreement=30.0, effect=False","treatment, wide",100,100,1.0066,0,51.335
+few_individuals,15,"n_ind=40, agreement=30.0, effect=False","no treatment, wide",100,100,1.0067,0,49.523
+two_directions,0,"truth=two directions, separation=60, weight=0.5",one direction,100,100,1.006,0,35.326
+two_directions,0,"truth=two directions, separation=60, weight=0.5",two directions,100,60,1.0335,1,118.09
+two_directions,1,"truth=two directions, separation=60, weight=0.8",one direction,100,100,1.0075,0,34.974
+two_directions,1,"truth=two directions, separation=60, weight=0.8",two directions,100,41,1.1135,11,119.99
+two_directions,2,"truth=two directions, separation=90, weight=0.5",one direction,100,100,1.0076,0,35.376
+two_directions,2,"truth=two directions, separation=90, weight=0.5",two directions,100,93,1.0122,0,112.25
+two_directions,3,"truth=two directions, separation=90, weight=0.8",one direction,100,100,1.0068,0,33.911
+two_directions,3,"truth=two directions, separation=90, weight=0.8",two directions,100,91,1.0149,0,111.87
+two_directions,4,"truth=two directions, separation=120, weight=0.5",one direction,100,100,1.0067,0,35.499
+two_directions,4,"truth=two directions, separation=120, weight=0.5",two directions,100,80,2.3632,3,111.2
+two_directions,5,"truth=two directions, separation=120, weight=0.8",one direction,100,100,1.0052,0,34.095
+two_directions,5,"truth=two directions, separation=120, weight=0.8",two directions,100,93,1.5289,0,110.91
+two_directions,6,"truth=two directions, separation=180, weight=0.5",one direction,100,19,2.4008,5,90.448
+two_directions,6,"truth=two directions, separation=180, weight=0.5",two directions,100,77,2.6697,2,114.36
+two_directions,7,"truth=two directions, separation=180, weight=0.8",one direction,100,98,1.4039,0,35.951
+two_directions,7,"truth=two directions, separation=180, weight=0.8",two directions,100,74,1.7369,0,114.61
+two_directions,8,"truth=one direction, kappa=3.0, rho=0.0",one direction,100,100,1.0075,0,34.744
+two_directions,8,"truth=one direction, kappa=3.0, rho=0.0",two directions,100,13,1.1022,18,170.67
+two_directions,9,"truth=one direction, kappa=3.0, rho=0.5",one direction,100,100,1.0064,0,33.343
+two_directions,9,"truth=one direction, kappa=3.0, rho=0.5",two directions,100,15,1.1693,19,179.7
+two_directions,10,"truth=one direction, kappa=3.0, rho=0.7",one direction,100,100,1.0051,0,32.558
+two_directions,10,"truth=one direction, kappa=3.0, rho=0.7",two directions,100,1,1.6216,22,192
+two_directions,11,"truth=one direction, kappa=3.0, rho=0.8",one direction,100,100,1.0057,0,33.077
+two_directions,11,"truth=one direction, kappa=3.0, rho=0.8",two directions,100,1,1.3561,13,201.93
+two_directions,12,"truth=one direction, kappa=3.0, rho=0.9",one direction,100,100,1.0049,0,33.219
+two_directions,12,"truth=one direction, kappa=3.0, rho=0.9",two directions,100,1,1.901,18,207.99
+two_directions,13,"truth=one direction, kappa=1.5, rho=0.7, agreement=2.0, spread=1.5, n_ind=51, n_steps=47",one direction,100,100,1.007,0,97.125
+two_directions,13,"truth=one direction, kappa=1.5, rho=0.7, agreement=2.0, spread=1.5, n_ind=51, n_steps=47",two directions,100,5,1.7388,29,748.1
+two_directions,14,"truth=one direction, kappa=1.5, rho=0.82, agreement=2.0, spread=1.5, n_ind=51, n_steps=47",one direction,100,97,1.0074,2,79.006
+two_directions,14,"truth=one direction, kappa=1.5, rho=0.82, agreement=2.0, spread=1.5, n_ind=51, n_steps=47",two directions,100,0,2.0494,26,985.21
+part_directed,0,"truth=part directed, kappa=1.0, weight=0.3",one direction,100,97,1.0102,0,41.104
+part_directed,0,"truth=part directed, kappa=1.0, weight=0.3",part directed,100,95,1.016,1,62.502
+part_directed,1,"truth=part directed, kappa=1.0, weight=0.6",one direction,100,100,1.0081,0,39.357
+part_directed,1,"truth=part directed, kappa=1.0, weight=0.6",part directed,100,88,1.025,0,61.774
+part_directed,2,"truth=part directed, kappa=1.0, weight=0.9",one direction,100,100,1.0065,0,37.87
+part_directed,2,"truth=part directed, kappa=1.0, weight=0.9",part directed,100,84,1.0144,0,62.395
+part_directed,3,"truth=part directed, kappa=2.0, weight=0.3",one direction,100,99,1.0086,0,39.303
+part_directed,3,"truth=part directed, kappa=2.0, weight=0.3",part directed,100,84,1.0191,0,62.144
+part_directed,4,"truth=part directed, kappa=2.0, weight=0.6",one direction,100,100,1.0059,0,37.361
+part_directed,4,"truth=part directed, kappa=2.0, weight=0.6",part directed,100,75,1.03,0,61.306
+part_directed,5,"truth=part directed, kappa=2.0, weight=0.9",one direction,100,99,1.5914,0,35.951
+part_directed,5,"truth=part directed, kappa=2.0, weight=0.9",part directed,100,79,1.0346,0,61.111
+part_directed,6,"truth=part directed, kappa=4.0, weight=0.3",one direction,100,100,1.0075,0,38.521
+part_directed,6,"truth=part directed, kappa=4.0, weight=0.3",part directed,100,80,1.0285,0,62.69
+part_directed,7,"truth=part directed, kappa=4.0, weight=0.6",one direction,100,100,1.0057,0,36.499
+part_directed,7,"truth=part directed, kappa=4.0, weight=0.6",part directed,100,91,1.0402,0,61.454
+part_directed,8,"truth=part directed, kappa=4.0, weight=0.9",one direction,100,100,1.006,0,34.884
+part_directed,8,"truth=part directed, kappa=4.0, weight=0.9",part directed,100,91,1.593,0,61.739
+part_directed,9,"truth=one direction, kappa=2.0, rho=0.0",one direction,100,99,1.5954,0,35.523
+part_directed,9,"truth=one direction, kappa=2.0, rho=0.0",part directed,100,80,1.0302,0,62.531
+part_directed,10,"truth=one direction, kappa=2.0, rho=0.5",one direction,100,99,1.0074,0,34.19
+part_directed,10,"truth=one direction, kappa=2.0, rho=0.5",part directed,100,85,1.0594,2,62.186
+part_directed,11,"truth=one direction, kappa=2.0, rho=0.7",one direction,100,100,1.0051,0,34.03
+part_directed,11,"truth=one direction, kappa=2.0, rho=0.7",part directed,100,70,1.0756,6,62.349
+part_directed,12,"truth=one direction, kappa=2.0, rho=0.8",one direction,100,100,1.0047,0,34.253
+part_directed,12,"truth=one direction, kappa=2.0, rho=0.8",part directed,100,66,1.1786,13,62.385
+part_directed,13,"truth=one direction, kappa=2.0, rho=0.9",one direction,100,100,1.0059,0,34.632
+part_directed,13,"truth=one direction, kappa=2.0, rho=0.9",part directed,100,68,1.7333,13,61.349
+part_directed,14,"truth=one direction, kappa=2.0, rho=0.8, agreement=6.0, spread=1.5, n_ind=67, n_steps=203",one direction,100,100,1.0061,0,399.13
+part_directed,14,"truth=one direction, kappa=2.0, rho=0.8, agreement=6.0, spread=1.5, n_ind=67, n_steps=203",part directed,100,8,1.5558,68,967.19
+part_directed,15,"truth=one direction, kappa=2.0, rho=0.86, agreement=6.0, spread=1.5, n_ind=67, n_steps=203",one direction,50,49,1.0525,0,405.84
+part_directed,15,"truth=one direction, kappa=2.0, rho=0.86, agreement=6.0, spread=1.5, n_ind=67, n_steps=203",part directed,50,2,1.7404,23,1029.9
+correlated_steps,0,"rho=0.0, effect=True","x, every 1",100,100,1.007,0,56.801
+correlated_steps,0,"rho=0.0, effect=True","no x, every 1",100,100,1.0077,0,50.908
+correlated_steps,0,"rho=0.0, effect=True","x, every 2",100,100,1.0073,0,32.179
+correlated_steps,0,"rho=0.0, effect=True","no x, every 2",100,100,1.006,0,29.3
+correlated_steps,0,"rho=0.0, effect=True","x, every 4",100,100,1.0069,0,19.834
+correlated_steps,0,"rho=0.0, effect=True","no x, every 4",100,100,1.008,0,17.23
+correlated_steps,1,"rho=0.0, effect=False","x, every 1",100,100,1.0059,0,57.045
+correlated_steps,1,"rho=0.0, effect=False","no x, every 1",100,100,1.0052,0,51.534
+correlated_steps,1,"rho=0.0, effect=False","x, every 2",100,100,1.0075,0,32.096
+correlated_steps,1,"rho=0.0, effect=False","no x, every 2",100,100,1.0067,0,29.359
+correlated_steps,1,"rho=0.0, effect=False","x, every 4",100,100,1.0066,0,19.575
+correlated_steps,1,"rho=0.0, effect=False","no x, every 4",100,100,1.0061,0,17.349
+correlated_steps,2,"rho=0.5, effect=True","x, every 1",100,100,1.0066,0,55.594
+correlated_steps,2,"rho=0.5, effect=True","no x, every 1",100,100,1.006,0,51.459
+correlated_steps,2,"rho=0.5, effect=True","x, every 2",100,100,1.0064,0,31.978
+correlated_steps,2,"rho=0.5, effect=True","no x, every 2",100,100,1.0075,0,28.983
+correlated_steps,2,"rho=0.5, effect=True","x, every 4",100,100,1.0066,0,20.05
+correlated_steps,2,"rho=0.5, effect=True","no x, every 4",100,100,1.0098,0,17.514
+correlated_steps,3,"rho=0.5, effect=False","x, every 1",100,100,1.0067,0,55.824
+correlated_steps,3,"rho=0.5, effect=False","no x, every 1",100,100,1.0064,0,50.425
+correlated_steps,3,"rho=0.5, effect=False","x, every 2",100,100,1.0064,0,31.774
+correlated_steps,3,"rho=0.5, effect=False","no x, every 2",100,100,1.0093,0,29.183
+correlated_steps,3,"rho=0.5, effect=False","x, every 4",100,99,1.0102,0,19.918
+correlated_steps,3,"rho=0.5, effect=False","no x, every 4",100,100,1.0053,0,17.379
+correlated_steps,4,"rho=0.7, effect=True","x, every 1",100,100,1.0082,0,56.83
+correlated_steps,4,"rho=0.7, effect=True","no x, every 1",100,100,1.0078,0,50.294
+correlated_steps,4,"rho=0.7, effect=True","x, every 2",100,100,1.0057,0,31.507
+correlated_steps,4,"rho=0.7, effect=True","no x, every 2",100,100,1.0067,0,28.145
+correlated_steps,4,"rho=0.7, effect=True","x, every 4",100,100,1.0056,0,19.601
+correlated_steps,4,"rho=0.7, effect=True","no x, every 4",100,100,1.007,0,17.464
+correlated_steps,5,"rho=0.7, effect=False","x, every 1",100,100,1.008,0,55.809
+correlated_steps,5,"rho=0.7, effect=False","no x, every 1",100,100,1.0055,0,50.544
+correlated_steps,5,"rho=0.7, effect=False","x, every 2",100,100,1.0056,0,31.391
+correlated_steps,5,"rho=0.7, effect=False","no x, every 2",100,100,1.0075,0,28.615
+correlated_steps,5,"rho=0.7, effect=False","x, every 4",100,100,1.0066,0,19.575
+correlated_steps,5,"rho=0.7, effect=False","no x, every 4",100,100,1.0052,0,17.268
+correlated_steps,6,"rho=0.8, effect=True","x, every 1",100,100,1.006,0,56.256
+correlated_steps,6,"rho=0.8, effect=True","no x, every 1",100,100,1.0079,0,50.536
+correlated_steps,6,"rho=0.8, effect=True","x, every 2",100,100,1.0059,0,31.017
+correlated_steps,6,"rho=0.8, effect=True","no x, every 2",100,100,1.0082,0,28.011
+correlated_steps,6,"rho=0.8, effect=True","x, every 4",100,100,1.0064,0,19.391
+correlated_steps,6,"rho=0.8, effect=True","no x, every 4",100,100,1.0071,0,17.061
+correlated_steps,7,"rho=0.8, effect=False","x, every 1",100,100,1.0058,0,55.605
+correlated_steps,7,"rho=0.8, effect=False","no x, every 1",100,99,1.5955,0,50.692
+correlated_steps,7,"rho=0.8, effect=False","x, every 2",100,100,1.005,0,30.833
+correlated_steps,7,"rho=0.8, effect=False","no x, every 2",100,100,1.0091,0,27.669
+correlated_steps,7,"rho=0.8, effect=False","x, every 4",100,100,1.0057,0,19.428
+correlated_steps,7,"rho=0.8, effect=False","no x, every 4",100,100,1.0076,0,17.157
+correlated_steps,8,"rho=0.9, effect=True","x, every 1",100,99,1.0085,0,57.135
+correlated_steps,8,"rho=0.9, effect=True","no x, every 1",100,100,1.0063,0,52.121
+correlated_steps,8,"rho=0.9, effect=True","x, every 2",100,100,1.0072,0,31.225
+correlated_steps,8,"rho=0.9, effect=True","no x, every 2",100,100,1.006,0,27.783
+correlated_steps,8,"rho=0.9, effect=True","x, every 4",100,100,1.0072,0,18.781
+correlated_steps,8,"rho=0.9, effect=True","no x, every 4",100,100,1.0058,0,16.275
+correlated_steps,9,"rho=0.9, effect=False","x, every 1",100,100,1.0063,0,57.369
+correlated_steps,9,"rho=0.9, effect=False","no x, every 1",100,100,1.0063,0,52.639
+correlated_steps,9,"rho=0.9, effect=False","x, every 2",100,100,1.0051,0,31.064
+correlated_steps,9,"rho=0.9, effect=False","no x, every 2",100,100,1.0054,0,27.301
+correlated_steps,9,"rho=0.9, effect=False","x, every 4",100,100,1.0057,0,18.808
+correlated_steps,9,"rho=0.9, effect=False","no x, every 4",100,100,1.0063,0,16.321

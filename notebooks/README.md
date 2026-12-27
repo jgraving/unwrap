@@ -185,4 +185,7 @@ See the [reproduction instructions](GRAPHICAL_ABSTRACT.md).
 
 The paper's simulation recovery check (known parameters, simulated headings) is in
 `simulation_recovery/`: `fit.py` runs it and `figures.py` draws the figure from the saved
-results. See its [design and results](../assets/simulation-recovery/README.md).
+results. `scenarios.py` simulates harder conditions: individuals with their own mean
+directions, few individuals, two directions, headings that are only partly directed, and
+correlated steps. `scenario_summary.py` writes its tables and `scenario_figures.py` its
+figures. See the [design and results](../assets/simulation-recovery/README.md) of both.
