@@ -138,7 +138,7 @@ def plot_ppc(levels, observed, predicted, *, save=True,
         handles.append(handle)
     for ax, values in zip(axes, (bearing_degrees(np.angle(observed)), np.abs(observed))):
         points = ax.scatter(levels, values, s=26, facecolor="white", edgecolor=TRUTH_COLOR,
-                            linewidths=1.0, zorder=5, label="Observed")
+                            linewidths=1.0, zorder=5, label="Data")
     fig.legend(handles=[*handles, points], loc="lower center", ncols=3, frameon=False, fontsize=8)
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     _save(fig, save, save_path)
