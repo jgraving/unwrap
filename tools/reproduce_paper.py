@@ -89,6 +89,7 @@ CHECKOUT_CACHE_KEY = "locust-direction"
 SOURCE_DATE_EPOCH = "1767225600"
 
 SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
+SCENARIO_RUNS = SIMULATION_RUNS.with_name("scenarios.tar.xz")
 
 
 class ReproductionError(RuntimeError):
@@ -277,16 +278,17 @@ def zebra_before_after_fit(cache: Path, offline: bool) -> Path:
     return root / const["PIN_FILE"]
 
 
-def simulation_runs(cache: Path) -> Path:
-    """The committed per-dataset results of the simulation recovery check."""
-    runs = cache / "simulation-recovery" / sha256(SIMULATION_RUNS)[:16]
-    if not (runs / "glmm").is_dir():
+def simulation_runs(cache: Path, archive: Path = SIMULATION_RUNS,
+                    folders: tuple = ("glmm", "mixture")) -> Path:
+    """The committed per-dataset results of a simulation study, unpacked."""
+    runs = cache / "simulation-recovery" / sha256(archive)[:16]
+    if not (runs / folders[0]).is_dir():
         runs.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(SIMULATION_RUNS) as tar:
+        with tarfile.open(archive) as tar:
             tar.extractall(runs, filter="data")
-    for sub in ("glmm", "mixture"):
+    for sub in folders:
         if not (runs / sub).is_dir():
-            raise ReproductionError(f"{SIMULATION_RUNS} has no {sub}/ results")
+            raise ReproductionError(f"{archive} has no {sub}/ results")
     return runs
 
 
@@ -333,7 +335,7 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
                 "bat-homing-onset-examples",
                 "bat-homing-individual-ppc", "bat-homing-field-sensitivity",
                 "periwinkle-rotation", "heading-autocorrelation",
-                "heading-autocorrelation-step-length", "simulation-recovery",
+                "heading-autocorrelation-step-length", "simulation-recovery", "simulation-scenarios",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-marching-supplements",
                 "locust-decision-supplements", "model-figures", "example-figures",
@@ -446,6 +448,12 @@ def targets(cache: Path, offline: bool, only: set | None,
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
                numbers=("simulation_recovery.json",)),
+        Target("simulation-scenarios", "simulation_recovery/scenario_figures.py",
+               {f"simulation_{stem}.{ext}": f"simulation_{stem}.{ext}"
+                for stem in ("individuals", "mixtures", "correlated_steps")
+                for ext in ("pdf", "png")},
+               numbers=("scenario_checks.csv", "scenario_parameters.csv",
+                        "scenario_selection.csv")),
         # figures the notebooks draw: the same plot functions, called on the
         # pinned fits (no refit; posterior-predictive draws use fixed seeds)
         Target("beetle-light-pollution-supplements", "beetle_light_pollution/figures.py",
@@ -510,6 +518,10 @@ def targets(cache: Path, offline: bool, only: set | None,
                              "--zebra-fit-dir", str(zebra_group_fits(cache, offline))]
         elif t.name == "simulation-recovery":
             t.extra_args = t.extra_args + ["--runs", str(simulation_runs(cache))]
+        elif t.name == "simulation-scenarios":
+            runs = simulation_runs(cache, SCENARIO_RUNS, ("first", "refit_1", "refit_2"))
+            t.extra_args = t.extra_args + ["--runs", str(runs / "first"), "--refits",
+                                           str(runs / "refit_1"), str(runs / "refit_2")]
     return out
 
 
@@ -602,7 +614,8 @@ def main(argv=None) -> int:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "driver_pins": {"locust_decision": LOCUST_DECISION_PIN,
-                        "simulation_runs_sha256": sha256(SIMULATION_RUNS)},
+                        "simulation_runs_sha256": sha256(SIMULATION_RUNS),
+                        "scenario_runs_sha256": sha256(SCENARIO_RUNS)},
         "static_artwork": STATIC_ARTWORK,
         "not_reproduced": NOT_REPRODUCED,
         "figures": {},
@@ -639,7 +652,8 @@ def main(argv=None) -> int:
                 shutil.copy2(path, committed)
             entry["outputs"][dst] = record
         for n in t.numbers:
-            shutil.copy2(raw / t.name / n, numbers / f"{t.name}.json")
+            name = f"{t.name}.json" if len(t.numbers) == 1 else f"{t.name}-{n}"
+            shutil.copy2(raw / t.name / n, numbers / name)
         manifest["figures"][t.name] = entry
 
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
