@@ -35,7 +35,7 @@ bear_activity_plot <- function(observed, curves = NULL, previous = NULL,
                                previous_label = "Previous model") {
   panels <- lapply(names(BEAR_COLORS), function(season) {
     color <- BEAR_COLORS[[season]]
-    labels <- c("Model (90% HDI)", previous_label, "Observed")
+    labels <- c("Model", previous_label, "Data")
     p <- ggplot() + noon_axis()
     if (!is.null(previous))
       p <- p + geom_line(data = split_at_midnight(previous[previous$Season == season, ]),
@@ -88,7 +88,7 @@ bear_comparison_plot <- function(table) {
 bear_simulated_plot <- function(simulated) {
   panels <- lapply(names(BEAR_COLORS), function(season) {
     color <- BEAR_COLORS[[season]]
-    labels <- c("Simulated (90% interval)", "Observed")
+    labels <- c("Model", "Data")
     d <- simulated[simulated$Season == season, ]
     d$x <- hours_from_noon(d$Time)
     ggplot(d, aes(x)) + noon_axis() +

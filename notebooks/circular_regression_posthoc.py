@@ -61,10 +61,20 @@ def observed_table(data):
     ]).set_index("Cue strength, x")
 
 
-def predictive_density(theta, mu, kappa, prob=0.90):
+def predictive_density(theta, mu, kappa, prob=0.90, kernel=None):
     """Mean over the posterior draws of the von Mises density at ``theta``,
-    and its pointwise 90% HDI. ``mu`` and ``kappa`` hold one value per draw."""
-    density = vonmises_pdf(theta[None, :], np.asarray(mu)[:, None], np.asarray(kappa)[:, None])
+    and its pointwise 90% HDI. ``mu`` and ``kappa`` hold one value per draw.
+
+    ``kernel`` smooths each density with a von Mises kernel of this concentration,
+    for a comparison with a kernel density of the data (``vonmises_kde``), which is
+    wider than the distribution of the data."""
+    mu, kappa = np.asarray(mu)[:, None], np.asarray(kappa)[:, None]
+    if kernel is None:
+        density = vonmises_pdf(theta[None, :], mu, kappa)
+    else:
+        around = np.linspace(-np.pi, np.pi, 180, endpoint=False)
+        weights = vonmises_pdf(around[:, None], theta, kernel) * 2 * np.pi / len(around)
+        density = vonmises_pdf(around[None, :], mu, kappa) @ weights
     low, high = linear_hdi(density, prob, axis=0)
     return density.mean(axis=0), low, high
 

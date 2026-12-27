@@ -105,7 +105,7 @@ def to_bambi(kind, idata, model):
     coordinates of the Bambi ``model``.
 
     PyMC stores each locust's effect on the concentration and on the weight in
-    units of the between-locust SD. Bambi stores the effect itself, so those
+    units of the between-individual SD. Bambi stores the effect itself, so those
     are multiplied by the SD.
     """
     if not model.built:
@@ -152,7 +152,7 @@ def load_fit(kind, model, df, fit_fn=None):
 def component_parameters(idata):
     """The mixture's parameters as the tables and figures read them: ``mu``,
     ``kappa`` and ``weights`` of the two components, for each locust and (with
-    ``_pop``) for the population, and the spread between locusts. Names end in
+    ``_pop``) for the population, and the spread between individuals. Names end in
     ``_sorted`` because the components of ``idata`` are sorted.
 
     A fit of the one-direction model gets ``mu`` and ``kappa`` of each locust,

@@ -1,237 +1,129 @@
-"""Posterior predictive checks."""
-import numpy as np
-import pandas as pd
+"""Posterior predictive checks: kernel densities of the observed and of simulated headings.
 
-from unwrap.bootstrap import bootstrap_kde
+``population_ppc`` simulates locusts drawn from the population, and
+``individual_ppc`` simulates headings of the observed locusts. Both simulate as many headings for each
+locust as were observed.
+"""
+import numpy as np
+
 from unwrap.circular import wrap_pi
 from unwrap.intervals import linear_hdi
-from unwrap.mixture import vonmises_mixture_logpdf
-from unwrap.vonmises import vonmises_kde
+from unwrap.link.numpy import inverse_softplus, softplus
+from unwrap.vonmises import kde_concentration, vonmises_kde
 
-from .population_density import N_BINS, KAPPA_KDE_POP
-from .settings import N_POINTS, HDI_PROB
+from .settings import HDI_PROB, N_POINTS
 
-KAPPA_KDE = 15.0      # fixed KDE kernel concentration (individual KDE)
-N_BOOT_KDE = 1000     # bootstrap reps per individual
-BASE_SEED = 123       # individual KDE seeds: BASE_SEED + 10_000 + idx
-N_ANGLES = 360        # individual PPC evaluation grid (endpoint=False)
-N_PREDICTIVE = 100    # shared posterior draws per replicated-heading check
-PRED_SEED = 42        # notebook SEED: draw pick and per-animal replication
+KAPPA_KDE_POPULATION = 15.0  #: Concentration of the kernels of the population's density, from leave-one-individual-out cross-validation.
+N_DRAWS = 4000               #: Posterior draws with one simulated dataset each.
+SEED = 42                    #: Seed of the posterior draws and the simulated headings.
 
 
-def individual_ppc_stats(trace_bimodal, df):
-    """Individual-level PPC arrays, one panel per animal.
-
-    Model side: per-individual posterior mean mixture density plus a
-    pointwise 90% HDI band across draws. Data side: per-individual
-    non-hierarchical bootstrap von Mises KDE (median + 90% band,
-    seeds BASE_SEED + 10_000 + idx). Also returns
-    the per-individual observed directions, the posterior-mean component
-    parameters (for the component arrows) and the global density scale of
-    the grid. Assumes a 2-component bimodal fit with posterior arrays of
-    shape (chain, draw, n_individuals, 2) and dense ``df["animal_id"]``.
-    """
-    posterior = trace_bimodal["posterior"]
-    mu_all = posterior["mu_sorted"].values            # (chain, draw, I, 2)
-    kappa_all = posterior["kappa_sorted"].values      # (chain, draw, I, 2)
-    weights_all = posterior["weights_sorted"].values  # (chain, draw, I, 2)
-
-    n_chain, n_draw, n_individuals, n_components = mu_all.shape
-    assert n_components == 2, "This code assumes 2 mixture components."
-
-    n_samples = n_chain * n_draw
-    mu_flat = mu_all.reshape(n_samples, n_individuals, 2)
-    kappa_flat = kappa_all.reshape(n_samples, n_individuals, 2)
-    weights_flat = weights_all.reshape(n_samples, n_individuals, 2)
-
-    # Posterior means (for the mean density and the component arrows).
-    mu_mean = wrap_pi(mu_flat.mean(axis=0))               # (I, 2)
-    kappa_mean = np.asarray(kappa_flat.mean(axis=0), float)  # (I, 2)
-    weights_mean = np.asarray(weights_flat.mean(axis=0), float)
-    weights_mean = weights_mean / weights_mean.sum(axis=1, keepdims=True)
-
-    directions = wrap_pi(df["direction"].to_numpy(float))
-    individuals = np.asarray(df["animal_id"].to_numpy(), int)
-
-    per_ind_data = [directions[individuals == idx]
-                    for idx in range(n_individuals)]
-
-    angles = np.linspace(-np.pi, np.pi, N_ANGLES, endpoint=False)
-    A = angles.size
-
-    # (A) Model: pointwise 90% credible band + mean PDF per individual.
-    pdf_lower = np.zeros((n_individuals, A), dtype=float)
-    pdf_upper = np.zeros((n_individuals, A), dtype=float)
-    pdf_mean_vals = np.zeros((n_individuals, A), dtype=float)
-
-    max_pdf_global = 0.0
-    theta = angles[None, :].astype(float)  # (1, A)
-
-    for idx in range(n_individuals):
-        mu_draws = mu_flat[:, idx, :]          # (S, 2)
-        kappa_draws = kappa_flat[:, idx, :]    # (S, 2)
-        weight_draws = weights_flat[:, idx, :]  # (S, 2)
-
-        # The mixture's density over (S, A).
-        log_pdf_samples = vonmises_mixture_logpdf(
-            theta, mu_draws[:, None], kappa_draws[:, None], weight_draws[:, None])
-        pdf_samples = np.exp(log_pdf_samples.astype(np.float32))
-
-        pdf_lower[idx], pdf_upper[idx] = linear_hdi(pdf_samples, HDI_PROB, axis=0)
-
-        # Mean posterior PDF using the mean parameters.
-        pdf_mean_vals[idx] = np.exp(vonmises_mixture_logpdf(
-            angles, mu_mean[idx], kappa_mean[idx], weights_mean[idx]))
-
-        max_pdf_global = max(max_pdf_global, float(np.nanmax(pdf_upper[idx])))
-
-    # (B) Data: bootstrap KDE per individual.
-    kde_med, kde_lo, kde_hi = np.full((3, n_individuals, A), np.nan)
-    for idx, headings in enumerate(per_ind_data):
-        if headings.size:
-            densities = bootstrap_kde(headings, angles, KAPPA_KDE, n_boot=N_BOOT_KDE,
-                                      seed=BASE_SEED + 10_000 + idx)
-            kde_med[idx] = np.median(densities, axis=0)
-            kde_lo[idx], kde_hi[idx] = linear_hdi(densities, HDI_PROB, axis=0)
-    max_pdf_global = max(max_pdf_global, float(np.nanmax(kde_hi)))
-
-    return {
-        "angles": angles,
-        "per_ind_data": per_ind_data,
-        "pdf_lower": pdf_lower, "pdf_upper": pdf_upper,
-        "pdf_mean_vals": pdf_mean_vals,
-        "kde_med": kde_med, "kde_lo": kde_lo, "kde_hi": kde_hi,
-        "mu_mean": mu_mean, "kappa_mean": kappa_mean,
-        "weights_mean": weights_mean,
-        "max_pdf_global": max_pdf_global,
-        "n_individuals": n_individuals,
-    }
+def pick_draws(trace, n_draws, rng):
+    """Parameters of ``n_draws`` random posterior draws as a dict of arrays, draws first."""
+    posterior = trace["posterior"]
+    total = posterior.sizes["chain"] * posterior.sizes["draw"]
+    picked = rng.choice(total, min(n_draws, total), replace=False)
+    return {name: np.asarray(posterior[name].values, float).reshape(
+                total, *posterior[name].shape[2:])[picked]
+            for name in posterior.data_vars}
 
 
-def replicate_summary(reps, axis):
-    """Median and pointwise 90% HDI band across a replicate axis."""
-    lo, hi = linear_hdi(reps, HDI_PROB, axis=axis)
-    return lo, np.median(reps, axis=axis), hi
+def observed_individuals(trace, n_draws=N_DRAWS, seed=SEED):
+    """Mean directions, concentrations and mixture weights of the observed locusts.
+
+    Three arrays of the shape (draws, locusts, components). The model with one
+    direction has one component."""
+    draws = pick_draws(trace, n_draws, np.random.default_rng(seed))
+    if "mu_sorted" in draws:
+        return draws["mu_sorted"], draws["kappa_sorted"], draws["weights_sorted"]
+    mu, kappa = draws["mu"][..., None], draws["kappa"][..., None]
+    return mu, kappa, np.ones_like(mu)
 
 
-def replicate_model(mu, kappa, weights, n_steps_per_ind, angles_pop,
-                    angles_ind, bins, draw_ids, seed_tag):
-    """Per-animal replicated headings for one model.
-
-    ``mu``/``kappa``/``weights`` are flattened (draws, individuals[, 2])
-    arrays; ``weights`` is None for the unimodal fit. For every shared
-    posterior draw each animal's observed step count is replicated - for
-    the mixture, ``Binomial(n, weight)`` steps come from component 1 and
-    the rest from component 2 - and every replica is wrapped, binned and
-    smoothed (population and individual KDE grids). The per-animal RNG is
-    seeded independently (``seed_tag + animal``) so results do not depend
-    on core counts."""
-    n_ind = n_steps_per_ind.size
-    n_reps = draw_ids.size
-    n = bins[1] - bins[0]
-    hist_all = np.empty((n_ind, n_reps, len(bins) - 1), dtype=np.float32)
-    pop_kde_all = np.empty((n_ind, n_reps, angles_pop.size), dtype=np.float32)
-    ind_kde_all = np.empty((n_ind, n_reps, angles_ind.size), dtype=np.float32)
-    for i in range(n_ind):
-        rng = np.random.default_rng(seed_tag + i)
-        n_i = int(n_steps_per_ind[i])
-        for d in range(n_reps):
-            draw = draw_ids[d]
-            if weights is None:
-                y = rng.vonmises(mu[draw, i], kappa[draw, i], size=n_i)
-            else:
-                first = int(rng.binomial(n_i, weights[draw, i, 0]))
-                y = np.concatenate([
-                    rng.vonmises(mu[draw, i, 0], kappa[draw, i, 0], size=first),
-                    rng.vonmises(mu[draw, i, 1], kappa[draw, i, 1],
-                                 size=n_i - first),
-                ])
-            y = wrap_pi(np.asarray(y, float))
-            counts, _ = np.histogram(y, bins=bins)
-            hist_all[i, d] = counts / (n_i * n)
-            pop_kde_all[i, d] = vonmises_kde(
-                y, angles_pop.astype(float), KAPPA_KDE_POP)
-            ind_kde_all[i, d] = vonmises_kde(
-                y, angles_ind.astype(float), KAPPA_KDE)
-    return hist_all, pop_kde_all, ind_kde_all
+def new_individuals(trace, n_individuals, n_draws=N_DRAWS, seed=SEED):
+    """The parameters of ``observed_individuals`` for locusts drawn from the
+    population's distribution of each posterior draw."""
+    rng = np.random.default_rng(seed)
+    draws = pick_draws(trace, n_draws, rng)
+    two = "mu_pop_sorted" in draws
+    if two:
+        mu, mu_kappa = draws["mu_pop_sorted"], draws["mu_kappa_sorted"]
+        kappa_link = inverse_softplus(draws["kappa_pop_sorted"])
+        kappa_sd = draws["kappa_sigma_sorted"]
+    else:
+        mu, mu_kappa, kappa_link, kappa_sd = (
+            draws[name][:, None] for name in ("mu_pop", "mu_kappa", "kappa_log_pop", "kappa_sigma"))
+    shape = (len(mu), n_individuals, mu.shape[1])
+    new_mu = rng.vonmises(wrap_pi(mu)[:, None], mu_kappa[:, None], shape)
+    new_kappa = softplus(rng.normal(kappa_link[:, None], kappa_sd[:, None], shape))
+    if not two:
+        return new_mu, new_kappa, np.ones(shape)
+    weight = draws["weights_pop_sorted"]
+    logit = np.log(weight[:, :1] / weight[:, 1:])
+    first = 1 / (1 + np.exp(-rng.normal(logit, draws["logit_sigma"][:, None], shape[:2])))
+    return new_mu, new_kappa, np.stack([first, 1 - first], axis=-1)
 
 
-def both_models_ppc_stats(trace_bimodal, trace_unimodal, df, *,
-                          n_predictive=N_PREDICTIVE, seed=PRED_SEED):
-    """Replicated heading densities per animal under both models.
+def simulate_headings(mu, kappa, weights, individual, seed=SEED):
+    """One simulated heading per posterior draw (rows) and observed heading (columns).
 
-    For each of the animals, the observed number of heading steps is
-    replicated under each model using one shared posterior draw per
-    replicate (picked under ``seed + 1`` / ``seed + 2`` for the bimodal /
-    unimodal fit, mirroring the R notebook); the per-animal replication
-    streams are seeded ``seed + 90_000 + 1000 * model_tag + animal`` with
-    model_tag 1 (bimodal) / 2 (unimodal). Population checks average the
-    per-animal densities with equal weight, as in the observed
-    bootstrap; individual checks keep the animal-specific densities.
+    ``individual`` holds the number of the locust of each heading."""
+    rng = np.random.default_rng(seed)
+    second = rng.random((len(mu), len(individual))) >= weights[:, individual, 0]
+    row = np.arange(len(mu))[:, None]
+    component = second.astype(int)
+    return wrap_pi(rng.vonmises(wrap_pi(mu[row, individual, component]),
+                                kappa[row, individual, component]))
 
-    Returns a dict: per model, ``population`` (band across replicates of
-    the per-animal-mean histogram and population KDE on the population
-    grid) and ``individual`` (band across replicates of the
-    animal-specific KDE on the individual grid)."""
-    posterior_b = trace_bimodal["posterior"]
-    mu_b = wrap_pi(posterior_b["mu_sorted"].values)        # (chain, draw, I, 2)
-    kappa_b = np.asarray(posterior_b["kappa_sorted"].values, float)
-    weights_b = np.asarray(posterior_b["weights_sorted"].values, float)
 
-    posterior_u = trace_unimodal["posterior"]
-    mu_u = wrap_pi(posterior_u["mu"].values)        # (chain, draw, I)
-    kappa_u = np.asarray(posterior_u["kappa"].values, float)
+def by_individual(headings, individual):
+    """The headings of each locust, a list of arrays. ``headings`` has one column per
+    heading, with or without rows for posterior draws."""
+    return [headings[..., individual == i] for i in range(individual.max() + 1)]
 
-    n_ind = mu_b.shape[2]
-    if mu_u.shape[2] != n_ind:
-        raise ValueError("The two fits must have the same animals.")
 
-    directions = wrap_pi(df["direction"].to_numpy(float))
-    individuals = np.asarray(df["animal_id"].to_numpy(), int)
-    n_steps_per_ind = np.array(
-        [np.sum((individuals == i) & np.isfinite(directions))
-         for i in range(n_ind)])
+def compare(observed, simulated):
+    """The observed density with the median and 90% HDI of the simulated ones."""
+    lower, upper = linear_hdi(simulated, HDI_PROB, axis=0)
+    return {"observed": observed, "median": np.median(simulated, axis=0),
+            "lower": lower, "upper": upper}
 
-    angles_pop = np.linspace(-np.pi, np.pi, N_POINTS)
-    angles_ind = np.linspace(-np.pi, np.pi, N_ANGLES, endpoint=False)
-    bins = np.linspace(-np.pi, np.pi, N_BINS + 1)
-    bin_centers = (bins[:-1] + bins[1:]) / 2
 
-    def run(mu, kappa, weights, model_tag):
-        rng_pick = np.random.default_rng(seed + model_tag)
-        n_rows = mu.shape[0] * mu.shape[1]
-        n_comp = 2 if weights is not None else 1
-        draw_ids = rng_pick.choice(
-            n_rows, min(n_predictive, n_rows), replace=False)
-        mu_r = mu.reshape(-1, n_ind, n_comp)
-        kappa_r = kappa.reshape(-1, n_ind, n_comp)
-        weights_r = None if weights is None else weights.reshape(-1, n_ind, 2)
-        return replicate_model(
-            mu_r, kappa_r, weights_r, n_steps_per_ind, angles_pop,
-            angles_ind, bins, draw_ids,
-            seed + 90_000 + 1000 * model_tag)
+def population_ppc(trace, df, n_draws=N_DRAWS, seed=SEED):
+    """Density of all headings, observed and simulated at the population level.
 
-    hist_b, pop_b, ind_b = run(mu_b, kappa_b, weights_b, model_tag=1)
-    hist_u, pop_u, ind_u = run(mu_u, kappa_u, None, model_tag=2)
+    Every locust has the same weight in the density. Returns the grid ``angles`` with
+    ``observed`` and the ``median``, ``lower`` and ``upper`` bound (90% HDI) of the
+    simulated densities."""
+    individual = df["animal_id"].to_numpy(int)
+    observed = df["direction"].to_numpy(float)
+    angles = np.linspace(-np.pi, np.pi, N_POINTS)
 
-    def bundle(hist, pop, ind):
-        pop_hist = hist.mean(axis=0)                   # (reps, bins)
-        pop_kde = pop.mean(axis=0)                     # (reps, angles)
-        hi_lo, hi_med, hi_hi = replicate_summary(pop_hist, axis=0)
-        pd_lo, pd_med, pd_hi = replicate_summary(pop_kde, axis=0)
-        lo, med, hi = replicate_summary(ind, axis=1)       # (I, angles)
-        return {
-            "hist_median": hi_med, "hist_lower": hi_lo, "hist_upper": hi_hi,
-            "kde_median": pd_med, "kde_lower": pd_lo, "kde_upper": pd_hi,
-            "median": med, "lower": lo, "upper": hi,
-        }
+    def density(headings):
+        return np.mean([vonmises_kde(y, angles, KAPPA_KDE_POPULATION)
+                        for y in by_individual(headings, individual)], axis=0)
 
-    return {
-        "n_individuals": n_ind,
-        "population_angles": angles_pop,
-        "individual_angles": angles_ind,
-        "bin_centers": bin_centers,
-        "bins": bins,
-        "Bimodal": bundle(hist_b, pop_b, ind_b),
-        "Unimodal": bundle(hist_u, pop_u, ind_u),
-    }
+    new = new_individuals(trace, individual.max() + 1, n_draws, seed)
+    return {"angles": angles,
+            **compare(density(observed),
+                      density(simulate_headings(*new, individual, seed)))}
+
+
+def individual_ppc(trace, df, n_draws=N_DRAWS, seed=SEED):
+    """Density of each locust's headings, observed and simulated for the same locust.
+
+    The keys of ``population_ppc`` with one row per locust, and ``headings``, a list
+    of each locust's observed headings. The concentration of the kernel depends on the
+    number of headings (:func:`unwrap.vonmises.kde_concentration`)."""
+    individual = df["animal_id"].to_numpy(int)
+    angles = np.linspace(-np.pi, np.pi, N_POINTS)
+    headings = by_individual(df["direction"].to_numpy(float), individual)
+    simulated = by_individual(simulate_headings(*observed_individuals(trace, n_draws, seed),
+                                                individual, seed), individual)
+    checks = []
+    for y, new in zip(headings, simulated):
+        kernel = kde_concentration(len(y))
+        checks.append(compare(vonmises_kde(y, angles, kernel),
+                              vonmises_kde(new, angles, kernel)))
+    return {"angles": angles, "headings": headings,
+            **{name: np.array([check[name] for check in checks]) for name in checks[0]}}

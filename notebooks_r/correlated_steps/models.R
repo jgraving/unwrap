@@ -217,7 +217,7 @@ hac_model_columns <- function(name, df) {
 # The model names of HAC_REFITS and HAC_CANDIDATES in words.
 HAC_MODEL_LABELS <- c("1" = "No predictors", "t_density" = "Density", "t_order" = "Order",
   "t_density + t_order" = "Density + Order", "t_density * t_order" = "Density × Order",
-  "bimodal" = "Two directions per locust", "vmu" = "von Mises–uniform mixture",
+  "bimodal" = "Two directions per individual", "vmu" = "von Mises–uniform mixture",
   "+ neighbor alignment" = "+ neighbor alignment",
   "Intercept-only" = "No predictors", "Density" = "Density", "Order" = "Order",
   "Density + Order" = "Density + Order", "Density x Order" = "Density × Order")

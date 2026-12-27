@@ -113,3 +113,11 @@ def test_smooth_positions_removes_short_glitches():
     out = zp.smooth_positions(pos, window=15)
     step = np.hypot(np.diff(out["kp0_x"]), np.diff(out["kp0_y"]))
     assert step.max() < 0.2
+
+
+def test_bin_labels_are_distinct_and_below_one():
+    from zebra_group_escape.ppc_plots import distinct_labels
+
+    assert distinct_labels([0.481, 0.978, 0.989, 0.9962, 0.9991]) == [
+        "0.48", "0.98", "0.99", "0.996", "0.999"]
+    assert distinct_labels([0.5, 1.0]) == ["0.50", "1.00"]

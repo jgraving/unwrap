@@ -306,7 +306,7 @@ def plot_time_series(speeds, group, *, observation="observation088", save=True,
     ax_f.set_yticks([0.0, 0.5, 1.0], ["0", "0.5", "1.0"])
     handles = [Line2D([0], [0], color=PRE_COLOR, lw=1.6, label="Pre-approach"),
                Line2D([0], [0], color=POST_COLOR, lw=1.6, label="Post-approach"),
-               Line2D([0], [0], color="0.4", lw=0.5, label="Each zebra"),
+               Line2D([0], [0], color="0.4", lw=0.5, label="Individuals"),
                Line2D([0], [0], color="0.4", lw=1.6, label="Median or pooled")]
     fig.legend(handles=handles, loc="lower center", frameon=False, ncol=len(handles),
                bbox_to_anchor=(0.5, -0.01), handlelength=1.6, columnspacing=1.2)

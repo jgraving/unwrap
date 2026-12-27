@@ -96,7 +96,7 @@ def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
 
 def draw_composite_row(page, q, sizes, *, ring, ring_x, axes, style_bar):
     """Panel b of the main figure: each flight's directions, and the predictive
-    densities at the mean direction between and within zebras. The layout and
+    densities at the mean direction between and within individuals. The layout and
     ``style_bar`` are passed in because ``figures.py`` imports this module."""
     small = sizes["tick"] * 0.85
     top, side = ring
@@ -120,14 +120,14 @@ def draw_composite_row(page, q, sizes, *, ring, ring_x, axes, style_bar):
 
 def plot_concentrations(idata, individuals, *, save=True,
                         save_path="figures/zebra/zebra_before_after_concentrations.pdf"):
-    """``kappa_mu`` (between zebras, left) and ``kappa`` (within a typical
+    """``kappa_mu`` (between individuals, left) and ``kappa`` (within a typical
     zebra, right) before and after the approach in each flight, on log axes
     (posterior median, 90% HDI on the log scale), and below them their mean
     resultant lengths (posterior mean, 90% HDI). Intervals are cut at 0.1."""
     q = ba.quantities(idata, individuals)
     fig, axes = plt.subplots(2, 2, figsize=(4.6, 3.6), sharex=True, sharey="row")
     for (top, bottom), name, title in zip(
-            axes.T, ("kappa_mu", "kappa"), (r"Between zebras ($\kappa_\mu$)", r"Within zebras ($\kappa$)")):
+            axes.T, ("kappa_mu", "kappa"), (r"Between individuals ($\kappa_\mu$)", r"Within individuals ($\kappa$)")):
         top.set_yscale("log")
         top.set_ylim(0.1, 4000)
         draw_periods(top, q[name], log=True)

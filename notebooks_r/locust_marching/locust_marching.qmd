@@ -30,9 +30,9 @@ Do locusts follow a group more closely when its members move in a more ordered w
 
 The response is the **heading** of the real locust relative to the direction in which the virtual group marches ($0^\circ$).
 
-The headings vary at two levels, within each locust and between locusts, and the virtual group could affect either one. The headings of each locust can vary less around its mean direction, or the mean directions of different locusts can vary less around the direction of the group. We fit two models, one in each step. The second one estimates how order and density affect the concentration of headings within each locust and the concentration of mean directions between locusts:
+The headings vary at two levels, within each individual and between individuals, and the virtual group could affect either one. The headings of each locust can vary less around its mean direction, or the mean directions of different locusts can vary less around the direction of the group. We fit two models, one in each step. The second one estimates how order and density affect the concentration of headings within each individual and the concentration of mean directions between individuals:
 
-1. **Do locusts agree more on a direction when the group is more ordered?** Model 1 uses only the mean direction of each locust, so it describes only the between-locust concentration: how closely their mean directions agree.
+1. **Do locusts agree more on a direction when the group is more ordered?** Model 1 uses only the mean direction of each locust, so it describes only the between-individual concentration: how closely their mean directions agree.
 2. **Do order and density affect both within and between individual concentration?** Model 2 is the full model, a [multilevel model](https://circularstats.org/unwrap/glossary/#multilevel-hierarchical-model) of all headings. It has a mean direction and a concentration for each locust, and has order and density as continuous predictors of both concentration parameters.
 
 The first model is written in brms and the full model in Stan. The [Python notebook](../notebooks/locust_marching.ipynb) fits two more models between these steps.
@@ -114,7 +114,7 @@ SEED <- 123
 set.seed(SEED)
 quick_run <- Sys.getenv("UNWRAP_R_QUICK") == "1"
 CHAINS <- 4L
-# Quick mode shortens the bootstraps and simulations below. The fits keep their
+# Quick mode shortens the simulations below. The fits keep their
 # full number of draws, which their R-hat and ESS checks need.
 ITER <- 4000L
 WARMUP <- 2000L
@@ -239,10 +239,10 @@ means <- mean_direction_table(data)
 head(means)
 ```
 
-The headings vary within each locust and between locusts. We measure how concentrated they are at each of these two levels with a [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length), which is 0 when directions are spread evenly around the circle and 1 when they are identical:
+The headings vary within each individual and between individuals. We measure how concentrated they are at each of these two levels with a [mean resultant length](https://circularstats.org/unwrap/circular-data-basics/#mean-direction-and-mean-resultant-length), which is 0 when directions are spread evenly around the circle and 1 when they are identical:
 
-- **Within locusts:** how concentrated a locust's headings are around its mean direction, averaged over locusts.
-- **Between locusts:** how closely the mean directions of different locusts agree.
+- **Within individuals:** how concentrated a locust's headings are around its mean direction, averaged over locusts.
+- **Between individuals:** how closely the mean directions of different locusts agree.
 
 ```{r}
 #| cell-id: "observed-code"
@@ -254,7 +254,7 @@ save_figure(observed_resultant_lengths_plot(observed), "observed_resultant_lengt
 observed
 ```
 
-Both observed mean resultant lengths increase with order, but over different ranges. From order 0 to order 1, the mean resultant length increases from 0.35 to 0.84 within locusts, and from 0.03 to 0.86 between locusts. At order 0, the headings of a locust are already somewhat concentrated around its own mean direction, while the mean directions of different locusts are spread almost evenly around the circle. To separate the two levels, a model needs two concentration parameters: $\kappa$ for the headings within each locust, and $\kappa_\mu$ for the mean directions between locusts. A model with only $\kappa$, fitted to the headings of all locusts together, would mix the variation at both levels.
+Both observed mean resultant lengths increase with order, but over different ranges. From order 0 to order 1, the mean resultant length increases from 0.35 to 0.84 within individuals, and from 0.03 to 0.86 between individuals. At order 0, the headings of a locust are already somewhat concentrated around its own mean direction, while the mean directions of different locusts are spread almost evenly around the circle. To separate the two levels, a model needs two concentration parameters: $\kappa$ for the headings within each individual, and $\kappa_\mu$ for the mean directions between individuals. A model with only $\kappa$, fitted to the headings of all locusts together, would mix the variation at both levels.
 
 ## Step 1: do locusts agree more on a direction when the group is more ordered?
 
@@ -266,7 +266,7 @@ $$
 \bar\theta_i\sim\operatorname{vonMises}(\mu_i,\kappa_i).
 $$
 
-We parameterize the model to allow both the mean direction $\mu_i$ ([identity link](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link)) and the concentration $\kappa_i$ ([softplus link](https://circularstats.org/unwrap/links/#concentration-softplus-or-log)) to vary with density, order and their interaction. Because the model describes only the mean direction of each locust, $\kappa_i$ is the between-locust concentration: how closely the mean directions of different locusts agree.
+We parameterize the model to allow both the mean direction $\mu_i$ ([identity link](https://circularstats.org/unwrap/links/#mean-direction-the-identity-link)) and the concentration $\kappa_i$ ([softplus link](https://circularstats.org/unwrap/links/#concentration-softplus-or-log)) to vary with density, order and their interaction. Because the model describes only the mean direction of each locust, $\kappa_i$ is the between-individual concentration: how closely the mean directions of different locusts agree.
 
 Density $d$ enters on a log scale, and density and order $o$ are scaled to run from $-1$ to $1$:
 
@@ -327,15 +327,15 @@ save_figure(order_effects_plot(effects_mean, observed), "order_effects_mean_dire
 effects_table(effects_mean)
 ```
 
-Locusts agree much more closely on a direction when the group is ordered: the mean resultant length between locusts rises from about 0.1 at order 0 to 0.9 at order 1.
+Locusts agree much more closely on a direction when the group is ordered: the mean resultant length between individuals rises from about 0.1 at order 0 to 0.9 at order 1.
 
 This model does not use how consistently each locust walked. A locust with two steps also counts as much as one with two hundred, although its mean direction is much less certain.
 
 ## Step 2: do order and density affect both within and between individual concentration?
 
-Step 1 cannot show whether order and density also affect how concentrated the headings of each locust are, because it uses only the mean directions. To estimate this, we need all headings and a multilevel model with a concentration at each level. The full model has the same predictors at both levels: density, order and their interaction. It shows how much each of them changes the within- and between-locust concentration, and it can predict any combination of order and density within the tested range.
+Step 1 cannot show whether order and density also affect how concentrated the headings of each locust are, because it uses only the mean directions. To estimate this, we need all headings and a multilevel model with a concentration at each level. The full model has the same predictors at both levels: density, order and their interaction. It shows how much each of them changes the within- and between-individual concentration, and it can predict any combination of order and density within the tested range.
 
-This model uses all 19,015 headings rather than the mean of each locust. Each locust $i$ has its own mean direction $\phi_i$ and concentration $\kappa_i$, and its heading $j$ is $Y_{ij}$. We parameterize the full model to allow both the concentration of the headings within each locust ($\kappa_i$) and the concentration of the mean directions between locusts ($\kappa_\mu$) to vary with density, order and their interaction:
+This model uses all 19,015 headings rather than the mean of each locust. Each locust $i$ has its own mean direction $\phi_i$ and concentration $\kappa_i$, and its heading $j$ is $Y_{ij}$. We parameterize the full model to allow both the concentration of the headings within each individual ($\kappa_i$) and the concentration of the mean directions between individuals ($\kappa_\mu$) to vary with density, order and their interaction:
 
 $$
 \phi_i\sim\operatorname{vonMises}(\mu,\kappa_{\mu,i}),\qquad
@@ -361,11 +361,11 @@ The table lists the priors, with central 90% ranges. The predictors are centered
 | Parameter | Prior | Why |
 | --- | --- | --- |
 | Mean direction of all locusts $\mu$ | von Mises(0, 3) | Roughly in the direction of the group, within 61° with 90% probability. |
-| Between-locust concentration $\kappa_\mu$: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa_\mu=2$, a moderate agreement between locusts (mean resultant length 0.70). The range is 0.37 to 0.84. |
-| Between-locust concentration $\kappa_\mu$: slopes and interaction | Normal(0, 2) | No expected increase or decrease. At one end of a predictor, the mean resultant length can be anywhere from 0.07 to 0.90. |
-| Within-locust concentration $\kappa_i$: intercept | Normal(log 2, 0.5) | Centered on $\kappa=2$. The range is $\kappa=0.9$ to 4.6, a mean resultant length of 0.40 to 0.88. |
-| Within-locust concentration $\kappa_i$: slopes and interaction | Normal(0, 1) | No expected increase or decrease. From the middle of a predictor to one end, $\kappa$ can change by a factor of up to about 5 in either direction. |
-| Differences between locusts in $\kappa_i$, $\sigma_\kappa$ | HalfNormal(1) | Allows anything from nearly identical locusts to large differences. A locust one standard deviation above the typical one has a $\kappa$ that is 1.1 to 7 times as high. |
+| Between-individual concentration $\kappa_\mu$: intercept | Normal($\operatorname{softplus}^{-1}(2)$, 1) | Centered on $\kappa_\mu=2$, a moderate agreement between individuals (mean resultant length 0.70). The range is 0.37 to 0.84. |
+| Between-individual concentration $\kappa_\mu$: slopes and interaction | Normal(0, 2) | No expected increase or decrease. At one end of a predictor, the mean resultant length can be anywhere from 0.07 to 0.90. |
+| Within-individual concentration $\kappa_i$: intercept | Normal(log 2, 0.5) | Centered on $\kappa=2$. The range is $\kappa=0.9$ to 4.6, a mean resultant length of 0.40 to 0.88. |
+| Within-individual concentration $\kappa_i$: slopes and interaction | Normal(0, 1) | No expected increase or decrease. From the middle of a predictor to one end, $\kappa$ can change by a factor of up to about 5 in either direction. |
+| Differences between individuals in $\kappa_i$, $\sigma_\kappa$ | HalfNormal(1) | Allows anything from nearly identical locusts to large differences. A locust one standard deviation above the typical one has a $\kappa$ that is 1.1 to 7 times as high. |
 
 We fit five versions of the model that differ in the predictors of $\kappa_i$ and $\kappa_\mu$: none, density, order, density + order, and density × order. Each fit keeps 4,000 draws per chain.
 
@@ -390,7 +390,7 @@ direction_agreement_table(fit)
 
 ```{r}
 #| cell-id: "full-model-effects"
-# Mean resultant length within locusts (orange) and between locusts (blue) at
+# Mean resultant length within (light purple) and between individuals (dark purple) at
 # each order and the mean density, estimated with the full model (90% HDI). Open
 # markers in the same colors are the observed values.
 effects_full <- direction_agreement_order_effects(fit, data)
@@ -398,17 +398,17 @@ save_figure(order_effects_plot(effects_full, observed), "order_effects_full_mode
 effects_table(effects_full)
 ```
 
-The mean resultant length rises with order both within and between locusts. The estimated agreement between locusts follows the data: it rises from 0.14 at order 0 to 0.90 at order 1. The slopes of $\kappa_\mu$ for density and for the interaction of density and order are positive, so density also increases the agreement between locusts when the group is ordered.
+The mean resultant length rises with order both within and between individuals. The estimated agreement between individuals follows the data: it rises from 0.14 at order 0 to 0.90 at order 1. The slopes of $\kappa_\mu$ for density and for the interaction of density and order are positive, so density also increases the agreement between individuals when the group is ordered.
 
 ## Compare the models
 
-We compare the models by how well they predict all headings of a **new locust**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its concentration offset $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
+We compare the models by how well they predict all headings of a **held-out individual**. This is leave-one-individual-out cross-validation: we remove one locust from the data, fit the model to the others, score how well it predicts the headings of the removed locust, and repeat this for every locust. The score is the expected log predictive density (ELPD), and higher is better. The fit does not use the headings of the removed locust, so its mean direction $\phi$ and its concentration offset $b$ are unknown. The score therefore integrates over their estimated distributions in the population, a von Mises distribution for $\phi$ and a normal distribution for $b$:
 
 $$
 \mathrm{elpd}_i=\log\iiint \prod_j p(y_{ij}\mid\phi,\kappa(b))\,p(\phi\mid\mu,\kappa_\mu)\,\mathcal N(b\mid0,\sigma_\kappa^2)\,p(\Theta\mid\mathbf y_{-i})\,\mathrm d\phi\,\mathrm d b\,\mathrm d\Theta .
 $$
 
-We do not refit each model 454 times. Pareto smoothed importance sampling (PSIS) approximates the scores from the fit to all data ([Vehtari et al. 2017](https://doi.org/10.1007/s11222-016-9696-4), [2024](https://arxiv.org/abs/1507.02646)). The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. The guide explains [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) and how the integrals are calculated. Differences between models are paired by locust. We compare the five versions of the full model. The score of step 1 is not comparable, because that model describes one direction per locust and not all headings.
+We do not refit each model 454 times. Pareto smoothed importance sampling (PSIS) approximates the scores from the fit to all data ([Vehtari et al. 2017](https://doi.org/10.1007/s11222-016-9696-4), [2024](https://arxiv.org/abs/1507.02646)). The approximation is unreliable for a locust with a Pareto $\hat k$ above 0.7, and no locust has one. The guide explains [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) and how the integrals are calculated. Differences between models are paired by locust. We compare the five versions of the full model. The score of step 1 is not comparable, because that model describes one direction per individual and not all headings.
 
 ```{r}
 #| cell-id: "model-comparison-table"
@@ -423,7 +423,7 @@ comparison$table
 
 Order matters most. The three models with order predict far better than the two without it. Adding density and its interaction with order gives a smaller improvement.
 
-## Predictions between and within locusts
+## Predictions between and within individuals
 
 This figure shows the **posterior predictive density** of the full model in the direction of the group, against order and against the density of the group. The higher it is, the more the directions concentrate around the direction of the group. For uniform directions it is $1/(2\pi)\approx0.16$ per radian.
 
@@ -441,11 +441,11 @@ save_figure(predictive_density_plot(predictive), "order_density_predictive_densi
 
 At a density of 64 locusts, the predictive density between individuals increases from 0.21 [0.17, 0.25] at order 0 to 1.03 [0.93, 1.14] at order 1, and within individuals from 0.25 [0.23, 0.26] to 0.95 [0.86, 1.03]. The density of the group matters mainly when the group is ordered.
 
-The next figure combines both levels. It shows the predicted headings of a **new locust**, whose mean direction and concentration are unknown.
+The next figure combines both levels. It shows the predicted headings at the **population level**, averaged over the mean directions and concentrations of individuals.
 
 ```{r}
 #| cell-id: "new-locust-polar"
-# Predicted heading distribution of a new locust in each condition (median and
+# Population-level heading distribution in each condition (median and
 # 90% HDI), per order (top row) and per density (bottom row).
 polar_stats <- direction_agreement_polar(fit, data)
 save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
@@ -454,54 +454,42 @@ save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
 
 ## Check the model against the data
 
-In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. The full model describes variation at two levels, so we check each level separately. From each of 1,000 posterior draws we simulate a new experiment with as many locusts in each condition and as many headings per locust as in the data. Every simulated locust gets a new mean direction and a new concentration. We then calculate two mean resultant lengths for each condition, in the same way for the simulated and the observed headings:
+In a [posterior predictive check](https://circularstats.org/unwrap/bayes-basics/#check-what-the-model-can-reproduce), we simulate data from the model and compare them with the observed data. The full model describes variation at two levels, so we check each level separately. From each of 1,000 posterior draws we simulate a new experiment with as many locusts in each condition and as many headings per individual as in the data. Every simulated locust gets a new mean direction and a new concentration. We then calculate three summaries of each condition, in the same way for the simulated and the observed headings. In the figure, *Data* (open markers) are the observed values, and *Model* (filled markers and bars) is the mean and 90% HDI of the simulated values:
 
-- **Within locusts:** the mean resultant length of the headings of each locust, averaged over the locusts with at least 10 steps.
-- **Between locusts:** the mean resultant length of the locusts' mean directions.
+- **Within individuals:** the mean resultant length of the headings of each locust, averaged over the locusts with at least 10 steps.
+- **Between individuals:** the mean resultant length of the locusts' mean directions.
+- **Alignment with group direction:** the mean cosine of the angle between each heading and the direction in which the group marches, averaged over the headings of each locust and then over locusts. It is 1 when all headings point in the direction of the group, 0 when there is no net movement along it, and −1 when all headings point the opposite way. It combines the variation within and between individuals.
 
 ```{r}
 #| cell-id: "level-check"
-# Mean resultant length within (top) and between locusts (bottom) in each
-# condition: the data (open markers) and experiments simulated from the full
-# model (filled markers, 90% HDI). The table counts the conditions whose
-# observed value is inside the interval.
+# The three summaries in each condition: the data (open markers) and experiments
+# simulated from the full model (filled markers, 90% HDI). The table counts the
+# conditions whose observed value is inside the interval.
 set.seed(SEED + 30L)
-level_check <- resultant_length_ppc(fit, data, n_draws = if (quick_run) 200L else 1000L)
-save_figure(resultant_length_ppc_plot(level_check), "order_density_resultant_length_ppc", 7.4, 3.0)
+level_check <- condition_ppc(fit, data, n_draws = if (quick_run) 200L else 1000L)
+save_figure(condition_ppc_plot(level_check), "order_density_condition_ppc", 7.4, 4.8)
 level_check$inside <- with(level_check, observed >= low & observed <= high)
-aggregate(cbind(inside, conditions = 1) ~ level, level_check, sum)
+aggregate(cbind(inside, conditions = 1) ~ summary, level_check, sum)
+
 ```
 
-The model reproduces the variation at both levels. Within locusts, the observed value lies inside the 90% HDI in all 36 conditions. Between locusts, it does so in 33 of 36, close to the 32 expected for a 90% interval. The intervals between locusts are wide because each condition has only about 13 locusts. The three conditions outside the interval have a lower observed value than the model predicts.
+The model reproduces the variation at both levels. Within individuals, the observed value lies inside the 90% HDI in all 36 conditions. Between individuals, it does so in 33 of 36, close to the 32 expected for a 90% interval, and for the alignment in 32 of 36. The intervals between individuals are wide because each condition has only about 13 locusts.
 
-We also check the alignment with the group, which combines the variation within and between locusts and depends on the direction relative to the group. Alignment is the mean cosine of the headings, $E[\cos Y]$. It is 1 when all headings point in the direction of the group and 0 when they are uniform. The observed alignment of a locust is $\widehat{\mathcal A}_i=\frac{1}{n_i}\sum_j\cos\theta_{ij}$, and every locust has the same weight in the mean of a condition. The intervals of the data come from a [hierarchical bootstrap](https://circularstats.org/unwrap/glossary/#hierarchical-bootstrap) that resamples locusts, and then headings within each locust.
+The figure below checks each locust. We simulate as many headings as observed from its fitted mean direction and concentration, and compare their alignment (*Model*, mean and 90% HDI) with the observed one (*Data*). Each panel is one condition, with its locusts in the order of their observed alignment.
 
-For the two figures below, we simulate headings for the observed locusts from their fitted directions and concentrations, with the same number of steps, and calculate the alignment in the same way.
-
-```{r}
-#| cell-id: "ppc-condition"
-# Alignment in each condition: data (open markers) and simulated headings of the
-# same locusts (filled markers), with 90% HDIs. Marker size grows with the
-# number of locusts.
-B_DATA <- if (quick_run) 150L else 1000L
-B_MODEL <- if (quick_run) 100L else 600L
-B_INDIV <- if (quick_run) 150L else 800L
-N_REPLICATES <- if (quick_run) 100L else 400L
-ppc_sim <- individual_ppc_simulation(fit, data)
-cell_ppc <- cell_ppc_stats(ppc_sim$animal_metadata, data, ppc_sim$animal_rows, ppc_sim$yrep)
-save_figure(cell_ppc_plot(cell_ppc), "order_density_cell_ppc_dots", 7.4, 7.5)
-```
 
 ```{r}
 #| cell-id: "ppc-individual"
-# The same for each locust, one panel per condition (90% HDI).
-ind_ppc <- individual_ppc_plot(ppc_sim$individual_ppc)
-save_figure(ind_ppc$plt, "order_density_individual_cell_ppc", ind_ppc$width, ind_ppc$height)
+# Alignment of each locust: data (open markers) and simulated headings of the
+# same locust (90% HDI).
+save_figure(individual_ppc_plot(individual_ppc(fit, data, if (quick_run) 100L else 400L)),
+  "order_density_individual_cell_ppc", 7.4, 6.5)
+
 ```
 
 ## Biological interpretation
 
-When the virtual group is more ordered, the headings of each locust vary less around its mean direction, and the mean directions of different locusts vary less around the direction of the group. At order 0, the headings of a locust are already somewhat concentrated around its mean direction, but the mean directions differ between locusts. Order has a much larger effect than density. These are responses to a virtual group, and they do not show which interaction rules locusts use in natural swarms.
+When the virtual group is more ordered, the headings of each locust vary less around its mean direction, and the mean directions of different locusts vary less around the direction of the group. At order 0, the headings of a locust are already somewhat concentrated around its mean direction, but the mean directions differ between individuals. Order has a much larger effect than density. These are responses to a virtual group, and they do not show which interaction rules locusts use in natural swarms.
 
 The original study kept 421 trials with one locust each. We group the data by recording and keep 454, and we have not yet resolved the difference.
 
@@ -509,4 +497,4 @@ The original study kept 421 trials with one locust each. We group the data by re
 
 ### Choice of link
 
-We compared [log and softplus links](https://circularstats.org/unwrap/links/#which-one-to-use) for both concentrations. For the within-locust concentration, $\kappa_i$, we use a log link. With a softplus link, the full model predicts new locusts worse, by about 63 ± 15 ELPD, and the conclusions about density and order are the same. For the between-locust concentration, $\kappa_\mu$, we use a softplus link, which predicts slightly better than a log link. Using a log link for $\kappa_\mu$ as well makes the effect of order between locusts smaller: at the mean density, the mean resultant length increases by 0.64 from order 0 to order 1, instead of by 0.76. The only conclusion that depends on this choice is whether density has an effect between locusts at order 0.2. From the lowest to the highest density, the mean resultant length between locusts increases by 0.17 [−0.09, 0.43] with the softplus link and by 0.21 [0.01, 0.41] with the log link, so the 90% HDI includes zero only with the softplus link.
+We compared [log and softplus links](https://circularstats.org/unwrap/links/#which-one-to-use) for both concentrations. For the within-individual concentration, $\kappa_i$, we use a log link. With a softplus link, the full model predicts held-out individuals worse, by about 63 ± 15 ELPD, and the conclusions about density and order are the same. For the between-individual concentration, $\kappa_\mu$, we use a softplus link, which predicts slightly better than a log link. Using a log link for $\kappa_\mu$ as well makes the effect of order between individuals smaller: at the mean density, the mean resultant length increases by 0.64 from order 0 to order 1, instead of by 0.76. The only conclusion that depends on this choice is whether density has an effect between individuals at order 0.2. From the lowest to the highest density, the mean resultant length between individuals increases by 0.17 [−0.09, 0.43] with the softplus link and by 0.21 [0.01, 0.41] with the log link, so the 90% HDI includes zero only with the softplus link.

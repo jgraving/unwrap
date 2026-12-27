@@ -1,6 +1,6 @@
 """How many nearest neighbors should the group predictors use?
 
-Answer: three. They predict a new zebra far better than all tracked group
+Answer: three. They predict a held-out zebra far better than all tracked group
 mates (ELPD +1,031, SE 106, better for 56 of 59 zebras). Two do about as well
 (ELPD +15 over three, SE 44), but with two, alignment is only the agreement of
 two directions. Four or more do worse.

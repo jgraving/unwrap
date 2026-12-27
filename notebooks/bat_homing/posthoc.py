@@ -10,10 +10,10 @@ works as before:
   per-individual deltas);
 * :mod:`.summaries`: the population- and tag-level parameter summaries
   and the vMU convergence check;
-* :mod:`.predictions`: the parameter table, the density of a new bat and the
+* :mod:`.predictions`: the parameter table, the population-level density and the
   convergence checks of any of the four models;
-* :mod:`.ppc`: the hierarchical bootstrap posterior predictive checks
-  (population, and one panel per tag);
+* :mod:`.ppc`: the posterior predictive checks (the population level in
+  each treatment, and each observed bat);
 * :mod:`.evidence`: the posterior component probability of each step, the same
   with equal prior odds (directedness) and the candidate onset steps;
 * :mod:`.directedness`: the directedness of each bat over the distance to its
@@ -60,34 +60,9 @@ from .summaries import (  # noqa: E402
     vmu_convergence,
 )
 from .ppc import (  # noqa: E402
-    tqdm,
     directed_component_contrasts,
-    GroupData,
-    summarize_band,
-    format_polar,
-    hist_density,
-    tqdm_joblib,
-    build_groups,
-    hier_boot_resample_y,
-    one_obs_boot_rep,
-    bootstrap_observed,
-    extract_simulation_arrays,
-    simulate_one_draw,
-    one_ppc_rep_for_treatment,
-    posterior_predictive_summaries,
-    RNG_SEED,
-    EDGE_RADIUS,
-    AMP,
-    THETA_N,
-    HDI_PROB,
-    KAPPA_KDE,
-    N_BOOT,
-    MAX_DRAWS,
-    N_JOBS,
-    PREFER,
+    population_ppc,
     individual_ppc,
-    quiet_progress,
-    ppc_grid,
 )
 from .evidence import (  # noqa: E402
     append_pgoal_post_to_df,
@@ -104,6 +79,5 @@ from .predictions import (  # noqa: E402
     population_table,
     new_individual_density,
     individual_density,
-    observed_density,
     sampling_checks,
 )

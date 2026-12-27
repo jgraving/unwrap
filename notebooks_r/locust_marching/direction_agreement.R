@@ -1,6 +1,6 @@
 # The full locust model in Stan (direction_agreement.stan, this folder): a mean
 # direction for each locust, with density and order on the concentration of a
-# locust's headings (kappa) and on the between-locust concentration
+# locust's headings (kappa) and on the between-individual concentration
 # (kappa_mu). R version of direction_agreement_model(integrate=True),
 # direction_agreement_log_lik and direction_agreement_group_loo in notebooks/locust_marching.
 #
@@ -99,7 +99,7 @@ direction_agreement_gates <- function(fit) {
              sum(fit$sampler[, , "divergent__"]))
 }
 
-# Log likelihood of each locust's headings as a new locust (draw x locust).
+# Log likelihood of each locust's headings as a held-out locust (draw x locust).
 # The mean direction integrates out exactly and the concentration offset on a
 # grid of the linear predictor with spacing `step`, finer with a log link,
 # where sigma is smaller.
@@ -220,7 +220,7 @@ direction_agreement_table <- function(fit) {
 # ---------------------------------------------------------------------
 # Predictions
 # ---------------------------------------------------------------------
-# Draws for a new locust at the rows of `grid` (order, density): the population
+# Population-level draws at the rows of `grid` (order, density): the population
 # mean direction mu, the linear predictor eta of kappa without an offset, the
 # agreement kappa_mu (draw x row) and sigma. `n_draws` evenly spaced draws.
 direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
@@ -239,7 +239,7 @@ direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
        inverse_kappa = function(eta) inverse(eta, fit$priors$kappa_log))
 }
 
-# Density of a heading of a new locust at the angles theta, for one row of the
+# Population-level density of a heading at the angles theta, for one row of the
 # grid (draw x angle). The mean direction integrates out exactly.
 new_individual_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
   q <- pop$kappa_mu[, row]
@@ -274,7 +274,7 @@ direction_agreement_predictive_density <- function(fit, df, n_grid = 50L) {
                                         order = order_levels)))
 }
 
-# Median and 90% HDI of the density of a new locust's heading in each condition.
+# Median and 90% HDI of the population-level density of a heading in each condition.
 direction_agreement_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
   grid <- expand.grid(order = order_levels, density = density_levels)
   pop <- direction_agreement_population(fit, df, grid, n_draws)

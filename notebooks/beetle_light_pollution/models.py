@@ -10,7 +10,7 @@ models from here, so they cannot drift apart:
   baseline and a light response, each with per-beetle offsets;
 * :func:`additive_offsets_model`: the earlier treatment model, whose
   light-on direction offset is the beetle's baseline offset plus an
-  independent light offset. The mean resultant length between beetles with the
+  independent light offset. The mean resultant length between individuals with the
   light on, ``A(k_1) * A(k_Light)``, can never exceed the light-off ``A(k_1)``, so it
   cannot describe beetles converging on the lamp; kept for the comparison;
 * :func:`pooled_offsets_model`: the light-off directions pooled too, around
@@ -20,8 +20,8 @@ models from here, so they cannot drift apart:
 
 Pooling the light-off directions too (a von Mises population per
 condition) needs a tight offset hyperprior to sample, and that prior pulls
-the light-off between-beetle concentration up (mean resultant length 0.70 for a
-new beetle against 0.24 across the fitted beetles); the unpooled light-off model samples cleanly and scores
+the light-off between-individual concentration up (mean resultant length 0.70 at the
+population level against 0.24 across the fitted beetles); the unpooled light-off model samples cleanly and scores
 better by leave-one-beetle-out ELPD (+8.5, SE 4.4; jgraving/unwrap#523).
 
 All are returned unbuilt and unfitted (``fit.py`` samples or loads them).

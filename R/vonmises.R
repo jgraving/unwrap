@@ -171,3 +171,25 @@ simulate_angles <- function(mu, kappa) {
   }
   wrap_pi(replicated)
 }
+
+#' Concentration of the kernel of a density estimate
+#'
+#' The concentration of a von Mises kernel for the density of `n` angles,
+#' `scale * n^0.4`, so that fewer angles are smoothed more. To compare data with
+#' simulations, use the same concentration for both.
+#'
+#' The width of the best kernel decreases with the number of data points as `n^-0.2`
+#' (Silverman 1986), and the concentration of a narrow von Mises distribution is the
+#' inverse of its squared width. The default `scale` had the highest leave-one-out
+#' log-likelihood of the values we tried for the headings of 51 individuals with one or
+#' two preferred directions (2 to 144 headings each).
+#'
+#' @param n Number of angles.
+#' @param scale Concentration of the kernel for one angle. A higher value smooths less.
+#' @return The concentration of the kernel.
+#' @references Silverman, B. W. (1986). Density Estimation for Statistics and Data
+#'   Analysis. Chapman and Hall.
+#' @examples
+#' kde_concentration(c(10, 100, 1000))
+#' @export
+kde_concentration <- function(n, scale = 1.5) scale * n^0.4

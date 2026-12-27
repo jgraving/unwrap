@@ -114,7 +114,7 @@ def build(refit: Refit, df):
 #: The model names of :data:`REFITS` in words.
 MODEL_LABELS = {"": "No predictors", "t_density": "Density", "t_order": "Order",
                 "t_density + t_order": "Density + Order", "t_density * t_order": "Density × Order",
-                "bimodal": "Two directions per locust", "vmu": "von Mises–uniform mixture",
+                "bimodal": "Two directions per individual", "vmu": "von Mises–uniform mixture",
                 "+ neighbor alignment": "+ neighbor alignment"}
 
 

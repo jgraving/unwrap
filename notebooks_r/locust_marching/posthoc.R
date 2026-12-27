@@ -3,7 +3,7 @@
 # Sourced by notebooks_r/locust_marching/locust_marching.ipynb (no standalone
 # output). R twin of notebooks/locust_marching/posthoc.py: the sampling
 # gates, the summaries of the model of one mean direction per
-# locust, and the bootstrap and posterior predictive simulation of the full
+# locust, and the posterior predictive checks of the full
 # model. The full model itself, its leave-one-individual-out comparison and its
 # predictions are in direction_agreement.R. The notebook keeps the data, the
 # preprocessing, the seeds and the printed diagnostics, and calls the figure
@@ -61,62 +61,25 @@ draw_von_mises <- function(mu, kappa) {
   wrap_pi(out)
 }
 
-# Headings simulated for every fitted locust from its own mean direction and
-# concentration (direction_agreement_fitted), with the alignment of each locust in
-# the data (bootstrap over its headings) and in the simulations.
-individual_ppc_simulation <- function(fit, data) {
+# Alignment (mean cosine of the headings) of each locust in the data, and in as many
+# headings simulated from its own fitted mean direction and concentration
+# (direction_agreement_fitted). One row per locust: the observed value, and the mean
+# and 90% HDI of the simulations.
+individual_ppc <- function(fit, data, n_draws = 400L) {
   fitted <- direction_agreement_fitted(fit, data,
-    sample.int(posterior::ndraws(fit$draws), N_REPLICATES))
+    sample.int(posterior::ndraws(fit$draws), n_draws))
   yrep <- draw_von_mises(fitted$mu, fitted$kappa)
-  animal_rows <- split(seq_len(nrow(data)), data$animal_id)
-  animal_metadata <- data[vapply(animal_rows, function(ii) ii[1], integer(1)),
-                          c("animal_id", "order", "density")]
-  individual_ppc <- do.call(rbind, lapply(seq_along(animal_rows), function(j) {
-    ii <- animal_rows[[j]]
-    y <- data$y[ii]
-    empirical <- replicate(B_INDIV, mean(cos(y[sample.int(length(y), length(y), replace = TRUE)])))
-    predictive <- rowMeans(cos(yrep[, ii, drop = FALSE]))
-    rbind(data.frame(animal_metadata[j, ], source = "data bootstrap",
-      as.list(interval_row(empirical, prob = 0.9))),
-      data.frame(animal_metadata[j, ], source = "posterior predictive",
-      as.list(interval_row(predictive, prob = 0.9))))
-  }))
-  list(yrep = yrep, animal_rows = animal_rows, animal_metadata = animal_metadata,
-  individual_ppc = individual_ppc)
-}
-
-cell_ppc_stats <- function(animal_metadata, data, animal_rows, yrep) {
-  cell_rows <- split(seq_len(nrow(animal_metadata)),
-    interaction(animal_metadata$order, animal_metadata$density, drop = TRUE))
-  do.call(rbind, lapply(cell_rows, function(animals) {
-    empirical <- replicate(B_DATA, {
-      selected <- animals[sample.int(length(animals), length(animals), replace = TRUE)]
-      mean(vapply(selected, function(j) {
-        y <- data$y[animal_rows[[j]]]
-        mean(cos(y[sample.int(length(y), length(y), replace = TRUE)]))
-      }, numeric(1)))
-    })
-    predictive <- replicate(B_MODEL, {
-      d <- sample.int(nrow(yrep), 1)
-      selected <- animals[sample.int(length(animals), length(animals), replace = TRUE)]
-      mean(vapply(selected, function(j) {
-        y <- yrep[d, animal_rows[[j]]]
-        mean(cos(y[sample.int(length(y), length(y), replace = TRUE)]))
-      }, numeric(1)))
-    })
-    g <- animal_metadata[animals[1], c("order", "density")]
-    rbind(data.frame(g, source = "data bootstrap", n_an = length(animals),
-      as.list(interval_row(empirical, prob = 0.9))),
-      data.frame(g, source = "posterior predictive", n_an = length(animals),
-      as.list(interval_row(predictive, prob = 0.9))))
-  }))
+  do.call(rbind, lapply(split(seq_len(nrow(data)), data$animal_id, drop = TRUE), function(rows)
+    data.frame(data[rows[1], c("animal_id", "order", "density")],
+      observed = mean(cos(data$y[rows])),
+      as.list(interval_row(rowMeans(cos(yrep[, rows, drop = FALSE])), prob = 0.9)))))
 }
 
 
 # ---------------------------------------------------------------------
 # Step 1: one mean direction per locust
 # ---------------------------------------------------------------------
-# Between-locust concentration by order, at the mean density
+# Between-individual concentration by order, at the mean density
 # over the headings: mean resultant length with its 90% HDI.
 mean_direction_order_effects <- function(fit, data) {
   grid <- data.frame(t_order = 2 * order_levels - 1, t_density = mean(data$t_density))
@@ -149,18 +112,18 @@ model_terms <- c(density = "t_density", order = "t_order", "density \u00d7 order
 MEAN_DIRECTION_PARAMETERS <- c(
   "Mean direction: intercept" = "b_Intercept",
   stats::setNames(paste0("b_", model_terms), paste0("Mean direction: ", names(model_terms))),
-  "Between locusts, \u03ba: intercept" = "b_kappa_Intercept",
+  "Between individuals, \u03ba: intercept" = "b_kappa_Intercept",
   stats::setNames(paste0("b_kappa_", model_terms),
-                  paste0("Between locusts, \u03ba: ", names(model_terms))))
+                  paste0("Between individuals, \u03ba: ", names(model_terms))))
 FULL_MODEL_PARAMETERS <- c(
-  "Mean direction of all locusts, \u03bc" = "mu",
-  "Between locusts, \u03ba_\u03bc: intercept" = "kmu_intercept",
+  "Mean direction of all individuals, \u03bc" = "mu",
+  "Between individuals, \u03ba_\u03bc: intercept" = "kmu_intercept",
   stats::setNames(sprintf("kmu_slope[%s]", model_terms),
-                  paste0("Between locusts, \u03ba_\u03bc: ", names(model_terms))),
-  "Within locusts, \u03ba: intercept" = "kappa_intercept",
+                  paste0("Between individuals, \u03ba_\u03bc: ", names(model_terms))),
+  "Within individuals, \u03ba: intercept" = "kappa_intercept",
   stats::setNames(sprintf("kappa_slope[%s]", model_terms),
-                  paste0("Within locusts, \u03ba: ", names(model_terms))),
-  "Within locusts, \u03ba: SD of the differences between locusts" = "sigma")
+                  paste0("Within individuals, \u03ba: ", names(model_terms))),
+  "Within individuals, \u03ba: SD of the differences between individuals" = "sigma")
 
 # Mean and 90% HDI of the population parameters in `draws`, described in words
 # with their names in the code. `parameters` is one of the two lists above.
@@ -184,37 +147,39 @@ effects_table <- function(effects) {
 # ---------------------------------------------------------------------
 # Posterior predictive check of both levels
 # ---------------------------------------------------------------------
-# Mean resultant length within and between locusts in each condition, from each
-# locust's mean vector `z` (complex, draw x locust), its number of headings `n`
-# and its condition (a factor). `within` averages the lengths of the locusts
-# with at least `min_steps` headings, `between` is the length of the mean of all
-# locusts' directions. Returns two matrices (draw x condition).
-condition_resultant_lengths <- function(z, n, condition, min_steps = 10) {
-  of <- function(f) vapply(levels(condition), f, numeric(nrow(z)))
-  shape <- function(x) matrix(x, nrow(z), dimnames = list(NULL, levels(condition)))
-  list(within = shape(of(function(k)
-         rowMeans(Mod(z[, condition == k & n >= min_steps, drop = FALSE])))),
-       between = shape(of(function(k) {
+# Three summaries of the headings in each condition, from each locust's mean vector
+# `z` (complex, draw x locust, measured from the direction of the group), its number
+# of headings `n` and its condition (a factor). `within` averages the lengths of the
+# locusts with at least `min_steps` headings, `between` is the length of the mean of
+# all locusts' directions, and `alignment` averages the locusts' mean cosines.
+# Returns three matrices (draw x condition).
+condition_summaries <- function(z, n, condition, min_steps = 10) {
+  of <- function(f) matrix(vapply(levels(condition), f, numeric(nrow(z))), nrow(z),
+    dimnames = list(NULL, levels(condition)))
+  list(within = of(function(k)
+         rowMeans(Mod(z[, condition == k & n >= min_steps, drop = FALSE]))),
+       between = of(function(k) {
          here <- z[, condition == k, drop = FALSE]
          Mod(rowMeans(here / Mod(here)))
-       })))
+       }),
+       alignment = of(function(k) rowMeans(Re(z[, condition == k, drop = FALSE]))))
 }
 
-# Compares the variation within and between locusts in the data with new
-# experiments simulated from the full model (simulate_new_individuals), one per
-# posterior draw. One row per level and condition: the observed value, and the
-# mean and 90% HDI of the simulations.
-resultant_length_ppc <- function(fit, data, n_draws = 1000L, min_steps = 10) {
+# Compares the condition_summaries() of the data with new experiments simulated from
+# the full model (simulate_new_individuals), one per posterior draw. One row per
+# summary and condition: the observed value, and the mean and 90% HDI of the
+# simulations.
+condition_ppc <- function(fit, data, n_draws = 1000L, min_steps = 10) {
   d <- fit$data
   first <- match(d$ids, as.character(data$animal_id))
   condition <- interaction(data$order[first], data$density[first], drop = TRUE)
   one <- first[match(levels(condition), as.character(condition))]
-  lengths_of <- function(z) condition_resultant_lengths(z, d$n, condition, min_steps)
-  observed <- lengths_of(matrix(complex(real = d$C, imaginary = d$S) / d$n, 1))
-  simulated <- lengths_of(simulate_new_individuals(fit,
+  summaries <- function(z) condition_summaries(z, d$n, condition, min_steps)
+  observed <- summaries(matrix(complex(real = d$C, imaginary = d$S) / d$n, 1))
+  simulated <- summaries(simulate_new_individuals(fit,
     sample.int(posterior::ndraws(fit$draws), n_draws)))
-  do.call(rbind, lapply(c("within", "between"), function(level)
-    data.frame(level = level, order = data$order[one], density = data$density[one],
-      observed = observed[[level]][1, ],
-      t(apply(simulated[[level]], 2, interval_row, prob = 0.9)), row.names = NULL)))
+  do.call(rbind, lapply(names(simulated), function(summary)
+    data.frame(summary = summary, order = data$order[one], density = data$density[one],
+      observed = observed[[summary]][1, ],
+      t(apply(simulated[[summary]], 2, interval_row, prob = 0.9)), row.names = NULL)))
 }

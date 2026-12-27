@@ -152,7 +152,7 @@ def to_bambi(idata, model, same_as=models.VMU_NAMES):
 
     ``same_as`` pairs the variables (``{Bambi name: PyMC name}``), which get
     Bambi's dimensions and coordinates. PyMC stores each bat's offset on the
-    concentration and the weight in units of the between-bat SD, and Bambi
+    concentration and the weight in units of the between-individual SD, and Bambi
     stores the offset itself, so those are multiplied by the SD.
     """
     model.build()

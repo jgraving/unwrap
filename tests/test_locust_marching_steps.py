@@ -356,10 +356,10 @@ def test_population_level_uses_the_scaled_predictors(full_fit):
 
 def test_checks_simulate_each_animals_direction_agreement(full_fit):
     df, idata = full_fit
-    table = posthoc.individual_ppc(df, idata, b_boot=20, s_ppc=40).set_index("animal_id")
-    assert table.loc["a2", "model_mean"] < 0 < table.loc["a3", "model_mean"]
-    cells = posthoc.model_cell_ppc(df, idata, B=20, n_jobs=1)
-    assert len(cells) == 4 and cells["model_mean"].between(-1, 1).all()
+    table = posthoc.individual_ppc(df, idata, n_draws=40).set_index("animal_id")
+    assert table.loc["a2", "mean"] < 0 < table.loc["a3", "mean"]
+    check = posthoc.condition_ppc(idata, df, n_draws=20, min_steps=1)
+    assert len(check) == 12 and check["mean"].between(-1, 1).all()
 
 
 def test_figures_of_the_full_model_draw(full_fit, monkeypatch):
@@ -368,8 +368,9 @@ def test_figures_of_the_full_model_draw(full_fit, monkeypatch):
     from locust_marching import plots
 
     df, idata = full_fit
-    for draw in (plots.plot_alignment, plots.plot_polar_pdfs, plots.plot_alignment_ppc_bootstrap):
+    for draw in (plots.plot_alignment, plots.plot_polar_pdfs, plots.plot_individual_ppc):
         draw(idata, df, save=False)
+    plots.plot_condition_ppc(posthoc.condition_ppc(idata, df, n_draws=20, min_steps=1), save=False)
 
 
 def test_notebook_writes_out_the_model_of_step_2(steps):
@@ -433,19 +434,19 @@ def test_effects_table_has_one_row_per_order():
     assert table.loc[0.2, "within"] == "0.50 [0.40, 0.60]"
 
 
-def test_condition_resultant_lengths_separate_the_two_levels():
+def test_condition_summaries_separate_the_two_levels():
     """Two conditions: consistent animals in opposite directions, and
     inconsistent animals that agree. Animals with few headings count only
     between animals."""
     z = np.array([0.9, -0.9, 0.2, 0.2, 1.0])
     n = np.array([20, 20, 20, 20, 2])
-    within, between = posthoc.condition_resultant_lengths(
-        z.astype(complex), n, np.array([0, 0, 1, 1, 1]))
-    np.testing.assert_allclose(within, [0.9, 0.2])
-    np.testing.assert_allclose(between, [0.0, 1.0], atol=1e-12)
+    out = posthoc.condition_summaries(z.astype(complex), n, np.array([0, 0, 1, 1, 1]))
+    np.testing.assert_allclose(out["within"], [0.9, 0.2])
+    np.testing.assert_allclose(out["between"], [0.0, 1.0], atol=1e-12)
+    np.testing.assert_allclose(out["alignment"], [0.0, 1.4 / 3], atol=1e-12)
 
 
-def test_resultant_length_ppc_covers_data_from_the_model():
+def test_condition_ppc_covers_data_from_the_model():
     """Data simulated with the parameters of the fit lie inside most intervals."""
     rng = np.random.default_rng(4)
     animals = pd.DataFrame([(d, o) for d in (1.0, 64.0) for o in (0.0, 1.0) for _ in range(12)],
@@ -464,6 +465,6 @@ def test_resultant_length_ppc_covers_data_from_the_model():
                        "kmu_slope": np.broadcast_to([0.0, slope, 0.0], (1, 400, 3)).copy()}},
         coords={"term": models.TERMS},
         dims={"kappa_slope": ["term"], "kmu_slope": ["term"]})
-    check = posthoc.resultant_length_ppc(idata, df, n_draws=300)
-    assert len(check) == 8 and (check["low"] <= check["high"]).all()
-    assert check["observed"].between(check["low"], check["high"]).sum() >= 6
+    check = posthoc.condition_ppc(idata, df, n_draws=300)
+    assert len(check) == 12 and (check["low"] <= check["high"]).all()
+    assert check["observed"].between(check["low"], check["high"]).sum() >= 9

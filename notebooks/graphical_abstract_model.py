@@ -233,7 +233,7 @@ def model_comparison() -> dict:
 
 @lru_cache(maxsize=1)
 def replicated_mean_vectors(n=12000, seed=11):
-    """Mean vectors of replicated experiments on new individuals.
+    """Mean vectors of replicated experiments, with individuals drawn from the population.
 
     Returns, per condition, the mean vector over all headings (population)
     and the mean vector of each individual, as complex numbers.

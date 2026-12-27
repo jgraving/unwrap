@@ -635,7 +635,7 @@ GROUP_CAPTION = (
     'individual\'s speed, the neighbors\' speed, the neighbor distance and '
     'the neighbor alignment.'
     ' (g) What drives the approach response: the predictive density at the '
-    'neighbor direction (heading 0) for a new individual before '
+    'neighbor direction (heading 0) at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
     'it; each label has the color of its bar): the direct effect of the approach itself, the mediators together '
@@ -665,7 +665,7 @@ GROUP_CAPTION = (
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(h-j) Predictive density at the '
-    'neighbor direction (heading 0, rad^-1) for a new individual '
+    'neighbor direction (heading 0, rad^-1) at the population level '
     'against speed (h; the individual\'s and its neighbors\' speed set '
     'together), neighbor distance (i) and neighbor alignment (j), log axes for '
     'h and i; each period over the range of the predictor seen in it (2nd to '
@@ -839,7 +839,6 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
     distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
     effects = cache(posthoc.approach_effects, best, df)
-    bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root),
                                                      neighbor_k=G_TS_NEIGHBOR_K)
@@ -869,7 +868,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
             "align_rel": align_rel, "speed_rel": speed_rel,
             "speed_curves": speed_curves, "distance_curves": distance_curves,
             "distance_rel": distance_rel, "individuals": individuals,
-            "bins": bins, "gates": gates,
+            "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
@@ -1752,7 +1751,7 @@ def draw_density_sweeps(page, g, sizes):
         return ax
 
     # g, h, i: predictive density at the neighbor direction (heading 0,
-    # per radian) for a new individual against
+    # per radian) at the population level against
     # neighbor alignment, speed (the individual's and its neighbors') and
     # neighbor distance (log axes), each period over its own range, the other
     # predictors at their observed values; posterior mean and 90% HDI band.
@@ -2225,7 +2224,7 @@ def plot_callouts(insets, *, r=G_INSETS["pre"]["r"], gap=28.0, pad=6.0, title_h=
 
 def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf"):
     """b: each flight's directions before and after the approach, and the
-    predictive density between and within zebras, from the fit ``idata`` of
+    predictive density between and within individuals, from the fit ``idata`` of
     :mod:`before_after` to the step table ``df``. Returns the figure."""
     from zebra_group_escape import before_after, before_after_plots, plots
 
@@ -2599,7 +2598,6 @@ def main_composite(argv=None):
         "predictive_density_difference_post_minus_pre": dict(zip(
             ("grid", "mean", "low", "high"),
             ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
-        "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
     }
     stem = write_outputs(args.output_dir, ctx, svg, metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
@@ -2637,7 +2635,7 @@ code revision and output hashes.
 SUPP_DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 SUPP_STEM = "zebra_group_escape_supplements"
 SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png", "zebra_joint_density.png")
-#: The zebra figures' draws and bootstraps use the posthoc functions'
+#: The zebra figures' draws use the posthoc functions'
 #: default seeds (recorded in the provenance file).
 SUPP_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
                "ppc_individual_alignment": 123, "individual_density_curves": 11,
@@ -2918,27 +2916,6 @@ def data_files_read(root):
     return sorted(files)
 
 
-def compact_ppc_png(path):
-    """Tighten the wide gaps between sections of the paper's zebra check.
-
-    The 7 pt labels and the grid of individual zebras need their usual
-    spacing. Only shorten fully white gaps wider than two lines of type,
-    leaving 8 pt of separation. Never resample a panel or reconstruct text.
-    """
-    from PIL import Image
-
-    with Image.open(path) as image:
-        rgb = np.asarray(image.convert("RGB"))
-    ink = np.flatnonzero(np.any(rgb != 255, axis=(1, 2)))
-    keep = np.ones(len(rgb), dtype=bool)
-    pixels_per_pt = PNG_DPI / 72
-    for last, first in zip(ink[:-1], ink[1:]):
-        if first - last - 1 > 14 * pixels_per_pt:
-            keep[last + 1 + round(8 * pixels_per_pt):first] = False
-    if not keep.all():
-        Image.fromarray(rgb[keep]).save(path, dpi=(PNG_DPI, PNG_DPI))
-
-
 def rasterize(pdf, png):
     """150 dpi PNG of a one-page PDF (poppler), as assets/zebra-group/*.png."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -2977,14 +2954,11 @@ def render_figures(data_root, fit_dir, out_dir, only):
             pdf = Path(tmp) / "zebra_group_ppc.pdf"
             with redirect_save(ppc_plots, pdf):
                 fig = plots.plot_ppc(ppc_pop, ppc_ind, ppc_align,
-                                     posthoc.group_summary_stats(best, df),
                                      ppc_dir_pop, ppc_dir_ind, ppc_dir_group,
                                      save_path="figures/zebra/zebra_group_ppc.pdf")
             plt.close(fig)
             results["zebra_ppc.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
-            png = Path(out_dir) / "zebra_ppc.png"
-            rasterize(pdf, png)
-            compact_ppc_png(png)
+            rasterize(pdf, Path(out_dir) / "zebra_ppc.png")
         if "zebra_density_curves.png" in only:
             # The inputs load_group_context computes.
             effects = posthoc.approach_effects(best, df)
@@ -3032,7 +3006,7 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
                 "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/vonmises.py", "unwrap/predictive.py", "unwrap/plots/__init__.py",
                 "unwrap/pinned.py", "unwrap/plots/export.py")
 
 
