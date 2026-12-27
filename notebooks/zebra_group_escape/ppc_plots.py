@@ -37,13 +37,13 @@ CONDITIONS = (("pre-approach", "pre", PRE_COLOR, PRE_MARK),
 
 
 def draw_data_and_model(ax, x, row, color, marker, offset, size=3.2):
-    """Draw one row of a posterior predictive check table as two points with
-    intervals: the observed value (open, bootstrap interval) at ``x - offset`` and
-    the model's (filled, HDI) at ``x + offset``."""
-    for source, position, face in (("boot", x - offset, "white"), ("ppc", x + offset, color)):
-        mean, low, high = row[f"{source}_mean"], row[f"{source}_low"], row[f"{source}_high"]
-        plot_interval(ax, position, mean, low, high, vertical=True, color=color, marker=marker,
-                      ms=size, lw=0.8, zorder=4, mfc=face, mew=0.8 if source == "boot" else None)
+    """Draw one row of a posterior predictive check table: the observed value as an
+    open marker at ``x - offset``, and the simulated ones as a filled marker with
+    their HDI at ``x + offset``."""
+    plot_interval(ax, x + offset, row["ppc_mean"], row["ppc_low"], row["ppc_high"], vertical=True,
+                  color=color, marker=marker, ms=size, lw=0.8, zorder=3)
+    ax.plot(x - offset, row["observed"], marker, ms=size, color=color, mfc="white", mew=0.8,
+            zorder=4)
 
 
 def draw_binned(ax, table, x_column, offset, size=3.2):
@@ -93,7 +93,7 @@ def direction_axis(ax, tables):
     """A y axis in degrees, symmetric around the neighbor direction, that fits
     every interval of ``tables``."""
     largest = max(float(np.nanmax(np.abs(table[column]))) for table in tables
-                  for column in ("boot_low", "boot_high", "ppc_low", "ppc_high"))
+                  for column in ("observed", "ppc_low", "ppc_high"))
     limit = 15.0 * np.ceil(largest * 1.05 / 15.0)
     step = 15.0 if limit <= 45 else (30.0 if limit <= 90 else 60.0)
     above = np.arange(step, limit + 1e-9, step)
@@ -139,13 +139,12 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
     """Posterior predictive check of the "Approach × group" model.
 
     Summaries of the heading measured from the neighbor direction, orange
-    before and purple after the approach. Data are open markers (bootstrap
-    mean and 90% interval), the posterior predictive filled markers (mean
-    and 90% HDI of 400 replicated data sets).
+    before and purple after the approach. Data are open markers. Filled
+    markers are the mean and 90% HDI of 400 simulated data sets, with new zebras
+    in a to c and the observed zebras in d to f.
 
     * **a. Population concentration:** mean resultant length in eight
-      group-alignment bins (hierarchical bootstrap: zebras, then steps),
-      with the population curve (posterior mean, 90% HDI band).
+      group-alignment bins, with the population curve (posterior mean, 90% HDI band).
     * **b. Mean direction by neighbor direction** (``dir_pop_group``,
       from :func:`posthoc.ppc_direction_stats` ``by="group_direction"``):
       the circular mean heading relative to the neighbor direction in bins of
@@ -155,12 +154,12 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
       Alignment is not in the mean model, so the model predicts a flat
       offset here; this checks for an effect it leaves out.
     * **d, e. Individuals:** each zebra's mean resultant length and mean
-      direction before and after (bootstrap of its steps), labelled by
+      direction before and after, labelled by
       flight and track id (``088-1``) and grouped by flight.
     * **f. Each zebra's alignment effect** (``ind_align``, from
       :func:`posthoc.ppc_individual_alignment` and ``stats``): one
       panel per zebra, its posterior-mean curve with 90% HDI band, and the
-      data and posterior predictive in thirds of its own alignment range.
+      data and simulated headings in thirds of its own alignment range.
     """
     positions = individual_positions(indiv["Track"].unique())
     n_columns = 8
@@ -229,8 +228,8 @@ def plot_ppc(pop, indiv, ind_align, stats, dir_pop, dir_ind, dir_pop_group, *, s
         Line2D([0], [0], color=PRE_COLOR, marker=PRE_MARK, label="Pre", **point),
         Line2D([0], [0], color=POST_COLOR, marker=POST_MARK, label="Post", **point),
         Line2D([0], [0], color="0.3", marker="o", mfc="white", label="Data", **point),
-        Line2D([0], [0], color="0.3", marker="o", label="Posterior predictive", **point),
-        Line2D([0], [0], color="0.3", lw=1.4, label="Model (90% HDI band)"),
+        Line2D([0], [0], color="0.3", marker="o", label="Simulated from the model (90% HDI)", **point),
+        Line2D([0], [0], color="0.3", lw=1.4, label="Fitted curve (90% HDI)"),
     ], loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.0),
                columnspacing=0.9, handletextpad=0.3)
     _save(fig, save, save_path)

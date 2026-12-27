@@ -5,14 +5,13 @@ For the population, each group and each zebra.
 import numpy as np
 import pandas as pd
 
-from unwrap.bootstrap import resample_groups
 from unwrap.circular import wrap_pi, circular_mean
 from unwrap.intervals import circ_hdi_centered, linear_hdi
 from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 from .models import KAPPA_TERMS, kappa_from_eta, speed_sq_of
 from .step_terms import (
-    DENSITY_HALF_WIDTH, SUMMARY_HDI_PROB, SWEPT_PREDICTORS, alignment_to_z,
+    SUMMARY_HDI_PROB, SWEPT_PREDICTORS, alignment_to_z,
     flat_draws, flight_kappa_terms, level_draws,
     number_of_draws, observation_terms, speed_override, speed_terms, step_kappa_eta,
     group_draws, group_kappa_slopes, window_density, distance_to_z, speed_to_z,
@@ -91,50 +90,6 @@ def predictor_density_curves(idata, df, predictor="speed", *, n_draws=400, n_ste
             out["ind"].append((str(t), k, grid,
                                np.array([dens(sub, p, v, dr, True).mean() for v in grid])))
     return out
-
-
-def observed_alignment_bins_boot(df, n_bins=8, *, n_boot=1000, hdi_prob=SUMMARY_HDI_PROB,
-                                 seed=123, stat="mrl", half_width=None):
-    """:func:`observed_alignment_bins` with a hierarchical bootstrap interval.
-
-    Zebras are resampled, then steps within each zebra (as in
-    :func:`ppc_stats`), and the interval is the ``hdi_prob`` HDI of the
-    replicated statistic. Bins are pooled-alignment quantiles. ``stat`` is
-    ``"mrl"`` (mean resultant length of ``RelHeading``) or ``"density"``
-    (the share of steps within ``half_width`` of the group direction
-    divided by ``2 * half_width``: the observed density at 0 per radian).
-    """
-    rng = np.random.default_rng(seed)
-    half_width = DENSITY_HALF_WIDTH if half_width is None else half_width
-    edges = np.quantile(df["GroupAlignment"], np.linspace(0, 1, n_bins + 1))
-    b = np.clip(np.digitize(df["GroupAlignment"], edges[1:-1]), 0, n_bins - 1)
-    x = df["Approach"].to_numpy()
-    rel = df["RelHeading"].to_numpy(float)
-    al = df["GroupAlignment"].to_numpy(float)
-    tr = df["Track"].astype(str).to_numpy()
-    tracks = pd.unique(tr)
-    by_track = [np.flatnonzero(tr == t) for t in tracks]
-
-    def R(a):
-        if not a.size:
-            return np.nan
-        if stat == "density":
-            return float(np.mean(np.abs(a) < half_width) / (2 * half_width))
-        return float(np.hypot(np.cos(a).mean(), np.sin(a).mean()))
-
-    cells = [(c, k) for c in (0, 1) for k in range(n_bins) if np.any((x == c) & (b == k))]
-    boot = np.empty((n_boot, len(cells)))
-    for i in range(n_boot):
-        idx = np.concatenate(resample_groups(by_track, rng))
-        boot[i] = [R(rel[idx][(x[idx] == c) & (b[idx] == k)]) for c, k in cells]
-    rows = []
-    for m, (c, k) in enumerate(cells):
-        sel = (x == c) & (b == k)
-        lo, hi = linear_hdi(boot[np.isfinite(boot[:, m]), m], hdi_prob)
-        rows.append({"Condition": "post-approach" if c else "pre-approach",
-                     "alignment": float(al[sel].mean()), "n": int(sel.sum()),
-                     "observed": R(rel[sel]), "low": lo, "high": hi})
-    return pd.DataFrame(rows)
 
 
 def approach_effects(idata, df, *, grid_size=50, hdi_prob=SUMMARY_HDI_PROB,

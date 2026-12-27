@@ -839,7 +839,6 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
     distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
     effects = cache(posthoc.approach_effects, best, df)
-    bins = cache(posthoc.observed_alignment_bins_boot, df, stat="density")
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root),
                                                      neighbor_k=G_TS_NEIGHBOR_K)
@@ -869,7 +868,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
             "align_rel": align_rel, "speed_rel": speed_rel,
             "speed_curves": speed_curves, "distance_curves": distance_curves,
             "distance_rel": distance_rel, "individuals": individuals,
-            "bins": bins, "gates": gates,
+            "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
@@ -2599,7 +2598,6 @@ def main_composite(argv=None):
         "predictive_density_difference_post_minus_pre": dict(zip(
             ("grid", "mean", "low", "high"),
             ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
-        "observed_density_bins_15deg": g["bins"].to_dict(orient="records"),
     }
     stem = write_outputs(args.output_dir, ctx, svg, metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
@@ -2637,7 +2635,7 @@ code revision and output hashes.
 SUPP_DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 SUPP_STEM = "zebra_group_escape_supplements"
 SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png", "zebra_joint_density.png")
-#: The zebra figures' draws and bootstraps use the posthoc functions'
+#: The zebra figures' draws use the posthoc functions'
 #: default seeds (recorded in the provenance file).
 SUPP_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
                "ppc_individual_alignment": 123, "individual_density_curves": 11,
@@ -3032,7 +3030,7 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "unwrap/loo.py", "unwrap/integrals/adaptive/__init__.py",
                 "unwrap/integrals/vonmises.py", "unwrap/posterior.py",
                 "unwrap/circular.py", "unwrap/intervals.py",
-                "unwrap/vonmises.py", "unwrap/bootstrap.py", "unwrap/plots/__init__.py",
+                "unwrap/vonmises.py", "unwrap/predictive.py", "unwrap/plots/__init__.py",
                 "unwrap/pinned.py", "unwrap/plots/export.py")
 
 

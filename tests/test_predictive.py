@@ -41,16 +41,16 @@ def test_a_true_model_passes_and_a_wrong_one_does_not():
 def test_mean_direction_across_the_seam():
     y, y_rep, table = data()
     row = predictive_check(y, y_rep, table["treatment"], statistic="mean_direction").iloc[1]
-    for name in ("boot", "ppc"):
-        assert row[f"{name}_low"] <= row[f"{name}_mean"] <= row[f"{name}_high"]
-        assert row[f"{name}_high"] - row[f"{name}_low"] < 0.4
-        assert abs(np.angle(np.exp(1j * (row[f"{name}_mean"] - 3.1)))) < 0.2
+    assert row["ppc_low"] <= row["ppc_mean"] <= row["ppc_high"]
+    assert row["ppc_high"] - row["ppc_low"] < 0.4
+    assert abs(np.angle(np.exp(1j * (row["ppc_mean"] - 3.1)))) < 0.2
+    assert row["inside"]
 
 
 def test_groups_and_values():
     y, y_rep, table = data()
-    check = predictive_check(y, y_rep, table, n_boot=0)
-    assert len(check) == 20 and (check["n"] == 10).all() and "boot_mean" not in check
+    check = predictive_check(y, y_rep, table)
+    assert len(check) == 20 and (check["n"] == 10).all()
     rows = (table["treatment"] == "b") & (table["animal"] == 3)
     row = check[(check["treatment"] == "b") & (check["animal"] == 3)].iloc[0]
     assert_allclose(row["observed"], np.abs(np.exp(1j * y[rows]).mean()))
@@ -59,16 +59,26 @@ def test_groups_and_values():
     assert len(whole) == 1 and whole.loc[0, "observed"] == y.max()
 
 
-def test_resampling_individuals_widens_the_interval():
-    """Animals that each keep their own direction are few independent units."""
+def test_group_checks_the_mean_directions_of_the_groups():
+    """Two groups of opposite directions agree within, and not between."""
+    direction = np.repeat([0.0, np.pi], 50)
+    y = np.angle(np.exp(1j * (direction + np.tile([-0.1, 0.1], 50))))
+    animal = np.repeat(["a", "b"], 50)
+    between = predictive_check(y, y[None], group=animal)
+    within = predictive_check(y, y[None], animal)
+    assert_allclose(between["observed"], 0, atol=1e-9)
+    assert_allclose(within["observed"], np.cos(0.1))
+
+
+def test_new_groups_vary_as_much_as_the_observed_ones():
+    """Simulated groups that all share one direction miss the spread of the data."""
     rng = np.random.default_rng(2)
-    animal = np.repeat(np.arange(8), 100)
-    y = rng.vonmises(rng.vonmises(0, 2, 8)[animal], 20.0)
-    width = {}
-    for name, individual in (("headings", None), ("animals", animal)):
-        c = predictive_check(y, y[None], group=individual, n_boot=300)
-        width[name] = float((c["boot_high"] - c["boot_low"]).iloc[0])
-    assert width["animals"] > 3 * width["headings"]
+    animal = np.repeat(np.arange(30), 20)
+    y = rng.vonmises(rng.vonmises(0, 1, 30)[animal], 20.0)
+    new = rng.vonmises(rng.vonmises(0, 1, (400, 30))[:, animal], 20.0)
+    same_direction = rng.vonmises(0, 20.0, (400, y.size))
+    assert predictive_check(y, new, group=animal, prob=0.99)["inside"].all()
+    assert not predictive_check(y, same_direction, group=animal, prob=0.99)["inside"].any()
 
 
 def test_quantile_bins_hold_equal_numbers():
@@ -104,8 +114,7 @@ def test_with_a_bambi_model(kappa_formula):
     simulated = simulate_headings(params["mu"], params["kappa"])
     model.predict(idata, kind="response", random_seed=1)
     for y_rep in (simulated, idata.posterior_predictive["heading"]):
-        check = predictive_check(table["heading"], y_rep, by=table[["treatment"]],
-                                 group=table["animal"], n_boot=50, prob=0.99)
+        check = predictive_check(table["heading"], y_rep, by=table[["treatment"]], prob=0.99)
         assert check["inside"].all()
         assert_allclose(check["ppc_mean"], resultant_length_from_concentration(3.0), atol=0.02)
 
@@ -117,6 +126,8 @@ def test_missing_values_are_refused():
         predictive_check(np.array([0, np.nan, 0, 0]), y_rep)
     with pytest.raises(ValueError, match="no label"):
         predictive_check(y, y_rep, ["a", None, "b", "b"])
+    with pytest.raises(ValueError, match="group needs one label"):
+        predictive_check(y, y_rep, group=["a", None, "b", "b"])
     with pytest.raises(ValueError, match="1 of 3 values are missing"):
         quantile_bins([1.0, np.nan, 2.0], 2)
 

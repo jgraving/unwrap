@@ -26,7 +26,6 @@ from .step_terms import (  # noqa: E402
     distance_to_z,
     SWEPT_PREDICTORS,
     speed_to_z,
-    DENSITY_HALF_WIDTH,
 )
 from .model_comparison import (  # noqa: E402
     loo_comparison,
@@ -40,7 +39,6 @@ from .model_comparison import (  # noqa: E402
 from .response_curves import (  # noqa: E402
     speed_density_curves,
     predictor_density_curves,
-    observed_alignment_bins_boot,
     approach_effects,
     group_summary_stats,
     relative_heading_densities,
