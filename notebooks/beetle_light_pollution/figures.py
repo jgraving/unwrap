@@ -938,9 +938,9 @@ def draw_density_figure(arrays, difference_color=ON):
         ticks = (*ticks, ticks[-1] + ticks[1])
     fig = plt.figure(figsize=(4.8, 2.0), dpi=160)
     for x, letter, title, ylabel, key, ind, kwargs in (
-        (0.02, "a", "Density at the floodlight", "Predictive density (per radian)",
+        (0.02, "a", "Density at the floodlight", "Predictive density (rad$^{-1}$)",
          "density", "density_individual", dict(uniform=1 / (2 * np.pi))),
-        (0.52, "b", "Treatment effect", "Change in predictive density\n(per radian)",
+        (0.52, "b", "Treatment effect", "Change in predictive density\n(rad$^{-1}$)",
          "density_difference", "density_difference_individual", dict(difference=True, difference_color=difference_color)),
     ):
         ax = draw_summary(fig, x, arrays[key], ylabel, individuals=arrays[ind],

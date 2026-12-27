@@ -526,7 +526,7 @@ Headings toward one of the groups are about three times as likely as headings st
 #| cell-id: "locust-r-039"
 # Density of the population mixture in the forward and lateral directions (median
 # and 90% HDI), with the uniform density as a reference.
-save_figure(population_dots(make_hyp_table(hyp_pop), "Predictive density (1/rad)", 1 / (2 * pi),
+save_figure(population_dots(make_hyp_table(hyp_pop), density_label("Predictive density"), 1 / (2 * pi),
   baseline_label = "Uniform"),
   "locust_directional_hypothesis_horizontal", 4, 2)
 ```
@@ -541,7 +541,7 @@ individual_density_table <- make_hyp_table(hypothesis_arrays(state_bimodal, clip
 per_individual <- subset(individual_density_table, individual != "Pooled" & hypothesis == "Optic flow")
 cat("P(lateral > forward) is above 0.5 in", sum(per_individual$probability > 0.5), "locusts, above 0.95 in",
     sum(per_individual$probability > 0.95), "and below 0.05 in", sum(per_individual$probability < 0.05), "\n")
-save_figure(individual_dots(individual_density_table, "Predictive density (1/rad)", 1 / (2 * pi)),
+save_figure(individual_dots(individual_density_table, density_label("Predictive density"), 1 / (2 * pi)),
   "locust_directional_hypothesis_individual_ab", 7, 9)
 ```
 

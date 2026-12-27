@@ -101,6 +101,14 @@ paper_arc <- function(from, to, radius, colour = PAPER_INK, width = 0.9,
   )
 }
 
+# An axis label with the unit of a density, "label (rad^-1)", on one or two lines. The
+# minus is text, so that every glyph is Arial (Arial has no superscript minus, U+207B).
+density_label <- function(label) {
+  lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  last <- bquote(paste(.(lines[length(lines)]), " (rad", ""^"\u22121", ")"))
+  as.expression(if (length(lines) == 1L) last else bquote(atop(.(lines[1]), .(last))))
+}
+
 # One row panel of the paper's summary figures: the population posterior
 # mean (large point) and 90% HDI (capped bar) per category row, first
 # category on top, with each individual's posterior mean as a small point

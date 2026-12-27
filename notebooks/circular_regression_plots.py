@@ -20,7 +20,7 @@ import numpy as np
 from unwrap import plots
 from unwrap.circular import wrap_pi
 from unwrap.intervals import circular_band, linear_hdi
-from unwrap.vonmises import vonmises_pdf
+from unwrap.vonmises import vonmises_kde
 
 import circular_regression_posthoc as posthoc
 
@@ -164,37 +164,34 @@ def plot_headings(data, *, save=True, save_path="figures/circular_regression/hea
     return fig
 
 
-def plot_predictive_density(cues, predictions, observed, true, *, save=True,
+#: Concentration of the kernel of the densities, as in the checks of the studies.
+KDE_KAPPA = 15.0
+
+
+def plot_predictive_density(cues, predictions, observed, *, save=True,
                             save_path="figures/circular_regression/density.svg"):
     """Posterior predictive density of a heading at a few cue strengths, as
     ring plots.
 
     ``predictions`` maps a name in ``DENSITY_COLORS`` to the posterior draws of
     the mean direction and the concentration (each draws by cue).
-    ``observed`` maps such a name to its rows of the data, and ``true`` is a
-    list of the directions and concentrations that generated the data. Curves
-    are the posterior mean and the pointwise 90% HDI, open circles the observed
-    density in bins of 30 degrees, and dashed lines the true density."""
+    ``observed`` is a list of rows of the data, one item per line. Dark lines are
+    their kernel densities. Colored curves are the posterior mean and the pointwise
+    90% HDI of the model's density, smoothed with the same kernel."""
     theta = np.linspace(-np.pi, np.pi, 361)
-    edges = np.linspace(-np.pi, np.pi, 13)
-    centers = (edges[:-1] + edges[1:]) / 2
     base, scale = 0.6, 0.75
     fig, axes = plt.subplots(1, len(cues), figsize=(2.5 * len(cues), 3.1),
                              subplot_kw={"projection": "polar"})
     for j, (ax, cue) in enumerate(zip(axes, cues)):
         plots.ring_axes(ax, base=base, rim=1.25, label_size=7)
         for name, (mu, kappa) in predictions.items():
-            plots.ring_density(ax, theta, *posthoc.predictive_density(theta, mu[:, j], kappa[:, j]),
+            plots.ring_density(ax, theta, *posthoc.predictive_density(
+                                   theta, mu[:, j], kappa[:, j], kernel=KDE_KAPPA),
                                color=DENSITY_COLORS[name], scale=scale, lw=1.5, label=name)
-        for name, rows in observed.items():
-            angles = rows.y[np.isclose(rows.x, cue)]
-            density = np.histogram(angles, edges)[0] / (len(angles) * (edges[1] - edges[0]))
-            ax.scatter(centers, base + scale * density, s=13, facecolor="white",
-                       edgecolor=DENSITY_COLORS[name], linewidths=0.9, zorder=5,
-                       label="Observed density")
-        for mu, kappa in true:
-            ax.plot(theta, base + scale * vonmises_pdf(theta, mu[j], kappa[j]), "--",
-                    color=TRUTH_COLOR, lw=0.9, zorder=4, label="True density")
+        for rows in observed:
+            density = vonmises_kde(rows.y[np.isclose(rows.x, cue)], theta, KDE_KAPPA)
+            plots.ring_density(ax, theta, density, color=TRUTH_COLOR, scale=scale, lw=1.0,
+                               fill=False, zorder=4, label="Data")
         ax.set_title(f"Cue strength {cue:g}".replace("-", "\u2212"), fontsize=9, pad=10)
     handles, labels = axes[0].get_legend_handles_labels()
     unique = dict(zip(labels, handles))

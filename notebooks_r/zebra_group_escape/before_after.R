@@ -216,7 +216,7 @@ zebra_before_after_plot <- function(fit) {
       y_scale + labs(x = "Flight", y = ylab, title = title) + zebra_theme()
   }
   between <- density_panel(q$between, "Between\nindividuals",
-    expression("Predictive density (" * rad^-1 * ")"),
+    density_label("Predictive density"),
     scale_y_log10(breaks = c(0.3, 1, 3, 10), labels = c("0.3", "1", "3", "10"),
                   limits = c(0.13, 25)))
   within <- density_panel(q$within, "Within\nindividuals", NULL,

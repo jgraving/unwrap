@@ -470,7 +470,7 @@ predictive_density_plot <- function(predictive) {
   top <- 1.04 * max(predictive$order$high, predictive$density$high)
   panel <- function(level, x, group, first) {
     p <- level_curves_plot(predictive[[x]][predictive[[x]]$level == level, ], x, group,
-      if (first) "Predictive density (1/rad)" else NULL) +
+      if (first) density_label("Predictive density") else NULL) +
       geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed", colour = PAPER_MUTED,
         linewidth = pt(0.6)) +
       coord_cartesian(ylim = c(0, top), expand = FALSE)

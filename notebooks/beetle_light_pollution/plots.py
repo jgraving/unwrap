@@ -190,7 +190,7 @@ def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
         ax.set_ylim(0, 1.3)
         ax.set_title(name, fontsize=9, color=INK, pad=7)
     fig.legend(handles=[
-        Line2D([], [], color=INK, lw=1.7, label="New beetle (mean, 90% HDI)"),
+        Line2D([], [], color=INK, lw=1.7, label="Model prediction (mean, 90% HDI)"),
         Line2D([], [], color=INK, marker="o", mfc="white", mew=1.3, ls="none", ms=5,
                label="Observed mean direction of a beetle"),
         Line2D([], [], color=MUTED, lw=0.7, ls=(0, (4, 3)), label="Uniform"),
@@ -476,7 +476,7 @@ def plot_floodlight_density(idata_treat,
     ax.axvline(uniform, color="k", lw=1, ls=(0, (5, 5)), zorder=1)
     ax.text(uniform + 0.02 * top, ROW_LIMITS[1], "Uniform", ha="left", va="top", fontsize=10)
     category_rows(ax, ["Off", "On"])
-    ax.set_xlabel("Predictive density at lamp\nbearing (per radian)")
+    ax.set_xlabel("Predictive density at lamp\nbearing (rad$^{-1}$)")
     ax.set_xlim(-0.03 * top, top * 1.05)
 
     ax = axes[1]
@@ -486,7 +486,7 @@ def plot_floodlight_density(idata_treat,
     _, lo, hi = linear_hdi_mean(levels["density_difference_population"], hdi_prob)
     ax.axvline(0, color="k", lw=0.6, zorder=1)
     category_rows(ax, ["On - Off"], rows=[centre])
-    ax.set_xlabel("Difference in predictive\ndensity (per radian)")
+    ax.set_xlabel("Difference in predictive\ndensity (rad$^{-1}$)")
     ax.set_xlim(min(0.0, lo, ind.min()) * 1.1, max(hi, ind.max()) * 1.05)
 
     fig.tight_layout()
