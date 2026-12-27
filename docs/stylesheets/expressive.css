@@ -1480,6 +1480,8 @@ html { scrollbar-gutter: stable; }
 .jupyter-wrapper .jp-OutputArea-child:has(> .jp-RenderedSVG, > .jp-RenderedImage) > .jp-OutputPrompt { display: none; }
 .jupyter-wrapper .jp-RenderedSVG img.uw-nbfig { max-width: 100%; height: auto; }
 .md-typeset img.uw-nbfig { cursor: zoom-in; border-radius: var(--uw-shape-xs); }
+/* Some figures are saved without a background, and their text is black. */
+[data-md-color-scheme="slate"] .md-typeset img.uw-nbfig { background: #ffffff; }
 .md-typeset img.uw-nbfig:focus-visible { outline: 2px solid var(--uw-primary); outline-offset: 3px; }
 
 .uw-figview { position: fixed; inset: 0; z-index: 10; padding-top: env(safe-area-inset-top); display: flex; flex-direction: column; background: rgb(0 0 0 / .88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity .2s var(--uw-effects); touch-action: none; overscroll-behavior: contain; }
