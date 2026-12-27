@@ -412,15 +412,24 @@ def correlated_figure(params, selection, entries):
     fig.subplots_adjust(left=0.075, right=0.985, top=0.86, bottom=0.09, hspace=0.6, wspace=0.35)
     fits = {"every 1": (STEPS_KEPT[2], "every step"), "every 2": (STEPS_KEPT[1], "every second step"),
             "every 4": (STEPS_KEPT[0], "every fourth step")}
-    panels = [("x", "Step-level effect\non direction"), ("kappa_x", "Step-level effect\non κ"),
-              ("treated", "Between-individual effect\non direction"),
-              ("kappa_treated", "Between-individual effect\non κ")]
-    for ax, (name, text), letter in zip(axes[0], panels, "abcd"):
-        g = table[table["parameter"] == name]
-        for fit, (color, _) in fits.items():
-            h = g[g["fit"] == fit]
-            coverage_line(ax, measured, [h[h["rho"] == r]["covered"].astype(float) for r in rhos], color)
-        coverage_axis(ax, letter == "a")
+    panels = [("x", "Step-level effect\non direction (°)", (-4, 20)),
+              ("kappa_x", "Step-level effect\non κ", (-0.2, 1.0)),
+              ("treated", "Between-individual effect\non direction (°)", (-8, 40)),
+              ("kappa_treated", "Between-individual effect\non κ", (-0.4, 2.0))]
+    for ax, (name, text, limits), letter in zip(axes[0], panels, "abcd"):
+        g = table[(table["parameter"] == name) & (table["true"] != 0)]
+        unit = 1 if name.startswith("kappa") else np.degrees(1)
+        ax.axhline(0, color=DARK, lw=0.6, ls=(0, (3, 2)), zorder=0)
+        ax.axhline(unit * g["true"].iloc[0], color=GREY, lw=1.0, zorder=0)
+        for (fit, (color, _)), shift in zip(fits.items(), (-0.028, 0, 0.028)):
+            for at, rho in zip(measured, rhos):
+                e = unit * g.loc[(g["fit"] == fit) & (g["rho"] == rho), "mean"]
+                ax.plot([at + shift] * 2, np.quantile(e, [0.05, 0.95]), color=color, lw=0.9)
+                ax.plot(at + shift, e.mean(), "o", ms=3.2, color=color, mec="none")
+        ax.set_ylim(*limits)
+        if letter == "a":
+            ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
+        style_axes(ax)
         title(ax, text)
         panel_label(ax, letter, x=-0.1, y=1.03)
     panels = [("kappa_Intercept", "Within-individual\nconcentration κ", 4),
@@ -442,9 +451,6 @@ def correlated_figure(params, selection, entries):
         ax.set_xlabel("Simulations matched to", fontsize=6.5, labelpad=1)
         if letter == "e":
             ax.set_ylabel("Estimate", fontsize=6.5, labelpad=2)
-            ax.text(-0.3, link(params[(params["study"] == "two_directions") & (params["condition"] == 14)
-                                      & (params["parameter"] == name)]["true"].iloc[0]) - 0.12, "true value",
-                    fontsize=6, color="#6f6f6f", va="top")
         style_axes(ax)
         title(ax, text)
         panel_label(ax, letter, x=-0.1, y=1.03)
@@ -466,7 +472,7 @@ def correlated_figure(params, selection, entries):
     for ax, examples in ((axes[0, 0], STEP_LEVEL_EXAMPLES), (axes[0, 1], STEP_LEVEL_EXAMPLES),
                          (axes[0, 2], BETWEEN_INDIVIDUAL_EXAMPLES),
                          (axes[0, 3], BETWEEN_INDIVIDUAL_EXAMPLES), (axes[1, 3], STEP_LEVEL_EXAMPLES)):
-        ax.set_xlim(-0.05, 0.95)
+        ax.set_xlim(-0.08, 0.95)
         ax.set_xticks([0, 0.25, 0.5, 0.75], ["0", "0.25", "0.5", "0.75"])
         ax.set_xlabel("Residual autocorrelation", fontsize=6.5, labelpad=1)
         low = 0.12 if ax is axes[1, 3] else 0.0
@@ -475,8 +481,9 @@ def correlated_figure(params, selection, entries):
             ax.text(value, low + 0.08, name, transform=ax.get_xaxis_transform(), fontsize=6,
                     color=DARK, ha="center", va="bottom")
     handles = [mpl.lines.Line2D([], [], color=c, marker="o", ms=3.4, lw=1, label=t) for c, t in fits.values()]
+    handles.append(mpl.lines.Line2D([], [], color=GREY, lw=1, label="true value"))
     handles.append(mpl.lines.Line2D([], [], color=DARK, marker="|", ms=6, lw=0, label="studies with such an effect"))
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.0), ncol=4, fontsize=6.5,
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.06, 1.0), ncol=5, fontsize=6.5,
                frameon=False, columnspacing=1.6)
     return fig
 
