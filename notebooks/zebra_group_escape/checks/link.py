@@ -1,6 +1,6 @@
 """Do the zebra results depend on the link for the concentration?
 
-Answer: in part, and the log link is much better. Softplus predicts a new zebra
+Answer: in part, and the log link is much better. Softplus predicts a held-out zebra
 worse (ELPD -326, SE 30, better for only 4 of 59 zebras). The total effect of
 the approach and its parts through speed, distance and alignment are positive
 with both links, but the direct effect changes sign: -0.16 [-0.28, -0.04] with

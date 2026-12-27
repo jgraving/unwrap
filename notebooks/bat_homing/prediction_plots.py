@@ -22,8 +22,8 @@ MUTED = "#8a8a8a"
 
 
 def plot_new_individual(idata, df_track, *, save=True, save_path=None):
-    """The posterior predictive density of a new bat under each treatment, for
-    any of the four models: its bearings (top) and its mean direction (bottom).
+    """The population-level posterior predictive density under each treatment, for
+    any of the four models: of the bearings (top) and of the mean directions (bottom).
     The line marks the direction to the goal. The density of the bearings is an average
     over bats from the fitted population, and its band the uncertainty of this average.
 

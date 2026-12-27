@@ -12,7 +12,7 @@ light off as well as on:
 
 Answer: no. Neither fit converges (``results/direction_prior.csv``). The study
 therefore keeps the tighter prior, and leaves the light-off directions
-unpooled, which predicts a new beetle better (jgraving/unwrap#523).
+unpooled, which predicts a held-out beetle better (jgraving/unwrap#523).
 
 The original runs came from development scripts on the branch of
 jgraving/unwrap#523 (commits 5fa0d1aa and 432a2227), and their draws were not

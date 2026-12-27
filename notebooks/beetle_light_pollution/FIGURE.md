@@ -126,8 +126,8 @@ environment replication, preserve the JSON and pin those versions.
   beetle positions are illustrative, not observed trajectories or fitted draws.
   Each beetle has ten trials per condition; four light-on bearings are missing.
 - **b:** The population's predictive heading density in each condition:
-  the exits of a new beetle, with its direction and concentration offsets
-  drawn from their fitted population distributions (`posthoc.new_individual_density`;
+  averaged over the variation between beetles, with direction and concentration
+  offsets drawn from their fitted population distributions (`posthoc.new_individual_density`;
   posterior mean line and pointwise 90% band). The selected model has no
   light-off population direction, so the light-off density is uniform, a flat
   ring; panel f is the evidence for that. Dots are **observed circular mean
@@ -152,7 +152,7 @@ environment replication, preserve the JSON and pin those versions.
   figure no longer has a panel for it.
 - **f:** LOIO comparison (`fit_cache/beetles_loio_*.csv` in unwrap-fits,
   written by `checks/exact_loio.py`) of four models: the selected model ("Pooled light-on only":
-  each beetle has its own light-off direction, uniform for a new beetle, and
+  each beetle has its own light-off direction, uniform at the population level, and
   light-on directions are pooled), the same model with the light-off
   directions pooled around a shared direction ("Pooled per treatment"), the
   additive-offsets model ("Pooled contrast") and a model with no light

@@ -151,7 +151,7 @@ rvm0 <- function(n, kappa) {
   out
 }
 
-# Per treatment, the expected value of each quantity for a new bat, with a
+# Per treatment, the population-level value of each quantity, with a
 # 90% HDI. In each posterior draw, n_new bat offsets are drawn from that
 # draw's fitted between-individual distributions (direction offset von Mises with
 # concentration kmu_tag, concentration and weight offsets Normal with SDs
@@ -175,7 +175,7 @@ new_individual_summary <- function(fit, grid, draw_ids, n_new = 500L, prob = 0.9
     "sd_tag__pgoal_Intercept")]
   set.seed(seed)
   S <- length(draw_ids)
-  # One set of new bats per draw, shared by every treatment.
+  # One set of simulated bats per draw, shared by every treatment.
   mu_new <- t(vapply(hyper$kmu_tag, function(k) rvm0(n_new, k), numeric(n_new)))
   zk <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__kappa_Intercept
   zp <- matrix(rnorm(S * n_new), S) * hyper$sd_tag__pgoal_Intercept
@@ -333,8 +333,8 @@ fourier_density <- function(mu, coefficients, theta) (1 + 2 * (
   (coefficients * cos(outer(mu, HARMONICS))) %*% cos(outer(HARMONICS, theta)) +
   (coefficients * sin(outer(mu, HARMONICS))) %*% sin(outer(HARMONICS, theta)))) / (2 * pi)
 
-# The posterior predictive density of a new bat at the angles `theta`: of its
-# bearings (kind 1) and of its mean direction (kind 2), as the posterior mean
+# The population-level posterior predictive density at the angles `theta`: of the
+# bearings (kind 1) and of the mean directions (kind 2), as the posterior mean
 # and pointwise 90% HDI. In each posterior draw, the first is the average over the
 # fitted population of bats, who differ in direction, concentration and mixture weight.
 # It is calculated without simulation: as a Fourier series over the angle, in which the
@@ -367,7 +367,7 @@ bat_new_individual_density <- function(fit, theta, n_draws = 4000L, prob = 0.90,
   }))
 }
 
-# Mean direction, concentration and mixture weight [bats x draws] of as many new bats
+# Mean direction, concentration and mixture weight [bats x draws] of as many bats
 # as observed. `treatment` is the treatment of each bat, and the differences between
 # bats are drawn from their fitted distributions.
 bat_new_individuals <- function(fit, treatment, n_draws) {
@@ -381,7 +381,8 @@ bat_new_individuals <- function(fit, treatment, n_draws) {
 }
 
 # The kernel density of the bearings beside those of bearings simulated from the
-# mixture, with the same numbers of bats and steps: per treatment for new bats
+# mixture, with the same numbers of bats and steps: per treatment for bats
+# drawn from the population
 # (level = "population", every bat with the same weight), or for each observed bat
 # (level = "individual"). One row per angle and treatment or bat, with the observed
 # density and the median and 90% HDI of the simulated ones.

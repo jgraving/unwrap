@@ -1,6 +1,6 @@
 """What each model of the bat homing notebook says about the four treatments:
-the table of its population parameters, its posterior predictive density for a
-new bat and its convergence checks. Every function takes the Bambi fit of any
+the table of its population parameters, its population-level posterior predictive
+density and its convergence checks. Every function takes the Bambi fit of any
 of the four models. Re-exported by :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -138,10 +138,10 @@ def fourier_density(mu, coefficients, theta):
 
 
 def new_individual_density(post, theta, *, n_draws=None, n_nodes=20, kernel=None):
-    """The posterior predictive density of a new bat at the angles ``theta``.
+    """The population-level posterior predictive density at the angles ``theta``.
 
-    Returns two arrays ``(4, n_draws, len(theta))``: the density of its
-    bearings, and the density of its mean direction. In each posterior draw, the
+    Returns two arrays ``(4, n_draws, len(theta))``: the density of the
+    bearings, and the density of the mean directions. In each posterior draw, the
     first is the average over the fitted population of bats, who differ in
     direction, concentration and mixture weight. It is calculated without
     simulation: as a Fourier series over the angle, in which the average over the

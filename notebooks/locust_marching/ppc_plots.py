@@ -48,7 +48,7 @@ def plot_condition_ppc(check, *, save=True,
     between animals, and the alignment with the direction of the group
     (``check``, from ``posthoc.condition_ppc``). Open markers are the data, and filled
     markers, in the color of the condition, the mean and 90% HDI of experiments
-    simulated with new animals."""
+    simulated with animals drawn from the population."""
     densities, orders = (np.sort(check[name].unique()) for name in ("density", "order"))
     colors = condition_colors(orders, densities)
     fig, axes = plt.subplots(3, len(densities), figsize=(7.4, 4.1), sharex=True, sharey="row",

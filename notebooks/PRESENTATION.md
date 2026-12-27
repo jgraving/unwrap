@@ -116,7 +116,7 @@ Every component and parameter has one standard name. Use it where the reader loo
 | Each locust keeps its own mean direction more closely | The headings of each locust vary less around its mean direction |
 | Both quantities rise with order | The mean resultant length increases with order, within and between individuals |
 | Each locust is left out in turn | We remove one locust, fit the model to the others, and repeat this for every locust |
-| We average over both | The score integrates over the mean direction and the concentration of the new locust |
+| We average over both | The score integrates over the mean direction and the concentration of the held-out locust |
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
 | Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the within-animal concentration and the between-animal concentration as separate parameters |

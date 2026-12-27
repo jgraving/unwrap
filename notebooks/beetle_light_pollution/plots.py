@@ -153,7 +153,7 @@ NEW_INDIVIDUAL_RIM = 1.15
 
 
 def plot_new_individual(idata, df, *, title=None, save=True, save_path=None):
-    """The posterior predictive density of the bearings of a new beetle, with
+    """The population-level posterior predictive density of the bearings, with
     the light off (left) and on (right), for any of the four models.
 
     The curve is drawn outward from the inner ring (posterior mean and
@@ -295,8 +295,8 @@ def level_summaries(post, flood_dir=FLOOD_DIR, halfwidth=FLOOD_HALFWIDTH):
     - ``key + "_individual"``: each beetle, (condition, draw, beetle).
     - ``key + "_population"``: a list (off, on) for the population, ``None``
       where the model has none: a typical beetle (offsets at zero) for
-      within-individual concentration and sector probability, new beetles around
-      the population direction for ``between``. The treatment model has
+      within-individual concentration and sector probability, the directions of
+      beetles around the population direction for ``between``. The treatment model has
       no light-off population direction (LOIO prefers it to pooling the
       light-off directions), so a typical beetle's light-off exits are
       uniform: sector probability 0.25, density 1/(2 pi), mean resultant length 0.
@@ -406,8 +406,8 @@ def plot_concentration(idata_treat, df,
     that probability.
 
     Filled points and capped bars (posterior mean, 90% HDI) are the
-    population: a typical beetle, or for the between-individual concentration a
-    new beetle's direction around the population direction. With the treatment model there
+    population: a typical beetle, or for the between-individual concentration the
+    directions of beetles around the population direction. With the treatment model there
     is no light-off population direction (LOIO prefers it to a shared one),
     so a typical beetle's light-off exits are uniform: mean resultant length 0,
     probability 0.25. With ``show_individuals`` each beetle's posterior mean
@@ -539,9 +539,9 @@ def plot_ppc(idata_treat, model_treat, df, *, save=True,
     light on in amber.
 
     * a, b: the mean direction and the mean resultant length of the beetles' mean
-      directions, against new beetles. The model has no population direction with
+      directions, against beetles drawn from the population. The model has no population direction with
       the light off, so a shows the light on only;
-    * c, d: the mean direction of each beetle, against new headings of that beetle;
+    * c, d: the mean direction of each beetle, against simulated headings of that beetle;
     * e, f: its mean resultant length, in the same way.
     """
     between, within = ppc_stats(idata_treat, model_treat, df, hdi_prob=PPC_HDI_PROB)
@@ -556,9 +556,9 @@ def draw_ppc_panels(between, within):
     """Draw the six panels of :func:`plot_ppc` from the two tables of
     ``posthoc.ppc_stats``, and return the figure."""
     beetles = sorted(within["beetle"].unique(), key=int)
-    fig = plt.figure(figsize=(7.2, 4.4))
-    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.72,
-                            left=0.075, right=0.985, top=0.93, bottom=0.17)
+    fig = plt.figure(figsize=(7.2, 4.6))
+    grid = fig.add_gridspec(2, 4, height_ratios=[0.42, 2.2], wspace=0.28, hspace=0.80,
+                            left=0.075, right=0.985, top=0.895, bottom=0.16)
     group_mu, group_R = fig.add_subplot(grid[0, 0:2]), fig.add_subplot(grid[0, 2:4])
     panels = {(quantity, condition): fig.add_subplot(grid[1, column]) for column, (quantity, condition)
               in enumerate((("mu", "off"), ("mu", "on"), ("R", "off"), ("R", "on")))}
@@ -569,7 +569,6 @@ def draw_ppc_panels(between, within):
                 draw_ppc_row(ax, row, ["on", "off"].index(row.condition), quantity)
         ax.set(ylim=(1.5, -0.5), yticks=[0, 1], yticklabels=["On", "Off"])
     for ax, label in ((group_mu, "Mean direction"), (group_R, "Mean resultant length")):
-        ax.set_title("Population level")
         ax.set_xlabel(label)
 
     for (quantity, condition), ax in panels.items():
@@ -577,8 +576,14 @@ def draw_ppc_panels(between, within):
             draw_ppc_row(ax, row, beetles.index(row.beetle), quantity)
         ax.set(ylim=(len(beetles) - 0.5, -0.5), yticks=range(len(beetles)))
         ax.set_yticklabels(beetles if (quantity, condition) == ("mu", "off") else [])
-        ax.set_title(f"Individual level, light {condition}")
+        ax.set_title(f"Light {condition}")
     panels["mu", "off"].set_ylabel("Individual")
+
+    # One heading per level, centered above its row.
+    center = 0.5 * (group_mu.get_position().x0 + group_R.get_position().x1)
+    for ax, heading in ((group_mu, "Population level"), (panels["mu", "off"], "Individual level")):
+        fig.text(center, ax.get_position().y1 + 20 / 72 / fig.get_figheight(), heading,
+                 fontsize=9, ha="center", va="bottom")
 
     for letter, ax in zip("abcdef", (group_mu, group_R, *panels.values())):
         plots.despine(ax)

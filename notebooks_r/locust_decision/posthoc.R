@@ -216,7 +216,7 @@ observed_individuals <- function(state, draws) {
     kappa = list(of(state$kone), of(state$ktwo)), weight = of(state$weight))
 }
 
-# The same for as many new locusts, drawn from the population of each draw.
+# The same for as many locusts, drawn from the population of each draw.
 new_individuals <- function(state, draws) {
   quantity <- function(name) state$quantities[[name]][draws]
   G <- num_individuals
@@ -245,10 +245,10 @@ individual_densities <- function(theta, headings, individual, bw) {
   t(rowsum(t(kernel), individual) / as.numeric(table(individual)))
 }
 
-# The density of all headings, with the same weight for every locust and new locusts
-# simulated (level = "population"), or of each locust's headings, with new headings of
-# the same locust (level = "individual"). One row per angle (and locust), with the
-# observed density and the median and 90% HDI of the simulated ones.
+# The density of all headings, with the same weight for every locust and locusts drawn
+# from the population (level = "population"), or of each locust's headings, with
+# simulated headings of the same locust (level = "individual"). One row per angle (and
+# locust), with the observed density and the median and 90% HDI of the simulated ones.
 density_ppc <- function(state, level, n_draws = 4000L) {
   theta <- seq(-pi, pi, length.out = 360L)
   individual <- df$animal_id + 1L

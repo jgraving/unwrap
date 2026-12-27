@@ -119,11 +119,11 @@ CAPTION = (
     "same beetles. Illustrative exits are dispersed with the light off and "
     "cluster toward the floodlight with the light on. Paths and beetle "
     "positions are schematic, not observed trajectories or a fitted sample. "
-    "(b) Where a new individual exits: its predictive heading density in each "
-    "condition, integrating its direction and concentration offsets over "
-    "their fitted population distributions (lines, posterior means; bands, "
+    "(b) Population-level predictive density of the headings in each "
+    "condition, averaged over the variation between individuals in direction "
+    "and concentration (lines, posterior means; bands, "
     "pointwise 90% intervals). With the light off the selected model has no "
-    "shared direction, so a new individual's exits are uniform (justified in f). "
+    "shared direction, so the density is uniform (justified in f). "
     "Dots show each beetle's observed circular mean bearing. Bearings increase clockwise "
     "from north, viewed from above. The lamp icon is schematic. The arc is "
     f"centered at {STUDY['sector_center_degrees']:g}° with a "
@@ -136,7 +136,7 @@ CAPTION = (
     "mean, from its own fitted direction and concentration. "
     "(c) Within-individual concentration of a typical individual (offsets at "
     "zero), converted to mean resultant length using I₁(κ)/I₀(κ). "
-    "(d) Between-individual concentration of the directions of new individuals "
+    "(d) Between-individual concentration of the individual directions "
     "around the population direction, converted to mean resultant length in the "
     "same way, which is 0 with the light off (no shared direction). "
     "(e) Probability of an exit within the marked sector for a typical individual; "
@@ -151,13 +151,13 @@ CAPTION = (
     "for off and on, each partially pooled around that condition's population "
     "direction. Pooled light-on only: the selected model, shown in "
     "b-e, with the light-on offsets partially pooled and a free light-off "
-    "direction per beetle (uniform for a new beetle). No treatment: no "
+    "direction per beetle (uniform at the population level). No treatment: no "
     "light terms. "
     "Expected log predictive density (ELPD) of a held-out "
     "individual's exits, with all of its offsets integrated out, summed over "
     "the ten beetles, shown as the paired difference from the selected "
     "model (bars, one standard error of the difference across individuals); "
-    "below zero means worse predictions for a new individual. No beetle "
+    "below zero means worse predictions for a held-out individual. No beetle "
     "has Pareto k̂ above 0.7 under the selected model."
 )
 
@@ -178,8 +178,8 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
     beetles per draw (the average of each beetle's value; for ``between`` the
     resultant length of their directions), ``key_individual`` holds each
     beetle and ``key_population`` (off, on) the population: a typical beetle
-    (offsets at zero), or for ``between`` new beetles around the population
-    direction, ``None`` where the model has none (the light off under the
+    (offsets at zero), or for ``between`` the directions of beetles around the
+    population direction, ``None`` where the model has none (the light off under the
     treatment model, which gives each beetle its own light-off direction).
     ``mu`` holds the population directions (``None`` likewise) and
     ``predictive`` the heading density averaged over the fitted beetles
@@ -206,7 +206,7 @@ def posterior_arrays(post, *, sector_center=FLOOD_DIR):
         out[key] = np.stack(levels[f"{key}_population"])
     out["difference"] = out["mass"][1] - out["mass"][0]
     out["density_difference"] = out["density"][1] - out["density"][0]
-    # d: new beetles around the population direction (filled), and the ten
+    # d: the directions of beetles around the population direction (filled), and the ten
     # beetles around their own mean (open).
     if any(p is None for p in levels["between_population"]):  # the additive model
         out["between_sample"] = None
@@ -391,7 +391,7 @@ def schematic_lamp_position():
 
 
 def draw_polar(fig, arrays, df, rect=None):
-    """Panel b on ``fig``: the predictive heading density of a new beetle in
+    """Panel b on ``fig``: the population-level predictive heading density in
     each condition (density outward from a ring, posterior mean and 90%
     band) and each beetle's observed mean bearing on the outer rim, with the
     floodlight sector marked.
@@ -404,7 +404,7 @@ def draw_polar(fig, arrays, df, rect=None):
     ax.set_theta_direction(-1)
     ax.set_axis_off()
     theta = np.linspace(-np.pi, np.pi, 721)
-    # Where a new beetle exits: its predictive heading density in each
+    # Population-level predictive heading density in each
     # condition (posterior mean, with a pointwise 90% band). With the light
     # off the selected model has no shared direction, so it is uniform, a
     # flat ring.

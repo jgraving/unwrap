@@ -260,7 +260,8 @@ def treatment_new_individual_average(
 ):
     """Per treatment, the expected mixture weight ``p``, concentration
     ``kappa``, predictive density at the goal ``dens0`` and alignment
-    ``align0`` of a new bat (posterior mean and ``hdi_prob`` HDI).
+    ``align0``, averaged over the variation between bats (posterior mean and
+    ``hdi_prob`` HDI).
 
     In each posterior draw, ``n_new_individuals`` bat offsets are drawn from the
     fitted between-individual distributions (direction offset von Mises with

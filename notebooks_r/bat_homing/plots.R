@@ -53,7 +53,7 @@ scale_densities <- function(check, top) {
   check
 }
 
-# The check of new bats, one ring per treatment on one scale.
+# The check at the population level, one ring per treatment on one scale.
 population_ppc_plot <- function(check, tag_grid) {
   labels <- setNames(paste0(treatment_names, "\n", table(tag_grid$treatment), " individuals"),
                      names(treatment_names))
@@ -160,8 +160,8 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
 }
 
 # --- what each model predicts -------------------------------------------
-# The posterior predictive density of a new bat under each treatment, for any
-# of the four models: its bearings (top) and its mean direction (bottom). The
+# The population-level posterior predictive density under each treatment, for any
+# of the four models: of the bearings (top) and of the mean directions (bottom). The
 # line marks the direction to the goal. `density` is
 # bat_new_individual_density(). The curves are drawn outward from the ring
 # (posterior mean and pointwise 90% HDI), and the two rows have different

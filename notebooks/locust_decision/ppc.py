@@ -1,7 +1,7 @@
 """Posterior predictive checks: kernel densities of the observed and of simulated headings.
 
-``population_ppc`` simulates new locusts from the population, and ``individual_ppc``
-simulates new headings of the observed locusts. Both simulate as many headings for each
+``population_ppc`` simulates locusts drawn from the population, and
+``individual_ppc`` simulates headings of the observed locusts. Both simulate as many headings for each
 locust as were observed.
 """
 import numpy as np
@@ -41,7 +41,7 @@ def observed_individuals(trace, n_draws=N_DRAWS, seed=SEED):
 
 
 def new_individuals(trace, n_individuals, n_draws=N_DRAWS, seed=SEED):
-    """The parameters of ``observed_individuals`` for new locusts, drawn from the
+    """The parameters of ``observed_individuals`` for locusts drawn from the
     population's distribution of each posterior draw."""
     rng = np.random.default_rng(seed)
     draws = pick_draws(trace, n_draws, rng)
@@ -90,7 +90,7 @@ def compare(observed, simulated):
 
 
 def population_ppc(trace, df, n_draws=N_DRAWS, seed=SEED):
-    """Density of all headings, observed and simulated for new locusts.
+    """Density of all headings, observed and simulated at the population level.
 
     Every locust has the same weight in the density. Returns the grid ``angles`` with
     ``observed`` and the ``median``, ``lower`` and ``upper`` bound (90% HDI) of the

@@ -55,10 +55,10 @@ posterior_directions <- function(fit, data, condition_labels) {
 }
 
 # --- Posterior predictive check ------------------------------------------------
-# Mean direction and concentration of as many new beetles as in the data, drawn
+# Mean direction and concentration of as many beetles as in the data, drawn
 # from the population of each posterior draw in `draw_ids`: draws x (beetle,
 # condition) matrices with the columns of posterior_directions(). With the light
-# off, the directions of new beetles are uniform.
+# off, the directions of these beetles are uniform.
 new_individuals <- function(fit, J, draw_ids) {
   fixed <- function(name) beetle_draw(fit, name)[draw_ids]
   S <- length(draw_ids)
@@ -81,8 +81,8 @@ simulated_vectors <- function(mu, kappa, n) {
 }
 
 # Posterior predictive check at both levels (twin of Python's ppc_stats). `between`
-# compares the mean directions of the beetles with those of new beetles, and
-# `within` the headings of each beetle with new headings of the same beetle. One row
+# compares the mean directions of the beetles with those of beetles drawn from the
+# population, and `within` the headings of each beetle with simulated headings of it. One row
 # per level, condition, beetle and quantity ("mu", the mean direction, or "R", the
 # mean resultant length): the observed value, and the mean and HDI of the
 # simulations.
@@ -121,7 +121,7 @@ beetle_checks_inside <- function(check) {
 # --- Leave-one-beetle-out: light model vs baseline ---------------------------
 # As the group_loo_* functions in
 # notebooks/beetle_light_pollution/posthoc.py. Each beetle is
-# scored as a new beetle, with all of its own offsets integrated over their
+# scored as a held-out beetle, with all of its own offsets integrated over their
 # population distributions, and PSIS reweights the full-data posterior
 # towards the fit without it (group_marginal_log_likelihood / loo_group_marginal in
 # R/loo.R).
@@ -331,7 +331,7 @@ beetle_population_table <- function(fit, prob = 0.9) {
   setNames(out, c("Parameter", "Mean", sprintf("%.0f%% HDI", 100 * prob), "Name in the code"))
 }
 
-# The predictive density of the bearings of a new beetle at the angles `theta`,
+# The population-level predictive density of the bearings at the angles `theta`,
 # for any of the four models (twin of Python's new_individual_density): per posterior
 # draw, the average over n_individuals simulated beetles of their von Mises
 # densities, with their offsets drawn from the fitted distributions. With no
@@ -412,7 +412,7 @@ typical_density <- function(mu, kappa, at) {
   out
 }
 
-# The agreement expected for a new beetle, draws x condition (twin of
+# The agreement between beetles of the population, draws x condition (twin of
 # Python's new_beetle_agreement): the mean resultant length of each
 # condition's population of directions, 0 with the light off (circular
 # uniform) and A(kmu_on) with it on. The between-individual panel shows the

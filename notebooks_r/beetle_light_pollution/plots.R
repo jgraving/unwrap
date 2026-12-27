@@ -41,7 +41,7 @@ data_polar_plot <- function(data, condition_colors, flood_dir, flood_halfwidth) 
       panel.spacing = grid::unit(8, "pt"))
 }
 
-# The posterior predictive density of the bearings of a new beetle with the
+# The population-level posterior predictive density of the bearings with the
 # light off and on, for any of the four models (twin of plots.py's
 # plot_new_individual). `density` is beetle_new_individual_density()'s result. The curve
 # is drawn outward from the inner ring, on the same scale for every model
@@ -158,7 +158,8 @@ floodlight_density_plot <- function(population_density, individual_density,
 # Posterior predictive check of ppc_stats() (twin of Python's plot_ppc). Open
 # markers are the data, and filled markers the mean and 90% HDI of the simulations.
 # Top: the mean direction and the mean resultant length of the beetles' mean
-# directions, against new beetles. The light-off population has no mean direction.
+# directions, against beetles drawn from the population. The light-off population has no
+# mean direction.
 # Below: the mean direction and the mean resultant length of each beetle.
 ppc_plot <- function(check, condition_colors) {
   shapes <- stats::setNames(c(15, 16), names(condition_colors))
@@ -192,13 +193,13 @@ ppc_plot <- function(check, condition_colors) {
       labs(x = if (angular) "Mean direction" else "Mean resultant length", y = NULL,
         title = title) +
       data_model_key() +
-      theme(plot.title = element_text(size = 9), plot.margin = margin(4, 8, 4, 4))
+      theme(plot.title = element_text(size = 9, face = "plain"), plot.margin = margin(4, 8, 4, 4))
   }
   conditions <- rev(names(condition_colors))
   between <- lapply(c("mu", "R"), function(quantity) {
     rows <- check[check$level == "between" & check$quantity == quantity &
       (quantity == "R" | check$condition == conditions[1]), ]
-    panel(rows, match(rows$condition, conditions), c("On", "Off"), "Population level")
+    panel(rows, match(rows$condition, conditions), c("On", "Off"), NULL)
   })
   beetles <- unique(check$beetle[check$level == "within"])
   beetles <- beetles[order(as.numeric(beetles))]
@@ -206,10 +207,14 @@ ppc_plot <- function(check, condition_colors) {
     rows <- check[check$level == "within" & check$quantity == quantity &
       check$condition == condition, ]
     panel(rows, match(rows$beetle, beetles), beetles,
-      if (condition == conditions[1]) "Individual level, light on" else "Individual level, light off")
+      if (condition == conditions[1]) "Light on" else "Light off")
   }))
-  patchwork::wrap_plots(patchwork::wrap_plots(between, nrow = 1),
-    patchwork::wrap_plots(do.call(c, within), nrow = 1), ncol = 1, heights = c(1, 4),
+  # One heading per level, centered above its row.
+  heading <- function(text) patchwork::wrap_elements(full = grid::textGrob(text,
+    gp = grid::gpar(fontsize = 10, fontfamily = "Arial")))
+  patchwork::wrap_plots(heading("Population level"), patchwork::wrap_plots(between, nrow = 1),
+    heading("Individual level"), patchwork::wrap_plots(do.call(c, within), nrow = 1),
+    ncol = 1, heights = c(0.25, 1, 0.25, 4),
     guides = "collect") & theme(legend.position = "bottom")
 }
 

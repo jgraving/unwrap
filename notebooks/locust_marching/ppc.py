@@ -56,7 +56,7 @@ def condition_summaries(z, n, condition, min_steps=10):
 
 
 def condition_ppc(idata, df, n_draws=1000, min_steps=10, ci=0.9, seed=2025):
-    """Posterior predictive check of each condition, with new animals.
+    """Posterior predictive check of each condition, with animals drawn from the population.
 
     For each of ``n_draws`` posterior draws, simulates a new experiment from
     the density x order fit ``idata``: as many animals in each condition and as

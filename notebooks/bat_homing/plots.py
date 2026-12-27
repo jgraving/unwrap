@@ -10,7 +10,7 @@ in topic modules, and this module re-exports every name, so
 * :mod:`.plot_common`: style, saving, colours, map constants and map
   furniture (tiles, scale bar, lake outline);
 * :mod:`.treatment_plots`: PSIS-LOO differences and mean/HDI rows;
-* :mod:`.prediction_plots`: the predictive density of a new bat;
+* :mod:`.prediction_plots`: the population-level predictive density;
 * :mod:`.ppc_plots`: posterior predictive checks;
 * :mod:`.curve_plots`: directedness curves, alignment and per-individual
   summaries.

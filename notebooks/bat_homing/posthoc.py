@@ -10,10 +10,10 @@ works as before:
   per-individual deltas);
 * :mod:`.summaries`: the population- and tag-level parameter summaries
   and the vMU convergence check;
-* :mod:`.predictions`: the parameter table, the density of a new bat and the
+* :mod:`.predictions`: the parameter table, the population-level density and the
   convergence checks of any of the four models;
-* :mod:`.ppc`: the posterior predictive checks (new bats in each treatment, and
-  each observed bat);
+* :mod:`.ppc`: the posterior predictive checks (the population level in
+  each treatment, and each observed bat);
 * :mod:`.evidence`: the posterior component probability of each step, the same
   with equal prior odds (directedness) and the candidate onset steps;
 * :mod:`.directedness`: the directedness of each bat over the distance to its

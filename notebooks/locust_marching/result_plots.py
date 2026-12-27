@@ -10,13 +10,13 @@ from .plot_common import _save, style_axis
 
 
 # ---------------------------------------------------------------------------
-# Full model: two-panel predictive alignment of a new locust. Panel i: vs
+# Full model: two-panel population-level predictive alignment. Panel i: vs
 # Order colored by Density; Panel ii: vs Density colored by Order. 90% HDI,
 # grid of 50.
 # ---------------------------------------------------------------------------
 def plot_alignment(idata, df, *, save=True,
                    save_path="figures/locust/order_density_alignment.pdf"):
-    """Posterior predictive alignment of a new locust under the full model
+    """Population-level posterior predictive alignment under the full model
     (90 % HDI, grid of 50)."""
     stats = posthoc.alignment_stats(idata, df, hdi_prob=0.9,
                                     grid_size=50)
@@ -98,7 +98,7 @@ def plot_alignment(idata, df, *, save=True,
 # ---------------------------------------------------------------------------
 def plot_polar_pdfs(idata, df, *, save=True,
                     save_path="figures/locust/order_density_polar_pdfs_grid.pdf"):
-    """Per-cell posterior predictive density of a heading of a new locust
+    """Per-cell population-level posterior predictive density of a heading
     under the full model on a 900-point circle (median + 90 % HDI band),
     per order (row 1) and per density (row 2)."""
     from matplotlib.lines import Line2D

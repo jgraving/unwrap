@@ -234,7 +234,7 @@ def plot_approach_decomposition(dec, *, save=True,
                                 save_path="figures/zebra/zebra_approach_decomposition.pdf"):
     """What drives the approach response: :func:`posthoc.approach_decomposition`.
 
-    a. Predicted group-relative headings of a new zebra (0 = the other
+    a. Population-level predicted group-relative headings (0 = the other
     zebras' direction, clockwise; density outward from the grey ring):
     before the approach (orange), with the approach switched on but speed,
     neighbor distance and alignment kept at their pre-approach values (the

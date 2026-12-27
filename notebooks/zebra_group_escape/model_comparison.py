@@ -103,7 +103,7 @@ def group_loo_comparison(fits, df, *, n_nodes=40, n_slope_nodes=7, slope_thin=4,
     ELPD), and PSIS reweights the
     full-data posterior towards the fit without that zebra
     (:func:`unwrap.loo.loo_group_marginal`), so this asks how well a
-    model predicts a new zebra. ``se_delta`` is the SE of the
+    model predicts a held-out zebra. ``se_delta`` is the SE of the
     paired differences across individuals. ``pareto_k`` above 0.7 flags zebras
     whose PSIS estimate is unreliable (they would need an exact refit
     without that zebra). ``backend`` is passed to ``loo_group_marginal``;

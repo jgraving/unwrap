@@ -450,8 +450,8 @@ zebra_simulate_headings <- function(d, data) {
 
 # Posterior predictive check of the full model (twin of Python's ppc_stats): the mean
 # resultant length of the headings relative to the neighbor direction, observed and
-# simulated (mean and HDI). `population` compares bins of alignment with new zebras,
-# and `individual` each zebra with new headings of the same zebra, before and after
+# simulated (mean and HDI). `population` compares bins of alignment with zebras drawn from
+# the population, and `individual` each zebra with simulated headings of the same zebra, before and after
 # the approach.
 zebra_ppc_stats <- function(fit, data, n_draws = 400L, n_bins = 8L, prob = 0.9) {
   d <- posterior::as_draws_df(fit)
@@ -508,7 +508,7 @@ ZEBRA_DECOMPOSITION_FACTORS <- list(Direct = NULL,
 #   block, averaged over the approach off and on (Owen values), so the three
 #   add up to Indirect.
 # stat = "density" is the predictive density of headings at the neighbor
-# direction for a new zebra (direction offset and
+# direction, averaged over the variation between zebras (direction offset and
 # concentration intercept and slopes drawn from their population
 # distributions); "mrl" is the mean resultant length around it. Returns
 # list(R = data.frame of the pre/direct/post levels, contrib = data.frame,

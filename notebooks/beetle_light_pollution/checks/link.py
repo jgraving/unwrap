@@ -6,7 +6,7 @@ range of concentrations and once with wider ones, and also refits the softplus
 model with wider priors.
 
 Answer: no reported effect changes sign, or stops or starts excluding zero.
-The log link predicts a new beetle slightly better (ELPD +7.5, SE 3.2, better
+The log link predicts a held-out beetle slightly better (ELPD +7.5, SE 3.2, better
 for 8 of 10 beetles), but softplus with wider priors gains about as much
 (+6.8, SE 3.6), so the gain may come from the priors. One quantity the study
 does not report, the resultant length within each fitted beetle averaged over

@@ -120,8 +120,8 @@ distinct_labels <- function(values, digits = 2L) vapply(unname(values), function
 }, character(1))
 
 # Posterior predictive check of zebra_ppc_stats(): open markers are the data, and
-# filled markers the mean and 90% HDI of the simulations. a. New zebras, by bin of
-# neighbor alignment. b. Each zebra, ordered by its observed value before the approach.
+# filled markers the mean and 90% HDI of the simulations. a. Zebras drawn from the
+# population, by bin of neighbor alignment. b. Each zebra, ordered by its observed value before the approach.
 zebra_ppc_plot <- function(ppc) {
   panel <- function(table, x) {
     before <- table$condition == "pre-approach"

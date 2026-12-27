@@ -2,7 +2,7 @@
 
 :func:`approach_decomposition` runs these steps:
 
-1. draw new zebras from the population (:func:`draw_new_individuals`);
+1. draw zebras from the population (:func:`draw_new_individuals`);
 2. split the approach's effect on their following among the factors
    (:func:`unwrap.mediation.split_effect`), with :func:`mean_response` as the
    model's prediction for a table of steps.
@@ -33,7 +33,7 @@ DECOMPOSITION_FACTORS = (("Direct", None),
 
 @dataclass
 class IndividualDraws:
-    """Posterior draws of the model for new zebras, ``n_individuals`` per draw.
+    """Posterior draws of the model for zebras drawn from the population, ``n_individuals`` per draw.
 
     ``b_mu``, ``b_mu_approach``, ``k0`` and ``k_approach`` have shape (draw,);
     ``slope`` and ``slope_approach`` hold one such array per term. The
@@ -74,7 +74,7 @@ def model_factors(post, factors):
 
 
 def draw_new_individuals(post, terms, n_draws, n_individuals, rng):
-    """New zebras (:class:`IndividualDraws`) for ``n_draws`` random posterior draws."""
+    """Zebras from the population (:class:`IndividualDraws`) for ``n_draws`` random posterior draws."""
     S = post.sizes["chain"] * post.sizes["draw"]
     d = np.sort(rng.choice(S, min(n_draws, S), replace=False))
 
@@ -157,7 +157,7 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     Following is, with ``stat="density"``, the predictive density of
     headings at the group direction (heading 0, per radian, as in the
     main figure's panels g-j) or, with ``stat="mrl"``, the mean resultant length around
-    the group direction, for a new zebra (its direction offset and
+    the group direction, averaged over the variation between zebras (direction offset and
     concentration intercept and slopes drawn from their population
     distributions) on a randomly drawn step. Each step state has four
     factors: the approach indicator (the direct effect) and the three

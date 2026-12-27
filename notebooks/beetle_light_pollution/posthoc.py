@@ -130,15 +130,15 @@ def fitted_individual_density(post, theta, *, n_draws=1000):
 
 
 def new_individual_density(post, theta, *, n_draws=1000, n_individuals=200, seed=20261220):
-    """The predictive heading density of a new beetle at bearings ``theta``,
+    """The population-level predictive heading density at bearings ``theta``,
     for any of the four models.
 
     Per posterior draw, the average over ``n_individuals`` simulated beetles of
     their von Mises densities, with concentration offsets drawn from their
     fitted Normal distributions and direction offsets from their fitted von
     Mises distributions. With no light-off population direction (the
-    treatment model) a new beetle's light-off direction is circular uniform,
-    so its density is exactly ``1 / (2 pi)``. The baseline model has one
+    treatment model) the light-off directions of the population are circular
+    uniform, so the density is exactly ``1 / (2 pi)``. The baseline model has one
     density for both conditions. Shape (2, n_draws, len(theta)), light off
     and on."""
     from scipy.stats import vonmises
@@ -252,7 +252,7 @@ def population_agreement(post):
     """Mean resultant length between the individuals of the population, per draw:
     ``A(kappa)`` of each condition's population of directions. A list (off, on) of (S,) arrays,
     zero with the light off under the treatment model (no shared light-off
-    direction, so a new beetle agrees with none), ``None`` with the light on
+    direction, so beetles do not agree), ``None`` with the light on
     under the additive model (its light-on directions are a
     sum of two offsets)."""
     if free_light_off(post):
@@ -274,7 +274,7 @@ def population_agreement(post):
 # Section 3: posterior predictive check.
 # ---------------------------------------------------------------------------
 def simulate_new_individuals(idata, df, *, n_draws=4000, seed=42):
-    """Headings of new beetles drawn from the population of the light model.
+    """Headings of beetles drawn from the population of the light model.
 
     Returns ``(draws, len(df))`` simulated headings, in the design of ``df``: the
     same number of beetles, light conditions and trials. In every draw each beetle
@@ -308,9 +308,9 @@ def ppc_stats(idata_treat, model_treat, df, *, hdi_prob=0.90, seed=42):
     ``R_*`` the mean resultant length: ``observed``, and the ``mean``, ``low`` and
     ``high`` (HDI) of the simulated data sets.
 
-    * ``between``: the mean directions of the beetles, against as many *new* beetles
-      (:func:`simulate_new_individuals`).
-    * ``within``: the headings of each beetle, against new headings of the *same*
+    * ``between``: the mean directions of the beetles, against as many beetles
+      drawn from the population (:func:`simulate_new_individuals`).
+    * ``within``: the headings of each beetle, against simulated headings of the *same*
       beetle, from its fitted direction and concentration.
     """
     df = df.reset_index(drop=True)

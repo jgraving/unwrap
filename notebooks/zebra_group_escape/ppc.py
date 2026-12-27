@@ -68,8 +68,8 @@ def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed):
     """The population and the individual :func:`unwrap.predictive.predictive_check`.
 
     Population: ``n_bins`` quantile bins of ``key`` before and after the approach,
-    with headings simulated for new zebras (:func:`new_individuals`). Individual:
-    each zebra before and after, with new headings of the same zebra. Also returns
+    with headings simulated for zebras drawn from the population (:func:`new_individuals`). Individual:
+    each zebra before and after, with simulated headings of the same zebra. Also returns
     the rows of each population group.
     """
     rng = np.random.default_rng(seed)

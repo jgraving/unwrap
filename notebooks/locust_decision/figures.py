@@ -24,7 +24,7 @@ Panels:
   b. LOO ELPD comparison - the house ``plot_loo_elpd`` panel, drawn onto the
      composite page by the house function itself (see ``HousePanel``).
   c. Predictive check as a pair of polar plots, one per model: the kernel
-     density of headings simulated for new locusts (``posthoc.population_ppc``)
+     density of headings simulated at the population level (``posthoc.population_ppc``)
      against that of the observed headings (drawn solid; dashed is the uniform
      reference on this page), on d's polar axes and radius convention.
   d. Hypothesis testing, predictive density - the bimodal fit's
@@ -135,7 +135,7 @@ CAPTION = (
     "locust. (b) Leave-one-out expected log predictive density of the bimodal "
     "and unimodal course models (+/- one standard error). (c) Predictive check, "
     "one polar plot per model: kernel density of headings simulated from the "
-    "model for new locusts (median and pointwise 90% HDI band) against that of the "
+    "model at the population level (median and pointwise 90% HDI band) against that of the "
     "observed headings (black line). (d) The hypothesis test on the "
     "predictive-density scale: the bimodal model's posterior-predictive "
     "direction density (solid line over a tinted band) and the optic-flow (forward) and "
@@ -821,7 +821,7 @@ def draw_predictive_pair(page, stage, trace_bimodal, trace_unimodal, df):
     """Panel c: the predictive check as a pair of polar plots, one per model.
 
     Each polar carries the kernel density of headings simulated from one model
-    for new locusts (median and pointwise 90% HDI band,
+    at the population level (median and pointwise 90% HDI band,
     ``posthoc.population_ppc``) against that of the observed headings, on
     panel d's radius convention - density zero on the r = 0.5 circle.  Splitting the models is the point: on a single axis the
     two bands lie so close together that the only reading is which is nearer

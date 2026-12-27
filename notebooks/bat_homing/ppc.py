@@ -1,6 +1,6 @@
 """Posterior predictive checks of the bat homing mixture: the density of the
-observed bearings beside the densities of bearings simulated from the model, for
-new bats in each treatment and for each observed bat. Re-exported by
+observed bearings beside the densities of bearings simulated from the model, at
+the population level in each treatment and for each observed bat. Re-exported by
 :mod:`bat_homing.posthoc`.
 """
 from __future__ import annotations
@@ -69,8 +69,8 @@ def observed_individuals(idata, treatment, n_draws=N_DRAWS, seed=SEED):
 
 
 def new_individuals(idata, treatment, n_draws=N_DRAWS, seed=SEED):
-    """:func:`observed_individuals` for as many new bats, whose individual-level effects
-    are drawn from the fitted distributions of the bats."""
+    """:func:`observed_individuals` for as many bats from the population, whose
+    individual-level effects are drawn from the fitted distributions of the bats."""
     params = mixture_draws(idata.posterior, max_draws=n_draws, seed=seed)
     rng = np.random.default_rng(seed)
     spread = {name: stack_draws(idata.posterior[term.spread], params.index).reshape(-1, 1)
@@ -123,7 +123,7 @@ def compare(observed, simulated):
 
 
 def population_ppc(idata, df):
-    """Density of the bearings in each treatment, observed and simulated for new bats.
+    """Population-level density of the bearings in each treatment, observed and simulated.
 
     Every bat has the same weight in the density. Returns the grid ``angles`` and
     ``treatments``, one dict per treatment with its ``label``, the ``observed`` density,

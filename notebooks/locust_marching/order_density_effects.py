@@ -1,5 +1,5 @@
 """How the within- and between-individual concentrations, and the alignment with the
-group, depend on order and density, for a new locust."""
+group, depend on order and density, at the population level."""
 from __future__ import annotations
 
 import numpy as np
@@ -12,7 +12,7 @@ from .data import design_matrix, factor_levels, mean_direction_table
 
 
 def population_draws(idata, df, X):
-    """Draws of the full model for a new animal at the rows of ``X`` (raw
+    """Population-level draws of the full model at the rows of ``X`` (raw
     scaled predictors): ``mu`` (draw, 1), the linear predictor of the
     concentration without an offset and the between-animal concentration ``kappa_mu``, both
     (draw, row), and ``sigma`` (draw, 1)."""
@@ -38,7 +38,7 @@ def offset_nodes(n=21):
 
 
 def new_animal_alignment(mu, eta, kmu, sigma):
-    """Expected ``cos`` of the headings of a new animal, (draw, row): the
+    """Population-level expected ``cos`` of the headings, (draw, row): the
     alignment of the headings with the animal's mean direction, averaged over
     the concentration offset, times that of the mean direction with the
     march."""
@@ -48,7 +48,7 @@ def new_animal_alignment(mu, eta, kmu, sigma):
 
 
 def new_animal_pdf(theta, mu, eta, kmu, sigma):
-    """Density of a heading of a new animal at ``theta``, (draw, theta). The
+    """Population-level density of a heading at ``theta``, (draw, theta). The
     mean direction integrates out exactly (two convolved von Mises
     distributions) and the concentration offset by quadrature. ``mu``,
     ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
@@ -143,7 +143,7 @@ def observed_resultant_lengths(df, min_steps=10):
 
 
 def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=123):
-    """Posterior predictive alignment of a new animal
+    """Population-level posterior predictive alignment
     (:func:`new_animal_alignment`) on the order/density grids: one curve per
     density level (over order) and one per order level (over density), with
     posterior mean and HDI over ``max_draws`` draws."""
@@ -182,8 +182,8 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
 
 def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
                     theta=None):
-    """Per order-density cell: the posterior predictive density of a heading
-    of a new animal (:func:`new_animal_pdf`) on a 900-point circle, as the
+    """Per order-density cell: the population-level posterior predictive
+    density of a heading (:func:`new_animal_pdf`) on a 900-point circle, as the
     median and HDI band over ``max_draws`` posterior draws."""
     dens_levels, order_levels = factor_levels(df)
     if theta is None:

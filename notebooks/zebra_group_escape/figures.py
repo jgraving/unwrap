@@ -635,7 +635,7 @@ GROUP_CAPTION = (
     'individual\'s speed, the neighbors\' speed, the neighbor distance and '
     'the neighbor alignment.'
     ' (g) What drives the approach response: the predictive density at the '
-    'neighbor direction (heading 0) for a new individual before '
+    'neighbor direction (heading 0) at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
     'it; each label has the color of its bar): the direct effect of the approach itself, the mediators together '
@@ -665,7 +665,7 @@ GROUP_CAPTION = (
     'focal individual and its neighbors influence each other, and the '
     'environment is not measured. The log-kappa coefficients are in the supplement. '
     '(h-j) Predictive density at the '
-    'neighbor direction (heading 0, rad^-1) for a new individual '
+    'neighbor direction (heading 0, rad^-1) at the population level '
     'against speed (h; the individual\'s and its neighbors\' speed set '
     'together), neighbor distance (i) and neighbor alignment (j), log axes for '
     'h and i; each period over the range of the predictor seen in it (2nd to '
@@ -1751,7 +1751,7 @@ def draw_density_sweeps(page, g, sizes):
         return ax
 
     # g, h, i: predictive density at the neighbor direction (heading 0,
-    # per radian) for a new individual against
+    # per radian) at the population level against
     # neighbor alignment, speed (the individual's and its neighbors') and
     # neighbor distance (log axes), each period over its own range, the other
     # predictors at their observed values; posterior mean and 90% HDI band.
