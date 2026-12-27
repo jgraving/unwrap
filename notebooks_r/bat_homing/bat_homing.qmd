@@ -36,7 +36,7 @@ We keep every bearing of the flight, and describe it with a **von Mises–unifor
 | Does it matter which senses are disturbed? | Mixture, control vs eye cover | As above, with the same effect for the three treatments with covered eyes |
 | Is there an effect of the treatments at all? | Mixture, no treatment | As above, without an effect of the treatments |
 
-We compare the first two models by how well they predict single bearings, and the three mixtures by how well they predict a new individual. Then we use the mixture with all treatments to describe how directed and how precise the flights are.
+We compare the first two models by how well they predict single bearings, and the three mixtures by how well they predict a held-out individual. Then we use the mixture with all treatments to describe how directed and how precise the flights are.
 
 ## Setup
 
@@ -517,7 +517,7 @@ p_eyes <- new_individual_plot(bat_new_individual_density(fit_eyes, theta, kernel
 save_figure(p_eyes, "new_bat_eyes", 7.4, 4.6)
 ```
 
-With covered eyes, directed travel is less precise: the concentration is 2.7 [2.2, 3.2], compared with 4.0 [3.5, 4.6] in the control. The mixture weight, *p*(directed), is the same (0.96), and both groups fly toward the goal. The predictive density of a new individual is therefore lower at the goal with covered eyes, and wider.
+With covered eyes, directed travel is less precise: the concentration is 2.7 [2.2, 3.2], compared with 4.0 [3.5, 4.6] in the control. The mixture weight, *p*(directed), is the same (0.96), and both groups fly toward the goal. The population-level predictive density is therefore lower at the goal with covered eyes, and wider.
 
 ## Is there an effect of the treatments at all?
 
@@ -560,9 +560,9 @@ do.call(rbind, lapply(list(
   bat_sampling_checks))
 ```
 
-### Which effects of the treatments predict a new individual best?
+### Which effects of the treatments predict a held-out individual best?
 
-The treatments were applied to whole bats. To test their effect, we therefore ask how well each mixture predicts all bearings of a **new individual**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one bat, predict its bearings from the fit to the others, and repeat this for every bat. The mean direction, the concentration and the mixture weight of the new individual are unknown, so the score integrates over their estimated distributions between individuals. The integrals take hours on a GPU, and the R package cannot calculate them for a mixture, so we load the scores of the Python models. The Python and R models have the same priors.
+The treatments were applied to whole bats. To test their effect, we therefore ask how well each mixture predicts all bearings of a **held-out individual**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one bat, predict its bearings from the fit to the others, and repeat this for every bat. The mean direction, the concentration and the mixture weight of the held-out individual are unknown, so the score integrates over their estimated distributions between individuals. The integrals take hours on a GPU, and the R package cannot calculate them for a mixture, so we load the scores of the Python models. The Python and R models have the same priors.
 
 ```{r}
 #| cell-id: "loio-figure"
@@ -585,7 +585,7 @@ data.frame(new_bat[1], round(new_bat[2:4], 2))
 
 The figure shows the difference in ELPD from the best model, with one standard error of the difference across individuals. The model with one effect of covered eyes scores best, but all three models are close. Without the treatments, the score is 2.7 lower (SE 2.6). With a separate effect for each treatment, it is 0.8 lower (SE 2.9). No bat has a Pareto $k$ above 0.7.
 
-The data therefore give only weak support for an effect of the treatments on the flight of a new individual, and no support for additional effects of the magnet or of anosmia. This is because bats of the same treatment differ so much. In the following sections, we use the mixture with all treatments, so that every group is described by its own estimates.
+The data therefore give only weak support for an effect of the treatments on the flight of the bats, and no support for additional effects of the magnet or of anosmia. This is because bats of the same treatment differ so much. In the following sections, we use the mixture with all treatments, so that every group is described by its own estimates.
 
 ## How do the treatments change homing?
 
@@ -641,11 +641,11 @@ Covered eyes hardly change how often bats fly in a directed way (the mixture wei
 
 ### Differences between individuals
 
-The figure below shows the same model for each of the 67 bats. A small point is the posterior mean of one bat. The large point and bar are the expected value for a **new individual** of the treatment: in each posterior draw, we average over new individuals drawn from the fitted differences between individuals, and then calculate the mean and 90% HDI over the draws. The predictive density is that of the whole mixture at the goal, with exploration included.
+The figure below shows the same model for each of the 67 bats. A small point is the posterior mean of one bat. The large point and bar are the **population-level** value of the treatment: in each posterior draw, we average over individuals drawn from the fitted differences between individuals, and then calculate the mean and 90% HDI over the draws. The predictive density is that of the whole mixture at the goal, with exploration included.
 
 ```{r}
 #| cell-id: "individual-summaries"
-# Every observed bat, and the expected value for a new bat of each treatment.
+# Every observed bat, and the population-level value of each treatment.
 tag_grid <- df_track[!duplicated(df_track$tag), c("tag", "treatment", "treat2", "treat3", "treat4")]
 tag_grid <- tag_grid[order(tag_grid$tag), ]
 individuals <- parameter_summary(response_parameters(fit_all, tag_grid, mixture = TRUE,
@@ -662,7 +662,7 @@ data.frame(treatment = treatment_names[as.character(new_values$treatment)],
            round(new_values[c("mean", "low", "high")], 2), row.names = NULL)
 ```
 
-Bats of the same treatment differ much more than the treatments do. The mixture weight, *p*(directed), of a new individual is 0.85 to 0.91 on average, lower than that of a typical individual (0.95 to 0.98), because a few bats explore for much of their flight. The density at the goal is 0.50 [0.46, 0.55] for a new control individual and 0.41 to 0.44 for bats with covered eyes, and the intervals overlap. This is why the treatments improve the prediction of a new individual only a little.
+Bats of the same treatment differ much more than the treatments do. The mixture weight, *p*(directed), is 0.85 to 0.91 on average at the population level, lower than that of a typical individual (0.95 to 0.98), because a few bats explore for much of their flight. The density at the goal is 0.50 [0.46, 0.55] in the control and 0.41 to 0.44 for bats with covered eyes, and the intervals overlap. This is why the treatments improve the prediction of a held-out individual only a little.
 
 ## Does the model reproduce the data?
 
@@ -684,7 +684,7 @@ data.frame(treatment = treatment_names, inside = round(tapply(population_ppc$ins
            row.names = NULL)
 ```
 
-The model reproduces the peak at the goal and the spread around it in every treatment. The observed density is inside the interval at 88% of the angles for the control bats and at all angles in the other three treatments.
+The model reproduces the peak at the goal and the spread around it in every treatment. The observed density is inside the interval at 90% of the angles for the control bats and at all angles in the other three treatments.
 
 The next figure checks the **individuals**: we simulate bearings of each observed bat from its own fitted direction, concentration and mixture weight. Each panel has its own scale.
 
@@ -752,6 +752,6 @@ save_figure(p_curves, "directedness_by_individual", 6.4, 4.8)
 
 All groups fly toward the goal, and a typical individual is directed for more than 90% of the distance. Covered eyes do not make the bats explore more. They make directed travel less precise: its bearings spread more widely around the direction to the goal. This fits bats that still know the direction to the goal without vision, but follow it less closely.
 
-The evidence for this effect is limited. The estimates differ from the control in all three treatments with covered eyes, but an effect of the treatments improves the prediction of a new individual by only 2.7 ELPD (SE 2.6). The magnet and anosmia have no clear effect in addition to the covered eyes. Bats of the same treatment differ so much that more bats, and not longer flights, would be needed to answer this.
+The evidence for this effect is limited. The estimates differ from the control in all three treatments with covered eyes, but an effect of the treatments improves the prediction of a held-out individual by only 2.7 ELPD (SE 2.6). The magnet and anosmia have no clear effect in addition to the covered eyes. Bats of the same treatment differ so much that more bats, and not longer flights, would be needed to answer this.
 
 The two components are statistical descriptions of the bearings. A bearing away from the goal can come from exploration, but also from an obstacle or from errors in the recorded position. The model does not show which sense a bat used.
