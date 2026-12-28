@@ -66,7 +66,7 @@ BRAND_HEAD_PAGE = (
 
 # Google Sans Flex starts downloading with the page instead of after the
 # stylesheet is parsed, so the first paint already uses it.
-FONT = "assets/fonts/google-sans-flex-v5-web.woff2"
+FONT = "assets/fonts/google-sans-flex-v5-site.woff2"
 
 # The first visit (nothing stored yet) under a dark system setting: Material
 # paints its light scheme until its bundle loads at the end of the page.
