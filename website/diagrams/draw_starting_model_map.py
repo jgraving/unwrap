@@ -299,7 +299,7 @@ def render(paper=False, theme="light"):
         card(mixture - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
         link("model-mixture", mixture, 325, labels["mixture_card"], "math/mixtures/#add-animal-differences-to-a-mixture", size=12.6, anchor="middle"),
         card(periodic - COLUMN_WIDTH / 2, 308, COLUMN_WIDTH, 25, emphasis=True),
-        link("model-periodic", periodic, 325, "Sine and cosine terms", "choose-a-model/#periodic-predictors", size=12.6, anchor="middle"),
+        link("model-periodic", periodic, 325, "Sine and cosine terms", "notebooks/bear_activity/#does-the-rate-rise-and-fall-once-a-day", size=12.6, anchor="middle"),
     ])
 
     # Worked examples. Multilevel GLM examples sit in one wide card, one row each.

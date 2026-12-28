@@ -250,7 +250,7 @@ def model_map(base: str) -> str:
     </div>
     <div class="uw-map__lane" data-lane="periodic">
       {_question("periodic", "Periodic predictors", "Does the outcome rise and fall over the day or the year?", ART["periodic"])}
-      <a class="uw-map__model" href="{b}choose-a-model/#periodic-predictors">{icon("sine-wave")}Sine and cosine terms</a>
+      <a class="uw-map__model" href="{b}notebooks/bear_activity/#does-the-rate-rise-and-fall-once-a-day">{icon("sine-wave")}Sine and cosine terms</a>
       <ul class="uw-map__examples">
         {_example(b, "periodic", "Black bear activity", "Detections over 24 hours", "bear_activity")}
       </ul>
