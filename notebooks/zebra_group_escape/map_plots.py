@@ -151,7 +151,7 @@ def step_ends(steps, step_length=data.STEP_LENGTH_M):
 
 def draw_step_map(ax, steps, focal, *, img=None, extent=None,
                   neighbor_color=NEIGHBOR_COLOR, neighbor_lw=0.8, neighbor_alpha=0.8,
-                  head_length=5.5, head_width=5.5, tail_width=1.3, edge_lw=0.5):
+                  focal_lw=2.0, edge_lw=0.6):
     """Draw the steps of one flight on a map, in the units of the step table.
 
     Parameters
@@ -161,43 +161,36 @@ def draw_step_map(ax, steps, focal, *, img=None, extent=None,
     steps
         The rows of one flight of :func:`zebra_group_escape.data.build_step_table`.
     focal
-        ``Track`` of the zebra whose steps are arrows, from the start to the
-        end of each step, in the color of the period (before or after the
-        approach). The steps of all other zebras are thin lines.
+        ``Track`` of the zebra whose steps are thick lines in the color of the
+        period (before or after the approach). The steps of all other zebras
+        are thin lines.
     img, extent
         Aerial image and its ``(left, right, bottom, top)`` in UTM 37N meters
         (:func:`unwrap.datasets.load_zebra_group_escape_mosaic`), if any.
-    head_length, head_width, tail_width, edge_lw
-        Size of the arrows and width of their outline (pt).
+    focal_lw, edge_lw
+        Width of the focal zebra's lines and of their black outline (pt).
     """
     if img is not None:
         ax.imshow(img, extent=extent, origin="upper")
-    start, end = step_ends(steps)
+    segments = np.stack(step_ends(steps), axis=1)
     is_focal = (steps["Track"] == focal).to_numpy()
-    ax.add_collection(LineCollection(
-        np.stack([start, end], axis=1)[~is_focal], colors=neighbor_color,
-        linewidths=neighbor_lw, alpha=neighbor_alpha, zorder=2))
-    style = ArrowStyle.Simple(head_length=head_length, head_width=head_width,
-                              tail_width=tail_width)
-    for a, b, after in zip(start[is_focal], end[is_focal], steps["Approach"][is_focal]):
-        ax.add_patch(FancyArrowPatch(
-            a, b, arrowstyle=style, mutation_scale=1.0, shrinkA=0, shrinkB=0,
-            facecolor=POST_COLOR if after else PRE_COLOR, edgecolor="black",
-            linewidth=edge_lw, joinstyle="miter", capstyle="butt", zorder=4))
+    colors = [POST_COLOR if after else PRE_COLOR for after in steps["Approach"][is_focal]]
+    for lines, options in (
+            (segments[~is_focal], dict(colors=neighbor_color, linewidths=neighbor_lw,
+                                       alpha=neighbor_alpha, zorder=2)),
+            (segments[is_focal], dict(colors="black", linewidths=focal_lw + 2 * edge_lw,
+                                      zorder=3)),
+            (segments[is_focal], dict(colors=colors, linewidths=focal_lw, zorder=4))):
+        ax.add_collection(LineCollection(lines, capstyle="round", **options))
 
 
-def step_map_legend(ax, neighbor_color=NEIGHBOR_COLOR, *, arrow_size=7, edge_lw=0.5,
-                    **options):
+def step_map_legend(ax, neighbor_color=NEIGHBOR_COLOR, *, lw=2.0, **options):
     """The key of :func:`draw_step_map`. ``options`` go to ``ax.legend``."""
-    def arrow(color, label):
-        return Line2D([], [], color=color, marker=">", lw=0, ms=arrow_size, mec="black",
-                      mew=edge_lw, label=label)
     options = dict(dict(frameon=True, framealpha=0.9, facecolor="lightgrey",
                         fancybox=False), **options)
-    ax.legend(handles=[arrow(PRE_COLOR, "Focal, pre-approach"),
-                       arrow(POST_COLOR, "Focal, post-approach"),
-                       Line2D([], [], color=neighbor_color, lw=2, label="Neighbors")],
-              **options)
+    ax.legend(handles=[Line2D([], [], color=color, lw=lw, label=label) for color, label in (
+        (PRE_COLOR, "Focal, pre-approach"), (POST_COLOR, "Focal, post-approach"),
+        (neighbor_color, "Neighbors"))], **options)
 
 
 def finish_step_map(ax, xlim, ylim):
@@ -216,7 +209,7 @@ def plot_step_map(df_steps, observation, *, focal=None, img=None, extent=None,
     """Map of the 5 m steps of one flight (:func:`draw_step_map`), with a key, a
     scale bar and a north arrow. All flights have the same scale.
 
-    ``focal`` is the zebra drawn with arrows (default
+    ``focal`` is the zebra drawn in the period colors (default
     :data:`zebra_group_escape.data.FOCAL_INDIVIDUALS`). ``img`` and ``extent``
     are the aerial image, which there is for flight 088 only."""
     steps = df_steps[df_steps["Observation"] == observation]

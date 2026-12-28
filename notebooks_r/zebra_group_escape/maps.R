@@ -3,7 +3,7 @@
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb. R twin of
 # notebooks/zebra_group_escape/map_plots.py. Positions are UTM 37N meters.
 
-# The zebra drawn with arrows on the map of each flight (Python FOCAL_INDIVIDUALS):
+# The zebra drawn in the period colors on the map of each flight (Python FOCAL_INDIVIDUALS):
 # in flight 088, that of the paper figure, and in the others, the zebra with the
 # most steps in the period in which it has fewer.
 ZEBRA_FOCAL_INDIVIDUALS <- c(observation066 = "observation066-3",
@@ -75,9 +75,8 @@ zebra_map_size <- function(df_steps, observation) {
     c(0, 0.25)
 }
 
-# Map of the steps of one flight. The steps of the focal zebra are arrows from the
-# start to the end of each step, in the color of the period, and those of the other
-# zebras are thin lines. `image` is the result of zebra_map_image(), if any.
+# Map of the steps of one flight. The steps of the focal zebra are thick lines in the
+# color of the period, and those of the other zebras are thin lines. `image` is the result of zebra_map_image(), if any.
 zebra_step_map <- function(df_steps, observation, image = NULL) {
   steps <- df_steps[df_steps$Observation == observation, ]
   ends <- zebra_step_ends(steps)
@@ -86,7 +85,6 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
   window <- zebra_map_window(steps, observation)
   layout <- ZEBRA_MAP_LAYOUT[[observation]]
   neighbor <- if (is.null(image)) "grey60" else "white"
-  head <- function(pt) grid::arrow(angle = 27, length = grid::unit(pt, "pt"), type = "closed")
   step <- aes(x, y, xend = xend, yend = yend)
 
   # Scale bar (20 m, right end at layout$scale) and north arrow above its middle.
@@ -99,7 +97,7 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
   key <- c(setNames(c(ZEBRA_PRE, ZEBRA_POST), c("pre-approach", "post-approach")),
            neighbor = neighbor)
   labels <- c("Focal, pre-approach", "Focal, post-approach", "Neighbors")
-  # The key: a filled triangle for each period and a square for the neighbors.
+  # Empty rows that only make the key.
   key_rows <- data.frame(x = NA_real_, y = NA_real_, kind = factor(names(key), names(key)))
 
   p <- ggplot()
@@ -110,21 +108,19 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
   p +
     geom_segment(data = ends[!is_focal, ], step, colour = neighbor, linewidth = 0.35,
                  alpha = 0.8, lineend = "round") +
-    # A slightly larger black arrow under each arrow is its outline.
-    geom_segment(data = focal, step, colour = "black", linewidth = 0.75, linejoin = "mitre",
-                 arrow = head(5)) +
+    # Slightly wider black lines under the focal zebra's lines are their outline.
+    geom_segment(data = focal, step, colour = "black", linewidth = 1.45, lineend = "round") +
     geom_segment(data = focal, step, colour = key[as.character(focal$Condition)],
-                 linewidth = 0.35, linejoin = "mitre", arrow = head(5)) +
-    geom_point(data = key_rows, aes(x, y, fill = kind), shape = 24, na.rm = TRUE) +
-    scale_fill_manual(values = key, labels = labels, name = NULL, drop = FALSE,
-                      guide = guide_legend(override.aes = list(
-                        shape = c(24, 24, 22), size = c(2.2, 2.2, 2.2), stroke = 0.3,
-                        colour = c("black", "black", neighbor)))) +
+                 linewidth = 0.9, lineend = "round") +
+    geom_line(data = key_rows, aes(x, y, colour = kind), na.rm = TRUE) +
+    scale_colour_manual(values = key, labels = labels, name = NULL, drop = FALSE,
+                        guide = guide_legend(override.aes = list(linewidth = 0.9))) +
     geom_rect(data = bar, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
               fill = c("white", "black"), colour = "black", linewidth = 0.2) +
     label(base - 5, "20 m") +
     annotate("segment", x = right - 10, xend = right - 10, y = base + 8, yend = base + 22,
-             linewidth = 0.7, linejoin = "mitre", arrow = head(8)) +
+             linewidth = 0.7, linejoin = "mitre",
+             arrow = grid::arrow(angle = 27, length = grid::unit(8, "pt"), type = "closed")) +
     label(base + 27, "N") +
     coord_fixed(xlim = window$x, ylim = window$y, expand = FALSE) +
     ggtitle(paste("Flight", sub("observation", "", observation))) +

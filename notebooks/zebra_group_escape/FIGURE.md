@@ -8,9 +8,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
 
 - a: the map of the steps (`plots.draw_step_map`): the 5 m steps of the
   step table (`data.build_step_table`) for `observation088` on the aerial
-  mosaic. Each step of the focal zebra `observation088-5` is an arrow from
-  its start to its end (orange before the approach, purple after it), and the
-  steps of the other 17 zebras are thin white lines. The two circular
+  mosaic. The steps of the focal zebra `observation088-5` are thick lines
+  (orange before the approach, purple after it), and the steps of the other 17 zebras are thin white lines. The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
   `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in c
   (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled

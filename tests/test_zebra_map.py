@@ -172,19 +172,18 @@ def test_step_ends_go_one_step_back_along_the_heading():
     assert np.allclose(end[:3], [[5, 0], [10, 0], [10, 5]])
 
 
-def test_draw_step_map_arrows_for_the_focal_zebra_and_lines_for_the_others():
+def test_draw_step_map_colors_the_focal_zebra_by_period():
     from matplotlib.collections import LineCollection
     from matplotlib.colors import to_rgba
-    from matplotlib.patches import FancyArrowPatch
     steps = _steps()
     fig, ax = plt.subplots()
     try:
         plots.draw_step_map(ax, steps, steps["Track"][0])
-        arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
-        assert [a.get_facecolor() for a in arrows] == [
-            to_rgba(c) for c in (plots.PRE_COLOR, plots.PRE_COLOR, plots.POST_COLOR)]
-        lines, = [c for c in ax.collections if isinstance(c, LineCollection)]
-        assert np.allclose(lines.get_segments(), [[[20, 20], [20, 15]], [[20, 15], [20, 10]]])
+        others, outline, focal = [c for c in ax.collections if isinstance(c, LineCollection)]
+        assert np.allclose(others.get_segments(), [[[20, 20], [20, 15]], [[20, 15], [20, 10]]])
+        assert np.allclose(outline.get_segments(), focal.get_segments())
+        assert np.allclose(focal.get_colors(), [
+            to_rgba(c) for c in (plots.PRE_COLOR, plots.PRE_COLOR, plots.POST_COLOR)])
     finally:
         plt.close(fig)
 

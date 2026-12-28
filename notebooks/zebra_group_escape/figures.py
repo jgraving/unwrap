@@ -226,7 +226,7 @@ G_MAP_LEGEND_ANCHOR = (0.30, 0.51)
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
 #: Map styling (lighter than the published artwork).
-G_MAP = dict(head_length=7.0, head_width=7.0, tail_width=2.0, edge_lw=0.8,
+G_MAP = dict(focal_lw=3.0, edge_lw=0.8,
              neighbor_alpha=0.75, neighbor_lw=0.8,
              ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
              saturation=0.55, brightness=0.72)
@@ -534,9 +534,9 @@ GROUP_CAPTION = (
     ' 12, 11 and 18 respectively); panels a and e show one approach '
     '(observation088, 18 tracked individuals), and panels b and f-j all four '
     'flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of '
-    'the grazing site: the steps of the focal individual as arrows (orange before '
+    'the grazing site: the steps of the focal individual in color (orange before '
     'the approach, purple after) and those of its neighbors (the rest of the group) '
-    'as white lines. The circular insets show the drone video frame at the moment '
+    'in white. The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '
     'lower: walking in a dense group 2.1 min after it, with six individuals '
     'within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal '
@@ -2318,11 +2318,10 @@ def draw_figure(ctx, *, family="Arial"):
         plots.draw_step_map(
             map_ax, df[df["Observation"] == OBS], FOCAL_TRACK,
             img=muted_mosaic(ctx["img"]), extent=ctx["extent"],
-            **{k: G_MAP[k] for k in ("head_length", "head_width", "tail_width", "edge_lw",
-                                     "neighbor_alpha", "neighbor_lw")})
+            **{k: G_MAP[k] for k in ("focal_lw", "edge_lw", "neighbor_alpha", "neighbor_lw")})
         map_ax.images[0].set_interpolation("none")
         plots.finish_step_map(map_ax, PANEL_XLIM, PANEL_YLIM)
-        plots.step_map_legend(map_ax, arrow_size=9, edge_lw=G_MAP["edge_lw"], loc="center",
+        plots.step_map_legend(map_ax, lw=G_MAP["focal_lw"], loc="center",
                               bbox_to_anchor=G_MAP_LEGEND_ANCHOR, fancybox=True,
                               framealpha=0.85)
 

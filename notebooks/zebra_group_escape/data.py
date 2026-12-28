@@ -674,7 +674,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
 # ----------------------------------------------------------------------
 # Maps of the steps
 # ----------------------------------------------------------------------
-#: The zebra drawn with arrows on the map of each flight: in flight 088, that of
+#: The zebra drawn in the period colors on the map of each flight: in flight 088, that of
 #: the paper figure, and in the others, the zebra with the most steps in the
 #: period in which it has fewer.
 FOCAL_INDIVIDUALS = {
