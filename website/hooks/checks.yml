@@ -13,10 +13,11 @@
 beetle_light_pollution:
   - script: beetle_light_pollution/checks/exact_loio.py
     drawing: leave_out
-    question: Do the approximate leave-one-out scores match exact refits?
+    question: Do exact refits change the comparison of the beetle models?
     short: >-
-      Closely. Two of the 40 scores needed a refit, which changes each model
-      comparison by at most 0.1 ELPD.
+      Hardly. Two of the 40 scores were unreliable. Calculating them exactly
+      changes each comparison by at most 0.1 ELPD, the score for predicting a
+      new beetle.
     answer: >-
       The scores for a held-out beetle are approximated from the fit to all ten
       beetles (PSIS). The approximation is unreliable when its Pareto k is above
@@ -26,10 +27,10 @@ beetle_light_pollution:
       comparison by at most 0.1 ELPD. No beetle is left out of the study's fits.
   - script: beetle_light_pollution/checks/link.py
     drawing: link
-    question: Do the results depend on the link for the concentration?
+    question: Does the light's effect on the beetles depend on the link function for the concentration?
     short: >-
-      The signs of the effects do not. The size of the light's effect on the
-      concentration does.
+      In part. With both links, the light makes each beetle repeat its direction
+      more closely, but by a different amount.
     answer: >-
       No reported effect changes sign, or stops or starts excluding zero, with a
       log link instead of softplus. The mean direction moves by less than 1°.
@@ -44,42 +45,41 @@ beetle_light_pollution:
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: beetle_light_pollution/checks/direction_prior.py
     drawing: prior
-    question: What happens with a weaker prior on the between-individual concentration?
+    question: Do the beetle models converge if the prior lets beetles agree less on a direction?
     short: >-
-      The two models tried do not converge as they were sampled, so the check
-      does not show how a weaker prior changes the results.
+      The two we tried do not. Both give the beetles a shared direction with the
+      light off as well as on.
     answer: >-
-      The study's prior favors similar directions between beetles, with a
-      concentration of 13 to 68 (90% range). The script tries a much weaker
-      prior, with a range of 1 to 26, in two models that share a direction
-      between beetles with the light off as well as on. Neither converges (R-hat
-      of 1.5 or more, over 1,800 divergences each), so their estimates cannot be
-      used. The cause was not tested: it may be the prior or the way the models
-      were sampled. The study's final model shares a direction only with the
-      light on, and was not tested with this prior.
+      The study's prior on the between-individual concentration favors beetles
+      that head in similar directions (90% range 13 to 68). The script tries a
+      prior that allows much less agreement (1 to 26). Neither model converges
+      with it (R-hat of 1.5 or more, over 1,800 divergences each). The script
+      does not test why: it may be the prior or the way the models were sampled.
+      The study's final model has no shared direction with the light off, and
+      was not tried with this prior.
     results:
       - beetle_light_pollution/checks/results/direction_prior.csv
 
 bat_homing:
   - script: bat_homing/goalward_sweep.py
     drawing: sector
-    question: Does the treatment effect depend on how close to the goal a step must point?
+    question: Does it matter which headings we count as goalward?
     short: >-
-      Yes. The differences from the control are largest for sectors of about 35°
-      on each side of the goal.
+      Yes. The study counts headings within 30° or within 90° of the goal
+      direction as goalward. We tried every cutoff up to 90°, and the treated
+      bats differ most from the controls at about 35°.
     answer: >-
-      The script draws the difference between each treatment and the control for
-      every sector around the goal, from 0° to 90° on each side. The differences
-      are largest for sectors of 33° to 37° on each side. With covered eyes, and
-      with the magnet, the 90% HDI excludes zero for sectors up to about 45°,
-      but includes it for the widest ones. With anosmia it excludes zero at
-      every width.
+      The script calculates the probability that a directed heading is goalward
+      at each cutoff. It is lower in all three treatments than in the controls
+      at every cutoff. The difference is largest at 35° with covered eyes, 33°
+      with the magnet added and 37° with anosmia added. With covered eyes, and
+      with the magnet, the 90% HDI excludes zero for cutoffs up to about 45°,
+      but includes it at 90°. With anosmia it excludes zero at every cutoff.
   - script: bat_homing/checks/one_switch.py
     drawing: lag
-    question: How many flights switch between undirected and directed flight more than once?
+    question: Does every bat switch only once from undirected to directed flight?
     short: >-
-      17 of the 67 flights. The onset in the figure is the best single split of
-      these flights, not a full description.
+      No. In 17 of the 67 flights there is strong evidence for another switch.
     answer: >-
       The study describes each flight by one onset of directed flight. The
       script looks for flights that switch again: those with a stretch of at
@@ -91,20 +91,24 @@ bat_homing:
       - bat_homing/checks/results/one_switch.csv
   - script: bat_homing/checks/treatment_loio/
     drawing: leave_out
-    question: How are the scores for a new individual calculated?
+    question: Does knowing a bat's treatment help to predict its flight?
     short: >-
-      Fits the mixtures with one shared effect and with none, and leaves out one
-      bat at a time.
+      Only slightly. The best model has one effect of covered eyes, and predicts
+      a new bat 2.7 ELPD better than a model without treatments (SE 2.6).
     answer: >-
-      Fits the mixtures with one effect of covered eyes and with no effect of the
-      treatments. It scores each mixture by leaving out one bat at a time and
-      integrating over the direction, concentration and mixture weight of a new individual.
+      The scripts fit the mixture with one effect of covered eyes and with no
+      effect of the treatments, and compare both with the study's model, which
+      has a separate effect for each treatment. The study's model scores 0.8
+      ELPD lower than the best one (SE 2.9). Each score leaves out one bat at a
+      time, and integrates over the direction, concentration and mixture weight
+      that a new bat could have.
   - script: bat_homing/checks/lake_reference.py
     drawing: area
-    question: Do the results depend on how the direction to the lake is defined?
+    question: Do the treatment effects depend on how we define the direction to the lake?
     short: >-
-      The effects on goalward steps and concentration keep their sign, but some
-      are too uncertain to exclude zero with every definition.
+      In part. The headings of the treated bats are less often goalward with all
+      three definitions, but how certain some of the differences are depends on
+      the definition.
     answer: >-
       The study compares its definition with two others: down the smoothed
       distance to the shore, and the average direction to the whole lake. The
@@ -117,10 +121,10 @@ bat_homing:
       - ../assets/bat_homing/field_sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
     drawing: link
-    question: Do the results depend on the link for the concentration?
+    question: Do the treatment effects on the bats depend on the link function for the concentration?
     short: >-
-      No reported effect changes sign, or stops or starts excluding zero, with a
-      log link and matched priors.
+      Not with matched priors. With a log link, no effect changes sign, and the
+      same 90% intervals exclude zero.
     answer: >-
       With a log link instead of softplus and matched priors, no reported effect
       changes sign, or stops or starts excluding zero. With wider priors, one
@@ -133,10 +137,10 @@ bat_homing:
     fits: https://github.com/jgraving/unwrap-fits/tree/f7072bd4ec4aa47ff2d29191da3eba4ebfd82019/checks/link
   - script: bat_homing/checks/direction_prior.py
     drawing: prior
-    question: Do the results depend on the prior on the between-individual concentration?
+    question: Does the prior on how closely bats agree change the treatment effects on their direction?
     short: >-
-      The shifts in mean direction move by at most 0.3°, but a narrow prior
-      makes them look more certain. The study uses the widest of three.
+      Not their size, but how certain they look. The shifts in mean direction
+      move by at most 0.3°, and a narrow prior makes their intervals narrower.
     answer: >-
       The study's prior favors similar directions between bats. The script
       compares prior SDs of 0.1, 0.3 and 0.5 (the study's) on the log scale. The
@@ -152,10 +156,10 @@ bat_homing:
 zebra_group_escape:
   - script: zebra_group_escape/checks/neighbors.py
     drawing: neighbors
-    question: How many nearest neighbors should describe the group?
+    question: How many neighbors should describe the group around a zebra?
     short: >-
-      Two or three predict a new individual best. The study uses three, because
-      two say little about alignment.
+      Two or three. Models with the two or three nearest neighbors predict a new
+      zebra best. The study uses three.
     answer: >-
       Two or three predict a new individual about equally well (ELPD +15 for
       two, SE 44). The study uses three, because with two, alignment is only the
@@ -166,23 +170,23 @@ zebra_group_escape:
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/alignment_measure.py
     drawing: spread
-    question: How should the model measure how well the neighbors are aligned?
+    question: How should we measure how well a zebra's neighbors are aligned?
     short: >-
-      As the angular spread of their headings, which predicts better than a 0 to
-      1 score.
+      By the angular spread of their headings. It predicts the headings of a new
+      zebra better than a 0 to 1 alignment score.
     answer: >-
-      As the angular spread of their headings, which predicts a new individual better
-      than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of the approach
-      and its parts are nearly the same.
+      As the angular spread of their headings, which predicts a new individual
+      better than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of
+      the approach and its parts are nearly the same.
     results:
       - zebra_group_escape/checks/results/alignment_measure/alignment_measure.json
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/speed_shape.py
     drawing: shape
-    question: Is a straight line enough for the effect of the zebra's own speed?
+    question: Is a straight line enough for the effect of a zebra's own speed?
     short: >-
-      For prediction, yes. With a curve, the direct effect of the approach is
-      less certain.
+      For prediction, yes. With a curve, the direct effect of the observer's
+      approach is less certain.
     answer: >-
       Adding a squared term does not improve the prediction of a new individual
       (ELPD -0.2, SE 2.8). The total effect of the approach and its parts
@@ -194,10 +198,10 @@ zebra_group_escape:
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/link.py
     drawing: link
-    question: Do the results depend on the link for the concentration?
+    question: Do the effects of the observer's approach depend on the link function for the concentration?
     short: >-
-      The approach aligns the zebras with their neighbors with both links, but
-      its direct effect changes sign. The log link predicts much better.
+      In part. With both links, the zebras head more closely in the direction of
+      their neighbors after the approach, but the direct effect changes sign.
     answer: >-
       The total effect of the approach is positive with both links (0.91 with
       the study's log link, 0.70 with softplus), and so are its parts through
@@ -210,28 +214,31 @@ zebra_group_escape:
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/lagged_predictors.py
     drawing: lag
-    question: Do the results hold when the predictors are measured before the heading?
+    question: Does the approach still align the zebras if speed, distance and alignment are measured before each step?
     short: >-
-      The approach still aligns the zebras with their neighbors, but less
-      strongly, and the direct effect depends on the timing.
+      Yes, but less strongly. The total effect of the approach is 0.48 to 0.64
+      instead of 0.91.
     answer: >-
-      The script measures speed, distance and alignment before each step instead
-      of during it. The approach still aligns the zebras with their neighbors,
-      mainly through their speed, but the total effect is 0.48 to 0.64 instead
-      of 0.91, and the direct effect is close to zero. The earlier measurements
-      also predict the headings much worse. When the neighbors' direction is
-      taken from before the step as well, the total effect is smaller again
-      (0.13 to 0.45) and the direct effect is negative, as in the study.
+      The total effect is the change in the density of headings at the
+      neighbors' direction, per radian. The script measures speed, distance and
+      alignment before each step instead of during it. The approach still aligns
+      the zebras with their neighbors, mainly through their speed, but the total
+      effect is 0.48 to 0.64 instead of 0.91, and the direct effect is close to
+      zero. The earlier measurements also predict the headings much worse. When
+      the neighbors' direction is taken from before the step as well, the total
+      effect is smaller again (0.13 to 0.45) and the direct effect is negative,
+      as in the study.
     results:
       - zebra_group_escape/checks/results/lagged_predictors/lagged_vs_same_step.json
       - zebra_group_escape/checks/results/lagged_predictors/decomposition.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
   - script: zebra_group_escape/checks/tracking_shift.py
     drawing: noise
-    question: Do the estimates depend on the small distance added to the neighbors' movement?
+    question: Does the small correction to the neighbors' speed change the results?
     short: >-
-      Only slightly. Doubling it from 0.05 m to 0.1 m changes the zebra's own
-      speed coefficient most, from 0.32 to 0.29.
+      Only slightly. The study adds 5 cm to each neighbor's movement during a
+      step. With 10 cm, the largest change in a coefficient is from 0.32 to
+      0.29.
     answer: >-
       The neighbors' speed is averaged on a log scale, where a zebra that stands
       still would have a speed of zero, which has no logarithm. We therefore add
@@ -248,10 +255,10 @@ zebra_group_escape:
 locust_marching:
   - script: locust_marching/checks/link.py
     drawing: link
-    question: Do the results depend on the links for the two concentrations?
+    question: Do the effects of density and order depend on the link functions for the two concentrations?
     short: >-
-      The effects change little. The log link for the within-individual
-      concentration predicts much better, so the study uses it.
+      Hardly. No effect with a 90% interval that excludes zero changes sign, and
+      only one more interval comes to exclude zero.
     answer: >-
       For the within-individual concentration, the log link predicts a new
       individual much better than softplus (ELPD +62.8, SE 15.0). For the
@@ -267,10 +274,10 @@ locust_marching:
     fits: https://github.com/jgraving/unwrap-fits/tree/c12d2b514248883ee74d6f07fd2f8ebb3434bba6/checks/link
   - script: locust_marching/checks/integrated_directions.py
     drawing: integrate
-    question: Do the results change when the locusts' mean directions are integrated out?
+    question: Do the results change when we integrate out each locust's mean direction instead of sampling it?
     short: >-
-      No. The estimates stay within 0.07 posterior SD, and the models rank the
-      same.
+      No. The estimates differ by at most 0.07 posterior SD, and the models rank
+      the same.
     answer: >-
       No. For all five sets of predictors, the estimates stay within 0.07
       posterior SD of those with every mean direction sampled, and the scores
@@ -281,10 +288,10 @@ locust_marching:
       - locust_marching/checks/results/integrated_directions.json
   - script: locust_marching/checks/parameterization_tests.py
     drawing: trace
-    question: How can the models that sample every mean direction run more efficiently?
+    question: Can the models that sample each locust's mean direction run more efficiently?
     short: >-
-      Sample each locust's log concentration directly instead of a standardized
-      offset. The smallest effective sample size is then 4 to 8 times larger.
+      Yes. Sampling each locust's log concentration directly, instead of a
+      standardized offset, gives 4 to 8 times as many effective samples.
     answer: >-
       Sample each locust's log concentration around its predicted value (a
       centered parameterization) instead of a standardized offset from that
@@ -302,10 +309,10 @@ locust_marching:
 locust_decision:
   - script: locust_decision/checks/link.py
     drawing: link
-    question: Do the results depend on the link for the concentration?
+    question: Do the locusts' two directions and concentrations depend on the link function?
     short: >-
-      Very little. With a log link, the mean directions move by less than 1° and
-      the concentrations by at most 10%.
+      Very little. With a log link, the directions move by less than 1° and the
+      concentrations by at most 10%.
     answer: >-
       Very little. With a log link instead of softplus, the mean directions move
       by less than 1°, the concentrations by at most 10% and the mixture weight
@@ -321,10 +328,11 @@ locust_decision:
     fits: https://github.com/jgraving/unwrap-fits/tree/73b542f65a184afe41d610f9b6bdfbfe8aef76e5/checks/link
   - script: locust_decision/checks/direction_prior.py
     drawing: prior
-    question: Do the results depend on the prior on the between-individual concentration?
+    question: Do the locusts' two directions depend on the prior on how closely locusts agree?
     short: >-
-      The two directions and the advantage of the two-direction model do not.
-      The between-individual concentration itself does.
+      Hardly. With a narrower or wider prior, each direction moves by less than
+      3°. The estimate of how closely the locusts agree does depend on the
+      prior.
     answer: >-
       The study's prior says that locusts turning to the same side head in
       similar directions (a mean resultant length of 0.97 to 0.99). The script
@@ -335,10 +343,9 @@ locust_decision:
       comparison is not reliable, because the one-direction model does not
       converge. The between-individual concentration depends on the prior: for
       the two directions it is about 29 and 25 with 0.1, 23 and 11 with 0.3, and
-      13 and 8 with 0.5.
-      The fits with 0.5 narrowly miss the sampling checks, so their numbers are
-      approximate. With 0.3 both models pass, the one-direction model only
-      narrowly.
+      13 and 8 with 0.5. The fits with 0.5 narrowly miss the sampling checks, so
+      their numbers are approximate. With 0.3 both models pass, the
+      one-direction model only narrowly.
     results:
       - locust_decision/checks/results/direction_prior.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors
