@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "notebooks"), str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT / "paper_figures"), str(ROOT / "tools")]
 
 from refit_locusts import EXPECTED_STEPS  # noqa: E402
 from simulation_recovery import scenarios  # noqa: E402

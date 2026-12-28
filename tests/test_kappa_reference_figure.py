@@ -1,4 +1,4 @@
-"""The concentration values that notebooks/kappa_reference_figure.py plots."""
+"""The concentration values that paper_figures/kappa_reference.py plots."""
 import importlib.util
 from pathlib import Path
 
@@ -7,13 +7,13 @@ import pytest
 
 from unwrap.vonmises import vonmises_pdf
 
-SCRIPT = Path(__file__).resolve().parents[1] / "notebooks" / "kappa_reference_figure.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "paper_figures" / "kappa_reference.py"
 
 
 @pytest.fixture(scope="module")
 def figure():
     pytest.importorskip("matplotlib")
-    spec = importlib.util.spec_from_file_location("kappa_reference_figure", SCRIPT)
+    spec = importlib.util.spec_from_file_location("kappa_reference", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.N_DATASETS = 50_000

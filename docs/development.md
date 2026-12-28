@@ -159,8 +159,7 @@ it cannot be loaded, the pop-up says so and links to the function on GitHub.
 The hook reads the source notebook and the helper files at build time and
 never imports or runs them. In Python notebooks it follows the `import` and
 `from ... import` statements that name a module of `unwrap` or a module under
-`notebooks/` (a study package such as `bat_homing`, or a sibling script such as
-`circular_regression_plots`). In R notebooks it reads the files under
+`notebooks/` (a study package such as `bat_homing`). In R notebooks it reads the files under
 `notebooks_r/` that the notebook `source()`s and takes their top-level
 `name <- function(...)` definitions, along with the package files in `R/`. The
 file name of a study's Stan program opens the program.

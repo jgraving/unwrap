@@ -1,5 +1,5 @@
-"""Offline checks of graphical_abstract.py (the workflow figure) and
-graphical_abstract_model.py (its simulated experiment and fits)."""
+"""Offline checks of paper_figures/graphical_abstract: figure.py (the workflow figure) and
+model.py (its simulated experiment and fits)."""
 import hashlib
 import re
 import struct
@@ -13,8 +13,8 @@ import pytest
 matplotlib.use("Agg")
 from matplotlib.font_manager import FontProperties, findfont  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
-import graphical_abstract as ga  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "paper_figures"))
+from graphical_abstract import figure as ga  # noqa: E402
 
 model = ga.model
 

@@ -34,7 +34,7 @@ git clone https://github.com/jgraving/unwrap.git
 cd unwrap
 uv venv --python 3.12
 uv pip install -e ".[notebook]"
-uv run --no-project jupyter lab notebooks/circular_regression.ipynb
+uv run --no-project jupyter lab notebooks/circular_regression/circular_regression.ipynb
 ```
 
 Select the kernel for this environment and run the cells in order. The tutorial
@@ -73,7 +73,7 @@ Then install the package and open the tutorial:
 
 ```bash
 python -m pip install -e ".[notebook]"
-python -m jupyterlab notebooks/circular_regression.ipynb
+python -m jupyterlab notebooks/circular_regression/circular_regression.ipynb
 ```
 
 To install only the package in your own environment, use

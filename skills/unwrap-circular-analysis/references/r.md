@@ -37,7 +37,7 @@ zero direction and one sense of rotation.
 
 ## Circular GLM
 
-From `notebooks_r/circular_regression.qmd`:
+From `notebooks_r/circular_regression/circular_regression.qmd`:
 
 ```r
 form <- bf(y ~ x, kappa ~ x, family = unwrap_von_mises)
