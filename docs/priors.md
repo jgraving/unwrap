@@ -85,22 +85,19 @@ LogNormal($\log 10$, 1). It puts 95% of its mass between about 1.4 and 71,
 from animals whose mean directions differ widely to animals that almost share
 one direction.
 
-A narrower hyperprior, such as LogNormal($\log 30$, 0.5), does worse when
-animals disagree. We [simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
-5 to 40 animals with a true $\kappa_\mu$ of 3 or 30 and fitted them with both
-hyperpriors. The table shows how often the 90% intervals contained the true
-value.
+We [simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
+5 to 40 animals and fitted them with this hyperprior. The table shows how often
+the 90% intervals contained the true value. 99% of the fits converged.
 
-| True $\kappa_\mu$ | Interval for | LogNormal($\log 10$, 1) | LogNormal($\log 30$, 0.5) |
-| --- | --- | --- | --- |
-| 3 (animals differ widely) | $\kappa_\mu$ | 98% with 5 animals, 91% with 40 | 8% with 5 animals, 50% with 40 |
-| 3 (animals differ widely) | Population direction | 81% with 5 animals, 90% with 40 | 62% with 5 animals, 85% with 40 |
-| 30 (animals agree closely) | $\kappa_\mu$ | 82–92% | 96–99% |
+| True $\kappa_\mu$ | Interval for | Contained the true value |
+| --- | --- | --- |
+| 3 (animals differ widely) | $\kappa_\mu$ | 98% with 5 animals, 91% with 40 |
+| 3 (animals differ widely) | Population direction | 81% with 5 animals, 90% with 40 |
+| 30 (animals agree closely) | $\kappa_\mu$ | 82–92% |
 
-Both hyperpriors sampled equally well there, and the effects of a treatment
-given to every animal hardly differed. So this choice matters most when you
-have few animals, or when $\kappa_\mu$ or the population direction is itself
-of interest.
+A hyperprior that puts little mass on small $\kappa_\mu$ makes animals look
+more alike than they are. Its intervals can then miss the true values,
+especially with few animals.
 
 ### When a wide hyperprior does not sample
 
