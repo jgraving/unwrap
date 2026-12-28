@@ -795,7 +795,9 @@ The onset has three limits. It is computed from the posterior of the mixture aft
 
 ### All flights
 
-The figure below shows the directedness of each 20 m step for all bats. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment in bins of 200 m, with 90% HDIs. Black points in the heatmaps mark the peaks of the onset, larger for more probable peaks, and the bars show their HDIs. Open circles mark onsets at the first step.
+The figure below shows the directedness of each 20 m step for all bats. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly. Black points mark the peaks of the onset, larger for more probable peaks, and the bars show their HDIs. Open circles mark onsets at the first step.
+
+The curves show the average of each treatment and of all bats in bins of 100 m, with every flight aligned at its onset, and 90% HDIs for the treatments. The grey lines are two references for the same flights: the average directedness if all bearings came from the von Mises component (**directed null**), or if they were all uniform (**undirected null**).
 
 ```{r}
 #| cell-id: "directedness-routes"
@@ -803,7 +805,7 @@ The figure below shows the directedness of each 20 m step for all bats. The maps
 show_paper_image(paper_figure, region = c(0.025, 0.5815, 0.985, 1), width = 1200)
 ```
 
-Directedness increases on average toward the end of the flight in every treatment. This agrees with bats that search first and then fly to the goal.
+Bats in every treatment change from about the level of the undirected null to about the level of the directed null at the onset. This agrees with bats that search first and then fly to the goal. The onset is estimated from the same steps, so some difference between the two sides is expected even without a switch. The curves describe the switch, but do not test it.
 
 ## What the treatments do to homing
 

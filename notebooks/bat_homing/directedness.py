@@ -11,6 +11,7 @@ from unwrap.intervals import linear_hdi, linear_hdi_mean
 from unwrap.link.numpy import inverse_logit
 from unwrap.mixture import directed_log_ratio
 from unwrap.posterior import stack_draws
+from unwrap.vonmises import log_i0
 
 from .numerics import step_parameter
 
@@ -178,6 +179,127 @@ def main_onset(peaks):
     """The most probable step of the peak with the highest probability
     (:func:`onset_peaks`)."""
     return max(peaks, key=lambda peak: peak[3])[0]
+
+
+def sample_onsets(log_ratio, usable, rng):
+    """One onset per posterior draw, drawn from its probabilities in that draw
+    (:func:`onset_probability` before averaging over the draws).
+
+    Parameters
+    ----------
+    log_ratio : array (steps, draws)
+    usable : array of bool (steps,)
+    rng : numpy.random.Generator
+
+    Returns
+    -------
+    array of int (draws,)
+        The index of the first directed step, or the number of steps for a draw in
+        which the flight is never directed.
+    """
+    from_step = np.cumsum(np.where(usable[:, None], log_ratio, 0.0)[::-1], axis=0)[::-1]
+    options = np.vstack([np.where(usable[:, None], from_step, -np.inf), np.zeros(log_ratio.shape[1])])
+    # The largest option after adding Gumbel noise is a draw from the softmax.
+    return np.argmax(options + rng.gumbel(size=options.shape), axis=0)
+
+
+def align_to_onset(values, usable, onsets, before, after):
+    """The ``values`` (steps, draws) of a flight around the onset of each draw.
+
+    Returns an array (before + after, draws) with the ``before`` steps that precede the
+    onset and the ``after`` steps from the onset on. It is NaN beyond both ends of the
+    flight, at steps that are not usable, and in draws without an onset
+    (:func:`sample_onsets`).
+    """
+    n = len(values)
+    steps = np.arange(-before, after)[:, None] + onsets
+    inside = (steps >= 0) & (steps < n) & (onsets < n)
+    steps = np.clip(steps, 0, n - 1)
+    return np.where(inside & usable[steps], np.take_along_axis(values, steps, axis=0), np.nan)
+
+
+def null_directedness(kappa, n_angles=720):
+    """The mean directedness that a bat with concentration ``kappa`` would have if all its
+    headings were uniform (undirected null) or all came from its von Mises component
+    (directed null). Both are expected values, not limits. Returns two arrays with the
+    shape of ``kappa``."""
+    kappa = np.asarray(kappa, float)
+    angles = (np.arange(n_angles) + .5) / n_angles * np.pi  # the density is symmetric
+    log_ratio = kappa[..., None] * np.cos(angles) - log_i0(kappa)[..., None]
+    directedness = inverse_logit(log_ratio)
+    return directedness.mean(axis=-1), (directedness * np.exp(log_ratio)).mean(axis=-1)
+
+
+def mean_over_bats(sums, counts, *, min_bats=5, hdi_prob=0.90, seed=20261219):
+    """The mean of a group of bats in each bin, weighting every step equally.
+
+    Parameters
+    ----------
+    sums, counts : arrays (bats, bins, draws)
+        The sum over the steps of a bat in each bin, and their number.
+    min_bats : int
+        A bin is NaN if fewer bats have steps in it, on average over the draws.
+    hdi_prob : float
+        The probability of the HDI.
+    seed : int
+        The seed of the Bayesian bootstrap. Each posterior draw has its own random
+        weights of the bats, so the HDI includes the variation between bats.
+
+    Returns
+    -------
+    dict
+        ``mean``, ``lo`` and ``hi``, arrays (bins,).
+    """
+    weights = np.random.default_rng(seed).dirichlet(np.ones(len(sums)), size=sums.shape[-1])
+    shown = (counts > 0).sum(axis=0).mean(axis=-1) >= min_bats
+    total = np.einsum("sb,bks->ks", weights, counts[:, shown])
+    draws = np.einsum("sb,bks->ks", weights, sums[:, shown]) / np.where(total > 0, total, np.nan)
+    result = {name: np.full(len(shown), np.nan) for name in ("mean", "lo", "hi")}
+    result["mean"][shown] = sums[:, shown].sum(axis=(0, 2)) / counts[:, shown].sum(axis=(0, 2))
+    result["lo"][shown], result["hi"][shown] = linear_hdi(draws, hdi_prob, axis=1, skipna=True)
+    return result
+
+
+def cumulative_probability(aligned, before):
+    """The probability that a whole stretch of flight next to the onset was directed.
+
+    The log odds of the steps between the onset and each distance from it are summed,
+    outward on both sides, and transformed with the inverse logit. This compares a
+    stretch with directed steps only against one with undirected steps only, with equal
+    prior odds. It treats steps as independent. At the onset itself no step has been
+    summed, so the probability there is 0.5 for every flight.
+
+    Parameters
+    ----------
+    aligned : array (before + after, draws)
+        The log ratio of each step from :func:`align_to_onset`.
+    before : int
+        The number of steps before the onset.
+
+    Returns
+    -------
+    array (before + after, draws)
+        The probability with all steps up to and including each one. It is NaN beyond
+        the ends of the flight.
+    """
+    known = np.isfinite(aligned)
+    filled = np.where(known, aligned, 0.0)
+    # Outward from the onset. The sum continues across an unusable step in the flight.
+    total = np.concatenate([np.cumsum(filled[:before][::-1], axis=0)[::-1],
+                            np.cumsum(filled[before:], axis=0)])
+    in_flight = np.concatenate([np.logical_or.accumulate(known[:before], axis=0),
+                                np.logical_or.accumulate(known[before:][::-1], axis=0)[::-1]])
+    return np.where(in_flight, inverse_logit(total), np.nan)
+
+
+def null_log_ratios(kappa, n_steps, rng):
+    """The log ratio (:func:`unwrap.mixture.directed_log_ratio`) of ``n_steps`` simulated
+    headings in each posterior draw, uniform (undirected null) or from the bat's von
+    Mises component (directed null). ``kappa`` has one value per draw. Returns two
+    arrays (n_steps, draws)."""
+    shape = (n_steps, len(kappa))
+    return (directed_log_ratio(rng.uniform(-np.pi, np.pi, shape), 0.0, kappa),
+            directed_log_ratio(rng.vonmises(0.0, kappa, shape), 0.0, kappa))
 
 
 def describe_onset(flight, usable, log_ratio, probability, peaks, *, step_length_m=20.0,

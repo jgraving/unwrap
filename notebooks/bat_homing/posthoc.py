@@ -70,15 +70,21 @@ from .evidence import (  # noqa: E402
     restore_per_obs_deterministics,
 )
 from .directedness import (  # noqa: E402
+    align_to_onset,
+    cumulative_probability,
     individual_curves,
     describe_onset,
     evidence_by_flight,
     flight_evidence,
     main_onset,
+    mean_over_bats,
+    null_directedness,
+    null_log_ratios,
     onset_peaks,
     onset_probability,
     onset_summary,
     onset_table,
+    sample_onsets,
 )
 from .predictions import (  # noqa: E402
     population_table,

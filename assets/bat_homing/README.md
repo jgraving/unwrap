@@ -58,9 +58,14 @@ and 9/9 with added anosmia.
 under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
 show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
-Treatment curves average the steps of each bat in bins of 200 m, and then the bats
-within each posterior draw, where at least five bats contribute. Their pointwise 90%
-highest-density intervals include the variation between bats. The polar ring
+The curves show the mean directedness of the steps in bins of 100 m, with every flight
+aligned at its onset of directed flight (0 km). They are drawn where at least five bats
+contribute. The pointwise 90% highest-density intervals include the variation between bats
+and the uncertainty about each onset. The gray lines are the mean directedness expected
+with the same flights, onsets and fitted concentrations if all headings came from the
+von Mises component (directed null, solid) or were uniform (undirected null, dashed).
+The onsets are estimated from the same steps, so some difference between the two sides is
+expected, and the curves describe the switch but do not test it. The polar ring
 shows how the score varies with heading under the control population fit. Dots
 mark the onset of directed flight and bars its 90% highest density region. Where the
 posterior has several peaks (at least 100 m apart), each one has its own dot and bar,
@@ -71,6 +76,30 @@ with the mixture. Some flights switch more than once
 ([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
 onsets at the first usable step. Six example flights are in
 [`onset_examples`](onset_examples/README.md).
+
+## Supplement: other summaries of directedness along the flights
+
+[PDF](bat_directedness_curves.pdf) · [PNG](bat_directedness_curves.png)
+
+**(a)** Mean directedness of each treatment over the path distance that remains to the end
+of the flight, in bins of 200 m where at least five bats contribute. Bats switch at different
+distances, so these averages increase gradually.
+
+**(b, c)** Cumulative directedness probability on both sides of the onset of directed flight.
+The log odds of directed against undirected flight are summed over all steps between the onset
+and a given distance from it, separately before and after the onset, and transformed to a
+probability with the inverse logit. The value at −0.2 km is therefore the
+probability that the last 10 steps before the onset were all directed rather than all
+undirected, and the value at 0.2 km is the same for the first 10 steps after it. At the
+onset itself no step has been summed, so every curve is 0.5 there. **(b)** The two nulls: headings
+simulated from each bat's von Mises component (directed null, solid) or from a uniform
+distribution (undirected null, dashed), with the same flights and onsets. Each one goes to
+the same end on both sides. **(c)** The bats follow the undirected null before the onset and
+the directed null after it. Gray lines repeat the means of the nulls. The probabilities treat
+steps as independent, which makes them too certain.
+
+Lines are means and bands pointwise 90% highest-density intervals that include the
+variation between bats.
 
 ## Rendering
 
