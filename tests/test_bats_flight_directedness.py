@@ -63,17 +63,23 @@ def test_population_curve_weights_steps_and_drops_thin_bins():
     assert list(curve["n_tags_by_x"]) == [n_individuals - 1, n_individuals]
 
 
+def flight_directedness(steps):
+    """``figures.flight_directedness`` of one treatment, with mu = 0 and kappa = 3."""
+    steps = steps.assign(treatment=1, gap_before=0)
+    draws = xr.DataArray(np.ones((1, 4, len(steps))), dims=("chain", "draw", "obs"))
+    posterior = xr.Dataset({"mu": 0 * draws, "kappa": 3 * draws})
+    return figures.flight_directedness(
+        {"df_track": steps, "track_w_treat": steps,
+         "idata_vmu": SimpleNamespace(posterior=posterior)}, posthoc, [1])
+
+
 def test_values_are_raw_and_the_onset_is_the_change_point():
     """A step away from the goal shows in the heatmap, and the onset stays at the start."""
     n, turn = 30, 6
     theta = np.zeros(n)
     theta[turn] = np.deg2rad(80)
-    steps = pd.DataFrame({"tag": "a", "treatment": 1, "HeadingRadians": theta, "gap_before": 0})
-    draws = xr.DataArray(np.ones((1, 4, n)), dims=("chain", "draw", "obs"))
-    posterior = xr.Dataset({"mu": 0 * draws, "kappa": 3 * draws})
-    route, heatmaps, onsets, _ = figures.flight_directedness(
-        {"df_track": steps, "track_w_treat": steps,
-         "idata_vmu": SimpleNamespace(posterior=posterior)}, posthoc, [1])
+    route, heatmaps, onsets, _ = flight_directedness(pd.DataFrame(
+        {"tag": "a", "HeadingRadians": theta, "dist_to_dest_m": 100.0}))
     raw = directed_probability(theta, 0.0, 3.0)
     np.testing.assert_allclose(heatmaps[1][0], raw)
     np.testing.assert_allclose(route, raw)
@@ -82,6 +88,17 @@ def test_values_are_raw_and_the_onset_is_the_change_point():
     assert kind == "flight_start"
     np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
     assert start > onset > end
+
+
+def test_each_bat_counts_equally_at_a_distance_from_the_destination():
+    """One bat stays 20 steps in the nearest bin and flies away from the destination."""
+    steps = pd.concat([pd.DataFrame({"tag": tag, "HeadingRadians": theta, "dist_to_dest_m": 50.0},
+                                    index=range(n))
+                       for tag, theta, n in [("a", np.pi, 20), *((tag, 0.0, 2) for tag in "bcde")]],
+                      ignore_index=True)
+    *_, curves = flight_directedness(steps)
+    away, toward = directed_probability(np.array([np.pi, 0.0]), 0.0, 3.0)
+    np.testing.assert_allclose(curves["destination"][1]["mean"], [(away + 4 * toward) / 5])
 
 
 def test_alignment_puts_the_first_directed_step_after_the_onset():

@@ -129,11 +129,12 @@ def map_frame(map_data, tracks, levels):
 
 #: The population curves over distance remaining (a supplement of panel d) average the
 #: step scores in bins of this many metres of path, counted back from the end of each flight.
+#: The curves over the distance from the destination use bins of the same width.
 POPULATION_BIN_M = 200.0
 #: The curves of panel d, aligned to the onset: the bin width and the distances
 #: before and after the onset (m).
 ONSET_BIN_M = 100.0
-ONSET_BEFORE_M, ONSET_AFTER_M = 2000.0, 3000.0
+ONSET_BEFORE_M, ONSET_AFTER_M = 1000.0, 3000.0
 #: The distance on each side of the onset for the cumulative directedness (m).
 CUMULATIVE_RANGE_M = 1000.0
 #: Posterior draws, evenly spaced, for the curves aligned to the onset.
@@ -156,7 +157,8 @@ def control_heading_evidence(posterior, levels, posthoc, bearing_edges):
 def population_directedness(sums, counts, bin_width_m):
     """The mean directedness of a treatment's bats over path distance, from
     each bat's summed step scores ``sums`` (bats, bins, draws) and number of
-    steps ``counts`` (bats, bins), with bin 0 at the end of the flight.
+    steps ``counts`` (bats, bins), with bin 0 at the end of the flight or at the
+    destination.
 
     The scores are averaged within each bin, so the curve is not dominated by step-to-step changes in which
     bats contribute. The band adds bat-to-bat variation to the posterior
@@ -192,7 +194,9 @@ def flight_directedness(ctx, posthoc, levels):
     posterior (:func:`bat_homing.directedness.onset_peaks`), in km before the end,
     and the population curves: ``"onset"``, aligned to the onset
     (:func:`onset_directedness`), and ``"remaining"``, by treatment, over the distance
-    to the end of the flight (:func:`population_directedness`). ``"cumulative"`` has the
+    to the end of the flight (:func:`population_directedness`). ``"destination"`` has the
+    same over the straight-line distance from the destination, where each bat counts
+    equally in a bin, however long it stayed at that distance. ``"cumulative"`` has the
     cumulative directedness on both sides of the onset (:func:`cumulative_directedness`)."""
     observed = ctx["df_track"]
     tracks = ctx["track_w_treat"]
@@ -210,6 +214,11 @@ def flight_directedness(ctx, posthoc, levels):
     steps_per_bin = max(1, round(POPULATION_BIN_M / source.STEP_LENGTH_M))
     column_bin = (n_steps - 1 - np.arange(n_steps)) // steps_per_bin
 
+    # The straight-line distance to the roost or to the shore of the lake.
+    destination_bin = (observed["dist_to_dest_m"] // POPULATION_BIN_M).astype(int).reindex(
+        tracks.index, fill_value=0)
+    n_destination_bins = int(destination_bin.max()) + 1
+
     # Around the onset, in a subset of the draws.
     thin = slice(None, None, max(1, mu.shape[0] // ONSET_CURVE_DRAWS))
     onset_steps = [round(distance / source.STEP_LENGTH_M)
@@ -218,7 +227,7 @@ def flight_directedness(ctx, posthoc, levels):
     around_onset, cumulative = {}, {}
     side = round(CUMULATIVE_RANGE_M / source.STEP_LENGTH_M)
 
-    heatmaps, onsets, population = {}, {}, {}
+    heatmaps, onsets, population, by_destination = {}, {}, {}, {}
     for level in levels:
         flights = tracks.loc[tracks["treatment"].eq(level)].groupby("tag", observed=True)
         rows = sorted(flights, key=lambda item: (-lengths.loc[item[0]], str(item[0])))
@@ -226,6 +235,8 @@ def flight_directedness(ctx, posthoc, levels):
         onsets[level] = []
         individual_counts = np.zeros((len(rows), column_bin.max() + 1))
         individual_sums = np.zeros((*individual_counts.shape, mu.shape[0]))
+        destination_counts = np.zeros((len(rows), n_destination_bins))
+        destination_sums = np.zeros((*destination_counts.shape, mu.shape[0]))
         for row, (tag, flight) in enumerate(rows):
             theta = headings.loc[flight.index].to_numpy()
             valid = np.isfinite(theta)
@@ -245,6 +256,9 @@ def flight_directedness(ctx, posthoc, levels):
             bins = column_bin[offset + np.flatnonzero(usable[positions])]
             np.add.at(individual_sums[row], bins, scores[usable])
             np.add.at(individual_counts[row], bins, 1)
+            bins = destination_bin.loc[flight.index].to_numpy()[usable]
+            np.add.at(destination_sums[row], bins, scores[usable])
+            np.add.at(destination_counts[row], bins, 1)
 
             # Steps without a heading count as distance, but not in the averages.
             flown = np.nan_to_num(log_ratio[:, thin])
@@ -268,11 +282,14 @@ def flight_directedness(ctx, posthoc, levels):
                     "flight_start" if step == np.argmax(usable) else "change_point"))
         population[level] = population_directedness(
             individual_sums, individual_counts, steps_per_bin * source.STEP_LENGTH_M)
+        by_destination[level] = population_directedness(
+            destination_sums / np.maximum(destination_counts, 1)[..., None],
+            (destination_counts > 0).astype(float), POPULATION_BIN_M)
     return (route_scores, heatmaps, onsets,
             {"onset": onset_directedness(list(around_onset.values()), levels),
              "cumulative": cumulative_directedness(
                  [bat[0] for bat in around_onset.values()], list(cumulative.values()), levels),
-             "remaining": population})
+             "remaining": population, "destination": by_destination})
 
 
 def onset_directedness(bats, levels):
@@ -639,9 +656,10 @@ def draw_group_loo_treatment(ax, summary):
     ax.tick_params(axis="x", length=3, width=.65, labelsize=8.5, pad=2)
 
 
-def draw_population_directedness(plots, ax, population, colors, distance_limits):
-    """Plot the treatment means against path distance remaining, over the
-    distances where the curves are drawn (bins with POPULATION_MIN_TAGS bats)."""
+def draw_population_directedness(plots, ax, population, colors, distance_limits,
+                                 xlabel="Path distance remaining (km)"):
+    """Plot the treatment means against path distance remaining, or against the
+    distance that ``xlabel`` names, over the distances where the curves are drawn (bins with POPULATION_MIN_TAGS bats)."""
     levels = list(colors)
     curves = {}
     for level, label in zip(levels, LABELS, strict=True):
@@ -652,7 +670,7 @@ def draw_population_directedness(plots, ax, population, colors, distance_limits)
     reach = max(float(np.max(c["x_mid"][np.isfinite(c["mean"])])) for c in curves.values())
     far = np.ceil((reach + half_bin) * 2) / 2
     plots.plot_population_curve_smooth_compact(
-        curves, levels, xlabel="Path distance remaining (km)", ylabel="Mean posterior\ndirectedness",
+        curves, levels, xlabel=xlabel, ylabel="",
         xlim=(far, distance_limits[1]), axis_label_fs=8.7, tick_label_fs=7.8, y_labelpad=3,
         x_labelpad=3, save=False, ax=ax, treatment_colors=colors,
     )
@@ -722,11 +740,15 @@ def style_onset_axis(ax, curves, ylabel):
 
 def draw_onset_directedness(ax, curves, colors, ylabel="Mean posterior\ndirectedness"):
     """Plot :func:`onset_directedness` or :func:`cumulative_directedness`: each treatment
-    with its HDI, the mean of all bats, and the means of the two nulls. Returns the lines."""
+    and all bats with their HDIs, and the means of the two nulls. The curve of all bats
+    covers the distances where at least one treatment has a curve. Returns the lines."""
     nulls = draw_onset_nulls(ax, curves, band=False)
     lines = [draw_onset_curve(ax, curves, level, color, lw=1.1, label=label)
              for (level, color), label in zip(colors.items(), LABELS, strict=True)]
-    lines.append(draw_onset_curve(ax, curves, "all", INK, zorder=5, band=False, lw=1.3, label="All"))
+    covered = np.any([np.isfinite(curves[level]["mean"]) for level in colors], axis=0)
+    everyone = {name: np.where(covered, part, np.nan) for name, part in curves["all"].items()}
+    lines.append(draw_onset_curve(ax, {"x": curves["x"], "all": everyone}, "all", INK, zorder=5,
+                                  lw=1.3, label="All"))
     style_onset_axis(ax, curves, ylabel)
     ax.set_xlabel("Path distance from the onset of directed flight (km)", fontsize=8.7, labelpad=3)
     return lines + nulls
@@ -1031,35 +1053,40 @@ def draw_onsets(ax, onsets):
 
 
 def draw_curves_supplement(curves, colors, plots):
-    """The supplement of panel d: the mean directedness of each treatment over the
-    distance to the end of the flight (a), and the cumulative directedness on both sides
-    of the onset, for the two nulls (b) and for the bats (c). ``curves`` is the last
-    result of :func:`flight_directedness`."""
-    page = Page(532, 262, facecolor="white")
-    step_km = source.STEP_LENGTH_M / 1000
-    remaining = page.axes(44, 24, 205, 186)
-    draw_population_directedness(plots, remaining, curves["remaining"], colors,
-                                 ((source.LAST_N_STEPS + .5) * step_km, -.5 * step_km))
-    remaining.get_legend().remove()
-    nulls = page.axes(312, 24, 210, 82)
+    """The supplement of panel d: the mean directedness of each treatment over the path
+    distance to the end of the flight (a) and over the straight-line distance from the
+    destination (b), and the cumulative directedness on both sides of the onset, for the
+    two nulls (c) and for the bats (d). ``curves`` is the last result of
+    :func:`flight_directedness`."""
+    page = Page(532, 304, facecolor="white")
+    half_step_km = source.STEP_LENGTH_M / 2000
+    width, height, tops = 208, 92, (22, 154)
+    for name, top, xlabel in (("remaining", tops[0], "Path distance remaining (km)"),
+                              ("destination", tops[1], "Distance from the destination (km)")):
+        ax = page.axes(44, top, width, height)
+        draw_population_directedness(plots, ax, curves[name], colors,
+                                     (np.inf, -half_step_km), xlabel=xlabel)
+        ax.set_ylabel("Mean posterior\ndirectedness", fontsize=8.7, labelpad=3)
+        ax.get_legend().remove()
+    label = "Cumulative directedness\nprobability"
+    nulls = page.axes(314, tops[0], width, height)
     draw_onset_nulls(nulls, curves["cumulative"], band=True)
-    style_onset_axis(nulls, curves["cumulative"], "")
-    nulls.tick_params(labelbottom=False)
-    lines = draw_onset_directedness(page.axes(312, 128, 210, 82), curves["cumulative"], colors, "")
-    page.text(287, 117, "Cumulative directedness probability", rotation=90, ha="center",
-              color=INK, fontsize=8.7)
-    page.legend(266, 251, lines, loc="center", ncols=7, fontsize=8, handlelength=1.8,
+    style_onset_axis(nulls, curves["cumulative"], label)
+    lines = draw_onset_directedness(page.axes(314, tops[1], width, height),
+                                    curves["cumulative"], colors, label)
+    page.legend(266, 293, lines, loc="center", ncols=7, fontsize=8, handlelength=1.8,
                 handletextpad=.4, columnspacing=1.1, borderaxespad=0)
-    for x, y, letter in ((8, 13, "a"), (296, 13, "b"), (296, 118, "c")):
-        page.text(x, y, letter, fontsize=11, weight="bold")
+    for x, y, letter in ((8, tops[0], "a"), (8, tops[1], "b"),
+                         (280, tops[0], "c"), (280, tops[1], "d")):
+        page.text(x, y - 11, letter, fontsize=11, weight="bold")
     return page.fig
 
 
 def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, maps, *, left, top,
                             map_height, curve_height, row_gap, label_weight="normal"):
     """Route maps coloured by posterior directedness on the left; on the
-    right the mean curves aligned to the onset and, below them, each bat's flight as a
-    heatmap row with its onset of directed flight. The keys fill the empty parts of the
+    right each bat's flight as a heatmap row with its onset of directed flight and, below
+    them, the mean curves aligned to the onset. The keys fill the empty parts of the
     heatmap grid.
 
     ``flights`` is :func:`flight_directedness`'s result and ``maps`` is
@@ -1077,18 +1104,10 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
     tile_x, tile_width, tile_gap = left + 169, 159, 11
     tile_lefts = (tile_x, tile_x + tile_width + tile_gap)
     tiles_width = 2 * tile_width + tile_gap
-    heatmap_top = top + curve_height + 42
-    tile_tops = (heatmap_top, heatmap_top + upper_rows * row_height + row_gap)
+    tile_tops = (top, top + upper_rows * row_height + row_gap)
     step_km = source.STEP_LENGTH_M / 1000
     # Keep the half-step padding so the cells at both ends are fully visible.
     distance_limits = ((source.LAST_N_STEPS + .5) * step_km, -.5 * step_km)
-
-    curve_x = left + 203
-    curve_width = tile_x + tiles_width - curve_x
-    lines = draw_onset_directedness(
-        page.axes(curve_x, top, curve_width, curve_height), curves["onset"], colors)
-    page.legend(curve_x + curve_width / 2, top - 9, lines, loc="center", ncols=7, fontsize=6.6,
-                handlelength=1.4, handletextpad=.3, columnspacing=.55, borderaxespad=0)
 
     for i, (level, label) in enumerate(zip(levels, LABELS, strict=True)):
         row, col = divmod(i, 2)
@@ -1113,10 +1132,10 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
         tile.tick_params(axis="x", labelsize=8, width=.6, length=2, pad=2,
                          bottom=True, labelbottom=True)
 
-    draw_heading_evidence(page.axes(tile_lefts[0] + 10, heatmap_top + 60, 45, 45, projection="polar"),
+    draw_heading_evidence(page.axes(tile_lefts[0] + 10, top + 60, 45, 45, projection="polar"),
                           bearings, heading_evidence)
     key_center, key_width = tile_lefts[1] + tile_width / 2, 110
-    key_top = heatmap_top + n_individuals[levels[1]] * row_height + 26
+    key_top = top + n_individuals[levels[1]] * row_height + 23
     draw_flight_colorbar(page.fig, page.axes(key_center - key_width / 2, key_top, key_width, 5.5))
     page.legend(key_center, key_top + 32,
                 [Line2D([], [], color=ONSET_INK, linewidth=1.1,
@@ -1128,6 +1147,14 @@ def draw_directedness_panel(page, plots, flights, heading_evidence, bearings, ma
                 borderaxespad=0)
     page.text(tile_x + tiles_width / 2, tile_tops[1] + lower_rows * row_height + 18,
               "Path distance remaining (km)", ha="center", fontsize=8.7)
+
+    curve_x = left + 203
+    curve_top = tile_tops[1] + lower_rows * row_height + 44
+    curve_width = tile_x + tiles_width - curve_x
+    lines = draw_onset_directedness(
+        page.axes(curve_x, curve_top, curve_width, curve_height), curves["onset"], colors)
+    page.legend(curve_x + curve_width / 2, curve_top - 9, lines, loc="center", ncols=7, fontsize=6.6,
+                handlelength=1.4, handletextpad=.3, columnspacing=.55, borderaxespad=0)
 
 
 def draw_experiment_panel(page, plots, maps, photo_path):
@@ -1212,7 +1239,7 @@ def draw_composite(data, delta, flights, plots, *, group_loo, photo_path=None):
     draw_predictive_panel(data, maps["colors"], page)
     panel_title(page, 483, "d", "Directedness along homing routes")
     draw_directedness_panel(page, plots, flights, data["heading_evidence"], data["density_bearings"],
-                            maps, left=18, top=510, map_height=152, curve_height=60, row_gap=36)
+                            maps, left=18, top=510, map_height=152, curve_height=60, row_gap=32)
     return page.fig
 
 

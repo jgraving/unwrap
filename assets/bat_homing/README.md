@@ -58,7 +58,7 @@ and 9/9 with added anosmia.
 under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
 show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
-The curves show the mean directedness of the steps in bins of 100 m, with every flight
+The curves below the heatmaps show the mean directedness of the steps in bins of 100 m, with every flight
 aligned at its onset of directed flight (0 km). They are drawn where at least five bats
 contribute. The pointwise 90% highest-density intervals include the variation between bats
 and the uncertainty about each onset. The gray lines are the mean directedness expected
@@ -85,16 +85,20 @@ onsets at the first usable step. Six example flights are in
 of the flight, in bins of 200 m where at least five bats contribute. Bats switch at different
 distances, so these averages increase gradually.
 
-**(b, c)** Cumulative directedness probability on both sides of the onset of directed flight.
+**(b)** The same over the straight-line distance from the destination (the roost, or the
+shore of the lake). A bat can stay at one distance for many steps or return to it, so the steps
+of each bat are averaged within a bin first, and then the bats.
+
+**(c, d)** Cumulative directedness probability on both sides of the onset of directed flight.
 The log odds of directed against undirected flight are summed over all steps between the onset
 and a given distance from it, separately before and after the onset, and transformed to a
 probability with the inverse logit. The value at −0.2 km is therefore the
 probability that the last 10 steps before the onset were all directed rather than all
 undirected, and the value at 0.2 km is the same for the first 10 steps after it. At the
-onset itself no step has been summed, so every curve is 0.5 there. **(b)** The two nulls: headings
+onset itself no step has been summed, so every curve is 0.5 there. **(c)** The two nulls: headings
 simulated from each bat's von Mises component (directed null, solid) or from a uniform
 distribution (undirected null, dashed), with the same flights and onsets. Each one goes to
-the same end on both sides. **(c)** The bats follow the undirected null before the onset and
+the same end on both sides. **(d)** The bats follow the undirected null before the onset and
 the directed null after it. Gray lines repeat the means of the nulls. The probabilities treat
 steps as independent, which makes them too certain.
 
