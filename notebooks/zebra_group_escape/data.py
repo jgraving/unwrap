@@ -671,41 +671,36 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
 
 
-#: The flight drawn on the published map panels, its last usable tracking
-#: frame (the recording runs a few frames longer) and the window, in UTM 37N
-#: meters, that every published map panel shares.
+# ----------------------------------------------------------------------
+# Maps of the steps
+# ----------------------------------------------------------------------
+#: The zebra drawn in the period colors on the map of each flight: in flight 088, that of
+#: the paper figure, and in the others, the zebra with the most steps in the
+#: period in which it has fewer.
+FOCAL_INDIVIDUALS = {
+    "observation066": "observation066-3",
+    "observation074": "observation074-7",
+    "observation083": "observation083-8",
+    "observation088": "observation088-5",
+}
+#: The flight with an aerial image in unwrap-data, and its map window (UTM 37N, m).
 MAP_OBSERVATION = "observation088"
-MAP_FRAME_MAX = 90698
 MAP_XLIM = (267525.0, 267680.0)
 MAP_YLIM = (37300.0, 37770.0)
 
 
-def load_map_layers(observation=MAP_OBSERVATION, *, xlim=MAP_XLIM,
-                    ylim=(37290.0, 37770.0), max_side_px=2600):
-    """The three layers of the escape map of one flight.
+def map_window(steps, observation, margin=12.0):
+    """Limits ``(xlim, ylim)`` (m) of the map of one flight: the published window
+    for the flight with an aerial image, else ``margin`` m around its ``steps``."""
+    if observation == MAP_OBSERVATION:
+        return MAP_XLIM, MAP_YLIM
+    return tuple((steps[c].min() - margin, steps[c].max() + margin) for c in ("X", "Y"))
 
-    The aerial mosaic crop (PNG tiles stitched by the loader), the posture
-    keypoints per tracked animal (keypoint 0 is the animal's centre, its
-    trajectory) and the per-frame bearings with their pre/post-approach
-    flags. Tracking glitches are dropped and each track is cut at the jumps
-    (positions moving faster than 15 m/s between frames, :func:`mask_glitches`),
-    as in the step table, so no line bridges a jump on the map. The
-    bearings are split at this flight's own approach frame
-    (``scare_frames.csv``), as in the models.
 
-    Returns ``(img, extent, df_pos, df_bearings)`` and prints their sizes.
-    """
+def load_map_image(max_side_px=2600):
+    """The aerial image of flight 088 and its ``(left, right, bottom, top)``
+    in UTM 37N meters."""
     from unwrap.datasets import load_zebra_group_escape_mosaic
 
-    img, extent = load_zebra_group_escape_mosaic(xlim=xlim, ylim=ylim,
-                                                 max_side_px=max_side_px)
-    df_pos = load_zebra_group_escape_postures(observation=observation)
-    df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
-    df_pos, glitches = mask_glitches(df_pos)
-    df_bearings = load_zebra_group_escape_raw()
-    df_bearings = df_bearings[df_bearings["observation"] == observation]
-    print(f"mosaic crop {img.shape}; positions for "
-          f"{df_pos['track_number'].nunique()} tracks "
-          f"({len(glitches):,} glitch frames dropped); "
-          f"{len(df_bearings):,} bearing frames")
-    return img, extent, df_pos, df_bearings
+    return load_zebra_group_escape_mosaic(xlim=MAP_XLIM, ylim=MAP_YLIM,
+                                          max_side_px=max_side_px)

@@ -6,7 +6,7 @@ topic, and this module re-exports every name, so callers keep using
 ``plots.<name>``:
 
 * ``plot_common``:  the style, the palette, the axis helpers and the saver;
-* ``map_plots``:    the escape-response maps;
+* ``map_plots``:    the maps of the steps, one per flight;
 * ``design_plots``: the causal diagram and the speed time series;
 * ``ppc_plots``:    the posterior predictive check figure;
 * ``result_plots``: the model comparison, response and decomposition figures.
@@ -58,14 +58,13 @@ from .plot_common import (  # noqa: E402
     color_shades,
 )
 from .map_plots import (  # noqa: E402
-    frames_every_distance_greedy,
-    decimate_points,
     add_scale_bar_dual,
     add_compass,
-    draw_escape_map,
-    plot_escape_map,
-    finish_escape_map,
-    save_escape_map_family,
+    draw_step_map,
+    finish_step_map,
+    plot_step_map,
+    step_ends,
+    step_map_legend,
 )
 from .design_plots import (  # noqa: E402
     draw_dag,
