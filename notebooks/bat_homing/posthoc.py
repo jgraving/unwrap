@@ -71,9 +71,14 @@ from .evidence import (  # noqa: E402
 )
 from .directedness import (  # noqa: E402
     individual_curves,
+    describe_onset,
+    evidence_by_flight,
+    flight_evidence,
     main_onset,
     onset_peaks,
     onset_probability,
+    onset_summary,
+    onset_table,
 )
 from .predictions import (  # noqa: E402
     population_table,

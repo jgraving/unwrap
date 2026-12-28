@@ -82,3 +82,20 @@ def test_values_are_raw_and_the_onset_is_the_change_point():
     assert kind == "flight_start"
     np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
     assert start > onset > end
+
+
+def test_onset_table_and_summary_describe_each_peak():
+    n = 40
+    flight = pd.DataFrame({"treatment": 1, "treatmentName": "Control"}, index=range(n))
+    log_ratio = np.repeat(np.r_[-np.ones(10), np.ones(30)][:, None], 4, axis=1)
+    usable = np.ones(n, bool)
+    probability = posthoc.onset_probability(log_ratio, usable)
+    peaks = posthoc.onset_peaks(probability)
+    onsets = {7: posthoc.describe_onset(flight, usable, log_ratio, probability, peaks)}
+    assert onsets[7]["cumulative"][0].argmin() == 9          # the last undirected step
+    table = posthoc.onset_table(onsets)
+    np.testing.assert_allclose(table["Onset (km remaining)"], 29 * 0.02)
+    summary = posthoc.onset_summary(onsets).loc["Control"]
+    assert summary["Bats"] == 1 and summary["Bats with more than one peak"] == 0
+    assert summary["Directed from the first step"] == 0
+    np.testing.assert_allclose(summary["Highest"], 10 * 0.02)

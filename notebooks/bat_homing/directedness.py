@@ -7,7 +7,12 @@ import numpy as np
 import pandas as pd
 from scipy.special import softmax
 
-from unwrap.intervals import linear_hdi_mean
+from unwrap.intervals import linear_hdi, linear_hdi_mean
+from unwrap.link.numpy import inverse_logit
+from unwrap.mixture import directed_log_ratio
+from unwrap.posterior import stack_draws
+
+from .numerics import step_parameter
 
 
 def individual_curves(steps, directedness, *, distance="dist_to_dest_grad_m", bin_width=250.0,
@@ -55,6 +60,42 @@ def individual_curves(steps, directedness, *, distance="dist_to_dest_grad_m", bi
         curves.append(pd.DataFrame(curve, columns=["mean", "low", "high"]).assign(
             treatment=treatment[rows[0]], tag=tag, distance=starts))
     return pd.concat(curves, ignore_index=True)
+
+
+def evidence_by_flight(tracks, observed, tags, mu, kappa):
+    """The evidence for directed flight in each step, one flight at a time.
+
+    Parameters
+    ----------
+    tracks : one row per recorded step, in order within each ``tag``.
+    observed : the rows of ``tracks`` with a bearing, with ``HeadingRadians``.
+    tags : array (bats,)
+    mu, kappa : arrays (draws, bats)
+        The direction and concentration of the bats in ``tags``.
+
+    Yields
+    ------
+    ``tag``, ``flight`` (the bat's steps with a bearing), ``usable`` (False for a
+    step across a tracking gap) and ``log_ratio``, the log odds of the directedness
+    of each step in every posterior draw (steps, draws).
+    """
+    for i, tag in enumerate(tags):
+        flight = tracks[tracks["tag"] == tag]
+        heading = observed["HeadingRadians"].reindex(flight.index).to_numpy()
+        found = np.isfinite(heading)
+        flight = flight[found]
+        yield (tag, flight, flight["gap_before"].to_numpy() != 1,
+               directed_log_ratio(heading[found][:, None], mu[:, i], kappa[:, i]))
+
+
+def flight_evidence(idata, observed, tracks):
+    """:func:`evidence_by_flight` for a fitted mixture ``idata``, whose observations
+    are the rows of ``observed``."""
+    # Direction and concentration are the same for all steps of a bat.
+    tags, first = np.unique(observed["tag"].to_numpy(), return_index=True)
+    mu, kappa = (stack_draws(step_parameter(idata.posterior, name).isel(step=first))
+                 for name in ("mu", "kappa"))
+    yield from evidence_by_flight(tracks, observed, tags, mu, kappa)
 
 
 def onset_probability(log_ratio, usable):
@@ -137,3 +178,65 @@ def main_onset(peaks):
     """The most probable step of the peak with the highest probability
     (:func:`onset_peaks`)."""
     return max(peaks, key=lambda peak: peak[3])[0]
+
+
+def describe_onset(flight, usable, log_ratio, probability, peaks, *, step_length_m=20.0,
+                   hdi_prob=0.90):
+    """What :func:`bat_homing.onset_plots.plot_onsets` draws for one flight.
+
+    ``flight``, ``usable`` and ``log_ratio`` come from :func:`flight_evidence`,
+    ``probability`` from :func:`onset_probability` and ``peaks`` from
+    :func:`onset_peaks`. Returns a dict with the flight's ``steps``, the posterior mean
+    ``directedness`` of each step, the ``cumulative`` directedness (its mean and
+    pointwise HDI), the path distance ``remaining_km`` after each step, the
+    ``probability`` of an onset at each step, and the ``peaks``.
+    """
+    cumulative = np.cumsum(np.where(usable[:, None], log_ratio, 0.0), axis=0)
+    directedness = inverse_logit(log_ratio).mean(axis=1)
+    return {"steps": flight,
+            "directedness": np.where(usable, directedness, np.nan),
+            "cumulative": np.stack([cumulative.mean(axis=1),
+                                    *linear_hdi(cumulative, hdi_prob, axis=1)]),
+            "remaining_km": np.arange(len(flight))[::-1] * step_length_m / 1000,
+            "probability": probability[:-1],
+            "first_usable": int(np.argmax(usable)),
+            "peaks": peaks}
+
+
+def onset_table(onsets):
+    """One row per peak of each flight's onset, from the results of
+    :func:`describe_onset` by tag: its probability, and the path distance (km) that
+    remains at its most probable step and at the ends of its HDI."""
+    rows = []
+    for tag, flight in onsets.items():
+        remaining = flight["remaining_km"]
+        for step, first, last, probability in flight["peaks"]:
+            rows.append({"Bat": tag, "Treatment": flight["steps"]["treatmentName"].iloc[0],
+                         "Flight (km)": remaining[0], "Probability": probability,
+                         "Onset (km remaining)": remaining[step],
+                         "90% HDI (km remaining)": f"{remaining[first]:.2f} to {remaining[last]:.2f}"})
+    return pd.DataFrame(rows)
+
+
+def onset_summary(onsets):
+    """The onsets of all flights in each treatment, from the results of
+    :func:`describe_onset` by tag. The distance flown before the onset is that of the
+    most probable peak."""
+    rows = []
+    for flight in onsets.values():
+        if not flight["peaks"]:
+            continue
+        step, remaining = main_onset(flight["peaks"]), flight["remaining_km"]
+        rows.append({"treatment": flight["steps"]["treatment"].iloc[0],
+                     "Treatment": flight["steps"]["treatmentName"].iloc[0],
+                     "several": len(flight["peaks"]) > 1,
+                     "start": step == flight["first_usable"],
+                     "before": remaining[0] - remaining[step]})
+    bats = pd.DataFrame(rows).groupby(["treatment", "Treatment"], observed=True)
+    before = bats["before"]
+    return pd.DataFrame({
+        "Bats": bats.size(),
+        "Bats with more than one peak": bats["several"].sum(),
+        "Directed from the first step": bats["start"].sum(),
+        "Flown before the onset (km): median": before.median(),
+        "Lowest": before.min(), "Highest": before.max()}).droplevel(0)

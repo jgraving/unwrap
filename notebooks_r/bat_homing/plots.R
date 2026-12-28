@@ -101,14 +101,26 @@ individual_curve_plot <- function(curves) {
 }
 
 
+# The basemap of the study area (OpenStreetMap), in UTM zone 36N.
+read_basemap <- function(repo_root) {
+  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
+    "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
+  sf::st_transform(osm, 32636)
+}
+
+# Water, roads and buildings of the basemap, and the lake.
+map_layers <- function(osm, lake_m) list(
+  geom_sf(data = osm[osm$kind == "water", ], fill = "#d9e9ed", colour = "#a3bcc3", linewidth = 0.15),
+  geom_sf(data = osm[osm$kind == "road", ], colour = "#cfcdca", linewidth = 0.2),
+  geom_sf(data = osm[osm$kind == "building", ], fill = "#dcdcdc", colour = NA),
+  geom_sf(data = sf::st_sf(geometry = lake_m), fill = "#7fd3e0", colour = "#3f97a5", linewidth = 0.2))
+
 # The local goal direction every bearing is measured against: straight at
 # the roost and down the lake field, as arrows on a 550 m grid over the
 # pinned OpenStreetMap vector extract that the Python route maps use.
 goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, trans_3857,
                                   repo_root) {
-  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
-    "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
-  osm <- sf::st_transform(osm, 32636)
+  osm <- read_basemap(repo_root)
   map_xy <- rbind(cbind(track_w_treat$x_m, track_w_treat$y_m),
     sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2],
     roost_xy, matrix(sf::st_bbox(lake_m), ncol = 2, byrow = TRUE))
@@ -141,10 +153,7 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
   goal_panel <- function(which_goal) {
     a <- arrows_goal[arrows_goal$goal == which_goal, ]
     ggplot() +
-      geom_sf(data = osm[osm$kind == "water", ], fill = "#d9e9ed", colour = "#a3bcc3", linewidth = 0.15) +
-      geom_sf(data = osm[osm$kind == "road", ], colour = "#cfcdca", linewidth = 0.2) +
-      geom_sf(data = osm[osm$kind == "building", ], fill = "#dcdcdc", colour = NA) +
-      geom_sf(data = sf::st_sf(geometry = lake_m), fill = "#7fd3e0", colour = "#3f97a5", linewidth = 0.2) +
+      map_layers(osm, lake_m) +
       geom_segment(data = a, aes(x = x - half * u, y = y - half * v, xend = x + half * u, yend = y + half * v),
                    colour = "#4a4a4a", linewidth = 0.35,
                    arrow = grid::arrow(length = grid::unit(0.06, "inches"), type = "closed")) +
@@ -157,6 +166,116 @@ goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, t
             plot.title = element_text(face = "bold", hjust = 0.5))
   }
   goal_panel("Roost") + goal_panel("Agamon Hula Lake")
+}
+
+# The onset of directed flight in example flights, one column per flight: the route
+# in the colors of the directedness, the cumulative directedness, and the posterior
+# of the onset. The R version of notebooks/bat_homing/onset_plots.py. onsets has the result
+# of describe_onset() (posthoc.R) by tag, examples is a named vector with a note for
+# each tag, and lake_m, roost_xy and sites are those of goal_direction_panels().
+ONSET_COLORS <- c(peak = PAPER_POSTERIOR, region = "#b3c6e1", outside = "#c4c4c4")
+DIRECTEDNESS_COLORS <- c("#1b6e2b", "#5fa458", "#a6bca0", "#bebabe", "#bd92bd", "#994799", "#5e0f63")
+
+onset_plot <- function(onsets, examples, lake_m, roost_xy, sites, repo_root) {
+  landmarks <- list(osm = read_basemap(repo_root), lake = lake_m, roost = roost_xy,
+    sites = as.data.frame(sf::st_coordinates(sf::st_transform(sites, 32636))[, 1:2]))
+  columns <- lapply(seq_along(examples), function(i) {
+    flight <- onsets[[names(examples)[i]]]
+    treatment <- as.character(flight$steps$treatment[1])
+    title <- sprintf("%s, %s", names(examples)[i], treatment_names[[treatment]])
+    list(onset_route(flight, landmarks, treatment_colors[[treatment]]) +
+           labs(title = title, subtitle = examples[[i]]),
+         onset_cumulative(flight) + labs(y = if (i == 1) "Cumulative\ndirectedness", x = NULL),
+         onset_posterior(flight) + labs(y = if (i == 1) "Onset\nposterior",
+           x = if (i == 1) "Path distance remaining (km)"))
+  })
+  panels <- lapply(1:3, function(row) lapply(columns, `[[`, row))
+  patchwork::wrap_plots(do.call(c, panels), ncol = length(examples)) +
+    patchwork::plot_layout(heights = c(2.5, 1.45, 0.9), guides = "collect") &
+    theme(legend.position = "bottom")
+}
+
+onset_route <- function(flight, landmarks, color, ratio = 0.485) {
+  steps <- flight$steps
+  n <- nrow(steps)
+  # The bearing at each step describes the segment that ends there.
+  segments <- data.frame(x = steps$x_m[-n], y = steps$y_m[-n], xend = steps$x_m[-1],
+    yend = steps$y_m[-1], directedness = steps$directedness[-1])
+  gap <- is.na(segments$directedness)
+  peaks <- data.frame(x = steps$x_m[flight$peaks$step], y = steps$y_m[flight$peaks$step],
+    size = 2 * sqrt(flight$peaks$probability))
+  center <- c(mean(range(steps$x_m)), mean(range(steps$y_m)))
+  height <- max(diff(range(steps$y_m)) * 1.16 + 100, (diff(range(steps$x_m)) * 1.16 + 100) / ratio)
+  xlim <- center[1] + c(-0.5, 0.5) * height * ratio
+  ylim <- center[2] + c(-0.5, 0.5) * height
+  scale <- data.frame(x = xlim[1] + 0.06 * diff(xlim), y = ylim[1] + 0.93 * diff(ylim))
+  ggplot() +
+    map_layers(landmarks$osm, landmarks$lake) +
+    geom_segment(data = segments[gap, ], aes(x, y, xend = xend, yend = yend), colour = "#959b9c",
+      linetype = "22", linewidth = 0.25) +
+    geom_segment(data = segments[!gap, ], aes(x, y, xend = xend, yend = yend, colour = directedness),
+      linewidth = 0.5, lineend = "round") +
+    geom_point(data = landmarks$sites, aes(X, Y), shape = 4, size = 1.1, stroke = 0.6) +
+    geom_point(aes(landmarks$roost[1], landmarks$roost[2]), shape = 8, size = 1.1, stroke = 0.4) +
+    geom_point(data = peaks, aes(x, y), size = peaks$size + 0.5, colour = "white") +
+    geom_point(data = peaks, aes(x, y), size = peaks$size, colour = ONSET_COLORS[["peak"]]) +
+    annotate("segment", x = scale$x, xend = scale$x + 500, y = scale$y, yend = scale$y,
+      linewidth = 0.45, colour = PAPER_INK) +
+    annotate("text", x = scale$x, y = scale$y + 0.012 * diff(ylim), label = "500 m", hjust = 0,
+      vjust = 0, size = 1.9, family = "Arial", colour = PAPER_INK) +
+    scale_colour_gradientn("Directedness", colours = DIRECTEDNESS_COLORS, limits = c(0, 1),
+      breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1"),
+      guide = guide_colourbar(title.position = "top", barwidth = 6, barheight = 0.4)) +
+    coord_sf(crs = 32636, xlim = xlim, ylim = ylim, expand = FALSE, datum = NA) +
+    labs(x = NULL, y = NULL) +
+    theme_void(base_size = 7, base_family = "Arial") +
+    theme(panel.background = element_rect(fill = "#f5f6f5", colour = NA),
+      panel.border = element_rect(fill = NA, colour = color, linewidth = 0.5),
+      plot.title = element_text(face = "bold", hjust = 0.5, colour = color, size = 7),
+      plot.subtitle = element_text(hjust = 0.5, size = 6, margin = margin(2, 0, 2, 0)))
+}
+
+onset_cumulative <- function(flight, step_km = 0.02) {
+  steps <- flight$steps
+  region <- data.frame(from = steps$remaining[flight$peaks$first] + step_km / 2,
+    to = steps$remaining[flight$peaks$last] - step_km / 2, at = steps$remaining[flight$peaks$step])
+  ggplot(steps, aes(remaining)) +
+    geom_hline(yintercept = 0, colour = "grey75", linetype = "dashed", linewidth = 0.25) +
+    # The line keeps a peak of one step visible.
+    geom_rect(data = region, aes(xmin = to, xmax = from, ymin = -Inf, ymax = Inf), inherit.aes = FALSE,
+      fill = ONSET_COLORS[["region"]], colour = ONSET_COLORS[["region"]], linewidth = 0.5) +
+    geom_vline(data = region, aes(xintercept = at), colour = ONSET_COLORS[["peak"]], linewidth = 0.35) +
+    geom_ribbon(aes(ymin = cumulative_low, ymax = cumulative_high), fill = PAPER_OBSERVED, alpha = 0.25) +
+    geom_line(aes(y = cumulative), colour = PAPER_OBSERVED, linewidth = 0.4) +
+    scale_x_reverse(breaks = scales::breaks_pretty(3)) +
+    scale_y_continuous(breaks = scales::breaks_pretty(4), labels = function(v) sub("-", "\u2212", v)) +
+    theme_paper(base_size = 7)
+}
+
+onset_posterior <- function(flight, step_km = 0.02) {
+  steps <- flight$steps
+  peaks <- flight$peaks
+  inside <- seq_len(nrow(steps)) %in% unlist(Map(seq, peaks$first, peaks$last))
+  bars <- data.frame(remaining = steps$remaining, probability = steps$onset_probability,
+    fill = ifelse(inside, ONSET_COLORS[["peak"]], ONSET_COLORS[["outside"]]))
+  margin <- max(4, 0.15 * (max(peaks$last) - min(peaks$first))) * step_km
+  limits <- c(steps$remaining[min(peaks$first)] + margin, steps$remaining[max(peaks$last)] - margin)
+  top <- max(bars$probability)
+  dots <- data.frame(x = steps$remaining[peaks$step], size = 1.7 * sqrt(peaks$probability),
+    center = (steps$remaining[peaks$first] + steps$remaining[peaks$last]) / 2,
+    y = steps$onset_probability[peaks$step] + 0.04 * top,
+    label = sprintf("%.0f%%", 100 * peaks$probability))
+  ggplot(bars, aes(remaining, probability)) +
+    geom_col(aes(fill = fill), width = step_km) +
+    geom_text(data = dots, aes(center, y, label = label), vjust = 0, size = 1.9, family = "Arial",
+      colour = ONSET_COLORS[["peak"]]) +
+    geom_point(data = dots, aes(x, 0), size = dots$size + 0.5, colour = "white") +
+    geom_point(data = dots, aes(x, 0), size = dots$size, colour = ONSET_COLORS[["peak"]]) +
+    scale_fill_identity() +
+    scale_x_reverse(breaks = scales::breaks_pretty(3)) +
+    scale_y_continuous(breaks = NULL, expand = c(0, 0)) +
+    coord_cartesian(xlim = limits, ylim = c(0, 1.3 * top), clip = "off") +
+    theme_paper(base_size = 7)
 }
 
 # --- what each model predicts -------------------------------------------
