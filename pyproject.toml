@@ -35,7 +35,11 @@ dependencies = [
     "bambi>=0.22.0",
     "pymc>=6.3.2,<7",
     "arviz>=1.3.0,<2",
-    "numpy>=1.26.0",
+    # numba (required by pytensor) does not support numpy 2.6 yet. Without the
+    # cap, uv 0.14 installs numpy 2.6 with numba 0.63.0b1, a pre-release that
+    # does not declare its numpy limit and fails on import. Raise the cap when
+    # numba supports numpy 2.6.
+    "numpy>=1.26.0,<2.6",
     # pandas/scipy floors are the first releases with Python 3.12 wheels, so
     # the minimum-dependencies CI job (3.12) does not build them from source.
     "pandas>=2.2.0",
