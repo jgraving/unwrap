@@ -103,9 +103,7 @@ value.
 Both hyperpriors sampled equally well there, and the effects of a treatment
 given to every animal hardly differed. So this choice matters most when you
 have few animals, or when $\kappa_\mu$ or the population direction is itself
-of interest. The simulations did not vary the number of headings per animal,
-and with LogNormal($\log 10$, 1) they did not include mixtures or a
-$\kappa_\mu$ below 3.
+of interest.
 
 ### When a wide hyperprior does not sample
 
