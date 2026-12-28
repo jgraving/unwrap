@@ -56,7 +56,7 @@ and 9/9 with added anosmia.
 
 **(d)** Directedness compares the directed and undirected heading likelihoods
 under equal prior odds, with 0.5 indicating equal evidence. Maps and heatmaps
-show the posterior mean score of each 20 m step, without smoothing. Each heatmap row is one bat,
+show the posterior mean score of each 20 m step. Each heatmap row is one bat,
 aligned by path distance remaining. White cells indicate unavailable steps.
 The curves below the heatmaps show the mean directedness of the steps in bins of 100 m, with every flight
 aligned at its onset of directed flight (0 km). They are drawn where at least five bats
