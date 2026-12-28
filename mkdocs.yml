@@ -149,6 +149,7 @@ hooks:
   - website/hooks/checks.py
   - website/hooks/api_reference.py
   - website/hooks/search_index.py
+  - website/hooks/math_pages.py
   - website/hooks/social_cards.py
   - website/hooks/check_images.py
 edit_uri: blob/main/docs/
@@ -339,10 +340,8 @@ extra_css:
 
 extra_javascript:
   - javascripts/mathjax.js
-  # The build with every TeX extension in one file. The smaller builds fetch some of
-  # them, such as \boldsymbol, separately, and if that fails no equation is drawn.
-  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml-full.js
-  - javascripts/mathjax-instant.js
+  - javascripts/mathjax-instant.js  # loads MathJax on pages with equations
+  - javascripts/notebook-styles.js
   - javascripts/motion.js
   - javascripts/figure-zoom.js
   - javascripts/helper-source.js
