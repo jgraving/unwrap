@@ -92,15 +92,19 @@ def plot_alignment(idata, df, *, save=True,
 
 
 # ---------------------------------------------------------------------------
-# Two rows of polar small-multiples, multiple von Mises predictive PDFs per
-# panel. Row 1: columns = order, curves = density (Reds);
-# Row 2: columns = density, curves = order (Purples).
+# Predictive densities on the circle, between (a) and within individuals (b).
+# Each has two rows of small multiples. Row 1: columns = order, curves =
+# density (Reds). Row 2: columns = density, curves = order (Purples).
 # ---------------------------------------------------------------------------
+POLAR_LEVELS = (("a", "between", "Between individuals"), ("b", "within", "Within individuals"))
+
+
 def plot_polar_pdfs(idata, df, *, save=True,
                     save_path="figures/locust/order_density_polar_pdfs_grid.pdf"):
-    """Per-cell population-level posterior predictive density of a heading
-    under the full model on a 900-point circle (median + 90 % HDI band),
-    per order (row 1) and per density (row 2)."""
+    """Predictive densities of the full model on the circle (median and 90 %
+    HDI band), per order and per density: of the individuals' mean directions
+    (a), and of the headings of an individual whose mean direction is the
+    population's (b). Both use the same radial scale."""
     from matplotlib.lines import Line2D
 
     mpl.rcParams.update({
@@ -112,102 +116,65 @@ def plot_polar_pdfs(idata, df, *, save=True,
         "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     })
 
-    stats = posthoc.polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200,
-                                    seed=123,
-                                    theta=np.linspace(-np.pi, np.pi, 900, endpoint=False))
-    theta = stats["theta"]
-    summ = stats["summ"]
+    stats = posthoc.polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123)
+    theta = np.append(stats["theta"], np.pi)  # close the curves
     order_levels = stats["order_levels"]
     dens_levels = stats["dens_levels"]
-    peak_max = stats["peak_max"]
 
-    EDGE_RADIUS = 1.0
-    AMP = 1.0
-    OUTER_LW = 0.6
-    cmap_density = plt.cm.Reds
-    cmap_order = plt.cm.Purples
-    cmap_min, cmap_max = 0.45, 0.95
-
+    EDGE_RADIUS, AMP, OUTER_LW = 1.0, 1.0, 0.6
     RMAX = EDGE_RADIUS + AMP * 1.03
-
-    dens_pos = np.linspace(cmap_max, cmap_min, len(dens_levels))
-    order_pos = np.linspace(cmap_max, cmap_min, len(order_levels))
-    dens_colors = {d: cmap_density(dens_pos[i]) for i, d in enumerate(dens_levels)}
-    order_colors = {o: cmap_order(order_pos[i]) for i, o in enumerate(order_levels)}
+    shades = np.linspace(0.95, 0.45, max(len(order_levels), len(dens_levels)))
+    dens_colors = {d: plt.cm.Reds(shades[i]) for i, d in enumerate(dens_levels)}
+    order_colors = {o: plt.cm.Purples(shades[i]) for i, o in enumerate(order_levels)}
 
     def to_r(y):
-        return EDGE_RADIUS + AMP * (y / (peak_max + 1e-12))
+        return EDGE_RADIUS + AMP * np.append(y, y[0]) / stats["peak_max"]
 
-    def format_polar(ax):
+    def draw_cell(ax, label, curves):
+        """One circle with a curve for each (color, summary) of ``curves``."""
         ax.set_theta_zero_location("E")
         ax.set_theta_direction(1)
         plots.bare_polar(ax, ray=(EDGE_RADIUS, RMAX, "0.80", 0.9),
-                          rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
-                                 (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
-
-    n1 = len(order_levels)
-    n2 = len(dens_levels)
-    ncol = max(n1, n2)
-    panel_w = 0.8
-    fig_h = 2.0
-    fig, axes = plt.subplots(
-        2, ncol, figsize=(panel_w * ncol, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI,
-        subplot_kw={"projection": "polar"}, squeeze=True,
-    )
-    axes = np.atleast_2d(axes)
-    for j in range(ncol):
-        if j >= n1:
-            axes[0, j].axis("off")
-        if j >= n2:
-            axes[1, j].axis("off")
-
-    # Row 1: panels = order; curves = density
-    for j, o in enumerate(order_levels[::-1]):
-        ax = axes[0, j]
-        format_polar(ax)
+                         rings=[(EDGE_RADIUS, "0.75", OUTER_LW),
+                                (EDGE_RADIUS + AMP, "0.85", OUTER_LW)])
         ax.set_ylim(0, RMAX)
-        for i, d in enumerate(dens_levels):
-            col = dens_colors[d]
-            res = summ[(float(o), float(d))]
-            ax.fill_between(theta, to_r(res["lo"]), to_r(res["hi"]),
-                            facecolor=col, edgecolor="none", zorder=1, alpha=0.5)
-        for i, d in enumerate(dens_levels):
-            col = dens_colors[d]
-            res = summ[(float(o), float(d))]
-            ax.plot(theta, to_r(res["med"]), color=col, lw=0.5, zorder=3)
-        ax.text(0.5, 0.5, f"Order\n{float(o):g}", ha="center", va="center",
-                fontsize=5, color="k", transform=ax.transAxes, zorder=10)
+        for color, res in curves:
+            ax.fill_between(theta, to_r(res["lo"]), to_r(res["hi"]), facecolor=color,
+                            edgecolor="none", zorder=1, alpha=0.5)
+            ax.plot(theta, to_r(res["med"]), color=color, lw=0.5, zorder=3)
+        ax.text(0.5, 0.5, label, ha="center", va="center", fontsize=5, color="k",
+                transform=ax.transAxes, zorder=10)
 
-    # Row 2: panels = density; curves = order
-    for j, d in enumerate(dens_levels[::-1]):
-        ax = axes[1, j]
-        format_polar(ax)
-        ax.set_ylim(0, RMAX)
-        for i, o in enumerate(order_levels):
-            col = order_colors[o]
-            res = summ[(float(o), float(d))]
-            ax.fill_between(theta, to_r(res["lo"]), to_r(res["hi"]),
-                            facecolor=col, edgecolor="none", zorder=1, alpha=0.5)
-        for i, o in enumerate(order_levels):
-            col = order_colors[o]
-            res = summ[(float(o), float(d))]
-            ax.plot(theta, to_r(res["med"]), color=col, lw=0.5, zorder=3)
-        ax.text(0.5, 0.5, f"Density\n{float(d):g}", ha="center", va="center",
-                fontsize=5, color="k", transform=ax.transAxes, zorder=10)
+    # Positions in inches from the top left of the page.
+    size, step, row_step, head = 0.68, 0.8, 0.8, 0.24
+    level_step = head + 2 * row_step + 0.06
+    ncol = max(len(order_levels), len(dens_levels))
+    fig_w, fig_h = step * ncol + 0.42, level_step * len(POLAR_LEVELS)
+    fig = plt.figure(figsize=(fig_w, fig_h), dpi=plots.DEFAULT_DISPLAY_DPI)
 
-    dens_handles = [Line2D([0], [0], color=dens_colors[d], lw=1.6) for d in dens_levels]
-    dens_labels = [f"{d:g}" for d in dens_levels]
-    order_handles = [Line2D([0], [0], color=order_colors[o], lw=1.6) for o in order_levels]
-    order_labels = [f"{o:g}" for o in order_levels]
-
-    fig.subplots_adjust(left=0.03, right=0.90, top=0.92, bottom=0.06,
-                        wspace=0.22, hspace=-0.15)
-    fig.legend(dens_handles, dens_labels, title="Density", loc="center",
-               bbox_to_anchor=(0.95, 0.69), frameon=True, handlelength=1.2,
-               borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
-    fig.legend(order_handles, order_labels, title="Order", loc="center",
-               bbox_to_anchor=(0.95, 0.29), frameon=True, handlelength=1.2,
-               borderpad=0.3, labelspacing=0.25, handletextpad=0.4)
+    for k, (letter, level, title) in enumerate(POLAR_LEVELS):
+        top = k * level_step
+        summ = stats["summ"][level]
+        fig.text(0.0, 1 - top / fig_h, f"{letter}.", fontsize=8, fontweight="bold", va="top")
+        fig.text(step * ncol / 2 / fig_w, 1 - (top + 0.02) / fig_h, title, fontsize=6.5,
+                 fontweight="bold", ha="center", va="top")
+        rows = (
+            [(f"Order\n{o:g}", [(dens_colors[d], summ[(float(o), float(d))]) for d in dens_levels])
+             for o in order_levels[::-1]],
+            [(f"Density\n{d:g}", [(order_colors[o], summ[(float(o), float(d))]) for o in order_levels])
+             for d in dens_levels[::-1]])
+        for i, row in enumerate(rows):
+            y = top + head + i * row_step
+            for j, (label, curves) in enumerate(row):
+                ax = fig.add_axes([(j * step + 0.04) / fig_w, 1 - (y + size) / fig_h,
+                                   size / fig_w, size / fig_h], projection="polar")
+                draw_cell(ax, label, curves)
+            name, colors = (("Density", dens_colors), ("Order", order_colors))[i]
+            fig.legend([Line2D([0], [0], color=c, lw=1.6) for c in colors.values()],
+                       [f"{v:g}" for v in colors], title=name, loc="center left",
+                       bbox_to_anchor=((step * ncol + 0.02) / fig_w, 1 - (y + size / 2) / fig_h),
+                       frameon=False, handlelength=1.2, borderpad=0, labelspacing=0.25,
+                       handletextpad=0.4)
 
     _save(fig, save, save_path)
     plt.show()

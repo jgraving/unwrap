@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap.intervals import linear_hdi, linear_hdi_mean
-from unwrap.vonmises import resultant_length_from_concentration
+from unwrap.vonmises import resultant_length_from_concentration, vonmises_pdf
 
 from .data import design_matrix, factor_levels, mean_direction_table
 
@@ -47,20 +47,14 @@ def new_animal_alignment(mu, eta, kmu, sigma):
     return within * resultant_length_from_concentration(kmu) * np.cos(mu)
 
 
-def new_animal_pdf(theta, mu, eta, kmu, sigma):
-    """Population-level density of a heading at ``theta``, (draw, theta). The
-    mean direction integrates out exactly (two convolved von Mises
-    distributions) and the concentration offset by quadrature. ``mu``,
-    ``eta``, ``kmu`` and ``sigma`` have shape (draw, 1)."""
-    from unwrap.vonmises import log_i0
-
-    x, w = offset_nodes()
-    out = 0.0
-    for xi, wi in zip(x, w):
-        k = np.exp(eta + sigma * xi)
-        length = np.sqrt(k ** 2 + kmu ** 2 + 2 * k * kmu * np.cos(theta - mu))
-        out = out + wi * np.exp(log_i0(length) - log_i0(k) - log_i0(kmu))
-    return out / (2 * np.pi)
+def level_pdfs(theta, mu, eta, kmu):
+    """Predictive densities at ``theta``, each (draw, theta), at the two
+    levels of the model: ``between``, of the individuals' mean directions,
+    and ``within``, of the headings of an individual whose mean direction is
+    the population's, with its concentration offset at zero. ``mu``, ``eta``
+    and ``kmu`` have shape (draw, 1)."""
+    return {"between": vonmises_pdf(theta, mu, kmu),
+            "within": vonmises_pdf(theta, mu, np.exp(eta))}
 
 
 def order_effects(idata, df, hdi_prob=0.9):
@@ -182,25 +176,26 @@ def alignment_stats(idata, df, hdi_prob=0.9, grid_size=50, max_draws=2000, seed=
 
 def polar_pdf_stats(idata, df, hdi_prob=0.90, max_draws=1200, seed=123,
                     theta=None):
-    """Per order-density cell: the population-level posterior predictive
-    density of a heading (:func:`new_animal_pdf`) on a 900-point circle, as the
-    median and HDI band over ``max_draws`` posterior draws."""
+    """Predictive densities between and within individuals (:func:`level_pdfs`)
+    in each order-density cell, on a 360-point circle: ``summ[level][order,
+    density]`` is the median and HDI band over ``max_draws`` posterior draws.
+    ``peak_max`` is the highest bound of a band at either level."""
     dens_levels, order_levels = factor_levels(df)
     if theta is None:
-        theta = np.linspace(-np.pi, np.pi, 900, endpoint=False)
+        theta = np.linspace(-np.pi, np.pi, 360, endpoint=False)
 
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     rows = np.random.default_rng(seed).choice(total, size=min(max_draws, total), replace=False)
-    summ = {}
+    summ = {"between": {}, "within": {}}
     peak_max = 0.0
     for o in order_levels:
         for d in dens_levels:
             X = design_matrix(np.array([o], dtype=float), np.array([d], dtype=float))
-            pdfs = new_animal_pdf(theta[None, :],
-                                  *(v[rows] for v in population_draws(idata, df, X)))
-            lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)
-            summ[(float(o), float(d))] = dict(med=np.median(pdfs, axis=0), lo=lo, hi=hi)
-            peak_max = max(peak_max, hi.max())
+            mu, eta, kmu, _ = (v[rows] for v in population_draws(idata, df, X))
+            for level, pdfs in level_pdfs(theta[None, :], mu, eta, kmu).items():
+                lo, hi = linear_hdi(pdfs, hdi_prob, axis=0)
+                summ[level][(float(o), float(d))] = dict(med=np.median(pdfs, axis=0), lo=lo, hi=hi)
+                peak_max = max(peak_max, hi.max())
 
     return {
         "summ": summ,

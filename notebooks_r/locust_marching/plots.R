@@ -496,8 +496,23 @@ predictive_density_plot <- function(predictive) {
     panel("within", "density", "order", FALSE), nrow = 1, guides = "collect")
 }
 
+# Predictive densities on the circle in each condition (direction_agreement_polar),
+# between (a) and within individuals (b), each per order (top) and per density
+# (bottom). All circles have the same radial scale.
 polar_pdfs_plot <- function(pdf_summary, theta) {
   peak_max <- max(pdf_summary$high)
+  panel <- function(level, letter) {
+    rows <- polar_pdfs_rows(pdf_summary[pdf_summary$level == level, ], theta, peak_max)
+    rows[[1]] <- rows[[1]] +
+      ggtitle(paste0(letter, ".  ", tools::toTitleCase(level), " individuals")) +
+      theme(plot.title = element_text(face = "bold", size = 10, margin = margin(b = 4)))
+    rows
+  }
+  patchwork::wrap_plots(c(panel("between", "a"), panel("within", "b")), ncol = 1)
+}
+
+# The two rows of circles of polar_pdfs_plot at one level.
+polar_pdfs_rows <- function(pdf_summary, theta, peak_max) {
   pdf_summary$r_med <- 1 + pdf_summary$median / peak_max
   pdf_summary$r_low <- 1 + pdf_summary$low / peak_max
   pdf_summary$r_high <- 1 + pdf_summary$high / peak_max
@@ -551,7 +566,7 @@ polar_pdfs_plot <- function(pdf_summary, theta) {
     scale_fill_manual(values = order_colors, name = "Order") +
     theme_void(base_size = 8) + theme(legend.position = "right") +
     guides(colour = "none"))
-  patchwork::wrap_plots(p_row_orders, p_row_density, ncol = 1)
+  list(p_row_orders, p_row_density)
 }
 
 # Alignment of each locust, from individual_ppc(): the data (open markers) and

@@ -239,20 +239,6 @@ direction_agreement_population <- function(fit, df, grid, n_draws = 2000L) {
        inverse_kappa = function(eta) inverse(eta, fit$priors$kappa_log))
 }
 
-# Population-level density of a heading at the angles theta, for one row of the
-# grid (draw x angle). The mean direction integrates out exactly.
-new_individual_pdf <- function(theta, pop, row, nodes = gauss_hermite_normal(21L)) {
-  q <- pop$kappa_mu[, row]
-  cosine <- cos(outer(-pop$mu, theta, "+"))
-  out <- 0
-  for (j in seq_along(nodes$z)) {
-    k <- as.vector(pop$inverse_kappa(pop$eta[, row] + pop$sigma * nodes$z[j]))
-    out <- out + exp(nodes$logw[j] - log_i0(k) - log_i0(q) +
-      log_i0(sqrt(pmax(k^2 + q^2 + 2 * k * q * cosine, 0))))
-  }
-  out / (2 * pi)
-}
-
 # Posterior predictive density in the marching direction (mean and 90% HDI)
 # along order at each density and along density at each order: of the locusts'
 # mean directions (`between`) and of the headings of a locust with a typical
@@ -274,17 +260,24 @@ direction_agreement_predictive_density <- function(fit, df, n_grid = 50L) {
                                         order = order_levels)))
 }
 
-# Median and 90% HDI of the population-level density of a heading in each condition.
+# Median and 90% HDI, on the circle in each condition, of the two densities of
+# direction_agreement_predictive_density: of the locusts' mean directions
+# (`between`) and of the headings of one locust (`within`).
 direction_agreement_polar <- function(fit, df, n_theta = 361L, n_draws = 1000L) {
   grid <- expand.grid(order = order_levels, density = density_levels)
   pop <- direction_agreement_population(fit, df, grid, n_draws)
+  kappas <- list(between = pop$kappa_mu, within = pop$inverse_kappa(pop$eta))
   theta <- seq(-pi, pi, length.out = n_theta)
-  pdf_summary <- do.call(rbind, lapply(seq_len(nrow(grid)), function(row) {
-    p <- new_individual_pdf(theta, pop, row)
-    h <- apply(p, 2, linear_hdi, prob = 0.9)
-    data.frame(order = grid$order[row], density = grid$density[row], theta = theta %% (2 * pi),
-               median = apply(p, 2, stats::median), low = h[1, ], high = h[2, ])
-  }))
+  cosine <- cos(outer(-pop$mu, theta, "+"))
+  pdf_summary <- do.call(rbind, lapply(names(kappas), function(level)
+    do.call(rbind, lapply(seq_len(nrow(grid)), function(row) {
+      k <- as.vector(kappas[[level]][, row])
+      p <- exp(k * cosine - log_i0(k)) / (2 * pi)
+      h <- apply(p, 2, linear_hdi, prob = 0.9)
+      data.frame(level = level, order = grid$order[row], density = grid$density[row],
+                 theta = theta %% (2 * pi), median = apply(p, 2, stats::median),
+                 low = h[1, ], high = h[2, ])
+    }))))
   list(theta = theta, pdf_summary = pdf_summary)
 }
 
