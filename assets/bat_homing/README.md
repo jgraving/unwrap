@@ -61,9 +61,10 @@ aligned by path distance remaining. White cells indicate unavailable steps.
 The curves below the heatmaps show the mean directedness of the steps in bins of 100 m, with every flight
 aligned at its onset of directed flight (0 km). They are drawn where at least five bats
 contribute. The pointwise 90% highest-density intervals include the variation between bats
-and the uncertainty about each onset. The gray lines are the mean directedness expected
-with the same flights, onsets and fitted concentrations if all headings came from the
-von Mises component (directed null, solid) or were uniform (undirected null, dashed).
+and the uncertainty about each onset. The gray lines are two baselines (nulls): the mean
+directedness expected with the same flights, onsets and fitted concentrations if all
+headings came from the von Mises component ("Directed", solid) or were uniform
+("Undirected", dashed).
 The onsets are estimated from the same steps, so some difference between the two sides is
 expected, and the curves describe the switch but do not test it. The polar ring
 shows how the score varies with heading under the control population fit. Dots
@@ -95,11 +96,11 @@ and a given distance from it, separately before and after the onset, and transfo
 probability with the inverse logit. The value at −0.2 km is therefore the
 probability that the last 10 steps before the onset were all directed rather than all
 undirected, and the value at 0.2 km is the same for the first 10 steps after it. At the
-onset itself no step has been summed, so every curve is 0.5 there. **(c)** The two nulls: headings
-simulated from each bat's von Mises component (directed null, solid) or from a uniform
-distribution (undirected null, dashed), with the same flights and onsets. Each one goes to
-the same end on both sides. **(d)** The bats follow the undirected null before the onset and
-the directed null after it. Gray lines repeat the means of the nulls. The probabilities treat
+onset itself no step has been summed, so every curve is 0.5 there. **(c)** Two baselines (nulls): headings
+simulated from each bat's von Mises component ("Directed", solid) or from a uniform
+distribution ("Undirected", dashed), with the same flights and onsets. Each one goes to
+the same end on both sides. **(d)** The bats follow the undirected baseline before the onset and
+the directed baseline after it. Gray lines repeat the means of the baselines. The probabilities treat
 steps as independent, which makes them too certain.
 
 Lines are means and bands pointwise 90% highest-density intervals that include the

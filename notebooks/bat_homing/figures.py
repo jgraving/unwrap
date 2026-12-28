@@ -723,7 +723,7 @@ def draw_onset_curve(ax, curves, name, color, *, zorder=3, band=True, **line):
 def draw_onset_nulls(ax, curves, *, band):
     """The directed and undirected nulls of :func:`onset_directedness`. Returns their lines."""
     return [draw_onset_curve(ax, curves, name, NULL_COLOR, zorder=1, band=band, lw=1.3, ls=style,
-                             label=f"{name.capitalize()} null") for name, style in NULL_STYLES.items()]
+                             label=name.capitalize()) for name, style in NULL_STYLES.items()]
 
 
 def style_onset_axis(ax, curves, ylabel):
