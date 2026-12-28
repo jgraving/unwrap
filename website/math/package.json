@@ -1,0 +1,8 @@
+{
+  "name": "unwrap-docs-math",
+  "description": "MathJax, which website/hooks/math_pages.py uses to draw the equations of the docs site",
+  "private": true,
+  "dependencies": {
+    "mathjax": "3.2.2"
+  }
+}

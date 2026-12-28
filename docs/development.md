@@ -116,6 +116,7 @@ Docs dependencies are separate from the modeling environment:
 ```bash
 uv venv .venv-docs --python 3.12
 uv pip install --python .venv-docs -r website/requirements.txt
+npm ci --prefix website/math
 uv run --no-project --python .venv-docs python website/sync_notebooks.py
 uv run --no-project --python .venv-docs mkdocs build --strict
 uv run --no-project --python .venv-docs mkdocs serve
