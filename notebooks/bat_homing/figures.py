@@ -1102,7 +1102,7 @@ def main(argv=None):
         "inputs_sha256": source.INPUT_HASHES,
         "data_revision": source.DATA_REVISION,
         "basemap": {
-            "vector_extract": "notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz",
+            "vector_extract": "notebooks/bat_homing/assets/basemap_osm.geojson.gz",
             "vector_extract_sha256": (source.sha256(OSM_BASEMAP_PATH)
                                       if OSM_BASEMAP_PATH.exists() else None),
             "attribution": OSM_ATTRIBUTION,

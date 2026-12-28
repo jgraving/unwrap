@@ -4,7 +4,7 @@
 zebra figure from stored data and stored fits only: no fitting, sampling or
 notebook execution. The page geometry (1060 points wide) and panel a's
 layout were measured from the author-supplied composite, a reduced copy of
-which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
+which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 
 - a: the escape map (`plots.draw_escape_map`): the aerial mosaic, the 18
   tracked trajectories of `observation088` (focal `observation088-5` in

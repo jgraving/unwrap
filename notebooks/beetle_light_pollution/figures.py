@@ -57,7 +57,7 @@ from unwrap.plots.export import check_pdf_fonts, redirect_save
 from unwrap.pinned import check_files, sha256
 from unwrap.plots import register_pinned_fonts, resolve_fonts, ring_density
 
-ASSET = NB / "assets" / "beetle_arena.svg"
+ASSET = NB / "beetle_light_pollution" / "assets" / "beetle_arena.svg"
 FLOODLIGHT_ASSET = ASSET.with_name("beetle_floodlight.svg")
 DATA_REVISION = "31eb4bdb4a0fe9a0c0bd20df7f101dbd884a8dcc"
 #: The observations, from jgraving/unwrap-data at :data:`DATA_REVISION`.

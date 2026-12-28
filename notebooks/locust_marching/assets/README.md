@@ -57,4 +57,4 @@ into pieces, moves and scales each piece as a whole, sets the lettering again
 and lightens the d/e borders. Each image keeps its proportions, and the scale
 bar moves with its photograph; the source asset itself is not rewritten.
 
-To repeat extraction, see [the figure instructions](../../locust_marching/FIGURE.md).
+To repeat extraction, see [the figure instructions](../FIGURE.md).

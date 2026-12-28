@@ -25,8 +25,7 @@ from unwrap.pinned import sha256
 from unwrap.plots import resolve_fonts  # noqa: F401  (source.resolve_fonts)
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSET_DIR = Path(__file__).resolve().parents[1] / "assets" / \
-    "goldshtein_bats_figure"
+ASSET_DIR = Path(__file__).resolve().parent / "assets"
 REFERENCE_PDF = ASSET_DIR / "reference.pdf"
 ARTWORK_PATH = ASSET_DIR / "artwork.json"
 
@@ -108,7 +107,7 @@ PANEL_LETTERS = tuple(f"{c}." for c in "abcdefgh")
 
 # ---------------------------------------------------------------------------
 # Measured layout of the reference original (page points, measured from
-# notebooks/assets/goldshtein_bats_figure/reference.pdf by the Inkscape pass).
+# notebooks/bat_homing/assets/reference.pdf by the Inkscape pass).
 #
 # Boxes are (x0, y0, x1, y1) with y DOWN from the top-left page corner,
 # matching the artwork.json extraction.

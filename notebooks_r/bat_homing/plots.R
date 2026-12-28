@@ -106,8 +106,8 @@ individual_curve_plot <- function(curves) {
 # pinned OpenStreetMap vector extract that the Python route maps use.
 goal_direction_panels <- function(track_w_treat, lake_m, lake_field, roost_xy, trans_3857,
                                   repo_root) {
-  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
-    "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
+  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "bat_homing",
+    "assets", "basemap_osm.geojson.gz")), quiet = TRUE)
   osm <- sf::st_transform(osm, 32636)
   map_xy <- rbind(cbind(track_w_treat$x_m, track_w_treat$y_m),
     sf::st_coordinates(sf::st_transform(trans_3857, 32636))[, 1:2],

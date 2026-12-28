@@ -15,4 +15,4 @@ Only the panel-b photo and aerial mosaic image streams were replaced.
 The exported map uses the georeferenced tiles, trajectories and bearings
 from `jgraving/unwrap-data`. The statistics come from the five group fits
 pinned in the same repository. See [the reproduction
-notes](../../zebra_group_escape/FIGURE.md).
+notes](../FIGURE.md).

@@ -49,7 +49,7 @@ The composite is matched against an earlier version of the figure, called the
 reference figure here. That page had four panels, a to d, and its panels c and d
 are d and e here. Their measured geometry is kept, although the axes of the two
 columns are drawn narrower than measured, at the measured centres. Panel a
-replays the reference artwork geometry kept in `notebooks/assets/locust_circ_stats/`,
+replays the reference artwork geometry kept in `notebooks/locust_decision/assets/`,
 scaled to 0.85 to fit its title. Panel b is the house `plot_loo_elpd` panel and
 panel e the house `plot_hypothesis_density` panel. Panel d draws the hypothesis
 test in polar form, with the two hypothesis densities at their directions

@@ -88,7 +88,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pdf", required=True, type=Path)
     parser.add_argument("--output-dir", type=Path,
-                        default=ROOT / "notebooks/assets/locust_density_order")
+                        default=ROOT / "notebooks/locust_marching/assets")
     args = parser.parse_args()
     data = args.pdf.read_bytes()
     if digest(data) != PDF_SHA:

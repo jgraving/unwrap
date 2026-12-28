@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/zebra-figure.yml'
       - 'notebooks/zebra_group_escape/**'
-      - 'notebooks/assets/zebra_publication/**'
+      - 'notebooks/zebra_group_escape/assets/**'
       - 'unwrap/**'
       - 'tests/test_zebra_map.py'
       - 'tests/test_zebra_group_escape_figures.py'

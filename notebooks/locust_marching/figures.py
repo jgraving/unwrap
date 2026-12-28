@@ -92,7 +92,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NB = ROOT / "notebooks"
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))
-ASSETS = NB / "assets/locust_density_order"
+ASSETS = NB / "locust_marching" / "assets"
 #: The Density × Order fit of the full model (panels h and i), and the
 #: unwrap-fits commit that holds it.
 FIT_REVISION = "5e3ea19309cd1986fc3c3be9081d6b81e261757c"
