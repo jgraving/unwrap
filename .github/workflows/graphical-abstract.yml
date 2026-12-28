@@ -12,7 +12,7 @@ on:
       - 'unwrap/loo.py'
       - 'unwrap/posterior.py'
       - 'unwrap/integrals/**'
-      - 'assets/graphical-abstract/**'
+      - 'assets/paper_figures/graphical_abstract/**'
       - 'unwrap/link/**'
       - 'pyproject.toml'
   workflow_dispatch:

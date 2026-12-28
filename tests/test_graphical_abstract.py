@@ -109,7 +109,7 @@ def test_pdf_is_vector_with_editable_text(rendered):
 
 def test_committed_exports_match_their_record():
     import json
-    folder = ga.ROOT / "assets" / "graphical-abstract"
+    folder = ga.ROOT / "assets" / "paper_figures" / "graphical_abstract"
     record = json.loads((folder / f"{ga.FIGURE_NAME}.json").read_text(encoding="utf-8"))
     assert record["caption"] == ga.CAPTION
     assert record["fonts"]["text"].lower().startswith("arial")

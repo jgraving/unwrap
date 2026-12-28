@@ -2,7 +2,7 @@
 
 [PDF](bat_goalward_sweep.pdf) · [PNG](bat_goalward_sweep.png) · [Data](bat_goalward_sweep.json)
 
-Supplement to panel c of the [bat homing composite](../goldshtein-bats-layout-review/README.md).
+Supplement to panel c of the [bat homing composite](../README.md).
 For each sector half-width from 0° to 90°, the goalward probability integrates the
 population density of the von Mises component (individual offsets set to
 zero; uniform component and mixture weight dropped) over the

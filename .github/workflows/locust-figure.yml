@@ -42,7 +42,7 @@ jobs:
       - name: Refresh units and native image export
         run: |
           uv run --no-project python notebooks/locust_marching/figure_refresh.py
-          sha256sum assets/locust-density-publication/locust_density_publication.svg > /tmp/locust-svg.sha256
+          sha256sum assets/locust_marching/locust_density_publication.svg > /tmp/locust-svg.sha256
           uv run --no-project python notebooks/locust_marching/figure_refresh.py
           sha256sum --check /tmp/locust-svg.sha256
       - name: Check scientific results and image fidelity

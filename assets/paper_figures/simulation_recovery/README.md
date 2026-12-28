@@ -289,8 +289,8 @@ hold all three (column `fits`: `passed`, `all`, `refitted`).
 python paper_figures/simulation_recovery/scenarios.py --study two_directions \
     --reps 100 --workers 16 --out RUNS/first
 # or use the saved results
-tar xJf assets/simulation-recovery/runs/scenarios.tar.xz -C RUNS
-tar xJf assets/simulation-recovery/runs/scenarios_locust_directions.tar.xz -C RUNS
+tar xJf assets/paper_figures/simulation_recovery/runs/scenarios.tar.xz -C RUNS
+tar xJf assets/paper_figures/simulation_recovery/runs/scenarios_locust_directions.tar.xz -C RUNS
 python paper_figures/simulation_recovery/scenario_figures.py --runs RUNS/first \
     --refits RUNS/refit_1 RUNS/refit_2 --font-dir /path/to/arial-fonts --output-dir OUT
 # the comparison of simulated and real steps, about a minute

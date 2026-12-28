@@ -361,6 +361,6 @@ The supplement of the *unwrap* paper shows the six fits of the Python version of
 ```{r}
 #| cell-id: "paper-figure"
 source(file.path(repo_root, "notebooks_r", "paper_style.R"))
-show_paper_image(file.path(repo_root, "assets", "periwinkle-rotation",
+show_paper_image(file.path(repo_root, "assets", "periwinkle_rotation",
                            "periwinkles_multipanel.png"), width = 1600)
 ```

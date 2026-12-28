@@ -4,7 +4,7 @@ Shared materials for the bat homing figure pipeline:
 `bat_homing/figure_core.py` (pinned inputs, artwork loading, font
 resolution) and `bat_homing/figures.py` (the publication
 composite renderer, written up in
-[`assets/goldshtein-bats-layout-review/README.md`](../../../assets/goldshtein-bats-layout-review/README.md)).
+[`assets/bat_homing/README.md`](../../../assets/bat_homing/README.md)).
 
 The composite draws all eight flight maps from tracking data and a pinned
 OpenStreetMap extract. The supporting materials are:

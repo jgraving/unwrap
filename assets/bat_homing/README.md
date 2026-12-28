@@ -38,7 +38,7 @@ control in the probability mass of the indicated sector (open for ±30° and
 filled for ±90°). ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
-[`goldshtein-bats-goalward-sweep`](../goldshtein-bats-goalward-sweep/README.md).
+[`goalward_sweep`](goalward_sweep/README.md).
 Panel c shows the von Mises component only: the uniform component and the
 mixture weight are dropped, so each density and probability is conditional on the
 directed state.
@@ -70,7 +70,7 @@ the mixture's posterior after the fit. It is not a change-point model fitted joi
 with the mixture. Some flights switch more than once
 ([`checks/one_switch.py`](../../notebooks/bat_homing/checks/one_switch.py)). Open circles mark
 onsets at the first usable step. Six example flights are in
-[`goldshtein-bats-onset-examples`](../goldshtein-bats-onset-examples/README.md).
+[`onset_examples`](onset_examples/README.md).
 
 ## Rendering
 

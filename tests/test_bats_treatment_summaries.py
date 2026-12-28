@@ -25,7 +25,7 @@ def test_the_scores_of_the_r_notebook_are_those_of_the_paper_figure():
     """The R notebook reads the leave-one-individual-out score of each bat from
     ``checks/results/treatment_loio.csv``."""
     scores = pd.read_csv(ROOT / "notebooks/bat_homing/checks/results/treatment_loio.csv")
-    review = json.loads((ROOT / "assets/goldshtein-bats-layout-review/bat_layout_review.json")
+    review = json.loads((ROOT / "assets/bat_homing/bat_layout_review.json")
                         .read_text(encoding="utf-8"))["loio_treatment_codings"]
     for column, coding in (("all", "full"), ("eyes", "pooled"), ("none", "null")):
         difference = scores[f"elpd_{column}"] - scores["elpd_eyes"]

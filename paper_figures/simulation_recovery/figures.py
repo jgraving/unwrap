@@ -2,7 +2,7 @@
 
 Reads the per-replicate JSON files written by ``fit.py`` and
 writes ``simulation_recovery.pdf``, ``.png`` and ``simulation_recovery.json``
-(the numbers quoted in the paper) to ``assets/simulation-recovery/``, or to
+(the numbers quoted in the paper) to ``assets/paper_figures/simulation_recovery/``, or to
 ``--output-dir``.
 
     python paper_figures/simulation_recovery/figures.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
@@ -29,7 +29,7 @@ from unwrap.plots import resolve_fonts  # noqa: E402
 
 from simulation_recovery.fit import GLMM_MODELS, MIX_MODELS  # noqa: E402
 
-OUT = REPO / "assets" / "simulation-recovery"
+OUT = REPO / "assets" / "paper_figures" / "simulation_recovery"
 
 BLUE, AMBER, DARK, GREY = "#2f64ad", "#f4a300", "#3a3a3a", "#9e9e9e"
 

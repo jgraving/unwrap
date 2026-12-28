@@ -50,7 +50,7 @@ from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG, PANEL_C_HDI_PROB,
     goal_window_probability)
 
-OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "goldshtein-bats-field-sensitivity"
+OUTPUT_DIR = Path(__file__).resolve().parents[3] / "assets" / "bat_homing" / "field_sensitivity"
 STEM = "bat_field_sensitivity"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 FIELDS = ("harmonic", "smoothed_distance", "average_direction")

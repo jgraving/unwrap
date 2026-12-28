@@ -226,9 +226,9 @@ def test_committed_figures_pass_the_font_check(driver, plan):
     if shutil.which("pdffonts") is None:
         pytest.importorskip("pymupdf")
     by_name = {t.name: t for t in plan}
-    for name, path in (("graphical-abstract", "graphical-abstract/graphical_abstract.pdf"),
+    for name, path in (("graphical-abstract", "paper_figures/graphical_abstract/graphical_abstract.pdf"),
                        ("locust-marching-model-comparison",
-                        "locust-model-comparison/locust_model_comparison.pdf")):
+                        "locust_marching/model_comparison/locust_model_comparison.pdf")):
         t = by_name[name]
         assert Path(path).name in t.figures
         assert driver.check_pdf_fonts(ROOT / "assets" / path, also=t.other_fonts)

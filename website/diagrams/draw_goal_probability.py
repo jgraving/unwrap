@@ -21,7 +21,7 @@ parameters, not a fit. They explain the ideas the worked examples rely on:
   or agree, which the mean resultant length R between them measures.
 
 The light run also writes the combined paper figure,
-``assets/interpretation-cartoons/interpretation_cartoons.pdf`` and ``.png``,
+``assets/paper_figures/interpretation_cartoons/interpretation_cartoons.pdf`` and ``.png``,
 with Arial embedded as TrueType so ``pdffonts`` can confirm the face, and
 ``interpretation_cartoons.json`` with the numbers the panels show.
 
@@ -54,7 +54,7 @@ from docs_figure_style import (
 
 GOAL_HALF = 30  # degrees: the sector used in the aim and scatter panels
 SIGNED = ("goal", "90°", "±180°", "−90°")
-PAPER_DIR = ROOT / "assets" / "interpretation-cartoons"
+PAPER_DIR = ROOT / "assets" / "paper_figures" / "interpretation_cartoons"
 
 
 def sector_probability(mu_deg, kappa, half_deg):

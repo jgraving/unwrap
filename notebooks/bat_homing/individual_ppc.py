@@ -25,7 +25,7 @@ if str(NB) not in sys.path:
 
 from bat_homing import figure_core as core, plots, ppc  # noqa: E402
 
-OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-individual-ppc"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "bat_homing" / "individual_ppc"
 STEM = "bat_individual_ppc"
 
 

@@ -739,7 +739,7 @@ NOTEBOOK_REGIONS = {
     "f-g": ((348.0, 156.0, 750.0, 344.0),),
     "h": ((0.0, 344.0, 506.0, 560.0),),
 }
-SNAPSHOT_PNG = ROOT / "assets" / "locust-density-publication" / "locust_density_publication.png"
+SNAPSHOT_PNG = ROOT / "assets" / "locust_marching" / "locust_density_publication.png"
 
 
 def comparison_from_fits(table, results, df):

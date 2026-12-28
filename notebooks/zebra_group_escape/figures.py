@@ -2442,8 +2442,8 @@ def main_composite(argv=None):
     parser.add_argument("--download", action="store_true",
                         help="fetch any missing pinned unwrap-data files")
     parser.add_argument("--output-dir", type=Path,
-                        default=ROOT / "assets" / "zebra-group-publication",
-                        help="export directory (default: assets/zebra-group-publication)")
+                        default=ROOT / "assets" / "zebra_group_escape",
+                        help="export directory (default: assets/zebra_group_escape)")
     parser.add_argument("--group-fit-dir", type=Path,
                         help="directory with the zebra_masked5m_M0..M4 fit caches "
                              "(default: <data-root>/fit_cache)")

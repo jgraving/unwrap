@@ -85,7 +85,7 @@ bat_homing:
       and uncertain, so some intervals that end close to zero include it with one
       reference and not with another.
     results:
-      - ../assets/goldshtein-bats-field-sensitivity/bat_field_sensitivity.json
+      - ../assets/bat_homing/field_sensitivity/bat_field_sensitivity.json
   - script: bat_homing/checks/link.py
     drawing: link
     question: Do the results depend on the link for the concentration?

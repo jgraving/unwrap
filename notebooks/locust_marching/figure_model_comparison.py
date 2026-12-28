@@ -235,7 +235,7 @@ def main(argv=None):
     parser.add_argument("--data-root", type=Path,
                         default=F.FITS_ROOT)
     parser.add_argument("--download", action="store_true")
-    parser.add_argument("--output-dir", type=Path, default=F.ROOT / "assets/locust-model-comparison")
+    parser.add_argument("--output-dir", type=Path, default=F.ROOT / "assets/locust_marching/model_comparison")
     parser.add_argument("--font-dir", type=Path)
     args = parser.parse_args(argv)
     if args.fits_root:

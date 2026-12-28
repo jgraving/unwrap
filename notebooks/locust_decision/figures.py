@@ -62,7 +62,7 @@ being matched is the manuscript's figure, so it is called the reference figure
 - and its PDF the reference PDF - throughout. Saves to
 ``figures/locust/locust_circ_stats_figure.pdf``.
 
-``--snapshot-dir`` (default ``assets/locust-circ-stats``) additionally writes
+``--snapshot-dir`` (default ``assets/locust_decision``) additionally writes
 the review snapshots - PDF, PNG, SVG, a self-contained HTML review page and a
 provenance JSON - the same set the beetle publication figure ships, so the
 rendered figure can be reviewed straight from the pull request.
@@ -127,8 +127,8 @@ REF_PAGE_H = 600.0
 #: not installed).
 FONT_FAMILY = "Arial"
 
-#: review snapshots, in the same shape as ``assets/beetles-publication``
-SNAPSHOT_DIR = REPO / "assets" / "locust-circ-stats"
+#: review snapshots, in the same shape as ``assets/beetle_light_pollution``
+SNAPSHOT_DIR = REPO / "assets" / "locust_decision"
 STEM = "locust_circ_stats_figure"
 CAPTION = (
     "Locust circular statistics. (a) Lateral virtual swarms presented to a marching "
@@ -1549,7 +1549,7 @@ def main_composite(argv=None):
                         help="where to write the generated figure (default: figures/locust)")
     parser.add_argument("--snapshot-dir", default=str(SNAPSHOT_DIR),
                         help="review snapshot directory, or '' to skip it "
-                             "(default: assets/locust-circ-stats)")
+                             "(default: assets/locust_decision)")
     parser.add_argument("--font-family", default=FONT_FAMILY,
                         help="text family (default: Arial)")
     args = parser.parse_args(argv)

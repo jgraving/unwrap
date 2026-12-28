@@ -78,7 +78,7 @@ OSM_ROAD_COLOR = "#cfcdca"
 OSM_ROAD_WIDTHS = {"primary": .6, "secondary": .55, "secondary_link": .5,
                    "tertiary": .5, "tertiary_link": .45,
                    "unclassified": .32, "residential": .32, "road": .32}
-OUTPUT_DIR = source.ROOT / "assets" / "goldshtein-bats-layout-review"
+OUTPUT_DIR = source.ROOT / "assets" / "bat_homing"
 STEM = "bat_composite"
 ONSET_INK = "#262626"
 DIRECTED_FILL = "#87a1af"

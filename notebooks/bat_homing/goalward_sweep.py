@@ -33,7 +33,7 @@ from bat_homing.layout_data import (  # noqa: E402
     goal_window_probability)
 from bat_homing.numerics import mixture_draws  # noqa: E402
 
-OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-goalward-sweep"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "bat_homing" / "goalward_sweep"
 LABELS = ("Control", "Eye cover", "+ Magnet", "+ Anosmia")
 PALETTE = ("#0072B2", "#BC7300", "#008664", "#C95118")
 HALF_WIDTHS = np.arange(0, 91)

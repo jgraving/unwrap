@@ -62,7 +62,7 @@ full text in one file: <https://circularstats.org/unwrap/llms-full.txt>.
 | `tools/` | `notebook_cells.py` (safe one-cell-at-a-time notebook editing, described in `tools/README.md`, which you should read before editing any notebook), `ipynb_to_qmd.py`, `reproduce_paper.py` (every paper figure from the pinned fits) and two scripts that write zebra files of unwrap-data: the map data (`prepare_zebra_map_data.py`) and the before/after labels (`label_zebra_approach.py`). The locust figure-asset scripts are `notebooks/locust_marching/figure_*.py`. |
 | `skills/unwrap-circular-analysis/` | Agent Skill for analysing a user's own circular data with unwrap (Python or R). |
 | `Matlab/` | MATLAB examples. |
-| `assets/` | Rendered publication figures and their provenance. |
+| `assets/` | Rendered publication figures and their provenance, in one folder per example with the example's name (`assets/bat_homing/`), and pictures of its notebook figures for pull requests in `notebook_panels/` there. Figures that belong to no notebook are in `assets/paper_figures/`. |
 | `tests/` | pytest suite. `test_notebooks.py` runs notebooks end to end (local opt-in only). |
 
 ## Commands
@@ -307,7 +307,7 @@ A PR that adds or changes a figure must show the figure directly in the PR
 description, as an embedded image. A link or a file in the diff is not enough.
 
 - Embed a PNG of each new or changed figure with Markdown image syntax,
-  e.g. `![Beetle figure](https://github.com/jgraving/unwrap/blob/<commit-sha>/assets/beetles-publication/beetles_publication.png?raw=true)`.
+  e.g. `![Beetle figure](https://github.com/jgraving/unwrap/blob/<commit-sha>/assets/beetle_light_pollution/beetles_publication.png?raw=true)`.
   Point the URL at a commit on the PR branch (pin the SHA so the preview
   matches the commit under review) and update it when the figure is
   re-rendered.

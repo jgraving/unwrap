@@ -63,7 +63,7 @@ The default output is the ignored `figures/locust-density/` directory.
 The review snapshot in this PR is regenerated with:
 
 ```bash
-python notebooks/locust_marching/figures.py --download --font-dir /path/to/arial-fonts --output-dir assets/locust-density-publication
+python notebooks/locust_marching/figures.py --download --font-dir /path/to/arial-fonts --output-dir assets/locust_marching
 ```
 
 | Output | Content |
