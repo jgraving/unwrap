@@ -83,14 +83,11 @@ $(\log U-\log L)/(2\times1.96)$.
 Unless earlier data show that your animals agree closely, start from
 LogNormal($\log 10$, 1). It puts 95% of its mass between about 1.4 and 71,
 from animals whose mean directions differ widely to animals that almost share
-one direction. An interval of 10–100 (median 31.6, log-scale SD 0.59) already
-assumes close agreement: at $\kappa_\mu=10$, the mean directions have a mean
-resultant length of 0.95. A median of 30 with log-scale SD 0.1 puts 95%
-between about 25 and 36, which is firmer still.
+one direction.
 
-The narrower choice matters when animals disagree. We
-[simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
-5 to 40 animals with a true $\kappa_\mu$ of 3 or 30 and fitted them with two
+A narrower hyperprior, such as LogNormal($\log 30$, 0.5), does worse when
+animals disagree. We [simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
+5 to 40 animals with a true $\kappa_\mu$ of 3 or 30 and fitted them with both
 hyperpriors. The table shows how often the 90% intervals contained the true
 value.
 
