@@ -133,7 +133,8 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
           legend.justification.inside = layout$key,
           legend.background = element_rect(fill = if (is.null(image)) "white" else "grey85",
                                            colour = "grey75", linewidth = 0.3),
-          legend.margin = margin(3, 5, 3, 4), legend.key.size = grid::unit(10, "pt"),
+          legend.margin = margin(3, 5, 3, 4), legend.key.height = grid::unit(10, "pt"),
+          legend.key.width = grid::unit(18, "pt"),
           legend.text = element_text(size = 8))
 }
 

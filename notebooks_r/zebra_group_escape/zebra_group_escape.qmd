@@ -165,7 +165,7 @@ stopifnot(nrow(df_steps) == 5862L, nlevels(df_steps$Track) == 59L)
 head(df_steps)
 ```
 
-The maps below show the steps of each flight. For one focal zebra per flight, each step is an arrow, orange before the approach and purple after it. The steps of the other zebras are thin lines. All maps have the same scale and north at the top. The aerial image is available for flight 088 only.
+The maps below show the steps of each flight. One focal zebra per flight is drawn in color, orange before the approach and purple after it. The steps of the other zebras are thin lines. All maps have the same scale and north at the top. The aerial image is available for flight 088 only.
 
 ```{r}
 #| cell-id: "step-maps"
