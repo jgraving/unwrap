@@ -65,7 +65,7 @@ the shift, for example `bmb.Prior("VonMises", mu=0, kappa=2.0)`.
 
 ## Multilevel circular GLM (repeated measures)
 
-From `notebooks/beetle_light_pollution/beetle_light_pollution.ipynb` (treatment within individuals):
+Adapted from `notebooks/beetle_light_pollution/beetle_light_pollution.ipynb` (treatment within individuals), with the recommended starting prior on the between-animal concentration:
 
 ```python
 formula = bmb.Formula(
@@ -77,9 +77,9 @@ priors = {
     "treat": bmb.Prior("VonMises", mu=0, kappa=2.0),
     # angular group effects: von Mises with a pooled concentration kappa_mu
     "1|animal": bmb.Prior("VonMises", mu=0,
-        kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
+        kappa=bmb.Prior("LogNormal", mu=np.log(10), sigma=1.0)),
     "treat|animal": bmb.Prior("VonMises", mu=0,
-        kappa=bmb.Prior("LogNormal", mu=np.log(30), sigma=0.5)),
+        kappa=bmb.Prior("LogNormal", mu=np.log(10), sigma=1.0)),
     "kappa": {
         "Intercept": bmb.Prior("Normal", mu=inverse_softplus(5.0), sigma=1.0),
         "treat": bmb.Prior("Normal", mu=0, sigma=1.0),

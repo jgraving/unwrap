@@ -78,31 +78,74 @@ A prior on a parameter of another prior, such as $\kappa_\mu$ here, is
 called a hyperprior. To set a LogNormal hyperprior on $\kappa_\mu$, pick the central 95%
 interval $[L,U]$ you find plausible. On the natural-log scale, the mean is
 $(\log L+\log U)/2$ and the standard deviation is
-$(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
-31.6 and a log-scale SD of 0.59. A median of 30 with log-scale SD 0.1 puts
-95% between about 25 and 36, a much firmer assumption about how strongly
-animals are pooled. If your conclusion depends on that assumption, refit
-with a broader hyperprior and compare.
+$(\log U-\log L)/(2\times1.96)$.
 
-A broader hyperprior can stop the model from sampling at all. Prior mass
-at low $\kappa_\mu$ lets the animal offsets spread toward uniform, and once
-they are nearly uniform the population direction is no longer identified:
-any rotation of it can be undone by rotating every offset. The sampler then
-wanders along that ridge, with divergences, high $\hat R$ and very low
-effective sample sizes. The risk is highest when animals really do
-disagree, with few animals, and in models with many offsets or a mixture
-likelihood, which often need a log-normal hyperprior with most of its mass
-on large concentrations. The dung beetles of the
-[beetle example](notebooks/beetle_light_pollution.ipynb) disagree with the
-light off. In a model with one direction offset per beetle and lighting
-condition
-([jgraving/unwrap#523](https://github.com/jgraving/unwrap/issues/523)),
-when the hyperprior on each condition's $\kappa_\mu$ was widened from
-LogNormal($\log 30$, 0.5) to LogNormal($\log 5$, 1), the light-off $\kappa_\mu$ fell to about 0.9 and the fit failed (1,933
-divergences in 8,000 draws, $\hat R$ up to 1.55). Run the sensitivity
-refit where it samples cleanly. Where it cannot, report the hyperprior and
-the diagnostics of the refit, and do not read its estimates. Use the
-[MCMC diagnostics](mcmc.md) to tell the two cases apart.
+Unless earlier data show that your animals agree closely, start from
+LogNormal($\log 10$, 1). It puts 95% of its mass between about 1.4 and 71,
+from animals whose mean directions differ widely to animals that almost share
+one direction. An interval of 10–100 (median 31.6, log-scale SD 0.59) already
+assumes close agreement: at $\kappa_\mu=10$, the mean directions have a mean
+resultant length of 0.95. A median of 30 with log-scale SD 0.1 puts 95%
+between about 25 and 36, which is firmer still.
+
+The narrower choice matters when animals disagree. We
+[simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
+5 to 40 animals with a true $\kappa_\mu$ of 3 or 30 and fitted them with two
+hyperpriors. The table shows how often the 90% intervals contained the true
+value.
+
+| True $\kappa_\mu$ | Interval for | LogNormal($\log 10$, 1) | LogNormal($\log 30$, 0.5) |
+| --- | --- | --- | --- |
+| 3 (animals differ widely) | $\kappa_\mu$ | 98% with 5 animals, 91% with 40 | 8% with 5 animals, 50% with 40 |
+| 3 (animals differ widely) | Population direction | 81% with 5 animals, 90% with 40 | 62% with 5 animals, 85% with 40 |
+| 30 (animals agree closely) | $\kappa_\mu$ | 82–92% | 96–99% |
+
+Both hyperpriors sampled equally well there, and the effects of a treatment
+given to every animal hardly differed. So this choice matters most when you
+have few animals, or when $\kappa_\mu$ or the population direction is itself
+of interest. The simulations did not vary the number of headings per animal,
+and with LogNormal($\log 10$, 1) they did not include mixtures or a
+$\kappa_\mu$ below 3.
+
+### When a wide hyperprior does not sample
+
+Start wide, and expect that some models will not sample. One common reason is
+that a wide hyperprior lets $\kappa_\mu$ become small. The animals' directions are then nearly uniform,
+and the data hardly identify the population direction, because any rotation of
+it can be undone by rotating every animal. The sampler can wander along that
+ridge, with divergences, high $\hat R$ and very low effective sample sizes.
+
+This is how wide hyperpriors on $\kappa_\mu$ did in the example studies
+([jgraving/unwrap#738](https://github.com/jgraving/unwrap/issues/738) lists every prior that we tried):
+
+| Model | Wide hyperprior | Did it sample? | What the study uses |
+| --- | --- | --- | --- |
+| [Bats](notebooks/bat_homing.ipynb), mixture | LogNormal($\log 10$, 1) | Yes, with the same conclusions | LogNormal($\log 30$, 0.5) |
+| [Locust decision](notebooks/locust_decision.ipynb), one and two directions | LogNormal($\log 30$, 0.5) | No, both narrowly missed the checks | LogNormal($\log 30$, 0.3), the only one of three widths with which both passed |
+| [Beetles](notebooks/beetle_light_pollution.ipynb), models with a population direction with the light off | LogNormal($\log 5$, 1) | No, over 1,800 divergences and $\hat R$ of 1.5 | No population direction with the light off |
+| [Zebras](notebooks/zebra_group_escape.ipynb), before and after the approach | LogNormal($\log 2$, 2) | Narrowly missed with the directions sampled, passed with them integrated out | LogNormal($\log 2$, 2), directions integrated out |
+
+If your model does not sample, try these steps in order:
+
+1. Integrate the animals' mean directions out of the likelihood with a
+   [marginal von Mises model](math/marginal-von-mises.md), where your model
+   allows it. This model does not cover mixtures.
+2. Give the population direction a Normal(0, $2\pi$) prior. Wrapped onto the
+   circle it is almost uniform, but it stops the chains from drifting through many
+   full turns, which a flat prior on an unbounded number allows.
+3. If neither helps, tighten the hyperprior in small steps and use the widest
+   one that samples. Report which hyperpriors failed, whether the
+   posterior of $\kappa_\mu$ lies outside the bulk of the hyperprior, and which
+   conclusions depend on it.
+
+If the model fails only when $\kappa_\mu$ can be small, the animals may share
+no direction. A model without a population direction, as for the beetles
+with the light off, is then an alternative to a tighter hyperprior.
+
+If your conclusion depends on the hyperprior, fit the model with a second one
+and compare. If a fit fails its checks, report the hyperprior and the
+diagnostics, and do not read its estimates. The [MCMC diagnostics](mcmc.md)
+page explains the checks.
 
 For a **Gaussian** animal-specific slope, or an animal-specific offset
 added to the concentration predictor before the softplus, model
