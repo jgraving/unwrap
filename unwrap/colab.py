@@ -47,8 +47,8 @@ def scripts_dir() -> Path:
 
     Every example notebook inserts
     ``os.path.dirname(os.path.dirname(unwrap.__file__)) / "notebooks"``
-    into ``sys.path`` and imports its ``<study>_preprocess`` /
-    ``<study>_posthoc`` / ``<study>_plots`` scripts from there: in a
+    into ``sys.path`` and imports the scripts of its folder from there
+    (``from bat_homing import plots``): in a
     checkout that is the repository's ``notebooks/`` folder, in an
     installed environment the matching folder next to the package.
     """

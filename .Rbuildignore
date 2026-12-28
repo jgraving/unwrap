@@ -13,6 +13,7 @@
 ^nix$
 ^notebooks$
 ^notebooks_r$
+^paper_figures$
 ^pyproject\.toml$
 ^renv$
 ^renv\.lock$

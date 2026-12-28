@@ -4,7 +4,7 @@
 zebra figure from stored data and stored fits only: no fitting, sampling or
 notebook execution. The page geometry (1060 points wide) and panel a's
 layout were measured from the author-supplied composite, a reduced copy of
-which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
+which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 
 - a: the map of the steps (`plots.draw_step_map`): the 5 m steps of the
   step table (`data.build_step_table`) for `observation088` on the aerial

@@ -18,7 +18,7 @@ at the measured centres (see the layout block).
 
 Panels:
   a. Virtual-swarm schematic, rebuilt from the reference artwork geometry
-     (``notebooks/assets/locust_circ_stats/``: the virtual-swarm sprite PNG
+     (``notebooks/locust_decision/assets/``: the virtual-swarm sprite PNG
      plus the image placements, vector paths and text spans extracted from
      the reference PDF, replayed through matplotlib).
   b. LOO ELPD comparison - the house ``plot_loo_elpd`` panel, drawn onto the
@@ -112,7 +112,7 @@ from unwrap.plots import ARIAL_MATHTEXT, Page, resolve_fonts  # noqa: E402
 from locust_decision import fit, models  # noqa: E402
 from locust_decision import plots, posthoc, result_plots  # noqa: E402
 
-ASSETS = NB / "assets" / "locust_circ_stats"
+ASSETS = NB / "locust_decision" / "assets"
 PAGE_W, PAGE_H = 900.0, 844.0  # PDF points, origin top-left (the reference's
 # 900 x 600 plus a third row raised into the whitespace under its second row,
 # then trimmed to keep the bottom margin in step with the top as the row's
@@ -1349,8 +1349,8 @@ def provenance(plotted):
         "packages": {name: importlib.metadata.version(name) for name in packages},
         "panel_a_source": {
             "kind": "extracted from the reference figure PDF",
-            "assets": ["notebooks/assets/locust_circ_stats/panel_a.json",
-                       "notebooks/assets/locust_circ_stats/virtual_swarm.png"],
+            "assets": ["notebooks/locust_decision/assets/panel_a.json",
+                       "notebooks/locust_decision/assets/virtual_swarm.png"],
             "note": "image placements, vector paths and text spans read from the "
                     "reference PDF and replayed; the sprite is the virtual-swarm "
                     "photograph inside it",

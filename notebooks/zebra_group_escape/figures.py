@@ -69,7 +69,7 @@ NB = HERE.parent
 ROOT = NB.parent
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
-ASSETS = NB / "assets" / "zebra_publication"
+ASSETS = NB / "zebra_group_escape" / "assets"
 
 #: jgraving/unwrap-data revision carrying the map data, the zebra
 #: positions and the zebra fit cache (jgraving/unwrap-data#41). The zebra

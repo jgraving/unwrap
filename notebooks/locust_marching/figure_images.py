@@ -36,7 +36,7 @@ from PIL import Image
 SVG = "http://www.w3.org/2000/svg"
 XLINK = "http://www.w3.org/1999/xlink"
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "notebooks/assets/locust_density_order"
+ASSETS = ROOT / "notebooks/locust_marching/assets"
 EXPORT_SHA = "4b953238e985098c1d87c82e7ce6c8f25de6374aefc528900a4ee1cd6e471bf2"
 IMAGES = {11: "vr_arena", 12: "real_locust", 13: "virtual_locust_lateral",
           14: "virtual_locust_front", 15: "virtual_locust_rear",

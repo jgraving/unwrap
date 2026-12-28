@@ -98,7 +98,7 @@ its ancestor transforms and clipping byte-identical and carries a per-image
 every display box — panel d's calibrated 10 cm scale bar included — stays
 exactly as published. Dimensions, policy, and checksums for both
 resolutions are in
-[`assets/locust_density_order/images.json`](assets/locust_density_order/images.json).
+[`assets/images.json`](assets/images.json).
 The JPEG files are checked in, so normal generation does not need access to
 either source PDF. `original_panels.svg` additionally preserves
 the original a–e artwork and all PDF clipping/image transforms, rather than
@@ -153,7 +153,7 @@ Panels f–i come from the direction-agreement model
 (`models.direction_agreement_model`), in which each individual has its own mean
 direction: `direction_i ~ vonMises(mu, kappa_mu)` and `y_it ~
 vonMises(direction_i, kappa_i)`. Panels f and g read
-`assets/locust_density_order/direction_agreement.json`; h and i are computed from
+`assets/direction_agreement.json`; h and i are computed from
 the posterior of the density × order fit.
 
 **f — Model comparison.** ELPD difference from the best of five models by
@@ -192,7 +192,7 @@ original scale-label backing/mask; statistical content remains vector.
 
 ## Source image fidelity
 
-`notebooks/assets/locust_density_order/reference.pdf` is the checksum-pinned
+`notebooks/locust_marching/assets/reference.pdf` is the checksum-pinned
 original figure from the manuscript repository at the revision above. It allows offline
 comparison of typography, crops, interpolation and the originally embedded
 low-resolution image streams; the virtual swarm embedded in that original was

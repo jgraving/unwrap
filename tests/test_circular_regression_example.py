@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "notebooks"))
-import circular_regression_posthoc as posthoc  # noqa: E402
+from circular_regression import posthoc  # noqa: E402
 
 from unwrap.vonmises import vonmises_kde, vonmises_pdf  # noqa: E402
 

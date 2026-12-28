@@ -2,8 +2,7 @@
 
 The example notebooks stay short by calling plotting and data-prep
 functions from their study's helper modules (``notebooks/<study>/plots.py``,
-``notebooks/circular_regression_plots.py``, ``notebooks_r/<study>/posthoc.R``
-and so on) and from the packages (``unwrap/`` and ``R/``). This hook lets a
+``notebooks_r/<study>/posthoc.R`` and so on) and from the packages (``unwrap/`` and ``R/``). This hook lets a
 reader open that code without leaving the page, so a notebook does not have to
 print a function's source:
 
@@ -18,7 +17,7 @@ helper files, without importing or running either:
 
 - Python: the notebook's ``import`` and ``from ... import`` statements that
   name a module under ``notebooks/`` (a study package such as
-  ``bat_homing`` or a sibling script such as ``circular_regression_plots``)
+  ``bat_homing``)
   or a module of ``unwrap`` map each alias to its file. A cell's references to ``alias.function`` or
   to an imported function are looked up as top-level ``def``/``class``
   statements in that file (or lowercase names assigned from a call),
