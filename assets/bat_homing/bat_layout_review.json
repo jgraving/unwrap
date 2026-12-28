@@ -25,7 +25,7 @@
   },
   "data_revision": "9a216041d403e04ec4861bde0093e31792e9e6e1",
   "basemap": {
-    "vector_extract": "notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz",
+    "vector_extract": "notebooks/bat_homing/assets/basemap_osm.geojson.gz",
     "vector_extract_sha256": "d679b3356c45d192173616572b662e41ed651f2d1a41d88446db83d38f94c96c",
     "attribution": "Basemap features \u00a9 OpenStreetMap contributors (ODbL), Geofabrik israel-and-palestine extract",
     "raster_fallback": "live CartoDB Positron tiles via contextily when the vector extract is absent (CARTO_API_KEY for clean tiles)",
@@ -33,11 +33,11 @@
   },
   "fonts": {
     "normal": {
-      "file": "Arial.ttf",
+      "file": "Arial.TTF",
       "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
     },
     "bold": {
-      "file": "Arial_Bold.ttf",
+      "file": "Arialbd.TTF",
       "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
     }
   },
@@ -50,33 +50,33 @@
   "n_model_steps": 13573,
   "elpd": {
     "vmu": {
-      "elpd": -18400.74839864746,
-      "se": 94.93880237465714
+      "elpd": -18400.748398647454,
+      "se": 94.93880237465721
     },
     "vm": {
-      "elpd": -18589.53993035162,
-      "se": 94.30874773509493
+      "elpd": -18589.539930351617,
+      "se": 94.30874773509487
     }
   },
   "elpd_difference_vmu_minus_vm": {
     "total": {
-      "delta_elpd": 188.79153170415776,
-      "se": 21.577230198727893
+      "delta_elpd": 188.79153170416117,
+      "se": 21.57723019872765
     },
     "3": {
-      "delta_elpd": 66.33151049301352,
-      "se": 11.468739967323407
+      "delta_elpd": 66.3315104930171,
+      "se": 11.468739967323176
     },
     "1": {
-      "delta_elpd": 68.11628202470037,
-      "se": 14.385765164845553
+      "delta_elpd": 68.116282024701,
+      "se": 14.38576516484538
     },
     "2": {
-      "delta_elpd": 51.964628949331484,
-      "se": 10.689715302465657
+      "delta_elpd": 51.964628949330645,
+      "se": 10.689715302465647
     },
     "4": {
-      "delta_elpd": 2.379110237112396,
+      "delta_elpd": 2.379110237112444,
       "se": 3.493727137216961
     }
   },
@@ -104,6 +104,36 @@
       "se_delta_elpd": 2.614348476332003,
       "max_pareto_k": 0.3963787593453534,
       "n_pareto_k_above_0.7": 0
+    }
+  },
+  "directedness_around_onset": {
+    "1": {
+      "last_km_before": null,
+      "first_km_after": 0.7232703149318696
+    },
+    "2": {
+      "last_km_before": null,
+      "first_km_after": 0.65515918135643
+    },
+    "3": {
+      "last_km_before": null,
+      "first_km_after": 0.6806029379367828
+    },
+    "4": {
+      "last_km_before": null,
+      "first_km_after": 0.6178022742271423
+    },
+    "all": {
+      "last_km_before": 0.3193831264972687,
+      "first_km_after": 0.6853652477264405
+    },
+    "directed": {
+      "last_km_before": 0.6581970297968704,
+      "first_km_after": 0.6764530640882429
+    },
+    "undirected": {
+      "last_km_before": 0.34180297020312955,
+      "first_km_after": 0.32354693591175715
     }
   },
   "panel_c_hdi_probability": 0.9,
@@ -630,7 +660,7 @@
     ],
     "3": [
       -0.13211219488922024,
-      -0.2508407656011019,
+      -0.250840765601102,
       -0.008483692662290876
     ],
     "4": [
