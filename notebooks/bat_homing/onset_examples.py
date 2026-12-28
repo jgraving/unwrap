@@ -28,7 +28,7 @@ from bat_homing import figure_core as core, panels, plots, posthoc  # noqa: E402
 from bat_homing.layout_data import flight_log_ratios  # noqa: E402
 from bat_homing.onset_plots import EXAMPLES, RC, plot_onsets  # noqa: E402
 
-OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "goldshtein-bats-onset-examples"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "bat_homing" / "onset_examples"
 
 
 def example_flights(data_root):

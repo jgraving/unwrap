@@ -2,7 +2,7 @@
 
 [PDF](bat_field_sensitivity.pdf) · [PNG](bat_field_sensitivity.png) · [Data](bat_field_sensitivity.json)
 
-Supplement to the [bat homing composite](../goldshtein-bats-layout-review/README.md).
+Supplement to the [bat homing composite](../README.md).
 Near the lake, the goal direction of each step comes from a target field. The
 main analysis uses the harmonic field (blue): the gradient of a potential that
 is 0 on the lake shore and 1 on the domain boundary. This figure repeats the

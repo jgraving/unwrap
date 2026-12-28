@@ -215,7 +215,7 @@ The figure below shows every flight. Crosses mark the release sites, the star ma
 ```{r}
 #| cell-id: "route-maps"
 # Drawn by the Python code of the paper figure.
-paper_figure <- file.path(repo_root, "assets", "goldshtein-bats-layout-review", "bat_composite.png")
+paper_figure <- file.path(repo_root, "assets", "bat_homing", "bat_composite.png")
 show_paper_image(paper_figure, region = c(0.505, 0.0175, 0.96, 0.184))
 ```
 

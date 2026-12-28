@@ -160,8 +160,8 @@ The figure below shows the experiment and the headings that each hypothesis pred
 #| cell-id: "f3b5a917"
 # Panel a of the paper figure: the experiment and the headings that each
 # hypothesis predicts. The figure is drawn in Python (see
-# assets/locust-circ-stats/).
-show_paper_figure(file.path(repo_root, "assets", "locust-circ-stats",
+# assets/locust_decision/).
+show_paper_figure(file.path(repo_root, "assets", "locust_decision",
   "locust_circ_stats_figure.svg"), region = c(0, 0, 458 / 900, 345 / 844))
 ```
 

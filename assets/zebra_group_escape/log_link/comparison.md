@@ -11,7 +11,7 @@ Two sensitivity columns sit beside the new fit:
 - **quadratic**: the new predictors with `SpeedSq` and `Approach:SpeedSq` put back (`zebra_masked5m_k3_log_lin_Q*`).
 - **0.1 m shift**: the new model with the neighbor-displacement shift doubled (`zebra_masked5m_k3_log_lin_shift0p1_M2`).
 
-All columns were computed with the same code (`posthoc` defaults) on machine 161. The old column reproduces `assets/zebra_k3/comparison.md` exactly.
+All columns were computed with the same code (`posthoc` defaults) on machine 161. The old column reproduces `assets/zebra_group_escape/three_neighbors/comparison.md` exactly.
 
 ## Predictors
 

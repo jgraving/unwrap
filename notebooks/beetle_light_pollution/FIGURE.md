@@ -40,8 +40,8 @@ lines. Explanatory details live in the caption. The statistical
 estimands and 90% highest-density intervals match `plots.py`.
 
 A rendered review snapshot (SVG, PDF, PNG, HTML, and provenance) is checked in
-under [`assets/beetles-publication/`](../../assets/beetles-publication/). Regenerate
-that snapshot with `--output-dir assets/beetles-publication`.
+under [`assets/beetle_light_pollution/`](../../assets/beetle_light_pollution/). Regenerate
+that snapshot with `--output-dir assets/beetle_light_pollution`.
 
 ## Generate
 

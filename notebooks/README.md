@@ -25,15 +25,15 @@ describes their inputs and the checks used in their saved runs.
 The beetle figure can be regenerated as SVG and PDF from the saved posterior,
 without running the notebook or sampling again. See the
 [reproduction instructions](beetle_light_pollution/FIGURE.md) and the
-[rendered preview](../assets/beetles-publication/beetles_publication.png).
+[rendered preview](../assets/beetle_light_pollution/beetles_publication.png).
 
 The Goldshtein bat publication composite can be regenerated as PDF, PNG
 and a provenance JSON from the notebook's own code path, the pinned data
 and the pinned model fits (`python notebooks/bat_homing/figures.py
 --data-root …`). The flight maps use the bundled vector basemap from OpenStreetMap.
-See the [render instructions and caption](../assets/goldshtein-bats-layout-review/README.md)
+See the [render instructions and caption](../assets/bat_homing/README.md)
 and the
-[rendered preview](../assets/goldshtein-bats-layout-review/bat_composite.png).
+[rendered preview](../assets/bat_homing/bat_composite.png).
 
 ## Locust composite figure
 
@@ -63,10 +63,10 @@ axis. So every panel of the composite also appears in the notebook.
 
 The reference page is 900 x 600 pt and this one is 900 x 844, with the new row
 starting 44 pt under the reference page's second row. Rendered preview:
-[PDF](../assets/locust-circ-stats/locust_circ_stats_figure.pdf) ·
-[PNG](../assets/locust-circ-stats/locust_circ_stats_figure.png) ·
-[SVG](../assets/locust-circ-stats/locust_circ_stats_figure.svg) ·
-[provenance](../assets/locust-circ-stats/locust_circ_stats_figure.json).
+[PDF](../assets/locust_decision/locust_circ_stats_figure.pdf) ·
+[PNG](../assets/locust_decision/locust_circ_stats_figure.png) ·
+[SVG](../assets/locust_decision/locust_circ_stats_figure.svg) ·
+[provenance](../assets/locust_decision/locust_circ_stats_figure.json).
 
 ## Setup
 

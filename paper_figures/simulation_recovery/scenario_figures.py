@@ -38,7 +38,7 @@ from simulation_recovery.scenarios import (  # noqa: E402
     COVARIATE_MODELS, LOCUST_ESTIMATES, LOCUST_STEPS, SHARED_DIRECTION, STUDIES)
 
 #: Correlation of successive residual heading vectors left in the example data at
-#: their step lengths (``assets/heading-autocorrelation/heading_autocorrelation.json``).
+#: their step lengths (``assets/correlated_steps/heading_autocorrelation.json``).
 #: Only the zebra model has predictors that change from step to step. The predictors of the
 #: locusts (density and order) and the bats (treatment) differ between individuals.
 STEP_LEVEL_EXAMPLES = {"zebras": 0.42}

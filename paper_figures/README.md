@@ -18,7 +18,7 @@ headings that are only partly directed, correlated steps, and effects of
 density and order in the design of the locust study. `scenario_summary.py`
 writes its tables and `scenario_figures.py` its figures. `locust_steps.py`
 compares the steps of the simulated and the real locusts. See the
-[design and results](../assets/simulation-recovery/README.md).
+[design and results](../assets/paper_figures/simulation_recovery/README.md).
 
 `python tools/reproduce_paper.py` runs these scripts and those of the examples
 and rebuilds every figure of the paper (`--list` shows the names, `--only`

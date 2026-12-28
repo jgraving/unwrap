@@ -15,6 +15,6 @@
                model comparison (CLI);
 * ``scenario_figures``: figures of their results (CLI).
 
-The results and the figure are in ``assets/simulation-recovery/``, with a
+The results and the figure are in ``assets/paper_figures/simulation_recovery/``, with a
 README on the design, the sampling checks and what was found.
 """

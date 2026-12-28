@@ -40,7 +40,7 @@ def main(argv=None):
     manifest["original_panels"]["sha256"] = hashlib.sha256(source_svg.encode()).hexdigest()
     manifest["original_panels"]["extractor"] = "PyMuPDF " + fitz.VersionBind
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-    stem = ROOT / "assets/locust-density-publication/locust_density_publication"
+    stem = ROOT / "assets/locust_marching/locust_density_publication"
     before_svg = stem.with_suffix(".svg").read_text()
     root = ET.fromstring(before_svg)
     original_node = next(item for item in root if item.tag == "{"+figure.SVG+"}svg")

@@ -18,8 +18,8 @@ panels b, c and d are computed from the `unwrap-data` fits, and the layout
 constants in the script record the numbers measured off the page so they can be
 checked.
 
-The review snapshots in `assets/locust-circ-stats/` at the top level of the repository are the output of
+The review snapshots in `assets/locust_decision/` at the top level of the repository are the output of
 `python notebooks/locust_decision/figures.py composite` (PDF, PNG, SVG, an HTML review page and
 a provenance JSON), committed for the same reason as
-`assets/beetles-publication/`: so a reviewer can look at the rendered figure
+`assets/beetle_light_pollution/`: so a reviewer can look at the rendered figure
 without running the fit.

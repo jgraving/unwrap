@@ -89,7 +89,7 @@ CHECKOUT_CACHE_KEY = "locust-direction"
 #: Fixed date (2026-01-01 UTC) for the metadata of every rendered file.
 SOURCE_DATE_EPOCH = "1767225600"
 
-SIMULATION_RUNS = REPO / "assets" / "simulation-recovery" / "runs" / "results.tar.gz"
+SIMULATION_RUNS = REPO / "assets" / "paper_figures" / "simulation_recovery" / "runs" / "results.tar.gz"
 SCENARIO_RUNS = (SIMULATION_RUNS.with_name("scenarios.tar.xz"),
                  SIMULATION_RUNS.with_name("scenarios_locust_directions.tar.xz"))
 

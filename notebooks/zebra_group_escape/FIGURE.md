@@ -194,7 +194,7 @@ everything. With JAX installed (`pip install "unwrap-circular[jax]"`, or `jax[cu
 for a GPU) the LOIO table and the decomposition run in JAX; the NumPy
 versions give the same numbers to rounding error, more slowly.
 
-The outputs default to `assets/zebra-group-publication/`:
+The outputs default to `assets/zebra_group_escape/`:
 
 | Output | Content |
 | --- | --- |

@@ -585,7 +585,7 @@ def render(output_dir: Path, *, family="Arial") -> dict:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path,
-                        default=ROOT / "assets" / "graphical-abstract")
+                        default=ROOT / "assets" / "paper_figures" / "graphical_abstract")
     parser.add_argument("--font-family", default="Arial",
                         help="text font (CI uses 'Liberation Sans')")
     parser.add_argument("--font-dir", type=Path, help="register the fonts in this folder")

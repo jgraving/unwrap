@@ -2,7 +2,7 @@
 
 [PDF](bat_onset_examples.pdf) · [PNG](bat_onset_examples.png) · [Data](bat_onset_examples.json)
 
-Supplement to panel d of the [bat homing composite](../goldshtein-bats-layout-review/README.md),
+Supplement to panel d of the [bat homing composite](../README.md),
 from the same pinned mixture fit. Each column is one flight, labeled by tag number and
 treatment, chosen to show where one switch describes a flight well and where it does not.
 

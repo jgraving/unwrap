@@ -107,7 +107,7 @@ source(file.path(repo_root, "notebooks_r", "paper_style.R"))
 theme_set(theme_paper())
 # The committed snapshot of the paper figure, for its photographs and
 # stimulus artwork (panels a-e).
-PAPER_FIGURE <- file.path(repo_root, "assets", "locust-density-publication",
+PAPER_FIGURE <- file.path(repo_root, "assets", "locust_marching",
   "locust_density_publication.png")
 
 SEED <- 123

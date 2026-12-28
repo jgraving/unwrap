@@ -62,7 +62,7 @@ python paper_figures/graphical_abstract/figure.py --font-dir /path/to/arial-font
 
 It takes about a minute, runs offline, and writes the SVG, PDF, PNG and
 HTML exports and a JSON record (hashes, fonts, sampler settings and
-diagnostics) to `assets/graphical-abstract/`. Omit `--font-dir` if Arial
+diagnostics) to `assets/paper_figures/graphical_abstract/`. Omit `--font-dir` if Arial
 is installed. All text is Arial except the code in panel b, which is set
 in DejaVu Sans Mono (it ships with Matplotlib). CI renders twice with
 Liberation Sans and compares the outputs byte for byte.

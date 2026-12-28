@@ -145,7 +145,7 @@ sector <- beetle_floodlight_sector(repo_root)
 ```{r}
 #| cell-id: "schematic"
 # Drawn by the Python code of the main figure.
-show_paper_figure(file.path(repo_root, "assets", "beetles-publication",
+show_paper_figure(file.path(repo_root, "assets", "beetle_light_pollution",
   "beetles_publication.svg"), region = c(0, 0, 0.53, 0.56))
 ```
 
