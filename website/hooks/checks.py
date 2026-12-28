@@ -70,6 +70,12 @@ def _on_ring(degrees, radius=22, cls="obs"):
     )
 
 
+def _held_out(degrees, radius):
+    """An empty circle at the place of an individual on a ring."""
+    x, y = 32 + radius * math.sin(math.radians(degrees)), 32 - radius * math.cos(math.radians(degrees))
+    return f'<circle class="uw-art__line uw-art__line--b" cx="{x:.1f}" cy="{y:.1f}" r="3"/>'
+
+
 def _compare():
     # One row per model: a score with its interval, the best one in amber.
     rows = [(12, 48, 6, "b"), (25, 38, 7, "a"), (38, 31, 7, "a"), (51, 20, 8, "a")]
@@ -109,11 +115,10 @@ _LAKE = (
 DRAWINGS = {
     # A few models scored against each other.
     "compare": drawing(_compare(), ring=False),
-    # The individuals on a ring, with one taken out.
+    # The individuals on a ring, with an empty circle for the one held out.
     "leave_out": drawing(
-        _on_ring([-150, -115, -75, -40, -10, 20, 85, 120, 160], 15),
-        line([(45.5, 25), (52, 21.5)], "axis"),
-        dot(55, 20, "b", 3),
+        _on_ring([-160, -125, -90, -55, -20, 15, 85, 120, 155], 22),
+        _held_out(50, 22),
     ),
     # Softplus against the exponential.
     "link": drawing(
