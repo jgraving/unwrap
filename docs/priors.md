@@ -101,38 +101,31 @@ especially with few animals.
 
 ### When a wide hyperprior does not sample
 
-Start wide, and expect that some models will not sample. One common reason is
-that a wide hyperprior lets $\kappa_\mu$ become small. The animals' directions are then nearly uniform,
-and the data hardly identify the population direction, because any rotation of
-it can be undone by rotating every animal. The sampler can wander along that
-ridge, with divergences, high $\hat R$ and very low effective sample sizes.
+A wide hyperprior does not work for every model. When $\kappa_\mu$ can be
+close to zero, the animals' directions are nearly uniform and the data hardly
+identify the population direction. Any rotation of it can be undone by rotating
+every animal, so the sampler can wander, with divergences, high $\hat R$ and
+very low effective sample sizes. If your model does not sample, try these steps
+in order:
 
-This is how wide hyperpriors on $\kappa_\mu$ did in the example studies
-([jgraving/unwrap#738](https://github.com/jgraving/unwrap/issues/738) lists every prior that we tried):
-
-| Model | Wide hyperprior | Did it sample? | What the study uses |
-| --- | --- | --- | --- |
-| [Bats](notebooks/bat_homing.ipynb), mixture | LogNormal($\log 10$, 1) | Yes, with the same conclusions | LogNormal($\log 30$, 0.5) |
-| [Locust decision](notebooks/locust_decision.ipynb), one and two directions | LogNormal($\log 30$, 0.5) | No, both narrowly missed the checks | LogNormal($\log 30$, 0.3), the only one of three widths with which both passed |
-| [Beetles](notebooks/beetle_light_pollution.ipynb), models with a population direction with the light off | LogNormal($\log 5$, 1) | No, over 1,800 divergences and $\hat R$ of 1.5 | No population direction with the light off |
-| [Zebras](notebooks/zebra_group_escape.ipynb), before and after the approach | LogNormal($\log 2$, 2) | Narrowly missed with the directions sampled, passed with them integrated out | LogNormal($\log 2$, 2), directions integrated out |
-
-If your model does not sample, try these steps in order:
-
-1. Integrate the animals' mean directions out of the likelihood with a
+1. **Integrate out the animals' mean directions** with a
    [marginal von Mises model](math/marginal-von-mises.md), where your model
-   allows it. This model does not cover mixtures.
-2. Give the population direction a Normal(0, $2\pi$) prior. Wrapped onto the
-   circle it is almost uniform, but it stops the chains from drifting through many
-   full turns, which a flat prior on an unbounded number allows.
-3. If neither helps, tighten the hyperprior in small steps and use the widest
-   one that samples. Report which hyperpriors failed, whether the
-   posterior of $\kappa_\mu$ lies outside the bulk of the hyperprior, and which
-   conclusions depend on it.
+   allows it. This model does not cover mixtures. A model of the
+   [zebras](notebooks/zebra_group_escape.ipynb) before and after the approach
+   narrowly failed with the directions sampled and passed, with the same
+   priors, once they were integrated out.
+2. **Give the population direction a Normal(0, $2\pi$) prior.** A flat prior on
+   an unbounded number lets the chains drift through many full turns. This one
+   prevents it and is still almost uniform once wrapped onto the circle.
+3. **Leave out the population direction** if the animals do not share one, as
+   for the [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
+4. **Tighten the hyperprior in small steps**, and use the widest one that
+   samples. For the [locust decision](notebooks/locust_decision.ipynb) models
+   this was LogNormal($\log 30$, 0.3). Report which hyperpriors failed and which
+   conclusions depend on the choice.
 
-If the model fails only when $\kappa_\mu$ can be small, the animals may share
-no direction. A model without a population direction, as for the beetles
-with the light off, is then an alternative to a tighter hyperprior.
+[jgraving/unwrap#738](https://github.com/jgraving/unwrap/issues/738) lists every
+hyperprior that we tried in the example studies.
 
 If your conclusion depends on the hyperprior, fit the model with a second one
 and compare. If a fit fails its checks, report the hyperprior and the
