@@ -343,9 +343,12 @@ locust_decision:
       comparison is not reliable, because the one-direction model does not
       converge. The between-individual concentration depends on the prior: for
       the two directions it is about 29 and 25 with 0.1, 23 and 11 with 0.3, and
-      13 and 8 with 0.5. The fits with 0.5 narrowly miss the sampling checks, so
-      their numbers are approximate. With 0.3 both models pass, the
-      one-direction model only narrowly.
+      13 and 8 with 0.5. With 0.5 neither model passes the sampling checks, so
+      those numbers are uncertain: the fit with two directions has an R-hat of
+      1.035 (limit 1.01) and an effective sample size of 167 (limit 400), and
+      the fit with one direction has 4 divergences. With 0.3 both pass, but the
+      one-direction model misses the R-hat limit with one of four random seeds
+      (1.013).
     results:
       - locust_decision/checks/results/direction_prior.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors
