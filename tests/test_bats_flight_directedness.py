@@ -63,17 +63,23 @@ def test_population_curve_weights_steps_and_drops_thin_bins():
     assert list(curve["n_tags_by_x"]) == [n_individuals - 1, n_individuals]
 
 
+def flight_directedness(steps):
+    """``figures.flight_directedness`` of one treatment, with mu = 0 and kappa = 3."""
+    steps = steps.assign(treatment=1, gap_before=0)
+    draws = xr.DataArray(np.ones((1, 4, len(steps))), dims=("chain", "draw", "obs"))
+    posterior = xr.Dataset({"mu": 0 * draws, "kappa": 3 * draws})
+    return figures.flight_directedness(
+        {"df_track": steps, "track_w_treat": steps,
+         "idata_vmu": SimpleNamespace(posterior=posterior)}, posthoc, [1])
+
+
 def test_values_are_raw_and_the_onset_is_the_change_point():
     """A step away from the goal shows in the heatmap, and the onset stays at the start."""
     n, turn = 30, 6
     theta = np.zeros(n)
     theta[turn] = np.deg2rad(80)
-    steps = pd.DataFrame({"tag": "a", "treatment": 1, "HeadingRadians": theta, "gap_before": 0})
-    draws = xr.DataArray(np.ones((1, 4, n)), dims=("chain", "draw", "obs"))
-    posterior = xr.Dataset({"mu": 0 * draws, "kappa": 3 * draws})
-    route, heatmaps, onsets, _ = figures.flight_directedness(
-        {"df_track": steps, "track_w_treat": steps,
-         "idata_vmu": SimpleNamespace(posterior=posterior)}, posthoc, [1])
+    route, heatmaps, onsets, _ = flight_directedness(pd.DataFrame(
+        {"tag": "a", "HeadingRadians": theta, "dist_to_dest_m": 100.0}))
     raw = directed_probability(theta, 0.0, 3.0)
     np.testing.assert_allclose(heatmaps[1][0], raw)
     np.testing.assert_allclose(route, raw)
@@ -82,6 +88,70 @@ def test_values_are_raw_and_the_onset_is_the_change_point():
     assert kind == "flight_start"
     np.testing.assert_allclose(onset, (n - 1) * figures.source.STEP_LENGTH_M / 1000)
     assert start > onset > end
+
+
+def test_each_bat_counts_equally_at_a_distance_from_the_destination():
+    """One bat stays 20 steps in the nearest bin and flies away from the destination."""
+    steps = pd.concat([pd.DataFrame({"tag": tag, "HeadingRadians": theta, "dist_to_dest_m": 50.0},
+                                    index=range(n))
+                       for tag, theta, n in [("a", np.pi, 20), *((tag, 0.0, 2) for tag in "bcde")]],
+                      ignore_index=True)
+    *_, curves = flight_directedness(steps)
+    away, toward = directed_probability(np.array([np.pi, 0.0]), 0.0, 3.0)
+    np.testing.assert_allclose(curves["destination"][1]["mean"], [(away + 4 * toward) / 5])
+
+
+def test_alignment_puts_the_first_directed_step_after_the_onset():
+    rng = np.random.default_rng(0)
+    log_ratio = np.repeat(np.r_[np.full(10, -8.0), np.full(20, 8.0)][:, None], 6, axis=1)
+    usable = np.ones(30, bool)
+    usable[12] = False
+    onsets = posthoc.sample_onsets(log_ratio, usable, rng)
+    np.testing.assert_array_equal(onsets, 10)
+    aligned = posthoc.align_to_onset(log_ratio, usable, onsets, before=15, after=25)
+    assert np.isnan(aligned[:5]).all() and np.isnan(aligned[35:]).all()  # beyond the flight
+    assert np.isnan(aligned[17]).all()                                   # the unusable step
+    assert (aligned[5:15] == -8).all() and (aligned[[15, 16, 34]] == 8).all()
+    never = posthoc.sample_onsets(-log_ratio[10:], usable[10:], rng)
+    assert (never == 20).all()
+    assert np.isnan(posthoc.align_to_onset(log_ratio[10:], usable[10:], never, 5, 5)).all()
+
+
+def test_onset_samples_follow_the_onset_probability():
+    draws = 40_000
+    log_ratio = np.repeat(np.array([-1.0, 0.5, -0.4, 0.8, 0.2])[:, None], draws, axis=1)
+    usable = np.array([True, True, True, False, True])
+    onsets = posthoc.sample_onsets(log_ratio, usable, np.random.default_rng(1))
+    np.testing.assert_allclose(np.bincount(onsets, minlength=6) / draws,
+                               posthoc.onset_probability(log_ratio, usable), atol=0.01)
+
+
+def test_cumulative_probability_sums_outward_from_the_onset():
+    aligned = np.array([np.nan, -1.0, np.nan, -2.0, 1.0, 0.5, np.nan])[:, None]
+    probability = posthoc.cumulative_probability(aligned, before=4)[:, 0]
+    np.testing.assert_allclose(probability[1:6], 1 / (1 + np.exp(-np.array([-3, -2, -2, 1, 1.5]))))
+    assert np.isnan(probability[[0, 6]]).all()       # beyond the ends of the flight
+
+
+def test_null_directedness_is_the_mean_of_simulated_headings():
+    rng = np.random.default_rng(2)
+    undirected, directed = posthoc.null_directedness(np.array([2.0, 6.0]))
+    for i, kappa in enumerate((2.0, 6.0)):
+        uniform = directed_probability(rng.uniform(-np.pi, np.pi, 200_000), 0.0, kappa)
+        von_mises = directed_probability(rng.vonmises(0.0, kappa, 200_000), 0.0, kappa)
+        np.testing.assert_allclose([undirected[i], directed[i]],
+                                   [uniform.mean(), von_mises.mean()], atol=0.005)
+
+
+def test_mean_over_bats_weights_steps_and_drops_thin_bins():
+    counts = np.ones((5, 2, 20))
+    counts[0, 0] = 3
+    counts[1, 1] = 0
+    sums = counts * np.array([0.2, 0.8, 0.8, 0.8, 0.8])[:, None, None]
+    curve = posthoc.mean_over_bats(sums, counts, min_bats=5)
+    np.testing.assert_allclose(curve["mean"][0], (3 * 0.2 + 4 * 0.8) / 7)
+    assert curve["lo"][0] < curve["mean"][0] < curve["hi"][0]
+    assert np.isnan([curve[name][1] for name in ("mean", "lo", "hi")]).all()
 
 
 def test_onset_table_and_summary_describe_each_peak():
