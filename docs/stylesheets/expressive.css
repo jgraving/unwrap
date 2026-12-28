@@ -6,8 +6,8 @@
 
 @font-face {
   font-family: "Google Sans Flex";
-  src: url("../assets/fonts/google-sans-flex-v5-web.woff2") format("woff2-variations"),
-       url("../assets/fonts/google-sans-flex-v5-web.woff2") format("woff2");
+  src: url("../assets/fonts/google-sans-flex-v5-site.woff2") format("woff2-variations"),
+       url("../assets/fonts/google-sans-flex-v5-site.woff2") format("woff2");
   font-weight: 350 700;
   font-stretch: 95% 108%;
   font-style: oblique 0deg 6deg;
