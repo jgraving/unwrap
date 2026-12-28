@@ -441,15 +441,15 @@ save_figure(predictive_density_plot(predictive), "order_density_predictive_densi
 
 At a density of 64 locusts per m², the predictive density between individuals increases from 0.21 [0.17, 0.25] at order 0 to 1.03 [0.93, 1.14] at order 1, and within individuals from 0.25 [0.23, 0.26] to 0.95 [0.86, 1.03]. The density of the group matters mainly when the group is ordered.
 
-The next figure combines both levels. It shows the predicted headings at the **population level**, averaged over the mean directions and concentrations of individuals.
+The next figure shows the same two densities around the whole circle in every condition: of the mean directions of different locusts (**a**, between individuals) and of the headings of one locust with a typical concentration, whose mean direction is the population mean (**b**, within individuals). Both panels use the same radial scale.
 
 ```{r}
 #| cell-id: "new-locust-polar"
-# Population-level heading distribution in each condition (median and
-# 90% HDI), per order (top row) and per density (bottom row).
+# Predictive densities between (a) and within individuals (b), as medians with
+# 90% HDIs, with one circle per order (top) and per density (bottom).
 polar_stats <- direction_agreement_polar(fit, data)
 save_figure(polar_pdfs_plot(polar_stats$pdf_summary, polar_stats$theta),
-  "order_density_polar_pdfs_grid", 11, 4.6)
+  "order_density_polar_pdfs_grid", 11, 9.4)
 ```
 
 ## Check the model against the data

@@ -22,9 +22,9 @@ from .direction_agreement import (
 from .order_density_effects import (
     population_draws,
     new_animal_alignment,
-    new_animal_pdf,
     order_effects,
     effects_table,
+    level_pdfs,
     observed_agreement,
     observed_resultant_lengths,
     alignment_stats,

@@ -311,21 +311,23 @@ def test_step_comparison_pairs_the_animals():
 
 
 def test_new_animal_predictions_match_simulated_animals():
-    """The closed form and the quadrature against animals drawn from the model."""
+    """The alignment and the densities at the two levels against animals drawn
+    from the model."""
     rng = np.random.default_rng(8)
     mu, eta, kmu, sigma = (np.array([[v]]) for v in (0.3, 0.5, 1.7, 0.6))
     theta = np.linspace(-np.pi, np.pi, 400, endpoint=False)
-    pdf = posthoc.new_animal_pdf(theta[None, :], mu, eta, kmu, sigma)[0]
-    step = theta[1] - theta[0]
-    assert pdf.sum() * step == pytest.approx(1.0)
+    pdfs = posthoc.level_pdfs(theta[None, :], mu, eta, kmu)
     align = posthoc.new_animal_alignment(mu, eta, kmu, sigma)[0, 0]
-    assert (pdf * np.cos(theta)).sum() * step == pytest.approx(align, abs=1e-6)
     n = 400_000
     kappa = np.exp(0.5 + 0.6 * rng.normal(size=n))
     y = rng.vonmises(rng.vonmises(0.3, 1.7, n), kappa)
     assert np.cos(y).mean() == pytest.approx(align, abs=0.005)
-    density = np.histogram(y, bins=20, range=(-np.pi, np.pi), density=True)[0]
-    np.testing.assert_allclose(density, pdf.reshape(20, 20).mean(1), atol=0.01)
+    simulated = {"between": rng.vonmises(0.3, 1.7, n), "within": rng.vonmises(0.3, np.exp(0.5), n)}
+    for level, angles in simulated.items():
+        pdf = pdfs[level][0]
+        assert pdf.sum() * (theta[1] - theta[0]) == pytest.approx(1.0)
+        density = np.histogram(angles, bins=20, range=(-np.pi, np.pi), density=True)[0]
+        np.testing.assert_allclose(density, pdf.reshape(20, 20).mean(1), atol=0.01)
 
 
 @pytest.fixture(scope="module")
