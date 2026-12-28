@@ -123,8 +123,10 @@ show_figure <- function(plot, name, width, height, res = 110, raster = FALSE,
 # Dense figures that fall back to a PNG are re-encoded with a 256-colour
 # palette, as the Python notebooks do (unwrap.plots._palette_png): plots use
 # few colours, so the file is several times smaller and looks the same. The
-# palette is a 32-step grey ramp (antialiased text and axes) plus the most
-# frequent colours; every pixel maps to its nearest palette colour, with no
+# palette is a 32-step grey ramp (antialiased text and axes) plus colours added
+# one at a time, each the one with the largest remaining error (its number of pixels
+# times the squared distance to the palette), so the many rare colours of a
+# gradient are covered too. Every pixel maps to its nearest palette colour, with no
 # dithering. Written with base R, png and digest (crc32), since no package in
 # the pinned environment writes indexed PNGs.
 #' Re-encode a PNG file with a 256-colour palette
@@ -148,11 +150,17 @@ palette_png <- function(file, colors = 256L) {
   if (length(uniq) <= colors) {
     pal <- uniq
   } else {
-    # a grey ramp for antialiased text and axes, then the most frequent colours
+    # a grey ramp for antialiased text and axes, then the colours with the largest error
     grey <- round(seq(0, 255, length.out = 32L))
     grey <- grey * 65536L + grey * 256L + grey
-    frequent <- uniq[order(counts, decreasing = TRUE)]
-    pal <- c(grey, head(frequent[!frequent %in% grey], colors - length(grey)))
+    rgb <- cbind(uniq %/% 65536L, (uniq %/% 256L) %% 256L, uniq %% 256L)
+    distance <- function(k) colSums((t(rgb) - c(k %/% 65536L, (k %/% 256L) %% 256L, k %% 256L))^2)
+    pal <- grey
+    error <- do.call(pmin, lapply(grey, distance))
+    while (length(pal) < colors && any(error > 0)) {
+      pal <- c(pal, uniq[which.max(counts * error)])
+      error <- pmin(error, distance(pal[length(pal)]))
+    }
   }
   # nearest palette colour for each distinct colour
   ur <- uniq %/% 65536L; ug <- (uniq %/% 256L) %% 256L; ub <- uniq %% 256L
