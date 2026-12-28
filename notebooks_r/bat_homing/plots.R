@@ -103,8 +103,8 @@ individual_curve_plot <- function(curves) {
 
 # The basemap of the study area (OpenStreetMap), in UTM zone 36N.
 read_basemap <- function(repo_root) {
-  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "assets",
-    "goldshtein_bats_figure", "basemap_osm.geojson.gz")), quiet = TRUE)
+  osm <- sf::st_read(paste0("/vsigzip/", file.path(repo_root, "notebooks", "bat_homing",
+    "assets", "basemap_osm.geojson.gz")), quiet = TRUE)
   sf::st_transform(osm, 32636)
 }
 

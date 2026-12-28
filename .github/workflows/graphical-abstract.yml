@@ -3,9 +3,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/graphical-abstract.yml'
-      - 'notebooks/graphical_abstract.py'
-      - 'notebooks/graphical_abstract_model.py'
-      - 'notebooks/assets/graphical_abstract/**'
+      - 'paper_figures/graphical_abstract/**'
       - 'tests/test_graphical_abstract.py'
       - 'unwrap/circular.py'
       - 'unwrap/diagnostics.py'
@@ -66,10 +64,10 @@ jobs:
           uv pip install -e '.[test,figure]'
       - name: Refresh exports twice and compare (Liberation Sans)
         run: |
-          uv run --no-project python notebooks/graphical_abstract.py \
+          uv run --no-project python paper_figures/graphical_abstract/figure.py \
             --font-family "Liberation Sans" \
             --output-dir /tmp/graphical-abstract-ci-1
-          uv run --no-project python notebooks/graphical_abstract.py \
+          uv run --no-project python paper_figures/graphical_abstract/figure.py \
             --font-family "Liberation Sans" \
             --output-dir /tmp/graphical-abstract-ci-2
           diff -qr /tmp/graphical-abstract-ci-1 /tmp/graphical-abstract-ci-2

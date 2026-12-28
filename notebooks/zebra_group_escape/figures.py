@@ -9,9 +9,8 @@ bearings, two drone frames, and the five step-level group fits of the
 notebook, all pinned to ``jgraving/unwrap-data`` revisions with SHA-256
 checksums. Nothing is sampled, refit, or downloaded outside those revisions.
 
-* a  the escape map (mosaic, trajectories, distance-placed orientation
-     arrows) with two circular callouts of real drone frames and the
-     postures on them, drawn by the ``draw_escape_map`` stack of ``plots``;
+* a  the map of the 5 m steps on the mosaic (``plots.draw_step_map``) with
+     two circular callouts of real drone frames and the postures on them;
 * b  one step's predictors from the pose data (outlined poses, 3 nearest);
 * c-l  the step-level group models (see :data:`GROUP_CAPTION`), from
      summaries of the fits computed by ``posthoc`` (cached on disk, see
@@ -70,7 +69,7 @@ NB = HERE.parent
 ROOT = NB.parent
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
-ASSETS = NB / "assets" / "zebra_publication"
+ASSETS = NB / "zebra_group_escape" / "assets"
 
 #: jgraving/unwrap-data revision carrying the map data, the zebra
 #: positions and the zebra fit cache (jgraving/unwrap-data#41). The zebra
@@ -157,15 +156,6 @@ MOSAIC_MAX_SIDE_PX = 2600       # downsampled mosaic side (house value)
 #: The published composite embeds the mosaic as a 640 x 1940 px raster.
 # Limit the input raster before clipping it to the displayed map window.
 MOSAIC_EMBED_SIDE = 1940         # long side of the embedded mosaic, px
-#: Trajectory vertex spacing (meters) for the composite's map panel:
-# one meter is 2.26 points at the panel's 0.443 m/pt, so the
-# distance-decimated polylines stay subpixel-faithful at panel
-# scale. The 18 tracks cover ~48.4 km of travel; at this spacing the
-# vector export keeps ~48k line segments, the size at which the SVG
-# backend (one element per collection segment) stays in the house
-# artwork range. The published composite flattens its own
-# trajectories into a ~640-px-wide raster with no finer detail.
-MAP_VERTEX_SPACING_M = 1.0
 
 # ---------------------------------------------------------------------------
 # Layout, in page points, origin top-left (the published composite's,
@@ -184,7 +174,6 @@ INSET_PRE = dict(center=(115.04, 331.45), r=65.25, side=208.7775, rotation=-90,
 INSET_POST = dict(center=(115.04, 743.02), r=67.16, side=214.9035, rotation=-45,
                   arrow=((149.63, 713.68), (108.58, 750.25)), anchor_frame=80780,
                   asset="drone_inset_post.jpg")
-ANCHOR_WINDOW_FRAMES = 15       # +/- 0.5 s at 30 fps
 #: The callouts show real drone frames of the focal zebra
 #: (``FOCAL_TRACK``) with every tracked zebra's posture drawn on top. The
 #: two crops are north-up, 16 m square, georeferenced in the posture
@@ -237,8 +226,8 @@ G_MAP_LEGEND_ANCHOR = (0.30, 0.51)
 # 1.519. The heading arrows' nominal length is still 12 UTM meters.
 MAP_ARROW_SCALE = 1.5188
 #: Map styling (lighter than the published artwork).
-G_MAP = dict(arrows_every_m=8.0, arrow_scale=1.2, arrow_edge=0.9,
-             other_alpha=0.75, other_lw=0.6, focal_lw=1.8,
+G_MAP = dict(focal_lw=3.0, edge_lw=0.8,
+             neighbor_alpha=0.75, neighbor_lw=0.8,
              ring_lw=3.2, cone_lw=2.0, halo_lw=0.0,
              saturation=0.55, brightness=0.72)
 
@@ -270,7 +259,7 @@ PREVIEW_SCALE = 2               # PNG preview: 2 pixels per page point
 SCARE_FRAME_NOTE = (
     "The raw per-frame pre_scare flag flips at frame 53902 for all 18 "
     "observation088 tracks, while scare_frames.csv lists observation088 at "
-    "frame 72703. The map splits pre- and post-approach arrows at the "
+    "frame 72703. The map splits pre- and post-approach steps at the "
     "scare_frames.csv frame (72703), the frame the models use."
 )
 
@@ -544,11 +533,10 @@ GROUP_CAPTION = (
     'drone flights (observations 066, 074, 083 and 088; 59 individuals: 18,'
     ' 12, 11 and 18 respectively); panels a and e show one approach '
     '(observation088, 18 tracked individuals), and panels b and f-j all four '
-    'flights. (a) Georeferenced trajectories on the aerial orthomosaic of '
-    'the grazing site: the focal individual in black, its neighbors (the rest'
-    " of the group) in white, with the focal individual's body orientation every 8 m of "
-    'straight-line travel as arrows (orange before the approach, purple '
-    'after). The circular insets show the drone video frame at the moment '
+    'flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of '
+    'the grazing site: the steps of the focal individual in color (orange before '
+    'the approach, purple after) and those of its neighbors (the rest of the group) '
+    'in white. The circular insets show the drone video frame at the moment '
     'indicated by each callout (upper: a fast walk 33 min before the approach; '
     'lower: walking in a dense group 2.1 min after it, with six individuals '
     'within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal '
@@ -877,13 +865,11 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
                   group_fit_dir=None, cache_dir=None, before_after_fit=None):
     """Load every input and assemble the drawing context.
 
-    Returns a dict with the mosaic array + extent, the posture/bearing
-    tables, the inset anchor positions and arrow bearings, the callout
-    frames, and the group models' summaries (:func:`load_group_context`).
+    Returns a dict with the mosaic array + extent, the inset anchor
+    positions, the callout frames, and the group models' summaries (:func:`load_group_context`).
     """
     from unwrap.datasets import (load_zebra_group_escape_mosaic,
-                                 load_zebra_group_escape_postures,
-                                 load_zebra_group_escape_raw)
+                                 load_zebra_group_escape_postures)
     from zebra_group_escape import data as preprocess
 
     root = Path(data_root)
@@ -894,25 +880,13 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
     inputs = sorted(Path(name) for name in INPUT_HASHES)
     posture_tracks = [int(path.stem.removeprefix(f"{OBS}-")) for path in inputs
                       if path.parent == Path("zebra_bearings/postures")]
-    bearing_tracks = [path.stem for path in inputs
-                      if path.parent == Path("zebra_bearings/raw")]
     df_pos = load_zebra_group_escape_postures(data_root=root, observation=OBS,
                                               tracks=posture_tracks)
-    # Drop tracking glitches and break the lines at jumps, as the models do
-    # (data.mask_glitches).
+    # Drop tracking glitches, as the models do (data.mask_glitches).
     df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
     df_pos, _ = preprocess.mask_glitches(df_pos)
-    df_bearings = load_zebra_group_escape_raw(data_root=root, tracks=bearing_tracks)
-    # The raw pre_scare flag flips at frame 53902, not at this flight's
-    # approach (see SCARE_FRAME_NOTE); the map is split at this flight's own
-    # approach frame instead, as the models do.
-    scare = preprocess.load_scare_frames(root)[OBS]
-    df_bearings = df_bearings.assign(pre_scare=df_bearings["frame"] < scare)
-
     pos = df_pos.loc[df_pos["track_number"] == FOCAL_TRACK] \
                 .sort_values("frame")
-    bear = df_bearings.loc[df_bearings["track_number"] == FOCAL_TRACK] \
-                     .sort_values("frame").set_index("frame")
     anchors = {}
     for key in ("pre", "post"):
         f0 = int(G_INSET_FRAMES[key])
@@ -920,23 +894,10 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
             raise ValueError(f"Anchor frame {f0} missing from the focal track")
         row = pos.loc[pos["frame"] == f0]
         x, y = float(row["kp0_x"].iloc[0]), float(row["kp0_y"].iloc[0])
-        window = bear.loc[
-            (bear.index >= f0 - ANCHOR_WINDOW_FRAMES)
-            & (bear.index <= f0 + ANCHOR_WINDOW_FRAMES),
-            "compass_bearing"].dropna().to_numpy(float)
-        if window.size < 10:
-            raise ValueError(f"Too few bearings around anchor frame {f0}")
-        math = np.deg2rad(90.0 - window)
-        mean_bearing = float(
-            (90.0 - np.rad2deg(np.arctan2(np.sin(math).mean(),
-                                          np.cos(math).mean()))) % 360.0)
-        anchors[key] = {"frame": f0, "pos": [x, y],
-                        "arrow_bearing_deg": mean_bearing,
-                        "n_window": int(window.size)}
+        anchors[key] = {"frame": f0, "pos": [x, y]}
 
     return {
         "img": img, "extent": tuple(float(v) for v in extent),
-        "df_pos": df_pos, "df_bearings": df_bearings,
         "anchors": anchors,
         "photo": ASSETS / "zebra_photo.jpg",
         "group": load_group_context(root, group_fit_dir, cache_dir, before_after_fit),
@@ -2348,40 +2309,21 @@ def draw_figure(ctx, *, family="Arial"):
         base.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor="white",
                                  edgecolor="none", zorder=2))
 
-        # -- panel a: the escape map ----------------------------------------
+        # -- panel a: the map of the steps ----------------------------------------
         map_ax = corner_axes(page, map_rect(MAP_RECT, ms), aspect="equal",
                              zorder=4)
-        # A muted mosaic so the tracks read first, fainter non-focal tracks,
-        # and few, fine arrows.
-        a_scale = G_MAP["arrow_scale"]
-        plots.draw_escape_map(
-            map_ax, muted_mosaic(ctx["img"]),
-            ctx["extent"], ctx["df_pos"],
-            ctx["df_bearings"], FOCAL_TRACK,
-            arrow_mode="distance",
-            arrows_every_m=G_MAP["arrows_every_m"],
-            arrow_length=12.0,
-            tail_width_pt=1.2 * a_scale,
-            head_width_pt=6.0 * a_scale,
-            head_length_pt=7.5 * a_scale,
-            arrow_shrink_pt=2.0 * a_scale,
-            arrow_edge_width=G_MAP["arrow_edge"],
-            arrow_alpha=1.0,
-            other_alpha=G_MAP["other_alpha"],
-            other_lw=G_MAP["other_lw"],
-            focal_lw=G_MAP["focal_lw"],
-            other_stride=3, focal_stride=2, frame_max=FRAME_MAX,
-            decimate_m=MAP_VERTEX_SPACING_M)
+        # A muted mosaic so the steps read first. The steps are those of the
+        # models (data.build_step_table).
+        df = ctx["group"]["df"]
+        plots.draw_step_map(
+            map_ax, df[df["Observation"] == OBS], FOCAL_TRACK,
+            img=muted_mosaic(ctx["img"]), extent=ctx["extent"],
+            **{k: G_MAP[k] for k in ("focal_lw", "edge_lw", "neighbor_alpha", "neighbor_lw")})
         map_ax.images[0].set_interpolation("none")
-        plots.finish_escape_map(
-            map_ax, ctx["extent"], PANEL_XLIM, PANEL_YLIM, None,
-            "black", G_MAP["focal_lw"], "white", pre, post,
-            tight_layout=False, legend_loc="center",
-            legend_anchor=G_MAP_LEGEND_ANCHOR, fancybox=True,
-            legend_arrow_size=9,
-            legend_arrow_edge_width=MAP_ARROW_SCALE,
-            framealpha=0.85, scale_bar=False, compass=False,
-            period_labels=("Pre-approach", "Post-approach"))
+        plots.finish_step_map(map_ax, PANEL_XLIM, PANEL_YLIM)
+        plots.step_map_legend(map_ax, lw=G_MAP["focal_lw"], loc="center",
+                              bbox_to_anchor=G_MAP_LEGEND_ANCHOR, fancybox=True,
+                              framealpha=0.85)
 
         # -- panels d-j: the group models -----------------------------------
         draw_group_panels(page, ctx["group"], sizes)
@@ -2552,8 +2494,7 @@ def main_composite(argv=None):
                        "xlim": list(PANEL_XLIM), "ylim": list(PANEL_YLIM),
                        "mosaic_qlim": list(MOSAIC_YLIM),
                        "mosaic_max_side_px": MOSAIC_MAX_SIDE_PX,
-                       "mosaic_embed_side_px": MOSAIC_EMBED_SIDE,
-                       "trajectory_vertex_spacing_m": MAP_VERTEX_SPACING_M},
+                       "mosaic_embed_side_px": MOSAIC_EMBED_SIDE},
         "artwork": artwork,
         "inset_anchors": ctx["anchors"],
         "scare_frame_note": SCARE_FRAME_NOTE,

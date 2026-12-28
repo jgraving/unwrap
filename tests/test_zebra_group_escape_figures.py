@@ -193,7 +193,6 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     monkeypatch.setattr(figure, "INPUT_HASHES", pins)
     monkeypatch.setitem(figure.G_INSET_FRAMES, "pre", 10)
     monkeypatch.setitem(figure.G_INSET_FRAMES, "post", 60)
-    monkeypatch.setattr(figure, "ANCHOR_WINDOW_FRAMES", 5)
     monkeypatch.setattr(figure, "load_group_context",
                         lambda root, group_fit_dir, cache_dir, before_after_fit: {})
     monkeypatch.setattr(figure, "load_frame_insets", lambda root: {})
@@ -202,11 +201,8 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
                         lambda **kwargs: (np.zeros((2, 2, 4)), (0, 1, 0, 1)))
 
     ctx = figure.build_context(figure.prepare_inputs(tmp_path))
-    pd.testing.assert_frame_equal(ctx["df_pos"], pos.assign(segment=0))
-    pd.testing.assert_frame_equal(
-        ctx["df_bearings"], bearings.assign(pre_scare=bearings["frame"] < 50))
-    assert ctx["anchors"]["pre"]["frame"] == 10
-    assert ctx["anchors"]["post"]["arrow_bearing_deg"] == pytest.approx(90.0)
+    assert ctx["anchors"]["pre"] == {"frame": 10, "pos": [1.0, 2.0]}
+    assert ctx["anchors"]["post"]["frame"] == 60
 
 
 def test_committed_assets_match_manifest():

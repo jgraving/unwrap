@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "notebooks"))
 
-import normative_mechanistic_models as models  # noqa: E402
+from normative_mechanistic import models  # noqa: E402
 from unwrap.circular import wrap_pi  # noqa: E402
 from unwrap.vonmises import (  # noqa: E402
     concentration_from_resultant_length,

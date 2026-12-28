@@ -130,10 +130,10 @@ so `jupyter lab`, VS Code, or Positron can run the `.ipynb` examples.
 
 ### Open the tutorial
 
-- **RStudio/Quarto:** open `notebooks_r/circular_regression.qmd` and
+- **RStudio/Quarto:** open `notebooks_r/circular_regression/circular_regression.qmd` and
   run all cells.
 - **Jupyter:** from the repository root run `jupyter lab`, open
-  `notebooks_r/circular_regression.ipynb`, select the **R** kernel,
+  `notebooks_r/circular_regression/circular_regression.ipynb`, select the **R** kernel,
   and run the cells in order.
 
 The first code cell checks the environment and stops, with a pointer
@@ -209,7 +209,7 @@ Inside the shell:
   `install_cmdstan()`. The shell sets `RENV_ACTIVATE_PROJECT=FALSE`,
   so a `.Rprofile` left by `renv::activate()` does not switch R back to
   the renv library.
-- `quarto render notebooks_r/circular_regression.qmd` runs a Quarto
+- `quarto render notebooks_r/circular_regression/circular_regression.qmd` runs a Quarto
   example, or open the folder in an editor started from the shell
   (for example `code .` or `positron .`).
 - For Python, make the usual uv environment on the Nix Python:

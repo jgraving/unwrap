@@ -86,7 +86,7 @@ python notebooks/bat_homing/figures.py --download \
 Pass `--data-root` to use verified local inputs without downloading. The
 renderer writes the PDF, PNG, and provenance JSON to this directory by default.
 Pass `--output-dir` to choose a separate destination. Panel a draws
-`notebooks/assets/goldshtein_bats_figure/goldshtein_tagged_bat_photo.jpg`
+`notebooks/bat_homing/assets/goldshtein_tagged_bat_photo.jpg`
 (photo by Aya Goldshtein) by default; pass `--photo` to draw another image.
 
 ## Basemaps
@@ -95,7 +95,7 @@ The eight flight maps (panels a and d) sit on a **vector basemap**
 drawn from a pinned OpenStreetMap extract (water, roads, buildings —
 clipped to the map extents from the Geofabrik israel-and-palestine
 shapefile by `notebooks/bat_homing/build_basemap.py`, committed as
-`notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz`).
+`notebooks/bat_homing/assets/basemap_osm.geojson.gz`).
 Because the basemap is real vectors rather than map tiles, it stays
 sharp at any zoom in the PDF and renders fully offline.  Basemap
 features are © OpenStreetMap contributors (ODbL) — the render JSON

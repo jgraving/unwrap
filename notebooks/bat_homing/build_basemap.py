@@ -2,7 +2,7 @@
 
 Downloads the Geofabrik israel-and-palestine free-shp extract, clips
 water/roads/buildings to the composite map extents, and writes
-notebooks/assets/goldshtein_bats_figure/basemap_osm.geojson.gz.  The
+notebooks/bat_homing/assets/basemap_osm.geojson.gz.  The
 renderer draws that extract as the vector basemap; update its SHA-256
 in figure_core.ASSET_SHA256 after re-running.
 
@@ -22,8 +22,7 @@ import geopandas as gpd
 from pyproj import Transformer
 
 SRC = Path("ishp")  # unzipped Geofabrik free-shp extract
-OUT = (Path(__file__).resolve().parents[1] / "assets" / "goldshtein_bats_figure"
-     / "basemap_osm.geojson.gz")
+OUT = Path(__file__).resolve().parent / "assets" / "basemap_osm.geojson.gz"
 
 # map extents in EPSG:32636 (composite a/d maps and notebook maps) with margin
 transform = Transformer.from_crs(32636, 4326, always_xy=True)

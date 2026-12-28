@@ -4,7 +4,8 @@ One command (issue #259):
 
     python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../paper
 
-Every figure is drawn by a script in ``notebooks/``: the publication-figure
+Every figure is drawn by a script: in its study's folder in ``notebooks/``, or in
+``paper_figures/`` if it belongs to no notebook. These are the publication-figure
 scripts, and for the figures the notebooks draw (supplements, examples) a
 script that calls the notebook's own plot functions on the stored fits.
 Each script reads its data from ``jgraving/unwrap-data`` and its model fits
@@ -121,16 +122,16 @@ def pinned_fit_hashes() -> dict[str, str]:
     Read from the literal ``"fit_cache/...": "<sha256>"`` entries in
     ``notebooks/`` (and :data:`LOCUST_DECISION_PIN`), so a pin added to a
     script is picked up here. A path pinned to two different hashes is an
-    error. ``paper_model_figures.py`` is left out: its fit is pinned to an
+    error. ``bear_activity/figures.py`` is left out: its fit is pinned to an
     unwrap-fits commit that the checkout's sources do not hold, and
-    :func:`model_figure_fits` fetches it into its own directory.
+    :func:`bear_inputs` fetches it into its own directory.
     """
     import re
 
     entry = re.compile(r"""["'](fit_cache/[^"']+)["']\s*:\s*["']([0-9a-f]{64})["']""")
     found: dict[str, str] = dict(LOCUST_DECISION_PIN["sha256"])
     for path in sorted(NB.rglob("*.py")):
-        if path == NB / "paper_model_figures.py":
+        if path == NB / "bear_activity" / "figures.py":
             continue
         for relative, digest in entry.findall(path.read_text(encoding="utf-8")):
             if found.setdefault(relative, digest) != digest:
@@ -208,18 +209,18 @@ def locust_decision_checkout(cache: Path, offline: bool) -> Path:
     return data_root
 
 
-def model_figure_fits(cache: Path, offline: bool) -> Path:
-    """The pinned inputs ``paper_model_figures.py`` reads, by themselves.
+def bear_inputs(cache: Path, offline: bool) -> Path:
+    """The pinned inputs ``bear_activity/figures.py`` reads, by themselves.
 
     A plain directory holding only the script's pinned files, downloaded and
     checked: the black bear fit (``BEAR_FIT_SHA256``, from unwrap-fits at
     ``BEAR_FITS_REVISION``) and the bear occasion table
     (``BEAR_DATA_SHA256``, from unwrap-data at ``BEAR_DATA_REVISION``).
     """
-    const = module_constants(NB / "paper_model_figures.py",
+    const = module_constants(NB / "bear_activity" / "figures.py",
                              "BEAR_FITS_REVISION", "BEAR_FIT_SHA256",
                              "BEAR_DATA_REVISION", "BEAR_DATA_SHA256")
-    root = cache / "model-figures"
+    root = cache / "bear-activity"
     try:
         pinned.fetch(root, const["BEAR_FIT_SHA256"], const["BEAR_FITS_REVISION"],
                      download=not offline, repo=pinned.FITS_REPO)
@@ -341,7 +342,8 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
                 "simulation-locust-steps",
                 "beetle-light-pollution-supplements", "zebra-group-escape-supplements",
                 "locust-marching-supplements",
-                "locust-decision-supplements", "model-figures", "example-figures",
+                "locust-decision-supplements", "normative-mechanistic", "bear-activity",
+                "example-figures",
                 "interpretation-cartoons", "kappa-reference")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
@@ -357,6 +359,7 @@ LOCUST_DECISION_SUPPLEMENTS = (
 @dataclass
 class Target:
     name: str
+    #: path of the script in the repository
     script: str
     #: export file name -> file name in the paper's figures/
     figures: dict
@@ -381,116 +384,119 @@ def targets(cache: Path, offline: bool, only: set | None,
     download = [] if offline else ["--download"]
     want = (lambda name: only is None or name in only)
     out = [
-        Target("graphical-abstract", "graphical_abstract.py",
+        Target("graphical-abstract", "paper_figures/graphical_abstract/figure.py",
                {f"graphical_abstract.{ext}": f"Graphical Abstract.{ext}"
                 for ext in ("pdf", "png", "svg")},
                numbers=("graphical_abstract.json",),
                other_fonts=("DejaVuSansMono",)),  # its code window (AGENTS.md)
-        Target("beetle-light-pollution", "beetle_light_pollution/figures.py",
+        Target("beetle-light-pollution", "notebooks/beetle_light_pollution/figures.py",
                {**{f"beetles_publication.{ext}": f"BeetlesModel.{ext}"
                    for ext in ("pdf", "png", "svg")},
                 "beetles_density_supplement.pdf": "beetle_floodlight_density.pdf"},
                numbers=("beetles_publication.json",), extra_args=download,
                subcommand="composite"),
-        Target("zebra-group-escape", "zebra_group_escape/figures.py",
+        Target("zebra-group-escape", "notebooks/zebra_group_escape/figures.py",
                {"zebra_publication.pdf": "zebra_circ_stats_figure.pdf",
                 "zebra_publication.png": "zebra_circ_stats_figure.png"},
                numbers=("zebra_publication.json",), subcommand="composite"),
-        Target("locust-marching", "locust_marching/figures.py",
+        Target("locust-marching", "notebooks/locust_marching/figures.py",
                {"locust_density_publication.pdf": "locust_density_order_figure.pdf",
                 "locust_density_publication.png": "locust_density_order_figure.png"},
                numbers=("locust_density_publication.json",), extra_args=download,
                subcommand="composite"),
-        Target("locust-marching-model-comparison", "locust_marching/figure_model_comparison.py",
+        Target("locust-marching-model-comparison", "notebooks/locust_marching/figure_model_comparison.py",
                {"locust_model_comparison.pdf": "supp_locust_model_comparison.pdf"},
                numbers=("locust_model_comparison.json",), extra_args=download),
-        Target("locust-decision", "locust_decision/figures.py",
+        Target("locust-decision", "notebooks/locust_decision/figures.py",
                {"locust_circ_stats_figure.pdf": "locust_circ_stats_figure.pdf"},
                numbers=("locust_circ_stats_figure.json",), font_dir_flag=False,
                snapshot_to_export=True, subcommand="composite"),
-        Target("bat-homing", "bat_homing/figures.py",
+        Target("bat-homing", "notebooks/bat_homing/figures.py",
                {"bat_composite.pdf": "goldshtein_bat_figure.pdf",
                 "bat_composite.png": "goldshtein_bat_figure.png"},
                numbers=("bat_layout_review.json",), extra_args=download),
-        Target("bat-homing-goalward-sweep", "bat_homing/goalward_sweep.py",
+        Target("bat-homing-goalward-sweep", "notebooks/bat_homing/goalward_sweep.py",
                {"bat_goalward_sweep.pdf": "goldshtein_bat_goalward_sweep.pdf",
                 "bat_goalward_sweep.png": "goldshtein_bat_goalward_sweep.png"},
                numbers=("bat_goalward_sweep.json",),
                extra_args=["--data-root",
                            str(REPO / ".cache/goldshtein-bats-figure" / pinned.FITS_REVISION), *download]),
-        Target("bat-homing-onset-examples", "bat_homing/onset_examples.py",
+        Target("bat-homing-onset-examples", "notebooks/bat_homing/onset_examples.py",
                {"bat_onset_examples.pdf": "goldshtein_bat_onset_examples.pdf",
                 "bat_onset_examples.png": "goldshtein_bat_onset_examples.png"},
                numbers=("bat_onset_examples.json",),
                extra_args=["--data-root",
                            str(REPO / ".cache/goldshtein-bats-figure" / pinned.FITS_REVISION), *download]),
-        Target("bat-homing-individual-ppc", "bat_homing/individual_ppc.py",
+        Target("bat-homing-individual-ppc", "notebooks/bat_homing/individual_ppc.py",
                {"bat_individual_ppc.pdf": "goldshtein_bat_individual_ppc.pdf",
                 "bat_individual_ppc.png": "goldshtein_bat_individual_ppc.png"},
                numbers=("bat_individual_ppc.json",), extra_args=download),
-        Target("bat-homing-field-sensitivity", "bat_homing/checks/lake_reference.py",
+        Target("bat-homing-field-sensitivity", "notebooks/bat_homing/checks/lake_reference.py",
                {"bat_field_sensitivity.pdf": "goldshtein_bat_field_sensitivity.pdf",
                 "bat_field_sensitivity.png": "goldshtein_bat_field_sensitivity.png"},
                numbers=("bat_field_sensitivity.json",), extra_args=download),
-        Target("periwinkle-rotation", "periwinkle_rotation/figures.py",
+        Target("periwinkle-rotation", "notebooks/periwinkle_rotation/figures.py",
                {"periwinkles_multipanel.pdf": "periwinkles_multipanel.pdf"},
                numbers=("periwinkles_multipanel.json",), extra_args=download),
-        Target("heading-autocorrelation", "correlated_steps/figures.py",
+        Target("heading-autocorrelation", "notebooks/correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_autocorrelation", "supp_thinning_robustness")
                 for ext in ("pdf", "png")},
                numbers=("heading_autocorrelation.json",), extra_args=download),
-        Target("heading-autocorrelation-step-length", "correlated_steps/figures.py",
+        Target("heading-autocorrelation-step-length", "notebooks/correlated_steps/figures.py",
                {f"{stem}.{ext}": f"{stem}.{ext}"
                 for stem in ("supp_step_length_choice", "supp_zebra_step_length")
                 for ext in ("pdf", "png")},
                numbers=("step_length.json", "zebra_step_length.json"), extra_args=download,
                subcommand="step-length"),
-        Target("simulation-recovery", "simulation_recovery/figures.py",
+        Target("simulation-recovery", "paper_figures/simulation_recovery/figures.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
                numbers=("simulation_recovery.json",)),
-        Target("simulation-scenarios", "simulation_recovery/scenario_figures.py",
+        Target("simulation-scenarios", "paper_figures/simulation_recovery/scenario_figures.py",
                {f"simulation_{stem}.{ext}": f"simulation_{stem}.{ext}"
                 for stem in ("individuals", "mixtures", "correlated_steps", "locust_directions")
                 for ext in ("pdf", "png")},
                numbers=("scenario_checks.csv", "scenario_parameters.csv",
                         "scenario_selection.csv")),
-        Target("simulation-locust-steps", "simulation_recovery/locust_steps.py",
+        Target("simulation-locust-steps", "paper_figures/simulation_recovery/locust_steps.py",
                {f"simulation_locust_steps.{ext}": f"simulation_locust_steps.{ext}"
                 for ext in ("pdf", "png")},
                numbers=("simulation_locust_steps.csv",), subcommand="figure"),
         # figures the notebooks draw: the same plot functions, called on the
         # pinned fits (no refit; posterior-predictive draws use fixed seeds)
-        Target("beetle-light-pollution-supplements", "beetle_light_pollution/figures.py",
+        Target("beetle-light-pollution-supplements", "notebooks/beetle_light_pollution/figures.py",
                {"beetle_ppc_OFF_ON.pdf": "beetle_ppc_OFF_ON.pdf"},
                numbers=("beetle_light_pollution_supplements.json",),
                subcommand="supplements"),
-        Target("zebra-group-escape-supplements", "zebra_group_escape/figures.py",
+        Target("zebra-group-escape-supplements", "notebooks/zebra_group_escape/figures.py",
                {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png",
                                "zebra_joint_density.png")},
                numbers=("zebra_group_escape_supplements.json",),
                subcommand="supplements"),
-        Target("locust-marching-supplements", "locust_marching/figures.py",
+        Target("locust-marching-supplements", "notebooks/locust_marching/figures.py",
                {n: n for n in LOCUST_DENSITY_SUPPLEMENTS},
                numbers=("locust_density_supplement_figures.json",),
                subcommand="supplements"),
-        Target("locust-decision-supplements", "locust_decision/figures.py",
+        Target("locust-decision-supplements", "notebooks/locust_decision/figures.py",
                {n: n for n in LOCUST_DECISION_SUPPLEMENTS},
                numbers=("locust_direction_supplement_figures.json",),
                subcommand="supplements"),
-        Target("model-figures", "paper_model_figures.py",
-               {n: n for n in ("vonmises_navigation.pdf", "black_bear_activity.pdf")},
-               numbers=("paper_model_figures.json",)),
-        Target("example-figures", "paper_example_figures.py",
+        Target("normative-mechanistic", "notebooks/normative_mechanistic/figures.py",
+               {"vonmises_navigation.pdf": "vonmises_navigation.pdf"},
+               numbers=("vonmises_navigation.json",)),
+        Target("bear-activity", "notebooks/bear_activity/figures.py",
+               {"black_bear_activity.pdf": "black_bear_activity.pdf"},
+               numbers=("black_bear_activity.json",)),
+        Target("example-figures", "paper_figures/example_figures.py",
                {n: n for n in ("vonmises_gaussian.pdf", "link-functions-and-gradients.pdf")},
                numbers=("paper_example_figures.json",)),
         # schematic von Mises curves with stated parameters, no data or fits
-        Target("interpretation-cartoons", "../website/diagrams/draw_goal_probability.py",
+        Target("interpretation-cartoons", "website/diagrams/draw_goal_probability.py",
                {n: n for n in ("interpretation_cartoons.pdf", "interpretation_cartoons.png")},
                numbers=("interpretation_cartoons.json",)),
         # exact formulas and a seeded simulation, no data or fits
-        Target("kappa-reference", "kappa_reference_figure.py",
+        Target("kappa-reference", "paper_figures/kappa_reference.py",
                {n: n for n in ("kappa_reference_points.pdf", "kappa_reference_points.png")},
                numbers=("kappa_reference_points.json",)),
     ]
@@ -511,8 +517,8 @@ def targets(cache: Path, offline: bool, only: set | None,
                              "--before-after-fit", str(zebra_before_after_fit(cache, offline))]
         elif t.name in ("locust-decision", "locust-decision-supplements"):
             t.env["UNWRAP_DATA_ROOT"] = str(locust_decision_checkout(cache, offline))
-        elif t.name == "model-figures":
-            t.extra_args = t.extra_args + ["--data-root", str(model_figure_fits(cache, offline))]
+        elif t.name == "bear-activity":
+            t.extra_args = t.extra_args + ["--data-root", str(bear_inputs(cache, offline))]
         elif t.name in ("locust-marching-supplements",
                         "beetle-light-pollution-supplements", "heading-autocorrelation",
                         "heading-autocorrelation-step-length"):
@@ -537,7 +543,7 @@ def run_target(t: Target, raw: Path, font_dir: Path | None, log_dir: Path) -> di
     if export.exists():
         shutil.rmtree(export)
     export.mkdir(parents=True)
-    cmd = [sys.executable, str(NB / t.script), *([t.subcommand] if t.subcommand else []),
+    cmd = [sys.executable, str(REPO / t.script), *([t.subcommand] if t.subcommand else []),
            "--output-dir", str(export), *t.extra_args]
     if t.snapshot_to_export:
         cmd += ["--snapshot-dir", str(export)]

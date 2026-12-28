@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = ("unwrap", "notebooks", "website", "tools", "tests")
+FOLDERS = ("unwrap", "notebooks", "paper_figures", "website", "tools", "tests")
 #: Loader named after the data it reads.
 ALLOWED = {"load_bat_homing_tracks"}
 

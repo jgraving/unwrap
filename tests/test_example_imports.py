@@ -11,8 +11,11 @@ from pathlib import Path
 
 import pytest
 
-NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
-FILES = sorted(p for pattern in ("*.py", "*.ipynb") for p in NOTEBOOKS.rglob(pattern)
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOKS = ROOT / "notebooks"
+PAPER_FIGURES = ROOT / "paper_figures"
+FILES = sorted(p for pattern in ("*.py", "*.ipynb") for folder in (NOTEBOOKS, PAPER_FIGURES)
+               for p in folder.rglob(pattern)
                if ".ipynb_checkpoints" not in p.parts)
 
 
@@ -33,7 +36,8 @@ def example_module(path, node):
     if node.level:
         roots = [path.parents[node.level - 1]]
     else:
-        roots = [path.parent, *(p for p in path.parents if NOTEBOOKS in [p, *p.parents])]
+        roots = [path.parent, PAPER_FIGURES, NOTEBOOKS,
+                 *(p for p in path.parents if NOTEBOOKS in [p, *p.parents])]
     parts = (node.module or "").split(".") if node.module else []
     for root in roots:
         target = root.joinpath(*parts)
@@ -62,7 +66,7 @@ def defined_names(path):
     return names
 
 
-@pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(NOTEBOOKS)))
+@pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_imported_names_exist(path):
     missing, tree = [], parse(path)
     # names that some function reuses for a variable of its own
@@ -90,7 +94,7 @@ def test_imported_names_exist(path):
             continue
         source = example_module(path, node)
         if source is not None and "*" not in defined_names(source):
-            missing += [f"{source.relative_to(NOTEBOOKS)}: {name}"
+            missing += [f"{source.relative_to(ROOT)}: {name}"
                         for name in wanted if name not in defined_names(source)]
         # a script imported as a module (``from bat_homing import posthoc``)
         for alias in node.names if source is not None else ():
@@ -100,7 +104,7 @@ def test_imported_names_exist(path):
                 used = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)
                         and isinstance(n.value, ast.Name)
                         and n.value.id == (alias.asname or alias.name)}
-                missing += [f"{script.relative_to(NOTEBOOKS)}: {name}"
+                missing += [f"{script.relative_to(ROOT)}: {name}"
                             for name in sorted(used - defined_names(script))
                             if not name.startswith("__")]
     assert not missing, f"names that do not exist: {missing}"

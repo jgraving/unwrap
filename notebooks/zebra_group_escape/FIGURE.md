@@ -4,13 +4,12 @@
 zebra figure from stored data and stored fits only: no fitting, sampling or
 notebook execution. The page geometry (1060 points wide) and panel a's
 layout were measured from the author-supplied composite, a reduced copy of
-which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
+which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 
-- a: the escape map (`plots.draw_escape_map`): the aerial mosaic, the 18
-  tracked trajectories of `observation088` (focal `observation088-5` in
-  black, group in white) and the focal animal's body-orientation arrows
-  (orange before the approach, purple after it, split at the flight's
-  approach frame in `scare_frames.csv`, as the models do). The two circular
+- a: the map of the steps (`plots.draw_step_map`): the 5 m steps of the
+  step table (`data.build_step_table`) for `observation088` on the aerial
+  mosaic. The steps of the focal zebra `observation088-5` are thick lines
+  (orange before the approach, purple after it), and the steps of the other 17 zebras are thin white lines. The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
   `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in c
   (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
@@ -131,8 +130,8 @@ which is committed as `notebooks/assets/zebra_publication/reference.pdf`.
   `plot_loo_comparison`, `plot_ppc`).
 
 The map is lighter than the published artwork (`G_MAP`): the mosaic is
-desaturated and darkened slightly so the tracks read first, non-focal
-tracks are fainter, and the focal arrows are finer and every 8 m.
+desaturated and darkened slightly so the steps read first, and the
+neighbors' steps are thin.
 The map key and the key at the bottom both read Pre-approach /
 Post-approach, with no title. The data hold only the approach frame,
 not where the approach came from, so the map does not mark it.
@@ -252,16 +251,12 @@ subcommands, as the targets `zebra-group-escape` and
   The source mosaic resolution is 0.02707 m/px. The calibrated 20 m scale bar and
   the north arrow sit at their measured positions (45.1 pt = 20 m at the map's
   0.4430 m/pt).
-- The trajectories are vector. In the exports their vertices are
-  decimated at 1 m of straight-line travel (`MAP_VERTEX_SPACING_M`,
-  passed as `plots.draw_escape_map`'s `decimate_m`; one meter is 2.26 pt at
-  the panel's 0.4430 m/pt, and the published composite flattens its own
-  trajectories into the ~640-px-wide raster, so no finer detail is
-  carried). The 18 tracks cover ~48.4 km of travel, and 1 m of vertices
-  keeps the map layers at ~48k vector segments -- the size at which the
-  SVG backend (one element per collection segment) stays in the house
-  artwork range. The heading arrows (every 8 m, `G_MAP`) are computed from
-  the full-resolution trajectory as in the map section of `zebra_group_escape.ipynb`.
+- The steps are vector, one element per step (2,262 steps of 18 zebras).
+
+The notebook draws the same map for each of the four flights
+(`plots.plot_step_map`), all at one scale (`MAP_METERS_PER_INCH`). unwrap-data
+has an aerial image of flight 088 only, so the other maps have a plain
+background. The R version is `notebooks_r/zebra_group_escape/maps.R`.
 
 ## Tests
 
@@ -275,7 +270,7 @@ image restore, and the stable PDF trailer ID.
 compute again), and `tests/test_zebra_decomposition_jax.py` compares the JAX
 and NumPy decompositions.
 
-`tests/test_zebra_map.py` covers `plots.draw_escape_map` and the map
+`tests/test_zebra_map.py` covers the maps of the steps and the map
 loaders.
 
 CI (`.github/workflows/zebra-figure.yml`) runs the hermetic figure and
