@@ -110,10 +110,9 @@ in order:
 
 1. **Integrate out the animals' mean directions** with a
    [marginal von Mises model](math/marginal-von-mises.md), where your model
-   allows it. This model does not cover mixtures. A model of the
-   [zebras](notebooks/zebra_group_escape.ipynb) before and after the approach
-   narrowly failed with the directions sampled and passed, with the same
-   priors, once they were integrated out.
+   allows it. This model does not cover mixtures. This solved the
+   sampling problems of our model of the
+   [zebras](notebooks/zebra_group_escape.ipynb) before and after the approach.
 2. **Give the population direction a Normal(0, $2\pi$) prior.** A flat prior on
    an unbounded number lets the chains drift through many full turns. This one
    prevents it and is still almost uniform once wrapped onto the circle.
