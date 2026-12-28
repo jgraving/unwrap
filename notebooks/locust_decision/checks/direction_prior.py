@@ -9,7 +9,7 @@ Answer: yes, up to an SD of 0.3. It is the only one of the three at which both
 models pass every sampling check. With 0.1 the one-direction model does not
 converge (R-hat 1.54), and its fit is worse than it has to be, because the prior
 holds the locusts' directions closer together than one direction per locust
-needs. With 0.5 both models narrowly miss the checks (R-hat 1.035 with two
+needs. With 0.5 both models fail the checks (R-hat 1.035 with two
 directions, 4 divergences with one).
 
 With 0.3 two directions predict better than one by 142 ELPD (SE 28 over locusts,
