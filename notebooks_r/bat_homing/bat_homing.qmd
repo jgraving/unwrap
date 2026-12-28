@@ -707,37 +707,20 @@ $$
 
 It is 0.5 when the bearing is equally likely under both components, and close to 0 for a bearing that points away from the bat's mean direction. The guide explains both probabilities [in general](https://circularstats.org/unwrap/math/mixtures/#directedness-equal-prior-odds).
 
-The figure below shows it for each 20 m step of the flights. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment in bins of 200 m, with 90% HDIs.
-
-Black points mark the **onset** of directed flight, and the bars show its 90% HDI. For 17 of the 67 bats the posterior has more than one peak. Each peak then has its own point and bar, and larger points mark more probable peaks. Open circles mark onsets at the first step. The onset is a **change point**: it splits the flight into undirected steps, then directed steps. For a flight of $n$ steps, the posterior probability that directed flight starts at step $t$ is
-
-$$
-p(t\mid\boldsymbol\theta_i,\mu_i,\kappa_i)\propto\prod_{j=t}^{n}\frac{\mathrm{VonMises}(\theta_{ij}\mid\mu_i,\kappa_i)}{\frac{1}{2\pi}}.
-$$
-
-Every step has the same prior probability, and a flight that is never directed is one more option. We calculate this exactly in each posterior draw and average over the draws. The factors are the odds of the directedness above, so the most likely onset follows the lowest point of their running sum on the log scale, the cumulative directedness.
-
-The onset is computed from the posterior of the mixture after the fit. It is not a change-point model that is fitted together with $\mu_i$ and $\kappa_i$. It is the best single split of a flight, but 17 of the 67 bats clearly switch more than once ([script](#more-scripts)). The intervals are also too narrow, because the calculation treats neighboring steps as independent.
-
-```{r}
-#| cell-id: "directedness-routes"
-# Drawn by the Python code of the paper figure, from the Python fit.
-show_paper_image(paper_figure, region = c(0.025, 0.5815, 0.985, 1), width = 1200)
-```
-
-Directedness increases on average toward the end of the flight in every treatment. This agrees with bats that search first and then fly to the goal. Single bats differ a lot: some are directed from the start, and others only close to the goal. The next figure shows the curve of each bat against the distance to the destination.
+The figure below shows the directedness of each bat, averaged over its steps in bins of 250 m, against the distance to its destination. The bands are 90% HDIs.
 
 ```{r}
 #| cell-id: "goldshtein-bats-086"
-# The directedness of each step in 2,000 posterior draws.
+# The directedness of each step in 2,000 posterior draws, and its log odds (log_ratio).
 set.seed(SEED)
 score_ids <- sample.int(n_draws, min(n_draws, if (quick_run) 200L else 2000L))
-directedness <- matrix(NA_real_, nrow = nrow(df_track), ncol = length(score_ids))
+log_ratio <- matrix(NA_real_, nrow = nrow(df_track), ncol = length(score_ids))
 for (start in seq.int(1L, nrow(df_track), by = 128L)) {
   ii <- seq.int(start, min(start + 127L, nrow(df_track)))
   par <- response_parameters(fit_all, df_track[ii, ], mixture = TRUE, draw_ids = score_ids)
-  directedness[ii, ] <- plogis(log_evid_ratio(df_track$HeadingRadians[ii], par$mu, par$kappa))
+  log_ratio[ii, ] <- log_evid_ratio(df_track$HeadingRadians[ii], par$mu, par$kappa)
 }
+directedness <- plogis(log_ratio)
 # The curve of each bat: its average in bins of 250 m, with the 90% HDI.
 curves <- individual_curves(df_track, directedness, bin_width = 250, hdi_prob = 0.90)
 ```
@@ -747,6 +730,80 @@ curves <- individual_curves(df_track, directedness, bin_width = 250, hdi_prob = 
 p_curves <- individual_curve_plot(curves)
 save_figure(p_curves, "directedness_by_individual", 6.4, 4.8)
 ```
+
+Single bats differ a lot: some are directed from the start, and others only close to the goal.
+
+### When does directed flight start?
+
+We describe the start of directed flight with a **change point**, the **onset**. It splits a flight into undirected steps, whose bearings come from the uniform component, and then directed steps, whose bearings come from the von Mises component. For a flight of $n$ steps, the posterior probability that directed flight starts at step $t$ is
+
+$$
+p(t\mid\boldsymbol\theta_i,\mu_i,\kappa_i)\propto\prod_{j=t}^{n}\frac{\mathrm{VonMises}(\theta_{ij}\mid\mu_i,\kappa_i)}{\frac{1}{2\pi}}.
+$$
+
+Every step has the same prior probability, and a flight that is never directed is one more option. We calculate this exactly in each posterior draw and average over the draws. Each factor is the odds of the directedness above. On the log scale, the product becomes a running sum, the **cumulative directedness**. It falls during undirected steps and rises during directed steps, so the most probable onset is at its lowest point.
+
+A bat that searches twice can have two probable onsets. A single interval would then also cover the improbable steps between them. We therefore take the **highest density region**, the smallest set of steps that holds 90% of the probability, and report each separate part of it as a peak with its own probability and HDI.
+
+The table shows six flights. A flight with several peaks has one row for each of them.
+
+```{r}
+#| cell-id: "onset-calculation"
+onsets <- lapply(split(seq_len(nrow(df_track)), df_track$tag), function(ii) {
+  usable <- !(df_track$gap_before[ii] %in% 1)  # not across a gap in the tracking
+  # The probability of an onset at each step, and of "never directed".
+  probability <- onset_probability(log_ratio[ii, ], usable)
+  # The peaks, with their 90% HDIs. Peaks less than 5 steps (100 m) apart count as one.
+  peaks <- onset_peaks(probability, prob = 0.90, min_gap = 5L)
+  describe_onset(df_track[ii, ], usable, log_ratio[ii, ], probability, peaks)
+})
+
+# The example flights, and what each one shows.
+examples <- c("7599" = "One clear switch", "7551" = "One switch,\nweaker evidence",
+              "7547" = "Directed, undirected,\nthen directed",
+              "7541" = "Directed, undirected,\nthen directed",
+              "7738" = "Directed early,\nundirected near the end",
+              "7736" = "Weakly directed\nthroughout")
+onset_table(onsets[sort(names(examples))], treatment_names)
+```
+
+The figure below shows the same flights. The first row shows each route in the colors of the directedness, with a blue dot at each peak of the onset. Larger dots mark more probable peaks. The second row shows the cumulative directedness with its 90% HDI. Blue lines mark the peaks, and the shading shows their HDIs. The third row shows the posterior probability of the onset at each 20 m step, with the probability of each peak. Its horizontal axis covers only the part of the flight around the onset.
+
+```{r}
+#| cell-id: "onset-figure"
+p_onsets <- onset_plot(onsets, examples, goal$lake_m, goal$roost_xy, sites, repo_root)
+save_figure(p_onsets, "bats_onset_examples", 7.2, 4.9)
+```
+
+- **7599** first flies away from the goal and then turns toward it. The evidence is strong. The main peak of the onset is at this turn, and a second one with a low probability is about 0.7 km later.
+- **7551** also has one onset, but its bearings differ less between the start and the rest of the flight.
+- **7547** flies toward the goal, turns back, and flies toward the goal again. The onset marks the second turn, because the undirected steps before it outweigh the first directed part.
+- **7541** is undirected at the start and again later. The end of the second undirected part is uncertain: the onset has two peaks with similar probabilities, about 300 m apart.
+- **7738** is directed almost from the start and undirected near the roost. The onset does not describe this last part, because the change point allows only one switch, from undirected to directed.
+- **7736** has weak evidence at every step. Many small differences add up to one probable onset, although no part of the flight is clearly directed or undirected.
+
+The next table summarizes the onsets of all bats. The distance flown before the onset is that of the most probable peak.
+
+```{r}
+#| cell-id: "onset-summary"
+onset_summary(onsets, treatment_names)
+```
+
+Of the 67 bats, 50 have one peak and 17 have more. Half of the bats in each treatment become directed within the first 0.8 km, but single bats fly several kilometers before the onset.
+
+The onset has three limits. It is computed from the posterior of the mixture after the fit, and is not a change-point model that is fitted together with $\mu_i$ and $\kappa_i$. It is the best single split of a flight, but 17 of the 67 bats clearly switch more than once ([script](#more-scripts)). The intervals are also too narrow, because the calculation treats neighboring steps as independent.
+
+### All flights
+
+The figure below shows the directedness of each 20 m step for all bats. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly, and the curves show the average of each treatment in bins of 200 m, with 90% HDIs. Black points in the heatmaps mark the peaks of the onset, larger for more probable peaks, and the bars show their HDIs. Open circles mark onsets at the first step.
+
+```{r}
+#| cell-id: "directedness-routes"
+# Drawn by the Python code of the paper figure, from the Python fit.
+show_paper_image(paper_figure, region = c(0.025, 0.5815, 0.985, 1), width = 1200)
+```
+
+Directedness increases on average toward the end of the flight in every treatment. This agrees with bats that search first and then fly to the goal.
 
 ## What the treatments do to homing
 

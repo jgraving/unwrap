@@ -177,15 +177,8 @@ def assemble_layout_data(ctx, posthoc, plots, lake_path):
 
 
 def flight_log_ratios(data_root):
-    """Each flight's steps with their evidence for directed flight in the pinned mixture.
-
-    Yields, per bat, its tag, its steps with a heading in recorded order (rows of
-    the study's track table), which of them are usable (not across a tracking gap),
-    and the log odds of the directedness of each step in every posterior draw
-    (steps, draws), as :func:`bat_homing.directedness.onset_probability` needs them.
-    """
-    from unwrap.mixture import directed_log_ratio
-
+    """:func:`bat_homing.directedness.flight_evidence` for the pinned mixture fit
+    and data in ``data_root``."""
     from . import posthoc
 
     tracks, observed, _ = core.model_table(data_root)
@@ -196,10 +189,4 @@ def flight_log_ratios(data_root):
     treatments = pd.Categorical(observed["treatment"]).codes[first]
     idata = posthoc.restore_per_obs_deterministics(idata, np.arange(len(tags)), treatments)
     mu, kappa = (posthoc.stack_draws(step_parameter(idata.posterior, name)) for name in ("mu", "kappa"))
-    for i, tag in enumerate(tags):
-        flight = tracks[tracks["tag"] == tag]
-        heading = observed["HeadingRadians"].reindex(flight.index).to_numpy()
-        found = np.isfinite(heading)
-        flight = flight[found]
-        yield (tag, flight, flight["gap_before"].to_numpy() != 1,
-               directed_log_ratio(heading[found][:, None], mu[:, i], kappa[:, i]))
+    yield from posthoc.evidence_by_flight(tracks, observed, tags, mu, kappa)

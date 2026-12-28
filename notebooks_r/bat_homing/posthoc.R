@@ -227,6 +227,105 @@ individual_curves <- function(steps, directedness, bin_width = 250, hdi_prob = 0
   do.call(rbind, unname(curves))
 }
 
+# --- the onset of directed flight ----------------------------------------
+
+# Posterior probability that directed flight starts at each step of a flight, and
+# that it never starts (the last value), as onset_probability() of
+# notebooks/bat_homing/directedness.py. log_ratio is [steps x draws], the log odds of
+# the directedness of each step (log_evid_ratio) in recorded order. A step that is not
+# usable (across a tracking gap) counts as no evidence and cannot be an onset. In
+# each draw, the log likelihood of an onset, relative to "never directed", is the sum of
+# log_ratio from that step to the end of the flight.
+onset_probability <- function(log_ratio, usable) {
+  log_ratio[!usable, ] <- 0
+  last_first <- rev(seq_len(nrow(log_ratio)))
+  from_step <- apply(log_ratio[last_first, , drop = FALSE], 2, cumsum)[last_first, , drop = FALSE]
+  from_step[!usable, ] <- -Inf
+  options <- rbind(from_step, 0)
+  highest <- apply(options, 2, max)
+  weights <- exp(sweep(options, 2, highest))
+  rowMeans(sweep(weights, 2, colSums(weights), "/"))
+}
+
+# The peaks of an onset posterior, each with its part of the highest density region.
+# The region holds the most probable steps, added in order of their probability
+# until they reach prob. Parts with fewer than min_gap steps between them count as
+# one peak. Returns one row per peak: the most probable step, the first and the last step,
+# and the probability of the peak, given that the flight becomes directed. There
+# are no rows if "never directed" has a probability above 0.5.
+onset_peaks <- function(probability, prob = 0.90, min_gap = 5L) {
+  never <- length(probability)
+  if (probability[never] > 0.5)
+    return(data.frame(step = integer(), first = integer(), last = integer(),
+      probability = numeric()))
+  steps <- probability[-never] / sum(probability[-never])
+  ranked <- order(-steps)
+  region <- sort(ranked[seq_len(which(cumsum(steps[ranked]) >= prob - 1e-12)[1])])
+  part <- cumsum(c(TRUE, diff(region) > min_gap))
+  do.call(rbind, lapply(unname(split(region, part)), function(x) {
+    first <- min(x)
+    inside <- steps[first:max(x)]
+    data.frame(step = first + which.max(inside) - 1L, first = first, last = max(x),
+      probability = sum(inside))
+  }))
+}
+
+# What onset_plot() draws for one flight: its steps, the posterior mean directedness of
+# each step, the cumulative directedness (the running sum of log_ratio, mean and
+# pointwise HDI), the path distance that remains after each step (km), and the
+# results of onset_probability() and onset_peaks().
+describe_onset <- function(steps, usable, log_ratio, probability, peaks, step_length = 20,
+                           hdi_prob = 0.90) {
+  used <- log_ratio
+  used[!usable, ] <- 0
+  cumulative <- apply(used, 2, cumsum)
+  steps$directedness <- ifelse(usable, rowMeans(plogis(log_ratio)), NA_real_)
+  steps$cumulative <- rowMeans(cumulative)
+  steps[c("cumulative_low", "cumulative_high")] <-
+    t(apply(cumulative, 1, linear_hdi, prob = hdi_prob))
+  steps$remaining <- rev(seq_len(nrow(steps)) - 1) * step_length / 1000
+  steps$onset_probability <- probability[-length(probability)]
+  list(steps = steps, peaks = peaks, first_usable = which(usable)[1])
+}
+
+# One row per peak of each flight's onset, from the results of describe_onset() by tag:
+# its probability, and the path distance (km) that remains at its most probable step
+# and at the ends of its HDI.
+onset_table <- function(onsets, treatment_names) {
+  do.call(rbind, unname(Map(function(tag, flight) {
+    remaining <- flight$steps$remaining
+    peaks <- flight$peaks
+    if (!nrow(peaks)) return(NULL)
+    data.frame(Bat = tag,
+      Treatment = treatment_names[[as.character(flight$steps$treatment[1])]],
+      `Flight (km)` = remaining[1], Probability = round(peaks$probability, 2),
+      `Onset (km remaining)` = remaining[peaks$step],
+      `90% HDI (km remaining)` = sprintf("%.2f to %.2f", remaining[peaks$first], remaining[peaks$last]),
+      check.names = FALSE)
+  }, names(onsets), onsets)))
+}
+
+# The onsets of all flights in each treatment. The distance flown before the onset is
+# that of the most probable peak.
+onset_summary <- function(onsets, treatment_names) {
+  flights <- do.call(rbind, lapply(onsets, function(flight) {
+    if (!nrow(flight$peaks)) return(NULL)
+    main <- flight$peaks$step[which.max(flight$peaks$probability)]
+    remaining <- flight$steps$remaining
+    data.frame(treatment = as.character(flight$steps$treatment[1]),
+      several = nrow(flight$peaks) > 1, start = main == flight$first_usable,
+      before = remaining[1] - remaining[main])
+  }))
+  do.call(rbind, lapply(names(treatment_names), function(t) {
+    x <- flights[flights$treatment == t, ]
+    data.frame(Treatment = treatment_names[[t]], Bats = nrow(x),
+      `Bats with more than one peak` = sum(x$several),
+      `Directed from the first step` = sum(x$start),
+      `Flown before the onset (km): median` = round(median(x$before), 2),
+      Lowest = min(x$before), Highest = max(x$before), check.names = FALSE)
+  }))
+}
+
 # --- the four models ----------------------------------------------------
 # Every function below takes the fit of any of the four models.
 

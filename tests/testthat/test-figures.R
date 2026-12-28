@@ -32,6 +32,20 @@ test_that("palette_png maps many colours to their nearest palette entry", {
   expect_lt(mean(abs(back - img)), 0.15)
 })
 
+test_that("palette_png keeps the rare colours of a gradient", {
+  skip_if_not_installed("png")
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file))
+  # 300 rows of one dark colour each, and a colour bar in the first 10 rows
+  set.seed(1)
+  img <- array(runif(300 * 3, 0, 0.3)[rep(1:300, 100) + rep(0:2 * 300, each = 30000)], c(300, 100, 3))
+  bar <- cbind(seq(0, 1, length.out = 100), 0.2, 0.9)
+  for (row in 1:10) img[row, , ] <- bar
+  png::writePNG(img, file)
+  palette_png(file)
+  expect_lt(max(abs(png::readPNG(file)[1, , ] - bar)), 0.1)
+})
+
 test_that("trace_plot centres angles and reads fits and data frames", {
   skip_if_not_installed("ggplot2")
   draws <- array(c(rep(c(3.1, -3.1), 50), rnorm(100, 5)), c(50, 2, 2),
