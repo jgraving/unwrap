@@ -147,11 +147,6 @@ DRAWINGS = {
         _LAKE, arrow(12, 54, 22, 40, "ref"), arrow(12, 54, 39, 40, "b"),
         arrow(12, 54, 56, 40, "a"), dot(12, 54, r=2.4), ring=False,
     ),
-    # The same curve twice.
-    "same": drawing(
-        curve([(1, 20, 4.0)]),
-        curve([(1, 20, 4.0)], cls="b").replace("<polygon ", '<polygon stroke-dasharray="3 4" ', 1),
-    ),
     # An individual and its three nearest neighbors.
     "neighbors": drawing(_neighbors(), ring=False),
     # How far a few headings spread.

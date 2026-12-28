@@ -46,16 +46,17 @@ beetle_light_pollution:
     drawing: prior
     question: What happens with a weaker prior on the between-individual concentration?
     short: >-
-      The two models with a shared direction in both light conditions do not
-      converge, so the check cannot show how a weaker prior changes the results.
+      The two models tried do not converge as they were sampled, so the check
+      does not show how a weaker prior changes the results.
     answer: >-
       The study's prior favors similar directions between beetles, with a
       concentration of 13 to 68 (90% range). The script tries a much weaker
       prior, with a range of 1 to 26, in two models that share a direction
       between beetles with the light off as well as on. Neither converges (R-hat
       of 1.5 or more, over 1,800 divergences each), so their estimates cannot be
-      used. The study's final model shares a direction only with the light on,
-      and was not tested with this prior.
+      used. The cause was not tested: it may be the prior or the way the models
+      were sampled. The study's final model shares a direction only with the
+      light on, and was not tested with this prior.
     results:
       - beetle_light_pollution/checks/results/direction_prior.csv
 
@@ -147,18 +148,6 @@ bat_homing:
       converge.
     results:
       - bat_homing/checks/results/direction_prior.csv
-  - script: bat_homing/checks/bambi_refit.py
-    drawing: same
-    question: Does sampling the mixture in Bambi give the same results as in PyMC?
-    short: >-
-      Yes. No treatment's direction moves by more than 0.4°.
-    answer: >-
-      Yes, to within sampling noise. The study's mixture was sampled in PyMC. The
-      same model sampled again in Bambi moves no treatment's direction by more
-      than 0.4°.
-    results:
-      - bat_homing/checks/results/bambi_refit.csv
-    fits: https://github.com/jgraving/unwrap-fits/blob/6539960adb9bb4ff3dc51c093c1b7b7349879444/fit_cache/bats_vmu_bambi.nc
 
 zebra_group_escape:
   - script: zebra_group_escape/checks/neighbors.py
@@ -339,13 +328,14 @@ locust_decision:
     answer: >-
       The study's prior says that locusts turning to the same side head in
       similar directions (a mean resultant length of 0.97 to 0.99). The script
-      makes this assumption stronger and weaker, with prior SDs of 0.1 and 0.5
-      on the log scale instead of 0.3. Each population direction moves by less
-      than 3°. Two directions predict better than one by 142 ELPD with both 0.3
-      and 0.5 (SE over individuals 28 and 27). With 0.1 this comparison is not
-      reliable, because the one-direction model does not converge. The
-      between-individual concentration follows its prior: for the two directions
-      it is about 29 and 25 with 0.1, 23 and 11 with 0.3, and 13 and 8 with 0.5.
+      makes the prior narrower and wider around the same median of 30, with SDs
+      of 0.1 and 0.5 on the log scale instead of 0.3. Each population direction
+      moves by less than 3°. Two directions predict better than one by 142 ELPD
+      with both 0.3 and 0.5 (SE over individuals 28 and 27). With 0.1 this
+      comparison is not reliable, because the one-direction model does not
+      converge. The between-individual concentration depends on the prior: for
+      the two directions it is about 29 and 25 with 0.1, 23 and 11 with 0.3, and
+      13 and 8 with 0.5.
       The fits with 0.5 narrowly miss the sampling checks, so their numbers are
       approximate. With 0.3 both models pass, the one-direction model only
       narrowly.
