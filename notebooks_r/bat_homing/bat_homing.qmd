@@ -797,7 +797,7 @@ The onset has three limits. It is computed from the posterior of the mixture aft
 
 The figure below shows the directedness of each 20 m step for all bats. The maps show each route. The heatmaps show each bat in one row, aligned by the distance that is left to fly. Black points mark the peaks of the onset, larger for more probable peaks, and the bars show their HDIs. Open circles mark onsets at the first step.
 
-The curves show the average of each treatment and of all bats in bins of 100 m, with every flight aligned at its onset, and 90% HDIs for the treatments. The grey lines are two baselines (nulls) for the same flights: the average directedness if all bearings came from the von Mises component (**Directed**), or if they were all uniform (**Undirected**).
+The curves show the average of each treatment and of all bats in bins of 100 m, with every flight aligned at its onset, with 90% HDIs. The grey lines are two baselines (nulls) for the same flights: the average directedness if all bearings came from the von Mises component (**Directed**), or if they were all uniform (**Undirected**).
 
 ```{r}
 #| cell-id: "directedness-routes"
@@ -805,7 +805,7 @@ The curves show the average of each treatment and of all bats in bins of 100 m, 
 show_paper_image(paper_figure, region = c(0.025, 0.5815, 0.985, 1), width = 1200)
 ```
 
-Bats in every treatment change from about the level of the undirected baseline to about the level of the directed baseline at the onset. This agrees with bats that search first and then fly to the goal. The onset is estimated from the same steps, so some difference between the two sides is expected even without a switch. The curves describe the switch, but do not test it.
+Bats in every treatment change from about the level of the undirected baseline to about the level of the directed baseline at the onset. This agrees with bats that search first and then fly to the goal. The onset is placed where the steps before it look most undirected and the steps after it most directed. Even a flight without a switch would therefore show some increase at its estimated onset, so the curves describe the switch but do not test it.
 
 ## What the treatments do to homing
 

@@ -65,8 +65,8 @@ and the uncertainty about each onset. The gray lines are two baselines (nulls): 
 directedness expected with the same flights, onsets and fitted concentrations if all
 headings came from the von Mises component ("Directed", solid) or were uniform
 ("Undirected", dashed).
-The onsets are estimated from the same steps, so some difference between the two sides is
-expected, and the curves describe the switch but do not test it. The polar ring
+The onset is placed where the steps before it look most undirected and the steps after it
+most directed, so the curves describe the switch but do not test it. The polar ring
 shows how the score varies with heading under the control population fit. Dots
 mark the onset of directed flight and bars its 90% highest density region. Where the
 posterior has several peaks (at least 100 m apart), each one has its own dot and bar,
