@@ -294,8 +294,7 @@ The pair places one peak at any phase, and the curve joins up at the end
 of each cycle. Add a second pair at $2\theta$ for two peaks, such as dawn
 and dusk. The outcome keeps its own likelihood: a count stays Poisson, a
 proportion stays binomial. Use a von Mises model only when the outcome is
-itself a direction. See
-[Periodic predictors](choose-a-model.md#periodic-predictors) and the
+itself a direction. See the
 [black bear activity example](notebooks/bear_activity.ipynb).
 
 </details>
