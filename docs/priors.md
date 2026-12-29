@@ -84,7 +84,7 @@ As a default, we recommend LogNormal($\log 10$, 1), which has 95% of its mass
 between about 1.4 and 71. At the low end of this range animals head in very
 different directions, and at the high end they almost share one direction, so
 your data can determine how similar the animals are. In our
-[simulations](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
+[simulations](https://github.com/jgraving/unwrap/tree/main/assets/simulations)
 with 5 to 40 animals, the 90% intervals for $\kappa_\mu$ contained the true
 value in 90–98% of datasets when animals differed widely ($\kappa_\mu=3$) and in
 82–92% when they agreed closely ($\kappa_\mu=30$). With only 5 animals that
@@ -96,9 +96,10 @@ instead.
 Mixtures and models with many predictors can be harder to fit with such a wide
 prior. When $\kappa_\mu$ is close to zero, animals head in all directions and the
 data say little about the population direction, so the chains can mix slowly or
-settle on different directions. A narrower prior such as LogNormal($\log 30$, 0.5)
-can help, but it assumes that animals agree closely. If they do not, the prior
-pulls their directions together and the intervals become too narrow. Use a
+settle on different directions. A narrower prior such as LogNormal($\log 30$, 0.5),
+with 95% of its mass between about 11 and 80, can help, but it assumes that
+animals agree closely. If they do not, the prior pulls their directions
+together and the intervals become too narrow. Use a
 narrower prior only if the steps below do not help, and report which conclusions
 depend on it.
 
@@ -117,7 +118,7 @@ If these do not help, the parameters that fail often show what to change:
   mixtures.
 - When the chains disagree about the population direction, the animals may not
   share one. A model without a population direction may describe them better, as
-  for the [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
+  for the [beetles](notebooks/beetle_light_pollution.ipynb) without the artificial light.
 - When chains end up several full turns apart, give the population direction a
   Normal(0, $2\pi$) prior. It prevents this and is still almost uniform on the
   circle.
