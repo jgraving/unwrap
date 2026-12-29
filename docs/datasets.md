@@ -48,7 +48,7 @@ released there.
 ## The unwrap-fits repository
 
 [`jgraving/unwrap-fits`](https://github.com/jgraving/unwrap-fits) holds the
-saved model fits (`fit_cache/`) that the notebooks and paper figures load
+saved model fits that the notebooks and paper figures load
 instead of refitting, licensed under CC BY 4.0. They moved there from
 unwrap-data, which keeps them in its history at the commits the figure
 scripts pin. Cite it when you use the saved fits.

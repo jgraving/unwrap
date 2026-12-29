@@ -317,5 +317,5 @@ over the values recorded at each fix. The [bat homing study](../notebooks/bat_ho
 uses it. The R notebooks repeat the same
 resampling inline, so the Python and R examples analyse the same headings.
 
-The figures on this page are drawn by `website/diagrams/draw_rediscretization.py`,
+The figures on this page are drawn by [`draw_rediscretization.py`](https://github.com/jgraving/unwrap/blob/main/website/diagrams/draw_rediscretization.py),
 which calls `rediscretize_trajectory` on simulated tracks.

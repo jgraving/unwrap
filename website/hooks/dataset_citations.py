@@ -102,10 +102,12 @@ def _section(ds):
     if ds.get("notebooks"):
         facts.append(f"**Used in:** {_notebook_links(ds['notebooks'])}")
     if ds.get("folder"):
-        folders = ", ".join(f"`{f.strip()}`" for f in ds["folder"].split(","))
+        folders = ", ".join(
+            f"[`{f.strip()}`](https://github.com/jgraving/unwrap-data/tree/main/{f.strip()})"
+            for f in ds["folder"].split(",")
+        )
         facts.append(
-            f"**In `unwrap-data`:** {folders} "
-            f"([browse](https://github.com/jgraving/unwrap-data)), license {ds['licence']}"
+            f"**In `unwrap-data`:** {folders}, license {ds['licence']}"
         )
     if ds.get("loaders"):
         facts.append(
