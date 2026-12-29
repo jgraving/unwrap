@@ -16,7 +16,7 @@ analytics, and it sets no cookies.
 officer, if it has one.]</mark>
 
 For questions about this notice, write to
-[jgraving@gmail.com](mailto:jgraving@gmail.com).
+[jgraving@ab.mpg.de](mailto:jgraving@ab.mpg.de).
 
 ## When you open a page
 
@@ -71,8 +71,7 @@ notices apply there.
 
 If you send an email, we use your address and message only to answer you, and
 delete them when they are no longer needed for that. The legal basis is
-Art. 6 (1) (f) GDPR. The address above is a Gmail address, so Google also
-processes the message.
+Art. 6 (1) (f) GDPR.
 
 ## Your rights
 

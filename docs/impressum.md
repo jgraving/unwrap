@@ -21,7 +21,7 @@ Universitätsstraße 10<br>
 78464 Konstanz<br>
 Germany
 
-Email: [jgraving@gmail.com](mailto:jgraving@gmail.com)
+Email: [jgraving@ab.mpg.de](mailto:jgraving@ab.mpg.de)
 
 ## Links to other websites
 
