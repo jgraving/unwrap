@@ -36,7 +36,6 @@ Python package on PyPI and the R package contain only our own code.
 | JupyterLab Pygments, colors of the notebook code | Project Jupyter Contributors | [BSD 3-Clause](assets/licenses/jupyterlab-pygments.txt) |
 | Pygments, colors of the code blocks | The Pygments authors | [BSD 2-Clause](assets/licenses/pygments.txt) |
 | mkdocstrings-python, templates and styles of the reference | Timothée Mazzucotelli | [ISC](assets/licenses/mkdocstrings-python.txt) |
-| Parts of the [MCMC explorer](mcmc.md) | Michael Rose | [MIT](assets/mcmc/LICENSE.txt) |
 
 ## Icons
 
@@ -56,11 +55,11 @@ buildings from OpenStreetMap, © OpenStreetMap contributors, under the
 ## Photographs
 
 The photographs belong to their photographers and are not under the license of
-the code. The zebra photograph can be reused with credit. For the others, please
-ask the owner first.
+the code. The zebra and bat photographs can be reused with credit. For the others,
+please ask the owner first.
 
 - Grevy's zebra: Blair R. Costelloe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Tagged bat: Aya Goldshtein, used with permission.
+- Tagged bat: Aya Goldshtein, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Locusts and the virtual reality arena: Centre for the Advanced Study of
   Collective Behaviour, used with permission.
 

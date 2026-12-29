@@ -17,8 +17,8 @@ OpenStreetMap extract. The supporting materials are:
   superseded by code-drawn panels.
 * `goldshtein_tagged_bat_photo.jpg` — the tagged Kuhl's pipistrelle
   (*Pipistrellus kuhlii*) photograph in panel a, the renderer's default
-  photo. Photo by Aya Goldshtein, used with permission; credit it in the
-  caption as "Photo: Aya Goldshtein". Cropped from the 1425 × 1521
+  photo. Photo by Aya Goldshtein, CC BY 4.0; credit it in the
+  caption as "Photo: Aya Goldshtein (CC BY 4.0)". Cropped from the 1425 × 1521
   original (box x 100–1400, y 230–1458 px) to the panel's 108:102 aspect
   and resized to 1080 × 1020 with Lanczos, JPEG quality 92 with 4:4:4
   chroma.
