@@ -39,7 +39,8 @@ written by `notebooks/locust_marching/figure_direction_agreement.py`.
 individuals' mean directions in the two simpler models of the supplementary
 comparison, written by `notebooks/locust_marching/figure_model_comparison.py`.
 
-Photo credit: Centre for the Advanced Study of Collective Behaviour. The
+Photo credit: Centre for the Advanced Study of Collective Behaviour (CASCB),
+University of Konstanz, used with permission. The
 manuscript caption states used with permission; no additional redistribution
 licence is inferred. Preserve the credit with the figure.
 

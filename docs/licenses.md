@@ -61,7 +61,7 @@ can be reused with credit. For the others, please ask the owner first.
 - Grevy's zebra: Blair R. Costelloe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Tagged bat: Aya Goldshtein, used with permission.
 - Locusts and the virtual reality arena: Centre for the Advanced Study of
-  Collective Behaviour, used with permission.
+  Collective Behaviour (CASCB), University of Konstanz, used with permission.
 
 ## Datasets
 
