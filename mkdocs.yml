@@ -158,7 +158,7 @@ copyright: >-
   Code under the <a href="https://github.com/jgraving/unwrap/blob/main/LICENSE.md">Apache License 2.0</a>.
 theme:
   name: material
-  # Footer partial (copyright and institute logos).
+  # Footer partial (affiliations, funding, copyright and legal links).
   custom_dir: website/overrides
   # The mark without its tile; the stylesheet swaps in the dark variant.
   logo: assets/unwrap-mark-plain.svg
@@ -324,6 +324,10 @@ nav:
       - MATLAB: api-matlab.md
       - Development: development.md
   - FAQ: faq.md
+# Linked from the footer of every page (website/overrides/partials/copyright.html).
+not_in_nav: |
+  /impressum.md
+  /privacy.md
 validation:
   nav:
     not_found: warn
