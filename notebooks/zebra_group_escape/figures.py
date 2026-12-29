@@ -548,7 +548,7 @@ GROUP_CAPTION = (
     'Fainter outlines behind and ahead of the focal individual (tinted in its '
     'color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier '
     'and later. The photograph '
-    "(top right) shows a Grevy's zebra (photo: Blair R. Costelloe, not under an open license). "
+    "(top right) shows a Grevy's zebra (photo: Blair R. Costelloe, used with permission). "
     '(b) Mean directions before (orange) and after (purple) the approach, '
     'in compass directions (north at the top, clockwise, as in a). '
     "Outside the ring, the population distribution of the individuals' mean directions, a von Mises "
