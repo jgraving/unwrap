@@ -105,8 +105,14 @@ $$
 which falls towards zero as $|\eta_\mu|$ grows. Directions near the seam
 need large predictors, where the gradient vanishes and the posterior
 flattens. A direction just past $\pi$ cannot be reached by a small step,
-because the link has to travel back across the whole circle. Results then
-depend on where zero is placed on the circle.
+because the link has to travel back across the whole circle.
+
+Whether results depend on where zero is placed on the circle depends on the
+intercept. With the intercept inside the link, $\mu = 2\arctan(\alpha + \beta x)$,
+they do. The default von Mises link of brms works this way, and so did Bambi's
+before version 0.17. Fisher and Lee (1992) add a baseline direction outside the
+link instead, $\mu = \mu_0 + 2\arctan(\beta x)$. Rotating the headings then only
+shifts $\mu_0$, but predictions stay within half a turn of it.
 
 ## Concentration: softplus or log
 
