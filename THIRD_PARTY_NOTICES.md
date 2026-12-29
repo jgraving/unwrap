@@ -1,0 +1,23 @@
+# Third-party notices
+
+The code in this repository is under the [Apache License 2.0](LICENSE.md). The
+files below are by others, or are not under that license. The Python package on
+PyPI and the R package contain none of them.
+
+| Files | Source | License |
+| --- | --- | --- |
+| `docs/assets/fonts/google-sans-flex-*.woff2` | Google Sans Flex, © 2015 The Google Sans Flex Authors. Modified: fewer characters and variable axes (`docs/assets/fonts/README-GoogleSansFlex.txt`) | [SIL Open Font License 1.1](docs/assets/fonts/OFL-GoogleSansFlex.txt) |
+| `docs/assets/mcmc/` | Adapted from jgraving/jgraving.github.io, © 2016 Michael Rose | [MIT](docs/assets/mcmc/LICENSE.txt) |
+| `docs/javascripts/resize-observer.js` | resize-observer-polyfill 1.5.1, © 2016 Denis Rul | MIT, at the top of the file |
+| `docs/jupyter_templates/notebook.html.j2` | Changed copy of a template of mkdocs-jupyter, which is based on nbconvert | [Apache 2.0](docs/assets/licenses/mkdocs-jupyter.txt) and [BSD 3-Clause](docs/assets/licenses/nbconvert.txt) |
+| `renv/activate.R` | Written by renv, © Posit Software, PBC | MIT |
+| `notebooks/bat_homing/assets/basemap_osm.geojson.gz` | OpenStreetMap, © OpenStreetMap contributors, through Geofabrik | [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (ODbL). A changed version of this file must stay under the ODbL |
+| `notebooks/zebra_group_escape/assets/zebra_photo.jpg`, and the figures that show it | Grevy's zebra: Blair R. Costelloe. Reduced in size, and cropped in the figures | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Other photographs in `notebooks/*/assets/`, and the figures and pages that show them | Tagged bat: Aya Goldshtein. Locusts and arena: Centre for the Advanced Study of Collective Behaviour | Used with permission. Not under the license of the code: ask the owner before you reuse one |
+| `docs/assets/logos/` | Logos of the institutes and of the funder | They belong to the organizations, and no license is given here |
+
+The website also contains the theme, scripts, icons and fonts that its build
+adds. They are listed in [docs/licenses.md](docs/licenses.md), with the license
+texts in `docs/assets/licenses/`. The example datasets are in
+[jgraving/unwrap-data](https://github.com/jgraving/unwrap-data), whose README
+names the source and license of each.

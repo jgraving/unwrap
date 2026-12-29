@@ -500,7 +500,7 @@ access. If a notebook says that its data differ from the data of a saved fit,
 the copy may be old. Update it in Python with
 `unwrap.datasets.ensure_clone(update=True)`, or in R by running `git pull` in
 the folder. [Datasets and citations](datasets.md) lists each dataset's
-original study, data deposit and licence. Cite those if you reanalyse the
+original study, data deposit and license. Cite those if you reanalyse the
 data.
 
 </details>
