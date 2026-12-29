@@ -13,7 +13,7 @@ list the functions.
 
 The [notebook guide](https://github.com/jgraving/unwrap/blob/main/notebooks/README.md)
 lists all examples, their inputs, and what each validated run covers. The
-[datasets page](datasets.md) gives the citation, data deposit and licence
+[datasets page](datasets.md) gives the citation, data deposit and license
 for every dataset, so you can cite the original study if you reanalyse one.
 
 ## The tutorial

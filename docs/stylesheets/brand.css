@@ -18,9 +18,8 @@
 }
 
 /* Rendered study notebooks (mkdocs-jupyter custom template): the toolbar in
-   the top-right corner of every notebook page. The "Open in Google Colab"
-   button is the official Colab badge (self-labeling, with its own
-   background); its link to the repository notebook is filled in by the
+   the top-right corner of every notebook page. The "Open in Colab"
+   button's link to the repository notebook is filled in by the
    template's inline script from the page's own URL. */
 .unwrap-nb-toolbar {
   display: flex;
@@ -32,12 +31,25 @@
   padding: 0 .6rem;
 }
 .unwrap-nb-toolbar > .unwrap-colab-button { margin-left: auto; }
-.unwrap-colab-button {
-  display: inline-block;
+.md-typeset .unwrap-colab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .9rem .3rem .7rem;
+  border: 1px solid var(--uw-outline-variant);
+  border-radius: 999px;
+  background: var(--uw-surface-c);
+  color: var(--uw-on-surface);
+  font: 600 .78rem var(--uw-font);
+  text-decoration: none;
 }
-.unwrap-colab-button img {
-  height: 1.5rem;
-  width: auto;
+.md-typeset .unwrap-colab-button:hover {
+  background: color-mix(in srgb, var(--uw-on-surface) 8%, var(--uw-surface-c));
+}
+.unwrap-colab-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: #e8710a;
 }
 /* The overview already has a wordmark. Keep its generated title accessible
    without displaying a second brand heading above the logo. */

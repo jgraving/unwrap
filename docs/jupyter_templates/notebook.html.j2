@@ -4,7 +4,6 @@ Look for CHANGE comments to see what we changed
 #}
 
 {%- extends "lab/index.html.j2" -%}
-{% from "base/mathjax.html.j2" import mathjax %}
 
 {# CHANGE: Overwrite the header because lab/index.html outputs a full page #}
 {# We want just the notebook content not the full HTML page #}
@@ -33,10 +32,10 @@ mkdocs-material #}
 {%- endblock html_head_js_requirejs -%}
 {%- endblock html_head_js -%}
 
+{# CHANGE: No widget scripts. They load from unpkg.com, and the only widgets in the
+     notebooks are progress bars, whose saved state the build drops
+     (website/hooks/instant_notebooks.py). #}
 {% block jupyter_widgets %}
-  {%- if "widgets" in nb.metadata -%}
-    {{ jupyter_widgets(resources.jupyter_widgets_base_url, resources.html_manager_semver_range, resources.widget_renderer_url) }}
-  {%- endif -%}
 {% endblock jupyter_widgets %}
 
 {% block extra_css %}
@@ -61,12 +60,8 @@ mkdocs-material #}
 {# CHANGE: Remove the PDF CSS #}
 {%- endblock notebook_css %}
 
+{# CHANGE: No MathJax. website/hooks/math_pages.py draws the equations. #}
 {%- block html_head_js_mathjax -%}
-{%- if resources.mkdocs.mathjax_version == 2 -%}
-{{ mathjax(resources.mathjax_url) }}
-{%- else -%}
-{{ resources.mkdocs.mathjax_script }}
-{%- endif -%}
 {%- endblock html_head_js_mathjax -%}
 
 {%- block html_head_js_mermaidjs -%}
@@ -84,14 +79,14 @@ mkdocs-material #}
 {# CHANGE: Overwrite body header and footer to include a .jupyter-wrapper div wrapper #}
 {%- block body_header -%}
 {# CHANGE: "Open in Google Colab" button for the repository notebook.
-     colab-badge.svg is the official self-labeling badge ("Open in Colab"),
-     so it stands alone; the accessible name comes from alt. The footer
+     The icon is part of the page (Simple Icons, CC0), because loading the
+     official badge would tell Google about every visit. The footer
      script keeps the button only on the Python notebook pages. #}
 <div class="unwrap-nb-toolbar">
   <a class="unwrap-colab-button" id="unwrap-colab"
      href="https://colab.research.google.com/" target="_blank" rel="noopener">
-    <img src="https://colab.research.google.com/assets/colab-badge.svg"
-         alt="Open in Google Colab" loading="lazy">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.941 4.976a7.03 7.03 0 0 0-4.93 2.064 7.033 7.033 0 0 0-.124 9.807l2.395-2.395a3.646 3.646 0 0 1 5.15-5.148l2.397-2.399a7.03 7.03 0 0 0-4.888-1.93m-9.871.01a7.03 7.03 0 0 0-4.888 1.931l2.391 2.391a3.643 3.643 0 0 1 5.023.127l1.734-2.973-.1-.08a7.03 7.03 0 0 0-4.16-1.396m15.01 2.172-2.39 2.39a3.646 3.646 0 0 1-5.15 5.15l-2.406 2.407a7.036 7.036 0 0 0 9.945-9.947m-20.148.01a7.033 7.033 0 0 0-.002 9.681l2.397-2.397a3.643 3.643 0 0 1-.004-4.892zm7.664 7.423a3.635 3.635 0 0 1-5.017.113L2.182 17.1a7.03 7.03 0 0 0 9.007.546l.137-.112z"/></svg>
+    <span>Open in Colab</span>
   </a>
 </div>
 <div class="jupyter-wrapper"{% if resources.mkdocs.markdown_cell_processor == "mkdocs" %} markdown="1"{% endif %}>

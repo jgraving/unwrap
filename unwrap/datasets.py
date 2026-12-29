@@ -6,7 +6,7 @@ only read the local files. To keep the copy somewhere else, set the environment
 variable ``UNWRAP_DATA_ROOT``. To update it, call ``ensure_clone(update=True)``.
 
 `Datasets <https://circularstats.org/unwrap/datasets/>`_ lists the studies, how to cite
-their data and the licences.
+their data and the licenses.
 """
 
 from __future__ import annotations

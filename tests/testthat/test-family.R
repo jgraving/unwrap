@@ -83,6 +83,30 @@ test_that("posterior_predict respects truncation bounds", {
   expect_true(all(is.na(y)))
 })
 
+test_that("log_lik gives the values of the von Mises family of brms", {
+  set.seed(3)
+  S <- 200L
+  mu <- matrix(runif(S, -2, 2), S, 1)
+  kappa <- matrix(rexp(S, 0.5), S, 1)
+  variables <- list(
+    plain = list(Y = 0.4),
+    weighted = list(Y = 0.4, weights = 2.5),
+    right_censored = list(Y = 0.4, cens = 1),
+    left_censored = list(Y = 0.4, cens = -1),
+    interval_censored = list(Y = 0.4, cens = 2, rcens = 1.1),
+    truncated = list(Y = 0.4, lb = -1, ub = 2),
+    truncated_below = list(Y = 0.4, lb = -1),
+    truncated_above = list(Y = 0.4, ub = 2),
+    all = list(Y = 0.4, cens = 1, lb = -1, weights = 2.5))
+  for (case in names(variables)) {
+    prep <- fake_prep(mu, kappa, data = variables[[case]])
+    ours <- log_lik_unwrap_von_mises(1, prep)
+    prep$family <- brms::von_mises()
+    expect_equal(as.numeric(ours), as.numeric(brms:::log_lik_von_mises(1, prep)),
+                 tolerance = 1e-6, info = case)
+  }
+})
+
 test_that("posterior_epred wraps the mean direction", {
   mu <- matrix(c(-4, 0, 4, 2 * pi + 0.5), nrow = 2)
   prep <- fake_prep(mu, matrix(1, 2, 2))

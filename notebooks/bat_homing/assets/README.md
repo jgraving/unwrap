@@ -18,14 +18,10 @@ OpenStreetMap extract. The supporting materials are:
 * `goldshtein_tagged_bat_photo.jpg` — the tagged Kuhl's pipistrelle
   (*Pipistrellus kuhlii*) photograph in panel a, the renderer's default
   photo. Photo by Aya Goldshtein, used with permission; credit it in the
-  caption as "Photo: Aya Goldshtein". Cropped from the 1425 × 1521
+  caption as "Photo: Aya Goldshtein, used with permission". Cropped from the 1425 × 1521
   original (box x 100–1400, y 230–1458 px) to the panel's 108:102 aspect
   and resized to 1080 × 1020 with Lanczos, JPEG quality 92 with 4:4:4
   chroma.
-* `image_279.jpeg` — the tagged-bat photograph from the authored
-  original. The 1.4 cm scale is part of the original image. Kept as
-  extraction provenance for `artwork.json`; the renderer no longer draws
-  it.
 * `basemap_osm.geojson.gz` — the pinned vector basemap: water, roads and
   buildings clipped to the map extents from the Geofabrik
   israel-and-palestine free-shp extract (retrieved 2026-11-22), written
@@ -41,7 +37,8 @@ OpenStreetMap extract. The supporting materials are:
 The original figure's own basemap tile mosaics (xref JPEGs 23 and 45)
 were committed here until the composite started drawing live CartoDB
 tiles itself (see the renderer's `draw_trajectory_map`); they are no longer
-needed. The `image_*.jpeg` names are the PDF xrefs of the original image
+needed. The original's small tagged-bat photograph (`image_279.jpeg`) is not
+kept either. The `image_*.jpeg` names are the PDF xrefs of the original image
 objects, and `artwork.json` still lists all of them as extraction
 provenance.
 
