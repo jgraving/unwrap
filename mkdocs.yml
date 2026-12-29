@@ -152,6 +152,7 @@ hooks:
   - website/hooks/math_pages.py
   - website/hooks/social_cards.py
   - website/hooks/check_images.py
+  - website/hooks/outside_requests.py
 edit_uri: blob/main/docs/
 copyright: >-
   &copy; 2025&ndash;2026 Jake Graving and James Foster.
