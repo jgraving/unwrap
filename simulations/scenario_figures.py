@@ -1,6 +1,6 @@
 """Figures of the results of ``scenarios.py``.
 
-    python paper_figures/simulation_recovery/scenario_figures.py --runs DIR \\
+    python simulations/scenario_figures.py --runs DIR \\
         [--refits DIR1 DIR2] [--font-dir FONTS] [--output-dir OUT]
 
 Writes, as PDF and PNG:
@@ -25,16 +25,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
 from unwrap.plots.export import save_pdf  # noqa: E402
 from unwrap.plots import resolve_fonts  # noqa: E402
 
-from simulation_recovery.figures import AMBER, BLUE, DARK, GREY, OUT, passed, style_axes  # noqa: E402
-from simulation_recovery.scenario_summary import load, tables, with_refits, write_tables  # noqa: E402
-from simulation_recovery.scenarios import (  # noqa: E402
+from simulations.figures import AMBER, BLUE, DARK, GREY, OUT, passed, style_axes  # noqa: E402
+from simulations.scenario_summary import load, tables, with_refits, write_tables  # noqa: E402
+from simulations.scenarios import (  # noqa: E402
     COVARIATE_MODELS, LOCUST_ESTIMATES, LOCUST_STEPS, SHARED_DIRECTION, STUDIES)
 
 #: Correlation of successive residual heading vectors left in the example data at

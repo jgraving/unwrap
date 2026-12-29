@@ -178,5 +178,6 @@ The zebra group-escape paper figure is rebuilt from the pinned data and
 the five pinned group fits, without sampling:
 [reproduction instructions](zebra_group_escape/FIGURE.md).
 
-Paper figures that belong to no notebook, such as the workflow figure and the
-simulation recovery check, are in [`paper_figures/`](../paper_figures/README.md).
+Paper figures that belong to no notebook, such as the workflow figure, are in
+[`paper_figures/`](../paper_figures/README.md), and the simulations are in
+[`simulations/`](../simulations/README.md).

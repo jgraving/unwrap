@@ -5,7 +5,7 @@ One command (issue #259):
     python tools/reproduce_paper.py --font-dir /path/to/arial --paper-repo ../paper
 
 Every figure is drawn by a script: in its study's folder in ``notebooks/``, or in
-``paper_figures/`` if it belongs to no notebook. These are the publication-figure
+``simulations/`` or ``paper_figures/`` if it belongs to no notebook. These are the publication-figure
 scripts, and for the figures the notebooks draw (supplements, examples) a
 script that calls the notebook's own plot functions on the stored fits.
 Each script reads its data from ``jgraving/unwrap-data`` and its model fits
@@ -89,7 +89,7 @@ CHECKOUT_CACHE_KEY = "locust-direction"
 #: Fixed date (2026-01-01 UTC) for the metadata of every rendered file.
 SOURCE_DATE_EPOCH = "1767225600"
 
-SIMULATION_RUNS = REPO / "assets" / "paper_figures" / "simulation_recovery" / "runs" / "results.tar.gz"
+SIMULATION_RUNS = REPO / "assets" / "simulations" / "runs" / "results.tar.gz"
 SCENARIO_RUNS = (SIMULATION_RUNS.with_name("scenarios.tar.xz"),
                  SIMULATION_RUNS.with_name("scenarios_locust_directions.tar.xz"))
 
@@ -451,17 +451,17 @@ def targets(cache: Path, offline: bool, only: set | None,
                 for ext in ("pdf", "png")},
                numbers=("step_length.json", "zebra_step_length.json"), extra_args=download,
                subcommand="step-length"),
-        Target("simulation-recovery", "paper_figures/simulation_recovery/figures.py",
+        Target("simulation-recovery", "simulations/figures.py",
                {"simulation_recovery.pdf": "simulation_recovery.pdf",
                 "simulation_recovery.png": "simulation_recovery.png"},
                numbers=("simulation_recovery.json",)),
-        Target("simulation-scenarios", "paper_figures/simulation_recovery/scenario_figures.py",
+        Target("simulation-scenarios", "simulations/scenario_figures.py",
                {f"simulation_{stem}.{ext}": f"simulation_{stem}.{ext}"
                 for stem in ("individuals", "mixtures", "correlated_steps", "locust_directions")
                 for ext in ("pdf", "png")},
                numbers=("scenario_checks.csv", "scenario_parameters.csv",
                         "scenario_selection.csv")),
-        Target("simulation-locust-steps", "paper_figures/simulation_recovery/locust_steps.py",
+        Target("simulation-locust-steps", "simulations/locust_steps.py",
                {f"simulation_locust_steps.{ext}": f"simulation_locust_steps.{ext}"
                 for ext in ("pdf", "png")},
                numbers=("simulation_locust_steps.csv",), subcommand="figure"),

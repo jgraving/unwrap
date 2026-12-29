@@ -83,11 +83,10 @@ a term of the true model is never ranked first. 118 of the 19,200 GLM individual
 
 ```bash
 uv pip install -e '.[test]' nutpie
-cd paper_figures
 # about 1 h for the GLM and 30 min for the mixture on 4 cores; resumable
-python simulation_recovery/fit.py run --study glmm --reps 30 --out RUNS/glmm
-python simulation_recovery/fit.py run --study mixture --reps 100 --out RUNS/mixture
-python simulation_recovery/figures.py --runs RUNS --font-dir /path/to/arial-fonts
+python simulations/fit.py run --study glmm --reps 30 --out RUNS/glmm
+python simulations/fit.py run --study mixture --reps 100 --out RUNS/mixture
+python simulations/figures.py --runs RUNS --font-dir /path/to/arial-fonts
 ```
 
 `runs/results.tar.gz` holds the per-dataset JSON files of the run shown here, so the
@@ -107,7 +106,7 @@ Tables, one row per condition: [convergence](scenario_checks.csv),
 Five studies change the design, one feature at a time, and a sixth uses the design of the
 locust order-density study. They cover 73 conditions with 100 datasets each (50 in one of
 them), 7,250 datasets and 23,300 fits.
-`python paper_figures/simulation_recovery/scenarios.py --list` prints every condition.
+`python simulations/scenarios.py --list` prints every condition.
 
 | Study | What varies | Conditions |
 | --- | --- | --- |
@@ -280,15 +279,15 @@ hold all three (column `fits`: `passed`, `all`, `refitted`).
 ```bash
 # 2 to 6 minutes per dataset on one core (median), up to an hour; resumable, and --start
 # splits a study
-python paper_figures/simulation_recovery/scenarios.py --study two_directions \
+python simulations/scenarios.py --study two_directions \
     --reps 100 --workers 16 --out RUNS/first
 # or use the saved results
-tar xJf assets/paper_figures/simulation_recovery/runs/scenarios.tar.xz -C RUNS
-tar xJf assets/paper_figures/simulation_recovery/runs/scenarios_locust_directions.tar.xz -C RUNS
-python paper_figures/simulation_recovery/scenario_figures.py --runs RUNS/first \
+tar xJf assets/simulations/runs/scenarios.tar.xz -C RUNS
+tar xJf assets/simulations/runs/scenarios_locust_directions.tar.xz -C RUNS
+python simulations/scenario_figures.py --runs RUNS/first \
     --refits RUNS/refit_1 RUNS/refit_2 --font-dir /path/to/arial-fonts --output-dir OUT
 # the comparison of simulated and real steps, about a minute
-python paper_figures/simulation_recovery/locust_steps.py figure --font-dir /path/to/arial-fonts \
+python simulations/locust_steps.py figure --font-dir /path/to/arial-fonts \
     --output-dir OUT
 ```
 

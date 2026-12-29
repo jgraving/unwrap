@@ -33,9 +33,9 @@ the intervals and the size of ELPD differences.
 
 Usage::
 
-    python paper_figures/simulation_recovery/scenarios.py --study two_directions \\
+    python simulations/scenarios.py --study two_directions \\
         --reps 100 --workers 16 --out DIR
-    python paper_figures/simulation_recovery/scenarios.py --list
+    python simulations/scenarios.py --list
 
 Each dataset writes one JSON file to ``DIR/<study>``, so a run can be split
 across machines (``--start``) and resumed. The fits are not saved.
@@ -54,14 +54,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-for folder in (SCRIPTS.parent / "notebooks", SCRIPTS):  # notebooks/ holds locust_marching
+REPO = Path(__file__).resolve().parents[1]
+for folder in (REPO / "notebooks", REPO):  # notebooks/ holds locust_marching
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
 from unwrap.link.numpy import inverse_softplus, softplus  # noqa: E402
 
-from simulation_recovery.fit import gates, sample_nutpie, summarise  # noqa: E402
+from simulations.fit import gates, sample_nutpie, summarise  # noqa: E402
 
 SEED = 20261225
 #: Draws per chain, by default, and the mass matrix. The other settings are

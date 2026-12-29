@@ -22,8 +22,8 @@ Two studies:
 
 Usage::
 
-    python paper_figures/simulation_recovery/fit.py run --study glmm --reps 30 --out DIR
-    python paper_figures/simulation_recovery/fit.py run --study mixture --reps 100 --out DIR
+    python simulations/fit.py run --study glmm --reps 30 --out DIR
+    python simulations/fit.py run --study mixture --reps 100 --out DIR
 
 Each replicate writes one JSON file to ``DIR``, so a run can be split across
 machines (``--start``) and resumed; ``figures.py`` reads
