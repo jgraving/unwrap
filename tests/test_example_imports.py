@@ -14,7 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
 PAPER_FIGURES = ROOT / "paper_figures"
-FILES = sorted(p for pattern in ("*.py", "*.ipynb") for folder in (NOTEBOOKS, PAPER_FIGURES)
+SIMULATIONS = ROOT / "simulations"
+FILES = sorted(p for pattern in ("*.py", "*.ipynb") for folder in (NOTEBOOKS, PAPER_FIGURES, SIMULATIONS)
                for p in folder.rglob(pattern)
                if ".ipynb_checkpoints" not in p.parts)
 
@@ -36,7 +37,7 @@ def example_module(path, node):
     if node.level:
         roots = [path.parents[node.level - 1]]
     else:
-        roots = [path.parent, PAPER_FIGURES, NOTEBOOKS,
+        roots = [path.parent, PAPER_FIGURES, NOTEBOOKS, ROOT,
                  *(p for p in path.parents if NOTEBOOKS in [p, *p.parents])]
     parts = (node.module or "").split(".") if node.module else []
     for root in roots:

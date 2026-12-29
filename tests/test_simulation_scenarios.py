@@ -1,4 +1,4 @@
-"""The simulated headings and the design of ``simulation_recovery/scenarios.py``."""
+"""The simulated headings and the design of ``simulations/scenarios.py``."""
 import sys
 from pathlib import Path
 
@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "paper_figures"), str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from refit_locusts import EXPECTED_STEPS  # noqa: E402
-from simulation_recovery import scenarios  # noqa: E402
+from simulations import scenarios  # noqa: E402
 from unwrap.vonmises import resultant_length_from_concentration  # noqa: E402
 
 

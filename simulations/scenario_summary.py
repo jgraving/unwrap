@@ -1,6 +1,6 @@
 """Tables of the results of ``scenarios.py``.
 
-    python paper_figures/simulation_recovery/scenario_summary.py --runs DIR \\
+    python simulations/scenario_summary.py --runs DIR \\
         [--refits DIR1 DIR2] [--output-dir OUT]
 
 Reads the JSON file of every dataset in ``DIR/<study>`` and writes, one row per
@@ -27,12 +27,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
-from simulation_recovery.figures import OUT, binom_se, passed  # noqa: E402
-from simulation_recovery.scenarios import STUDIES  # noqa: E402
+from simulations.figures import OUT, binom_se, passed  # noqa: E402
+from simulations.scenarios import STUDIES  # noqa: E402
 
 
 def load(runs):

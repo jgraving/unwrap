@@ -18,6 +18,7 @@
 ^pyproject\.toml$
 ^renv$
 ^renv\.lock$
+^simulations$
 ^site$
 ^skills$
 ^tools$
