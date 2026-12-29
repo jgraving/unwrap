@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # distribution name on PyPI ("unwrap" is taken); the import name is still
 # `unwrap`
 name = "unwrap-circular"
-version = "0.0.1"
+version = "0.1.0"
 description = "Bayesian circular regression of animal headings: von Mises GLMs, multilevel GLMs and mixtures with Bambi and PyMC"
 # The README doubles as the PyPI project description, so its links and
 # images are absolute URLs (PyPI cannot resolve repository-relative ones).
