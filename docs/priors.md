@@ -52,12 +52,12 @@ mean direction.
 deviation 1. Its middle 90% allows anything from broadly scattered to fairly
 tight headings.*
 
-For the slope $\alpha_1$, a zero-centered Normal prior with standard
-deviation 0.5 is a reasonable start for a standardized predictor. At
-$\kappa=2$, a one-unit increase with $\alpha_1=0.5$ takes $\kappa$ to 2.45,
-but the same slope gives a different change from a different starting
-value. Scales of 1–3 allow larger changes. Check the heading spread implied
-at both ends of your design before choosing one.
+For the slope $\alpha_1$ of a standardized predictor, use a zero-centered
+Normal prior with a standard deviation between 1 and 3. At $\kappa=2$, a
+one-unit increase in the predictor takes $\kappa$ to 2.91 with $\alpha_1=1$
+and to 4.86 with $\alpha_1=3$. The same slope gives a different change from a
+different starting value. Check the heading spread implied at both ends of
+your design before choosing the standard deviation.
 
 ## Between-animal concentration of mean directions
 
@@ -78,31 +78,50 @@ A prior on a parameter of another prior, such as $\kappa_\mu$ here, is
 called a hyperprior. To set a LogNormal hyperprior on $\kappa_\mu$, pick the central 95%
 interval $[L,U]$ you find plausible. On the natural-log scale, the mean is
 $(\log L+\log U)/2$ and the standard deviation is
-$(\log U-\log L)/(2\times1.96)$. An interval of 10–100 gives a median of
-31.6 and a log-scale SD of 0.59. A median of 30 with log-scale SD 0.1 puts
-95% between about 25 and 36, a much firmer assumption about how strongly
-animals are pooled. If your conclusion depends on that assumption, refit
-with a broader hyperprior and compare.
+$(\log U-\log L)/(2\times1.96)$.
 
-A broader hyperprior can stop the model from sampling at all. Prior mass
-at low $\kappa_\mu$ lets the animal offsets spread toward uniform, and once
-they are nearly uniform the population direction is no longer identified:
-any rotation of it can be undone by rotating every offset. The sampler then
-wanders along that ridge, with divergences, high $\hat R$ and very low
-effective sample sizes. The risk is highest when animals really do
-disagree, with few animals, and in models with many offsets or a mixture
-likelihood, which often need a log-normal hyperprior with most of its mass
-on large concentrations. The dung beetles of the
-[beetle example](notebooks/beetle_light_pollution.ipynb) disagree with the
-light off. In a model with one direction offset per beetle and lighting
-condition
-([jgraving/unwrap#523](https://github.com/jgraving/unwrap/issues/523)),
-when the hyperprior on each condition's $\kappa_\mu$ was widened from
-LogNormal($\log 30$, 0.5) to LogNormal($\log 5$, 1), the light-off $\kappa_\mu$ fell to about 0.9 and the fit failed (1,933
-divergences in 8,000 draws, $\hat R$ up to 1.55). Run the sensitivity
-refit where it samples cleanly. Where it cannot, report the hyperprior and
-the diagnostics of the refit, and do not read its estimates. Use the
-[MCMC diagnostics](mcmc.md) to tell the two cases apart.
+As a default, we recommend LogNormal($\log 10$, 1), which has 95% of its mass
+between about 1.4 and 71. At the low end of this range animals head in very
+different directions, and at the high end they almost share one direction, so
+your data can determine how similar the animals are. In our
+[simulations](https://github.com/jgraving/unwrap/tree/main/assets/simulations)
+with 5 to 40 animals, the 90% intervals for $\kappa_\mu$ contained the true
+value in 90–98% of datasets when animals differed widely ($\kappa_\mu=3$) and in
+82–92% when they agreed closely ($\kappa_\mu=30$). With only 5 animals that
+differed widely, however, the intervals for the population direction were too
+narrow and contained the true direction in 81% of datasets. If earlier
+studies show how closely your animals tend to agree, use their range for $[L,U]$
+instead.
+
+Mixtures and models with many predictors can be harder to fit with such a wide
+prior. When $\kappa_\mu$ is close to zero, animals head in all directions and the
+data say little about the population direction, so the chains can mix slowly or
+settle on different directions. A narrower prior such as LogNormal($\log 30$, 0.5),
+with 95% of its mass between about 11 and 80, can help, but it assumes that
+animals agree closely. If they do not, the prior pulls their directions
+together and the intervals become too narrow. Use a
+narrower prior only if the steps below do not help, and report which conclusions
+depend on it.
+
+When a model does not converge or has divergences, rule out simple causes first:
+angles in degrees instead of radians, angles measured from different reference
+directions, predictors on very different scales, or headings assigned to the
+wrong animal. A longer warmup, a higher target acceptance rate or different
+starting values may also be enough. The
+[circular diagnostics](math/diagnostics.md) page explains how to check angles.
+
+If these do not help, the parameters that fail often show what to change:
+
+- When the animals' mean directions or $\kappa_\mu$ mix slowly, a
+  [marginal von Mises model](math/marginal-von-mises.md) integrates the
+  directions out, which leaves fewer parameters to sample. It does not cover
+  mixtures.
+- When the chains disagree about the population direction, the animals may not
+  share one. A model without a population direction may describe them better, as
+  for the [beetles](notebooks/beetle_light_pollution.ipynb) without the artificial light.
+- When chains end up several full turns apart, give the population direction a
+  Normal(0, $2\pi$) prior. It prevents this and is still almost uniform on the
+  circle.
 
 For a **Gaussian** animal-specific slope, or an animal-specific offset
 added to the concentration predictor before the softplus, model
@@ -159,7 +178,7 @@ n_sim = 2000
 beta0 = rng.uniform(-np.pi, np.pi, (n_sim, 1))
 beta1 = rng.normal(0, np.pi / 2, (n_sim, 1))
 alpha0 = rng.normal(np.log(np.expm1(2.0)), 1, (n_sim, 1))
-alpha1 = rng.normal(0, 0.5, (n_sim, 1))
+alpha1 = rng.normal(0, 1, (n_sim, 1))
 mu = (beta0 + beta1 * x + np.pi) % (2 * np.pi) - np.pi
 kappa = np.logaddexp(0, alpha0 + alpha1 * x)
 headings = rng.vonmises(mu[..., None], kappa[..., None], (n_sim, len(x), 20))
@@ -171,7 +190,7 @@ for value, sample in zip(x, mrl.T):
 ```
 
 At baseline the median simulated [mean resultant length](circular-data-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Check that this range covers
+0.72, with 90% of experiments between 0.37 and 0.89. Check that this range covers
 the directional consistency you would expect in a group of that size, then repeat
 with your predictor range and trial counts. For a hierarchical model, draw each
 animal's offset once and reuse it for all of its trials. For a mixture, also check

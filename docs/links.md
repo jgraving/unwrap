@@ -110,9 +110,8 @@ depend on where zero is placed on the circle.
 
 ## Concentration: softplus or log
 
-The softplus and log links both keep $\kappa$ positive. Softplus is a
-sensible default, but it's worth comparing with a log link, which predicted
-better for several of our datasets.
+The softplus and log links both keep $\kappa$ positive. We
+recommend starting with softplus and comparing it with the log link.
 
 ### Softplus
 
@@ -166,13 +165,20 @@ $\kappa$ once $\kappa$ is above about 2. With the log link, a predictor
 multiplies $\kappa$, so the same coefficient allows much larger changes when
 $\kappa$ is already high.
 
-Start with softplus, and check the log link when concentration changes
-strongly across a predictor. Choose priors that imply a similar range of
+Start with softplus, which is generally more stable to sample, and compare it
+with the log link, above all when concentration changes strongly across a
+predictor. Choose priors that imply a similar range of
 $\kappa$ under both links, then compare how well the two fits predict held-out
-individuals. The zebra example
+individuals.
+
+Neither link was best for every dataset in our examples. The log link predicted
+held-out individuals much better for the zebras
 ([Python](notebooks/zebra_group_escape.ipynb) ·
-[R](notebooks_r/zebra_group_escape.ipynb)) uses the log link because it
-predicted held-out zebras much better than softplus.
+[R](notebooks_r/zebra_group_escape.ipynb)) and for the concentration of each
+locust's headings in the marching example
+([Python](notebooks/locust_marching.ipynb) ·
+[R](notebooks_r/locust_marching.ipynb)), so those models use it. In our other
+comparisons the differences were small.
 
 In Bambi, pass `"kappa": "log"` in place of `"kappa": LINKS["softplus"]`. In
 PyMC, use `pm.math.exp`. In brms, the `unwrap_von_mises` family has the
