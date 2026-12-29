@@ -177,13 +177,7 @@ most.
   than two standard errors.
 
 The figure shows independent steps only. The tables also hold headings around one direction with
-correlated steps. An individual that keeps to another heading for a while then adds a cluster of
-headings, which the mixture describes as a second direction. With the size and correlation of the
-locust decision data, the mixture gains a median ELPD of 10 and at most 76, and 13% of the gains
-exceed two standard errors over individuals. None of these mixture fits converges. The gain in the
-real data is 142, and that fit converges. With κ = 3 and a copula correlation of 0.9, 55% of the
-gains exceed two standard errors. With the size and correlation of the bat data, the median gain is
-−1 and the largest 20, never more than two standard errors. The gain in the real data is 189.
+correlated steps.
 
 ### Results: correlated steps
 

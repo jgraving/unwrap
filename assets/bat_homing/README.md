@@ -16,7 +16,7 @@ magnetic manipulation (n = 15), or in combination with both magnetic
 manipulation and anosmia (n = 9). The cyan polygon is the lake (Agamon), one of
 the two homing destinations; the star marks the roost (the other destination),
 crosses mark release sites, and dashed segments indicate tracking gaps.
-Photo: Aya Goldshtein. Basemap © OpenStreetMap contributors (ODbL).
+Photo: Aya Goldshtein, used with permission. Basemap © OpenStreetMap contributors (ODbL).
 
 **(b)** The von Mises–uniform mixture (vMU) represents headings as a mixture
 of a von Mises component and a uniform component.

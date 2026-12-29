@@ -129,7 +129,7 @@ animals differ.
 
 The examples analyse published data. If you reanalyse one of these
 datasets, cite its original study and data deposit too. Each card opens
-the dataset's citations, licence and provenance on the
+the dataset's citations, license and provenance on the
 [datasets page](datasets.md).
 
 <!-- dataset-citations-short -->

@@ -602,14 +602,14 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):not(.unwrap-colab-button) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):not(.unwrap-colab-button):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -639,45 +639,24 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-footer, .md-footer-meta { background: var(--uw-surface-c); color: var(--uw-on-surface-variant); }
 .md-footer__link { color: var(--uw-on-surface); }
 .md-footer-meta { background: var(--uw-surface-c-high); }
-/* Copyright block: "Built at" and funding logos above the notice. The logos
-   are black one-colour SVGs shown as <img>, so they stay vector-sharp; they
-   are toned down here and inverted in dark mode to sit with the footer text. */
 .uw-footer, .md-footer-meta.md-typeset .uw-footer a { color: var(--uw-on-surface-variant); }
 .md-footer-meta.md-typeset .uw-footer a:hover { color: var(--uw-on-surface); }
 .uw-footer { width: 100%; }
 .uw-footer .md-copyright__highlight { color: var(--uw-on-surface); }
-.uw-footer .md-copyright__highlight a, .uw-footer__funding a { text-decoration: underline; text-underline-offset: .15em; }
-.uw-footer__row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; margin-bottom: .8rem; }
-.uw-footer__label { font-size: .7rem; letter-spacing: .02em; }
-.uw-footer__org { display: inline-flex; transition: color .15s; }
-.md-typeset .uw-footer__logo { display: block; height: 2.6rem; max-width: none; width: auto; opacity: .72; transition: opacity .15s; }
-.uw-footer__org:hover .uw-footer__logo { opacity: 1; }
-[data-md-color-scheme="slate"] .uw-footer__logo { filter: invert(1); opacity: .78; }
-[data-md-color-scheme="slate"] .uw-footer__org:hover .uw-footer__logo { opacity: 1; }
-/* A logo in two parts (coloured mark, then wordmark) sits closer together,
-   and the coloured mark keeps its colours in both schemes. */
-.uw-footer__org:has(.uw-footer__logo--part) { gap: .45rem; align-items: center; }
-.md-typeset .uw-footer__logo--part { height: 1.4rem; }
-.md-typeset .uw-footer__logo--colour, [data-md-color-scheme="slate"] .uw-footer__logo--colour { filter: none; opacity: 1; }
-.uw-footer__row--funding { flex-wrap: nowrap; gap: 1.2rem; }
-.md-typeset .uw-footer__row--funding .uw-footer__logo { height: 1.3rem; }
-.md-typeset .uw-footer__funding { margin: 0; max-width: 34rem; font-size: .6rem; line-height: 1.5; }
-@media screen and (max-width: 44.984375em) {
-  .uw-footer__row--funding { flex-wrap: wrap; }
-}
+.uw-footer .md-copyright__highlight a, .uw-footer__legal a { text-decoration: underline; text-underline-offset: .15em; }
+.uw-footer__legal { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin: .3rem 0; }
 
 /* ---------- Page-to-page continuity ---------- */
 /* Pages load in place (navigation.instant in mkdocs.yml), so the
    header and the sidebar are never redrawn. motion.js moves the navigation
    highlight to the new link and fades the article in. */
 
-/* Reserve the interactive figures' space before their script draws them,
-   and keep untypeset math out of sight, so the page does not jump. */
+/* Reserve the interactive figures' space before their script draws them, so the
+   page does not jump. */
 .uw-lab-mount[data-lab="hero"] { min-height: 17.8rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
 .uw-lab-mount[data-lab="window"] { min-height: 30rem; }
-.uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
   .uw-lab-mount[data-lab="hero"] { min-height: 35.8rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }
@@ -899,7 +878,7 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
    getting-started map, the MCMC explorer) take the page's tinted surface.
    Multiplying white by the surface color gives the surface color and leaves
    dark marks as they are. */
-[data-md-color-scheme="default"] .md-typeset img:not(.unwrap-colab-button img),
+[data-md-color-scheme="default"] .md-typeset img,
 [data-md-color-scheme="default"] .md-typeset object {
   mix-blend-mode: multiply;
 }
@@ -1177,7 +1156,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 :root[data-uw-motion="reduce"] .uw-card:hover .uw-card__art--figure img { transform: none; }
 
 /* ---- Section overview tiles (website/hooks/site_visuals.py) ---- */
-.uw-only-dark { display: none; }
+/* .md-typeset, so that the theme's ".md-typeset figure img" does not show it again. */
+.md-typeset .uw-only-dark { display: none; }
 [data-md-color-scheme="slate"] .uw-only-light { display: none; }
 [data-md-color-scheme="slate"] .uw-only-dark { display: block; }
 .md-typeset .uw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; margin: 1.4rem 0 2rem; }

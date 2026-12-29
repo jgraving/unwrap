@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12'
       - run: uv venv
       - run: uv pip install -r website/requirements.txt
+      # MathJax, which draws the equations during the build (website/hooks/math_pages.py).
+      - run: npm ci --prefix website/math
       - name: Sync study notebooks into the docs tree
         run: uv run --no-project python website/sync_notebooks.py
       # The docs live at circularstats.org/unwrap/, so build into site/unwrap/

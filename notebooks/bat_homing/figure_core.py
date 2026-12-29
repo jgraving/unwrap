@@ -78,8 +78,6 @@ ASSET_SHA256 = {
         "d679b3356c45d192173616572b662e41ed651f2d1a41d88446db83d38f94c96c",
     "goldshtein_tagged_bat_photo.jpg":
         "319b2f1df88100720407fd02669077daa06a28f2c9bd4800bee4f0598913d3d1",
-    "image_279.jpeg":
-        "6ffabea4e91fc7e53c7a97a97cb651642c8f8c392b1e4add3ae2fc7fad269734",
     "reference.pdf":
         "849d8f791e9c53ffbcf559f4fb5a839fb770d44709b63991245a29cf35ae264f",
 }

@@ -7,7 +7,8 @@
 ensure_data(subdir)
 }
 \arguments{
-\item{subdir}{Name of the folder of the study.}
+\item{subdir}{Name of the folder of the study, which is the name of its example. The
+names from before the folders were renamed work too, for either version of the data.}
 }
 \value{
 The path of the data.
@@ -20,7 +21,7 @@ the calling session, with the folder in which to keep the data.
 \examples{
 \dontrun{
 data_root <- "~/unwrap-data"
-ensure_data("beetle_security_light")
+ensure_data("beetle_light_pollution")
 }
 }
 \seealso{

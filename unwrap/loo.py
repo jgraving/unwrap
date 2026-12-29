@@ -148,22 +148,30 @@ def elpd_diff_from_pointwise(model_elpd_i, base_elpd_i):
     return float(diff_i.sum()), se_of_sum(diff_i)
 
 
+def _unreliable(pareto_k, threshold):
+    """True where Pareto k is above the threshold, infinite or missing."""
+    return ~(np.asarray(pareto_k, float) <= threshold)
+
+
 def pareto_k_report(pareto_k, threshold=0.7):
     """Summarize the Pareto k of a leave-one-out result.
 
     Parameters
     ----------
     pareto_k : array_like
-        The Pareto k of each score. Missing and infinite values are left out.
+        The Pareto k of each score. It is missing (NaN) if it could not be estimated.
+        The score is then not checked, so it counts as unreliable.
     threshold : float
         The value above which a score is unreliable.
 
     Returns
     -------
     dict
-        ``n``, the number of values; ``n_gt``, how many are above the threshold;
-        ``max_k``, the largest; and ``mean_excess`` and ``max_excess``, by how much
-        those above the threshold exceed it, or 0 if there are none.
+        ``n``, the number of scores; ``n_gt``, how many are unreliable: above the
+        threshold, infinite or missing; ``n_missing``, how many of these are missing;
+        ``max_k``, the largest value; and ``mean_excess`` and ``max_excess``, by how
+        much those above the threshold exceed it, or 0 if there are none. Missing
+        values are left out of the last three, which are NaN if all are missing.
 
     See Also
     --------
@@ -171,36 +179,22 @@ def pareto_k_report(pareto_k, threshold=0.7):
 
     Examples
     --------
+    >>> import numpy as np
     >>> from unwrap.loo import pareto_k_report
-    >>> report = pareto_k_report([0.1, 0.3, 0.2, 0.9])
-    >>> report["n_gt"], report["max_k"]
-    (1, 0.9)
+    >>> report = pareto_k_report([0.1, 0.3, 0.2, 0.9, np.nan])
+    >>> report["n_gt"], report["n_missing"], report["max_k"]
+    (2, 1, 0.9)
     """
-    k = np.asarray(pareto_k, float)
-    k = k[np.isfinite(k)]
-    if k.size == 0:
-        return {"n": 0, "n_gt": 0, "max_k": np.nan, "mean_excess": np.nan, "max_excess": np.nan}
-
-    excess = k - threshold
-    gt = excess > 0
-    n_gt = int(np.sum(gt))
-
-    if n_gt == 0:
-        return {
-            "n": int(k.size),
-            "n_gt": 0,
-            "max_k": float(np.max(k)),
-            "mean_excess": 0.0,
-            "max_excess": 0.0,
-        }
-
-    return {
-        "n": int(k.size),
-        "n_gt": n_gt,
-        "max_k": float(np.max(k)),
-        "mean_excess": float(np.mean(excess[gt])),
-        "max_excess": float(np.max(excess[gt])),
-    }
+    k = np.asarray(pareto_k, float).reshape(-1)
+    known = k[~np.isnan(k)]
+    report = {"n": int(k.size), "n_gt": int(_unreliable(k, threshold).sum()),
+              "n_missing": int(k.size - known.size)}
+    if known.size == 0:
+        return report | {"max_k": np.nan, "mean_excess": np.nan, "max_excess": np.nan}
+    excess = known[known > threshold] - threshold
+    return report | {"max_k": float(known.max()),
+                     "mean_excess": float(excess.mean()) if excess.size else 0.0,
+                     "max_excess": float(excess.max()) if excess.size else 0.0}
 
 
 def elpd_by_group(elpd_i, group):
@@ -315,7 +309,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=Non
         - ``n_better``: how many scores, or groups, the model predicts better than
           the reference;
         - ``pareto_k_max``, ``n_k_over_threshold``: if the results have Pareto k, the
-          largest and how many are above the threshold.
+          largest (NaN if one is missing) and how many are above the threshold or missing.
 
         The rows are ranked by ELPD, or in the given order for
         ``reference="previous"``.
@@ -418,7 +412,7 @@ def compare_elpd(scores, by=None, *, group=None, reference="best", threshold=Non
             if pareto_k[name] is not None:
                 k = pareto_k[name][index]
                 row |= {"pareto_k_max": float(np.max(k)),
-                        "n_k_over_threshold": int(np.sum(k > limit[name]))}
+                        "n_k_over_threshold": int(_unreliable(k, limit[name]).sum())}
             rows.append(row)
     return pd.DataFrame(rows)
 
@@ -654,8 +648,8 @@ class GroupLOO:
     threshold : float
         The Pareto k above which a score is unreliable.
     needs_refit : numpy.ndarray
-        The labels of the groups above the threshold. Their scores need a refit without
-        the group.
+        The labels of the groups whose Pareto k is above the threshold or missing.
+        Their scores need a refit without the group.
     log_lik : xarray.DataArray
         The log-likelihood of each group in each draw, ``(chain, draw, group)``.
     loo : arviz.ELPDData
@@ -685,8 +679,8 @@ class GroupLOO:
 
     @property
     def needs_refit(self):
-        """Labels of the groups whose Pareto k is above the threshold."""
-        return self.groups[self.pareto_k > self.threshold]
+        """Labels of the groups whose Pareto k is above the threshold or missing."""
+        return self.groups[_unreliable(self.pareto_k, self.threshold)]
 
     def __repr__(self):
         return (f"GroupLOO(elpd={self.elpd:.2f}, se={self.se:.2f}, groups={self.groups.size}, "

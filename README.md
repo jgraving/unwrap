@@ -53,3 +53,5 @@ environments, CmdStan and running the example notebooks.
 ## License
 
 [Apache License 2.0](https://github.com/jgraving/unwrap/blob/main/LICENSE.md).
+Fonts, photographs and other files by others are listed in the
+[third-party notices](https://github.com/jgraving/unwrap/blob/main/THIRD_PARTY_NOTICES.md).
