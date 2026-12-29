@@ -180,16 +180,12 @@ mkdocs-material #}
   var colab = document.getElementById("unwrap-colab");
   var bar = colab && colab.closest(".unwrap-nb-toolbar");
   var py = window.location.pathname.match(/\/notebooks\/([A-Za-z0-9_.\-]+)/);
-  // notebooks that live in a study folder (notebooks/<study>/); the docs
-  // page URLs stay flat (website/sync_notebooks.py), the repository path not
-  var studies = {"bat_homing": "bat_homing/",
-                 "beetle_light_pollution": "beetle_light_pollution/",
-                 "locust_decision": "locust_decision/",
-                 "locust_marching": "locust_marching/",
-                 "zebra_group_escape": "zebra_group_escape/"};
+  // Every notebook is at notebooks/<name>/<name>.ipynb in the repository, but
+  // the page addresses are flat (website/sync_notebooks.py).
+  // tests/test_colab_links.py checks that the files are there.
   if (py) {
     colab.href = "https://colab.research.google.com/github/jgraving/unwrap/blob/main/notebooks/"
-      + (studies[py[1]] || "") + py[1] + ".ipynb";
+      + py[1] + "/" + py[1] + ".ipynb";
   } else if (colab) {
     // R notebook pages keep the toolbar for the Python | R switch
     // (website/hooks/example_languages.py) and drop only the Colab button.
