@@ -3,7 +3,7 @@ import numpy as np
 import pymc as pm
 import xarray as xr
 from arviz import InferenceData
-from pytest import approx, raises
+from pytest import approx, mark, raises
 from scipy.stats import vonmises
 
 from unwrap.loo import (
@@ -68,10 +68,23 @@ def test_pareto_k_report_with_excess():
     assert rep["max_excess"] == approx(0.25)
 
 
-def test_pareto_k_report_empty():
-    rep = pareto_k_report([np.nan, np.inf])
-    assert rep["n"] == 0
-    assert rep["n_gt"] == 0
+def test_pareto_k_report_counts_infinite_and_missing_values():
+    rep = pareto_k_report([0.1, 0.9, np.inf, np.nan])
+    assert (rep["n"], rep["n_gt"], rep["n_missing"]) == (4, 3, 1)
+    assert rep["max_k"] == rep["max_excess"] == np.inf
+
+
+def test_pareto_k_report_ignores_missing_values_in_the_largest():
+    rep = pareto_k_report([0.1, 0.9, np.nan])
+    assert (rep["n_gt"], rep["n_missing"]) == (2, 1)
+    assert rep["max_k"] == approx(0.9)
+    assert rep["mean_excess"] == approx(0.2)
+
+
+@mark.parametrize("k", [[], [np.nan, np.nan]])
+def test_pareto_k_report_without_values(k):
+    rep = pareto_k_report(k)
+    assert rep["n"] == rep["n_gt"] == rep["n_missing"] == len(k)
     assert np.isnan(rep["max_k"])
 
 
