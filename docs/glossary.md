@@ -495,7 +495,8 @@ $\kappa > 0$. A mixture weight uses **logit** to stay between 0 and 1.
 
 The default inverse link for concentration, $\kappa = \log(1 + e^{\eta})$. Like the
 exponential it keeps $\kappa$ positive, but it grows like $\eta$ itself
-for large $\eta$, which keeps gradients stable for the sampler. Its
+for large $\eta$, so predictors add to the concentration instead of
+multiplying it. Its
 inverse, `inverse_softplus`, puts a prior value of $\kappa$ on the
 $\eta$ scale.
 
