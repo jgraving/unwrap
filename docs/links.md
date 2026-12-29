@@ -218,9 +218,7 @@ positive and the posterior stays well above $\epsilon$.
 With either link, results are easiest to understand as predicted mean resultant
 lengths at chosen predictor values. The same difference in $\kappa$ is much more
 visible among scattered headings than among tightly clustered ones, as the
-right-hand panel of the figure shows. In the left-hand panel, one unit on the
-softplus predictor raises $\kappa$ by 0.97 between 3 and 4, but only by 0.62
-between 0 and 1, where the curve bends.
+right-hand panel of the figure above shows.
 
 ### Placing a prior on the predictor scale
 
