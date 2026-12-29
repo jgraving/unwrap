@@ -1,9 +1,8 @@
 # Examples
 
 **Every example is available in Python and in R.** The Python notebooks
-are in `notebooks/` and use **PyMC** (with **Bambi** for formulas), and
-the site's "Open in Colab" button runs them in the cloud. The R notebooks
-are in `notebooks_r/` and use [brms](https://paulbuerkner.com/brms/) on
+use **PyMC** (with **Bambi** for formulas), and the site's "Open in Colab"
+button runs them in the cloud. The R notebooks use [brms](https://paulbuerkner.com/brms/) on
 CmdStan. Each study's Python and R notebooks analyze the same
 observations. The two regression tutorials each simulate their own data
 from the same model. The [Python setup page](getting-started.md) and the
@@ -248,5 +247,5 @@ animal-behavior notebooks in both languages download their observations
 from the [`jgraving/unwrap-data`](https://github.com/jgraving/unwrap-data)
 repository the first time they run and reuse the local copy after that.
 Python keeps it in `~/.cache/unwrap-data` (through `unwrap.datasets`), and
-R in an `unwrap-data/` folder inside the repository (through
+R in a folder inside your copy of the unwrap repository (through
 `ensure_data`, or the folder in `UNWRAP_DATA_ROOT`).

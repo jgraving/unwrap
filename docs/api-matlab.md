@@ -9,7 +9,7 @@ Python or R environments.
 
 | Route | Files | Needs |
 | --- | --- | --- |
-| Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, `unwrap_functions/` | Statistics and Machine Learning Toolbox (`hmcSampler`) |
+| Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, [helper functions](#helper-functions) | Statistics and Machine Learning Toolbox (`hmcSampler`) |
 | MATLAB with Stan | `UnwrapStan.m` | MatlabStan, MatlabProcessManager and CmdStan |
 
 All angles are in radians unless a name or argument says degrees.
@@ -42,8 +42,8 @@ predicted mean direction against `x`. Its local functions are:
 works through simulated datasets that show a shift in mean direction, a
 change in direction between conditions, a change in concentration,
 correlated and uncorrelated individual differences, variable individuals,
-and a heading-change comparison. It reads the CSV files in
-`Matlab/circular_datasets/`, which
+and a heading-change comparison. It reads the
+[CSV files](https://github.com/jgraving/unwrap/tree/main/Matlab/circular_datasets) that
 [`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
 exports so that every language fits identical data. Gradients are
 analytic, model comparison uses PSIS-LOO with exact refits for
@@ -62,9 +62,10 @@ run('Matlab/CircularDatasetStructures.m')
 Short test chains only check that the code runs. They are not long
 enough to judge convergence or support conclusions.
 
-## Helper functions: `Matlab/unwrap_functions/`
+## Helper functions
 
-`CircularDatasetStructures.m` adds this folder to the path. Add it
+`CircularDatasetStructures.m` adds the
+[folder of helper functions](https://github.com/jgraving/unwrap/tree/main/Matlab/unwrap_functions) to the path. Add it
 yourself to use the helpers elsewhere:
 
 ```matlab

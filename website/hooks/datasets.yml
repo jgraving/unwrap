@@ -57,8 +57,7 @@ datasets:
     licence: CC BY 4.0
     loaders: [load_beetle_light_pollution]
     note: >-
-      `SecurityLightBergsig.txt` was shared by the authors (it is also in the
-      `Behaviour/` folder of
+      `SecurityLightBergsig.txt` was shared by the authors (it is also in
       [JJFosterLab/light-pollution](https://github.com/JJFosterLab/light-pollution))
       and is released in `unwrap-data` under CC BY 4.0 with their permission.
     cite:
@@ -83,7 +82,7 @@ datasets:
       - role: Data
         text: >-
           Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-          Foster, J. J. unwrap-data, `beetle_light_pollution/`.
+          Foster, J. J. unwrap-data.
           [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
         bibtex: |-
           @misc{unwrap_data,
@@ -184,7 +183,7 @@ datasets:
       - role: Data
         text: >-
           Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-          Foster, J. J. unwrap-data, `zebra_group_escape/`
+          Foster, J. J. unwrap-data
           (data collected by B. R. Costelloe and the HerdHover project).
           [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
         bibtex: |-

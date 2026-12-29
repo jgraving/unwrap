@@ -147,7 +147,7 @@ We divide each track into **5 m steps** (about two body lengths) and take one he
 - the **neighbor distance** is the geometric mean of their distances to the focal zebra;
 - the **neighbors' speed** is the geometric mean of their speeds, $\exp\big(\mathrm{mean}_k \log((d_k + 0.05\,\mathrm{m})/\Delta t)\big)$, where $d_k$ is how far neighbor $k$ moved during the $\Delta t$ seconds of the step. A few neighbors did not move at all, and the logarithm of 0 is undefined, so we add 0.05 m. This is about the tracking error of a standing zebra. Adding 0.1 m instead leaves every estimate below within its interval.
 
-Models with three neighbors predict held-out individuals much better than models with all tracked zebras (1,031 ± 106 ELPD, better for 56 of 59 zebras) and about as well as models with two (15 ± 44 ELPD better; `zebra_group_escape/checks/neighbors.py`).
+Models with three neighbors predict held-out individuals much better than models with all tracked zebras (1,031 ± 106 ELPD, better for 56 of 59 zebras) and about as well as models with two (15 ± 44 ELPD better; [`neighbors.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/neighbors.py)).
 
 We cut each track where it moves faster than 15 m/s, which is a tracking error, and drop pieces shorter than 1 s. This includes a shift of all positions in flight 083 at frame 33,008. The rest is smoothed with a 0.5 s rolling median. We drop steps that include the start of the approach and steps with fewer than three tracked neighbors.
 
@@ -357,7 +357,7 @@ The full model, "+ Neighbor alignment", has all four predictors. We use it for a
 | Differences between individuals in $\log\kappa$ (SD of $a_{0i}$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. |
 | Differences between individuals in the change with the approach and in each slope (SD of $a_{1i}$ and $c_{ji}$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. |
 
-In brms the mean direction is a nonlinear formula. `beta0` holds the intercept and the change with the approach, `bias0` the shift of each zebra, and `GroupHeading` is the neighbor direction. The family `zebra_von_mises` (`zebra_group_escape/models.R`) is the von Mises distribution with a log link for the concentration. The zebra effects on the concentration are independent of each other (`||`), as in Bambi.
+In brms the mean direction is a nonlinear formula. `beta0` holds the intercept and the change with the approach, `bias0` the shift of each zebra, and `GroupHeading` is the neighbor direction. The family `zebra_von_mises` ([`models.R`](https://github.com/jgraving/unwrap/blob/main/notebooks_r/zebra_group_escape/models.R)) is the von Mises distribution with a log link for the concentration. The zebra effects on the concentration are independent of each other (`||`), as in Bambi.
 
 The fit has 4 chains of 2,000 draws after 2,000 warmup draws, with a target acceptance of 0.95. All chains start with the direction coefficients near zero, so that they do not end up a full turn apart.
 

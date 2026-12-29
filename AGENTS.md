@@ -165,6 +165,9 @@ by hand.
   the site renders: the docs build never executes a notebook. A notebook
   change is rerun end to end locally before merge, and the stored outputs
   come from that run.
+- On the website and in the paper, do not name a folder or file of a repository
+  without a link. Link it, or leave the name out. Paths that readers type or
+  open in their own copy, and `docs/development.md`, are exceptions.
 - Do not print the source of a function or Stan program in a notebook
   (`inspect.getsource`, `cat(readLines(...))`). Its name in the code opens
   the source on the website (`website/hooks/helper_source.py`, checked by

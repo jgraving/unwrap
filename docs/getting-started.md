@@ -96,7 +96,7 @@ Summarize angles on the circle: the average of 179° and −179° is near 180°,
 
 The [example guide](examples.md) lists each example and what its validated
 run covers. The animal-behavior notebooks download their observations from
-the `jgraving/unwrap-data` repository the first time they run (through
+the [unwrap-data](https://github.com/jgraving/unwrap-data) repository the first time they run (through
 `unwrap.datasets`) into `~/.cache/unwrap-data`, and reuse that copy after
 that without network access. They also need `seaborn`
 (zebra and bat figures) and `pyarrow` (the parquet data files), installed
