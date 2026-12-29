@@ -366,8 +366,8 @@ build_step_table <- function(data_dir,
                                    neighbor_k = ZEBRA_NEIGHBOR_K) {
   # neighbor_k: group predictors from each step's neighbor_k nearest
   # neighbors (zebra_knn_features); NULL for every tracked group mate.
-  # data_dir is the zebra_bearings folder of unwrap-data
-  # (ensure_data("zebra_bearings")): animal centres from postures/, the
+  # data_dir is the zebra_group_escape folder of unwrap-data
+  # (ensure_data("zebra_group_escape")): animal centres from postures/, the
   # per-frame body bearings from raw/, the approach frames from
   # scare_frames.csv and the species of each track from spp_ids.csv.
   scare <- zebra_scare_frames(data_dir)

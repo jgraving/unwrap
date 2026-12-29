@@ -55,10 +55,10 @@ buildings from OpenStreetMap, © OpenStreetMap contributors, under the
 ## Photographs
 
 The photographs belong to their photographers. The Apache License of the code
-does not cover them or the parts of figures that show them. The zebra photograph
-can be reused with credit. For the others, please ask the owner first.
+does not cover them or the parts of figures that show them, and none of them is
+under an open license. Please ask the owner before you reuse one.
 
-- Grevy's zebra: Blair R. Costelloe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Grevy's zebra: Blair R. Costelloe, used with permission.
 - Tagged bat: Aya Goldshtein, used with permission.
 - Locusts and the virtual reality arena: Centre for the Advanced Study of
   Collective Behaviour (CASCB), University of Konstanz, used with permission.

@@ -719,6 +719,10 @@ def load_bat_homing_lake_outline(
 ) -> "object":
     """Load the shoreline of the Agamon Hula lake, the destination of some of the bats.
 
+    The outline is © OpenStreetMap contributors and under the Open Database
+    License 1.0 (https://www.openstreetmap.org/copyright). The other bat files
+    are under CC BY 4.0.
+
     Parameters
     ----------
     data_root : str or pathlib.Path, optional

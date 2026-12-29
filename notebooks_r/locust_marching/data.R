@@ -5,7 +5,7 @@
 # notebooks/locust_marching/data.py.
 
 # The raw per-animal tracking parts (X, Y, file name, order, density) from
-# the density_order data directory. Stops on an unreadable part.
+# the locust_marching data directory. Stops on an unreadable part.
 locust_load_raw <- function(data_dir) {
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   # a missing part would drop its recordings; checkouts made before 2026-12-24 lack four

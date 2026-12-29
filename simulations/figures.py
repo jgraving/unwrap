@@ -2,10 +2,10 @@
 
 Reads the per-replicate JSON files written by ``fit.py`` and
 writes ``simulation_recovery.pdf``, ``.png`` and ``simulation_recovery.json``
-(the numbers quoted in the paper) to ``assets/paper_figures/simulation_recovery/``, or to
+(the numbers quoted in the paper) to ``assets/simulations/``, or to
 ``--output-dir``.
 
-    python paper_figures/simulation_recovery/figures.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
+    python simulations/figures.py --runs DIR [--font-dir FONTS] [--output-dir OUT]
 
 ``DIR`` holds the ``glmm/`` and ``mixture/`` result folders.
 """
@@ -20,16 +20,15 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-REPO = SCRIPTS.parent
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 
 from unwrap.plots import resolve_fonts  # noqa: E402
 
-from simulation_recovery.fit import GLMM_MODELS, MIX_MODELS  # noqa: E402
+from simulations.fit import GLMM_MODELS, MIX_MODELS  # noqa: E402
 
-OUT = REPO / "assets" / "paper_figures" / "simulation_recovery"
+OUT = REPO / "assets" / "simulations"
 
 BLUE, AMBER, DARK, GREY = "#2f64ad", "#f4a300", "#3a3a3a", "#9e9e9e"
 

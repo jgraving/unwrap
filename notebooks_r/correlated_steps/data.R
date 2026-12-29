@@ -74,7 +74,7 @@ HAC_BODY_LENGTH <- 0.04
 # Locust density-order steps: locust_marching.ipynb cells 7, 8 and 20.
 # One run per locust; `step_length` in body lengths.
 hac_locust_marching_steps <- function(step_length = 9) {
-  data_dir <- ensure_data("density_order")
+  data_dir <- ensure_data("locust_marching")
   files <- sort(list.files(data_dir, pattern = "^XY_part_.*[.]parquet$", full.names = TRUE))
   parts <- lapply(files, function(f) tryCatch(as.data.frame(arrow::read_parquet(f,
     col_select = c("X", "Y", "fname", "order", "density"))),
@@ -108,7 +108,7 @@ hac_locust_marching_steps <- function(step_length = 9) {
 # Locust direction-choice steps: locust_decision.ipynb cells 12 and 13.
 # One run per locust; `step_length` in body lengths.
 hac_locust_decision_steps <- function(step_length = 9) {
-  data_dir <- ensure_data("directional")
+  data_dir <- ensure_data("locust_decision")
   files <- sort(list.files(data_dir, pattern = "[.]parquet$", full.names = TRUE),
                 method = "radix")
   raw <- do.call(rbind, lapply(files, function(file) {
@@ -150,7 +150,7 @@ hac_locust_decision_steps <- function(step_length = 9) {
 # step's compass bearing (radians), the heading of the turning-angle
 # correlation.
 hac_bat_steps <- function(step_length = 20) {
-  data_dir <- ensure_data("goldshtein_bats")
+  data_dir <- ensure_data("bat_homing")
   raw <- bat_load_raw(data_dir)
   tr <- bat_rediscretize(raw$raw_track_df, step_length)
   if (step_length == 20) stopifnot(nrow(tr) == 13646L)
@@ -166,7 +166,7 @@ hac_bat_steps <- function(step_length = 20) {
 # cell 6. A step continues the previous one when it starts at the frame
 # where the previous one ended.
 hac_zebra_steps <- function(step_length = 5) {
-  df <- build_step_table(ensure_data("zebra_bearings"), step_length = step_length)
+  df <- build_step_table(ensure_data("zebra_group_escape"), step_length = step_length)
   df$Track <- factor(df$Track, levels = unique(df$Track))
   if (step_length == 5) stopifnot(nrow(df) == 5862L, nlevels(df$Track) == 59L)
   track <- as.character(df$Track)
@@ -180,7 +180,7 @@ hac_zebra_steps <- function(step_length = 5) {
 # Beetle trials: beetle_light_pollution.ipynb cell 7. A beetle's trials
 # under one light condition form a run, in trial order.
 hac_beetle_steps <- function() {
-  data_dir <- ensure_data("beetle_security_light")
+  data_dir <- ensure_data("beetle_light_pollution")
   raw <- read.delim(file.path(data_dir, "SecurityLightBergsig.txt"),
                     stringsAsFactors = FALSE, check.names = FALSE)
   heading <- suppressWarnings(as.numeric(raw$Heading))
@@ -219,7 +219,7 @@ hac_load_steps <- function(key, step_length = NULL) {
 hac_trajectories <- function(key, step_length) {
   if (key %in% c("locust_marching", "locust_decision")) {
     marching <- key == "locust_marching"
-    files <- list.files(ensure_data(if (marching) "density_order" else "directional"),
+    files <- list.files(ensure_data(if (marching) "locust_marching" else "locust_decision"),
                         pattern = if (marching) "^XY_part_.*[.]parquet$" else "[.]parquet$",
                         full.names = TRUE)
     raw <- do.call(rbind, lapply(sort(files, method = "radix"), function(f)
@@ -232,7 +232,7 @@ hac_trajectories <- function(key, step_length) {
                 step_length = step_length * HAC_BODY_LENGTH))
   }
   if (key == "bat_homing") {
-    raw <- bat_load_raw(ensure_data("goldshtein_bats"))$raw_track_df
+    raw <- bat_load_raw(ensure_data("bat_homing"))$raw_track_df
     raw <- raw[is.finite(raw$lat) & is.finite(raw$lon) & is.finite(raw$time), ]
     tracks <- lapply(split(raw, factor(raw$tag, levels = unique(raw$tag))), function(g) {
       g <- g[order(g$time), ]
@@ -243,7 +243,7 @@ hac_trajectories <- function(key, step_length) {
     return(list(tracks = tracks, step_length = step_length))
   }
   if (key != "zebra_group_escape") stop("no tracks for ", key)
-  data_dir <- ensure_data("zebra_bearings")
+  data_dir <- ensure_data("zebra_group_escape")
   tracks <- do.call(c, lapply(ZEBRA_OBSERVATIONS, function(obs) {
     flight <- zebra_flight_arrays(data_dir, obs)
     lapply(seq_along(flight$tracks), function(t) {

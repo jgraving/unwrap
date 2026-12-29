@@ -174,7 +174,7 @@ We [rediscretize](https://circularstats.org/unwrap/rediscretization/) each traje
 # The 54 raw VR recordings (locust_decision_load_raw, in data.R).
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
-data_dir <- ensure_data("directional")
+data_dir <- ensure_data("locust_decision")
 raw <- locust_decision_load_raw(data_dir)
 head(raw)
 ```

@@ -1,5 +1,5 @@
-"""The simulation recovery check of the paper: one folder for its scripts
-(``paper_figures/`` is on ``sys.path``).
+"""The simulations of the paper: headings simulated with known parameters, to check
+what the models recover (the root of the repository is on ``sys.path``).
 
 * ``fit``:     simulates headings with known parameters, fits them with the
                paper's main model forms and scores the candidates (CLI);
@@ -15,6 +15,6 @@
                model comparison (CLI);
 * ``scenario_figures``: figures of their results (CLI).
 
-The results and the figure are in ``assets/paper_figures/simulation_recovery/``, with a
+The results and the figures are in ``assets/simulations/``, with a
 README on the design, the sampling checks and what was found.
 """

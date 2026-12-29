@@ -11,7 +11,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   mosaic. The steps of the focal zebra `observation088-5` are thick lines
   (orange before the approach, purple after it), and the steps of the other 17 zebras are thin white lines. The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
-  `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in c
+  `zebra_group_escape/callouts/` in unwrap-data) with the postures drawn on them as in c
   (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
   white with a dark edge (the focal zebra's in the period colour), and the
   focal zebra's (after the approach also its moving neighbors') poses two
@@ -20,7 +20,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   colour, the neighbors' unfilled); the cone
   tangents connect the focal animal's position in those frames to the
   callout rings.
-- a, top right: the species photograph (Blair R. Costelloe, CC BY 4.0), as an inset
+- a, top right: the species photograph (photo: Blair R. Costelloe, used with permission), as an inset
   in the map (`G_PHOTO_INSET`), cropped to the animal (`G_PHOTO_CROP`).
 - b: the step headings before and after the approach in each flight
   (`before_after.py`, drawn by `before_after_plots.draw_composite_row`), in

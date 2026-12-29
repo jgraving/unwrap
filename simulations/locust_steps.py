@@ -2,15 +2,15 @@
 
 Usage::
 
-    python paper_figures/simulation_recovery/locust_steps.py fit
-    python paper_figures/simulation_recovery/locust_steps.py figure --output-dir DIR \\
+    python simulations/locust_steps.py fit
+    python simulations/locust_steps.py figure --output-dir DIR \\
         --font-dir /path/to/arial-fonts
 
 ``fit`` searches, from four starting points each, for two sets of values, by comparing simulated
 locusts with the data at each order and each density:
 
 * ``scenarios.LOCUST_TURNS``: the speed and damping of
-  :func:`simulation_recovery.scenarios.wandering_headings`, and how they change with density and
+  :func:`simulations.scenarios.wandering_headings`, and how they change with density and
   order, from the residual autocorrelation 1 to 3 steps apart, its SD between locusts and the
   turning-angle correlation;
 * the values of κ in ``scenarios.LOCUST_TRUTH``, from the mean and SD between locusts of the
@@ -32,14 +32,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-for folder in (SCRIPTS.parent / "notebooks", SCRIPTS):  # notebooks/ holds locust_marching
+REPO = Path(__file__).resolve().parents[1]
+for folder in (REPO / "notebooks", REPO):  # notebooks/ holds locust_marching
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-from simulation_recovery import scenarios  # noqa: E402
-from simulation_recovery.figures import DARK, GREY, OUT, style_axes  # noqa: E402
-from simulation_recovery.scenario_figures import PETROL, panel_label, title  # noqa: E402
+from simulations import scenarios  # noqa: E402
+from simulations.figures import DARK, GREY, OUT, style_axes  # noqa: E402
+from simulations.scenario_figures import PETROL, panel_label, title  # noqa: E402
 from unwrap.autocorrelation import Steps, pearson, turn_products  # noqa: E402
 
 LAGS = np.arange(1, 16)

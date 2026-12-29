@@ -91,13 +91,14 @@ zebra_group_escape:
 
 bat_homing:
   finding: >-
-    Sensory deprivation makes homing bats less precise, not less goal-directed.
+    Bats with blocked or disrupted senses still head for home, and there is some
+    evidence that they are less precise.
   short: >-
-    Bats with blocked or disrupted senses are less precise, but still head for home.
+    Bats with blocked or disrupted senses still head for home, perhaps less precisely.
   detail: >-
     Every group keeps a strong pull toward home. In the bats with covered eyes,
-    directed headings spread more widely around it. The evidence is limited,
-    because bats of the same treatment also differ a lot.
+    directed headings spread more widely around it, but bats of the same
+    treatment also differ a lot.
   section: how-do-the-treatments-change-homing
   panel:
     figure: assets/bat_homing/bat_composite.pdf

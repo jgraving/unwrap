@@ -1,6 +1,6 @@
 """Preprocessing for notebooks/locust_marching/locust_marching.ipynb.
 
-The raw per-animal tracking parts (``unwrap-data/density_order``) are
+The raw per-animal tracking parts (``unwrap-data/locust_marching``) are
 resampled into steps of equal straight-line length before any modelling:
 every trajectory is densely interpolated, then walked so that each kept
 point is where the path first gets one **step length** (:data:`STEP_LENGTH`)
