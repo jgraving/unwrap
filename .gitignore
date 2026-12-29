@@ -157,3 +157,5 @@ figures/
 # Personal R session files
 .Rhistory
 *.Rproj
+# MathJax for the docs build (npm ci --prefix website/math)
+/website/math/node_modules/

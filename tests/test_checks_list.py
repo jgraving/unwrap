@@ -8,6 +8,9 @@ yaml = pytest.importorskip("yaml")
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
 CHECKS = yaml.safe_load((ROOT / "website/hooks/checks.yml").read_text(encoding="utf-8"))
+#: Scripts without a card: comparing two implementations of the same model says
+#: nothing about the study.
+WITHOUT_CARD = ("locust_marching/checks/stan_vs_pymc/", "bat_homing/checks/bambi_refit.py")
 ENTRIES = [(study, entry) for study, entries in CHECKS.items() for entry in entries]
 
 
@@ -28,7 +31,7 @@ def test_listed_files_exist(study, entry):
 
 def test_every_check_is_listed():
     listed = [entry["script"] for _, entry in ENTRIES]
-    folders = tuple(path for path in listed if path.endswith("/"))
+    folders = tuple(path for path in listed if path.endswith("/")) + WITHOUT_CARD
     scripts = [path.relative_to(NOTEBOOKS).as_posix()
                for path in NOTEBOOKS.glob("*/checks/**/*.py")]
     assert scripts

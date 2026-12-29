@@ -2,7 +2,7 @@
 
 ``website/hooks/datasets.yml`` lists every dataset analysed in the examples,
 with the study to cite, the data deposit, the ``unwrap-data`` folder and its
-licence. This hook renders that file in two places:
+license. This hook renders that file in two places:
 
 - ``docs/datasets.md``: the ``<!-- dataset-citations -->`` marker becomes one
   section per dataset, with plain-text and BibTeX citations to copy, and the
@@ -105,7 +105,7 @@ def _section(ds):
         folders = ", ".join(f"`{f.strip()}`" for f in ds["folder"].split(","))
         facts.append(
             f"**In `unwrap-data`:** {folders} "
-            f"([browse](https://github.com/jgraving/unwrap-data)), licence {ds['licence']}"
+            f"([browse](https://github.com/jgraving/unwrap-data)), license {ds['licence']}"
         )
     if ds.get("loaders"):
         facts.append(

@@ -144,7 +144,7 @@ python notebooks/locust_marching/figure_assets.py --pdf /path/to/locust_density_
 
 The command validates the source checksum and extracts image streams
 without resampling. Photo credit follows the manuscript: Centre for the Advanced Study
-of Collective Behaviour, used with permission. No broader licence is
+of Collective Behaviour (CASCB), University of Konstanz, used with permission. No broader licence is
 inferred from extraction; keep the credit with the figure.
 
 ## What the statistical panels show

@@ -1,48 +1,16 @@
-{#- Footer: where unwrap is built, its funding, the copyright notice, and the
-    theme credit. The logos in docs/assets/logos/ are black vector SVGs,
-    shown as images so the browser draws them sharp at any zoom; the
-    stylesheet tones them for light mode and inverts them for dark mode
-    ("Footer" in expressive.css). The Collective Behaviour mark is the one
-    logo kept in its own colours. The funding sentence is the wording the
-    Cluster of Excellence asks for (EXC 2117, CASCB). -#}
-{%- set built_at = [
-  ("uni-konstanz", "University of Konstanz", "https://www.uni-konstanz.de/en/", 2.600),
-  ("cascb", "Centre for the Advanced Study of Collective Behaviour", "https://www.exc.uni-konstanz.de/collective-behaviour/", 4.708),
-  ("mpiab", "Max Planck Institute of Animal Behavior", "https://www.ab.mpg.de/", 4.483),
-  ([("collective-behaviour-mark", 1.0, true), ("collective-behaviour-wordmark", 5.587, false)], "Department of Collective Behaviour, Max Planck Institute of Animal Behavior and University of Konstanz", "https://www.ab.mpg.de/couzin", none),
-] -%}
-{#- A logo is one file, or a list of (file, aspect ratio, in colour) parts
-    drawn side by side: a coloured mark keeps its colours in both schemes. -#}
-{%- macro logo(file, name, href, ratio) -%}
-<a class="uw-footer__org" href="{{ href }}" target="_blank" rel="noopener" title="{{ name }}">
-  {%- if file is string %}
-  <img class="uw-footer__logo" src="{{ ('assets/logos/' ~ file ~ '.svg') | url }}" alt="{{ name }}" style="aspect-ratio: {{ ratio }}" decoding="async">
-  {%- else %}
-  {%- for part, part_ratio, colour in file %}
-  <img class="uw-footer__logo{% if colour %} uw-footer__logo--colour{% else %} uw-footer__logo--part{% endif %}" src="{{ ('assets/logos/' ~ part ~ '.svg') | url }}" alt="{{ name if loop.first else '' }}" style="aspect-ratio: {{ part_ratio }}" decoding="async">
-  {%- endfor %}
-  {%- endif %}
-</a>
-{%- endmacro -%}
+{#- Footer: the copyright notice, the links to the Impressum, the privacy notice
+    and the third-party licenses (docs/impressum.md, docs/privacy.md and
+    docs/licenses.md), and the theme credit. It shows no institute logos, because
+    the site is not an institute's own (the files stay in docs/assets/logos/). -#}
 <div class="md-copyright uw-footer">
-  <div class="uw-footer__row">
-    <span class="uw-footer__label">Built at</span>
-    {%- for file, name, href, ratio in built_at %}
-    {{ logo(file, name, href, ratio) }}
-    {%- endfor %}
-  </div>
-  <div class="uw-footer__row uw-footer__row--funding">
-    {{ logo("dfg", "Deutsche Forschungsgemeinschaft (DFG, German Research Foundation)", "https://www.dfg.de/en/", 7.838) }}
-    <p class="uw-footer__funding">
-      Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research
-      Foundation) under Germany's Excellence Strategy &ndash; EXC 2117 &ndash;
-      422037984, through the
-      <a href="https://www.exc.uni-konstanz.de/collective-behaviour/" target="_blank" rel="noopener">Centre for the Advanced Study of Collective Behaviour</a>.
-    </p>
-  </div>
   {%- if config.copyright %}
   <div class="md-copyright__highlight">{{ config.copyright }}</div>
   {%- endif %}
+  <nav class="uw-footer__legal" aria-label="Legal">
+    <a href="{{ 'impressum/' | url }}">Impressum</a>
+    <a href="{{ 'privacy/' | url }}">Privacy notice</a>
+    <a href="{{ 'licenses/' | url }}">Third-party licenses</a>
+  </nav>
   Made with
   <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
 </div>

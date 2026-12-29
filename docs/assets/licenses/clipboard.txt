@@ -1,10 +1,6 @@
-Sampler and canvas visualizations adapted from Jake Graving’s circular-statistics explorer,
-jgraving/jgraving.github.io, revision 4ceb88ac56f3a63dca3357b87428f82ac3d34f66.
-The source repository supplies the following license.
+MIT License
 
-The MIT License (MIT)
-
-Copyright (c) 2016 Michael Rose
+Copyright (c) Zeno Rocha
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -80,71 +80,47 @@ interval $[L,U]$ you find plausible. On the natural-log scale, the mean is
 $(\log L+\log U)/2$ and the standard deviation is
 $(\log U-\log L)/(2\times1.96)$.
 
-Unless earlier data show that your animals agree closely, start from
-LogNormal($\log 10$, 1). It puts 95% of its mass between about 1.4 and 71,
-from animals whose mean directions differ widely to animals that almost share
-one direction.
+As a default, we recommend LogNormal($\log 10$, 1), which has 95% of its mass
+between about 1.4 and 71. At the low end of this range animals head in very
+different directions, and at the high end they almost share one direction, so
+your data can determine how similar the animals are. In our
+[simulations](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
+with 5 to 40 animals, the 90% intervals for $\kappa_\mu$ contained the true
+value in 90–98% of datasets when animals differed widely ($\kappa_\mu=3$) and in
+82–92% when they agreed closely ($\kappa_\mu=30$). With only 5 animals that
+differed widely, however, the intervals for the population direction were too
+narrow and contained the true direction in 81% of datasets. If earlier
+studies show how closely your animals tend to agree, use their range for $[L,U]$
+instead.
 
-We [simulated](https://github.com/jgraving/unwrap/tree/main/assets/paper_figures/simulation_recovery)
-5 to 40 animals and fitted them with this hyperprior. The table shows how often
-the 90% intervals contained the true value. 99% of the fits converged.
+Mixtures and models with many predictors can be harder to fit with such a wide
+prior. When $\kappa_\mu$ is close to zero, animals head in all directions and the
+data say little about the population direction, so the chains can mix slowly or
+settle on different directions. A narrower prior such as LogNormal($\log 30$, 0.5)
+can help, but it assumes that animals agree closely. If they do not, the prior
+pulls their directions together and the intervals become too narrow. Use a
+narrower prior only if the steps below do not help, and report which conclusions
+depend on it.
 
-| True $\kappa_\mu$ | Interval for | Contained the true value |
-| --- | --- | --- |
-| 3 (animals differ widely) | $\kappa_\mu$ | 98% with 5 animals, 91% with 40 |
-| 3 (animals differ widely) | Population direction | 81% with 5 animals, 90% with 40 |
-| 30 (animals agree closely) | $\kappa_\mu$ | 82–92% |
+When a model does not converge or has divergences, rule out simple causes first:
+angles in degrees instead of radians, angles measured from different reference
+directions, predictors on very different scales, or headings assigned to the
+wrong animal. A longer warmup, a higher target acceptance rate or different
+starting values may also be enough. The
+[circular diagnostics](math/diagnostics.md) page explains how to check angles.
 
-A hyperprior that puts little mass on small $\kappa_\mu$ makes animals look
-more alike than they are. Its intervals can then miss the true values,
-especially with few animals.
+If these do not help, the parameters that fail often show what to change:
 
-### When a model does not sample
-
-Before you change the priors or the model, do the usual checks:
-
-- **Find out what fails.** See which parameters have divergences, a high
-  $\hat R$ or a low effective sample size, and whether one chain or all of them
-  are affected. Compute the [diagnostics of angles](math/diagnostics.md) on the
-  circle, and those of mixtures after ordering the components.
-- **Check the data and the model code.** Angles should be in radians with the
-  same zero and sense of rotation, continuous predictors standardized, and headings
-  assigned to the right animals. [Simulate from the priors](#simulate-before-fitting)
-  to see whether they imply what you intended. If the cause is still unclear,
-  fit a simpler model and add one part at a time.
-- **Check the sampler settings.** A low effective sample size alone may only
-  need more draws. For a few divergences, try a longer warmup and a higher target
-  acceptance rate, and for a chain that is stuck, other starting values.
-  Gaussian offsets often sample better in a non-centered parameterization.
-
-If the problem remains, the cause is often the model itself. The remedy then
-depends on what fails:
-
-- **The population direction and $\kappa_\mu$ fail together.** When $\kappa_\mu$
-  can be close to zero, the animals' directions are nearly uniform and the data
-  hardly identify the population direction. If the animals do not share a
-  direction, leave the population direction out, as for the
-  [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
-- **The animals' directions or $\kappa_\mu$ sample slowly.** Integrate the
-  directions out with a [marginal von Mises model](math/marginal-von-mises.md),
-  as for the [zebras](notebooks/zebra_group_escape.ipynb) before and after the
-  approach. This model does not cover mixtures.
-- **Chains drift through full turns.** This can happen when the population
-  direction is an unbounded number with a flat prior. A Normal(0, $2\pi$) prior
-  prevents it and is still almost uniform once wrapped onto the circle.
-- **$\kappa_\mu$ still does not sample.** As a last resort, tighten its hyperprior in small
-  steps, and use the widest one that samples, as for the
-  [locust decision](notebooks/locust_decision.ipynb) models. A tight hyperprior
-  can override the data and make animals look more alike than they are, so
-  report the choice and which conclusions depend on it.
-
-[jgraving/unwrap#738](https://github.com/jgraving/unwrap/issues/738) lists every
-hyperprior that we tried in the example studies.
-
-If your conclusion depends on the hyperprior, fit the model with a second one
-and compare. If a fit fails its checks, report the hyperprior and the
-diagnostics, and do not read its estimates. The [MCMC diagnostics](mcmc.md)
-page explains the checks.
+- When the animals' mean directions or $\kappa_\mu$ mix slowly, a
+  [marginal von Mises model](math/marginal-von-mises.md) integrates the
+  directions out, which leaves fewer parameters to sample. It does not cover
+  mixtures.
+- When the chains disagree about the population direction, the animals may not
+  share one. A model without a population direction may describe them better, as
+  for the [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
+- When chains end up several full turns apart, give the population direction a
+  Normal(0, $2\pi$) prior. It prevents this and is still almost uniform on the
+  circle.
 
 For a **Gaussian** animal-specific slope, or an animal-specific offset
 added to the concentration predictor before the softplus, model
