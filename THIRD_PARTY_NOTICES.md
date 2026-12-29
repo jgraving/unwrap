@@ -12,7 +12,8 @@ PyPI and the R package contain none of them.
 | `renv/activate.R` | Written by renv, © Posit Software, PBC | MIT |
 | `notebooks/bat_homing/assets/basemap_osm.geojson.gz` | OpenStreetMap, © OpenStreetMap contributors, through Geofabrik | [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (ODbL). A changed version of this file must stay under the ODbL |
 | `notebooks/zebra_group_escape/assets/zebra_photo.jpg`, and the figures that show it | Grevy's zebra: Blair R. Costelloe. Reduced in size, and cropped in the figures | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Other photographs in `notebooks/*/assets/`, and the figures and pages that show them | Tagged bat: Aya Goldshtein. Locusts and arena: Centre for the Advanced Study of Collective Behaviour | Used with permission. Not under the license of the code: ask the owner before you reuse one |
+| `notebooks/bat_homing/assets/goldshtein_tagged_bat_photo.jpg`, and the figures that show it | Tagged bat: Aya Goldshtein. Cropped and reduced in size | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Other photographs in `notebooks/*/assets/`, and the figures and pages that show them | Locusts and arena: Centre for the Advanced Study of Collective Behaviour | Used with permission. Not under the license of the code: ask the owner before you reuse one |
 | `docs/assets/logos/` | Logos of the institutes and of the funder | They belong to the organizations, and no license is given here |
 
 The website also contains the theme, scripts, icons and fonts that its build
