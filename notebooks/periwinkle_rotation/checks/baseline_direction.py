@@ -12,6 +12,10 @@ the rotated headings, with four random seeds each:
 * ``outside, x = 0 at the mean``: the baseline is the direction at the mean of
   ``log_distance``.
 
+Answer: rotating the headings changes the estimates with the intercept inside the
+link, and does not with the baseline outside it and x = 0 at the mean. With x = 0 at
+0 cm, no fit converges in either frame.
+
 The slope and the concentration have the priors of the study's 2arctan model.
 Write ``results/baseline_direction_fits.csv`` (convergence) and
 ``results/baseline_direction_estimates.csv`` (mean directions, rotated back)::
