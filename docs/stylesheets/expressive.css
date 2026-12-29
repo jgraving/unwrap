@@ -639,14 +639,12 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 .md-footer, .md-footer-meta { background: var(--uw-surface-c); color: var(--uw-on-surface-variant); }
 .md-footer__link { color: var(--uw-on-surface); }
 .md-footer-meta { background: var(--uw-surface-c-high); }
-/* Copyright block: affiliations and funding above the notice. */
 .uw-footer, .md-footer-meta.md-typeset .uw-footer a { color: var(--uw-on-surface-variant); }
 .md-footer-meta.md-typeset .uw-footer a:hover { color: var(--uw-on-surface); }
 .uw-footer { width: 100%; }
 .uw-footer .md-copyright__highlight { color: var(--uw-on-surface); }
-.uw-footer .md-copyright__highlight a, .uw-footer__note a, .uw-footer__legal a { text-decoration: underline; text-underline-offset: .15em; }
+.uw-footer .md-copyright__highlight a, .uw-footer__legal a { text-decoration: underline; text-underline-offset: .15em; }
 .uw-footer__legal { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin: .3rem 0; }
-.md-typeset .uw-footer__note { margin: 0 0 .6rem; max-width: 40rem; font-size: .6rem; line-height: 1.5; }
 
 /* ---------- Page-to-page continuity ---------- */
 /* Pages load in place (navigation.instant in mkdocs.yml), so the
