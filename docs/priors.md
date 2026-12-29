@@ -52,12 +52,12 @@ mean direction.
 deviation 1. Its middle 90% allows anything from broadly scattered to fairly
 tight headings.*
 
-For the slope $\alpha_1$, a zero-centered Normal prior with standard
-deviation 0.5 is a reasonable start for a standardized predictor. At
-$\kappa=2$, a one-unit increase with $\alpha_1=0.5$ takes $\kappa$ to 2.45,
-but the same slope gives a different change from a different starting
-value. Scales of 1–3 allow larger changes. Check the heading spread implied
-at both ends of your design before choosing one.
+For the slope $\alpha_1$ of a standardized predictor, use a zero-centered
+Normal prior with a standard deviation between 1 and 3. At $\kappa=2$, a
+one-unit increase in the predictor takes $\kappa$ to 2.91 with $\alpha_1=1$
+and to 4.86 with $\alpha_1=3$. The same slope gives a different change from a
+different starting value. Check the heading spread implied at both ends of
+your design before choosing the standard deviation.
 
 ## Between-animal concentration of mean directions
 
@@ -178,7 +178,7 @@ n_sim = 2000
 beta0 = rng.uniform(-np.pi, np.pi, (n_sim, 1))
 beta1 = rng.normal(0, np.pi / 2, (n_sim, 1))
 alpha0 = rng.normal(np.log(np.expm1(2.0)), 1, (n_sim, 1))
-alpha1 = rng.normal(0, 0.5, (n_sim, 1))
+alpha1 = rng.normal(0, 1, (n_sim, 1))
 mu = (beta0 + beta1 * x + np.pi) % (2 * np.pi) - np.pi
 kappa = np.logaddexp(0, alpha0 + alpha1 * x)
 headings = rng.vonmises(mu[..., None], kappa[..., None], (n_sim, len(x), 20))
@@ -190,7 +190,7 @@ for value, sample in zip(x, mrl.T):
 ```
 
 At baseline the median simulated [mean resultant length](circular-data-basics.md) is
-0.72, with 90% of experiments between 0.36 and 0.88. Check that this range covers
+0.72, with 90% of experiments between 0.37 and 0.89. Check that this range covers
 the directional consistency you would expect in a group of that size, then repeat
 with your predictor range and trial counts. For a hierarchical model, draw each
 animal's offset once and reuse it for all of its trials. For a mixture, also check
