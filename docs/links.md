@@ -107,22 +107,27 @@ depend on where zero is placed on the circle.
 
 ## Concentration: softplus or log
 
-The softplus and log links both keep $\kappa$ positive, but a coefficient means
-something different under each. Under softplus, predictors add to $\kappa$ once
-$\kappa$ is above about 2. Under the log link, they multiply it.
+Concentration must be positive, so a link function turns the linear predictor
+into a positive value. The choice of link decides what a coefficient tells you.
+With softplus, a coefficient is approximately a **difference**: how much higher
+the concentration $\kappa$ is in one treatment than in another. With the log link,
+it describes a **ratio**: how many times higher the concentration is, given by
+the exponential of the coefficient. For a continuous predictor, the difference or
+ratio is the one between two values of the predictor that are one unit apart.
 
-Softplus makes effects easy to read, because a coefficient is close to the change
-in $\kappa$ itself. It also keeps $\kappa$ in a reasonable range when priors are
-wide or when you predict beyond the range of the data. It works less well when
-concentration changes many-fold across a predictor. The coefficients must then be
-large, the priors must be wide enough to allow them, and a straight line on the
-predictor scale may still describe the change poorly.
+Differences are easy to interpret and rarely lead to extreme values, so softplus
+is a good place to start. The approximation is close once $\kappa$ is above about
+2. At lower concentrations the curve bends to stay positive, and the difference
+is smaller than the coefficient. You can then compute it from the concentrations
+that the model predicts for each treatment.
 
-The log link handles such changes well. A coefficient is a proportional change,
-and it means the same at low and high $\kappa$. Because effects multiply, though,
-wide priors, several strong predictors together, or predictions beyond the range
-of the data can give extremely high concentrations. The coefficients therefore
-need priors with smaller standard deviations than under softplus.
+Softplus is less suited to concentrations that vary widely, for example when
+headings range from nearly uniform to tightly clustered. The log link describes
+such changes well. However, ratios compound, so several strong effects or wide
+priors can together imply implausibly high concentrations. The same can happen
+when you predict beyond the range of the data. The priors on the coefficients
+therefore need more care with the log link, and smaller standard deviations than
+with softplus.
 
 ### Softplus
 
@@ -133,8 +138,8 @@ g_\kappa^{-1}(\eta) = \log\bigl(1+e^{\eta}\bigr).
 $$
 
 It behaves like $e^{\eta}$ for very negative predictors and approaches the
-identity for large ones, so increasing a large predictor by 1 adds about 1 to
-$\kappa$. Its first two derivatives are
+identity for large ones. A coefficient is therefore close to a difference in
+$\kappa$ when $\kappa$ is above about 2. Its first two derivatives are
 
 $$
 \frac{\partial \kappa}{\partial \eta_\kappa}
@@ -162,21 +167,22 @@ $$
 = e^{\eta_\kappa} = \kappa.
 $$
 
-The derivative is $\kappa$ itself. Increasing the predictor by 1 multiplies
-$\kappa$ by about 2.7, whatever its value.
+The derivative is $\kappa$ itself. The exponential of a coefficient is the ratio
+between two concentrations, and it is the same whether $\kappa$ is low or high.
 
 ### Which one to use
 
-We recommend starting with softplus, for example to compare treatments with
-similar concentrations. Start with the log link when you expect concentration to
-change many-fold across a predictor, or effects to be proportional.
+Start with the log link when you expect concentration to vary widely, or when
+your question is about a ratio, such as whether a treatment doubles the
+concentration. Otherwise, start with softplus.
 
-If it is not clear which applies, fit the model with both links. Choose priors that
-imply a similar range of $\kappa$. Then compare how well they
-[predict held-out individuals](math/multilevel-circular-glms.md#leave-one-individual-out) and their posterior
-predictive checks. If one link predicts clearly better, use it. If they predict
-equally well, choose the link that is easier to interpret, and
-check that your conclusions hold with both.
+When it is not clear which applies, fit the model with both links, using priors
+that imply a similar range of $\kappa$. Then compare how well they
+[predict held-out individuals](math/multilevel-circular-glms.md#leave-one-individual-out)
+and reproduce the observed headings (posterior predictive checks). If one link
+predicts clearly better, use it. If they predict equally well, choose the one
+that answers your question more directly, and check that your conclusions hold
+with both.
 
 In our examples, the log link predicted held-out individuals much better for the zebras
 ([Python](notebooks/zebra_group_escape.ipynb) ·
@@ -209,13 +215,12 @@ positive and the posterior stays well above $\epsilon$.
 
 ### Reading concentration effects
 
-With softplus, one unit on the predictor scale adds almost 1 to $\kappa$ when
-$\kappa$ is above about 2, and less below that. In the figure, one unit from 3 to
-4 raises $\kappa$ by 0.97, and one unit from 0 to 1 raises it by 0.62. With the
-log link, one unit multiplies $\kappa$ by $e\approx2.72$ wherever it starts. The
-same change in $\kappa$ changes the mean resultant length less once concentration
-is high. With either link, report concentration effects as differences in
-predicted $\kappa$ or mean resultant length at chosen predictor values.
+With either link, results are easiest to understand as predicted mean resultant
+lengths at chosen predictor values. The same difference in $\kappa$ is much more
+visible among scattered headings than among tightly clustered ones, as the
+right-hand panel of the figure shows. In the left-hand panel, one unit on the
+softplus predictor raises $\kappa$ by 0.97 between 3 and 4, but only by 0.62
+between 0 and 1, where the curve bends.
 
 ### Placing a prior on the predictor scale
 
@@ -284,8 +289,8 @@ in Stan, `logit` and `inv_logit`.
 | Circular modulo | $((\eta+\pi)\bmod 2\pi)-\pi$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same likelihood as the identity. Use it to wrap reported angles |
 | atan2 | $\operatorname{atan2}(\sin\eta,\cos\eta)$ | 1, undefined at wrap points | $\{1\}$ almost everywhere | Same direction as the circular modulo, with extra trigonometric steps. Same likelihood as the identity |
 | $2\arctan$ | $2\arctan(\eta)$ | $2/(1+\eta^2)$ | $(0,2]$ | Vanishing gradient for large $\lvert\eta\rvert$. Not periodic |
-| Softplus | $\log(1+e^{\eta})$ | $1/(1+e^{-\eta})$ | $(0,1)$ | Close to 1 for large $\eta$, so predictors add to $\kappa$. The default for $\kappa$ |
-| Exponential (log link) | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Equals $\kappa$, so predictors multiply $\kappa$. For many-fold changes in $\kappa$ |
+| Softplus | $\log(1+e^{\eta})$ | $1/(1+e^{-\eta})$ | $(0,1)$ | Close to 1 for large $\eta$, so a coefficient is approximately a difference in $\kappa$. The default for $\kappa$ |
+| Exponential (log link) | $e^{\eta}$ | $e^{\eta}$ | $(0,\infty)$ | Equals $\kappa$, so a coefficient describes a ratio. Suits concentrations that vary widely |
 | Rectifier | $\max(\eta,\epsilon)$ | 1 above $\epsilon$, 0 below | $\{0,1\}$ almost everywhere | Not differentiable at $\epsilon$, with zero gradient below it |
 | Inverse logit | $1/(1+e^{-\eta})$ | $\omega(1-\omega)$ | $(0,\tfrac14]$ | Smooth and bounded, with a small gradient near 0 and 1. The default for a mixture weight $\omega$ |
 

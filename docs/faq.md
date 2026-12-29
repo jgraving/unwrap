@@ -242,9 +242,9 @@ the logit link for the weight.
   Links that squash the predictor into one turn, such as $2\arctan$, have
   gradients that vanish far from zero.
 - **Concentration: softplus**, $\kappa=\log(1+e^{\eta})$. It keeps
-  $\kappa$ positive, and predictors add to $\kappa$ once $\kappa$ is above
-  about 2. With a log link, predictors multiply $\kappa$. Use it when
-  concentration changes many-fold across a predictor.
+  $\kappa$ positive, and a coefficient is approximately a difference in
+  $\kappa$. With a log link, a coefficient describes a ratio, which suits
+  concentrations that vary widely.
   [Which one to use](links.md#which-one-to-use) explains how to choose.
 - **Mixture weight: logit.** It keeps the weight between 0 and 1.
 
