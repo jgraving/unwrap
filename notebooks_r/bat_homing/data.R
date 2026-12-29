@@ -14,7 +14,8 @@ bat_data_dir <- function(repo_root) {
   data_override <- Sys.getenv("UNWRAP_DATA_ROOT", unset = "")
   data_root <- if (nzchar(data_override)) data_override else file.path(repo_root, "unwrap-data")
   find_bat_files <- function(root) {
-    candidates <- c(root, file.path(root, "goldshtein_bats"), file.path(root, "goldschtein_bats"))
+    # The folder's current name, its former name, and a spelling of some local copies.
+    candidates <- c(root, file.path(root, c("bat_homing", "goldshtein_bats", "goldschtein_bats")))
     good <- vapply(candidates, function(p) all(file.exists(file.path(p, BAT_FILE_NAMES))), logical(1))
     if (any(good)) candidates[which(good)[1]] else NULL
   }
@@ -26,9 +27,10 @@ bat_data_dir <- function(repo_root) {
         "https://github.com/jgraving/unwrap-data.git", shQuote(data_root)))
       stopifnot(status == 0L)
     }
-    # The published directory currently includes an extra 'c'; accept either
-    # spelling locally while preserving the filenames and scientific dataset.
-    status <- system2("git", c("-C", shQuote(data_root), "sparse-checkout", "add", "goldshtein_bats"))
+    published <- system2("git", c("-C", shQuote(data_root), "ls-tree", "-d",
+                                  "--name-only", "HEAD"), stdout = TRUE)
+    folder <- if ("bat_homing" %in% published) "bat_homing" else "goldshtein_bats"
+    status <- system2("git", c("-C", shQuote(data_root), "sparse-checkout", "add", folder))
     stopifnot(status == 0L)
     data_dir <- find_bat_files(data_root)
   }
