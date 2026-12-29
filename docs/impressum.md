@@ -24,10 +24,9 @@ Jacob Graving, at the address above (§ 18 (2) MStV).
 
 ## Accuracy of the content
 
-I take care that the information on this website is correct, but I cannot
-guarantee that it is accurate, complete or up to date. I am liable for damage
-from its use only in cases of intent or gross negligence, or where the law
-requires liability. The software comes without warranty, as its
+I take care to keep this site accurate, but can't guarantee it. I'm not liable
+for damage from its use, except for intent, gross negligence, or where the law
+says otherwise. The software comes without warranty, as its
 [licence](https://github.com/jgraving/unwrap/blob/main/LICENSE.md) says.
 
 ## Links to other websites
