@@ -253,7 +253,7 @@ datasets:
       (*Pipistrellus kuhlii*) under visual, magnetic and olfactory
       manipulations, with per-bat metadata and the Agamon–Hula lake outline.
     notebooks: [bat_homing, correlated_steps]
-    folder: goldshtein_bats/
+    folder: bat_homing/
     licence: CC BY 4.0 (tracks and metadata), ODbL 1.0 (lake outline)
     loaders: [load_bat_homing_tracks, load_bat_homing_info, load_bat_homing_lake_outline]
     note: >-
