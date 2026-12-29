@@ -146,7 +146,7 @@ PANEL_H_AXES = (
 #: placement); the regenerated colorbar's bar is snapped to it.
 PANEL_H_CBAR_BAR = (364.46, 586.24, 465.74, 591.26)
 #: Panel a photograph: a tagged Kuhl's pipistrelle, photo by Aya
-#: Goldshtein (CC BY 4.0; see the asset README).
+#: Goldshtein (used with permission; see the asset README).
 TAGGED_BAT_PHOTO = ASSET_DIR / "goldshtein_tagged_bat_photo.jpg"
 
 #: The tagged-bat photograph (image_279 placement; 0.4684 page alpha).
