@@ -11,12 +11,15 @@ analytics, and it sets no cookies.
 
 ## Who is responsible
 
-<mark>[To be confirmed: name and address of the controller, as in the
-[Impressum](impressum.md), and the contact details of its data protection
-officer, if it has one.]</mark>
+Jacob Graving<br>
+Universitätsstraße 10<br>
+78464 Konstanz<br>
+Germany
 
-For questions about this notice, write to
-[jgraving@ab.mpg.de](mailto:jgraving@ab.mpg.de).
+Email: [jgraving@gmail.com](mailto:jgraving@gmail.com)
+
+I run this website, as the [Impressum](impressum.md) says. Please write to me
+with any question about this notice.
 
 ## When you open a page
 
@@ -25,11 +28,11 @@ GitHub's servers receive your IP address and the technical details that your
 browser sends with every request, such as the address of the page and the type
 of browser. GitHub
 [logs and stores the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)
-for security purposes, whether or not they are signed in to GitHub. We cannot
+for security purposes, whether or not they are signed in to GitHub. I cannot
 see these logs or switch them off.
 
 - **Purpose and legal basis:** delivering the website and keeping it secure.
-  This is our legitimate interest under Art. 6 (1) (f) GDPR.
+  This is my legitimate interest under Art. 6 (1) (f) GDPR.
 - **Recipient:** GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, the
   Netherlands, and GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco,
   CA 94107, USA.
@@ -42,12 +45,12 @@ see these logs or switch them off.
   says how it decides how long to keep data.
 
 You are not obliged to provide this data, but no page can be delivered without
-an IP address. It is not used for automated decisions or profiling by us.
+an IP address. It is not used for automated decisions or profiling by me.
 
 ## What your browser stores
 
 The site keeps a few display settings in your browser's own storage. They hold
-no personal data, and they are not sent to us or to anyone else.
+no personal data, and they are not sent to me or to anyone else.
 
 | Setting | Kept until |
 | --- | --- |
@@ -56,7 +59,7 @@ no personal data, and they are not sent to us or to anyone else.
 | Python or R, after you open an example or choose a tab | you delete it in your browser |
 | Whether the opening animation has played and the header shows the logo | you close the tab |
 
-These settings are used only to display the site the way you chose. We therefore
+These settings are used only to display the site the way you chose. I therefore
 consider them strictly necessary, so they need no consent (§ 25 (2) no. 2 of the
 German TDDDG). You can delete them at any time
 by clearing the data of this site in your browser.
@@ -67,11 +70,12 @@ Some pages link to other services, such as GitHub, Google Colab and journals.
 They receive data from you only when you open the link, and their own privacy
 notices apply there.
 
-## When you write to us
+## When you write to me
 
-If you send an email, we use your address and message only to answer you, and
+If you send an email, I use your address and message only to answer you, and
 delete them when they are no longer needed for that. The legal basis is
-Art. 6 (1) (f) GDPR.
+Art. 6 (1) (f) GDPR. The address above is a Gmail address, so Google also
+processes the message.
 
 ## Your rights
 
@@ -87,7 +91,8 @@ from your particular situation, to processing that is based on Art. 6 (1) (f)
 GDPR.
 
 You can also complain to a data protection authority (Art. 77), for example the
-one where you live or work.
-<mark>[To be confirmed: the authority responsible for the controller.]</mark>
+one where you live or work. The authority for Konstanz is the
+[State Commissioner for Data Protection and Freedom of Information of
+Baden-Württemberg](https://www.baden-wuerttemberg.datenschutz.de/).
 
-<mark>[To be confirmed: date of this notice.]</mark>
+December 2026

@@ -11,23 +11,18 @@ Act (Digitale-Dienste-Gesetz, DDG) and § 18 (1) of the Interstate Media Treaty
 
 ## Responsible for this website
 
-<mark>[To be confirmed: name of the responsible person or institution. For an
-institution, also its legal form and legal representative.]</mark>
-
-## Contact
-
 Jacob Graving<br>
 Universitätsstraße 10<br>
 78464 Konstanz<br>
 Germany
 
-Email: [jgraving@ab.mpg.de](mailto:jgraving@ab.mpg.de)
+Email: [jgraving@gmail.com](mailto:jgraving@gmail.com)
 
 ## Links to other websites
 
 This website links to websites that other people and organizations run. They
 are responsible for the content of their own pages. If a link here leads to
-unlawful content, please write to the address above and we will remove it.
+unlawful content, please write to the address above and I will remove it.
 
 ## Copyright and licences
 
