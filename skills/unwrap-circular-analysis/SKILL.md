@@ -118,9 +118,11 @@ structure, and which example it follows, in a sentence each.
   default, but compare it with a log link when concentration changes
   strongly across a predictor. Mixture weights use the logit link.
 - Between-animal concentration, of their mean directions (`kappa_mu`): large
-  values pool animals together. Start from LogNormal(log 10, 1). Tighten it only if the
-  model does not sample after integrating the mean directions out
-  (`MarginalVonMises`), and say so in the report.
+  values pool animals together. Start from LogNormal(log 10, 1). If the model
+  does not sample, first check which parameters fail, the data coding and the
+  sampler settings. Then try integrating the mean directions out
+  (`MarginalVonMises`). Tighten the prior only as a last resort, and say so in
+  the report.
   Gaussian group effects on `kappa` take half-Normal scales, and in
   Python they usually need `noncentered=True`.
 - Run a prior predictive simulation of whole experiments and summarise

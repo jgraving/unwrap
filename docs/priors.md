@@ -99,29 +99,44 @@ A hyperprior that puts little mass on small $\kappa_\mu$ makes animals look
 more alike than they are. Its intervals can then miss the true values,
 especially with few animals.
 
-### When a wide hyperprior does not sample
+### When a model does not sample
 
-A wide hyperprior does not work for every model. When $\kappa_\mu$ can be
-close to zero, the animals' directions are nearly uniform and the data hardly
-identify the population direction. Any rotation of it can be undone by rotating
-every animal, so the sampler can wander, with divergences, high $\hat R$ and
-very low effective sample sizes. If your model does not sample, try these steps
-in order:
+Before you change the priors or the model, do the usual checks:
 
-1. **Integrate out the animals' mean directions** with a
-   [marginal von Mises model](math/marginal-von-mises.md), where your model
-   allows it. This model does not cover mixtures. This solved the
-   sampling problems of our model of the
-   [zebras](notebooks/zebra_group_escape.ipynb) before and after the approach.
-2. **Give the population direction a Normal(0, $2\pi$) prior.** A flat prior on
-   an unbounded number lets the chains drift through many full turns. This one
-   prevents it and is still almost uniform once wrapped onto the circle.
-3. **Leave out the population direction** if the animals do not share one, as
-   for the [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
-4. **Tighten the hyperprior in small steps**, and use the widest one that
-   samples. For the [locust decision](notebooks/locust_decision.ipynb) models
-   this was LogNormal($\log 30$, 0.3). Report which hyperpriors failed and which
-   conclusions depend on the choice.
+- **Find out what fails.** See which parameters have divergences, a high
+  $\hat R$ or a low effective sample size, and whether one chain or all of them
+  are affected. Compute the [diagnostics of angles](math/diagnostics.md) on the
+  circle, and those of mixtures after ordering the components.
+- **Check the data and the model code.** Angles should be in radians with the
+  same zero and sense of rotation, continuous predictors standardized, and headings
+  assigned to the right animals. [Simulate from the priors](#simulate-before-fitting)
+  to see whether they imply what you intended. If the cause is still unclear,
+  fit a simpler model and add one part at a time.
+- **Check the sampler settings.** A low effective sample size alone may only
+  need more draws. For a few divergences, try a longer warmup and a higher target
+  acceptance rate, and for a chain that is stuck, other starting values.
+  Gaussian offsets often sample better in a non-centered parameterization.
+
+If the problem remains, the cause is often the model itself. The remedy then
+depends on what fails:
+
+- **The population direction and $\kappa_\mu$ fail together.** When $\kappa_\mu$
+  can be close to zero, the animals' directions are nearly uniform and the data
+  hardly identify the population direction. If the animals do not share a
+  direction, leave the population direction out, as for the
+  [beetles](notebooks/beetle_light_pollution.ipynb) with the light off.
+- **The animals' directions or $\kappa_\mu$ sample slowly.** Integrate the
+  directions out with a [marginal von Mises model](math/marginal-von-mises.md),
+  as for the [zebras](notebooks/zebra_group_escape.ipynb) before and after the
+  approach. This model does not cover mixtures.
+- **Chains drift through full turns.** This can happen when the population
+  direction is an unbounded number with a flat prior. A Normal(0, $2\pi$) prior
+  prevents it and is still almost uniform once wrapped onto the circle.
+- **$\kappa_\mu$ still does not sample.** As a last resort, tighten its hyperprior in small
+  steps, and use the widest one that samples, as for the
+  [locust decision](notebooks/locust_decision.ipynb) models. A tight hyperprior
+  can override the data and make animals look more alike than they are, so
+  report the choice and which conclusions depend on it.
 
 [jgraving/unwrap#738](https://github.com/jgraving/unwrap/issues/738) lists every
 hyperprior that we tried in the example studies.
