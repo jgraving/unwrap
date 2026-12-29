@@ -149,3 +149,9 @@ def test_threshold_of_a_group_score():
     assert row(table, "loose")["n_k_over_threshold"] == 1
     assert row(table, "strict")["n_k_over_threshold"] == 2
     assert (compare_elpd(scores, threshold=0.05)["n_k_over_threshold"] == 3).all()
+
+
+def test_missing_and_infinite_pareto_k_count_as_unreliable():
+    score = GroupLOO(np.zeros(4), np.array([0.1, 0.8, np.inf, np.nan]), list("wxyz"), None, None, 0.7)
+    assert score.needs_refit.tolist() == ["x", "y", "z"]
+    assert row(compare_elpd({"A": score}), "A")["n_k_over_threshold"] == 3
