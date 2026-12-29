@@ -40,6 +40,7 @@ unlawful content, please write to the address above and I will remove it.
 
 The copyright holders and the licence of the code are named at the bottom of
 every page. The example datasets have their own licences, listed under
-[Datasets and citations](datasets.md).
+[Datasets and citations](datasets.md). Fonts, scripts, icons and photographs by
+others are listed under [Third-party licences](licenses.md).
 
 See also the [privacy notice](privacy.md).

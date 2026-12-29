@@ -149,6 +149,7 @@ hooks:
   - website/hooks/checks.py
   - website/hooks/api_reference.py
   - website/hooks/search_index.py
+  - website/hooks/search_languages.py
   - website/hooks/math_pages.py
   - website/hooks/social_cards.py
   - website/hooks/check_images.py
@@ -329,6 +330,7 @@ nav:
 not_in_nav: |
   /impressum.md
   /privacy.md
+  /licenses.md
 validation:
   nav:
     not_found: warn
