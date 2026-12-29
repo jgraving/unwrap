@@ -20,7 +20,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   colour, the neighbors' unfilled); the cone
   tangents connect the focal animal's position in those frames to the
   callout rings.
-- a, top right: the species photograph (photo: Blair R. Costelloe, not under an open license), as an inset
+- a, top right: the species photograph (photo: Blair R. Costelloe, used with permission), as an inset
   in the map (`G_PHOTO_INSET`), cropped to the animal (`G_PHOTO_CROP`).
 - b: the step headings before and after the approach in each flight
   (`before_after.py`, drawn by `before_after_plots.draw_composite_row`), in
