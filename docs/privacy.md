@@ -95,4 +95,4 @@ one where you live or work. The authority for Konstanz is the
 [State Commissioner for Data Protection and Freedom of Information of
 Baden-Württemberg](https://www.baden-wuerttemberg.datenschutz.de/).
 
-December 2026
+Last updated: December 2026
