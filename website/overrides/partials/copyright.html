@@ -1,8 +1,9 @@
-{#- Footer: where unwrap is built, its funding, the copyright notice, and the
-    theme credit. The logos in docs/assets/logos/ are black vector SVGs,
-    shown as images so the browser draws them sharp at any zoom; the
-    stylesheet tones them for light mode and inverts them for dark mode
-    ("Footer" in expressive.css). The Collective Behaviour mark is the one
+{#- Footer: where unwrap is built, its funding, the copyright notice, the links
+    to the Impressum and the privacy notice (docs/impressum.md and
+    docs/privacy.md), and the theme credit. The logos in docs/assets/logos/ are
+    black vector SVGs, shown as images so the browser draws them sharp at any
+    zoom; the stylesheet tones them for light mode and inverts them for dark
+    mode ("Footer" in expressive.css). The Collective Behaviour mark is the one
     logo kept in its own colours. The funding sentence is the wording the
     Cluster of Excellence asks for (EXC 2117, CASCB). -#}
 {%- set built_at = [
@@ -43,6 +44,10 @@
   {%- if config.copyright %}
   <div class="md-copyright__highlight">{{ config.copyright }}</div>
   {%- endif %}
+  <nav class="uw-footer__legal" aria-label="Legal">
+    <a href="{{ 'impressum/' | url }}">Impressum</a>
+    <a href="{{ 'privacy/' | url }}">Privacy notice</a>
+  </nav>
   Made with
   <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
 </div>

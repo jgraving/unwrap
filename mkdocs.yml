@@ -324,6 +324,10 @@ nav:
       - MATLAB: api-matlab.md
       - Development: development.md
   - FAQ: faq.md
+# Linked from the footer of every page (website/overrides/partials/copyright.html).
+not_in_nav: |
+  /impressum.md
+  /privacy.md
 validation:
   nav:
     not_found: warn
