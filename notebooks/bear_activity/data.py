@@ -7,7 +7,7 @@ https://doi.org/10.1111/1365-2656.14213. The authors publish the data and
 code at https://github.com/FabiolaIannarilli/HMs_Activity under the
 Creative Commons Attribution 4.0 International licence. The table is a
 byte-for-byte copy of their file at commit 1757b82, kept in
-``jgraving/unwrap-data`` (``black_bears/``) so the example does not depend
+``jgraving/unwrap-data`` (``bear_activity/``) so the example does not depend
 on the authors' repository staying as it is, and checked against its MD5
 digest by :func:`unwrap.datasets.load_black_bear_activity`.
 
@@ -55,7 +55,7 @@ def hour_predictors(time):
 def load_black_bear_occasions(data_root=None, md5=SOURCE_MD5):
     """Load the black bear occasion table and add model columns.
 
-    Reads the table from ``unwrap-data`` (``black_bears/``, fetched on first
+    Reads the table from ``unwrap-data`` (``bear_activity/``, fetched on first
     use) through :func:`unwrap.datasets.load_black_bear_activity`. Returns a
     DataFrame with one row per site, hour (0-23) and season:
     ``Site``, ``Time``, ``Season`` (categorical, Spring then Fall),

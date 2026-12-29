@@ -24,7 +24,7 @@ ZEBRA_MAP_LAYOUT <- list(
   observation083 = list(key = c(0.99, 0.01), scale = c(0.97, 0.45)),
   observation088 = list(key = c(0.01, 0.5), scale = c(0.97, 0.05)))
 
-# The aerial image of flight 088 (data_dir: the zebra_bearings folder of
+# The aerial image of flight 088 (data_dir: the zebra_group_escape folder of
 # unwrap-data), averaged over blocks of `block` x `block` pixels of 2.7 cm. A list
 # with the RGB array `image` and its `extent` (left, right, bottom, top).
 zebra_map_image <- function(data_dir, block = 6L) {

@@ -194,7 +194,7 @@ The tracking files are in [jgraving/unwrap-data](https://github.com/jgraving/unw
 
 ```{r}
 #| cell-id: "locust-density-order-07"
-data_dir <- ensure_data("density_order")
+data_dir <- ensure_data("locust_marching")
 # The raw per-animal tracking parts (locust_load_raw, in data.R).
 raw <- locust_load_raw(data_dir)
 cat("Raw animals:", length(unique(raw$fname)), "\n")

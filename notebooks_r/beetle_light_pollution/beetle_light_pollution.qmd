@@ -136,7 +136,7 @@ The floodlight was to the south-southwest, so we use 202.5° for its direction. 
 # can be given as UNWRAP_DATA_ROOT.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
-data_dir <- ensure_data("beetle_security_light")
+data_dir <- ensure_data("beetle_light_pollution")
 
 # The direction of the floodlight, and the sector of 45 degrees on each side.
 sector <- beetle_floodlight_sector(repo_root)

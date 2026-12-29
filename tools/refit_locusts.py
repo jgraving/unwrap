@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 #: Steps and locusts of each study's table. The order and density table has the
 #: 16 recordings that were missing from unwrap-data until December 2026
-#: (``density_order/XY_part_00010`` to ``00013``).
+#: (``locust_marching/XY_part_00010`` to ``00013``).
 EXPECTED_STEPS = {"direction-choice": (2383, 51), "order-density": (19015, 454)}
 
 DECISION_R = "notebooks_r/locust_decision/locust_decision.ipynb"
