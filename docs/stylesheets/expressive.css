@@ -602,14 +602,14 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 }
 
 /* Links: animated underline instead of a colour flash. */
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card) {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):not(.unwrap-colab-button) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   transition: text-decoration-color .2s var(--uw-effects), text-underline-offset .42s var(--uw-spring-fast);
 }
-.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):hover {
+.md-typeset a:not(.md-button):not(.uw-chip):not(.unwrap-lang):not(.headerlink):not(.uw-map__model):not(.uw-btn):not(.uw-card__art):not(.uw-tile):not(.uw-lang-switch__tab):not(.uw-data-card):not(.unwrap-colab-button):hover {
   text-decoration-color: currentColor;
   text-underline-offset: .32em;
 }
@@ -898,7 +898,7 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
    getting-started map, the MCMC explorer) take the page's tinted surface.
    Multiplying white by the surface color gives the surface color and leaves
    dark marks as they are. */
-[data-md-color-scheme="default"] .md-typeset img:not(.unwrap-colab-button img),
+[data-md-color-scheme="default"] .md-typeset img,
 [data-md-color-scheme="default"] .md-typeset object {
   mix-blend-mode: multiply;
 }

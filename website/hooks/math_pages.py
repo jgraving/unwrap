@@ -36,6 +36,9 @@ SCALE = 115.4
 
 _EQUATION = re.compile(r'<(span|div) class="arithmatex">(.*?)</\1>', re.S)
 
+# mkdocs-jupyter adds a script to every page that loads MathJax from a CDN.
+_MATHJAX_LOADER = re.compile(r"<script data-mkdocs-jupyter-mathjax=.*?</script>\s*", re.S)
+
 _drawn: dict[tuple[str, bool], str] = {}  # {(LaTeX, on a line of its own): HTML}
 _stylesheet = ""
 
@@ -92,6 +95,7 @@ def _replace(match: re.Match) -> str:
 
 
 def on_post_page(output, page, config):
+    output = _MATHJAX_LOADER.sub("", output)
     output, count = _EQUATION.subn(_replace, output)
     # On every page: navigation.instant would show the first equation without its
     # styles while a new stylesheet loads.
