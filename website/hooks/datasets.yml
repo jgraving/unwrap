@@ -53,7 +53,7 @@ datasets:
       under natural night light and with a floodlight, from the 2019
       security-light experiment.
     notebooks: [beetle_light_pollution]
-    folder: beetle_security_light/
+    folder: beetle_light_pollution/
     licence: CC BY 4.0
     loaders: [load_beetle_light_pollution]
     note: >-
@@ -83,7 +83,7 @@ datasets:
       - role: Data
         text: >-
           Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-          Foster, J. J. unwrap-data, `beetle_security_light/`.
+          Foster, J. J. unwrap-data, `beetle_light_pollution/`.
           [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
         bibtex: |-
           @misc{unwrap_data,
@@ -100,7 +100,7 @@ datasets:
       virtual reality among virtual locusts whose density and alignment
       (order) were varied.
     notebooks: [locust_marching, correlated_steps]
-    folder: density_order/
+    folder: locust_marching/
     licence: CC BY 4.0
     loaders: [load_locust_marching]
     cite:
@@ -171,7 +171,7 @@ datasets:
       flights (observations 066, 074, 083 and 088), with a crop of the aerial
       orthomosaic.
     notebooks: [zebra_group_escape, correlated_steps]
-    folder: zebra_bearings/, zebra_panel_a/
+    folder: zebra_group_escape/
     licence: CC BY 4.0
     loaders: [load_zebra_group_escape, load_zebra_group_escape_raw, load_zebra_group_escape_postures, load_zebra_group_escape_mosaic]
     note: >-
@@ -184,7 +184,7 @@ datasets:
       - role: Data
         text: >-
           Graving, J. M., Sayin, S., Costelloe, B. R., Goldshtein, A., and
-          Foster, J. J. unwrap-data, `zebra_bearings/` and `zebra_panel_a/`
+          Foster, J. J. unwrap-data, `zebra_group_escape/`
           (data collected by B. R. Costelloe and the HerdHover project).
           [github.com/jgraving/unwrap-data](https://github.com/jgraving/unwrap-data).
         bibtex: |-
@@ -299,7 +299,7 @@ datasets:
       Trajectories of desert locusts walking in virtual reality between two
       groups of virtual locusts, 8 or 50 cm away on either side.
     notebooks: [locust_decision, correlated_steps]
-    folder: directional/
+    folder: locust_decision/
     licence: CC BY 4.0
     loaders: [load_locust_decision]
     cite:
@@ -314,7 +314,7 @@ datasets:
       americanus*) at 100 sites in northern Minnesota, springs and falls of
       2016 to 2018.
     notebooks: [bear_activity]
-    folder: black_bears/
+    folder: bear_activity/
     licence: CC BY 4.0
     loaders: [load_black_bear_activity]
     note: >-
@@ -364,7 +364,7 @@ datasets:
       (*Nodilittorina unifasciata*) transplanted downshore from the height
       at which they normally live.
     notebooks: [periwinkle_rotation]
-    folder: periwinkles/
+    folder: periwinkle_rotation/
     licence: published data table, redistributed as in Bambi
     loaders: []
     note: >-

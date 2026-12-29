@@ -158,7 +158,7 @@ We cut each track where it moves faster than 15 m/s, which is a tracking error, 
 # copy of unwrap-data.
 data_root <- Sys.getenv("UNWRAP_DATA_ROOT",
                         unset = file.path(repo_root, "unwrap-data"))
-data_dir <- ensure_data("zebra_bearings")
+data_dir <- ensure_data("zebra_group_escape")
 df_steps <- build_step_table(data_dir)
 df_steps$Track <- factor(df_steps$Track, levels = unique(df_steps$Track))
 stopifnot(nrow(df_steps) == 5862L, nlevels(df_steps$Track) == 59L)

@@ -11,7 +11,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   mosaic. The steps of the focal zebra `observation088-5` are thick lines
   (orange before the approach, purple after it), and the steps of the other 17 zebras are thin white lines. The two circular
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
-  `zebra_panel_a/` in unwrap-data) with the postures drawn on them as in c
+  `zebra_group_escape/callouts/` in unwrap-data) with the postures drawn on them as in c
   (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
   white with a dark edge (the focal zebra's in the period colour), and the
   focal zebra's (after the approach also its moving neighbors') poses two

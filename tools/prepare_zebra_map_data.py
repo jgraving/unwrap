@@ -6,7 +6,7 @@
 
 Converts the original HerdHover ``circular_stats_data`` sources into the
 git-friendly layout used by ``unwrap.datasets.load_zebra_group_escape_mosaic`` and
-``unwrap.datasets.load_zebra_group_escape_postures`` (see the ``zebra_bearings/`` section
+``unwrap.datasets.load_zebra_group_escape_postures`` (see the ``zebra_group_escape/`` section
 of the unwrap-data README):
 
 - ``postures/observation088-{track}.parquet``
@@ -26,7 +26,7 @@ of the unwrap-data README):
     pixels that were written.
 
 The small per-frame *bearings* the map figures overlay are already in
-``zebra_bearings/raw/*.parquet`` (columns ``compass_bearing`` and
+``zebra_group_escape/raw/*.parquet`` (columns ``compass_bearing`` and
 ``pre_scare``), so ``ob088_bearings.csv`` is not duplicated here.
 
 Usage:
@@ -34,7 +34,7 @@ Usage:
     uv run tools/prepare_zebra_map_data.py \\
         --postures-npy .../observation088-postures.npy \\
         --mosaic-tif .../riverside4_5_11_merge_transparent_mosaic_group1.tif \\
-        --out-dir .../unwrap-data/zebra_bearings
+        --out-dir .../unwrap-data/zebra_group_escape
 
 The crop window is the one shared by every published escape-map panel
 (x 267525-267680, y 37290-37770 m UTM 37N) padded by --pad-m.
@@ -154,7 +154,7 @@ def main() -> None:
     ap.add_argument("--postures-npy", type=Path, required=True)
     ap.add_argument("--mosaic-tif", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True,
-                    help="target zebra_bearings/ directory in an unwrap-data checkout")
+                    help="target zebra_group_escape/ directory in an unwrap-data checkout")
     ap.add_argument("--pad-m", type=float, default=15.0)
     ap.add_argument("--tile-rows", type=int, default=2400)
     args = ap.parse_args()

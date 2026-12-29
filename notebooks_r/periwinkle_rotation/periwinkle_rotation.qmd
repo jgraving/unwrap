@@ -114,7 +114,7 @@ Each row is one snail. `distance` is the distance it moved, in centimeters, and 
 
 ```{r}
 #| cell-id: "8abe17c2"
-data <- periwinkle_table(file.path(ensure_data("periwinkles"), "periwinkles.csv"))
+data <- periwinkle_table(file.path(ensure_data("periwinkle_rotation"), "periwinkles.csv"))
 head(data)
 ```
 

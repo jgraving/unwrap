@@ -4,7 +4,7 @@
 # ///
 """Label the zebra bearings in jgraving/unwrap-data before or after the approach.
 
-Each flight has its own approach frame in ``zebra_bearings/scare_frames.csv``.
+Each flight has its own approach frame in ``zebra_group_escape/scare_frames.csv``.
 The first release of the data used the frame of observation053 (53,903) for
 every flight. This script writes the labels from the frames in the file:
 
@@ -16,7 +16,7 @@ every flight. This script writes the labels from the frames in the file:
 
 Running it again changes nothing. Usage::
 
-    uv run tools/label_zebra_approach.py .../unwrap-data/zebra_bearings
+    uv run tools/label_zebra_approach.py .../unwrap-data/zebra_group_escape
 """
 from __future__ import annotations
 
@@ -95,9 +95,9 @@ def same_blocks(a: pd.DataFrame, b: pd.DataFrame) -> bool:
 
 
 def main(argv=None):
-    """Label the files of one ``zebra_bearings`` folder."""
+    """Label the files of one ``zebra_group_escape`` folder."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("folder", type=Path, help="the zebra_bearings folder of unwrap-data")
+    parser.add_argument("folder", type=Path, help="the zebra_group_escape folder of unwrap-data")
     folder = parser.parse_args(argv).folder
     approach = approach_frames(folder)
     changed = {path.stem: label_raw_file(path, approach)
