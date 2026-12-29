@@ -16,7 +16,7 @@ institution, also its legal form and legal representative.]</mark>
 
 ## Contact
 
-Jake Graving<br>
+Jacob Graving<br>
 Universitätsstraße 10<br>
 78464 Konstanz<br>
 Germany
