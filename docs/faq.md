@@ -243,8 +243,8 @@ the logit link for the weight.
   gradients that vanish far from zero.
 - **Concentration: softplus**, $\kappa=\log(1+e^{\eta})$. It keeps
   $\kappa$ positive, and predictors add to $\kappa$ once $\kappa$ is above
-  about 2. With a log link, predictors multiply $\kappa$, which suits data in
-  which concentration changes many-fold across a predictor.
+  about 2. With a log link, predictors multiply $\kappa$. Use it when
+  concentration changes many-fold across a predictor.
   [Which one to use](links.md#which-one-to-use) explains how to choose.
 - **Mixture weight: logit.** It keeps the weight between 0 and 1.
 

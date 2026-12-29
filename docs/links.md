@@ -115,7 +115,7 @@ coefficient means and in the changes in concentration that they describe well:
 | **Effect of a predictor** | Adds to $\kappa$ once $\kappa$ is above about 2 | Multiplies $\kappa$ |
 | **Advantages** | A coefficient can be read as a change in $\kappa$. Wide priors or predictions beyond the range of the data rarely give extremely high concentrations | A coefficient is a proportional change with the same meaning at low and high $\kappa$. Concentration can change many-fold across a predictor |
 | **Disadvantages** | Can describe many-fold changes in concentration poorly, and needs large coefficients and wide priors for them. Below about 2, a coefficient no longer adds a constant amount | Wide priors, several strong predictors together, or predictions beyond the range of the data can give extremely high concentrations. Priors on the coefficients need smaller standard deviations than with softplus |
-| **Start with it when** | You compare treatments whose concentrations lie in a similar range | You expect many-fold changes in concentration, or proportional effects |
+| **Start with it when** | You compare treatments with similar concentrations | You expect many-fold changes in concentration, or proportional effects |
 
 ### Softplus
 
@@ -160,16 +160,15 @@ $\kappa$ by about 2.7, whatever its value.
 
 ### Which one to use
 
-We recommend starting with softplus, for example to compare treatments whose
-concentrations lie in a similar range. The log link is the better starting point
-when you expect concentration to change many-fold across a predictor, or effects
-to be proportional.
+We recommend starting with softplus, for example to compare treatments with
+similar concentrations. Start with the log link when you expect concentration to
+change many-fold across a predictor, or effects to be proportional.
 
-If it is not clear which applies, fit the model with both links, with priors that
+If it is not clear which applies, fit the model with both links. Choose priors that
 imply a similar range of $\kappa$. Then compare how well they
 [predict held-out individuals](math/multilevel-circular-glms.md#leave-one-individual-out) and their posterior
 predictive checks. If one link predicts clearly better, use it. If they predict
-equally well, choose the one whose coefficients are easier to interpret, and
+equally well, choose the link that is easier to interpret, and
 check that your conclusions hold with both.
 
 In our examples, the log link predicted held-out individuals much better for the zebras
