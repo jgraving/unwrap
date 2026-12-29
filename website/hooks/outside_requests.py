@@ -4,9 +4,12 @@ A request to another site tells its owner the IP address of the reader and the p
 that they read. So scripts, styles, fonts, images and frames come from this site. Links
 that a reader clicks can go anywhere.
 
-This hook reads the finished pages and stylesheets. It does not see requests that the
-theme's own script makes. The one that it makes on every page is switched off in
-``website/overrides/partials/source.html``.
+This hook reads the finished pages and stylesheets, and the scripts that the theme's own
+script loads by address. Its request for the star count of the repository is switched off
+in ``website/overrides/partials/source.html``.
+
+For browsers without ``ResizeObserver``, the theme loads a replacement from unpkg.com. The
+hook points it to our copy, ``docs/javascripts/resize-observer.js``.
 """
 
 import re
@@ -26,6 +29,8 @@ _CSS = re.compile(r"(?:url\(\s*|@import\s+)[\"']?((?:https?:)?//[^\"')\s;]+)", r
 _STYLE = re.compile(r"<style\b[^>]*>(.*?)</style>", re.S | re.I)
 _URL = re.compile(r"(?:https?:)?//[^\s\"'<>),]+")
 _LIBRARY = re.compile(r"https?://[^\s\"'<>]+?(?:\.m?js|\.css|\.woff2?|\.wasm)\b")
+_THEME_LOAD = re.compile(r"""\w\(["'`](https?://[^"'`]+)["'`]\)""")
+_RESIZE_OBSERVER = "https://unpkg.com/resize-observer-polyfill"
 _MERMAID = re.compile(r"<\w+ [^>]*class=[\"'][^\"']*\bmermaid\b")
 
 
@@ -50,14 +55,27 @@ def outside_addresses(text, is_page, own_host):
     return sorted({url for url in found if urlsplit(url).netloc not in ("", own_host)})
 
 
+def own_theme_script(script, base):
+    """The theme's script with our copy of the ResizeObserver replacement, and what it still loads."""
+    script = script.replace(_RESIZE_OBSERVER, f"{base}javascripts/resize-observer.js")
+    # Mermaid loads only on a page with a diagram, which outside_addresses reports.
+    loads = [url for url in _THEME_LOAD.findall(script) if not url.startswith("https://unpkg.com/mermaid@")]
+    return script, loads
+
+
 def on_post_build(config, **kwargs):
     site = Path(config["site_dir"])
-    own_host = urlsplit(config["site_url"] or "").netloc
+    site_url = urlsplit(config["site_url"] or "/")
+    own_host = site_url.netloc
     problems = [
         f"  {path.relative_to(site).as_posix()}: {url}"
         for path in sorted([*site.rglob("*.html"), *site.rglob("*.css")])
         for url in outside_addresses(path.read_text(encoding="utf-8"), path.suffix == ".html", own_host)
     ]
+    for path in sorted(site.glob("assets/javascripts/bundle.*.js")):
+        script, loads = own_theme_script(path.read_text(encoding="utf-8"), site_url.path)
+        path.write_text(script, encoding="utf-8")
+        problems += [f"  {path.relative_to(site).as_posix()}: {url}" for url in loads]
     if problems:
         raise PluginError("These pages load something from another site, which tells that site who "
                           "reads them. Serve it from docs/ instead:\n" + "\n".join(problems))

@@ -48,3 +48,12 @@ def test_allows_links_and_own_files(html):
 def test_finds_what_a_stylesheet_loads():
     assert outside("a { background: url(https://img.example.com/a.png) }", is_page=False)
     assert outside("a { background: url(../a.png) }", is_page=False) == []
+
+
+def test_theme_script_loads_our_resize_observer():
+    script, loads = outside_requests.own_theme_script(
+        't("https://unpkg.com/resize-observer-polyfill"),t("https://unpkg.com/mermaid@11/a.js")', "/unwrap/")
+    assert 't("/unwrap/javascripts/resize-observer.js")' in script
+    assert loads == []
+    assert (HOOK.parents[2] / "docs/javascripts/resize-observer.js").is_file()
+    assert outside_requests.own_theme_script('t("https://cdn.example.com/a.js")', "/")[1]
