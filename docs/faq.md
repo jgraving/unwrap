@@ -473,7 +473,7 @@ matters, refit without it.
 <summary>The example notebooks take a long time. Can I skip the fits?</summary>
 
 Yes. Every fit in the examples is seeded, and the fits are published in
-the [unwrap-fits](datasets.md#unwrap-fits) repository under `fit_cache/`.
+the [unwrap-fits](https://github.com/jgraving/unwrap-fits) repository.
 Clone only the snapshots you need, then point the notebooks at them:
 
 - Python: `UNWRAP_PY_FIT_CACHE=1` and `UNWRAP_PY_FIT_CACHE_DIR=<fits>/fit_cache`.
@@ -494,7 +494,7 @@ has the commands.
 From published studies. The notebooks download them from the
 [unwrap-data](https://github.com/jgraving/unwrap-data) repository the
 first time they run: Python keeps them in `~/.cache/unwrap-data`, and R in
-an `unwrap-data/` folder in the repository. Set `UNWRAP_DATA_ROOT` to keep
+a folder inside your copy of the unwrap repository. Set `UNWRAP_DATA_ROOT` to keep
 them somewhere else in both. Later runs reuse the local copy without network
 access. If a notebook says that its data differ from the data of a saved fit,
 the copy may be old. Update it in Python with
