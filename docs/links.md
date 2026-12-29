@@ -107,15 +107,22 @@ depend on where zero is placed on the circle.
 
 ## Concentration: softplus or log
 
-The softplus and log links both keep $\kappa$ positive. They differ in what a
-coefficient means and in the changes in concentration that they describe well:
+The softplus and log links both keep $\kappa$ positive, but a coefficient means
+something different under each. Under softplus, predictors add to $\kappa$ once
+$\kappa$ is above about 2. Under the log link, they multiply it.
 
-| | Softplus | Log |
-| --- | --- | --- |
-| **Effect of a predictor** | Adds to $\kappa$ once $\kappa$ is above about 2 | Multiplies $\kappa$ |
-| **Advantages** | A coefficient can be read as a change in $\kappa$. Wide priors or predictions beyond the range of the data rarely give extremely high concentrations | A coefficient is a proportional change with the same meaning at low and high $\kappa$. Concentration can change many-fold across a predictor |
-| **Disadvantages** | Can describe many-fold changes in concentration poorly, and needs large coefficients and wide priors for them. Below about 2, a coefficient no longer adds a constant amount | Wide priors, several strong predictors together, or predictions beyond the range of the data can give extremely high concentrations. Priors on the coefficients need smaller standard deviations than with softplus |
-| **Start with it when** | You compare treatments with similar concentrations | You expect many-fold changes in concentration, or proportional effects |
+Softplus makes effects easy to read, because a coefficient is close to the change
+in $\kappa$ itself. It also keeps $\kappa$ in a reasonable range when priors are
+wide or when you predict beyond the range of the data. It works less well when
+concentration changes many-fold across a predictor. The coefficients must then be
+large, the priors must be wide enough to allow them, and a straight line on the
+predictor scale may still describe the change poorly.
+
+The log link handles such changes well. A coefficient is a proportional change,
+and it means the same at low and high $\kappa$. Because effects multiply, though,
+wide priors, several strong predictors together, or predictions beyond the range
+of the data can give extremely high concentrations. The coefficients therefore
+need priors with smaller standard deviations than under softplus.
 
 ### Softplus
 
