@@ -1,0 +1,25 @@
+model,headings,seed,rhat_max,rhat_param,ess_bulk_min,divergences,passed
+inside,original,42,1.0009,slope,1905.6,0,True
+inside,original,43,1.0022,slope,1964.6,0,True
+inside,original,44,1.0019,kappa,1794.0,0,True
+inside,original,45,1.0014,baseline,1798.1,0,True
+inside,rotated,42,1.0027,slope,1218.8,6,False
+inside,rotated,43,1.0055,slope,554.4,9,False
+inside,rotated,44,1.0057,slope,666.8,5,False
+inside,rotated,45,1.3292,baseline,9.6,6,False
+"outside, x = 0 at 0 cm",original,42,1.5346,slope,7.2,238,False
+"outside, x = 0 at 0 cm",original,43,1.5587,slope,7.0,525,False
+"outside, x = 0 at 0 cm",original,44,1.0038,baseline,923.6,179,False
+"outside, x = 0 at 0 cm",original,45,1.7573,baseline,6.0,429,False
+"outside, x = 0 at 0 cm",rotated,42,1.5735,slope,6.9,316,False
+"outside, x = 0 at 0 cm",rotated,43,1.7995,slope,5.9,348,False
+"outside, x = 0 at 0 cm",rotated,44,1.5319,slope,7.2,214,False
+"outside, x = 0 at 0 cm",rotated,45,1.5328,slope,7.2,244,False
+"outside, x = 0 at the mean",original,42,1.0014,slope,2743.0,0,True
+"outside, x = 0 at the mean",original,43,1.0016,slope,3130.6,0,True
+"outside, x = 0 at the mean",original,44,1.0038,kappa,3271.9,0,True
+"outside, x = 0 at the mean",original,45,1.0009,kappa,2510.9,0,True
+"outside, x = 0 at the mean",rotated,42,1.0005,kappa,3223.3,0,True
+"outside, x = 0 at the mean",rotated,43,1.0022,kappa,3064.2,0,True
+"outside, x = 0 at the mean",rotated,44,1.0022,baseline,3143.2,0,True
+"outside, x = 0 at the mean",rotated,45,1.7355,baseline,6.1,0,False
