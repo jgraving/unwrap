@@ -1177,7 +1177,8 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
 :root[data-uw-motion="reduce"] .uw-card:hover .uw-card__art--figure img { transform: none; }
 
 /* ---- Section overview tiles (website/hooks/site_visuals.py) ---- */
-.uw-only-dark { display: none; }
+/* .md-typeset, so that the theme's ".md-typeset figure img" does not show it again. */
+.md-typeset .uw-only-dark { display: none; }
 [data-md-color-scheme="slate"] .uw-only-light { display: none; }
 [data-md-color-scheme="slate"] .uw-only-dark { display: block; }
 .md-typeset .uw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; margin: 1.4rem 0 2rem; }
