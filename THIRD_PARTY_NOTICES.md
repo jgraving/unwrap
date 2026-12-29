@@ -7,7 +7,6 @@ PyPI and the R package contain none of them.
 | Files | Source | License |
 | --- | --- | --- |
 | `docs/assets/fonts/google-sans-flex-*.woff2` | Google Sans Flex, © 2015 The Google Sans Flex Authors. Modified: fewer characters and variable axes (`docs/assets/fonts/README-GoogleSansFlex.txt`) | [SIL Open Font License 1.1](docs/assets/fonts/OFL-GoogleSansFlex.txt) |
-| `docs/assets/mcmc/` | Adapted from jgraving/jgraving.github.io, © 2016 Michael Rose | [MIT](docs/assets/mcmc/LICENSE.txt) |
 | `docs/javascripts/resize-observer.js` | resize-observer-polyfill 1.5.1, © 2016 Denis Rul | MIT, at the top of the file |
 | `docs/jupyter_templates/notebook.html.j2` | Changed copy of a template of mkdocs-jupyter, which is based on nbconvert | [Apache 2.0](docs/assets/licenses/mkdocs-jupyter.txt) and [BSD 3-Clause](docs/assets/licenses/nbconvert.txt) |
 | `renv/activate.R` | Written by renv, © Posit Software, PBC | MIT |

@@ -36,7 +36,6 @@ Python package on PyPI and the R package contain only our own code.
 | JupyterLab Pygments, colors of the notebook code | Project Jupyter Contributors | [BSD 3-Clause](assets/licenses/jupyterlab-pygments.txt) |
 | Pygments, colors of the code blocks | The Pygments authors | [BSD 2-Clause](assets/licenses/pygments.txt) |
 | mkdocstrings-python, templates and styles of the reference | Timothée Mazzucotelli | [ISC](assets/licenses/mkdocstrings-python.txt) |
-| Parts of the [MCMC explorer](mcmc.md) | Michael Rose | [MIT](assets/mcmc/LICENSE.txt) |
 
 ## Icons
 
