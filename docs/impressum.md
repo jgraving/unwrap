@@ -27,7 +27,7 @@ Jacob Graving, at the address above (§ 18 (2) MStV).
 I take care to keep this site accurate, but can't guarantee it. I'm not liable
 for damage from its use, except for intent, gross negligence, or where the law
 says otherwise. The software comes without warranty, as its
-[licence](https://github.com/jgraving/unwrap/blob/main/LICENSE.md) says.
+[license](https://github.com/jgraving/unwrap/blob/main/LICENSE.md) says.
 
 ## Links to other websites
 
@@ -35,11 +35,11 @@ This website links to websites that other people and organizations run. They
 are responsible for the content of their own pages. If a link here leads to
 unlawful content, please write to the address above and I will remove it.
 
-## Copyright and licences
+## Copyright and licenses
 
-The copyright holders and the licence of the code are named at the bottom of
-every page. The example datasets have their own licences, listed under
+The copyright holders and the license of the code are named at the bottom of
+every page. The example datasets have their own licenses, listed under
 [Datasets and citations](datasets.md). Fonts, scripts, icons and photographs by
-others are listed under [Third-party licences](licenses.md).
+others are listed under [Third-party licenses](licenses.md).
 
 See also the [privacy notice](privacy.md).

@@ -2,7 +2,7 @@
 
 Material for MkDocs copies the word lists of about 30 languages into every site. Its
 search loads none of them for an English site. Two of the libraries among them have
-stricter licences than the rest of the site (LGPL and MPL), so they are not published
+stricter licenses than the rest of the site (LGPL and MPL), so they are not published
 when they are not needed.
 """
 
