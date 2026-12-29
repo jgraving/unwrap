@@ -671,13 +671,12 @@ html[data-uw-brand] .md-header__title .md-header__topic:first-child { opacity: 0
    header and the sidebar are never redrawn. motion.js moves the navigation
    highlight to the new link and fades the article in. */
 
-/* Reserve the interactive figures' space before their script draws them,
-   and keep untypeset math out of sight, so the page does not jump. */
+/* Reserve the interactive figures' space before their script draws them, so the
+   page does not jump. */
 .uw-lab-mount[data-lab="hero"] { min-height: 17.8rem; }
 .uw-lab-mount[data-lab="resultant"] { min-height: 30rem; }
 .uw-lab-mount[data-lab="vonmises"] { min-height: 38rem; }
 .uw-lab-mount[data-lab="window"] { min-height: 30rem; }
-.uw-math-pending .md-typeset .arithmatex:not(:has(mjx-container)) { visibility: hidden; }
 @media (max-width: 44em) {
   .uw-lab-mount[data-lab="hero"] { min-height: 35.8rem; }
   .uw-lab-mount[data-lab="resultant"] { min-height: 46rem; }

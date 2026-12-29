@@ -339,8 +339,6 @@ extra_css:
   - stylesheets/api-reference.css
 
 extra_javascript:
-  - javascripts/mathjax.js
-  - javascripts/mathjax-instant.js  # loads MathJax on pages with equations
   - javascripts/notebook-styles.js
   - javascripts/motion.js
   - javascripts/figure-zoom.js
