@@ -6,10 +6,10 @@ description: Who runs the unwrap documentation at circularstats.org, and how to 
 # Impressum
 
 Legal notice for circularstats.org under § 5 of the German Digital Services
-Act (Digitale-Dienste-Gesetz, DDG) and § 18 (1) of the Interstate Media Treaty
+Act (Digitale-Dienste-Gesetz, DDG) and § 18 of the Interstate Media Treaty
 (Medienstaatsvertrag, MStV).
 
-## Responsible for this website
+## Provider
 
 Jacob Graving<br>
 Universitätsstraße 10<br>
@@ -17,6 +17,18 @@ Universitätsstraße 10<br>
 Germany
 
 Email: [jgraving@gmail.com](mailto:jgraving@gmail.com)
+
+## Responsible for the content
+
+Jacob Graving, at the address above (§ 18 (2) MStV).
+
+## Accuracy of the content
+
+I take care that the information on this website is correct, but I cannot
+guarantee that it is accurate, complete or up to date. I am liable for damage
+from its use only in cases of intent or gross negligence, or where the law
+requires liability. The software comes without warranty, as its
+[licence](https://github.com/jgraving/unwrap/blob/main/LICENSE.md) says.
 
 ## Links to other websites
 
