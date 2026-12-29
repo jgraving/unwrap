@@ -23,7 +23,24 @@ def test_environment_variable_sets_the_checkout(tmp_path, monkeypatch, no_git):
     (checkout / ".git").mkdir()
     monkeypatch.setenv("UNWRAP_DATA_ROOT", str(tmp_path))
     assert datasets.ensure_clone().root == checkout
-    assert datasets._resolve_dir("density_order", None) == checkout / "density_order"
+    assert datasets._resolve_dir("locust_marching", None) == checkout / "density_order"
+
+
+@pytest.mark.parametrize("example, former", datasets._FORMER_FOLDERS.items())
+def test_current_and_former_folder_names(tmp_path, example, former):
+    (tmp_path / former).mkdir()
+    assert datasets._resolve_dir(example, tmp_path) == tmp_path / former
+    assert datasets._resolve_dir(example, tmp_path / former) == tmp_path / former
+    (tmp_path / example).mkdir()
+    assert datasets._resolve_dir(example, tmp_path) == tmp_path / example
+    assert datasets._resolve_dir(example, tmp_path / example) == tmp_path / example
+
+
+def test_folders_of_a_copy(tmp_path):
+    repo = datasets.UnwrapDataRepo(root=tmp_path)
+    assert repo.directional_dir == tmp_path / "locust_decision"
+    (tmp_path / "directional").mkdir()
+    assert repo.directional_dir == tmp_path / "directional"
 
 
 def test_cache_is_the_default(monkeypatch):

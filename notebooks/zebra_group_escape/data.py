@@ -405,7 +405,7 @@ def load_scare_frames(data_root=None):
     from the same file.
     """
     from unwrap.datasets import _resolve_dir
-    path = _resolve_dir("zebra_bearings", data_root) / "scare_frames.csv"
+    path = _resolve_dir("zebra_group_escape", data_root) / "scare_frames.csv"
     df = pd.read_csv(path, encoding="utf-8-sig")
     return {str(o): int(f) for o, f in zip(df["observation"], df["scare_frame"])}
 
@@ -413,7 +413,7 @@ def load_scare_frames(data_root=None):
 def grevys_individuals(observation, data_root=None):
     """Grevy's zebra (``gz``) track names of ``observation`` from ``spp_ids.csv``."""
     from unwrap.datasets import _resolve_dir
-    sp = pd.read_csv(_resolve_dir("zebra_bearings", data_root) / "spp_ids.csv",
+    sp = pd.read_csv(_resolve_dir("zebra_group_escape", data_root) / "spp_ids.csv",
                      encoding="utf-8-sig")
     sel = sp[(sp["observation"] == observation) & (sp["species"] == "gz")]
     return sorted(sel["track"].astype(str), key=lambda s: int(s.rsplit("-", 1)[1]))

@@ -42,18 +42,21 @@ __all__ = [
 DEFAULT_REPO = "jgraving/unwrap-data"
 DEFAULT_DATA_ROOT = Path(os.path.expanduser("~/.cache/unwrap-data"))
 
-# dataset kind -> subdirectory of the unwrap-data repo
-_SUBDIRS = {
-    "directional": "directional",
-    "density_order": "density_order",
-    "beetle_security_light": "beetle_security_light",
-    "zebra_bearings": "zebra_bearings",
-    "goldshtein_bats": "goldshtein_bats",
-    "black_bears": "black_bears",
+#: Folder of each example in unwrap-data, and its name before the folders were
+#: renamed after the examples. The loaders read either, so that older copies and
+#: pinned revisions of the data keep working.
+_FORMER_FOLDERS = {
+    "beetle_light_pollution": "beetle_security_light",
+    "zebra_group_escape": "zebra_bearings",
+    "bat_homing": "goldshtein_bats",
+    "locust_decision": "directional",
+    "locust_marching": "density_order",
+    "periwinkle_rotation": "periwinkles",
+    "bear_activity": "black_bears",
 }
 
 
-#: Number of files in ``density_order/``, numbered from 0.
+#: Number of files of the locust marching data, numbered from 0.
 LOCUST_MARCHING_PARTS = 111
 
 
@@ -79,12 +82,19 @@ class UnwrapDataRepo:
     @property
     def directional_dir(self) -> Path:
         """Folder of the locust decision data."""
-        return self.root / "directional"
+        return _example_folder(self.root, "locust_decision")
 
     @property
     def density_order_dir(self) -> Path:
         """Folder of the locust marching data."""
-        return self.root / "density_order"
+        return _example_folder(self.root, "locust_marching")
+
+
+def _example_folder(root: Path, example: str) -> Path:
+    """Folder of ``example`` in the copy of the data at ``root``: the current name, or
+    the former one if only that exists."""
+    current, former = root / example, root / _FORMER_FOLDERS[example]
+    return former if former.is_dir() and not current.is_dir() else current
 
 
 def _git_stream(root: Path, *args: str, check: bool = True) -> None:
@@ -189,17 +199,16 @@ def _require_dir(p: Path) -> None:
         )
 
 
-def _resolve_dir(kind: str, data_root: Path | None) -> Path:
-    """Resolve the parquet parts directory for ``kind``. ``data_root`` may be
-    None (clone/fetch the default repo), an unwrap-data repo root (containing
-    the dataset subdir), or the dataset directory itself (a local checkout)."""
-    subdir = _SUBDIRS[kind]
+def _resolve_dir(example: str, data_root: Path | None) -> Path:
+    """Folder with the data of ``example``. ``data_root`` may be None (the downloaded
+    copy), a copy of unwrap-data, or the folder of the example itself."""
     if data_root is None:
-        d = ensure_clone().root / subdir
-        _require_dir(d)
-        return d
-    root = Path(data_root)
-    d = root / subdir if (root / subdir).is_dir() else root
+        d = _example_folder(ensure_clone().root, example)
+    else:
+        root = Path(data_root)
+        d = _example_folder(root, example)
+        if not d.is_dir():
+            d = root
     _require_dir(d)
     return d
 
@@ -214,7 +223,7 @@ def load_locust_decision(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``directional``. The default is the
+        A copy of ``unwrap-data``, or its folder ``locust_decision``. The default is the
         downloaded copy.
     subset : list of str, optional
         Load only the locusts with these values of ``fname``.
@@ -240,7 +249,7 @@ def load_locust_decision(
     >>> from unwrap.datasets import load_locust_decision
     >>> positions = load_locust_decision()  # doctest: +SKIP
     """
-    base = _resolve_dir("directional", data_root)
+    base = _resolve_dir("locust_decision", data_root)
     files = sorted(base.glob("*.parquet"))
     if subset is not None:
         # fname is a trailing "YYYYMMDD_HHMM"; the filename is
@@ -278,7 +287,7 @@ def load_locust_marching(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``density_order``. The default is the
+        A copy of ``unwrap-data``, or its folder ``locust_marching``. The default is the
         downloaded copy.
     columns_only : list of str, optional
         Read only these columns, to save memory.
@@ -306,7 +315,7 @@ def load_locust_marching(
     >>> from unwrap.datasets import load_locust_marching
     >>> positions = load_locust_marching()  # doctest: +SKIP
     """
-    base = _resolve_dir("density_order", data_root)
+    base = _resolve_dir("locust_marching", data_root)
     files = sorted(base.glob("*.parquet"))
     if not files:
         raise RuntimeError(f"no parquet parts under {base}")
@@ -315,7 +324,7 @@ def load_locust_marching(
                if name not in names]
     if missing:
         raise RuntimeError(
-            f"{len(missing)} of {LOCUST_MARCHING_PARTS} density_order parts are missing under "
+            f"{len(missing)} of {LOCUST_MARCHING_PARTS} locust marching files are missing under "
             f"{base} ({', '.join(missing[:4])}{', ...' if len(missing) > 4 else ''}). The checkout "
             "is probably out of date: update it with git pull, or with "
             "unwrap.datasets.ensure_clone(update=True) for the default one.")
@@ -328,7 +337,7 @@ def load_locust_marching(
         except Exception as e:  # noqa: BLE001
             bad.append((f.name, str(e)))
     if bad:
-        raise RuntimeError("unreadable density_order parts: "
+        raise RuntimeError("unreadable locust marching files: "
                            + "; ".join(f"{name}: {why}" for name, why in bad))
     df = pd.concat(
         [pd.read_parquet(f, columns=columns_only) for f in files],
@@ -337,10 +346,10 @@ def load_locust_marching(
     return df
 
 
-def _resolve_file(kind: str, filename: str, data_root: Path | None) -> Path:
+def _resolve_file(example: str, filename: str, data_root: Path | None) -> Path:
     """Resolve a single dataset file. ``data_root`` may be None (cloned
     repo), a repo root, or the dataset directory itself."""
-    base = _resolve_dir(kind, data_root)
+    base = _resolve_dir(example, data_root)
     f = (base / filename).expanduser()
     if not f.is_file():
         raise FileNotFoundError(f"expected {f} to exist.")
@@ -357,7 +366,7 @@ def load_beetle_light_pollution(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``beetle_security_light``. The default is
+        A copy of ``unwrap-data``, or its folder ``beetle_light_pollution``. The default is
         the downloaded copy.
     sep : str
         Separator of the columns in the file.
@@ -374,7 +383,7 @@ def load_beetle_light_pollution(
     >>> trials = load_beetle_light_pollution()  # doctest: +SKIP
     """
     f = _resolve_file(
-        "beetle_security_light", "SecurityLightBergsig.txt", data_root
+        "beetle_light_pollution", "SecurityLightBergsig.txt", data_root
     )
     return pd.read_csv(f, sep=sep)
 
@@ -394,7 +403,7 @@ def load_zebra_group_escape(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        A copy of ``unwrap-data``, or its folder ``zebra_group_escape``. The default is the
         downloaded copy.
     columns_only : list of str, optional
         Read only these columns.
@@ -421,7 +430,7 @@ def load_zebra_group_escape(
     >>> from unwrap.datasets import load_zebra_group_escape
     >>> windows = load_zebra_group_escape()  # doctest: +SKIP
     """
-    f = _resolve_file("zebra_bearings", "zebra_bearings_blocks.parquet", data_root)
+    f = _resolve_file("zebra_group_escape", "zebra_bearings_blocks.parquet", data_root)
     df = pd.read_parquet(f, columns=columns_only)
     if len(df) == _MISLABELLED_ZEBRA_BLOCKS:
         warnings.warn(
@@ -451,7 +460,7 @@ def load_zebra_group_escape_raw(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        A copy of ``unwrap-data``, or its folder ``zebra_group_escape``. The default is the
         downloaded copy.
     sort : bool
         Put the rows in the order of the original file.
@@ -470,7 +479,7 @@ def load_zebra_group_escape_raw(
     >>> from unwrap.datasets import load_zebra_group_escape_raw
     >>> frames = load_zebra_group_escape_raw()  # doctest: +SKIP
     """
-    base = _resolve_dir("zebra_bearings", data_root)
+    base = _resolve_dir("zebra_group_escape", data_root)
     raw = base / "raw"
     _require_dir(raw)
     files = (sorted(raw.glob("*.parquet")) if tracks is None
@@ -497,7 +506,7 @@ def load_zebra_group_escape_postures(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        A copy of ``unwrap-data``, or its folder ``zebra_group_escape``. The default is the
         downloaded copy.
     observation : str
         The flight.
@@ -521,7 +530,7 @@ def load_zebra_group_escape_postures(
     >>> from unwrap.datasets import load_zebra_group_escape_postures
     >>> positions = load_zebra_group_escape_postures()  # doctest: +SKIP
     """
-    base = _resolve_dir("zebra_bearings", data_root)
+    base = _resolve_dir("zebra_group_escape", data_root)
     pos = base / "postures"
     _require_dir(pos)
     if tracks is None:
@@ -546,7 +555,7 @@ def load_zebra_group_escape_mosaic(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``zebra_bearings``. The default is the
+        A copy of ``unwrap-data``, or its folder ``zebra_group_escape``. The default is the
         downloaded copy.
     xlim, ylim : tuple of float, optional
         The window to load, in meters (UTM zone 37N). The default is the whole image.
@@ -577,7 +586,7 @@ def load_zebra_group_escape_mosaic(
     import numpy as np
     from PIL import Image
 
-    base = _resolve_dir("zebra_bearings", data_root)
+    base = _resolve_dir("zebra_group_escape", data_root)
     mos = base / "mosaic"
     _require_dir(mos)
     manifest = json.loads((mos / "manifest.json").read_text())
@@ -631,7 +640,7 @@ def _read_bats_excel(filename: str, data_root: Path | None, *,
     ``python-calamine`` (pandas >= 3 uses it by default, and it reads the
     legacy ``.xls`` format that ``xlrd``/``openpyxl`` do not).
     """
-    f = _resolve_file("goldshtein_bats", filename, data_root)
+    f = _resolve_file("bat_homing", filename, data_root)
     df = pd.read_excel(f, engine="calamine")
     if columns_only is not None:
         df = df[columns_only]
@@ -648,7 +657,7 @@ def load_bat_homing_tracks(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        A copy of ``unwrap-data``, or its folder ``bat_homing``. The default is the
         downloaded copy.
     columns_only : list of str, optional
         Keep only these columns.
@@ -683,7 +692,7 @@ def load_bat_homing_info(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        A copy of ``unwrap-data``, or its folder ``bat_homing``. The default is the
         downloaded copy.
     columns_only : list of str, optional
         Keep only these columns.
@@ -713,7 +722,7 @@ def load_bat_homing_lake_outline(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        A copy of ``unwrap-data``, or its folder ``bat_homing``. The default is the
         downloaded copy.
 
     Returns
@@ -732,7 +741,7 @@ def load_bat_homing_lake_outline(
     """
     import geopandas as gpd
 
-    f = _resolve_file("goldshtein_bats", "agamon_hula_lake_outline.geojson",
+    f = _resolve_file("bat_homing", "agamon_hula_lake_outline.geojson",
                       data_root)
     return gpd.read_file(f)
 
@@ -745,7 +754,7 @@ def bat_homing_lake_outline_path(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``goldshtein_bats``. The default is the
+        A copy of ``unwrap-data``, or its folder ``bat_homing``. The default is the
         downloaded copy.
 
     Returns
@@ -759,7 +768,7 @@ def bat_homing_lake_outline_path(
     >>> path = bat_homing_lake_outline_path()  # doctest: +SKIP
     """
     return _resolve_file(
-        "goldshtein_bats", "agamon_hula_lake_outline.geojson", data_root
+        "bat_homing", "agamon_hula_lake_outline.geojson", data_root
     )
 
 
@@ -779,7 +788,7 @@ def load_black_bear_activity(
     Parameters
     ----------
     data_root : str or pathlib.Path, optional
-        A copy of ``unwrap-data``, or its folder ``black_bears``. The default is the
+        A copy of ``unwrap-data``, or its folder ``bear_activity``. The default is the
         downloaded copy.
     md5 : str, optional
         Expected checksum of the file. ``None`` skips the check.
@@ -809,7 +818,7 @@ def load_black_bear_activity(
     """
     import hashlib
 
-    f = _resolve_file("black_bears", BLACK_BEAR_FILE, data_root)
+    f = _resolve_file("bear_activity", BLACK_BEAR_FILE, data_root)
     digest = hashlib.md5(f.read_bytes()).hexdigest()
     if md5 is not None and digest != md5:
         raise ValueError(
