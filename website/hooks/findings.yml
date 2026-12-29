@@ -91,8 +91,8 @@ zebra_group_escape:
 
 bat_homing:
   finding: >-
-    Bats with blocked or disrupted senses still head for home, and the evidence
-    that they are less precise is weak.
+    Bats with blocked or disrupted senses still head for home, and there is some
+    evidence that they are less precise.
   short: >-
     Bats with blocked or disrupted senses still head for home, perhaps less precisely.
   detail: >-
