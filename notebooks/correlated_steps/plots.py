@@ -67,7 +67,7 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
         ax.axhline(0, color=GREY, lw=0.6, zorder=0)
         ax.plot(x, resid["null_lo"], ls="--", color=GREY, lw=0.8)
         ax.plot(x, resid["null_hi"], ls="--", color=GREY, lw=0.8,
-                label="Residual, permutation null (90%)")
+                label="Random (90%)")
         ax.fill_between(head["separation"], head["lo"], head["hi"], color=GREY,
                         alpha=0.3, lw=0)
         ax.plot(head["separation"], head["mean"], color=DARK, lw=1.0, marker="o", ms=3,
@@ -81,7 +81,7 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
     np.atleast_1d(axes)[0].set_ylabel("Autocorrelation")
     handles, labels = np.atleast_1d(axes)[0].get_legend_handles_labels()
     order = [labels.index(n) for n in ("Residual", "Heading, centered per individual",
-                                       "Residual, permutation null (90%)")]
+                                       "Random (90%)")]
     fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="lower center",
                ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.12))
     return fig
