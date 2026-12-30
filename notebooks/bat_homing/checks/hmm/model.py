@@ -51,7 +51,7 @@ def log_likelihood(design, mu, kappa, w, rho=None):
     if rho is None:
         ratio = jnp.exp(kappa * jnp.cos(design.y - mu) - log_i0(kappa))
         return jnp.log(w * ratio + 1 - w).sum() - len(design.y) * LOG_2PI
-    return hmm.log_likelihood(design.y, mu, kappa, w, rho[design.individual], design.runs)
+    return hmm.log_likelihood(design.y, mu, kappa, w, rho[design.individual], design.sequences)
 
 
 def von_mises(name, kappa, shape=()):
@@ -122,4 +122,4 @@ def simulate(design, mu, kappa, w, rho, rng):
     """Headings of every step from known parameters of each individual (``rho`` may be 0),
     and whether each step is directed."""
     at_steps = (np.asarray(p)[design.individual] for p in (mu, kappa, w, rho))
-    return hmm.simulate_switching(design.run, *at_steps, rng)
+    return hmm.simulate_switching(design.sequence, *at_steps, rng)

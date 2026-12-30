@@ -18,7 +18,7 @@ def steps_of(df):
 
 
 def test_pairs_stay_within_runs_and_skip_gaps():
-    steps = Steps(list("aaaabb"), run=[0, 0, 0, 0, 0, 0], position=[0, 1, 2, 4, 0, 1])
+    steps = Steps(list("aaaabb"), sequence=[0, 0, 0, 0, 0, 0], position=[0, 1, 2, 4, 0, 1])
     pairs = [set(zip(*map(np.ndarray.tolist, steps.pairs(lag)))) for lag in (1, 2)]
     # a: 0-1, 1-2 (2-4 is a gap); b: 0-1. The run label 0 of a and of b differ.
     assert pairs == [{(0, 1), (1, 2), (4, 5)}, {(0, 2), (2, 3)}]
@@ -250,3 +250,14 @@ def test_step_length_correlation_without_long_enough_tracks():
     assert out["individuals"].tolist() == [0] and out["r"].isna().all()
     with pytest.raises(ValueError, match="positive"):
         step_length_correlation([wavy_track()], 0.0)
+
+
+def test_run_still_works_as_the_old_name_of_sequence():
+    new = Steps(list("aaaa"), sequence=[0, 0, 1, 1])
+    with pytest.warns(FutureWarning, match="sequence"):
+        old = Steps(list("aaaa"), run=[0, 0, 1, 1])
+    assert [x.tolist() for x in old.pairs(1)] == [x.tolist() for x in new.pairs(1)] == [[0, 2], [1, 3]]
+    with pytest.warns(FutureWarning, match="sequence"):
+        assert old.run.tolist() == new.sequence.tolist()
+    with pytest.raises(TypeError, match="old name"):
+        Steps(list("aa"), sequence=[0, 0], run=[0, 0])

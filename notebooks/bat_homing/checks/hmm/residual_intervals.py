@@ -39,7 +39,7 @@ def main():
     parser.add_argument("--data-root", type=Path, help="unwrap-data checkout (default: download the tracks)")
     args = parser.parse_args()
     design = load_design(args.data_root)
-    steps = Steps(design.individual, design.run)
+    steps = Steps(design.individual, design.sequence)
     tables = []
     for model in ("mixture", "hmm"):
         expected = expected_vectors(thinned(args.fits, model, N_DRAWS), design, model == "hmm")

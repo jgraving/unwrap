@@ -4,7 +4,7 @@
 
 Writes ``step_states.csv``, one row per step:
 
-* ``hmm``: the probability of the directed state given all headings of the run
+* ``hmm``: the probability of the directed state given all headings of the sequence
   (forward-backward algorithm), averaged over posterior draws, with its 90%
   interval over draws in ``hmm_lo`` and ``hmm_hi``. There is no smoothing window:
   how far neighboring steps count is set by the bat's estimated persistence;
@@ -44,7 +44,7 @@ def directed_draws(draws, design, markov):
 
     @jax.jit
     def one(mu, kappa, w, rho):
-        return smooth_directed(design.y, mu[b], kappa[b], w[b], rho[b], design.runs)
+        return smooth_directed(design.y, mu[b], kappa[b], w[b], rho[b], design.sequences)
 
     return np.stack([one(*p) for p in zip(individuals["mu"], np.logaddexp(0, individuals["eta_kappa"]),
                                           expit(individuals["logit_w"]), rho)])
@@ -52,7 +52,7 @@ def directed_draws(draws, design, markov):
 
 def state_turns(states, models):
     """How headings change within each state (``state_turns.csv``)."""
-    following = (states["run"] == states["run"].shift(-1)).to_numpy()
+    following = (states["sequence"] == states["sequence"].shift(-1)).to_numpy()
     heading = states["heading"].to_numpy()
     turn = np.abs(np.rad2deg(np.angle(np.exp(1j * (np.roll(heading, -1) - heading)))))
     rows = []
@@ -78,7 +78,7 @@ if __name__ == "__main__":
     args.out.mkdir(parents=True, exist_ok=True)
     table = load_table(args.data_root)
     design = make_design(table)
-    table["step_in_run"] = table.groupby("run").cumcount()
+    table["step_in_sequence"] = table.groupby("sequence").cumcount()
     for model in args.models:
         p = directed_draws(thinned(args.fits, model, args.draws), design, model == "hmm")
         table[model] = p.mean(0)

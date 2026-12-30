@@ -32,7 +32,7 @@ POPULATION = {"direction": 5.0, "eta_kappa": (4.0, 2.0), "logit_w": (1.5, 1.5), 
 
 def direction_modes(design, n=40_000, bins=36, seed=0):
     rng = np.random.default_rng(seed)
-    first = np.r_[True, np.diff(design.run) != 0]
+    first = np.r_[True, np.diff(design.sequence) != 0]
     edges = np.linspace(-np.pi, np.pi, bins + 1)
     centre = (edges[:-1] + edges[1:]) / 2
     rows = []

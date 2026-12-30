@@ -19,10 +19,10 @@ from bat_homing.models import vmu_model  # noqa: E402
 
 @pytest.fixture
 def design():
-    """Two individuals per treatment, each with two runs."""
+    """Two individuals per treatment, each with two sequences."""
     rng = np.random.default_rng(1)
     return make_design(pd.DataFrame([
-        {"tag": f"{i}", "treatment": i % 4 + 1, "run": 2 * i + r, "heading": rng.uniform(-np.pi, np.pi)}
+        {"tag": f"{i}", "treatment": i % 4 + 1, "sequence": 2 * i + r, "heading": rng.uniform(-np.pi, np.pi)}
         for i in range(8) for r in range(2) for _ in range(rng.integers(2, 9))]))
 
 
@@ -63,7 +63,7 @@ def test_the_likelihood_of_one_individual_adds_up(design):
     """``group_loo.log_likelihood_at`` has its own loop over the steps."""
     rng, n = np.random.default_rng(2), design.n_individuals
     points = np.column_stack([rng.uniform(-1, 1, n), rng.normal(3, 1, n), rng.normal(1, 1, n), rng.normal(2, 1, n)])
-    first = np.r_[True, np.diff(design.run) != 0]
+    first = np.r_[True, np.diff(design.sequence) != 0]
     each = [float(log_likelihood_at(design.y[design.individual == i], first[design.individual == i], points[[i]])[0])
             for i in range(n)]
     parameters = (points[:, 0], np.logaddexp(0, points[:, 1]), *(1 / (1 + np.exp(-points[:, k])) for k in (2, 3)))
