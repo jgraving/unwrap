@@ -1,0 +1,9 @@
+model,seed,shortest_vector,at_start,ordinary_median,share_of_ordinary_steps_shorter,message
+constant,43,0.0013953,0.0040262,0.0096873,0.0355,Energy change in leapfrog step is too large: 1168.6959128922804.
+softplus,42,0.004801,0.0067721,0.0084453,0.339,Energy change in leapfrog step is too large: 2688.1932818581063.
+softplus,42,0.00031005,0.033799,0.49393,0,Energy change in leapfrog step is too large: 165239.07486602635.
+softplus,43,0.0071916,0.0073307,0.016561,0.2715,Energy change in leapfrog step is too large: 1922.6861074507347.
+log,42,0.0051463,0.0053675,0.014918,0.2095,Energy change in leapfrog step is too large: 2074.7196616106858.
+log,42,0.0025625,0.0025625,0.49672,0,Energy change in leapfrog step is too large: 1102.3917176745867.
+log,42,0.010316,0.010316,0.015238,0.384,Energy change in leapfrog step is too large: 1272.5017070127333.
+log,43,0.0022999,0.08573,0.51848,0.0005,Energy change in leapfrog step is too large: 1740.6574743067245.
