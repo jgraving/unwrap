@@ -631,7 +631,7 @@ def draw_elpd_difference(plots, delta, ax, colors):
 
 #: Leave-one-individual-out (LOIO) treatment codings, top to bottom, with their axis
 #: labels. Drawn in neutral inks so they don't read as treatment groups.
-GROUP_LOO_CODINGS = (("full", "All treatments"), ("pooled", "Control vs eye cover"), ("null", "No treatment"))
+GROUP_LOO_CODINGS = (("full", "All treatments"), ("pooled", POOLED_LABEL), ("null", "No treatment"))
 GROUP_LOO_INKS = {"full": INK, "pooled": POOLED_COLOR, "null": "#a8a8a8"}
 GROUP_LOO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
 
