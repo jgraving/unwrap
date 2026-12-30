@@ -1,0 +1,89 @@
+{
+ "models": {
+  "hmm_full": {
+   "elpd": -16184.954414275147,
+   "max_k": 0.5520946167299781,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 131.8234158790539,
+   "median_effective_proposals": 6040.93181278642,
+   "seconds": 518
+  },
+  "hmm_pooled": {
+   "elpd": -16181.44194430486,
+   "max_k": 0.3090931681500887,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 128.32061414748625,
+   "median_effective_proposals": 7222.3943286717595,
+   "seconds": 500
+  },
+  "hmm_null": {
+   "elpd": -16185.713932877881,
+   "max_k": 0.27151734290539353,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 168.6142064921072,
+   "median_effective_proposals": 9457.662806058863,
+   "seconds": 412
+  },
+  "mixture_full": {
+   "elpd": -18629.81234768962,
+   "max_k": 0.49823346390727835,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 42.585396594570014,
+   "median_effective_proposals": 15355.899782856839,
+   "seconds": 167
+  },
+  "mixture_pooled": {
+   "elpd": -18629.001855338556,
+   "max_k": 0.29376248175915487,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 1942.509352907722,
+   "median_effective_proposals": 15468.444933115734,
+   "seconds": 155
+  },
+  "mixture_null": {
+   "elpd": -18631.664222701238,
+   "max_k": 0.34197611218376767,
+   "individuals_k_above_0.7": 0,
+   "lowest_effective_proposals": 717.6671648542952,
+   "median_effective_proposals": 15606.84274547578,
+   "seconds": 155
+  }
+ },
+ "differences": {
+  "hmm_full - mixture_full": {
+   "difference": 2444.8579334144692,
+   "se": 281.8821773714143,
+   "individuals_higher": 64
+  },
+  "hmm_pooled - mixture_pooled": {
+   "difference": 2447.559911033697,
+   "se": 281.5860599254576,
+   "individuals_higher": 63
+  },
+  "hmm_null - mixture_null": {
+   "difference": 2445.950289823355,
+   "se": 280.7517948288122,
+   "individuals_higher": 63
+  },
+  "hmm_full - hmm_pooled": {
+   "difference": -3.512469970291267,
+   "se": 3.3424525602349227,
+   "individuals_higher": 30
+  },
+  "hmm_null - hmm_pooled": {
+   "difference": -4.271988573022728,
+   "se": 3.412595016366639,
+   "individuals_higher": 17
+  },
+  "mixture_full - mixture_pooled": {
+   "difference": -0.810492351063381,
+   "se": 2.879005734220857,
+   "individuals_higher": 38
+  },
+  "mixture_null - mixture_pooled": {
+   "difference": -2.662367362680353,
+   "se": 2.619718857623446,
+   "individuals_higher": 25
+  }
+ }
+}

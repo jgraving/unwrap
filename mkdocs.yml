@@ -289,6 +289,7 @@ nav:
           - diagnostics: reference/python/diagnostics.md
           - distributions: reference/python/distributions.md
           - families: reference/python/families.md
+          - hmm: reference/python/hmm.md
           - intervals: reference/python/intervals.md
           - link: reference/python/link.md
           - loo: reference/python/loo.md

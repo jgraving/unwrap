@@ -83,7 +83,7 @@ with pm.Model():
 
 ## Write the model
 
-<!-- functions: link prior distributions families -->
+<!-- functions: link prior distributions families hmm -->
 
 ## Check and compare models
 
