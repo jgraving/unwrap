@@ -6,46 +6,72 @@ same circular models as the Python and R examples: a von Mises likelihood
 with the identity link for the mean direction (the likelihood is periodic,
 so no wrapping link is needed) and the softplus link for the concentration.
 None of it needs Python or R. The scripts are worked examples, and MATLAB has no
-package like the Python and R ones. Start with the beetle example, which needs
+package like the Python and R ones. Start with the first three, which need
 neither a toolbox nor Stan.
 
 | Route | Files | Needs |
 | --- | --- | --- |
-| Our own sampler | [`BeetleLightPollution.m`](#beetlelightpollutionm-a-multilevel-model-of-real-data) | Nothing else. Runs in MATLAB and GNU Octave |
+| Our own sampler | `PeriwinkleRegression.m`, `BeetleLightPollution.m`, `BearActivity.m` ([three studies](#three-studies-without-a-toolbox)) | Nothing else. Runs in MATLAB and GNU Octave |
 | Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, [helper functions](#helper-functions) | Statistics and Machine Learning Toolbox (`hmcSampler`) |
 | MATLAB with Stan | `UnwrapStan.m` | MatlabStan, MatlabProcessManager and CmdStan |
 
 All angles are in radians unless a name or argument says degrees.
 
-## `BeetleLightPollution.m`: a multilevel model of real data
+## If you use CircStat
+
+The [CircStat toolbox](https://github.com/circstat/circstat-matlab) tests one
+hypothesis at a time. A model answers the same questions with estimates and
+intervals, and can include repeated measurements of the same animal. Find the
+test that you use now, and start from the script beside it:
+
+| In CircStat | Question | Example |
+| --- | --- | --- |
+| `circ_corrcl` | Does the heading change with a continuous variable? | [`PeriwinkleRegression.m`](#periwinkleregressionm-a-heading-and-a-continuous-predictor) |
+| `circ_wwtest`, `circ_ktest` | Do two treatments differ in mean direction, or in concentration? | [`BeetleLightPollution.m`](#beetlelightpollutionm-two-treatments-and-repeated-measurements), for individuals that were measured several times in both |
+| `circ_rtest` on one mean direction per animal | Do animals agree on a direction? | [`BeetleLightPollution.m`](#beetlelightpollutionm-two-treatments-and-repeated-measurements), the between-individual concentration |
+| `circ_rtest` on times of day | At what time do events happen? | [`BearActivity.m`](#bearactivitym-events-over-the-day), also for more than one peak per day |
+
+[Coming from classical circular tests](classical-tests.md) explains which part
+of a model answers the question of each test.
+
+## Three studies without a toolbox
+
+Each script fits the same model to the same data as the Python and R versions
+of the example. It downloads the data, draws four chains, checks their
+convergence, prints the estimates and draws a figure. Download the
+[folder](https://github.com/jgraving/unwrap/tree/main/Matlab), open a script
+and run it, or set these variables first:
+
+```matlab
+quickTest = true;     % short chains, only to check that the script runs
+saveFigures = true;   % write the figure to Matlab/figures_circular/
+run('Matlab/PeriwinkleRegression.m')
+```
+
+Test chains are too short to pass the convergence check, so expect its warning.
+
+We tested the scripts in GNU Octave. We have not yet run them in MATLAB. In
+Octave the figures need a display: without one, Octave draws them with gnuplot,
+which misplaces labels.
+
+### `PeriwinkleRegression.m`: a heading and a continuous predictor
+
+[`PeriwinkleRegression.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/PeriwinkleRegression.m)
+fits the regression of the
+[periwinkle example](notebooks/periwinkle_rotation.ipynb): does the heading of a
+snail change with the distance that it moves? It has three parameters, so it is
+the simplest script to change for your own data. It fits the model twice, to the
+recorded headings and to the same headings rotated by 90°, and gives the same
+answer.
+
+### `BeetleLightPollution.m`: two treatments and repeated measurements
 
 [`BeetleLightPollution.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/BeetleLightPollution.m)
 fits the main model of the
-[beetle example](notebooks/beetle_light_pollution.ipynb) with the same data and
-priors as the Python and R versions: ten beetles leave an arena with a
-floodlight off and on. It downloads the data, draws four chains, checks their
-convergence, prints the estimates and draws a figure. The model is written out
-in `beetleLogPosterior`, which you can copy and change for your own data.
-
-```matlab
-quickTest = true;     % short chains (200 warm-up, 200 draws) to check that it runs
-saveFigures = true;   % write the figure to Matlab/figures_circular/
-run('Matlab/BeetleLightPollution.m')
-```
-
-Leave out `quickTest` for the full run, which took ten minutes in Octave on
-one processor core.
-
-| Function | Use |
-| --- | --- |
-| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth`. Returns a draws × parameters × chains array, and the divergences, tree depths and step sizes |
-| `beetleData(dataFile)` | Read the exit directions, and download them if the file is missing |
-| `beetleLogPosterior(theta, d)`, `beetleParameters(J)` | The model: its log posterior and analytic gradient, and the position of each parameter in `theta` |
-| `shortestInterval(x, mass)` | Highest density interval of draws |
-| `plotBeetles(d, post)` | The figure |
-
-The full run has no divergences and a largest R-hat of 1.003, and its estimates
-agree with the saved Python fit (posterior mean and 90% HDI):
+[beetle example](notebooks/beetle_light_pollution.ipynb): ten beetles leave an
+arena about ten times each with a floodlight off and on. The full run took ten
+minutes in Octave on one processor core, with no divergences and a largest R-hat
+of 1.003. Posterior means and 90% HDIs:
 
 | Parameter | Octave | Python |
 | --- | --- | --- |
@@ -54,9 +80,30 @@ agree with the saved Python fit (posterior mean and 90% HDI):
 | Within-individual concentration, light off | 5.0 [4.0, 6.0] | 5.0 [4.0, 6.0] |
 | Within-individual concentration, light on | 6.6 [5.1, 8.1] | 6.6 [5.1, 8.0] |
 
-We tested the script in GNU Octave. We have not yet run it in MATLAB. In
-Octave the figure needs a display: without one, Octave draws it with gnuplot,
-which misplaces labels.
+### `BearActivity.m`: events over the day
+
+[`BearActivity.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/BearActivity.m)
+fits the model with two daily cycles of the
+[bear example](notebooks/bear_activity.ipynb): at what time of day do camera
+traps at 100 sites record black bears? Here the time of day is a predictor, and
+the outcome is a number of detections, so the likelihood is binomial.
+
+### Functions of these scripts
+
+To fit your own model, write a function that returns its log posterior and
+gradient, as `periwinkleLogPosterior` does, and pass it to `sampleNUTS`.
+
+| Function | Use |
+| --- | --- |
+| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth`. Returns a draws × parameters × chains array, and the divergences, tree depths and step sizes |
+| `checkConvergence(draws, stats, isDirection)` | R-hat and ESS of every parameter, with a warning if the chains have not converged |
+| `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions and times of day |
+| `shortestInterval(x, mass)` | Highest density interval of draws |
+| `periwinkleLogPosterior(theta, y, xc)` | The periwinkle model: its log posterior and gradient |
+| `beetleLogPosterior(theta, d)`, `beetleParameters(J)` | The beetle model, and the position of each parameter in `theta` |
+| `bearLogPosterior(theta, d, Xc)`, `dailyCycles(hour, spring)` | The bear model, and its sine and cosine predictors |
+| `beetleData(dataFile)`, `bearData(dataFile)`, `fetchStudyData(dataFile, source)` | Read the data, and download them if the file is missing |
+| `plotPeriwinkles`, `plotBeetles`, `plotBears`, `saveExampleFigure` | The figures |
 
 ## Native MATLAB sampling
 
@@ -219,8 +266,8 @@ or plotting chains.
 
 ## GNU Octave
 
-`BeetleLightPollution.m` runs as it is in [GNU Octave](https://octave.org) 7
-or newer, without packages. The other scripts do not run in Octave, because
+The [three studies](#three-studies-without-a-toolbox) run as they are in
+[GNU Octave](https://octave.org) 7 or newer, without packages. The other scripts do not run in Octave, because
 it has no `hmcSampler`, `readtable`, `table`, `compose` or `tiledlayout`, and
 MatlabStan is written for MATLAB. Of their helper functions, `makeModel`,
 `unwrapLogPosterior`, `pointwiseLogLik`, `psisLoo` and the circular
