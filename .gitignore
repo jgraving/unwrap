@@ -159,3 +159,7 @@ figures/
 *.Rproj
 # MathJax for the docs build (npm ci --prefix website/math)
 /website/math/node_modules/
+
+# Written by the MATLAB examples: downloaded data and figures
+/Matlab/circular_datasets/SecurityLightBergsig.txt
+/Matlab/figures_circular/
