@@ -131,6 +131,27 @@ def mixture_predictions(posterior, levels, counts, posthoc):
     }
 
 
+def pooled_model_predictions(posterior, bearings):
+    """The population densities and goalward contrasts of the mixture in which the
+    three treatments with covered eyes share one effect (``bats_vmu_h2_pooled``).
+
+    ``density_profiles`` has the ``"control"`` and ``"covered"`` densities at
+    ``bearings``, in radians. ``goal_window_contrasts`` has the goalward probability
+    with covered eyes minus that model's own control, ``(mean, lower, upper)`` for each
+    half width in degrees. Both are computed like those of :func:`mixture_predictions`."""
+    draws = mixture_draws(posterior, 2)
+    kappa = softplus(draws.eta_kappa)
+    contrasts = {}
+    for half_width in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
+        control, covered = goal_window_probability(draws.mu, kappa, half_width).T
+        difference = covered - control
+        contrasts[half_width] = (float(difference.mean()), *linear_hdi(difference, PANEL_C_HDI_PROB))
+    return {"goal_window_contrasts": contrasts,
+            "density_profiles": {
+                name: density_profile(directed_density_draws(bearings, draws.mu[:, i], kappa[:, i]))
+                for i, name in enumerate(("control", "covered"))}}
+
+
 def assemble_layout_data(ctx, posthoc, plots, lake_path):
     """Build the composite's panel data from the restored notebook context."""
     import geopandas as gpd

@@ -27,15 +27,18 @@ Points show vMU minus vM overall and within each treatment. Whiskers
 show one standard error. Treatment: three vMU specifications that differ
 only in their treatment terms, compared by PSIS leave-one-individual-out
 (LOIO) ELPD, which holds out all steps of one bat at a time, best first
-(Control against the three eye-covered groups pooled; all treatments; no
-treatment terms). Points show the difference from the best specification,
+("Pooled treatments", with one effect shared by the three eye-covered groups;
+"All treatments", with an effect for each group; "No treatments", without treatment terms). Points show the difference from the best specification,
 with one standard error of the paired difference across bats.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
 with darker shading within ±30°. The dashed outline repeats the control
-curve on each treatment. The contrast points show treatment minus
+curve of the same model on each treatment. The contrast points show treatment minus
 control in the probability mass of the indicated sector (open for ±30° and
-filled for ±90°). ±30° is close to the half-width at which the treatment
+filled for ±90°). The colored columns come from the model with a separate effect of each
+treatment. The gray column, "Pooled treatments", with square markers, comes from the model of the
+same name in panel b, in which the three eye-covered groups share one effect, and is compared
+with that model's own control. ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
 [`goalward_sweep`](goalward_sweep/README.md).

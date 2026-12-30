@@ -21,7 +21,9 @@
     "loio/bat_treatment/loio_pooled.csv": "268424f9797365072f4d097e65724ed3093286cbabbc0b4860d3e13cab42c1f3",
     "goldshtein_bats/agamon_hula_lake_outline.geojson": "dfbb1ebe1bb862250275b9784db0250e48b29068ea3cbfb3810826644ec7bbc2",
     "goldshtein_bats/all_bats_info.xls": "9196cc953fdc7f32fa235b51264c1993c38c3be9166e91169b098971af4788ad",
-    "goldshtein_bats/dataAll_trackDest.xls": "1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036"
+    "goldshtein_bats/dataAll_trackDest.xls": "1d6194f9ca52f4ef9522f073f7b45ee4af16448a67e6bf6353527bdeb331c036",
+    "fit_cache/bats_vmu_h2_pooled.nc": "2a4bb428d6e94eb13cde5b4429fdd0134ecc2cead8f276ae52190e1f5a95a564",
+    "fit_cache/bats_vmu_h2_pooled.gate.json": "999c744e4401cf753f6ced98b7e6ebb3cdeb7e2082e98958a11f6fa0214fc215"
   },
   "data_revision": "9a216041d403e04ec4861bde0093e31792e9e6e1",
   "basemap": {
@@ -49,13 +51,13 @@
   },
   "n_model_steps": 13573,
   "elpd": {
-    "vmu": {
-      "elpd": -18400.748398647454,
-      "se": 94.93880237465721
-    },
     "vm": {
       "elpd": -18589.539930351617,
       "se": 94.30874773509487
+    },
+    "vmu": {
+      "elpd": -18400.748398647454,
+      "se": 94.93880237465721
     }
   },
   "elpd_difference_vmu_minus_vm": {
@@ -660,7 +662,7 @@
     ],
     "3": [
       -0.13211219488922024,
-      -0.250840765601102,
+      -0.2508407656011019,
       -0.008483692662290876
     ],
     "4": [
@@ -714,6 +716,18 @@
     -0.04722458065814984,
     -0.009484441963769246
   ],
+  "goal_window_pooled_model_contrasts_by_half_width_degrees": {
+    "30": [
+      -0.10941164859267108,
+      -0.17033464496972883,
+      -0.04878988284066832
+    ],
+    "90": [
+      -0.029391027365864224,
+      -0.049074658528742265,
+      -0.00906107207160467
+    ]
+  },
   "goal_window_summaries_by_half_width_degrees": {
     "30": {
       "goal_window_groups": {
