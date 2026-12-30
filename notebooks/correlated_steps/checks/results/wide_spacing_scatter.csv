@@ -1,0 +1,157 @@
+study,model,quantity,every,fits,n,sd_means,mean_post_sd,scatter_ratio,sd_vs_full,sqrt_every
+bat_homing,pooled,concentration: covered eyes,15,passing,0,,,,,3.873
+bat_homing,pooled,concentration: covered eyes,15,all,3,0.173,0.48,0.36,1.143,3.873
+bat_homing,pooled,concentration: covered eyes,30,passing,5,0.415,0.59,0.704,1.405,5.477
+bat_homing,pooled,concentration: covered eyes,30,all,6,0.426,0.59,0.722,1.405,5.477
+bat_homing,pooled,mixture weight: covered eyes,15,passing,0,,,,,3.873
+bat_homing,pooled,mixture weight: covered eyes,15,all,3,0.065,0.056,1.164,2.507,3.873
+bat_homing,pooled,mixture weight: covered eyes,30,passing,5,0.058,0.083,0.696,3.73,5.477
+bat_homing,pooled,mixture weight: covered eyes,30,all,6,0.06,0.081,0.743,3.646,5.477
+bat_homing,pooled,directed heading within 30 deg: covered eyes,15,passing,0,,,,,3.873
+bat_homing,pooled,directed heading within 30 deg: covered eyes,15,all,3,0.027,0.046,0.583,1.23,3.873
+bat_homing,pooled,directed heading within 30 deg: covered eyes,30,passing,5,0.044,0.058,0.758,1.55,5.477
+bat_homing,pooled,directed heading within 30 deg: covered eyes,30,all,6,0.041,0.058,0.72,1.53,5.477
+bat_homing,pooled,any heading within 30 deg: covered eyes,15,passing,0,,,,,3.873
+bat_homing,pooled,any heading within 30 deg: covered eyes,15,all,3,0.005,0.038,0.136,1.027,3.873
+bat_homing,pooled,any heading within 30 deg: covered eyes,30,passing,5,0.016,0.043,0.37,1.17,5.477
+bat_homing,pooled,any heading within 30 deg: covered eyes,30,all,6,0.015,0.044,0.333,1.176,5.477
+bat_homing,pooled,mean direction (deg): covered eyes,15,passing,0,,,,,3.873
+bat_homing,pooled,mean direction (deg): covered eyes,15,all,3,4.544,6.903,0.658,1.1,3.873
+bat_homing,pooled,mean direction (deg): covered eyes,30,passing,5,4.169,7.469,0.558,1.19,5.477
+bat_homing,pooled,mean direction (deg): covered eyes,30,all,6,4.036,7.382,0.547,1.176,5.477
+bat_homing,pooled,sigma_kappa_tag,15,passing,0,,,,,3.873
+bat_homing,pooled,sigma_kappa_tag,15,all,3,0.202,0.362,0.559,1.763,3.873
+bat_homing,pooled,sigma_kappa_tag,30,passing,5,0.089,0.432,0.207,2.108,5.477
+bat_homing,pooled,sigma_kappa_tag,30,all,6,0.181,0.444,0.407,2.166,5.477
+bat_homing,pooled,sigma_p_tag,15,passing,0,,,,,3.873
+bat_homing,pooled,sigma_p_tag,15,all,3,0.364,0.424,0.857,1.366,3.873
+bat_homing,pooled,sigma_p_tag,30,passing,5,0.074,0.444,0.167,1.43,5.477
+bat_homing,pooled,sigma_p_tag,30,all,6,0.102,0.461,0.221,1.483,5.477
+bat_homing,pooled,mu_tag_kappa,15,passing,0,,,,,3.873
+bat_homing,pooled,mu_tag_kappa,15,all,3,0.552,1.538,0.359,1.774,3.873
+bat_homing,pooled,mu_tag_kappa,30,passing,5,1.909,3.56,0.536,4.106,5.477
+bat_homing,pooled,mu_tag_kappa,30,all,6,1.738,3.541,0.491,4.084,5.477
+bat_homing,vmu,concentration: eye cover,15,passing,0,,,,,3.873
+bat_homing,vmu,concentration: eye cover,15,all,3,0.179,0.611,0.293,1.211,3.873
+bat_homing,vmu,concentration: eye cover,30,passing,4,0.366,0.717,0.511,1.419,5.477
+bat_homing,vmu,concentration: eye cover,30,all,6,0.357,0.734,0.486,1.453,5.477
+bat_homing,vmu,concentration: + magnet,15,passing,0,,,,,3.873
+bat_homing,vmu,concentration: + magnet,15,all,3,0.311,0.56,0.555,1.112,3.873
+bat_homing,vmu,concentration: + magnet,30,passing,4,0.378,0.667,0.566,1.324,5.477
+bat_homing,vmu,concentration: + magnet,30,all,6,0.413,0.663,0.623,1.316,5.477
+bat_homing,vmu,concentration: + anosmia,15,passing,0,,,,,3.873
+bat_homing,vmu,concentration: + anosmia,15,all,3,0.069,0.556,0.124,1.043,3.873
+bat_homing,vmu,concentration: + anosmia,30,passing,4,0.366,0.68,0.539,1.276,5.477
+bat_homing,vmu,concentration: + anosmia,30,all,6,0.298,0.687,0.434,1.29,5.477
+bat_homing,vmu,mixture weight: eye cover,15,passing,0,,,,,3.873
+bat_homing,vmu,mixture weight: eye cover,15,all,3,0.02,0.085,0.234,2.595,3.873
+bat_homing,vmu,mixture weight: eye cover,30,passing,4,0.051,0.101,0.503,3.069,5.477
+bat_homing,vmu,mixture weight: eye cover,30,all,6,0.04,0.102,0.392,3.107,5.477
+bat_homing,vmu,mixture weight: + magnet,15,passing,0,,,,,3.873
+bat_homing,vmu,mixture weight: + magnet,15,all,3,0.033,0.063,0.518,2.128,3.873
+bat_homing,vmu,mixture weight: + magnet,30,passing,4,0.033,0.087,0.383,2.934,5.477
+bat_homing,vmu,mixture weight: + magnet,30,all,6,0.041,0.084,0.488,2.829,5.477
+bat_homing,vmu,mixture weight: + anosmia,15,passing,0,,,,,3.873
+bat_homing,vmu,mixture weight: + anosmia,15,all,3,0.056,0.082,0.678,3.819,3.873
+bat_homing,vmu,mixture weight: + anosmia,30,passing,4,0.063,0.118,0.535,5.447,5.477
+bat_homing,vmu,mixture weight: + anosmia,30,all,6,0.054,0.115,0.468,5.323,5.477
+bat_homing,vmu,directed heading within 30 deg: eye cover,15,passing,0,,,,,3.873
+bat_homing,vmu,directed heading within 30 deg: eye cover,15,all,3,0.008,0.065,0.125,1.391,3.873
+bat_homing,vmu,directed heading within 30 deg: eye cover,30,passing,4,0.039,0.072,0.544,1.529,5.477
+bat_homing,vmu,directed heading within 30 deg: eye cover,30,all,6,0.035,0.072,0.489,1.532,5.477
+bat_homing,vmu,directed heading within 30 deg: + magnet,15,passing,0,,,,,3.873
+bat_homing,vmu,directed heading within 30 deg: + magnet,15,all,3,0.012,0.057,0.202,1.084,3.873
+bat_homing,vmu,directed heading within 30 deg: + magnet,30,passing,4,0.03,0.066,0.45,1.245,5.477
+bat_homing,vmu,directed heading within 30 deg: + magnet,30,all,6,0.032,0.066,0.485,1.243,5.477
+bat_homing,vmu,directed heading within 30 deg: + anosmia,15,passing,0,,,,,3.873
+bat_homing,vmu,directed heading within 30 deg: + anosmia,15,all,3,0.03,0.062,0.478,1.079,3.873
+bat_homing,vmu,directed heading within 30 deg: + anosmia,30,passing,4,0.05,0.074,0.669,1.283,5.477
+bat_homing,vmu,directed heading within 30 deg: + anosmia,30,all,6,0.039,0.073,0.528,1.274,5.477
+bat_homing,vmu,any heading within 30 deg: eye cover,15,passing,0,,,,,3.873
+bat_homing,vmu,any heading within 30 deg: eye cover,15,all,3,0.015,0.05,0.294,1.083,3.873
+bat_homing,vmu,any heading within 30 deg: eye cover,30,passing,4,0.02,0.054,0.369,1.171,5.477
+bat_homing,vmu,any heading within 30 deg: eye cover,30,all,6,0.019,0.055,0.356,1.188,5.477
+bat_homing,vmu,any heading within 30 deg: + magnet,15,passing,0,,,,,3.873
+bat_homing,vmu,any heading within 30 deg: + magnet,15,all,3,0.012,0.049,0.237,0.959,3.873
+bat_homing,vmu,any heading within 30 deg: + magnet,30,passing,4,0.017,0.054,0.317,1.041,5.477
+bat_homing,vmu,any heading within 30 deg: + magnet,30,all,6,0.021,0.055,0.376,1.059,5.477
+bat_homing,vmu,any heading within 30 deg: + anosmia,15,passing,0,,,,,3.873
+bat_homing,vmu,any heading within 30 deg: + anosmia,15,all,3,0.015,0.053,0.275,0.943,3.873
+bat_homing,vmu,any heading within 30 deg: + anosmia,30,passing,4,0.014,0.056,0.254,0.984,5.477
+bat_homing,vmu,any heading within 30 deg: + anosmia,30,all,6,0.012,0.057,0.207,1.007,5.477
+bat_homing,vmu,mean direction (deg): eye cover,15,passing,0,,,,,3.873
+bat_homing,vmu,mean direction (deg): eye cover,15,all,3,4.993,9.079,0.55,1.139,3.873
+bat_homing,vmu,mean direction (deg): eye cover,30,passing,4,3.914,9.905,0.395,1.243,5.477
+bat_homing,vmu,mean direction (deg): eye cover,30,all,6,3.989,9.952,0.401,1.249,5.477
+bat_homing,vmu,mean direction (deg): + magnet,15,passing,0,,,,,3.873
+bat_homing,vmu,mean direction (deg): + magnet,15,all,3,6.331,8.786,0.721,1.11,3.873
+bat_homing,vmu,mean direction (deg): + magnet,30,passing,4,3.775,9.571,0.394,1.209,5.477
+bat_homing,vmu,mean direction (deg): + magnet,30,all,6,7.073,9.599,0.737,1.212,5.477
+bat_homing,vmu,mean direction (deg): + anosmia,15,passing,0,,,,,3.873
+bat_homing,vmu,mean direction (deg): + anosmia,15,all,3,5.935,10.379,0.572,1.129,3.873
+bat_homing,vmu,mean direction (deg): + anosmia,30,passing,4,9.011,11.675,0.772,1.27,5.477
+bat_homing,vmu,mean direction (deg): + anosmia,30,all,6,7.174,11.539,0.622,1.255,5.477
+bat_homing,vmu,sigma_kappa_tag,15,passing,0,,,,,3.873
+bat_homing,vmu,sigma_kappa_tag,15,all,3,0.103,0.402,0.256,1.917,3.873
+bat_homing,vmu,sigma_kappa_tag,30,passing,4,0.149,0.438,0.341,2.091,5.477
+bat_homing,vmu,sigma_kappa_tag,30,all,6,0.192,0.462,0.415,2.204,5.477
+bat_homing,vmu,sigma_p_tag,15,passing,0,,,,,3.873
+bat_homing,vmu,sigma_p_tag,15,all,3,0.193,0.504,0.383,1.68,3.873
+bat_homing,vmu,sigma_p_tag,30,passing,4,0.155,0.458,0.339,1.529,5.477
+bat_homing,vmu,sigma_p_tag,30,all,6,0.174,0.47,0.37,1.568,5.477
+bat_homing,vmu,mu_tag_kappa,15,passing,0,,,,,3.873
+bat_homing,vmu,mu_tag_kappa,15,all,3,0.676,1.534,0.441,1.689,3.873
+bat_homing,vmu,mu_tag_kappa,30,passing,4,2.015,4.032,0.5,4.437,5.477
+bat_homing,vmu,mu_tag_kappa,30,all,6,1.993,3.635,0.548,4.0,5.477
+locust_decision,bimodal,"κ, component 1",5,passing,5,0.229,0.437,0.524,1.121,2.236
+locust_decision,bimodal,"κ, component 1",9,passing,9,0.147,0.443,0.332,1.136,3.0
+locust_decision,bimodal,"κ, component 2",5,passing,5,0.099,0.373,0.266,1.118,2.236
+locust_decision,bimodal,"κ, component 2",9,passing,9,0.092,0.397,0.231,1.192,3.0
+locust_decision,bimodal,"κ SD, component 1",5,passing,5,0.462,0.852,0.542,1.499,2.236
+locust_decision,bimodal,"κ SD, component 1",9,passing,9,0.518,0.955,0.543,1.679,3.0
+locust_decision,bimodal,"κ SD, component 2",5,passing,5,0.305,0.645,0.473,1.349,2.236
+locust_decision,bimodal,"κ SD, component 2",9,passing,9,0.21,0.684,0.307,1.431,3.0
+locust_decision,bimodal,"μ, component 1",5,passing,5,2.577,5.223,0.493,1.497,2.236
+locust_decision,bimodal,"μ, component 1",9,passing,9,3.328,6.668,0.499,1.911,3.0
+locust_decision,bimodal,"μ, component 2",5,passing,5,2.344,5.542,0.423,1.341,2.236
+locust_decision,bimodal,"μ, component 2",9,passing,9,3.654,6.86,0.533,1.66,3.0
+locust_decision,bimodal,angle between the two directions (deg),5,passing,5,4.58,6.258,0.732,1.331,2.236
+locust_decision,bimodal,angle between the two directions (deg),9,passing,9,4.145,7.651,0.542,1.627,3.0
+locust_decision,bimodal,weight of component 2,5,passing,5,0.024,0.081,0.298,1.178,2.236
+locust_decision,bimodal,weight of component 2,9,passing,9,0.025,0.084,0.3,1.224,3.0
+locust_marching,t_density * t_order,κ: order,4,passing,4,0.048,0.078,0.617,1.372,2.0
+locust_marching,t_density * t_order,κ: order,7,passing,7,0.103,0.099,1.041,1.74,2.646
+locust_marching,t_density * t_order,κ: density,4,passing,4,0.057,0.077,0.739,1.329,2.0
+locust_marching,t_density * t_order,κ: density,7,passing,7,0.058,0.095,0.605,1.652,2.646
+locust_marching,t_density * t_order,κ: density × order,4,passing,4,0.034,0.117,0.29,1.362,2.0
+locust_marching,t_density * t_order,κ: density × order,7,passing,7,0.032,0.146,0.217,1.702,2.646
+locust_marching,t_density * t_order,κ_μ: order,4,passing,4,0.244,0.472,0.517,1.293,2.0
+locust_marching,t_density * t_order,κ_μ: order,7,passing,7,0.337,0.554,0.608,1.516,2.646
+locust_marching,t_density * t_order,κ_μ: density,4,passing,4,0.136,0.426,0.32,1.411,2.0
+locust_marching,t_density * t_order,κ_μ: density,7,passing,7,0.214,0.493,0.436,1.63,2.646
+locust_marching,t_density * t_order,κ_μ: density × order,4,passing,4,0.486,0.687,0.708,1.324,2.0
+locust_marching,t_density * t_order,κ_μ: density × order,7,passing,7,0.485,0.809,0.6,1.56,2.646
+locust_marching,t_density * t_order,μ: population,4,passing,4,0.951,2.054,0.463,0.992,2.0
+locust_marching,t_density * t_order,μ: population,7,passing,7,0.788,2.221,0.355,1.072,2.646
+locust_marching,t_density * t_order,σ: individual κ,4,passing,4,0.053,0.048,1.11,1.502,2.0
+locust_marching,t_density * t_order,σ: individual κ,7,passing,7,0.086,0.064,1.351,2.009,2.646
+zebra_group_escape,+ neighbor alignment,κ: approach,4,passing,4,0.211,0.138,1.53,1.677,2.0
+zebra_group_escape,+ neighbor alignment,κ: approach,8,passing,8,0.264,0.192,1.374,2.335,2.828
+zebra_group_escape,+ neighbor alignment,κ: speed,4,passing,4,0.152,0.094,1.62,2.111,2.0
+zebra_group_escape,+ neighbor alignment,κ: speed,8,passing,8,0.203,0.141,1.443,3.175,2.828
+zebra_group_escape,+ neighbor alignment,κ: neighbor speed,4,passing,4,0.161,0.114,1.419,1.837,2.0
+zebra_group_escape,+ neighbor alignment,κ: neighbor speed,8,passing,8,0.137,0.164,0.836,2.654,2.828
+zebra_group_escape,+ neighbor alignment,κ: distance,4,passing,4,0.118,0.086,1.364,1.695,2.0
+zebra_group_escape,+ neighbor alignment,κ: distance,8,passing,8,0.181,0.121,1.496,2.375,2.828
+zebra_group_escape,+ neighbor alignment,κ: alignment,4,passing,4,0.045,0.085,0.526,1.781,2.0
+zebra_group_escape,+ neighbor alignment,κ: alignment,8,passing,8,0.151,0.124,1.223,2.578,2.828
+zebra_group_escape,+ neighbor alignment,κ: approach × speed,4,passing,4,0.134,0.163,0.823,2.048,2.0
+zebra_group_escape,+ neighbor alignment,κ: approach × speed,8,passing,8,0.179,0.238,0.752,2.996,2.828
+zebra_group_escape,+ neighbor alignment,κ: appr. × nbr speed,4,passing,4,0.118,0.181,0.653,2.009,2.0
+zebra_group_escape,+ neighbor alignment,κ: appr. × nbr speed,8,passing,8,0.091,0.262,0.346,2.905,2.828
+zebra_group_escape,+ neighbor alignment,κ: appr. × distance,4,passing,4,0.149,0.111,1.34,1.855,2.0
+zebra_group_escape,+ neighbor alignment,κ: appr. × distance,8,passing,8,0.172,0.159,1.08,2.653,2.828
+zebra_group_escape,+ neighbor alignment,κ: appr. × alignment,4,passing,4,0.127,0.142,0.898,2.007,2.0
+zebra_group_escape,+ neighbor alignment,κ: appr. × alignment,8,passing,8,0.207,0.212,0.978,2.997,2.828
+zebra_group_escape,+ neighbor alignment,μ: approach,4,passing,4,0.798,1.186,0.673,1.816,2.0
+zebra_group_escape,+ neighbor alignment,μ: approach,8,passing,8,1.529,1.66,0.921,2.542,2.828

@@ -377,3 +377,32 @@ periwinkle_rotation:
     results:
       - periwinkle_rotation/checks/results/baseline_direction_fits.csv
       - periwinkle_rotation/checks/results/baseline_direction_estimates.csv
+
+correlated_steps:
+  - script: correlated_steps/checks/wide_spacing.py
+    drawing: spread
+    question: Do the conclusions hold with steps far enough apart to be nearly independent?
+    short: >-
+      The main ones do. Some smaller effects become uncertain, and the bat
+      mixture often does not converge on so few steps.
+    answer: >-
+      The script fits each model again to steps about as far apart as the residual
+      autocorrelation reaches: every 7th step for the density–order locusts, every
+      8th for the zebras, every 9th for the locust mixture and every 30th for the
+      bats, where the residual autocorrelation is still 0.09. Each fit is repeated
+      from six to nine starting steps. The effects of order on the locusts, of the
+      approach on the zebras through speed and neighbor alignment, and of covered
+      eyes on the bats' headings toward the goal exclude zero in every converged
+      fit, and the two directions of the locust mixture stay 158° to 168° apart.
+      The effect of density × order on the agreement between locusts excludes zero
+      in 3 of 7 fits, and the direct effect of the approach on the zebras in 3 of 8.
+      None of the bat fits to every 15th step converged. At every 30th step, one of
+      six did not converge with one effect of covered eyes, and two of six with
+      separate treatments. For the zebras, some estimates vary 1.4 to 1.5 times as
+      much between starting steps as their intervals suggest, so those intervals
+      are probably too narrow.
+    results:
+      - correlated_steps/checks/results/wide_spacing_fits.csv
+      - correlated_steps/checks/results/wide_spacing_effects.csv
+      - correlated_steps/checks/results/wide_spacing_decomposition.csv
+      - correlated_steps/checks/results/wide_spacing_scatter.csv

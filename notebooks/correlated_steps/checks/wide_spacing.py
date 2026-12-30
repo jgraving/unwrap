@@ -6,8 +6,19 @@ with the same priors, sampler settings and seeds, to steps at or near the
 distance where the residual autocorrelation reaches its null, and at about half of it,
 and repeats each refit from several starting steps.
 
+Answer: the effects behind the main conclusions keep their sign, and their 90% intervals
+exclude zero in every converged refit at the wider spacing. Some smaller effects
+do not: the effects of density and of density x order on the agreement between locusts, the
+direct effect of the approach on the zebras and three of its interactions, and
+the effects of the separate bat treatments. The bat mixture converges poorly on
+so few steps (9 of 18 refits). The estimates for the zebras vary more between
+starting steps than their intervals allow.
+
 Every refit is one job, saved in ``--out`` as a JSON file, so a stopped run
-continues where it was. Run it on a compute machine::
+continues where it was. Run it on a compute machine (about four hours on 8 cores). ``--summarize`` writes
+the tables in ``results/``: ``wide_spacing_fits.csv`` (sampling checks), ``wide_spacing_effects.csv``
+(estimates), ``wide_spacing_decomposition.csv`` (the parts of the zebra approach effect) and
+``wide_spacing_scatter.csv`` (:func:`scatter`)::
 
     python notebooks/correlated_steps/checks/wide_spacing.py --data-root PATH \\
         --out DIR [--study NAME ...] [--shard I/N]
@@ -227,8 +238,9 @@ def load_rows(folder):
 
 
 def summarize(rows):
-    """One row per fit and quantity, and one row per fit with its sampling checks."""
-    fits, quantities = [], []
+    """The tables of the finished jobs: the sampling checks (one row per fit), the
+    estimates (one row per fit and quantity) and the parts of the zebra approach effect."""
+    fits, quantities, parts = [], [], []
     for r in rows:
         key = {k: r[k] for k in ("study", "model", "every", "start")}
         if r["model"] == "candidates":
@@ -239,7 +251,37 @@ def summarize(rows):
                      **r["sampling"]})
         for name, q in r.get("quantities", {}).items():
             quantities.append({**key, "quantity": name, **q})
-    return pd.DataFrame(fits), pd.DataFrame(quantities)
+        parts += [{"study": r["study"], "every": r["every"], "start": r["start"], **part}
+                  for part in r.get("decomposition", [])]
+    return pd.DataFrame(fits), pd.DataFrame(quantities), pd.DataFrame(parts)
+
+
+def scatter(fits, quantities):
+    """How much the estimates vary between starting steps, for the converged refits and,
+    where some did not converge, for all of them.
+
+    ``scatter_ratio`` is the SD of the posterior means over the starting steps divided by the
+    mean posterior SD. It is about 1 for independent refits whose intervals are right, and lower
+    here because the refits share their animals. ``sd_vs_full`` is the mean posterior SD divided
+    by that of the fit to all steps."""
+    key = ["study", "model", "every", "start"]
+    passed = ((fits["divergences"] == 0) & (fits["max_rhat"] <= 1.01)
+              & (fits["min_ess_bulk"] >= 400) & (fits["min_ess_tail"] >= 400))
+    table = quantities.merge(fits[key].assign(passed=passed), on=key, how="left")
+    rows = []
+    for (study, model, quantity), q in table.groupby(["study", "model", "quantity"], sort=False):
+        full = q.loc[q["every"] == 1, "sd"].iloc[0]
+        for every, refits in q[q["every"] > 1].groupby("every"):
+            groups = {"passing": refits[refits["passed"]]}
+            if not refits["passed"].all():
+                groups["all"] = refits
+            for name, g in groups.items():
+                between, within = g["mean"].std(), g["sd"].mean()
+                rows.append({"study": study, "model": model, "quantity": quantity, "every": every,
+                             "fits": name, "n": len(g), "sd_means": between, "mean_post_sd": within,
+                             "scatter_ratio": between / within, "sd_vs_full": within / full,
+                             "sqrt_every": np.sqrt(every)})
+    return pd.DataFrame(rows)
 
 
 def main(argv=None):
@@ -254,10 +296,11 @@ def main(argv=None):
                         help="write the tables in results/ from the finished jobs")
     args = parser.parse_args(argv)
     if args.summarize:
-        fits, quantities = summarize(load_rows(args.out))
+        fits, quantities, parts = (t.round(4) for t in summarize(load_rows(args.out)))
         RESULTS.mkdir(exist_ok=True)
-        fits.round(4).to_csv(RESULTS / "wide_spacing_fits.csv", index=False)
-        quantities.round(4).to_csv(RESULTS / "wide_spacing_effects.csv", index=False)
+        for name, table in (("fits", fits), ("effects", quantities), ("decomposition", parts),
+                            ("scatter", scatter(fits, quantities).round(3))):
+            table.to_csv(RESULTS / f"wide_spacing_{name}.csv", index=False)
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     shard, n_shards = map(int, args.shard.split("/"))
