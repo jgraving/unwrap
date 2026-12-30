@@ -75,11 +75,36 @@ TRUTH = {"kappa_intercept": -0.3, "kappa_slope": [0.2, 0.9, 0.4], "sigma": 0.7,
 SEEDS = (123, 124, 125, 126)
 
 #: The saved fits (jgraving/unwrap-fits) and their SHA-256.
-REVISION = "FITS_COMMIT"
+REVISION = "248e28f9971003de18e055322621abcf9cfa58ce"
 MAIN_FILE = "checks/autoregression/locusts.nc"
 THINNED_FILES = [f"checks/autoregression/every_7th_step_{start}.nc" for start in range(EVERY)]
 SIMULATED_FILES = {seed: f"checks/autoregression/simulated_{seed}.nc" for seed in SEEDS}
-SHA256 = {}
+SHA256 = {
+    "checks/autoregression/locusts.nc":
+        "37adba3d9d6cc6f4c72350f312ed343984868ee589c41fb124ab6692584ca2bc",
+    "checks/autoregression/every_7th_step_0.nc":
+        "5952204727028e7392f4e231d2c13dba4de3c6bf5b139b789528b0eceb332fda",
+    "checks/autoregression/every_7th_step_1.nc":
+        "89fe45167f37c215beeca33c61bab93dfc0e45566448846428f05f90fa2ab864",
+    "checks/autoregression/every_7th_step_2.nc":
+        "83ecd334dc025fe037d8381db59e4adcc7b62ac9c5ef5e999a611d1dd074f3a6",
+    "checks/autoregression/every_7th_step_3.nc":
+        "de476c3d5496ee0874b049ea99a6163024868b6bb3d3f7ea2a22cf4ba7fa2c97",
+    "checks/autoregression/every_7th_step_4.nc":
+        "06d900a5847c16ad9a62a3b79b2a35acc3da1d9ed9c6e2b7705b547f602576ac",
+    "checks/autoregression/every_7th_step_5.nc":
+        "90184bb738d85cf4ea5dc788946b5883da7e900b6011f85166680e54519c4751",
+    "checks/autoregression/every_7th_step_6.nc":
+        "20a8b294825dcc5d94d7cbf85af779129af61dac3b18c581ebbadbcc597a8814",
+    "checks/autoregression/simulated_123.nc":
+        "d077a167740ba3cfc81a319ecf6f5e74c110d4d8e08608ccec948e4195bcae91",
+    "checks/autoregression/simulated_124.nc":
+        "5a41f617bb1aad552c6e6109a3af8387208b44e34108e5204df47d408d95f627",
+    "checks/autoregression/simulated_125.nc":
+        "de43985279281dbc27112730736e4be6ffcef2bf991b01a1ef088e6c083339fa",
+    "checks/autoregression/simulated_126.nc":
+        "916a574ecec88cf5ffeb2bf3bed08b63b5f0971afa8caab850d54b6fd08312f6",
+}
 
 
 def previous_heading(df):
