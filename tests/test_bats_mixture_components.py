@@ -16,6 +16,7 @@ from scipy.stats import vonmises
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 from bat_homing import layout_data as layout  # noqa: E402
 from bat_homing import posthoc  # noqa: E402
+from unwrap.link.numpy import softplus  # noqa: E402
 
 
 # The first state alone contains the 90% HDI. A 95% interval must include both.
@@ -84,6 +85,25 @@ def test_population_sector_contrasts_are_paired_in_each_draw(predictions, half_w
     for level, draws in enumerate(group_draws[1:], start=2):
         delta = draws - group_draws[0]
         np.testing.assert_allclose(sector["goal_window_contrasts"][level], expected_summary(delta), atol=1e-14)
+
+
+def test_pooled_model_contrast_is_covered_eyes_minus_its_own_control():
+    state = np.repeat([0, 1], STATE_COUNTS)
+    values = {"mu0": [.1, -.2], "eta_kappa0": [4., 3.], "logit_p0": [1., 2.]}
+    effects = {"mu_treat": [.3, .1], "kappa_treat": [-1.5, -.5], "beta_treat": [2., -2.]}
+    posterior = xr.Dataset(
+        {name: (("chain", "draw"), np.array(v)[state][None]) for name, v in values.items()}
+        | {name: (("chain", "draw", "effect"), np.array(v)[state][None, :, None])
+           for name, v in effects.items()})
+    contrasts = layout.pooled_model_contrasts(posterior)
+    assert set(contrasts) == {30, 90}
+    mu = np.array(values["mu0"])
+    eta = np.array(values["eta_kappa0"])
+    for half_width, summary in contrasts.items():
+        control, covered = (
+            np.array([sector_integral(m, k, half_width) for m, k in zip(a, softplus(b), strict=True)])
+            for a, b in ((mu, eta), (mu + effects["mu_treat"], eta + effects["kappa_treat"])))
+        np.testing.assert_allclose(summary, expected_summary(covered - control), atol=1e-10)
 
 
 def individual_posterior(tag_index, mu, kappa, weight):

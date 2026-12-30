@@ -131,6 +131,23 @@ def mixture_predictions(posterior, levels, counts, posthoc):
     }
 
 
+def pooled_model_contrasts(posterior):
+    """Goalward probability with covered eyes minus the control, for each goal sector.
+
+    ``posterior`` is that of the mixture in which the three treatments with covered
+    eyes share one effect (``bats_vmu_h2_pooled``). The control is that model's own.
+    Returns ``{half width in degrees: (mean, lower, upper)}``, computed like the
+    contrasts of :func:`mixture_predictions`."""
+    draws = mixture_draws(posterior, 2)
+    kappa = softplus(draws.eta_kappa)
+    contrasts = {}
+    for half_width in (PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_GOAL_HALF_WIDTH_DEG):
+        control, covered = goal_window_probability(draws.mu, kappa, half_width).T
+        difference = covered - control
+        contrasts[half_width] = (float(difference.mean()), *linear_hdi(difference, PANEL_C_HDI_PROB))
+    return contrasts
+
+
 def assemble_layout_data(ctx, posthoc, plots, lake_path):
     """Build the composite's panel data from the restored notebook context."""
     import geopandas as gpd

@@ -34,6 +34,7 @@ from matplotlib.textpath import TextToPath
 from matplotlib.ticker import MultipleLocator, StrMethodFormatter
 from matplotlib.transforms import Affine2D, ScaledTranslation
 import numpy as np
+import xarray as xr
 from PIL import Image
 from shapely.geometry.polygon import orient
 
@@ -45,12 +46,13 @@ from unwrap.targets import direction_to_area, direction_to_point  # noqa: E402
 from bat_homing.directedness import (  # noqa: E402
     align_to_onset, cumulative_probability, mean_over_bats, null_directedness, null_log_ratios,
     onset_peaks, onset_probability, sample_onsets)
+from bat_homing.fit import TREATMENT_FITS  # noqa: E402
 from bat_homing.numerics import step_parameter  # noqa: E402
 from bat_homing.plot_common import INK, PALETTE  # noqa: E402
 from bat_homing.predictions import TREATMENTS  # noqa: E402
 from bat_homing.layout_data import (  # noqa: E402
     PANEL_C_CLOSE_HALF_WIDTH_DEG, PANEL_C_HDI_PROB, population_parameters, read_context,
-    assemble_layout_data,
+    assemble_layout_data, pooled_model_contrasts,
 )
 
 
@@ -403,7 +405,9 @@ def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg,
 
 
 #: Left edge and width of the columns of panel c, one column per treatment.
-PANEL_C_LEFT, PANEL_C_WIDTH = 148, 344
+PANEL_C_LEFT, PANEL_C_WIDTH = 148, 320
+#: Width of the narrower column to their right, for the model with one effect of covered eyes.
+POOLED_COLUMN_WIDTH = 46
 
 
 def panel_c_center(column, n_columns):
@@ -422,8 +426,8 @@ def style_probability_axis(ax):
 def draw_predictive_panel(data, colors, page):
     """Compare goal-sector probabilities between groups and within each bat’s assigned group."""
     draw_population_densities(data, colors, page)
-    contrast = draw_goalward_contrasts(data, colors, page)
-    individual, dots = draw_individual_probabilities(data, colors, page, contrast.get_xlim())
+    draw_goalward_contrasts(data, colors, page)
+    individual, dots = draw_individual_probabilities(data, colors, page)
     draw_individual_densities(data, colors, page, individual, dots)
 
 
@@ -449,24 +453,37 @@ def draw_population_densities(data, colors, page):
 
 def draw_goalward_contrasts(data, colors, page):
     """Each treatment's goalward probability minus the control's, within the
-    narrow (open dots) and the wide (filled dots) goal sector."""
+    narrow (open markers) and the wide (filled markers) goal sector.
+
+    The last column shows the same difference in the model with one effect of
+    covered eyes, with the marker and ink of that model in panel b."""
     levels = data["levels"]
     page.text(18, 361, "Treatment − control", fontsize=8.8, weight="bold")
     page.text(18, 373, "Goalward probability difference", fontsize=7.7)
-    ax = page.axes(PANEL_C_LEFT, 348, PANEL_C_WIDTH, 43)
+    ax = page.axes(PANEL_C_LEFT, 348, PANEL_C_WIDTH + POOLED_COLUMN_WIDTH, 43)
     ax.axhline(0, color="#777777", lw=.40, ls=(0, (3, 2)), zorder=0)
+    points_per_column = PANEL_C_WIDTH / len(levels)
+    right = len(levels) - .5 + POOLED_COLUMN_WIDTH / points_per_column
+    pooled_x = (len(levels) - .5 + right) / 2
     intervals, markers = [], []
+
+    def draw_contrast(x, estimate, color, marker, filled, *, interval=True):
+        mean, lower, upper = estimate
+        ax.errorbar(x, mean, yerr=[[mean - lower], [upper - mean]] if interval else None,
+                    fmt=marker, color=color, markerfacecolor=color if filled else "white",
+                    markeredgewidth=.75, ms=3.8, elinewidth=.78, capsize=1.8, capthick=.70,
+                    clip_on=False)
+
     for half_width, offset, filled in ((PANEL_C_CLOSE_HALF_WIDTH_DEG, -.09, False),
                                        (data["goal_window_half_width_degrees"], .09, True)):
         estimates = data["goal_window_summaries_by_half_width_degrees"][half_width]["goal_window_contrasts"]
-        intervals.extend(estimates.values())
+        pooled = data["pooled_model_contrasts"][half_width]
+        intervals.extend([*estimates.values(), pooled])
         for i, level in enumerate(levels):
-            color = colors[level]
-            mean, lower, upper = estimates.get(level, (0, 0, 0))
-            ax.errorbar(i + offset, mean, yerr=[[mean - lower], [upper - mean]] if i else None,
-                        fmt="o", color=color, markerfacecolor=color if filled else "white",
-                        markeredgewidth=.75, ms=3.8, elinewidth=.78, capsize=1.8, capthick=.70,
-                        clip_on=False)
+            draw_contrast(i + offset, estimates.get(level, (0, 0, 0)), colors[level], "o", filled,
+                          interval=i > 0)
+        draw_contrast(pooled_x + offset, pooled, GROUP_LOO_INKS["pooled"],
+                      GROUP_LOO_MARKERS["pooled"], filled)
         markers.append(Line2D([], [], linestyle="none", marker="o", ms=3.8, markeredgecolor=INK,
                               markerfacecolor=INK if filled else "white", markeredgewidth=.75,
                               label=f"±{half_width:g}°"))
@@ -474,19 +491,22 @@ def draw_goalward_contrasts(data, colors, page):
                 handlelength=.8, handletextpad=.4, columnspacing=1.1, borderaxespad=0)
     lowest = min(-.2, *(lower for _, lower, _ in intervals))
     highest = max(0, *(upper for _, _, upper in intervals))
-    ax.set(xlim=(-.5, len(levels) - .5), ylim=(lowest - .006, highest + .012), xticks=[])
+    for y, line in ((331, "Eye cover"), (340, "(pooled)")):
+        page.text(PANEL_C_LEFT + (pooled_x + .5) * points_per_column, y, line, ha="center",
+                  color=GROUP_LOO_INKS["pooled"], fontsize=7.8)
+    ax.set(xlim=(-.5, right), ylim=(lowest - .006, highest + .012), xticks=[])
     ax.yaxis.set_major_locator(MultipleLocator(.1))
     style_probability_axis(ax)
     return ax
 
 
-def draw_individual_probabilities(data, colors, page, xlim):
+def draw_individual_probabilities(data, colors, page):
     """Each bat's goalward probability, ranked within its own treatment, so
     the horizontal position is a rank. Returns the axes and each bat's dot."""
     half_width = data["goal_window_half_width_degrees"]
     uniform = 2 * half_width / 360
     ax = page.axes(PANEL_C_LEFT, 402, PANEL_C_WIDTH, 33)
-    ax.set(xlim=xlim, ylim=(0, 1), xticks=[], yticks=(0, .5, 1))
+    ax.set(xlim=(-.5, len(data["levels"]) - .5), ylim=(0, 1), xticks=[], yticks=(0, .5, 1))
     style_probability_axis(ax)
     ax.axhline(uniform, color="#494949", lw=.65, ls=(0, (3, 2)), zorder=1)
     ax.annotate("Uniform", (1, uniform), xycoords=ax.get_yaxis_transform(),
@@ -1277,6 +1297,10 @@ def main(argv=None):
     data["heading_evidence"] = control_heading_evidence(
         ctx["idata_vmu"].posterior, data["levels"], posthoc, data["density_bearings"]
     )
+    pooled_files = TREATMENT_FITS["bats_vmu_h2_pooled"][1]
+    source.pinned.fetch(root, pooled_files, source.pinned.FITS_REVISION, download=args.download)
+    with xr.open_dataset(root / "fit_cache/bats_vmu_h2_pooled.nc") as pooled_posterior:
+        data["pooled_model_contrasts"] = pooled_model_contrasts(pooled_posterior)
     flights = flight_directedness(ctx, posthoc, data["levels"])
     args.output_dir.mkdir(parents=True, exist_ok=True)
     style = {"font.family": args.font_family, "font.size": 9, "pdf.fonttype": 42,
@@ -1292,7 +1316,7 @@ def main(argv=None):
         save_figure(draw_curves_supplement(flights[3], colors, plots),
                     args.output_dir, SUPPLEMENT_STEM)
     summary = {
-        "inputs_sha256": source.INPUT_HASHES,
+        "inputs_sha256": {**source.INPUT_HASHES, **pooled_files},
         "data_revision": source.DATA_REVISION,
         "basemap": {
             "vector_extract": "notebooks/bat_homing/assets/basemap_osm.geojson.gz",
@@ -1328,6 +1352,7 @@ def main(argv=None):
         "goal_window_rates": data["goal_window_groups"],
         "goal_window_treatment_contrasts": data["goal_window_contrasts"],
         "goal_window_pooled_contrast": data["pooled_goal_window_contrast"],
+        "goal_window_pooled_model_contrasts_by_half_width_degrees": data["pooled_model_contrasts"],
         "goal_window_summaries_by_half_width_degrees": data["goal_window_summaries_by_half_width_degrees"],
     }
     (args.output_dir / "bat_layout_review.json").write_text(json.dumps(summary, indent=2) + "\n")
