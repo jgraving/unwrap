@@ -1,0 +1,51 @@
+model,quantity,lag,mean,lo,hi,null_mean,null_lo,null_hi
+study,residuals,1,0.5074,0.5064,0.5085,0.0015,-0.0073,0.0113
+study,residuals,2,0.2426,0.241,0.2442,0.0006,-0.0096,0.0107
+study,residuals,3,0.1365,0.1346,0.1382,0.0005,-0.009,0.0096
+study,residuals,4,0.0882,0.0863,0.0899,0.0,-0.0103,0.0096
+study,residuals,5,0.0559,0.054,0.0578,0.0004,-0.0087,0.0095
+study,residuals,6,0.0269,0.0248,0.0288,-0.0006,-0.0101,0.0085
+study,residuals,7,0.0079,0.0057,0.0097,0.0009,-0.008,0.009
+study,residuals,8,-0.0006,-0.0027,0.0012,0.0002,-0.008,0.0084
+study,residuals,9,0.0016,-0.0003,0.0034,0.0002,-0.0078,0.0095
+study,residuals,10,-0.0053,-0.0072,-0.0035,0.0002,-0.0092,0.0094
+study,simulated headings,1,-0.0235,-0.0323,-0.0128,,,
+study,simulated headings,2,-0.0227,-0.0327,-0.0126,,,
+study,simulated headings,3,-0.0204,-0.0293,-0.0111,,,
+study,simulated headings,4,-0.0202,-0.0285,-0.011,,,
+study,simulated headings,5,-0.019,-0.0275,-0.0108,,,
+study,simulated headings,6,-0.0176,-0.0263,-0.0092,,,
+study,simulated headings,7,-0.017,-0.0256,-0.0077,,,
+study,simulated headings,8,-0.0168,-0.026,-0.0087,,,
+study,simulated headings,9,-0.0149,-0.0224,-0.0058,,,
+study,simulated headings,10,-0.0151,-0.0239,-0.0077,,,
+autoregressive,residuals,1,0.0273,0.0195,0.036,-0.0011,-0.0112,0.0074
+autoregressive,residuals,2,-0.0448,-0.0488,-0.0405,-0.0012,-0.01,0.0088
+autoregressive,residuals,3,-0.0054,-0.0083,-0.0026,-0.001,-0.0113,0.0092
+autoregressive,residuals,4,0.0118,0.0094,0.014,-0.0006,-0.0094,0.0092
+autoregressive,residuals,5,0.018,0.0157,0.0203,-0.0009,-0.0097,0.0084
+autoregressive,residuals,6,0.0045,0.0026,0.0068,-0.0012,-0.0095,0.0087
+autoregressive,residuals,7,0.001,-0.0012,0.0035,-0.0003,-0.0085,0.008
+autoregressive,residuals,8,-0.0006,-0.0028,0.0014,-0.0008,-0.0086,0.0069
+autoregressive,residuals,9,0.0165,0.0144,0.0186,-0.0007,-0.0085,0.0093
+autoregressive,residuals,10,0.0082,0.0059,0.0101,-0.0005,-0.0086,0.0078
+autoregressive,simulated headings,1,0.5018,0.4898,0.5145,,,
+autoregressive,simulated headings,2,0.27,0.2555,0.2841,,,
+autoregressive,simulated headings,3,0.1441,0.1269,0.159,,,
+autoregressive,simulated headings,4,0.0712,0.0555,0.0864,,,
+autoregressive,simulated headings,5,0.0273,0.0122,0.0402,,,
+autoregressive,simulated headings,6,-0.0006,-0.0151,0.011,,,
+autoregressive,simulated headings,7,-0.0185,-0.0319,-0.0055,,,
+autoregressive,simulated headings,8,-0.0297,-0.0414,-0.0164,,,
+autoregressive,simulated headings,9,-0.0365,-0.0498,-0.0227,,,
+autoregressive,simulated headings,10,-0.041,-0.0536,-0.028,,,
+data,headings,1,0.4958,0.4777,0.5123,,,
+data,headings,2,0.2256,0.2036,0.2465,,,
+data,headings,3,0.1184,0.098,0.1393,,,
+data,headings,4,0.0701,0.05,0.0898,,,
+data,headings,5,0.0379,0.0198,0.0569,,,
+data,headings,6,0.0092,-0.0068,0.0261,,,
+data,headings,7,-0.0096,-0.0246,0.0067,,,
+data,headings,8,-0.0175,-0.0324,-0.0021,,,
+data,headings,9,-0.0144,-0.0296,0.0013,,,
+data,headings,10,-0.0207,-0.036,-0.0047,,,

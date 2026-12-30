@@ -1,0 +1,14 @@
+model,start,divergences,max_rhat,min_ess_bulk,min_ess_tail,passed,loio_elpd,max_pareto_k,gain,gain_se,individuals_better
+study,,0,1.0064,930.5626,1340.6339,True,-25404.6231,0.358,,,
+autoregressive,,0,1.0049,1361.4833,1170.768,True,-20666.9172,0.3346,4737.7059,326.2096,370.0
+every 7th step,0.0,0,1.0073,1400.7573,1906.0922,True,,,,,
+every 7th step,1.0,0,1.0091,1755.1957,1840.9939,True,,,,,
+every 7th step,2.0,0,1.0054,1565.0175,1798.3214,True,,,,,
+every 7th step,3.0,0,1.0078,1554.8625,2083.4152,True,,,,,
+every 7th step,4.0,0,1.0097,1706.3495,1907.3919,True,,,,,
+every 7th step,5.0,0,1.0062,1372.3488,1712.4782,True,,,,,
+every 7th step,6.0,0,1.0072,1665.1038,1837.0984,True,,,,,
+"simulated data, seed 123",,0,1.01,582.5164,579.261,True,,,,,
+"simulated data, seed 124",,0,1.0093,600.9936,1192.6477,True,,,,,
+"simulated data, seed 125",,0,1.0071,474.947,869.9751,True,,,,,
+"simulated data, seed 126",,0,1.01,674.5059,815.703,True,,,,,

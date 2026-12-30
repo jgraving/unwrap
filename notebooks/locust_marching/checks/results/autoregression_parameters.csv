@@ -1,0 +1,13 @@
+parameter,mean,lo,hi
+kappa_intercept,-0.1075,-0.1912,-0.0234
+kappa_slope[t_density],0.2622,0.1292,0.4048
+kappa_slope[t_order],1.0951,0.9605,1.2345
+kappa_slope[t_density:t_order],0.43,0.2306,0.6388
+sigma,0.7136,0.6421,0.7869
+kmu_intercept,3.3531,2.7761,3.8758
+kmu_slope[t_density],1.4507,0.7267,2.1641
+kmu_slope[t_order],3.3294,2.5641,4.1337
+kmu_slope[t_density:t_order],1.3914,0.2974,2.6062
+mu,0.0544,-0.0013,0.1091
+pull_mean,1.8722,1.7678,1.9762
+pull_sd,1.1111,1.0188,1.2129
