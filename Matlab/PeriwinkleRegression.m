@@ -51,7 +51,7 @@ for f = 1:2
     start(1, :) = pi*start(1, :); % any direction
     [draws, stats] = sampleNUTS(@(theta) periwinkleLogPosterior(theta, y, x - xMean), start, opts);
     fits{f}.draws = draws;
-    [fits{f}.rhat, fits{f}.ess] = checkConvergence(draws, stats, [true false false]);
+    fits{f}.check = checkConvergence(draws, stats, [true false false]);
 
     theta = reshape(permute(draws, [1 3 2]), [], 3);
     fits{f}.b0 = theta(:, 1);

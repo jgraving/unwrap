@@ -41,7 +41,7 @@ start(ix.logKappaMu, :) = log(30) + start(ix.logKappaMu, :);
 %% Check convergence
 isDirection = false(ix.total, 1);
 isDirection([ix.mOn; ix.mOff; ix.b]) = true;
-[rhat, ess] = checkConvergence(draws, stats, isDirection);
+check = checkConvergence(draws, stats, isDirection);
 
 %% Results at the population level
 theta = reshape(permute(draws, [1 3 2]), [], ix.total);

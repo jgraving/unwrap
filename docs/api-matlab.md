@@ -91,12 +91,15 @@ the outcome is a number of detections, so the likelihood is binomial.
 ### Functions of these scripts
 
 To fit your own model, write a function that returns its log posterior and
-gradient, as `periwinkleLogPosterior` does, and pass it to `sampleNUTS`.
+gradient, as `periwinkleLogPosterior` does, and pass it to `sampleNUTS`. The
+convergence checks work with the draws of any sampler.
 
 | Function | Use |
 | --- | --- |
 | `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth`. Returns a draws × parameters × chains array, and the divergences, tree depths and step sizes |
-| `checkConvergence(draws, stats, isDirection)` | R-hat and ESS of every parameter, with a warning if the chains have not converged |
+| `checkConvergence(draws, stats, isDirection)` | R-hat, bulk and tail ESS of every parameter, on the circle for directions, with a warning if the chains have not converged |
+| `rankRhat(x)`, `effectiveSampleSize(x, kind)` | Rank-normalized split R-hat and bulk, tail or mean ESS of a draws × chains matrix. The values equal those of ArviZ |
+| `circularRhat(x)`, `circularESS(x, kind)` | The same for a direction in radians. The values equal those of [`circular_rhat` and `circular_ess`](reference/python/diagnostics.md) in Python |
 | `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions and times of day |
 | `shortestInterval(x, mass)` | Highest density interval of draws |
 | `periwinkleLogPosterior(theta, y, xc)` | The periwinkle model: its log posterior and gradient |

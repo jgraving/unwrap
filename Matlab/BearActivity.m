@@ -42,7 +42,7 @@ numPar = 1 + size(X, 2) + 1 + d.J;
 start = -1 + 2*rand(numPar, numChains);
 start(1, :) = -6 + start(1, :);
 [draws, stats] = sampleNUTS(@(theta) bearLogPosterior(theta, d, Xc), start, opts);
-[rhat, ess] = checkConvergence(draws, stats, false(numPar, 1));
+check = checkConvergence(draws, stats, false(numPar, 1));
 
 %% Time of the peaks
 % The highest activity in the morning (3:00 to 13:00) and in the evening (13:00
