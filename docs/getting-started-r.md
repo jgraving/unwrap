@@ -119,6 +119,53 @@ cmdstanr::install_cmdstan(version = "2.40.0")
 Fetches the Stan compiler into your home folder (~50 MB) and builds it
 with the C++ toolchain from step 2.
 
+### Optional: stanli instead of CmdStan
+
+[stanli](https://github.com/seantalts/stanli) runs Stan models without
+compiling them to C++ first. The
+[circular regression](notebooks_r/circular_regression.ipynb) and
+[dung beetle](notebooks_r/beetle_light_pollution.ipynb) examples can use
+it in place of CmdStan. We fitted three of their models with both on one
+computer, and the results agreed within the random error of the sampling:
+
+| Model | CmdStan | stanli |
+| --- | --- | --- |
+| Circular regression, constant concentration | 12 s | 0.6 s |
+| Circular regression, two groups | 17 s | 6 s |
+| Dung beetles, pooled light-on only | 27 s | 9 s |
+
+These are median times of a whole `brm()` call over three seeds, with
+stanli 0.46.0 and CmdStan 2.40.0. For the short models, most of the saved
+time is the compilation. stanli is new, so CmdStan stays the default, and all
+outputs on this website come from CmdStan.
+
+stanli needs `brms` 2.24 or newer, and `renv.lock` pins 2.23.0. Install both
+in a library of their own, so that the pinned packages stay as they are:
+
+```r
+stanli_library <- path.expand("~/R/unwrap-stanli")
+dir.create(stanli_library, recursive = TRUE, showWarnings = FALSE)
+install.packages(c("stanli", "brms"), lib = stanli_library,
+                 repos = c("https://seantalts.r-universe.dev",
+                           "https://cloud.r-project.org"))
+```
+
+If there is no prebuilt package for your system, as on Linux with R 4.5,
+R builds stanli from source with the C++ toolchain from step 2. This took
+two minutes on a computer with ten cores. Then run these lines in a new R
+session, before the first cell of the example:
+
+```r
+.libPaths(c("~/R/unwrap-stanli", .libPaths()))
+Sys.setenv(UNWRAP_R_BACKEND = "stanli")
+```
+
+Leave the [cache of saved fits](#skip-the-refit-with-the-saved-fits) off,
+because a stanli fit would be saved under the same name as the CmdStan fit.
+In your own analysis, use `backend = "stanli"` in the call to `brm()`.
+With either one, check R-hat, the effective sample size and the divergences
+of every fit.
+
 ### 5. The Jupyter R kernel (only if you use Jupyter)
 
 ```r
