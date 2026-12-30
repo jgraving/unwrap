@@ -37,7 +37,7 @@ LABELS = {
 PREDICTOR = "log_distance"
 
 
-# Bambi 0.21 dropped its ``tan_2`` von Mises link (and unwrap deliberately
+# Bambi 0.17 dropped its ``tan_2`` von Mises link (and unwrap deliberately
 # registers none), so the 2arctan link is built the way unwrap.link.bambi
 # builds its own entries: NumPy link and inverse plus the PyTensor inverse.
 def two_arctan_linkinv(eta):

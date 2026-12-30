@@ -56,12 +56,19 @@ if (length(missing))
        " - run the one-time setup on the R setup page first:",
        "\n  https://circularstats.org/unwrap/getting-started-r/")
 
-cmdstan_ok <- tryCatch(
-  dir.exists(as.character(cmdstanr::cmdstan_path())),
-  error = function(e) FALSE)
-if (!cmdstan_ok)
-  stop("cmdstanr/CmdStan is not available - run the one-time setup on the",
-       " R setup page first:",
+# Stan runs with CmdStan by default. To run it with stanli, which does not
+# compile the models, set UNWRAP_R_BACKEND to stanli first. The setup page
+# says how to install it.
+BACKEND <- Sys.getenv("UNWRAP_R_BACKEND", unset = "cmdstanr")
+backend_ok <- switch(BACKEND,
+  cmdstanr = tryCatch(dir.exists(as.character(cmdstanr::cmdstan_path())),
+    error = function(e) FALSE),
+  stanli = requireNamespace("stanli", quietly = TRUE) &&
+    packageVersion("brms") >= "2.24.0",
+  stop("UNWRAP_R_BACKEND must be cmdstanr or stanli, not ", BACKEND))
+if (!backend_ok)
+  stop(c(cmdstanr = "cmdstanr/CmdStan", stanli = "stanli with brms 2.24 or newer")[[BACKEND]],
+       " is not available - run the one-time setup on the R setup page first:",
        "\n  https://circularstats.org/unwrap/getting-started-r/")
 ```
 
@@ -102,7 +109,7 @@ WARMUP <- if (quick_run) 375L else 500L
 
 c(R = as.character(getRversion()),
   brms = as.character(packageVersion("brms")),
-  cmdstanr = as.character(packageVersion("cmdstanr")),
+  setNames(as.character(packageVersion(BACKEND)), BACKEND),
   posterior = as.character(packageVersion("posterior")),
   loo = as.character(packageVersion("loo")),
   circular = as.character(packageVersion("circular")),
@@ -197,7 +204,7 @@ fit_model <- function(name, formula, prior, data, init = NULL) {
   unwrap_brms_fit(paste0("circular_regression_", name, "_fit"), SEED, ITER, WARMUP, function()
     brm(formula, data = data, prior = prior, stanvars = stan_unwrap_fun + modulo_circular_fun,
         chains = CHAINS, cores = CHAINS, iter = ITER, warmup = WARMUP, seed = SEED,
-        init = init, control = list(adapt_delta = 0.9), backend = "cmdstanr", refresh = 0, silent = 2))
+        init = init, control = list(adapt_delta = 0.9), backend = BACKEND, refresh = 0, silent = 2))
 }
 
 # Names in brms: Intercept is the mean direction at the average cue (here x = 0), b holds

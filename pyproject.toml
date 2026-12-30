@@ -75,6 +75,8 @@ figure = [
     "pyproj>=3.6.1",
     "python-calamine>=0.3",
     "tqdm>=4.66",
+    # the sandhopper headings are an .rda file (paper_figures/sandhopper)
+    "pyreadr>=0.5.2",
 ]
 # optional JAX backend of the leave-one-group-out quadrature
 # (unwrap.loo.loo_group_marginal(..., backend="jax")); for a

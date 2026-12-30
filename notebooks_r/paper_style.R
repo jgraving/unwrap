@@ -111,11 +111,12 @@ density_label <- function(label) {
 
 # The key of a posterior predictive check, "Data" and "Model", for layers that map `alpha`
 # to these two names. `shape`, `linetype` and `linewidth` say how each is drawn, data first.
+# `order` is the place of this key among the legends (see guide_legend()).
 data_model_key <- function(shape = c(21, 16), linetype = c("blank", "blank"), linewidth = 0.6,
-                           colour = c(PAPER_INK, "grey45")) {
+                           colour = c(PAPER_INK, "grey45"), order = 0) {
   list(
     scale_alpha_manual(values = c(Data = 1, Model = 1), limits = c("Data", "Model"), name = NULL,
-      guide = guide_legend(override.aes = list(shape = shape, linetype = linetype,
+      guide = guide_legend(order = order, override.aes = list(shape = shape, linetype = linetype,
         linewidth = linewidth, colour = colour, fill = "white", size = 1.6))),
     theme(legend.position = "bottom", legend.text = element_text(size = 8)))
 }

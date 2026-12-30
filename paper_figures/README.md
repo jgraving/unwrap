@@ -9,6 +9,7 @@ folder under [`notebooks/`](../notebooks/README.md).
 | [`graphical_abstract/figure.py`](graphical_abstract/README.md) | The workflow figure (graphical abstract), from one simulated experiment that `model.py` simulates and fits |
 | `kappa_reference.py` | The concentration κ next to other measures of circular concentration |
 | `example_figures.py` | Von Mises against Normal densities, and the link functions with their gradients |
+| [`sandhopper/figure.py`](sandhopper/README.md) | The reanalysis of sandhopper escape directions, whose models are in the same folder |
 
 The simulations of the paper and their figures are in
 [`simulations/`](../simulations/README.md).

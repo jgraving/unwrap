@@ -162,7 +162,8 @@ ppc_plot <- function(levels, observed, predicted) {
     geom_point(data = points[points$panel == which, ], aes(x, value, shape = "Data"),
                inherit.aes = FALSE, fill = "white", colour = TRUTH_COLOR, size = 2) +
     scale_colour_manual(values = DENSITY_COLORS, breaks = names(predicted), name = NULL) +
-    scale_shape_manual(values = c(Data = 21), name = NULL) + cue_axis()
+    scale_shape_manual(values = c(Data = 21), name = NULL) +
+    guides(shape = guide_legend(order = 1), colour = guide_legend(order = 2)) + cue_axis()
   patchwork::wrap_plots(one("direction") + direction_axis(),
     one("length") + coord_cartesian(ylim = c(0, 1), expand = FALSE, xlim = c(-1.07, 1.07)) +
       labs(y = "Mean resultant length"), guides = "collect") & theme(legend.position = "bottom")
