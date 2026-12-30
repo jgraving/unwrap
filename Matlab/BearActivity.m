@@ -32,7 +32,9 @@ Xc = X - xMean;
 
 %% Fit the model
 % The model and its priors are written out in bearLogPosterior.m.
-opts = struct('numWarmup', 1000, 'numSamples', 1000, 'targetAccept', 0.8);
+% With 1,000 warm-up steps and 1,000 draws per chain, the intercept just missed
+% the limit (R-hat 1.0109, bulk ESS 621, no divergences), so the chains are longer.
+opts = struct('numWarmup', 2000, 'numSamples', 2000, 'targetAccept', 0.8);
 numChains = 4;
 if quickTest
     opts.numWarmup = 100; opts.numSamples = 100; numChains = 2;
