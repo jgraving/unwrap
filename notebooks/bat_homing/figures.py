@@ -409,7 +409,7 @@ def draw_polar_density(ax, bearings, profile, color, radius_max, half_width_deg,
 PANEL_C_LEFT, PANEL_C_COLUMN = 148, 73.5
 #: Label and color of the last column, for the model with one effect of
 #: covered eyes. The color is that of the same model in panel b.
-POOLED_LABEL, POOLED_COLOR = "Eye cover (pooled)", "#6e6e6e"
+POOLED_LABEL, POOLED_COLOR = "Pooled treatments", "#6e6e6e"
 
 
 def panel_c_center(column):
@@ -631,7 +631,7 @@ def draw_elpd_difference(plots, delta, ax, colors):
 
 #: Leave-one-individual-out (LOIO) treatment codings, top to bottom, with their axis
 #: labels. Drawn in neutral inks so they don't read as treatment groups.
-GROUP_LOO_CODINGS = (("full", "All treatments"), ("pooled", POOLED_LABEL), ("null", "No treatment"))
+GROUP_LOO_CODINGS = (("full", "All treatments"), ("pooled", POOLED_LABEL), ("null", "No treatments"))
 GROUP_LOO_INKS = {"full": INK, "pooled": POOLED_COLOR, "null": "#a8a8a8"}
 GROUP_LOO_MARKERS = {"full": "o", "pooled": "s", "null": "D"}  # as in the standalone LOIO figure
 
