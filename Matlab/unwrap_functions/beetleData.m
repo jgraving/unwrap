@@ -6,16 +6,7 @@ function d = beetleData(dataFile)
     %  d.y           direction in radians, clockwise from north, in (-pi, pi]
     %  d.light       0 light off, 1 light on
     %  d.individual  number of the beetle
-    if ~exist(dataFile, 'file')
-        url = ['https://raw.githubusercontent.com/jgraving/unwrap-data/e210961a6b501f1133985446cecdd37aeae75c76/' ...
-            'beetle_light_pollution/SecurityLightBergsig.txt'];
-        fprintf('Downloading %s\n', url);
-        if exist('websave', 'file')
-            websave(dataFile, url);
-        else
-            urlwrite(url, dataFile); % GNU Octave
-        end
-    end
+    fetchStudyData(dataFile, 'beetle_light_pollution/SecurityLightBergsig.txt');
     fid = fopen(dataFile, 'r');
     columns = textscan(fid, '%s %f %f %s', 'Delimiter', '\t', 'HeaderLines', 1);
     fclose(fid);

@@ -39,24 +39,9 @@ start(ix.logKappaMu, :) = log(30) + start(ix.logKappaMu, :);
 [draws, stats] = sampleNUTS(@(theta) beetleLogPosterior(theta, d), start, opts);
 
 %% Check convergence
-% Directions are unwrapped first: chains at theta and theta + 2*pi agree.
-rhat = zeros(ix.total, 1);
-ess = zeros(ix.total, 1);
 isDirection = false(ix.total, 1);
 isDirection([ix.mOn; ix.mOff; ix.b]) = true;
-for p = 1:ix.total
-    x = reshape(draws(:, p, :), [], numChains);
-    if isDirection(p)
-        x = reshape(unwrapCircular(x(:)), [], numChains);
-    end
-    rhat(p) = rhatClassic(x);
-    ess(p) = estimateESS(reshape(x, [], 1, numChains));
-end
-fprintf('\nDivergences: %d, largest R-hat: %.3f, smallest ESS: %.0f\n', ...
-    sum(stats.divergent(:)), max(rhat), min(ess));
-if sum(stats.divergent(:)) > 0 || max(rhat) > 1.01 || min(ess) < 400
-    warning('The chains have not converged. Do not interpret the estimates.');
-end
+[rhat, ess] = checkConvergence(draws, stats, isDirection);
 
 %% Results at the population level
 theta = reshape(permute(draws, [1 3 2]), [], ix.total);
@@ -67,27 +52,15 @@ post.kappaOn = softplus(theta(:, ix.a0) + theta(:, ix.a1));
 post.mOff = theta(:, ix.mOff);                                    % each beetle, light off
 post.mOnIndividual = theta(:, ix.mOn) + theta(:, ix.b);           % each beetle, light on
 
-rows = {'Mean direction of the population, light on (degrees)', post.mOn*180/pi
-        'Between-individual concentration, light on', post.kappaMu
-        'Within-individual concentration, light off', post.kappaOff
-        'Within-individual concentration, light on', post.kappaOn
-        'Change of the within-individual concentration', post.kappaOn - post.kappaOff};
-fprintf('\n%-54s %8s   %s\n', 'Parameter', 'Mean', '90% HDI');
-for i = 1:size(rows, 1)
-    x = rows{i, 2};
-    [low, high] = shortestInterval(x, 0.90);
-    if i == 1 % compass directions, 0 to 360 degrees
-        turn = 360*floor(mean(x)/360);
-        x = x - turn; low = low - turn; high = high - turn;
-    end
-    fprintf('%-54s %8.1f   %.1f to %.1f\n', rows{i, 1}, mean(x), low, high);
-end
+printEstimates({
+    'Mean direction of the population, light on (degrees)', post.mOn, 'direction'
+    'Between-individual concentration, light on', post.kappaMu, 'number'
+    'Within-individual concentration, light off', post.kappaOff, 'number'
+    'Within-individual concentration, light on', post.kappaOn, 'number'
+    'Change of the within-individual concentration', post.kappaOn - post.kappaOff, 'number'});
 
 %% Figure
 fig = plotBeetles(d, post);
 if saveFigures
-    figDir = fullfile(scriptDir, 'figures_circular');
-    if ~exist(figDir, 'dir'); mkdir(figDir); end
-    print(fig, fullfile(figDir, 'beetle_light_pollution.png'), '-dpng', '-r300');
-    print(fig, fullfile(figDir, 'beetle_light_pollution.pdf'), '-dpdf');
+    saveExampleFigure(fig, fullfile(scriptDir, 'figures_circular'), 'beetle_light_pollution');
 end
