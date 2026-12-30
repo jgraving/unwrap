@@ -352,3 +352,28 @@ locust_decision:
     results:
       - locust_decision/checks/results/direction_prior.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/86c2c69fa9e12bf67ef1c331dd49243d7a0354da/checks/priors
+
+periwinkle_rotation:
+  - script: periwinkle_rotation/checks/baseline_direction.py
+    drawing: link
+    question: Does the 2arctan link depend on where zero is if the baseline direction is outside it?
+    short: >-
+      No. Rotating the headings then only rotates the baseline. But the fit
+      depends on where the predictor is zero.
+    answer: >-
+      The study's 2arctan model has its intercept inside the link, as the default
+      von Mises link of brms does. Fisher and Lee (1992) add a baseline direction
+      outside the link instead. The script fits both forms to the recorded and the
+      rotated headings with four random seeds. With the intercept inside, all fits to
+      the recorded headings pass the sampling checks and none of the fits to the
+      rotated headings do. With the baseline outside, and the direction at the mean of
+      log distance as the baseline, the estimated mean directions at 5, 20 and 100 cm
+      agree within 2° before and after rotation in the seven of eight fits that pass.
+      In the other fit the chains disagree. The posterior has a second, much lower
+      peak, for both the recorded and the rotated headings, in which a chain can stay.
+      With the direction at a distance of 0 cm as the baseline, no fit passes, with or
+      without rotation. The predicted mean direction always stays within half a turn of
+      the baseline.
+    results:
+      - periwinkle_rotation/checks/results/baseline_direction_fits.csv
+      - periwinkle_rotation/checks/results/baseline_direction_estimates.csv
