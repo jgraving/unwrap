@@ -1,0 +1,90 @@
+study,model,every,start,steps,animals,median_steps,min_steps,divergences,max_rhat,min_ess_bulk,min_ess_tail
+bat_homing,pooled,1,0,13573,67,188.0,47.0,0,1.0093,410,755
+bat_homing,pooled,15,0,901,67,12.0,3.0,0,1.0043,709,313
+bat_homing,pooled,15,10,904,67,12.0,3.0,0,1.0092,394,242
+bat_homing,pooled,15,5,908,67,12.0,4.0,0,1.0222,198,90
+bat_homing,pooled,30,0,452,67,6.0,1.0,0,1.0067,919,780
+bat_homing,pooled,30,10,450,67,6.0,1.0,0,1.007,767,723
+bat_homing,pooled,30,15,449,67,6.0,1.0,0,1.0037,864,805
+bat_homing,pooled,30,20,455,67,6.0,2.0,0,1.0074,562,739
+bat_homing,pooled,30,25,454,67,6.0,1.0,0,1.0162,476,596
+bat_homing,pooled,30,5,453,67,6.0,2.0,0,1.0034,1196,1259
+bat_homing,vmu,1,0,13573,67,188.0,47.0,0,1.0023,2256,2190
+bat_homing,vmu,15,0,901,67,12.0,3.0,0,1.0098,332,317
+bat_homing,vmu,15,10,904,67,12.0,3.0,0,1.0316,182,241
+bat_homing,vmu,15,5,908,67,12.0,4.0,0,1.0049,325,373
+bat_homing,vmu,30,0,452,67,6.0,1.0,0,1.0055,875,1232
+bat_homing,vmu,30,10,450,67,6.0,1.0,0,1.0052,980,826
+bat_homing,vmu,30,15,449,67,6.0,1.0,0,1.0056,418,827
+bat_homing,vmu,30,20,455,67,6.0,2.0,0,1.0114,682,717
+bat_homing,vmu,30,25,454,67,6.0,1.0,0,1.0127,472,517
+bat_homing,vmu,30,5,453,67,6.0,2.0,0,1.005,1174,1106
+locust_decision,bimodal,1,0,2383,51,36.0,2.0,0,1.0026,2880,2752
+locust_decision,bimodal,5,0,497,51,8.0,1.0,0,1.0016,1817,1645
+locust_decision,bimodal,5,1,486,51,7.0,1.0,0,1.0025,1661,1371
+locust_decision,bimodal,5,2,477,50,7.5,1.0,0,1.0018,1926,2007
+locust_decision,bimodal,5,3,465,50,7.0,1.0,0,1.0019,1427,1957
+locust_decision,bimodal,5,4,458,50,7.0,1.0,0,1.002,1983,1799
+locust_decision,bimodal,9,0,287,51,4.0,1.0,0,1.0012,2232,2611
+locust_decision,bimodal,9,1,280,51,4.0,1.0,0,1.0013,2203,1607
+locust_decision,bimodal,9,2,272,50,4.0,1.0,0,1.0013,2125,1884
+locust_decision,bimodal,9,3,269,50,4.0,1.0,0,1.002,2055,2160
+locust_decision,bimodal,9,4,263,50,4.0,1.0,0,1.0013,2812,3065
+locust_decision,bimodal,9,5,261,48,4.0,1.0,0,1.0015,2633,2913
+locust_decision,bimodal,9,6,255,48,4.0,1.0,0,1.0013,2301,1789
+locust_decision,bimodal,9,7,250,48,4.0,1.0,0,1.0016,2488,1799
+locust_decision,bimodal,9,8,246,48,4.0,1.0,0,1.0017,2174,2241
+locust_decision,unimodal,5,0,497,51,8.0,1.0,0,1.0011,2701,5228
+locust_decision,unimodal,5,1,486,51,7.0,1.0,0,1.001,3130,5142
+locust_decision,unimodal,5,2,477,50,7.5,1.0,0,1.0013,3091,5112
+locust_decision,unimodal,5,3,465,50,7.0,1.0,0,1.0013,3360,5865
+locust_decision,unimodal,5,4,458,50,7.0,1.0,0,1.0011,3503,5658
+locust_decision,unimodal,9,0,287,51,4.0,1.0,0,1.0029,1049,673
+locust_decision,unimodal,9,1,280,51,4.0,1.0,0,1.0015,1253,1581
+locust_decision,unimodal,9,2,272,50,4.0,1.0,0,1.0016,3793,7432
+locust_decision,unimodal,9,3,269,50,4.0,1.0,0,1.0019,4158,5923
+locust_decision,unimodal,9,4,263,50,4.0,1.0,0,1.0014,4287,7806
+locust_decision,unimodal,9,5,261,48,4.0,1.0,0,1.0015,3379,3003
+locust_decision,unimodal,9,6,255,48,4.0,1.0,0,1.0013,4129,7328
+locust_decision,unimodal,9,7,250,48,4.0,1.0,0,1.0015,3215,5984
+locust_decision,unimodal,9,8,246,48,4.0,1.0,0,1.025,184,54
+locust_marching,Intercept-only,7,0,2914,454,,,0,1.0061,1440,1115
+locust_marching,Density,7,0,2914,454,,,0,1.007,1281,1292
+locust_marching,Order,7,0,2914,454,,,0,1.006,1385,1821
+locust_marching,Density + Order,7,0,2914,454,,,0,1.0067,1003,1859
+locust_marching,Density × Order,7,0,2914,454,,,0,1.005,1088,1711
+locust_marching,Intercept-only,7,2,2785,444,,,0,1.01,930,1315
+locust_marching,Density,7,2,2785,444,,,0,1.0057,1091,1274
+locust_marching,Order,7,2,2785,444,,,0,1.0046,1442,1676
+locust_marching,Density + Order,7,2,2785,444,,,0,1.0066,1224,1805
+locust_marching,Density × Order,7,2,2785,444,,,0,1.0055,1361,2026
+locust_marching,Intercept-only,7,4,2651,427,,,0,1.0065,1333,960
+locust_marching,Density,7,4,2651,427,,,0,1.0056,1313,617
+locust_marching,Order,7,4,2651,427,,,0,1.0069,1372,1642
+locust_marching,Density + Order,7,4,2651,427,,,0,1.0075,1362,1646
+locust_marching,Density × Order,7,4,2651,427,,,0,1.0057,1322,1424
+locust_marching,t_density * t_order,1,0,19015,454,34.0,1.0,0,1.0064,931,1341
+locust_marching,t_density * t_order,4,0,4927,454,9.0,1.0,0,1.0064,1203,1718
+locust_marching,t_density * t_order,4,1,4813,449,9.0,1.0,0,1.0051,1432,1803
+locust_marching,t_density * t_order,4,2,4694,444,9.0,1.0,0,1.0061,1183,1722
+locust_marching,t_density * t_order,4,3,4581,436,9.0,1.0,0,1.0067,1407,1593
+locust_marching,t_density * t_order,7,0,2914,454,5.0,1.0,0,1.005,1112,1941
+locust_marching,t_density * t_order,7,1,2849,449,5.0,1.0,0,1.0053,1036,1860
+locust_marching,t_density * t_order,7,2,2785,444,5.0,1.0,0,1.0055,1361,2026
+locust_marching,t_density * t_order,7,3,2718,436,5.0,1.0,0,1.0057,1221,1820
+locust_marching,t_density * t_order,7,4,2651,427,5.0,1.0,0,1.0047,1308,1944
+locust_marching,t_density * t_order,7,5,2577,416,5.0,1.0,0,1.0059,1226,1577
+locust_marching,t_density * t_order,7,6,2521,409,5.0,1.0,0,1.0086,1086,1546
+zebra_group_escape,+ neighbor alignment,1,0,5862,59,92.0,5.0,0,1.0066,1379,1668
+zebra_group_escape,+ neighbor alignment,4,0,1547,59,24.0,2.0,0,1.0032,1491,1374
+zebra_group_escape,+ neighbor alignment,4,1,1501,59,24.0,1.0,0,1.0043,1431,1835
+zebra_group_escape,+ neighbor alignment,4,2,1433,59,23.0,1.0,0,1.0045,1309,1347
+zebra_group_escape,+ neighbor alignment,4,3,1381,59,21.0,1.0,0,1.0031,1094,1236
+zebra_group_escape,+ neighbor alignment,8,0,832,59,13.0,1.0,0,1.0055,1147,1338
+zebra_group_escape,+ neighbor alignment,8,1,810,59,13.0,1.0,0,1.0038,1245,1188
+zebra_group_escape,+ neighbor alignment,8,2,765,59,12.0,1.0,0,1.0023,1072,1507
+zebra_group_escape,+ neighbor alignment,8,3,737,59,11.0,1.0,0,1.0044,1548,1128
+zebra_group_escape,+ neighbor alignment,8,4,715,59,11.0,1.0,0,1.0028,1472,1485
+zebra_group_escape,+ neighbor alignment,8,5,691,58,11.0,2.0,0,1.0038,1673,1545
+zebra_group_escape,+ neighbor alignment,8,6,668,58,11.0,2.0,0,1.0028,1485,1813
+zebra_group_escape,+ neighbor alignment,8,7,644,58,10.0,2.0,0,1.0052,1447,2053
