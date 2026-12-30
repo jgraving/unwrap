@@ -4,9 +4,10 @@ The MATLAB code in
 [`Matlab/`](https://github.com/jgraving/unwrap/tree/main/Matlab) fits the
 same circular models as the Python and R examples: a von Mises likelihood
 with the identity link for the mean direction (the likelihood is periodic,
-so no wrapping link is needed) and the softplus link for the concentration. There are two routes with other software, and neither depends on the
-Python or R environments. A third example fits the beetle study with a
-sampler of our own, and needs neither a toolbox nor Stan.
+so no wrapping link is needed) and the softplus link for the concentration.
+None of it needs Python or R. The scripts are worked examples, and MATLAB has no
+package like the Python and R ones. Start with the beetle example, which needs
+neither a toolbox nor Stan.
 
 | Route | Files | Needs |
 | --- | --- | --- |
@@ -32,7 +33,8 @@ saveFigures = true;   % write the figure to Matlab/figures_circular/
 run('Matlab/BeetleLightPollution.m')
 ```
 
-Leave out `quickTest` for the full run.
+Leave out `quickTest` for the full run, which took ten minutes in Octave on
+one processor core.
 
 | Function | Use |
 | --- | --- |
@@ -42,7 +44,19 @@ Leave out `quickTest` for the full run.
 | `shortestInterval(x, mass)` | Highest density interval of draws |
 | `plotBeetles(d, post)` | The figure |
 
-We tested the script in GNU Octave. We have not yet run it in MATLAB.
+The full run has no divergences and a largest R-hat of 1.003, and its estimates
+agree with the saved Python fit (posterior mean and 90% HDI):
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Mean direction of the population, light on | 208° [198°, 217°] | 207° [198°, 217°] |
+| Between-individual concentration, light on | 14.9 [6.8, 22.5] | 14.9 [6.7, 22.8] |
+| Within-individual concentration, light off | 5.0 [4.0, 6.0] | 5.0 [4.0, 6.0] |
+| Within-individual concentration, light on | 6.6 [5.1, 8.1] | 6.6 [5.1, 8.0] |
+
+We tested the script in GNU Octave. We have not yet run it in MATLAB. In
+Octave the figure needs a display: without one, Octave draws it with gnuplot,
+which misplaces labels.
 
 ## Native MATLAB sampling
 
