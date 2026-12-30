@@ -72,7 +72,8 @@ new_individual_plot <- function(density, data, condition_colors, flood_dir, floo
     geom_path(aes(y = radius(mean), alpha = "Model"), linewidth = pt(1.7)) +
     geom_point(data = means, aes(y = 1, alpha = "Data"), shape = 21, fill = "white",
       stroke = 0.9, size = 1.9) +
-    data_model_key(shape = c(21, NA), linetype = c("blank", "solid"), linewidth = pt(1.7)) +
+    data_model_key(shape = c(21, NA), linetype = c("blank", "solid"), linewidth = pt(1.7),
+                   order = 1) +
     geom_text(data = compass, aes(theta, r, label = label), inherit.aes = FALSE,
       colour = PAPER_MUTED, size = 7.5 / .pt, family = "Arial") +
     paper_arc(flood_dir - flood_halfwidth, flood_dir + flood_halfwidth, 1.15)

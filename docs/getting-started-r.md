@@ -145,6 +145,7 @@ in a library of their own, so that the pinned packages stay as they are:
 ```r
 stanli_library <- path.expand("~/R/unwrap-stanli")
 dir.create(stanli_library, recursive = TRUE, showWarnings = FALSE)
+Sys.setenv(MAKEFLAGS = "-j8")  # compile on 8 cores
 install.packages(c("stanli", "brms"), lib = stanli_library,
                  repos = c("https://seantalts.r-universe.dev",
                            "https://cloud.r-project.org"))
@@ -152,7 +153,11 @@ install.packages(c("stanli", "brms"), lib = stanli_library,
 
 If there is no prebuilt package for your system, as on Linux with R 4.5,
 R builds stanli from source with the C++ toolchain from step 2. This took
-two minutes on a computer with ten cores. Then run these lines in a new R
+about 4 minutes with 8 parallel jobs, and 25 minutes without the `MAKEFLAGS`
+line. You can ignore the warnings that the compiler prints. Do not also set `Ncpus` in
+`install.packages()`, because R then ignores `MAKEFLAGS`.
+
+Then run these lines in a new R
 session, before the first cell of the example:
 
 ```r
