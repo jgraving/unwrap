@@ -25,7 +25,7 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 A heading can be measured from north, from the shoreline, or from any other direction. This choice of the **reference direction** is arbitrary, so the conclusions of a circular regression should not depend on it. A model with this property is **rotation invariant** (or equivariant): rotating all headings rotates the estimated directions by the same angle, and changes nothing else.
 
-We test this with the headings of 31 small blue periwinkles (*Nodilittorina unifasciata*). The snails were moved down the shore, below the height at which they normally live, and the distance and the heading that each one moved were recorded ([Fisher 1993](https://doi.org/10.1017/CBO9780511564345), Appendix B.20). We ask how the heading changes with the distance. We fit each model twice: to the headings as they were recorded, and to the same headings after adding 90° to all of them.
+We test this with the headings of 31 small blue periwinkles (*Austrolittorina unifasciata*). The snails were moved down the shore, below the height at which they normally live, and the distance and the heading that each one moved were recorded ([Fisher 1993](https://doi.org/10.1017/CBO9780511564345), Appendix B.20). We ask how the heading changes with the distance. We fit each model twice: to the headings as they were recorded, and to the same headings after adding 90° to all of them.
 
 | Question | Model | Same answer for the recorded and the rotated headings? |
 | --- | --- | --- |
