@@ -4,15 +4,59 @@ The MATLAB code in
 [`Matlab/`](https://github.com/jgraving/unwrap/tree/main/Matlab) fits the
 same circular models as the Python and R examples: a von Mises likelihood
 with the identity link for the mean direction (the likelihood is periodic,
-so no wrapping link is needed) and the softplus link for the concentration. There are two routes, and neither depends on the
-Python or R environments.
+so no wrapping link is needed) and the softplus link for the concentration.
+None of it needs Python or R. The scripts are worked examples, and MATLAB has no
+package like the Python and R ones. Start with the beetle example, which needs
+neither a toolbox nor Stan.
 
 | Route | Files | Needs |
 | --- | --- | --- |
+| Our own sampler | [`BeetleLightPollution.m`](#beetlelightpollutionm-a-multilevel-model-of-real-data) | Nothing else. Runs in MATLAB and GNU Octave |
 | Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, [helper functions](#helper-functions) | Statistics and Machine Learning Toolbox (`hmcSampler`) |
 | MATLAB with Stan | `UnwrapStan.m` | MatlabStan, MatlabProcessManager and CmdStan |
 
 All angles are in radians unless a name or argument says degrees.
+
+## `BeetleLightPollution.m`: a multilevel model of real data
+
+[`BeetleLightPollution.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/BeetleLightPollution.m)
+fits the main model of the
+[beetle example](notebooks/beetle_light_pollution.ipynb) with the same data and
+priors as the Python and R versions: ten beetles leave an arena with a
+floodlight off and on. It downloads the data, draws four chains, checks their
+convergence, prints the estimates and draws a figure. The model is written out
+in `beetleLogPosterior`, which you can copy and change for your own data.
+
+```matlab
+quickTest = true;     % short chains (200 warm-up, 200 draws) to check that it runs
+saveFigures = true;   % write the figure to Matlab/figures_circular/
+run('Matlab/BeetleLightPollution.m')
+```
+
+Leave out `quickTest` for the full run, which took ten minutes in Octave on
+one processor core.
+
+| Function | Use |
+| --- | --- |
+| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth`. Returns a draws × parameters × chains array, and the divergences, tree depths and step sizes |
+| `beetleData(dataFile)` | Read the exit directions, and download them if the file is missing |
+| `beetleLogPosterior(theta, d)`, `beetleParameters(J)` | The model: its log posterior and analytic gradient, and the position of each parameter in `theta` |
+| `shortestInterval(x, mass)` | Highest density interval of draws |
+| `plotBeetles(d, post)` | The figure |
+
+The full run has no divergences and a largest R-hat of 1.003, and its estimates
+agree with the saved Python fit (posterior mean and 90% HDI):
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Mean direction of the population, light on | 208° [198°, 217°] | 207° [198°, 217°] |
+| Between-individual concentration, light on | 14.9 [6.8, 22.5] | 14.9 [6.7, 22.8] |
+| Within-individual concentration, light off | 5.0 [4.0, 6.0] | 5.0 [4.0, 6.0] |
+| Within-individual concentration, light on | 6.6 [5.1, 8.1] | 6.6 [5.1, 8.0] |
+
+We tested the script in GNU Octave. We have not yet run it in MATLAB. In
+Octave the figure needs a display: without one, Octave draws it with gnuplot,
+which misplaces labels.
 
 ## Native MATLAB sampling
 
@@ -175,10 +219,10 @@ or plotting chains.
 
 ## GNU Octave
 
-The model code runs under [GNU Octave](https://octave.org) 8 with the
-`statistics` package: `makeModel`, `makeIndividualModel`,
-`unwrapLogPosterior` (its analytic gradient agrees with finite
-differences), `pointwiseLogLik`, `psisLoo` and the circular helpers all
-work. The scripts do not run as they stand, because Octave has no
-`hmcSampler`, `readtable`, `table`, `compose` or `tiledlayout`. Use
-Octave to check the model functions, and MATLAB to fit.
+`BeetleLightPollution.m` runs as it is in [GNU Octave](https://octave.org) 7
+or newer, without packages. The other scripts do not run in Octave, because
+it has no `hmcSampler`, `readtable`, `table`, `compose` or `tiledlayout`, and
+MatlabStan is written for MATLAB. Of their helper functions, `makeModel`,
+`unwrapLogPosterior`, `pointwiseLogLik`, `psisLoo` and the circular
+statistics work in Octave, and `makeIndividualModel` does not (it uses
+`compose`).

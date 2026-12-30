@@ -1,3 +1,9 @@
+Start here: BeetleLightPollution.m
+----------------------------------
+A multilevel model of real data (dung beetles and a floodlight).
+Needs no toolbox and no Stan. Runs in MATLAB and in GNU Octave.
+Open it and run it. Set quickTest = true first for a run of about a minute.
+
 Native MATLAB examples
 ----------------------
 MatlabOnly.m is a small circular regression example.
