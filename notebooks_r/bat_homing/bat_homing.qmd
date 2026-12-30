@@ -33,8 +33,8 @@ We keep every bearing of the flight, and describe it with a **von Mises–unifor
 | --- | --- | --- |
 | Do the treatments change the bearings? | Single von Mises (vM) | One concentration around the bat's own direction |
 | Do flights also contain exploration? | von Mises–uniform mixture (vMU), all treatments | A von Mises component for directed travel, and a uniform component for exploration |
-| Does it matter which senses are disturbed? | Mixture, control vs eye cover | As above, with the same effect for the three treatments with covered eyes |
-| Is there an effect of the treatments at all? | Mixture, no treatment | As above, without an effect of the treatments |
+| Does it matter which senses are disturbed? | Mixture, pooled treatments | As above, with the same effect for the three treatments with covered eyes |
+| Is there an effect of the treatments at all? | Mixture, no treatments | As above, without an effect of the treatments |
 
 We compare the first two models by how well they predict single bearings, and the three mixtures by how well they predict a held-out individual. Then we use the mixture with all treatments to describe how directed and how precise the flights are.
 
@@ -556,7 +556,7 @@ The next table shows that all four fits converged: no divergences, $\hat R$ belo
 #| cell-id: "sampling-checks"
 do.call(rbind, lapply(list(
   "Single von Mises" = fit_single, "Mixture, all treatments" = fit_all,
-  "Mixture, control vs eye cover" = fit_eyes, "Mixture, no treatment" = fit_none),
+  "Mixture, pooled treatments" = fit_eyes, "Mixture, no treatments" = fit_none),
   bat_sampling_checks))
 ```
 
@@ -571,8 +571,8 @@ The treatments were applied to whole bats. To test their effect, we therefore as
 scores <- read.csv(file.path(repo_root, "notebooks", "bat_homing", "checks", "results",
                              "treatment_loio.csv"))
 new_bat <- do.call(rbind, lapply(list(
-  c("elpd_eyes", "Control vs eye cover"), c("elpd_all", "All treatments"),
-  c("elpd_none", "No treatment")), function(model) {
+  c("elpd_eyes", "Pooled treatments"), c("elpd_all", "All treatments"),
+  c("elpd_none", "No treatments")), function(model) {
     difference <- scores[[model[1]]] - scores$elpd_eyes
     data.frame(label = model[2], elpd = sum(scores[[model[1]]]), delta_elpd = sum(difference),
                se_delta_elpd = sqrt(length(difference) * var(difference)))
@@ -583,7 +583,7 @@ save_figure(p_new_bat, "elpd_new_bat", 4.2, 1.4)
 data.frame(new_bat[1], round(new_bat[2:4], 2))
 ```
 
-The figure shows the difference in ELPD from the best model, with one standard error of the difference across individuals. The model with one effect of covered eyes scores best, but all three models are close. Without the treatments, the score is 2.7 lower (SE 2.6). With a separate effect for each treatment, it is 0.8 lower (SE 2.9). No bat has a Pareto $k$ above 0.7.
+The figure shows the difference in ELPD from the best model, with one standard error of the difference across individuals. The model with one effect of covered eyes (pooled treatments) scores best, but all three models are close. Without the treatments, the score is 2.7 lower (SE 2.6). With a separate effect for each treatment, it is 0.8 lower (SE 2.9). No bat has a Pareto $k$ above 0.7.
 
 The data therefore give only weak support for an effect of the treatments on the flight of the bats, and no support for additional effects of the magnet or of anosmia. This is because bats of the same treatment differ so much. In the following sections, we use the mixture with all treatments, so that every group is described by its own estimates.
 
