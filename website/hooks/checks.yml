@@ -295,6 +295,30 @@ locust_marching:
       - locust_marching/checks/results/link_fits.csv
       - locust_marching/checks/results/link_effects.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/c12d2b514248883ee74d6f07fd2f8ebb3434bba6/checks/link
+  - script: locust_marching/checks/autoregression.py
+    drawing: lag
+    question: Do the effects of density and order hold when each heading can follow the one before it?
+    short: >-
+      Yes. The study's model slightly overestimates how directed individuals are and
+      underestimates how closely they agree, mostly at low order and low density.
+    answer: >-
+      Yes. The headings of an individual are correlated, and the study's model treats
+      them as independent. This model adds a pull toward the previous heading, a von
+      Mises autoregression. From order 0 to 1, the mean resultant length of a typical
+      individual's headings rises from 0.20 [0.16, 0.24] to 0.84 [0.82, 0.86] (0.29
+      to 0.85 in the study's model), and that of the individuals' mean directions from
+      0.23 [0.09, 0.35] to 0.92 [0.90, 0.93] (0.14 to 0.90). Refits of the study's model
+      to every 7th step differ from it in the same way. The residual autocorrelation
+      between successive steps falls from 0.51 to 0.03, and the model predicts a new
+      individual better (ELPD +4,738, SE 326). The study keeps the simpler model because
+      its concentration says directly how closely the headings of an individual agree.
+    results:
+      - locust_marching/checks/results/autoregression_fits.csv
+      - locust_marching/checks/results/autoregression_resultant_lengths.csv
+      - locust_marching/checks/results/autoregression_autocorrelation.csv
+      - locust_marching/checks/results/autoregression_parameters.csv
+      - locust_marching/checks/results/autoregression_recovery.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/248e28f9971003de18e055322621abcf9cfa58ce/checks/autoregression
   - script: locust_marching/checks/integrated_directions.py
     drawing: integrate
     question: Do the results change when we integrate out each locust's mean direction instead of sampling it?
