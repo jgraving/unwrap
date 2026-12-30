@@ -53,7 +53,7 @@ def stacked(path, thin=1):
 @jax.jit
 def log_likelihood_at(y, start, points):
     """The log-likelihood of one bat's steps (rows in order, ``start`` at each
-    run) at every row of ``points``: ``mu``, ``eta_kappa``, ``logit_w`` and, for
+    sequence) at every row of ``points``: ``mu``, ``eta_kappa``, ``logit_w`` and, for
     the HMM, ``logit_rho``."""
     mu, kappa = points[:, 0], jax.nn.softplus(points[:, 1])
     w = jax.nn.sigmoid(points[:, 2])
@@ -154,7 +154,7 @@ def marginal_log_likelihood(draws, design, coding, markov, *, n_points, seed):
     mean = np.stack([m.population_predictor(draws, k, coding) for k in keys], -1)  # (S, levels, keys)
     sd = np.stack([draws[m.POPULATION[k][2]] for k in keys[1:]], -1)
     S = len(sd)
-    first = np.r_[True, np.diff(design.run) != 0]
+    first = np.r_[True, np.diff(design.sequence) != 0]
     out, n_eff = np.empty((S, design.n_individuals)), np.empty((S, design.n_individuals))
     for i in range(design.n_individuals):
         centre = mean[:, level[i]]

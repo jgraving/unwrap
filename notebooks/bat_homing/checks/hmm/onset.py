@@ -7,7 +7,7 @@ with the direction and concentration of each bat in the mixture
 (``bat_homing.directedness``). This script asks whether that
 description holds in the HMM:
 
-* the probability that each step is directed given its whole run (forward-backward
+* the probability that each step is directed given its whole sequence (forward-backward
   algorithm, ``states.py``), which uses the order of the steps, around the onsets of
   the mixture, on which the HMM had no influence;
 * the onset from the HMM's own states: the split of the flight that puts the most
@@ -62,11 +62,11 @@ def state_onset(p):
 
 def straightness(design, state, window=25):
     """How straight the flight is over ``window`` steps (500 m): the median, over stretches
-    of one run, of the mean resultant length of the bearings, for stretches whose mean
+    of one sequence, of the mean resultant length of the bearings, for stretches whose mean
     probability of the directed state is below 0.2 and above 0.8."""
     found = {"undirected": [], "directed": []}
-    for run in np.unique(design.run):
-        rows = np.flatnonzero(design.run == run)
+    for sequence in np.unique(design.sequence):
+        rows = np.flatnonzero(design.sequence == sequence)
         for first in range(0, len(rows) - window + 1, window):
             part = rows[first:first + window]
             p = state[part].mean()
@@ -88,8 +88,8 @@ def main():
     draws = {name: thinned(args.fits, name, args.draws) for name in ("mixture", "hmm")}
     states = directed_draws(draws["hmm"], design, True)
     turn = np.full(len(design.y), np.nan)
-    same_run = np.r_[False, np.diff(design.run) == 0]
-    turn[same_run] = np.abs(np.rad2deg(circ_dist(design.y[1:], design.y[:-1])))[same_run[1:]]
+    same_sequence = np.r_[False, np.diff(design.sequence) == 0]
+    turn[same_sequence] = np.abs(np.rad2deg(circ_dist(design.y[1:], design.y[:-1])))[same_sequence[1:]]
     turns = {"before": [], "after": []}
     parameters = {name: m.individual_parameters(draws[name], design, "full", name == "hmm") for name in draws}
     for name, individuals in parameters.items():

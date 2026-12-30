@@ -4,7 +4,7 @@
     python fit.py --out fits --simulated 1 --model mixture
     python recovery.py --fits fits --seeds 1 2 3 --out results
 
-Each simulated data set has the bats, treatments and runs of the real one, with
+Each simulated data set has the bats, treatments and sequences of the real one, with
 headings from the HMM at :data:`TRUTH`.
 """
 from __future__ import annotations

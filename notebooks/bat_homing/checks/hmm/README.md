@@ -51,7 +51,7 @@ bat, the probability of a direction more than 60° from the most probable one is
 
 ## Files
 
-- `steps.py`: the 13,573 steps of the study's mixture, in order and with the uninterrupted run that each
+- `steps.py`: the 13,573 steps of the study's mixture, in order and with the uninterrupted sequence that each
   belongs to
 - `model.py`: both models, for NumPyro
 - `fit.py`: samples a model and checks its convergence
@@ -59,7 +59,7 @@ bat, the probability of a direction more than 60° from the most probable one is
 - `compare.py`: treatment effects, and the autocorrelation that each model leaves
 - `group_loo.py`: prediction of whole left-out bats
 - `residual_intervals.py`: the residual autocorrelation with intervals over bats
-- `states.py`: the probability that each step is directed, given its whole run
+- `states.py`: the probability that each step is directed, given its whole sequence
 - `onset.py`: the onset of directed flight and the directedness around it in both models, and how
   straight directed and undirected flight is
 - `direction_modes.py`, `near_directions.py`: the modes of the bats' mean directions

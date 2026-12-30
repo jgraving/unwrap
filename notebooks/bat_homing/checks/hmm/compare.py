@@ -13,7 +13,7 @@ Writes three tables:
   persistence and the mean length of a directed bout;
 * ``residual_autocorrelation.csv``: the autocorrelation of each step's unit vector
   minus its expectation. The mixture expects the same of every step of a bat, and
-  the HMM's expectation uses the bat's earlier steps in the run;
+  the HMM's expectation uses the bat's earlier steps in the sequence;
 * ``simulated_autocorrelation.csv``: the autocorrelation of the headings around each
   bat's mean, observed and in headings simulated from each model.
 """
@@ -105,7 +105,7 @@ def expected_vectors(draws, design, markov):
         @jax.jit
         def predicted(mu, kappa, w, rho):
             b = design.individual
-            return predict_directed(design.y, mu[b], kappa[b], w[b], rho[b], design.runs)
+            return predict_directed(design.y, mu[b], kappa[b], w[b], rho[b], design.sequences)
 
         for s in range(len(w)):
             share[s] = np.asarray(predicted(individuals["mu"][s], kappa[s], w[s], rho[s]))
@@ -120,7 +120,7 @@ def thinned(fits, model, n):
 
 def autocorrelation_tables(fits, models, design, *, n_simulated=200, seed=1):
     rng = np.random.default_rng(seed)
-    steps = Steps(design.individual, design.run)
+    steps = Steps(design.individual, design.sequence)
     residual, simulated = [], []
     observed = heading_autocorrelation(design.y, steps, LAGS)
     simulated.append(observed.assign(source="observed"))

@@ -15,6 +15,8 @@ All intervals are central intervals. The guide
 `Rediscretizing trajectories <https://circularstats.org/unwrap/rediscretization/>`_
 explains how to choose the step length.
 """
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -34,12 +36,15 @@ class Steps:
     group : array_like
         The group of each step: the sampling unit, such as an individual. The bootstraps
         and permutations resample groups.
-    run : array_like, optional
-        The run of each step, such as a recording or a flight. Steps of different runs
-        never follow each other. By default each group is one run.
+    sequence : array_like, optional
+        The sequence of each step: an uninterrupted stretch of steps, such as a
+        recording or a flight. Steps of different sequences never follow each other. By
+        default each group is one sequence.
     position : array_like of int, optional
-        The position of each step along its run. A position without a step is a gap. By
-        default the rows of a run are in order and have no gaps.
+        The position of each step along its sequence. A position without a step is a gap.
+        By default the rows of a sequence are in order and have no gaps.
+    run : array_like, optional
+        The old name of ``sequence``. It still works, with a warning, and will be removed.
 
     Attributes
     ----------
@@ -49,15 +54,15 @@ class Steps:
         The group of each step as a number from 0.
     n_groups : int
         Number of groups.
-    run : numpy.ndarray of int
-        The run of each step as a number from 0.
+    sequence : numpy.ndarray of int
+        The sequence of each step as a number from 0.
     position : numpy.ndarray of int
-        The position of each step along its run.
+        The position of each step along its sequence.
 
     Raises
     ------
     ValueError
-        If a step has no position, or two steps of a run have the same one.
+        If a step has no position, or two steps of a sequence have the same one.
 
     Examples
     --------
@@ -70,27 +75,39 @@ class Steps:
     [(0, 1), (1, 2), (3, 4)]
     """
 
-    def __init__(self, group, run=None, position=None):
+    def __init__(self, group, sequence=None, position=None, *, run=None):
+        if run is not None:
+            if sequence is not None:
+                raise TypeError("give sequence, not run as well: run is its old name")
+            warnings.warn("the argument run of Steps is now called sequence", FutureWarning,
+                          stacklevel=2)
+            sequence = run
         self.group = np.asarray(group)
         self.code = pd.factorize(self.group)[0]
         self.n_groups = int(self.code.max()) + 1
-        labels = [self.code] if run is None else [self.code, np.asarray(run)]
-        self.run = pd.MultiIndex.from_arrays(labels).factorize()[0]
-        self.position = (pd.Series(self.run).groupby(self.run).cumcount().to_numpy()
+        labels = [self.code] if sequence is None else [self.code, np.asarray(sequence)]
+        self.sequence = pd.MultiIndex.from_arrays(labels).factorize()[0]
+        self.position = (pd.Series(self.sequence).groupby(self.sequence).cumcount().to_numpy()
                          if position is None else np.asarray(position))
         if pd.isna(self.position).any():
             raise ValueError("a step has no position; leave out the row and its position "
                              "becomes a gap")
-        self.key = pd.MultiIndex.from_arrays([self.run, self.position])
+        self.key = pd.MultiIndex.from_arrays([self.sequence, self.position])
         self.known_pairs = {}
         if not self.key.is_unique:
-            raise ValueError("two steps of one run have the same position")
+            raise ValueError("two steps of one sequence have the same position")
 
     def __len__(self):
         return self.code.size
 
+    @property
+    def run(self):
+        """The old name of ``sequence``."""
+        warnings.warn("Steps.run is now called Steps.sequence", FutureWarning, stacklevel=2)
+        return self.sequence
+
     def pairs(self, lag=1):
-        """Rows of every pair of steps that are ``lag`` steps apart in the same run.
+        """Rows of every pair of steps that are ``lag`` steps apart in the same sequence.
 
         Parameters
         ----------
@@ -103,7 +120,7 @@ class Steps:
             The rows of the earlier and of the later step of each pair.
         """
         if lag not in self.known_pairs:
-            j = self.key.get_indexer(pd.MultiIndex.from_arrays([self.run, self.position + lag]))
+            j = self.key.get_indexer(pd.MultiIndex.from_arrays([self.sequence, self.position + lag]))
             i = np.flatnonzero(j >= 0)
             self.known_pairs[lag] = i, j[i]
         return self.known_pairs[lag]
@@ -488,7 +505,7 @@ def shuffle_turns(y, steps, rng):
     """Rebuild the headings from the turns of each group in random order.
 
     The result is a correlated random walk with the turns of the group. Every unbroken
-    run of steps keeps its first heading and every group keeps its turns, but successive
+    stretch of steps keeps its first heading and every group keeps its turns, but successive
     turns are independent.
 
     Parameters
@@ -522,7 +539,7 @@ def shuffle_turns(y, steps, rng):
     rows = np.flatnonzero(np.isfinite(turn))
     code = steps.code[rows]
     turn[rows[np.argsort(code, kind="stable")]] = turn[rows[np.lexsort((rng.random(len(rows)), code))]]
-    order = np.lexsort((steps.position, steps.run))
+    order = np.lexsort((steps.position, steps.sequence))
     turn, y = turn[order], y[order]
     first = np.isnan(turn)
     chain = np.cumsum(first) - 1
