@@ -344,7 +344,7 @@ TARGET_NAMES = ("graphical-abstract", "beetle-light-pollution", "zebra-group-esc
                 "locust-marching-supplements",
                 "locust-decision-supplements", "normative-mechanistic", "bear-activity",
                 "example-figures",
-                "interpretation-cartoons", "kappa-reference")
+                "interpretation-cartoons", "kappa-reference", "sandhopper")
 
 #: paper figures drawn by the notebook-figure scripts, under the paper's names
 LOCUST_DENSITY_SUPPLEMENTS = (
@@ -501,6 +501,9 @@ def targets(cache: Path, offline: bool, only: set | None,
         Target("kappa-reference", "paper_figures/kappa_reference.py",
                {n: n for n in ("kappa_reference_points.pdf", "kappa_reference_points.png")},
                numbers=("kappa_reference_points.json",)),
+        # downloads the headings, which this repository does not hold
+        Target("sandhopper", "paper_figures/sandhopper/figure.py",
+               {n: n for n in ("sandhopper_consistency.pdf", "sandhopper_consistency.png")}),
     ]
     assert tuple(t.name for t in out) == TARGET_NAMES
     out = [t for t in out if want(t.name)]
