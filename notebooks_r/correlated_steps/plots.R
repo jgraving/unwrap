@@ -54,7 +54,7 @@ HAC_X_LABELS <- c("body lengths" = "Separation (body lengths)", m = "Separation 
 # list(residual = hac_residual_acf(), heading = hac_heading_acf()).
 hac_plot_autocorrelation <- function(results, studies = names(HAC_PANEL_TITLES)) {
   keys <- c("Residual", "Heading, centered per individual",
-            "Residual, permutation null (90%)")
+            "Random (90%)")
   colours <- setNames(c(HAC_BLUE, HAC_DARK, HAC_GREY), keys)
   panels <- lapply(seq_along(studies), function(i) {
     key <- studies[i]
