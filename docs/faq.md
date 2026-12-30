@@ -242,10 +242,10 @@ the logit link for the weight.
   Links that squash the predictor into one turn, such as $2\arctan$, have
   gradients that vanish far from zero.
 - **Concentration: softplus**, $\kappa=\log(1+e^{\eta})$. It keeps
-  $\kappa$ positive with a gradient between 0 and 1, so it is generally
-  more stable to sample. It's worth comparing with a log link, which allows
-  larger changes in $\kappa$ and predicted better for several of our
-  datasets.
+  $\kappa$ positive, and a coefficient is approximately a difference in
+  $\kappa$. With a log link, a coefficient describes a ratio, which suits
+  concentrations that vary widely.
+  [Which one to use](links.md#which-one-to-use) explains how to choose.
 - **Mixture weight: logit.** It keeps the weight between 0 and 1.
 
 Wrap reported angles with `circular_modulo` afterwards; that is for
