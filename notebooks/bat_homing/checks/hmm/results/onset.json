@@ -1,0 +1,76 @@
+{
+ "mixture": {
+  "last_km_before": 0.318,
+  "first_km_after": 0.686
+ },
+ "mixture_undirected_baseline": {
+  "last_km_before": 0.342,
+  "first_km_after": 0.324
+ },
+ "mixture_directed_baseline": {
+  "last_km_before": 0.658,
+  "first_km_after": 0.676
+ },
+ "hmm_states_at_mixture_onset": {
+  "last_km_before": 0.119,
+  "first_km_after": 0.846
+ },
+ "hmm_at_mixture_onset": {
+  "last_km_before": 0.211,
+  "first_km_after": 0.666
+ },
+ "hmm": {
+  "last_km_before": 0.289,
+  "first_km_after": 0.722
+ },
+ "hmm_undirected_baseline": {
+  "last_km_before": 0.268,
+  "first_km_after": 0.266
+ },
+ "hmm_directed_baseline": {
+  "last_km_before": 0.732,
+  "first_km_after": 0.734
+ },
+ "hmm_states": {
+  "last_km_before": 0.209,
+  "first_km_after": 0.958
+ },
+ "onsets": {
+  "individuals_with_onset_in_both": 66,
+  "never_directed_mixture": 0,
+  "never_directed_hmm": 1,
+  "same_step": 28,
+  "within_100_m": 44,
+  "median_shift_m": 20.0,
+  "largest_shift_m": 5680.0,
+  "inside_mixture_region": 52,
+  "onset_after_first_step_hmm": 62,
+  "states_higher_after": 62,
+  "one_peak_mixture": 50,
+  "one_peak_hmm": 50
+ },
+ "onsets_from_states": {
+  "individuals_with_onset_in_both": 67,
+  "within_100_m": 53,
+  "median_shift_m": 20.0,
+  "largest_shift_m": 2280.0,
+  "later_by_500_m": 8,
+  "earlier_by_500_m": 1,
+  "mean_share_of_steps_on_the_right_side": 0.896,
+  "median_switches": 3.0
+ },
+ "median_turn_deg": {
+  "before": 15.0,
+  "after": 11.5
+ },
+ "straightness_500_m": {
+  "undirected": {
+   "stretches": 90,
+   "median_resultant_length": 0.539
+  },
+  "directed": {
+   "stretches": 285,
+   "median_resultant_length": 0.914
+  }
+ }
+}

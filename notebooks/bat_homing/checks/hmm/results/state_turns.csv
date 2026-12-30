@@ -1,0 +1,5 @@
+model,state,share_of_steps,successive_pairs,median_turn_deg,turns_below_30_deg,headings_beyond_90_deg
+hmm,directed,0.6291,8337,10.7882,0.8161,0.0213
+hmm,undirected,0.2485,3203,14.1234,0.689,0.622
+mixture,directed,0.6985,9078,11.3606,0.7952,0.0906
+mixture,undirected,0.0625,700,10.5596,0.7743,0.8597

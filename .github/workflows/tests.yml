@@ -74,11 +74,11 @@ jobs:
       - name: Create environment
         run: uv venv
       - name: Install with the jax extra
-        run: uv pip install -e '.[test,jax]'
+        run: uv pip install -e '.[test,jax]' numpyro
       - name: Record versions
-        run: uv pip freeze | grep -i -E '^(jax|jaxlib|numpy|scipy)=='
-      - name: Run the LOIO tests
-        run: uv run --no-project python -m pytest -q tests/test_loo_group_jax.py tests/test_loo_group.py tests/test_loo_group_general.py tests/test_zebra_decomposition_jax.py
+        run: uv pip freeze | grep -i -E '^(jax|jaxlib|numpyro|numpy|scipy)=='
+      - name: Run the tests that need JAX
+        run: uv run --no-project python -m pytest -q tests/test_loo_group_jax.py tests/test_loo_group.py tests/test_loo_group_general.py tests/test_zebra_decomposition_jax.py tests/test_hmm.py tests/test_bats_hmm.py tests/test_api_reference.py
 
   build:
     name: Build and install distributions

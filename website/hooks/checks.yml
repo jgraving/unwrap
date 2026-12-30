@@ -89,6 +89,29 @@ bat_homing:
       choice, and the script treats the steps as independent.
     results:
       - bat_homing/checks/results/one_switch.csv
+  - script: bat_homing/checks/hmm/
+    drawing: trace
+    question: Do the bat results hold if successive steps depend on each other?
+    short: >-
+      Mostly. With covered eyes, the bats still head toward the goal less often.
+      But the share of directed steps now drops too, which it does not in the
+      study's mixture.
+    answer: >-
+      The study's mixture treats steps as independent. The scripts fit a hidden
+      Markov model (HMM), in which a step can keep the component of the previous
+      one. Covered eyes lower the probability of a heading within 30° of the goal
+      by the same amount in both models (-0.11 [-0.17, -0.05], mean and 90% HDI),
+      and the concentration of directed headings in both. The mixture weight of
+      the directed component drops only in the HMM (-0.11 [-0.18, -0.03], and
+      0.00 [-0.04, 0.03] in the mixture). The HMM predicts a new bat much better
+      (ELPD +2,448, SE 282), but much of the dependence between steps remains
+      (0.68 between successive residuals, and 0.75 in the mixture). The fits
+      depend on their starting values: the first ones did not converge, and the
+      final ones do.
+    results:
+      - bat_homing/checks/hmm/results/convergence.csv
+      - bat_homing/checks/hmm/results/effects.csv
+    fits: https://github.com/jgraving/unwrap-fits/tree/9d8c5ed9f642bfc9dce9170c9af353e0d8e6ccaf/checks/bat_hmm
   - script: bat_homing/checks/treatment_loio/
     drawing: leave_out
     question: Does knowing a bat's treatment help to predict its flight?

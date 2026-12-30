@@ -1,0 +1,17 @@
+fit,start,draws,max_rhat,max_rhat_param,min_ess_bulk,min_ess_tail,divergences,passed
+hmm_full,random,4000,1.7378,mu_tag[0],6,104,0,False
+hmm_full,mean,4000,1.0061,mu0,565,873,0,True
+hmm_full_simulated1,mean,4000,1.0023,mu_treat[1],1499,2867,0,True
+hmm_full_simulated2,mean,4000,1.0042,mu_treat[1],1133,2052,0,True
+hmm_full_simulated3,mean,4000,1.0035,mu_treat[1],1204,2141,0,True
+hmm_null,random,4000,1.741,mu_tag[0],6,92,0,False
+hmm_null,mean,4000,1.0233,mu_tag[20],452,183,0,False
+hmm_null,mean,14000,1.0048,mu0,1338,686,0,True
+hmm_pooled,random,4000,1.5343,mu_tag[0],7,27,0,False
+hmm_pooled,mean,4000,1.5295,mu_tag[27],8,28,0,False
+hmm_pooled,mode,4000,1.0044,mu_tag[5],594,397,0,False
+hmm_pooled,mode,14000,1.0028,eta_kappa_tag[20],1695,832,0,True
+mixture_full,mean,4000,1.0026,mu_tag[18],1748,3239,0,True
+mixture_full_simulated1,mean,4000,1.0014,logit_p_tag[22],1893,3782,0,True
+mixture_full_simulated2,mean,4000,1.0034,mu_tag[19],1355,2661,0,True
+mixture_full_simulated3,mean,4000,1.0038,mu0,1539,2917,0,True

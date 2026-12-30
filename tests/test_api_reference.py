@@ -16,6 +16,8 @@ MODULES = sorted(path.stem for path in PAGES.glob("*.md"))
 
 # Modules without a page: internal ones, and tools of the example notebooks.
 NOT_LISTED = {"cells", "colab", "integrals", "pinned"}
+# Optional packages that a module cannot be imported or tested without.
+NEEDS = {"trajectory": "numba", "targets": "shapely", "hmm": "jax"}
 # Other names for a function, and the dictionaries of links that the page describes.
 ALIASES = {"link": {"shifted_modulo", "rotated_modulo", "NUMPY_LINKS", "PYMC_LINKS", "BAMBI_LINKS"}}
 
@@ -67,8 +69,8 @@ def test_every_module_has_a_page():
 
 @pytest.mark.parametrize("name", MODULES)
 def test_public_functions_are_documented(name):
-    if name in ("trajectory", "targets"):
-        pytest.importorskip("numba" if name == "trajectory" else "shapely")
+    if name in NEEDS:
+        pytest.importorskip(NEEDS[name])
     problems = {}
     for label, thing in public(name).items():
         if label in ALIASES.get(name, ()):
@@ -106,8 +108,8 @@ class CloseNumbers(doctest.OutputChecker):
 
 @pytest.mark.parametrize("name", MODULES)
 def test_examples_run(name, monkeypatch, tmp_path):
-    if name == "trajectory":
-        pytest.importorskip("numba")
+    if name in NEEDS:
+        pytest.importorskip(NEEDS[name])
     import matplotlib
     matplotlib.use("Agg")
     module = importlib.import_module(f"unwrap.{name}")
