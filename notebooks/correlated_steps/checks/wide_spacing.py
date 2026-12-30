@@ -186,6 +186,10 @@ def step_elpd(model, idata):
 
 def run(study, label, every, start, full):
     df = data.thin(full, every, start)
+    if study == "locust_decision":
+        # The models number the locusts from 0 without gaps, but a later starting
+        # step leaves out locusts with few steps.
+        df["animal_id"] = pd.factorize(df["animal_id"], sort=True)[0]
     n = df.groupby("animal").size()
     row = {"study": study, "model": label, "every": every, "start": start, "steps": len(df),
            "animals": len(n), "median_steps": float(n.median()), "min_steps": int(n.min())}
