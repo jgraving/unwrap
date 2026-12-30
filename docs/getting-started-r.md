@@ -154,11 +154,11 @@ install.packages(c("stanli", "brms"), lib = stanli_library,
 If there is no prebuilt package for your system, as on Linux with R 4.5,
 R builds stanli from source with the C++ toolchain from step 2. This took
 about 4 minutes with 8 parallel jobs, and 25 minutes without the `MAKEFLAGS`
-line. You can ignore the warnings that the compiler prints. Do not also set `Ncpus` in
-`install.packages()`, because R then ignores `MAKEFLAGS`.
+line. You can ignore the warnings that the compiler prints. Do not also set
+`Ncpus` in `install.packages()`, because R then ignores `MAKEFLAGS`.
 
-Then run these lines in a new R
-session, before the first cell of the example:
+Then run these lines in a new R session, before the first cell of the
+example:
 
 ```r
 .libPaths(c("~/R/unwrap-stanli", .libPaths()))
