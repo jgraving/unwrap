@@ -95,7 +95,9 @@ def test_pooled_model_contrast_is_covered_eyes_minus_its_own_control():
         {name: (("chain", "draw"), np.array(v)[state][None]) for name, v in values.items()}
         | {name: (("chain", "draw", "effect"), np.array(v)[state][None, :, None])
            for name, v in effects.items()})
-    contrasts = layout.pooled_model_contrasts(posterior)
+    bearings = np.linspace(-np.pi, np.pi, 361)
+    predictions = layout.pooled_model_predictions(posterior, bearings)
+    contrasts = predictions["goal_window_contrasts"]
     assert set(contrasts) == {30, 90}
     mu = np.array(values["mu0"])
     eta = np.array(values["eta_kappa0"])
@@ -104,6 +106,11 @@ def test_pooled_model_contrast_is_covered_eyes_minus_its_own_control():
             np.array([sector_integral(m, k, half_width) for m, k in zip(a, softplus(b), strict=True)])
             for a, b in ((mu, eta), (mu + effects["mu_treat"], eta + effects["kappa_treat"])))
         np.testing.assert_allclose(summary, expected_summary(covered - control), atol=1e-10)
+    for name, i in (("control", 0), ("covered", 1)):
+        density = vonmises.pdf(bearings, softplus(eta + i * np.array(effects["kappa_treat"]))[:, None],
+                               loc=(mu + i * np.array(effects["mu_treat"]))[:, None])
+        np.testing.assert_allclose(predictions["density_profiles"][name]["mean"],
+                                   np.average(density, axis=0, weights=STATE_COUNTS))
 
 
 def individual_posterior(tag_index, mu, kappa, weight):

@@ -33,12 +33,12 @@ with one standard error of the paired difference across bats.
 
 **(c)** The population curves shade the goalward half-circle (±90°, 0° up),
 with darker shading within ±30°. The dashed outline repeats the control
-curve on each treatment. The contrast points show treatment minus
+curve of the same model on each treatment. The contrast points show treatment minus
 control in the probability mass of the indicated sector (open for ±30° and
-filled for ±90°). Colored circles come from the model with a separate effect of each
-treatment. Gray squares, "Eye cover (pooled)", show the same difference in the model of
-panel b in which the three eye-covered groups share one effect ("Control vs eye cover"),
-relative to that model's own control. ±30° is close to the half-width at which the treatment
+filled for ±90°). The colored columns come from the model with a separate effect of each
+treatment. The gray column, "Eye cover (pooled)", with square markers, comes from the model of panel b in which
+the three eye-covered groups share one effect ("Control vs eye cover"), and is compared
+with that model's own control. ±30° is close to the half-width at which the treatment
 difference is largest, and ±90° is the broadest goalward sector; the
 difference at every half-width from 0° to 90° is in
 [`goalward_sweep`](goalward_sweep/README.md).
