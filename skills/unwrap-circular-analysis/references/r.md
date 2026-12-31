@@ -63,29 +63,36 @@ brms's ordinary `(1 + treat | animal)` term on `mu` would give Gaussian
 angular effects. To match the Python von Mises group effects, the
 notebooks write `mu` as a nonlinear formula with per-animal coefficient
 vectors that get von Mises priors with a pooled concentration. The full
-pattern is in `notebooks_r/beetle_light_pollution/beetle_light_pollution.qmd`:
+pattern is the second model (`formula_turn`) in
+`notebooks_r/beetle_light_pollution/beetle_light_pollution.qmd`. With `treat`
+coded 0 and 1:
 
 ```r
 form <- bf(heading ~ mu,
-  nlf(mu ~ beta0 + bias0 + treat * bias1),
-  beta0 ~ 1 + treat,
-  bias0 ~ 0 + animal,
-  bias1 ~ 0 + animal,
+  nlf(mu ~ beta0 + bias0 + treat * (beta1 + turn)),
+  beta0 ~ 1,             # population direction without the treatment
+  bias0 ~ 0 + animal,    # each animal's offset from it
+  beta1 ~ 1,             # population turn with the treatment
+  turn ~ 0 + animal,     # each animal's offset from that turn
   kappa ~ 0 + Intercept + treat + (1 + treat || animal),
   family = unwrap_von_mises)
 ```
 
-It also needs a `stanvar` declaring `kmu_intercept` / `kmu_slope`, an
-`unwrap_von_mises_vect_lpdf` function, and `set_prior("target += ...",
-check = FALSE)` terms for every angular coefficient. Copy those from the
-notebook rather than rewriting them, and inspect `make_stancode(...)`
-before sampling: no `uniform_lpdf` on angles, no default Gaussian on
-the direction coefficients.
+It also needs the between-animal concentrations `kmu_intercept` and `kmu_turn`
+as parameters, the Stan function `unwrap_von_mises_vect_lpdf`, and
+`set_prior("target += ...", check = FALSE)` terms for every angular
+coefficient. Copy them rather than rewriting them:
+`beetle_direction_stanvars()` in `notebooks_r/beetle_light_pollution/models.R`,
+and `uniform_direction()`, `direction_offsets()` and `turn_prior` in the
+notebook. The notebook's prior on the between-animal concentrations is
+LogNormal(log 30, 0.5). Start your own analysis from LogNormal(log 10, 1).
+Inspect `make_stancode(...)` before sampling: no `uniform_lpdf` on angles, no
+default Gaussian on the direction coefficients.
 
 Angular coefficients are unbounded reals, so chains can settle in
 different 2*pi-equivalent modes and fail circular R-hat even though each
 converged. The notebook initialises every chain from data-derived anchors
-(circular means per condition and per animal) with small jitter. Do the
+(circular means per condition and per animal, `beetle_inits()`) with small jitter. Do the
 same when the posterior straddles the +-pi seam.
 
 When a von Mises offset per individual samples slowly, or the between-individual
@@ -100,7 +107,7 @@ afterwards. Predictors must be constant within a row.
 ## Diagnostics
 
 ```r
-diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta0_treat"))
+diagnose_fit(fit, circular_parameters = c("b_beta0_Intercept", "b_beta1_Intercept"))
 ```
 
 It reports divergences, circular R-hat (centred on the circular mean) for the named angular
