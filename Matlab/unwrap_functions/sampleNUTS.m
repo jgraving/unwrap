@@ -7,7 +7,11 @@ function [draws, stats] = sampleNUTS(logPosterior, start, opts)
     %                column vector theta without bounds
     %  start         parameters x chains matrix of starting values
     %  opts          struct with the fields numWarmup, numSamples, targetAccept
-    %                (default 0.8) and maxDepth (default 10)
+    %                (default 0.8) and maxDepth (default 10). isDirection (default
+    %                none) marks parameters whose posterior repeats every full
+    %                turn, such as a mean direction with a uniform prior. Their
+    %                draws can drift over many turns, and the sampler then
+    %                estimates their variance within one turn
     %
     %  draws         numSamples x parameters x chains
     %  stats         struct: divergent and depth (numSamples x chains),
@@ -15,6 +19,7 @@ function [draws, stats] = sampleNUTS(logPosterior, start, opts)
     if ~isfield(opts, 'targetAccept'); opts.targetAccept = 0.8; end
     if ~isfield(opts, 'maxDepth'); opts.maxDepth = 10; end
     [nPar, numChains] = size(start);
+    if ~isfield(opts, 'isDirection'); opts.isDirection = false(nPar, 1); end
     draws = zeros(opts.numSamples, nPar, numChains);
     stats.divergent = false(opts.numSamples, numChains);
     stats.depth = zeros(opts.numSamples, numChains);
@@ -58,6 +63,8 @@ function [draws, stats] = sampleChain(f, q, opts)
             if it >= first && it <= ends(end)
                 window(end + 1, :) = q'; %#ok<AGROW>
                 if any(it == ends(2:end))
+                    turns = window(:, opts.isDirection);
+                    window(:, opts.isDirection) = wrapPi(turns - circMean(turns));
                     n = size(window, 1); % shrink the variances slightly, as in Stan
                     invMass = (n/(n + 5))*var(window, 0, 1)' + 1e-3*(5/(n + 5));
                     window = zeros(0, nPar);

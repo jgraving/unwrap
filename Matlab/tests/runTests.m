@@ -16,6 +16,8 @@ function runTests
         'log posterior of the starter model', @() testModelDensity(data)
         'log density of the von Mises mixture', @testMixtureDensity
         'sampleNUTS finds a known posterior', @testSampler
+        'sampleNUTS with a direction that drifts over many turns', @testDrift
+        'every kind of model can be fitted', @() testFits(data)
         'R-hat and ESS equal those of ArviZ', @() testDiagnostics(folder)
         'leave-one-out equals that of ArviZ', @() testLoo(folder)
         'intervals and quantiles', @testIntervals
@@ -162,9 +164,43 @@ function testSampler
     assert(rankRhat(squeeze(draws(:, 1, :))) < 1.02, 'the chains differ');
 end
 
+function testDrift
+    % A weakly concentrated direction (von Mises with concentration 1) drifts over
+    % many turns, which must not make the steps of the sampler small. Without
+    % isDirection, the step size is below 0.02 here.
+    rng(1);
+    opts = struct('numWarmup', 600, 'numSamples', 1000, 'maxDepth', 6, 'isDirection', [true; false]);
+    [draws, stats] = sampleNUTS(@weakDirection, [0; 0], opts);
+    assert(stats.stepSize > 0.3, 'the steps are too small');
+    same(std(draws(:, 2)), 0.1, 0.02);
+    same(mean(cos(draws(:, 1))), A1(1), 0.12);
+end
+
+function [lp, grad] = weakDirection(theta)
+    lp = cos(theta(1)) - 50*theta(2)^2;
+    grad = [-sin(theta(1)); -100*theta(2)];
+end
+
 function [lp, grad] = normalDensity(theta, center, precision)
     grad = -precision*(theta - center);
     lp = 0.5*grad'*(theta - center);
+end
+
+function testFits(data)
+    % Very short chains, to see that fitUnwrapModel and looUnwrap run
+    d = readHeadings(data);
+    oneEach = d; oneEach.individual = [];
+    models = {headingModel(d, 'both'), headingModel(oneEach, 'both'), ...
+        makeIndividualModel(d.y, d.individual, 'beta0Prior', [], 'betaiKappa', 1e-16)};
+    opts = struct('numChains', 2, 'numWarmup', 20, 'numSamples', 20, 'targetAccept', 0.8, ...
+        'maxDepth', 4, 'reloo', false);
+    state = warning('off', 'all');
+    restore = onCleanup(@() warning(state));
+    for i = 1:numel(models)
+        fit = fitUnwrapModel(models{i}, opts, 'test');
+        assert(isequal(size(fit.draws), [40, numel(fit.names)]), 'names and draws differ');
+        assert(isfinite(getfield(looUnwrap(fit, opts), 'elpd')), 'no ELPD'); %#ok<GFLD>
+    end
 end
 
 function testDiagnostics(folder)

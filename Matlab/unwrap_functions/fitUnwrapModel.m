@@ -22,6 +22,13 @@ function fit = fitUnwrapModel(m, opts, name)
         toTheta(m.iB, m.iB) = m.bFromC;
         toTheta(m.iB, m.iMu) = m.bFromMu;
     end
+    % The posterior repeats every full turn in the individual directions, and in
+    % a coefficient with a von Mises prior whose predictor holds whole numbers
+    opts.isDirection = false(m.nPar, 1);
+    opts.isDirection(m.iB) = true;
+    for p = 1:m.Pmu
+        opts.isDirection(m.iMu(p)) = m.muPrior(p, 1) == 2 && all(m.Xmu(:, p) == round(m.Xmu(:, p)));
+    end
     start = -2 + 4*rand(m.nPar, opts.numChains); % as Stan: uniform(-2, 2)
     [chains, stats] = sampleNUTS(@(c) transformed(c, toTheta, m), start, opts);
     [S, ~, C] = size(chains);

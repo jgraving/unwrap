@@ -364,7 +364,8 @@ fprintf('ELPD difference (mu & kappa - kappa only): %s\n', elpdDiff(looConc, loo
 dtHigh = readData(fullfile(dataDir, 'highcorr.csv'));
 trueHigh = readData(fullfile(dataDir, 'highcorr_true.csv'));
 % A higher target acceptance ratio gives smaller sampling steps: slower, but
-% more robust. With 0.8, this model had 2 divergences in 4,000 draws.
+% more robust. With 0.8, this model and the next one had one or two divergences
+% in 4,000 draws.
 optsSlow = opts; optsSlow.targetAccept = 0.97;
 mHigh = makeIndividualModel(dtHigh.y, dtHigh.ID, ...
     'beta0Prior', [1 0 3*pi/2], 'kappaPrior', [3 3], 'sdScale', 0.5);
@@ -409,7 +410,7 @@ dtLow = readData(fullfile(dataDir, 'lowcorr.csv'));
 trueLow = readData(fullfile(dataDir, 'lowcorr_true.csv'));
 mLow = makeIndividualModel(dtLow.y, dtLow.ID, ...
     'beta0Prior', [1 0 3*pi/2], 'kappaPrior', [3 3], 'sdScale', 0.5);
-fitLow = fitUnwrapModel(mLow, opts, 'model_lowcorr');
+fitLow = fitUnwrapModel(mLow, optsSlow, 'model_lowcorr');
 printSummary(fitLow);
 plotIndividuals(fitLow, dtLow, deg2rad(trueLow.mu), 5.0*ones(numel(trueLow.mu), 1), ...
     0, 0.1, 5.0, col, 'Low correlation');
@@ -438,7 +439,7 @@ mNoCorr = makeIndividualModel(dtLow.y, dtLow.ID, ...
     'beta0Prior', [], 'kappaPrior', [3 3], 'sdScale', 0.5, 'betaiKappa', 1e-16);
 fitNoCorr = fitUnwrapModel(mNoCorr, optsSlow, 'model_nocorr');
 printSummary(fitNoCorr);
-looLow = looUnwrap(fitLow, opts);
+looLow = looUnwrap(fitLow, optsSlow);
 looNoCorr = looUnwrap(fitNoCorr, optsSlow);
 looCompare({'model_lowcorr', 'model_nocorr'}, {looLow, looNoCorr});
 fprintf('ELPD difference (kappa_mu - no kappa_mu): %s\n', elpdDiff(looLow, looNoCorr));
@@ -480,7 +481,7 @@ dtVar = readData(fullfile(dataDir, 'var.csv'));
 trueVar = readData(fullfile(dataDir, 'var_true.csv'));
 mVar = makeIndividualModel(dtVar.y, dtVar.ID, ...
     'beta0Prior', [2 0 1e-16], 'kappaPrior', [1 3], 'sdScale', 1.0);
-fitVar = fitUnwrapModel(mVar, opts, 'model_var');
+fitVar = fitUnwrapModel(mVar, optsSlow, 'model_var');
 printSummary(fitVar);
 plotIndividuals(fitVar, dtVar, deg2rad(trueVar.mu), trueVar.kappa, ...
     0, 1.0, 1.5, col, 'Variable individuals');
