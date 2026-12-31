@@ -69,17 +69,20 @@ ring_panel <- function(panel) {
                  colour = if (is.null(panel$data_color)) DATA_COLOR else panel$data_color) +
     scale_shape_manual(values = c("Data" = 16, "Model: mean direction" = 19), name = NULL,
                        guide = guide_legend(order = 1)) +
-    scale_linetype_manual(values = c("Model: density of the headings" = "solid",
+    # a panel of headings alone has no lines
+    (if (!is.null(panel$mu) || !is.null(panel$true) || !is.null(panel$expected))
+      scale_linetype_manual(values = c("Model: density of the headings" = "solid",
       "True mean direction" = "32", "Expected direction" = "solid"), name = NULL,
       guide = guide_legend(order = 2, override.aes = list(colour = c(
         "Model: density of the headings" = color, "True mean direction" = DATA_COLOR,
         "Expected direction" = "#c23b22")[sort(c(
           if (!is.null(panel$mu)) "Model: density of the headings",
           if (!is.null(panel$true)) "True mean direction",
-          if (!is.null(panel$expected)) "Expected direction"))]))) +
+          if (!is.null(panel$expected)) "Expected direction"))])))) +
     labs(title = panel$title) +
     theme(plot.title = element_text(size = 9, hjust = 0.5, margin = margin(b = 6)),
-          legend.position = "bottom", legend.direction = "vertical", legend.box = "horizontal",
+          legend.position = "bottom", legend.direction = "vertical", legend.box = "vertical",
+          legend.box.just = "left", legend.spacing.y = unit(0, "pt"), legend.margin = margin(0, 0, 0, 0),
           legend.text = element_text(size = 7.5), legend.key.height = unit(9, "pt"))
 }
 

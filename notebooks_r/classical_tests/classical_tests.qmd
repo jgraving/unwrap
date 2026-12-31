@@ -469,7 +469,7 @@ Two parameters are new, with these priors:
 formula <- bf(heading ~ population + offset,
   population ~ 1, offset ~ 0 + individual,
   kappa ~ 1 + (1 | individual), nl = TRUE, family = unwrap_von_mises)
-prior <- direction(class = "b", nlpar = "population") +
+prior <- direction(class = "b", coef = "Intercept", nlpar = "population") +
   vm_vector_target_prior("b_offset", center = 0, kappa = "kmu_offset") +
   set_prior("target += lognormal_lpdf(kmu_offset | log(10), 1)", check = FALSE) +
   concentration(class = "Intercept") +
