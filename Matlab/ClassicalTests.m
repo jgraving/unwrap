@@ -250,13 +250,13 @@ printEstimates({'Mean direction of component 1 (degrees)', mu(:, 1), 'direction'
 results{9} = {y, struct('mu', mu, 'kappa', kappa, 'weight', [w, 1 - w], ...
     'truth', [40 -140]*rad), 'Two directions'};
 
-% Do two directions describe the headings better than one, or than none?
-opts.startMu = circMean(y);
-fit = fitUnwrapModel(headingModel(oneGroup(y), 'none'), opts, 'one direction');
+% Do two directions describe the headings better than uniform headings? A model
+% with one direction is no alternative: the two directions cancel out, so its
+% concentration is close to 0 and its mean direction could be anything.
 [two.elpd_i, two.k] = psisLoo(mixtureLogLik(theta, y));
 two.elpd = sum(two.elpd_i); two.se = sqrt(numel(y)*var(two.elpd_i));
 none.elpd_i = repmat(-log(2*pi), numel(y), 1); none.elpd = sum(none.elpd_i); none.se = 0;
-looCompare({'two directions', 'one direction', 'uniform'}, {two, looUnwrap(fit, opts), none});
+looCompare({'two directions', 'uniform'}, {two, none});
 
 %% Figure
 fig = plotClassicalTests(results);

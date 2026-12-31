@@ -3,7 +3,10 @@
 If you already analyse headings with the Rayleigh test, the V test or the
 Watson-Williams test, you already ask the questions that a circular GLM
 answers. This page maps each test to the part of the model that answers the
-same question.
+same question. To see each test next to its model on simulated headings,
+with code, open the example in [Python](notebooks/classical_tests.ipynb) or
+[R](notebooks_r/classical_tests.ipynb), or the
+[MATLAB script](api-matlab.md#classicalteststm-every-common-test-with-its-model).
 
 ## From a test to a model term
 
@@ -23,11 +26,13 @@ model adds.
 | Watson-Williams test | Do two or more groups share a mean direction? | A treatment effect on mean direction: `heading ~ treatment` | The size of the angular difference with an interval. Adding `kappa ~ treatment` removes the assumption of equal concentration across groups |
 | Wallraff test, or a test of equal concentration | Are two groups equally dispersed? | A treatment effect on concentration: `kappa ~ treatment` | The size of the change, estimated together with the change in direction |
 | Second-order tests on animal means (Moore, Hotelling) | Do animals agree with each other? | Animal-specific effects: `(1 | animal)` | Every trial is used. Animals with few trials are pooled toward the population, and the between-animal concentration is estimated directly |
+| Tests of paired headings, before and after a treatment | Does a treatment turn each animal? | The mean direction of each animal's turn: `turn ~ 1` | The size of the turn, and how much it varies between animals |
 | Circular-linear correlation | Does direction change with a continuous variable? | A slope: `heading ~ x`, `kappa ~ x` | Separate slopes for direction and concentration, and predictions at any value of `x` |
+| Circular-circular correlation | Does the heading follow another direction, such as a cue? | The heading relative to that direction: `relative ~ 1` | The angle between the heading and the cue, and how closely animals follow it |
 | Tests of unimodality, or fitting a mixture to pooled headings | Is there more than one preferred direction, or are some headings undirected? | A [mixture GLM](math/mixtures.md) | The mixture weight, mean direction and concentration of each component, which can vary with predictors and among animals |
 
-The model for a two-group repeated-measures experiment answers the first five
-of these tests, from the Rayleigh test to the second-order tests, in one fit:
+The model for a two-group repeated-measures experiment answers the first six
+of these tests, from the Rayleigh test to the tests of paired headings, in one fit:
 
 In Python:
 
@@ -64,8 +69,8 @@ repeats forever too and cannot be normalized to a probability distribution. [Cho
 [R](api-r.md#model-formulas-with-brms) references show complete calls.
 
 If you use the CircStat toolbox in MATLAB, the
-[MATLAB guide](api-matlab.md#if-you-use-circstat) has example scripts that
-answer the questions of its common tests.
+[MATLAB guide](api-matlab.md#if-you-use-circstat) lists the script and the
+model for each of its common tests.
 
 ## When a classical test is enough
 

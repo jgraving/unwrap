@@ -253,6 +253,9 @@ nav:
       - Regression tutorial:
           - Python: notebooks/circular_regression.ipynb
           - R: notebooks_r/circular_regression.ipynb
+      - Classical circular tests:
+          - Python: notebooks/classical_tests.ipynb
+          - R: notebooks_r/classical_tests.ipynb
       - Beetle light pollution:
           - Python: notebooks/beetle_light_pollution.ipynb
           - R: notebooks_r/beetle_light_pollution.ipynb

@@ -4,8 +4,8 @@
 use **PyMC** (with **Bambi** for formulas), and the site's "Open in Colab"
 button runs them in the cloud. The R notebooks use [brms](https://paulbuerkner.com/brms/) on
 CmdStan. Each study's Python and R notebooks analyze the same
-observations. The two regression tutorials each simulate their own data
-from the same model. The [Python setup page](getting-started.md) and the
+observations. The Python and R versions of the regression tutorial each
+simulate their own data from the same model. The [Python setup page](getting-started.md) and the
 [R setup page](getting-started-r.md) cover installation, and the
 [Python](api.md), [R](api-r.md) and [MATLAB](api-matlab.md) references
 list the functions.
@@ -29,6 +29,21 @@ concentration that changes as well (`y ~ x` and `kappa ~ x`), and a treatment
 that changes the effect of the cue. It compares the fitted curves with the
 known simulation, compares the models with PSIS-LOO, and checks whether
 simulated headings reproduce the observed pattern at each cue level.
+
+## Classical circular tests
+
+<p class="unwrap-lang-row">
+  <a class="unwrap-lang unwrap-lang-py" href="../notebooks/classical_tests.ipynb">Python</a>
+  <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/classical_tests.ipynb">R</a>
+</p>
+
+If you know the Rayleigh, V, Watson-Williams or Wallraff test, start here. Nine
+small simulated experiments each show a common test, the model that answers the
+same question, and what the model adds: the size of an effect with an interval.
+They also show where a test misleads, for example a significant V test for
+headings that point 35° to the side of the goal. The Python and R pages and the
+[MATLAB script](api-matlab.md#classicalteststm-every-common-test-with-its-model)
+analyze the same headings.
 
 ## Biological examples
 

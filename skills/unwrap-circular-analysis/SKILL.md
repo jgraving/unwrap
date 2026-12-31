@@ -72,6 +72,7 @@ type, and anything odd in the plots.
 
 - Pick the closest worked example and name it. In the unwrap repository:
   `circular_regression` (one continuous predictor, simulated),
+  `classical_tests` (each common circular test beside its model, simulated),
   `beetle_light_pollution` (treatment within individuals, multilevel),
   `locust_marching` (continuous predictors, multilevel, model comparison
   with LOO), `zebra_group_escape` (a before/after treatment with a
