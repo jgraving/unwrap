@@ -4,7 +4,9 @@ function fit = fitUnwrapModel(m, opts, name)
     %
     %  m      model struct
     %  opts   struct with the fields numChains, numWarmup, numSamples and
-    %         targetAccept
+    %         targetAccept. startMu (optional) holds starting values for the
+    %         coefficients of the mean direction (the columns of Xmu), the same in
+    %         all chains. The other parameters start at random values
     %  name   name of the model, for the printed output
     %
     % fit has the fields
@@ -30,6 +32,9 @@ function fit = fitUnwrapModel(m, opts, name)
         opts.isDirection(m.iMu(p)) = m.muPrior(p, 1) == 2 && all(m.Xmu(:, p) == round(m.Xmu(:, p)));
     end
     start = -2 + 4*rand(m.nPar, opts.numChains); % as Stan: uniform(-2, 2)
+    if isfield(opts, 'startMu')
+        start(m.iMu, :) = repmat(opts.startMu(:), 1, opts.numChains);
+    end
     [chains, stats] = sampleNUTS(@(c) transformed(c, toTheta, m), start, opts);
     [S, ~, C] = size(chains);
     fit.name = name;
