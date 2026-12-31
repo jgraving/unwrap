@@ -173,7 +173,7 @@ fits the mixture model of the
 their goal when their senses are disturbed, or is less of the flight directed?
 Each step is either directed, with a bearing from a von Mises distribution, or
 has any bearing, and the mixture weight is the share of directed steps. The
-script comes with the [table of 13,573 steps](https://github.com/jgraving/unwrap/blob/main/Matlab/circular_datasets/bat_homing_steps.csv)
+script downloads the [table of 13,573 steps](https://github.com/jgraving/unwrap-data/blob/main/bat_homing/bat_homing_steps.csv)
 that the Python example makes from the tracks of 67 bats. The full run took 50
 minutes in Octave, with no divergences and a largest R-hat of 1.007. Posterior
 means and 90% HDIs for a typical bat:

@@ -12,7 +12,7 @@
 % between treatments. Each bat had one treatment: control, covered eyes, covered
 % eyes and a magnet, or both of these and a blocked sense of smell.
 %
-% The table of steps comes with the script. It was made by the Python example.
+% The first run downloads the table of steps, which was made by the Python example.
 %
 % It needs no toolbox and no Stan, and runs in MATLAB (R2016b or newer) and in
 % GNU Octave (7 or newer).
