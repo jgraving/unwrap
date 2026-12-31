@@ -193,7 +193,7 @@ POPULATION_ROWS = (
     ("Mean direction of the population, light on", ("on",), "direction"),
     ("Between-individual concentration, κ_μ: both conditions", ("1|Individual_kappa",), "value"),
     ("Between-individual concentration, κ_μ: light off", ("1|Individual_kappa",), "value"),
-    ("Concentration of the individuals' turns, κ_turn", ("Light|Individual_kappa",), "value"),
+    ("Concentration of the individuals' rotations, κ_rot", ("Light|Individual_kappa",), "value"),
     ("Between-individual concentration, κ_μ: light off", (KAPPA_OFF,), "value"),
     ("Between-individual concentration, κ_μ: light on", (KAPPA_ON,), "value"),
     ("Within-individual concentration of a typical individual, κ: both conditions", ("kappa_Intercept",), "softplus"),

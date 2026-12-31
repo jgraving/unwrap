@@ -10,7 +10,7 @@ interval_text <- function(values, digits, unit = "") {
 
 # One row of estimates_table(): the posterior mean and 90% HDI of `draws`, and
 # the true value (NULL: it changes with the cue). `kind` is "direction"
-# (radians, summarized on the circle, shown in degrees), "turn" (radians,
+# (radians, summarized on the circle, shown in degrees), "rotation" (radians,
 # shown in degrees) or "number".
 estimate_row <- function(description, draws, truth, kind, name, prob = 0.90) {
   draws <- as.numeric(draws)

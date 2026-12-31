@@ -1893,8 +1893,8 @@ z
     </g>
    </g>
    <g id="text_7">
-    <!-- True mean direction turns and -->
-    <g style="fill: #dcdfe5" transform="translate(72.7895 18.835832) scale(0.11 -0.11)">
+    <!-- True mean direction rotates and -->
+    <g style="fill: #dcdfe5" transform="translate(68.200438 18.835832) scale(0.11 -0.11)">
      <defs>
       <path id="Arial-BoldMT-37" d="M 1497 0
 L 1497 3806
@@ -2220,15 +2220,17 @@ z
      <use xlink:href="#Arial-BoldMT-52" transform="translate(828.03125 0)"/>
      <use xlink:href="#Arial-BoldMT-51" transform="translate(889.109375 0)"/>
      <use xlink:href="#Arial-BoldMT-3" transform="translate(950.1875 0)"/>
-     <use xlink:href="#Arial-BoldMT-57" transform="translate(977.96875 0)"/>
-     <use xlink:href="#Arial-BoldMT-58" transform="translate(1011.265625 0)"/>
-     <use xlink:href="#Arial-BoldMT-55" transform="translate(1072.34375 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1111.265625 0)"/>
-     <use xlink:href="#Arial-BoldMT-56" transform="translate(1172.34375 0)"/>
-     <use xlink:href="#Arial-BoldMT-3" transform="translate(1227.953125 0)"/>
-     <use xlink:href="#Arial-BoldMT-44" transform="translate(1255.734375 0)"/>
-     <use xlink:href="#Arial-BoldMT-51" transform="translate(1311.34375 0)"/>
-     <use xlink:href="#Arial-BoldMT-47" transform="translate(1372.421875 0)"/>
+     <use xlink:href="#Arial-BoldMT-55" transform="translate(977.96875 0)"/>
+     <use xlink:href="#Arial-BoldMT-52" transform="translate(1016.890625 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(1077.96875 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(1111.265625 0)"/>
+     <use xlink:href="#Arial-BoldMT-57" transform="translate(1166.875 0)"/>
+     <use xlink:href="#Arial-BoldMT-48" transform="translate(1200.171875 0)"/>
+     <use xlink:href="#Arial-BoldMT-56" transform="translate(1255.78125 0)"/>
+     <use xlink:href="#Arial-BoldMT-3" transform="translate(1311.390625 0)"/>
+     <use xlink:href="#Arial-BoldMT-44" transform="translate(1339.171875 0)"/>
+     <use xlink:href="#Arial-BoldMT-51" transform="translate(1394.78125 0)"/>
+     <use xlink:href="#Arial-BoldMT-47" transform="translate(1455.859375 0)"/>
     </g>
     <!-- the spread of headings narrows -->
     <g style="fill: #dcdfe5" transform="translate(68.509813 30.808) scale(0.11 -0.11)">

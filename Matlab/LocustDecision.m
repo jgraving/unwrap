@@ -85,7 +85,7 @@ weight0 = column('weight0');
 rows = cell(0, 3);
 for k = 1:2
     rows = [rows; {
-        sprintf('Direction %d: mean direction (degrees)', k), mu0(:, k), 'turn'
+        sprintf('Direction %d: mean direction (degrees)', k), mu0(:, k), 'rotation'
         sprintf('Direction %d: within-individual concentration', k), kappa0(:, k), 'number'
         sprintf('Direction %d: between-individual concentration', k), kappaMu(:, k), 'number'
         sprintf('Direction %d: SD of the concentration', k), sdKappa(:, k), 'number'}]; %#ok<AGROW>

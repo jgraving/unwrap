@@ -120,6 +120,7 @@ Every component and parameter has one standard name. Use it where the reader loo
 | With a log link there, no effect changes sign | With a log link for κ_μ, the direction of every effect stays the same |
 | A formula can't say that, so we used PyMC | Bambi does not support a continuous effect on κ_μ, so we fit this model in PyMC |
 | Two concentrations let the model tell the two sources of variation apart | The model decomposes the variation: it estimates the within-animal concentration and the between-animal concentration as separate parameters |
+| The treatment turns the animals by 40° | The treatment causes the animals to rotate by 40° (a "turn" is a change of heading along a path, as in "turning angle") |
 | The model is not told that locusts turn left and right | The priors contain no information about left and right turns |
 | The model sees more data than there is | The likelihood counts correlated headings as independent, so the intervals are too narrow |
 | The positive `kmu_slope[t_density]` shows | The slope of κ_μ for density is positive, so |

@@ -28,14 +28,14 @@ def estimates_table(rows, prob=0.90):
 
     ``rows`` is a list of ``(description, draws, true value, kind, name)``.
     ``kind`` is ``"direction"`` (radians, summarized on the circle and shown
-    in degrees), ``"turn"`` (radians, shown in degrees) or ``"number"``. A true value
+    in degrees), ``"rotation"`` (radians, shown in degrees) or ``"number"``. A true value
     of None is shown as "changes with the cue"."""
     out = []
     for description, draws, truth, kind, name in rows:
         draws = np.asarray(draws).ravel()
         if kind == "direction":
             values, unit = np.degrees(circ_hdi_centered(draws, prob)), "\u00b0"
-        elif kind == "turn":
+        elif kind == "rotation":
             values, unit = np.degrees(linear_hdi_mean(draws, hdi_prob=prob)), "\u00b0"
         else:
             values, unit = linear_hdi_mean(draws, hdi_prob=prob), ""

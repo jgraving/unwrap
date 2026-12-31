@@ -215,7 +215,7 @@ light_group_log_lik <- function(fit, data, n_nodes = 48L, chunk = 1000L) {
   out
 }
 
-# "Pooled contrast": the turn of the held-out beetle, VM(0, kmu_turn), acts on
+# "Pooled contrast": the rotation of the held-out beetle, VM(0, kmu_turn), acts on
 # its light-on exits only and is integrated by the trapezoid rule on n_grid
 # angles (exponentially accurate for a smooth periodic integrand). At each
 # angle group_marginal_log_likelihood integrates the rest (twin of Python's
@@ -307,7 +307,7 @@ beetle_population_table <- function(fit, prob = 0.9) {
         c("b_beta0_Intercept", "b_beta1_Intercept"), "direction"),
     row("Mean direction of the population, light on", "b_betaon_Intercept", "direction"),
     row(paste0(between, condition), "kmu_intercept"),
-    row("Concentration of the individuals' turns, \u03ba_turn", "kmu_turn"),
+    row("Concentration of the individuals' rotations, \u03ba_rot", "kmu_turn"),
     row(paste0(between, "light off"), "kmu_off"),
     row(paste0(between, "light on"), "kmu_on"),
     row(paste0(within, condition), "b_kappa_Intercept", "softplus"),

@@ -22,16 +22,16 @@ from unwrap.link.numpy import inverse_softplus, softplus
 PATH = Path(__file__).resolve().parent / "headings.csv"
 SEED = 42
 
-#: The values that generated the headings. Directions and turns in degrees.
+#: The values that generated the headings. Directions and rotations in degrees.
 TRUTH = {
     "one_group": {"direction": 60, "kappa": 1.5},
     "expected_direction": {"direction": 35, "kappa": 2.0},
-    "two_directions": {"direction": 180, "turn": 40, "kappa": 2.5},
+    "two_directions": {"direction": 180, "rotation": 40, "kappa": 2.5},
     "two_concentrations": {"direction": 90, "kappa": (0.8, 4.0)},
-    "before_after": {"turn": 45, "kappa": 3.0},
+    "before_after": {"rotation": 45, "kappa": 3.0},
     "repeated_headings": {"direction": -60, "kappa_mu": 3.0, "kappa": 4.0, "sd_kappa": 0.5},
     "continuous_predictor": {"direction": 100, "slope": 60, "kappa": 3.0},
-    "second_direction": {"turn": 30, "kappa": 3.0},
+    "second_direction": {"rotation": 30, "kappa": 3.0},
     "opposite_directions": {"direction": (40, -140), "kappa": 6.0, "weight": 0.55},
 }
 
@@ -57,13 +57,13 @@ def simulate(seed=SEED):
     group = np.repeat([0, 1], 30)
     truth = TRUTH["two_directions"]
     add("two_directions", group=group, heading=rng.vonmises(
-        direction("two_directions") + direction("two_directions", "turn") * group, truth["kappa"]))
+        direction("two_directions") + direction("two_directions", "rotation") * group, truth["kappa"]))
     add("two_concentrations", group=group, heading=rng.vonmises(
         direction("two_concentrations"), np.take(TRUTH["two_concentrations"]["kappa"], group)))
 
     n = 25
     before = rng.uniform(-np.pi, np.pi, n)
-    after = before + rng.vonmises(direction("before_after", "turn"), TRUTH["before_after"]["kappa"], n)
+    after = before + rng.vonmises(direction("before_after", "rotation"), TRUTH["before_after"]["kappa"], n)
     add("before_after", np.concatenate([before, after]), group=np.repeat([0, 1], n),
         individual=np.tile(np.arange(n) + 1, 2))
 
@@ -81,7 +81,7 @@ def simulate(seed=SEED):
 
     cue = rng.uniform(-np.pi, np.pi, 40)
     add("second_direction", x=cue, heading=cue + rng.vonmises(
-        direction("second_direction", "turn"), TRUTH["second_direction"]["kappa"], 40))
+        direction("second_direction", "rotation"), TRUTH["second_direction"]["kappa"], 40))
 
     truth = TRUTH["opposite_directions"]
     second = rng.random(80) > truth["weight"]
@@ -100,11 +100,11 @@ def load(example):
     return rows.astype({"group": int}) if "group" in rows else rows
 
 
-def turns(rows):
-    """The turn of each individual between two headings, in radians: the heading
+def rotations(rows):
+    """The rotation of each individual between two headings, in radians: the heading
     in group 1 minus the heading in group 0."""
     wide = rows.pivot(index="individual", columns="group", values="heading")
-    return pd.DataFrame({"individual": wide.index, "turn": wrap_pi((wide[1] - wide[0]).to_numpy())})
+    return pd.DataFrame({"individual": wide.index, "rotation": wrap_pi((wide[1] - wide[0]).to_numpy())})
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ post.weightBat = logistic(theta(:, ix.b0) + theta(:, ix.bTreatment)*X ...
 rows = cell(0, 3);
 for t = 1:4
     rows = [rows; {
-        ['Direction from the goal (degrees), ' d.names{t}], post.mu(:, t), 'turn'
+        ['Direction from the goal (degrees), ' d.names{t}], post.mu(:, t), 'rotation'
         ['Within-individual concentration, ' d.names{t}], post.kappa(:, t), 'number'
         ['Mixture weight, ' d.names{t}], post.weight(:, t), 'number'}]; %#ok<AGROW>
 end

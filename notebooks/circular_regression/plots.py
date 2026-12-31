@@ -223,7 +223,7 @@ GENERATING_COLOR = "#3a3a3a"
 def plot_treatment(data, grid, mu_draws, kappa_draws, turn_draws, true_mu, true_kappa,
                    true_turn, *, save=True,
                    save_path="figures/circular_regression/treatment.svg"):
-    """Two groups along the cue: bearing, turn between the groups, and concentration.
+    """Two groups along the cue: bearing, rotation between the groups, and concentration.
 
     ``mu_draws`` and ``kappa_draws`` map each group name ("control",
     "treated") to an array of draws by grid value; ``true_mu`` and

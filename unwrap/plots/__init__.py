@@ -1020,7 +1020,7 @@ def plot_wrapped_band(ax, x, center, lo=None, hi=None, *, lower=-180.0,
 
     Examples
     --------
-    A mean direction that turns through 180°:
+    A mean direction that rotates through 180°:
 
     >>> import numpy as np, matplotlib.pyplot as plt
     >>> from unwrap.intervals import circular_band

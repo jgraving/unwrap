@@ -83,7 +83,7 @@ zebra_before_after_quantities <- function(fit) {
 zebra_log_hdi <- function(x) exp(linear_hdi(log(x), 0.9))
 
 # One row per flight and period: the concentrations between (kappa_mu) and
-# within individuals (kappa), each with its mean resultant length, and the turn in
+# within individuals (kappa), each with its mean resultant length, and the rotation of
 # mean direction with the approach (degrees, clockwise). Posterior mean and 90%
 # HDI, and for the concentrations the median and the 90% HDI on the log scale.
 zebra_before_after_table <- function(fit) {
@@ -103,7 +103,7 @@ zebra_before_after_table <- function(fit) {
       "resultant length (between)" = resultant(q$kappa_mu[, k]),
       "kappa (within)" = concentration(q$kappa[, k]),
       "resultant length (within)" = resultant(q$kappa[, k]),
-      "turn (deg)" = if (post) interval_text(180 / pi *
+      "rotation (deg)" = if (post) interval_text(180 / pi *
         interval_row(wrap_pi(q$mu[, k] - q$mu[, k - 1]), TRUE, 0.9), 0) else "",
       check.names = FALSE)
   }))

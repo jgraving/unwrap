@@ -2,7 +2,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="475.2pt" height="266.4pt" viewBox="0 0 475.2 266.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <desc id="desc">Two ring plots compare the same eight individuals before (gray) and after (amber) an event. Between individuals: the density of mean directions turns from −60° to 70° and becomes narrower, and the dots for the individuals' mean directions move closer together. Within a typical individual: the density of its headings turns the same way and becomes narrower.</desc>
+ <desc id="desc">Two ring plots compare the same eight individuals before (gray) and after (amber) an event. Between individuals: the density of mean directions rotates from −60° to 70° and becomes narrower, and the dots for the individuals' mean directions move closer together. Within a typical individual: the density of its headings rotates the same way and becomes narrower.</desc>
  <title id="title">Before and after an event</title>
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">

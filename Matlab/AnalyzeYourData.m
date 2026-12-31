@@ -13,7 +13,7 @@
 %   48.0,beetle1,dark
 %
 % and change the settings below. As it is, the script runs on simulated data
-% (circular_datasets/example_headings.csv), in which the treatment turns the animals by 30
+% (circular_datasets/example_headings.csv), in which the treatment causes the animals to rotate by 30
 % degrees clockwise and does not change the concentration.
 %
 % It needs no toolbox and no Stan, and runs in MATLAB (R2016b or newer) and in

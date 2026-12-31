@@ -348,7 +348,7 @@ With the identity link, the mean residual is centered on 0 for the recorded and 
 
 ## What this means
 
-**For the snails.** Snails that moved only a few centimeters headed about 137°, and snails that moved a meter headed about 74°. The headings turned by about 60° over this range, and the 90% HDI of the slope excludes 0. The data do not show why. Each snail was recorded only once, so a snail that stops early and a snail that turns while it moves look the same.
+**For the snails.** Snails that moved only a few centimeters headed about 137°, and snails that moved a meter headed about 74°. The headings rotated by about 60° over this range, and the 90% HDI of the slope excludes 0. The data do not show why. Each snail was recorded only once, so a snail that stops early and a snail that turns while it moves look the same.
 
 **For the analysis.** A Normal model for angles can give a wrong direction without any warning. A circular distribution alone does not solve this if the link function still has a seam. With the von Mises distribution and the identity link, the result does not depend on the reference direction, and no seam has to be chosen. We therefore use this combination in all other examples.
 

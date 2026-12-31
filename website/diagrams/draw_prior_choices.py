@@ -51,7 +51,7 @@ def handle(color, style, label):
 
 
 def directions():
-    fig, (left, right) = panels("Which baseline direction?", "How many turns across the design?",
+    fig, (left, right) = panels("Which baseline direction?", "How many rotations across the design?",
                                 left_polar=True, right_polar=False)
     for kappa, center, label, (color, style) in zip(
         (np.finfo(float).eps, 4.0), (0, np.pi / 4), ("Any direction", "Cue at 45°"), STYLES

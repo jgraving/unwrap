@@ -7,7 +7,7 @@ headings more consistent, and how much individual beetles differ in their
 response. This page shows what such a model estimates and how to read its
 output.
 
-## A cue can turn headings, concentrate them, or do both
+## A cue can rotate headings, concentrate them, or do both
 
 A circular generalized linear model (GLM) assigns a [von Mises
 distribution](math/von-mises.md) to the heading observed on each trial. The
@@ -15,13 +15,13 @@ distribution has two parameters, and a predictor can act on each of them
 separately.
 
 - The **mean direction** $\mu$ is the direction of the peak. A change in $\mu$
-  is a **turn**.
+  is a **rotation**.
 - The **concentration** $\kappa$ is how sharp the peak is. A change in
   $\kappa$ is a change in **consistency**: animals head the same way more
   or less reliably.
 
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg#only-light)
-![Three ring plots share a grey light-off density centred at −45° with concentration 2. Turning moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects-dark.svg#only-dark)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Rotating moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects.svg#only-light)
+![Three ring plots share a grey light-off density centred at −45° with concentration 2. Rotating moves the amber light-on peak to +45° with the same shape. Increasing the concentration keeps the peak at −45° and raises it to 6. The combined effect does both.](assets/regression-cue-effects-dark.svg#only-dark)
 
 The polar plots use compass bearings, with 0° at the top and clockwise
 positive, and density is drawn outward from the inner ring.
@@ -51,14 +51,14 @@ positive. To report $\mu$, wrap it to $-\pi$ to $\pi$ with
 $\operatorname{wrap}$. The coefficients then read as follows.
 
 - $\beta_0$ is the mean direction with the light off.
-- $\beta_1$ is the **turn** caused by the light, in radians. In the
-  figure it is $+\pi/2$, a quarter turn clockwise.
+- $\beta_1$ is the **rotation** caused by the light, in radians. In the
+  figure it is $+\pi/2$, 90° clockwise.
 - $\alpha_0$ sets the concentration with the light off, before the
   softplus transformation.
 - $\alpha_1$ is the change in consistency, also on the scale before
   softplus. In the figure it raises the concentration from 2 to 6.
 
-A pure turn has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
+A pure rotation has $\alpha_1=0$, and a pure change in concentration has $\beta_1=0$.
 
 The same equations work for a **continuous** predictor, such as light
 intensity or wind speed. Then the model supplies a whole heading
@@ -72,7 +72,7 @@ model has been fitted, so there is no credible interval here. The shaded
 band shows where 90% of individual headings fall. The heading axis wraps:
 its top and bottom edges, ±180°, are the same
 direction, so the band that leaves the bottom on the left re-enters at the
-top. As the predictor increases, the mean direction turns clockwise and the
+top. As the predictor increases, the mean direction rotates clockwise and the
 rising concentration narrows the range of likely headings from almost the
 whole circle to about ±60°. The two equations
 above describe both changes.
@@ -90,9 +90,9 @@ $$
 $$
 
 - $\beta_0$ is the mean direction under the open sky.
-- $\beta_{\text{shaded}}$ and $\beta_{\text{filter}}$ are each a **turn
+- $\beta_{\text{shaded}}$ and $\beta_{\text{filter}}$ are each a **rotation
   from the reference**, in radians.
-- The turn between the two non-reference conditions is not a coefficient.
+- The rotation between the two non-reference conditions is not a coefficient.
   Compute $\operatorname{wrap}(\beta_{\text{filter}}-\beta_{\text{shaded}})$
   within each posterior draw.
 
@@ -125,26 +125,26 @@ $$
 $$
 
 Each group has its own straight line. $\beta_2$ changes the **intercept**:
-it is the turn between the groups at average wind. The **interaction**
+it is the rotation between the groups at average wind. The **interaction**
 $\beta_3$ changes the **slope**: it is how much faster, in radians per
-standard deviation of wind, the shaded beetles turn as the wind rises.
+standard deviation of wind, the shaded beetles rotate as the wind rises.
 
 ![Three panels of mean direction against standardized wind speed from −2 to 2. The grey reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the grey one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.](assets/regression-treatment-interaction.svg#only-light)
 ![Three panels of mean direction against standardized wind speed from −2 to 2. The grey reference line for beetles with an open sky rises from −70° to +10°. Left: the amber line for shaded beetles is parallel and 90° higher, a change in intercept only. Middle: the amber line crosses the grey one at average wind and rises more steeply, from −170° to +110°, a change in slope only. Right: the amber line is 90° higher at average wind and also steeper, so it rises from −80° and passes the ±180° seam near 1.7 standard deviations.](assets/regression-treatment-interaction-dark.svg#only-dark)
 
 The three panels are three biological answers.
 
-- **Different intercept** ($\beta_3=0$). Shading turns the beetles by the
-  same angle at every wind speed, and the wind turns both groups at the
-  same rate. The lines are parallel, and the treatment effect is one number.
+- **Different intercept** ($\beta_3=0$). Shading causes the beetles to rotate by
+  the same angle at every wind speed, and the wind rotates both groups at
+  the same rate. The lines are parallel, and the treatment effect is one number.
 - **Different slope** ($\beta_2=0$). The groups agree at average wind,
   but shaded beetles follow the wind more strongly, as expected if they
   rely on it when they cannot see the sky. The lines cross at $x=0$.
-- **Both**. Shading turns the beetles and also changes how they respond
-  to the wind. The turn between the groups is different at every wind
+- **Both**. Shading rotates the beetles and also changes how they respond
+  to the wind. The rotation between the groups is different at every wind
   speed.
 
-The arrows mark the turn between the groups. In general it is
+The arrows mark the rotation between the groups. In general it is
 
 $$
 \operatorname{wrap}\bigl(\mu(x,1)-\mu(x,0)\bigr)=\operatorname{wrap}(\beta_2+\beta_3 x),
@@ -154,14 +154,14 @@ so with an interaction, "the treatment effect" only has a meaning at a
 stated wind speed. Report it at a few values that matter, such as the
 average, the calmest and the windiest conditions, computing it within each
 posterior draw. In "Different intercept and slope", the shaded line leaves the top of the
-axis and re-enters at the bottom: the direction keeps turning past ±180°,
-and the turn between the groups is still measured on the circle.
+axis and re-enters at the bottom: the direction keeps rotating past ±180°,
+and the rotation between the groups is still measured on the circle.
 
 Two points help when reading these coefficients.
 
-- **Where zero is matters.** $\beta_2$ is the turn at $x=0$. With a
+- **Where zero is matters.** $\beta_2$ is the rotation at $x=0$. With a
   standardized predictor that is the average wind. With wind in m/s, it
-  would be the turn in still air, which may be outside the data. Center or
+  would be the rotation in still air, which may be outside the data. Center or
   standardize continuous predictors before reading $\beta_2$ on its own.
 - **Keep the intercept term.** A slope-only model forces the groups to
   share a direction at $x=0$, a claim that depends on where zero is. Fit
@@ -177,7 +177,7 @@ bmb.Formula("heading ~ wind * sky", "kappa ~ wind * sky")
 
 and in brms, `bf(heading ~ wind * sky, kappa ~ wind * sky)` with
 `family = unwrap_von_mises`. The same structure works for concentration,
-and the two equations can differ: shading might change the turning rate
+and the two equations can differ: shading might change the rate of rotation
 without changing consistency.
 
 ### Interactions on concentration
@@ -215,9 +215,9 @@ the light experiment:
 
 1. For each draw, compute the mean direction and concentration with the
    light off and on.
-2. Measure the turn as $\operatorname{wrap}(\mu(1)-\mu(0))$ and the change
+2. Measure the rotation as $\operatorname{wrap}(\mu(1)-\mu(0))$ and the change
    in consistency as $\kappa(1)-\kappa(0)$. Wrapping matters: a move from
-   170° to −175° is a turn of 15° clockwise, not 345° anticlockwise.
+   170° to −175° is a rotation of 15° clockwise, not 345° anticlockwise.
 3. Summarize each quantity across draws with its posterior mean and 90%
    highest density interval.
 
@@ -273,8 +273,8 @@ The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
 
-![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg#only-light)
-![Six animals recorded with 2 to 30 headings, plotted as the turn from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage-dark.svg#only-dark)
+![Six animals recorded with 2 to 30 headings, plotted as the difference from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage.svg#only-light)
+![Six animals recorded with 2 to 30 headings, plotted as the difference from the population mean of 165°. Arrows run from each animal's own circular mean to its partially pooled estimate. Animals with few headings move furthest toward the population mean and have wide 90% intervals, while animals with many headings barely move.](assets/regression-shrinkage-dark.svg#only-dark)
 
 This is **shrinkage**. An animal's raw mean from two headings is a noisy
 estimate, and pooling with the population makes it more accurate on average.

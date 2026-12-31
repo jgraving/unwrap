@@ -21,7 +21,7 @@ function post = headingEstimates(fit, d)
     rows = cell(0, 3);
     addRows('Mean direction (degrees)', post.mu, 'direction');
     if numConditions == 2
-        rows(end + 1, :) = {'  change (degrees, positive is clockwise)', post.mu(:, 2) - post.mu(:, 1), 'turn'};
+        rows(end + 1, :) = {'  change (degrees, positive is clockwise)', post.mu(:, 2) - post.mu(:, 1), 'rotation'};
     end
     if isempty(d.individual)
         addRows('Concentration', post.kappa, 'number');

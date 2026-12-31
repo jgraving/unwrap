@@ -61,7 +61,7 @@ The script
 7. draws the headings with the fitted direction and distribution.
 
 As it is, the script analyzes simulated headings of five individuals, in which
-the treatment turned the animals by 30° clockwise and did not change their
+the treatment caused the animals to rotate by 30° clockwise and did not change their
 concentration:
 
 | Parameter | Control | Treatment | Change |
@@ -70,12 +70,12 @@ concentration:
 | Within-individual concentration | 3.3 [1.9, 4.9] | 5.0 [2.6, 7.1] | 1.6 [0.1, 3.2] |
 | Between-individual concentration | 4.7 [1.8, 7.7] | 2.7 [0.0, 4.7] | −2.0 [−5.0, 1.3] |
 
-The true turn is inside its interval, which is wide because there are only five
+The true rotation is inside its interval, which is wide because there are only five
 individuals. The concentration seems to increase, although it did not in the
 simulation: a 90% interval misses the true value in one of ten cases, and this
 one ends close to zero. The comparison does not support the increase: a model
 without it predicts the headings about equally well (a difference in ELPD of
-1.0 ± 2.4), while a model without the turn predicts them much worse (62 ± 8).
+1.0 ± 2.4), while a model without the rotation predicts them much worse (62 ± 8).
 
 Leaving out whole individuals gives the same order (1.3 ± 1.8 and 59 ± 26). Its
 standard errors are large and themselves uncertain with five individuals, and
@@ -361,7 +361,7 @@ says degrees. `help` followed by the name of a function describes it.
 | --- | --- |
 | `getDraw(fit, name)` | Draws of one named parameter |
 | `headingEstimates(fit, d)` | Directions, concentrations and their changes, from a fit of `headingModel` |
-| `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions, turns and times of day |
+| `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions, rotations and times of day |
 | `printSummary(fit, show)` | Table of every parameter with 95% quantile intervals, R-hat and ESS |
 | `shortestInterval(x, mass)`, `drawQuantiles(x, p)` | Highest density interval, and quantiles, of draws |
 | `looUnwrap(fit, opts)`, `psisLoo(LL)` | Leave-one-out cross-validation with Pareto-smoothed importance sampling |
