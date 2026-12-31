@@ -40,7 +40,7 @@ d = headingData(settings.dataFile, settings.columns, settings.units);
 % headingModel.m gives the model and its priors. The first model is the one to
 % report: it estimates every effect. The others leave effects out, and are
 % there for the comparison. They are not needed without a treatment.
-opts = struct('numChains', 4, 'numWarmup', 1000, 'numSamples', 1000, ...
+opts = struct('numChains', 4, 'numWarmup', 2000, 'numSamples', 2000, ...
     'targetAccept', 0.95, 'reloo', true, 'maxRefits', 10);
 if quickTest
     opts.numChains = 2; opts.numWarmup = 150; opts.numSamples = 150; opts.reloo = false;

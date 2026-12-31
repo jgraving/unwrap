@@ -13,6 +13,7 @@ function runTests
         'gradients of makeModel models', @() testModelGradients(data)
         'gradients of the example models', @() testExampleGradients(data)
         'a rotation of the headings changes nothing', @() testRotation(data)
+        'log posterior of the starter model', @() testModelDensity(data)
         'log density of the von Mises mixture', @testMixtureDensity
         'sampleNUTS finds a known posterior', @testSampler
         'R-hat and ESS equal those of ArviZ', @() testDiagnostics(folder)
@@ -83,6 +84,43 @@ function testRotation(data)
     thetaRotated(m.iMu(1)) = theta(m.iMu(1)) + 2.5;
     same(unwrapLogPosterior(theta, m), ...
         unwrapLogPosterior(thetaRotated, indexModel(headingModel(rotated, 'both'))), 1e-9);
+end
+
+function testModelDensity(data)
+    % The log posterior of AnalyzeYourData.m against a direct calculation. Both
+    % may differ by a constant, which cancels between two parameter vectors.
+    d = readHeadings(data);
+    m = indexModel(headingModel(d, 'both'));
+    a = randomValues(m.nPar);
+    b = 0.7*flipud(a);
+    same(unwrapLogPosterior(a, m) - unwrapLogPosterior(b, m), ...
+        directModel(a, m, d) - directModel(b, m, d), 1e-8);
+end
+
+function total = directModel(theta, m, d)
+    J = 5;
+    normal = @(x, center, sd) sum(-0.5*((x - center)/sd).^2);
+    vonMises = @(x, center, kappa) kappa.*cos(x - center) - log(2*pi*besseli(0, kappa));
+    b0 = theta(m.iMu(1)); b0x = theta(m.iMu(2));
+    k0 = theta(m.iK(1)); kx = theta(m.iK(2));
+    bias = theta(m.iB(1:J)); biasX = theta(m.iB(J + 1:end));
+    softKappaMu = theta(m.iSkm);
+    z = reshape(theta(m.iZ), J, 2);
+    sd = exp(theta(m.iSd));
+    rho = tanh(theta(m.iCor));
+    total = normal(b0x, 0, pi/2) + normal(k0, 3, 3) + normal(kx, 0, 3) ...
+        + normal(softKappaMu(1), 3, 3) + normal(softKappaMu(2), 0, 3) + normal(z(:), 0, 1);
+    total = total + sum(vonMises(bias, 0, log(1 + exp(softKappaMu(1))))) ...
+        + sum(vonMises(bias + biasX, 0, log(1 + exp(sum(softKappaMu)))));
+    % half Student-t(3, 0, 1) for sd = exp(theta), uniform rho = tanh(theta)
+    total = total + sum(-2*log(1 + sd.^2/3) + log(sd)) + log(1 - rho^2);
+    for i = 1:numel(d.y)
+        j = d.individual(i); x = d.treated(i);
+        r = sd(1)*z(j, 1);
+        rx = sd(2)*(rho*z(j, 1) + sqrt(1 - rho^2)*z(j, 2));
+        kappa = log(1 + exp(k0 + r + x*(kx + rx)));
+        total = total + vonMises(d.y(i), b0 + bias(j) + x*(b0x + biasX(j)), kappa);
+    end
 end
 
 function testMixtureDensity

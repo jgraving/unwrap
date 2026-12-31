@@ -363,9 +363,12 @@ fprintf('ELPD difference (mu & kappa - kappa only): %s\n', elpdDiff(looConc, loo
 
 dtHigh = readData(fullfile(dataDir, 'highcorr.csv'));
 trueHigh = readData(fullfile(dataDir, 'highcorr_true.csv'));
+% A higher target acceptance ratio gives smaller sampling steps: slower, but
+% more robust. With 0.8, this model had 2 divergences in 4,000 draws.
+optsSlow = opts; optsSlow.targetAccept = 0.97;
 mHigh = makeIndividualModel(dtHigh.y, dtHigh.ID, ...
     'beta0Prior', [1 0 3*pi/2], 'kappaPrior', [3 3], 'sdScale', 0.5);
-fitHigh = fitUnwrapModel(mHigh, opts, 'model_highcorr');
+fitHigh = fitUnwrapModel(mHigh, optsSlow, 'model_highcorr');
 printSummary(fitHigh);
 
 %%
@@ -429,12 +432,10 @@ fprintf('softplus(b_kappa_Intercept) > true kappa: %.1f%%\n', ...
 %% Test shared heading bias hypothesis
 % We fit a model without $\kappa_\mu$: $\beta_0$ is anchored at 0° and the
 % individual biases have a (near) uniform prior, $\beta_i \sim vM(0, \approx 0)$.
-% A higher target acceptance ratio gives smaller sampling steps: slower, but
-% more robust sampling.
+% The higher target acceptance ratio is used here too.
 
 mNoCorr = makeIndividualModel(dtLow.y, dtLow.ID, ...
     'beta0Prior', [], 'kappaPrior', [3 3], 'sdScale', 0.5, 'betaiKappa', 1e-16);
-optsSlow = opts; optsSlow.targetAccept = 0.97;
 fitNoCorr = fitUnwrapModel(mNoCorr, optsSlow, 'model_nocorr');
 printSummary(fitNoCorr);
 looLow = looUnwrap(fitLow, opts);
