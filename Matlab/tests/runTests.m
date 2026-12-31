@@ -25,7 +25,9 @@ function runTests
         'R-hat and ESS equal those of ArviZ', @() testDiagnostics(folder)
         'leave-one-out equals that of ArviZ', @() testLoo(folder)
         'intervals and quantiles', @testIntervals
-        'reading a table of headings', @testReading};
+        'reading a table of headings', @testReading
+        'classical tests equal those of CircStat and Python', @() testClassical(folder)
+        'mixture of two directions', @testTwoDirections};
     failed = {};
     for i = 1:size(tests, 1)
         try
@@ -399,6 +401,51 @@ function testReading
     mustFail(@() headingData(file, columns, 'degrees'), 'dark, cold');
     columns.heading = 'angle';
     mustFail(@() headingData(file, columns, 'degrees'), 'no column angle');
+end
+
+function testClassical(folder)
+    % Reference values from notebooks/classical_tests/classical.py, which
+    % tests/test_classical_tests.py compares with the formulas of CircStat
+    raw = readData(fullfile(folder, '..', '..', 'notebooks', 'classical_tests', 'headings.csv'));
+    get = @(name, example) raw.(name)(strcmp(raw.example, example));
+    y = get('heading', 'one_group');
+    check(@() rayleighTest(y), [10.225721, 1.5714891e-05]);
+    y = get('heading', 'expected_direction');
+    check(@() vTest(y, 0), [0.5830162, 3.1505749e-06]);
+    [m, low, high] = meanDirectionInterval(y);
+    same([m low high], [0.68331408 0.43891112 0.92771705], 1e-6);
+    y = get('heading', 'two_concentrations'); g = get('group', 'two_concentrations');
+    a = y(g == 0); b = y(g == 1);
+    check(@() watsonWilliamsTest(a, b), [1.9609392, 0.16673992]);
+    check(@() wallraffTest(a, b), [7.1608743, 0.0074510869]);
+    check(@() watsonU2Test(a, b), [0.1847037, 0.052194635]);
+    y = get('heading', 'repeated_headings');
+    vectors = accumarray(get('individual', 'repeated_headings'), exp(1i*y), [], @mean);
+    check(@() hotellingTest(vectors), [225.0008, 4.8551573e-09]);
+    check(@() circularLinearCorrelation(get('heading', 'continuous_predictor'), ...
+        get('x', 'continuous_predictor')), [0.73382332, 2.1022165e-05]);
+    check(@() circularCircularCorrelation(get('heading', 'second_direction'), ...
+        get('x', 'second_direction')), [0.70031551, 3.3712689e-06]);
+    [U, p] = raoSpacingTest(get('heading', 'opposite_directions'), 1000);
+    same(U, 209.7802, 1e-4);
+    assert(p < 0.01, 'wrong p-value');
+end
+
+function check(test, reference)
+    [statistic, p] = test();
+    same([statistic p], reference, 1e-4);
+    same(log(p), log(reference(2)), 1e-4);
+end
+
+function testTwoDirections
+    y = [0.5; 0.9; -2.4; 2.8];
+    theta = randomValues(5);
+    checkGradient(@(t) mixtureLogPosterior(t, y), theta);
+    kappa = log(1 + exp(theta(3:4))); w = 1/(1 + exp(-theta(5)));
+    vonMises = @(k) exp(kappa(k)*cos(y - theta(k)))/(2*pi*besseli(0, kappa(k)));
+    same(mixtureLogLik(theta', y)', log(w*vonMises(1) + (1 - w)*vonMises(2)), 1e-10);
+    same(sectorProbability([0; 1], [2; 1e-12], pi/4), [0.67384498; 0.25], 1e-6);
+    same(sectorProbability(1, 2, pi), 1, 1e-8);
 end
 
 %% Helpers

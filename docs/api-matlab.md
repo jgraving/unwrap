@@ -90,20 +90,47 @@ individuals. Every fit had no divergences and a largest R-hat of 1.003.
 
 The [CircStat toolbox](https://github.com/circstat/circstat-matlab) tests one
 hypothesis at a time. A model answers the same questions with estimates and
-intervals, and can include repeated measurements of the same animal. Find the
-test that you use now, and start from the script beside it:
+intervals, and can include repeated measurements of the same animal.
+[`ClassicalTests.m`](#classicaltestsm-every-common-test-with-its-model) shows
+each test beside its model on simulated headings. For your own data, find the test
+that you use now, and start from the script beside it:
 
 | In CircStat | Question | Script |
 | --- | --- | --- |
 | `circ_mean`, `circ_confmean`, `circ_kappa` | What is the mean direction, and how concentrated are the headings? | [`AnalyzeYourData.m`](#analyze-your-own-headings) |
 | `circ_wwtest`, `circ_ktest` | Do two treatments differ in mean direction, or in concentration? | [`AnalyzeYourData.m`](#analyze-your-own-headings), also for individuals that were measured several times |
 | `circ_rtest` on one mean direction per animal | Do animals agree on a direction? | [`AnalyzeYourData.m`](#analyze-your-own-headings), the between-individual concentration |
-| `circ_vtest`, `circ_mtest` | Do the headings point in an expected direction? | [`CircularDatasetStructures.m`](#simulated-datasets), the first section |
+| `circ_vtest`, `circ_mtest` | Do the headings point in an expected direction? | [`ClassicalTests.m`](#classicaltestsm-every-common-test-with-its-model), example 2 |
 | `circ_corrcl` | Does the heading change with a continuous variable? | [`PeriwinkleRegression.m`](#periwinkleregressionm-a-heading-and-a-continuous-predictor) |
+| `circ_corrcc` | Does the heading follow another direction? | [`ClassicalTests.m`](#classicaltestsm-every-common-test-with-its-model), example 8 |
+| `circ_rtest` on doubled angles, `circ_raotest` | Is there more than one direction? | [`ClassicalTests.m`](#classicaltestsm-every-common-test-with-its-model), example 9 |
 | `circ_rtest` on times of day | At what time do events happen? | [`BearActivity.m`](#bearactivitym-events-over-the-day), also for more than one peak per day |
 
 [Coming from classical circular tests](classical-tests.md) explains which part
 of a model answers the question of each test.
+
+### `ClassicalTests.m`: every common test with its model
+
+[`ClassicalTests.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/ClassicalTests.m)
+goes through nine simulated experiments. For each one it runs the classical test,
+fits the model that answers the same question, and prints the results of both.
+The headings are the same as in the [Python](notebooks/classical_tests.ipynb) and
+[R](notebooks_r/classical_tests.ipynb) pages, which explain every example. The
+tests are [functions of their own](#classical-tests), so you do not need CircStat
+to run the script.
+
+The estimates agree with those of the Python and R pages:
+
+| Example | Estimate (90% HDI) | MATLAB code, run in Octave | Python | R |
+| --- | --- | --- | --- | --- |
+| One group | Mean direction | 59° (39° to 78°) | 59° (40° to 78°) | 58° (40° to 79°) |
+| Two groups that differ in direction | Difference in direction | 59° (43° to 76°) | 59° (42° to 74°) | 60° (42° to 76°) |
+| Two groups that differ in concentration | Difference in $\kappa$ | 2.04 (0.61 to 3.30) | 2.05 (0.73 to 3.38) | 2.08 (0.80 to 3.46) |
+| 12 individuals | Within-individual concentration | 4.14 (3.34 to 5.04) | 4.15 (3.31 to 5.02) | 4.15 (3.24 to 4.97) |
+| Continuous predictor | Change per unit of $x$ | 65° (50° to 82°) | 65° (49° to 81°) | 65° (49° to 82°) |
+| Two directions | Angle between them | 178° (169° to 187°) | 178° (168° to 186°) | 178° (169° to 187°) |
+
+The script takes about 10 minutes in GNU Octave with the full number of draws.
 
 ## What is covered
 
@@ -112,7 +139,7 @@ of a model answers the question of each test.
 | Predictors of the mean direction and of the concentration | Yes | Yes |
 | Differences between individuals in direction, concentration and response to a treatment | Yes | Yes |
 | Von Mises–uniform mixtures | Yes, written out for the [bats](#bathomingm-directed-steps-and-steps-in-any-direction) | Yes |
-| Mixtures of two directions | Yes, written out for the [locusts](#locustdecisionm-one-direction-or-two) | Yes |
+| Mixtures of two directions | Yes, written out for [one group of headings](#classicaltestsm-every-common-test-with-its-model) and for the [locusts](#locustdecisionm-one-direction-or-two) | Yes |
 | Headings of a group with its direction integrated out | No | Yes, [zebras](notebooks/zebra_group_escape.ipynb) |
 | Convergence on the circle, with the values of ArviZ | Yes | Yes |
 | Comparison of models by leaving out single headings | Yes | Yes |
@@ -315,6 +342,7 @@ says degrees. `help` followed by the name of a function describes it.
 | `setY(m, y)`, `subsetModel(m, keep)` | The same model for other headings, or for some of the headings |
 | `unwrapLogPosterior(theta, m)`, `pointwiseLogLik(th, m)` | Log posterior with its gradient, and the log-likelihood of every heading for every draw |
 | `periwinkleLogPosterior`, `beetleLogPosterior`, `batLogPosterior`, `bearLogPosterior` | The models of the studies, written out with their priors |
+| `mixtureLogPosterior(theta, y)`, `mixtureLogLik(draws, y)` | A mixture of two directions, for one group of headings |
 | `directionsLogPosterior(theta, d, K)` | Individuals with one direction (`K = 1`) or two (`K = 2`), written out with its priors |
 
 ### Sampling and convergence
@@ -358,7 +386,24 @@ says degrees. `help` followed by the name of a function describes it.
 | `unwrapCircular(x)` | Draws re-centred on their circular mean, so they have no jump at ±pi |
 | `A1(k)` | Mean resultant length of a von Mises distribution |
 | `softplus(x)`, `logistic(x)`, `logBesselI0(k)`, `logSumExp(x)` | Stable link and numeric helpers |
-| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation) |
+| `sectorProbability(mu, kappa, halfWidth)` | Probability of a heading within `halfWidth` of 0 |
+
+### Classical tests
+
+All of them return the test statistic and the p-value. The names in parentheses are
+the functions of CircStat.
+
+| Function | Use |
+| --- | --- |
+| `rayleighTest(y)` (`circ_rtest`), `vTest(y, mu0)` (`circ_vtest`) | Uniform headings, against any direction or an expected direction `mu0` |
+| `meanDirectionInterval(y, level)` (`circ_confmean`, `circ_mtest`) | Mean direction with its confidence interval |
+| `watsonWilliamsTest(a, b)` (`circ_wwtest`) | Mean directions of two groups |
+| `wallraffTest(a, b)` | Dispersion of two groups |
+| `watsonU2Test(a, b)` | Any difference between two groups |
+| `hotellingTest(vectors)` | Mean vectors of individuals, or their paired differences, against zero |
+| `circularLinearCorrelation(y, x)` (`circ_corrcl`), `circularCircularCorrelation(a, b)` (`circ_corrcc`) | Correlation of a direction with a number, or with another direction |
+| `raoSpacingTest(y)` (`circ_raotest`) | Uniform headings, against any number of directions |
+| `printTests(rows)` | Table of test results |
 
 ### Plots
 

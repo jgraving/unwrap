@@ -73,6 +73,7 @@ PAGES = {
 # versions get the example's icon.
 EXAMPLES = {
     "circular_regression": "material/school-outline",
+    "classical_tests": "material/swap-horizontal",
     "beetle_light_pollution": "material/ladybug",
     "locust_marching": "unwrap/locust",
     "zebra_group_escape": "material/horse",

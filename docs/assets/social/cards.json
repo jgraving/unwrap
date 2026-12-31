@@ -1,9 +1,4 @@
 {
-  "circular-data-basics.md": {
-    "image": "assets/social/circular-data-basics.png",
-    "title": "Circular data basics",
-    "description": "Why angles need their own mean and their own measure of spread."
-  },
   "api-matlab.md": {
     "image": "assets/social/api-matlab.png",
     "title": "MATLAB",
@@ -28,6 +23,11 @@
     "image": "assets/social/choose-a-model.png",
     "title": "Choose a circular model",
     "description": "Match your data and question to a model and a worked example."
+  },
+  "circular-data-basics.md": {
+    "image": "assets/social/circular-data-basics.png",
+    "title": "Circular data basics",
+    "description": "Why angles need their own mean and their own measure of spread."
   },
   "classical-tests.md": {
     "image": "assets/social/classical-tests.png",
@@ -89,20 +89,15 @@
     "title": "Links and wrapping",
     "description": "Link functions for the two parameters, and wrapping for reports."
   },
-  "math/diagnostics.md": {
-    "image": "assets/social/math-diagnostics.png",
-    "title": "Circular diagnostics",
-    "description": "R-hat and effective sample size for angular parameters."
-  },
-  "math/multilevel-circular-glms.md": {
-    "image": "assets/social/math-multilevel-circular-glms.png",
-    "title": "Multilevel circular GLMs",
-    "description": "Individual differences in direction and concentration."
-  },
   "math/circular-glms.md": {
     "image": "assets/social/math-circular-glms.png",
     "title": "Circular GLMs",
     "description": "Linear predictors for mean direction and for concentration."
+  },
+  "math/diagnostics.md": {
+    "image": "assets/social/math-diagnostics.png",
+    "title": "Circular diagnostics",
+    "description": "R-hat and effective sample size for angular parameters."
   },
   "math/marginal-von-mises.md": {
     "image": "assets/social/math-marginal-von-mises.png",
@@ -113,6 +108,11 @@
     "image": "assets/social/math-mixtures.png",
     "title": "Mixture extensions",
     "description": "Directed and undirected headings, or two preferred directions."
+  },
+  "math/multilevel-circular-glms.md": {
+    "image": "assets/social/math-multilevel-circular-glms.png",
+    "title": "Multilevel circular GLMs",
+    "description": "Individual differences in direction and concentration."
   },
   "math/von-mises.md": {
     "image": "assets/social/math-von-mises.png",
@@ -143,6 +143,11 @@
     "image": "assets/social/example-circular_regression.png",
     "title": "Regression tutorial",
     "description": "Recover a direction and a concentration that both change with a cue."
+  },
+  "notebooks/classical_tests.ipynb": {
+    "image": "assets/social/example-classical_tests.png",
+    "title": "Classical circular tests",
+    "description": "Nine common tests, from Rayleigh to Watson-Williams, each beside the model that answers the same question."
   },
   "notebooks/correlated_steps.ipynb": {
     "image": "assets/social/example-correlated_steps.png",
@@ -188,6 +193,11 @@
     "image": "assets/social/example-circular_regression.png",
     "title": "Regression tutorial",
     "description": "Recover a direction and a concentration that both change with a cue."
+  },
+  "notebooks_r/classical_tests.ipynb": {
+    "image": "assets/social/example-classical_tests.png",
+    "title": "Classical circular tests",
+    "description": "Nine common tests, from Rayleigh to Watson-Williams, each beside the model that answers the same question."
   },
   "notebooks_r/correlated_steps.ipynb": {
     "image": "assets/social/example-correlated_steps.png",

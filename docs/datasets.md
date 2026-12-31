@@ -1,6 +1,6 @@
 # Datasets and citations
 
-Every example on this site, apart from the two simulation tutorials,
+Every example on this site, apart from the simulated ones,
 analyses published data. If you reanalyse one of these datasets, or reuse
 a figure built from it, cite the original study and the data deposit
 listed below, as well as [unwrap](index.md#citation). The data deposit is
@@ -11,9 +11,10 @@ repository's README.
 
 <!-- dataset-citations-short -->
 
-The [regression tutorial](notebooks/circular_regression.ipynb) and the
-[normative and mechanistic interpretations](notebooks/normative_mechanistic.ipynb) example simulate
-their own data, so there is nothing to cite for them beyond unwrap.
+The [regression tutorial](notebooks/circular_regression.ipynb), the
+[classical circular tests](notebooks/classical_tests.ipynb) and the
+[normative and mechanistic interpretations](notebooks/normative_mechanistic.ipynb) use simulated
+data, so there is nothing to cite for them beyond unwrap.
 
 <!-- dataset-citations -->
 
