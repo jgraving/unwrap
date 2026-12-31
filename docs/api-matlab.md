@@ -200,7 +200,24 @@ mixture weight is the share of steps in the first. The script downloads the
 [table of 2,383 steps](https://github.com/jgraving/unwrap-data/blob/main/locust_decision/locust_decision_steps.csv)
 of 51 locusts that the Python example makes from the tracks, compares the models,
 and checks whether locusts simulated from each model walk straight ahead as often
-as the real ones. @@LOCUSTS@@
+as the real ones.
+
+The full run took 42 minutes in Octave, with no divergences and a largest R-hat of
+1.005. The model with two directions predicts single steps better, by 142 ± 18 in
+ELPD, as in Python. One of the 2,383 steps has a Pareto k above 0.7 (0.92), too few to
+matter for this difference. Of the real steps, 21% are within 45° of straight ahead.
+The model with two directions predicts 16% to 23%, and the model with one direction
+32% to 45%. Posterior means and 90% HDIs for the two directions:
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Mean direction 1 | −87° [−93°, −82°] | −87° [−93°, −82°] |
+| Mean direction 2 | 80° [73°, 87°] | 80° [73°, 87°] |
+| Between-individual concentration, direction 1 | 22.6 [11.1, 33.7] | 22.5 [11.4, 32.9] |
+| Between-individual concentration, direction 2 | 10.7 [7.2, 14.6] | 10.7 [7.1, 14.4] |
+| Within-individual concentration, direction 1 | 2.32 [1.75, 2.91] | 2.33 [1.78, 2.94] |
+| Within-individual concentration, direction 2 | 1.94 [1.50, 2.42] | 1.94 [1.46, 2.39] |
+| Mixture weight of direction 1 | 0.46 [0.35, 0.58] | 0.46 [0.35, 0.57] |
 
 ### `BearActivity.m`: events over the day
 

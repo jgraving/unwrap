@@ -43,7 +43,7 @@ if quickTest
 end
 rng(42);
 modelNames = {'one direction', 'two directions'};
-[draws, names, los] = deal(cell(1, 2));
+[draws, names, los, checks] = deal(cell(1, 2));
 for K = 1:2
     fprintf('\nFitting the model with %s\n', modelNames{K});
     ix = directionsParameters(d.J, K);
@@ -53,7 +53,7 @@ for K = 1:2
     opts.isDirection([ix.mu0(:); ix.direction(:)]) = true;
     [chains, stats] = sampleNUTS(@(theta) directionsLogPosterior(theta, d, K), start, opts);
     [sorted, names{K}, isDirection] = sortDirections(chains, d.J, K);
-    check = checkConvergence(sorted, stats, isDirection);
+    checks{K} = checkConvergence(sorted, stats, isDirection);
     draws{K} = reshape(permute(sorted, [1 3 2]), [], numel(names{K}));
 
     theta = reshape(permute(chains, [1 3 2]), [], ix.total);
@@ -63,6 +63,10 @@ for K = 1:2
         logLik(s, :) = ll';
     end
     [los{K}.elpd_i, los{K}.k] = psisLoo(logLik);
+    if any(los{K}.k > 0.7)
+        warning('%d of %d steps with Pareto k > 0.7: their scores are unreliable.', ...
+            sum(los{K}.k > 0.7), numel(d.y));
+    end
     los{K}.elpd = sum(los{K}.elpd_i);
     los{K}.se = sqrt(numel(d.y)*var(los{K}.elpd_i));
 end
