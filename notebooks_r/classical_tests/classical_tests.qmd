@@ -654,13 +654,11 @@ estimates_table(
   estimate_row("Mixture weight of component 1", post$w, truth$weight, "number", "b_eta_Intercept"))
 ```
 
-To ask whether two directions describe the headings better than one, we also fit the model of the first experiment, and compare both with uniform headings.
+To ask whether the headings have two directions at all, we compare the mixture with uniform headings. We do not fit a model with one direction here. The two directions cancel out, as in the Rayleigh test, so its concentration would be close to 0. It would describe almost uniform headings, with a mean direction that the data say nothing about.
 
 ```{r}
 #| cell-id: "c44"
-fit_one <- fit_one_direction("opposite_directions_one", rows)
 compare_models(list("Two directions" = pointwise_elpd(fit)$elpd,
-                    "One direction" = pointwise_elpd(fit_one)$elpd,
                     "Uniform" = uniform_elpd(length(y))))
 ```
 
