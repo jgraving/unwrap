@@ -1,21 +1,31 @@
-Start here: three studies without a toolbox
--------------------------------------------
+Start here with your own headings
+---------------------------------
+ - AnalyzeYourData.m        a table of headings, with or without a treatment and
+                            repeated measurements of the same individuals
+
+Four studies
+------------
  - PeriwinkleRegression.m   a heading and a continuous predictor
                             (compare circ_corrcl in CircStat)
  - BeetleLightPollution.m   two treatments, repeated measurements
                             (compare circ_wwtest and circ_ktest)
+ - BatHoming.m              a mixture of directed steps and steps in any direction
  - BearActivity.m           events over the day
                             (compare circ_rtest on times of day)
-They need no toolbox and no Stan, and run in MATLAB and in GNU Octave.
-Open one and run it. Set quickTest = true first for a run of a minute or less.
 
-Native MATLAB examples
-----------------------
-MatlabOnly.m is a small circular regression example.
-CircularDatasetStructures.m analyses the bundled circular_datasets/*.csv
-using helper functions in unwrap_functions/.
-Both require the Statistics and Machine Learning Toolbox (hmcSampler).
-They do not require Stan. Open the chosen script in MATLAB and run it.
+Your own predictors
+-------------------
+ - MatlabOnly.m                  the smallest model built with makeModel
+ - CircularDatasetStructures.m   models of eight simulated datasets, and their
+                                 comparison
+
+All of these need no toolbox and no Stan, and run in MATLAB and in GNU Octave.
+Open one and run it. Set quickTest = true first for a short test.
+tests/runTests.m tests the functions in unwrap_functions/.
+CircularDatasetStructures.pdf shows results of an earlier version, which used
+hmcSampler of the Statistics and Machine Learning Toolbox.
+
+The guide is at https://circularstats.org/unwrap/api-matlab/
 
 Stan example: UnwrapStan.m
 -------------------------

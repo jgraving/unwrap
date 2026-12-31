@@ -574,14 +574,14 @@ sePlot = [looHdNull.se, looHdKappa.se, looHdTreat.se];
 figure('Name', 'Model comparison', 'Color', 'w'); hold on;
 cols = [col.obs; col.kappa; col.treat];
 for i = 1:3
-    errorbar(i, elpdPlot(i), sePlot(i), 'o', 'Color', cols(i, :), ...
-        'MarkerFaceColor', cols(i, :), 'MarkerSize', 10, 'LineWidth', 2);
+    plot([i i], elpdPlot(i) + [-1 1]*sePlot(i), '-', 'Color', cols(i, :), 'LineWidth', 2);
+    plot(i, elpdPlot(i), 'o', 'Color', cols(i, :), 'MarkerFaceColor', cols(i, :), 'MarkerSize', 10);
 end
 % difference between treatment and kappa models, plotted relative to the kappa model
 diffTK = looHdTreat.elpd - looHdKappa.elpd;
 seTK = seDiff(looHdTreat, looHdKappa);
-errorbar(4, looHdKappa.elpd + diffTK, seTK, 'o', 'Color', col.rho, ...
-    'MarkerFaceColor', col.rho, 'MarkerSize', 10, 'LineWidth', 2);
+plot([4 4], looHdTreat.elpd + [-1 1]*seTK, '-', 'Color', col.rho, 'LineWidth', 2);
+plot(4, looHdTreat.elpd, 'o', 'Color', col.rho, 'MarkerFaceColor', col.rho, 'MarkerSize', 10);
 plot([0.5 4.5], looHdKappa.elpd*[1 1], '-', 'Color', [0.5 0.5 0.5]);
 set(gca, 'XTick', 1:4, 'XTickLabel', {'null model', 'kappa model', 'mu & kappa model', 'difference'});
 xlim([0.5 4.5]); ylabel('expected log predictive density');
