@@ -4,10 +4,11 @@
 % and individual differences. Fitted circular models are used to estimate
 % these effects and compare hypotheses about their causes.
 %
-% This uses the same strategy as MatlabOnly.m: the log posterior of the unwrap
+% The log posterior of the unwrap
 % model (identity link for $\mu$, softplus link for $\kappa$) is written
-% out explicitly and sampled with Hamiltonian Monte Carlo (|hmcSampler|,
-% Statistics and Machine Learning Toolbox). No Stan installation is needed.
+% out explicitly and sampled with our own No-U-Turn Sampler
+% (|sampleNUTS|). It needs no toolbox and no Stan, and runs in MATLAB and in
+% GNU Octave.
 %
 % Differences from the R version:
 %
@@ -17,9 +18,8 @@
 %   (PSIS-LOO), with exact refits for observations with Pareto $k > 0.7$
 %   (equivalent to |loo(..., reloo = TRUE)|, instead of moment matching)
 % * posterior densities of mean vectors are shown as clouds of posterior draws
-% * Rhat is the classic (not rank-normalised) version used in MatlabOnly.m;
-%   summary tables show it both before (|Rhat_raw|) and after unwrapping
-%   circular parameters (|Rhat|)
+% * summary tables show R-hat both before (|R-hat raw|) and after unwrapping
+%   circular parameters (|R-hat|)
 %
 % *Inputs:* |circular_datasets/*.csv|, exported by "R/Export Circular Datasets.R",
 % so that all versions model identical simulated data, and the functions in
@@ -40,12 +40,12 @@ rng(120810506) % ISBN Batschelet 1981
 % Sampler settings (as for brms defaults: 4 chains, 1000 warmup, 1000 draws)
 opts = struct('numChains', 4, ...
               'numSamples', 1000, ...
-              'burnin', 1000, ...
-              'targetAccept', 0.65, ...
+              'numWarmup', 1000, ...
+              'targetAccept', 0.8, ...
               'reloo', true, ... % exact refits for observations with high Pareto k
               'maxRefits', 10); % if more observations have high k, report them instead
 if exist('quickTest', 'var') && quickTest
-    opts.numSamples = 200; opts.burnin = 200; opts.reloo = false;
+    opts.numSamples = 200; opts.numWarmup = 200; opts.reloo = false;
 end
 
 % Colours
@@ -78,7 +78,7 @@ col.treat = hex2rgb('#006400'); % treatment observations
 % show a trend away from the expected angle, with 75% of points falling to the
 % left of 0°.
 
-dtDiv = readtable(fullfile(dataDir, 'divergence.csv'));
+dtDiv = readData(fullfile(dataDir, 'divergence.csv'));
 yDiv = dtDiv.y;
 fprintf('Proportion left of 0°: %.2f\n', mean(wrapPi(yDiv) < 0));
 [vStat, vP] = vTest(yDiv, 0);
@@ -90,7 +90,7 @@ fprintf('v-test (expected direction 0°): V = %.3f, p = %.2g (normal approximati
 % concentration ($\kappa > 1$), so highest prior density is set in that range:
 % $\mu \sim N(0, 2\pi)$ and, on the inverse-softplus scale,
 % $\kappa \sim N(3, 3)$. Since the mean direction is far from the wrap-point
-% ($\pm\pi$), Rhat for $\mu$ can be interpreted on the linear scale.
+% ($\pm\pi$), R-hat for $\mu$ can be interpreted on the linear scale.
 
 mDiv = makeModel(yDiv, ...
     'Xmu', ones(numel(yDiv), 1), 'muNames', {'b_Intercept'}, ...
@@ -106,14 +106,13 @@ printSummary(fitDiv);
 % of posterior mean vectors.
 
 figure('Name', 'Divergence model', 'Color', 'w');
-tiledlayout(1, 2);
-ax = nexttile; circBase(ax, 0);
+ax = subplot(1, 2, 1); circBase(ax, 0);
 circPoints(ax, yDiv, col.obs);
 drawCloud(ax, getDraw(fitDiv, 'b_Intercept'), softplus(getDraw(fitDiv, 'b_kappa_Intercept')));
 circArrow(ax, deg2rad(-15), A1(10), col.obs, 5);
 circArrow(ax, circMedian(getDraw(fitDiv, 'b_Intercept')), ...
     A1(softplus(median(getDraw(fitDiv, 'b_kappa_Intercept')))), col.sd, 2);
-ax = nexttile;
+ax = subplot(1, 2, 2);
 vertHist(ax, rad2deg(unwrapCircular(getDraw(fitDiv, 'b_Intercept'))), ...
     'mean angle', [-30 15], col.sd, 0);
 saveFig(saveFigures, figDir, 'divergence_model');
@@ -154,7 +153,7 @@ fitTrue = fitUnwrapModel(setY(mExpect, yAligned), opts, 'model_true');
 fitFalse = fitUnwrapModel(setY(mDiv, yAligned), opts, 'model_false');
 sFalse = printSummary(fitFalse, false);
 fprintf('model_false mu estimate (deg; mean, SD, 2.5%%, 97.5%%): %s\n', ...
-    mat2str(round(rad2deg(table2array(sFalse(1, {'Mean', 'SD', 'Q2_5', 'Q97_5'}))))));
+    mat2str(round(rad2deg([sFalse.mean(1) sFalse.sd(1) sFalse.low(1) sFalse.high(1)]))));
 looTrue = looUnwrap(fitTrue, opts);
 looFalse = looUnwrap(fitFalse, opts);
 looCompare({'model_true', 'model_false'}, {looTrue, looFalse});
@@ -186,8 +185,8 @@ fprintf('ELPD difference (expected at -15° - divergent): %s\n', elpdDiff(looTru
 % coefficients describe the change caused by the treatment. For stability, a
 % slightly narrower prior on the intercept, $N(0, 3\pi/2)$, is used.
 
-dtDelta = readtable(fullfile(dataDir, 'delta.csv'));
-nD = height(dtDelta);
+dtDelta = readData(fullfile(dataDir, 'delta.csv'));
+nD = numel(dtDelta.y);
 mDelta = makeModel(dtDelta.y, ...
     'Xmu', [ones(nD, 1) dtDelta.x], 'muNames', {'b_Intercept', 'b_x'}, ...
     'muPrior', [1 0 3*pi/2; 1 0 pi/2], ...
@@ -199,8 +198,8 @@ printSummary(fitDelta);
 %%
 % Because the mean direction for the control falls at the boundary of
 % $(-\pi, \pi)$, estimates for the intercept can appear in both positive and
-% negative directions in different chains (|Rhat_raw|). After unwrapping, the
-% chains agree (|Rhat|).
+% negative directions in different chains (|R-hat raw|). After unwrapping, the
+% chains agree (|R-hat|).
 %
 % Predictions for the control use |b_Intercept| and |b_kappa_Intercept|, and
 % for the treatment |b_Intercept + b_x| and |b_kappa_Intercept + b_kappa_x|.
@@ -209,10 +208,10 @@ ctrl = dtDelta.x == 0;
 plotTreatment(fitDelta, dtDelta.y(ctrl), dtDelta.y(~ctrl), ...
     deg2rad([180 210]), [3 3], col, 'Change in direction');
 bx = getDraw(fitDelta, 'b_x');
-nexttile;
+subplot(1, 3, 3);
 vertHist(gca, rad2deg(wrapPi(bx)), 'change in mean angle', [-90 90], col.sd, 0);
 saveFig(saveFigures, figDir, 'change_in_direction');
-ciTurnDelta = quantile(rad2deg(unwrapCircular(bx)), [0.025 0.975]);
+ciTurnDelta = drawQuantiles(rad2deg(unwrapCircular(bx)), [0.025 0.975]);
 fprintf('Rightwards turn: %.1f%% of estimates\n', 100*mean(wrapPi(bx) > 0));
 fprintf('Median turn: %.0f°; 95%% CI: %.0f° to %.0f°\n', ...
     rad2deg(circMedian(bx)), ciTurnDelta);
@@ -272,7 +271,7 @@ fprintf('ELPD difference (kappa delta - no delta): %s\n', elpdDiff(looKappaDelta
 % (0°) as the control, but $\kappa$ decreases by $>80\%$ (from 3 to 0.5).
 % We can use the same model as for the change in direction.
 
-dtConc = readtable(fullfile(dataDir, 'conc.csv'));
+dtConc = readData(fullfile(dataDir, 'conc.csv'));
 mConc = setY(mDelta, dtConc.y);
 mConc.Xmu(:, 2) = dtConc.x; mConc.Xk(:, 2) = dtConc.x;
 fitConc = fitUnwrapModel(mConc, opts, 'model_conc');
@@ -291,7 +290,7 @@ plotTreatment(fitConc, dtConc.y(ctrl), dtConc.y(~ctrl), [0 0], [3 0.5], col, ...
     'Change in concentration');
 bkx = getDraw(fitConc, 'b_kappa_x');
 bk0 = getDraw(fitConc, 'b_kappa_Intercept');
-nexttile;
+subplot(1, 3, 3);
 vertHist(gca, softplus(bk0 + bkx) - softplus(bk0), 'change in kappa', [-5 1], col.kappa, 0);
 saveFig(saveFigures, figDir, 'change_in_concentration');
 fprintf('Reduction in kappa: %.1f%% of estimates\n', 100*mean(bkx < 0));
@@ -359,11 +358,11 @@ fprintf('ELPD difference (mu & kappa - kappa only): %s\n', elpdDiff(looConc, loo
 % deviation $\sigma_\kappa \sim HalfT(3, 0, 0.5)$, using a non-centred
 % parameterisation. Circular parameters are summarised after unwrapping:
 % for some individuals, estimates from different chains are separated around
-% the circle (|Rhat_raw|), which can make it appear that the model has not
+% the circle (|R-hat raw|), which can make it appear that the model has not
 % converged.
 
-dtHigh = readData(dataDir, 'highcorr.csv');
-trueHigh = readtable(fullfile(dataDir, 'highcorr_true.csv'));
+dtHigh = readData(fullfile(dataDir, 'highcorr.csv'));
+trueHigh = readData(fullfile(dataDir, 'highcorr_true.csv'));
 mHigh = makeIndividualModel(dtHigh.y, dtHigh.ID, ...
     'beta0Prior', [1 0 3*pi/2], 'kappaPrior', [3 3], 'sdScale', 0.5);
 fitHigh = fitUnwrapModel(mHigh, opts, 'model_highcorr');
@@ -375,7 +374,7 @@ printSummary(fitHigh);
 % and a cloud of posterior mean vectors, followed by the individual biases
 % (orange points) and the population concentration $\kappa$.
 
-plotIndividuals(fitHigh, dtHigh, deg2rad(trueHigh.mu), 5.0*ones(height(trueHigh), 1), ...
+plotIndividuals(fitHigh, dtHigh, deg2rad(trueHigh.mu), 5.0*ones(numel(trueHigh.mu), 1), ...
     0, 2.0, 5.0, col, 'High correlation');
 saveFig(saveFigures, figDir, 'high_correlation');
 fprintf('softplus(b_kappa_Intercept) > true kappa: %.1f%%\n', ...
@@ -403,16 +402,16 @@ fprintf('softplus(b_kappa_Intercept) > true kappa: %.1f%%\n', ...
 % ($\kappa = 5$), but the concentration across individual directional biases
 % is low ($\kappa_\mu = 0.1$). The same model and priors are used.
 
-dtLow = readData(dataDir, 'lowcorr.csv');
-trueLow = readtable(fullfile(dataDir, 'lowcorr_true.csv'));
+dtLow = readData(fullfile(dataDir, 'lowcorr.csv'));
+trueLow = readData(fullfile(dataDir, 'lowcorr_true.csv'));
 mLow = makeIndividualModel(dtLow.y, dtLow.ID, ...
     'beta0Prior', [1 0 3*pi/2], 'kappaPrior', [3 3], 'sdScale', 0.5);
 fitLow = fitUnwrapModel(mLow, opts, 'model_lowcorr');
 printSummary(fitLow);
-plotIndividuals(fitLow, dtLow, deg2rad(trueLow.mu), 5.0*ones(height(trueLow), 1), ...
+plotIndividuals(fitLow, dtLow, deg2rad(trueLow.mu), 5.0*ones(numel(trueLow.mu), 1), ...
     0, 0.1, 5.0, col, 'Low correlation');
 saveFig(saveFigures, figDir, 'low_correlation');
-ciBeta0Low = quantile(rad2deg(unwrapCircular(getDraw(fitLow, 'b_beta0_Intercept'))), [0.025 0.5 0.975]);
+ciBeta0Low = drawQuantiles(rad2deg(unwrapCircular(getDraw(fitLow, 'b_beta0_Intercept'))), [0.025 0.5 0.975]);
 fprintf('beta0 (degrees clockwise) 2.5%%, 50%%, 97.5%%: %s; 95%% CI width: %.0f°\n', ...
     mat2str(round(ciBeta0Low)), ciBeta0Low(3) - ciBeta0Low(1));
 fprintf('softplus(b_kappa_Intercept) > true kappa: %.1f%%\n', ...
@@ -431,9 +430,7 @@ fprintf('softplus(b_kappa_Intercept) > true kappa: %.1f%%\n', ...
 % We fit a model without $\kappa_\mu$: $\beta_0$ is anchored at 0° and the
 % individual biases have a (near) uniform prior, $\beta_i \sim vM(0, \approx 0)$.
 % A higher target acceptance ratio gives smaller sampling steps: slower, but
-% more robust sampling. Without the information from $\kappa_\mu$ the
-% posterior for each $\beta_i$ is periodic and unbounded, so step size tuning
-% may warn that it is attempting a large number of leapfrog steps.
+% more robust sampling.
 
 mNoCorr = makeIndividualModel(dtLow.y, dtLow.ID, ...
     'beta0Prior', [], 'kappaPrior', [3 3], 'sdScale', 0.5, 'betaiKappa', 1e-16);
@@ -478,8 +475,8 @@ fprintf('ELPD difference (kappa_mu - no kappa_mu): %s\n', elpdDiff(looLow, looNo
 % prior for individual differences in concentration,
 % $\sigma_\kappa \sim HalfT(3, 0, 1)$.
 
-dtVar = readData(dataDir, 'var.csv');
-trueVar = readtable(fullfile(dataDir, 'var_true.csv'));
+dtVar = readData(fullfile(dataDir, 'var.csv'));
+trueVar = readData(fullfile(dataDir, 'var_true.csv'));
 mVar = makeIndividualModel(dtVar.y, dtVar.ID, ...
     'beta0Prior', [2 0 1e-16], 'kappaPrior', [1 3], 'sdScale', 1.0);
 fitVar = fitUnwrapModel(mVar, opts, 'model_var');
@@ -529,8 +526,8 @@ fprintf('beta0 > 0°: %.1f%% of estimates\n', ...
 % ('kappa model') and with no effects of treatment ('null model') are fitted
 % for comparison, all with a high target acceptance ratio.
 
-dtHd = readData(dataDir, 'hd.csv');
-trueHd = readtable(fullfile(dataDir, 'hd_true.csv'));
+dtHd = readData(fullfile(dataDir, 'hd.csv'));
+trueHd = readData(fullfile(dataDir, 'hd_true.csv'));
 mHd = makeIndividualModel(dtHd.y, dtHd.ID, ...
     'x', dtHd.x, 'muTreatment', true, 'kappaTreatment', true, ...
     'beta0Prior', [1 0 3*pi/2; 1 0 pi/2], 'kappaPrior', [3 3; 0 3], ...
@@ -547,7 +544,7 @@ printSummary(fitHdTreat);
 printSummary(fitHdKappa);
 printSummary(fitHdNull);
 for v = {'b_kappa_x', 'cor_ID__kappa_Intercept__kappa_x'}
-    fprintf('%s 95%% CI: %.2f to %.2f\n', v{1}, quantile(getDraw(fitHdTreat, v{1}), [0.025 0.975]));
+    fprintf('%s 95%% CI: %.2f to %.2f\n', v{1}, drawQuantiles(getDraw(fitHdTreat, v{1}), [0.025 0.975]));
 end
 
 %%
@@ -585,8 +582,8 @@ diffTK = looHdTreat.elpd - looHdKappa.elpd;
 seTK = seDiff(looHdTreat, looHdKappa);
 errorbar(4, looHdKappa.elpd + diffTK, seTK, 'o', 'Color', col.rho, ...
     'MarkerFaceColor', col.rho, 'MarkerSize', 10, 'LineWidth', 2);
-yline(looHdKappa.elpd, 'Color', [0.5 0.5 0.5]);
-xticks(1:4); xticklabels({'null model', 'kappa model', 'mu & kappa model', 'difference'});
+plot([0.5 4.5], looHdKappa.elpd*[1 1], '-', 'Color', [0.5 0.5 0.5]);
+set(gca, 'XTick', 1:4, 'XTickLabel', {'null model', 'kappa model', 'mu & kappa model', 'difference'});
 xlim([0.5 4.5]); ylabel('expected log predictive density');
 title(sprintf('ELPD difference (mu & kappa - kappa): %.1f ± %.1f', diffTK, seTK));
 saveFig(saveFigures, figDir, 'hd_model_comparison');
@@ -614,26 +611,25 @@ kmu = getDraw(fitHdTreat, 'kappa_mu');
 kmux = getDraw(fitHdTreat, 'kappa_mu_x');
 k0 = softplus(getDraw(fitHdTreat, 'b_kappa_Intercept'));
 figure('Name', 'Population parameters', 'Color', 'w');
-tiledlayout(1, 4);
-ax = nexttile; circBase(ax, 0); title(ax, 'individual biases (control)');
+ax = subplot(1, 4, 1); circBase(ax, 0); title(ax, 'individual biases (control)');
 circPoints(ax, deg2rad(trueHd.mu), col.rho);
 circArrow(ax, 0, A1(4.0), col.obs, 5);
 drawCloud(ax, b0, kmu);
 circArrow(ax, circMean(b0), A1(median(kmu)), col.sd, 2);
-ax = nexttile; circBase(ax, 0); title(ax, 'individual biases (treatment)');
+ax = subplot(1, 4, 2); circBase(ax, 0); title(ax, 'individual biases (treatment)');
 circPoints(ax, deg2rad(trueHd.mu_delta), col.rho);
 circArrow(ax, deg2rad(30), A1(4.0), col.treat, 5);
 drawCloud(ax, b0x, kmux);
 circArrow(ax, circMean(b0x), A1(median(kmux)), col.sd, 2);
-ax = nexttile; circBase(ax, 0); title(ax, 'average individual');
+ax = subplot(1, 4, 3); circBase(ax, 0); title(ax, 'average individual');
 circArrow(ax, 0, A1(3.0), col.obs, 5);
 drawCloud(ax, b0, k0);
 circArrow(ax, circMean(b0), A1(median(k0)), col.sd, 2);
-ax = nexttile;
+ax = subplot(1, 4, 4);
 vertHist(ax, rad2deg(unwrapCircular(b0x)), 'change in mean angle', [-180 180], col.sd, 0);
 saveFig(saveFigures, figDir, 'hd_population');
 fprintf('Rightwards turn: %.1f%% of estimates; 95%% CI: %.0f° to %.0f° (true turn 30°)\n', ...
-    100*mean(wrapPi(b0x) > 0), quantile(rad2deg(unwrapCircular(b0x)), [0.025 0.975]));
+    100*mean(wrapPi(b0x) > 0), drawQuantiles(rad2deg(unwrapCircular(b0x)), [0.025 0.975]));
 
 %%
 % The estimates of the population mean angle favour a right turn (percentage

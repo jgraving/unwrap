@@ -25,7 +25,7 @@ function [D, names, isCirc] = derivedDraws(th, m)
         end
         rNames = {};
         for c = 1:m.R
-            rNames = [rNames, compose('r_ID__kappa[%d,%s]', (1:m.J)', m.reNames{c})']; %#ok<AGROW>
+            rNames = [rNames, numberedNames(['r_ID__kappa[%d,' m.reNames{c} ']'], m.J)]; %#ok<AGROW>
         end
         sdNames = strcat('sd_ID__kappa_', m.reNames);
         corNames = {};

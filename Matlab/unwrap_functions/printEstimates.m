@@ -3,6 +3,7 @@ function printEstimates(rows)
     % Each row of the cell array rows is {name, draws, kind}. kind is
     %  'number'     an ordinary number
     %  'direction'  radians, printed in degrees from 0 to 360
+    %  'turn'       radians, a change of direction, printed in degrees with a sign
     %  'clock'      time of day in hours, printed as hh:mm
     % Directions and times are summarised on the circle.
     fprintf('\n%-58s %8s   %s\n', 'Parameter', 'Mean', '90% HDI');
@@ -12,6 +13,9 @@ function printEstimates(rows)
             case 'direction'
                 x = unwrapCircular(x);
                 show = @(v) sprintf('%.0f', mod(v*180/pi, 360));
+            case 'turn'
+                x = unwrapCircular(x);
+                show = @(v) sprintf('%+.0f', v*180/pi);
             case 'clock'
                 x = unwrapCircular(x*pi/12)*12/pi;
                 show = @clockTime;

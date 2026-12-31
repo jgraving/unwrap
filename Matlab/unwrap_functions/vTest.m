@@ -4,5 +4,5 @@ function [V, p] = vTest(x, mu0)
     R = abs(mean(exp(1i*x)));
     V = R*cos(circMean(x) - mu0);
     u = V*sqrt(2*n);
-    p = 1 - normcdf(u);
+    p = 0.5*erfc(u/sqrt(2)); % upper tail of the standard Normal
 end

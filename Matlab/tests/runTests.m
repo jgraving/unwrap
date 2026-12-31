@@ -1,0 +1,238 @@
+function runTests
+    % Tests of the functions in unwrap_functions/, in MATLAB or GNU Octave:
+    %
+    %   run Matlab/tests/runTests.m
+    %
+    % An error at the end names the tests that failed. The reference values of the
+    % diagnostics are from ArviZ 1.4.0 and unwrap.diagnostics, for the draws in
+    % chains.csv.
+    folder = fileparts(mfilename('fullpath'));
+    addpath(fullfile(folder, '..', 'unwrap_functions'));
+    data = fullfile(folder, '..', 'circular_datasets');
+    tests = {
+        'gradients of makeModel models', @() testModelGradients(data)
+        'gradients of the example models', @() testExampleGradients(data)
+        'a rotation of the headings changes nothing', @() testRotation(data)
+        'log density of the von Mises mixture', @testMixtureDensity
+        'sampleNUTS finds a known posterior', @testSampler
+        'R-hat and ESS equal those of ArviZ', @() testDiagnostics(folder)
+        'leave-one-out equals that of ArviZ', @() testLoo(folder)
+        'intervals and quantiles', @testIntervals
+        'reading a table of headings', @testReading};
+    failed = {};
+    for i = 1:size(tests, 1)
+        try
+            feval(tests{i, 2});
+            fprintf('passed  %s\n', tests{i, 1});
+        catch problem
+            fprintf('FAILED  %s\n        %s\n', tests{i, 1}, problem.message);
+            failed{end + 1} = tests{i, 1}; %#ok<AGROW>
+        end
+    end
+    if ~isempty(failed); error('Failed: %s', strjoin(failed, ', ')); end
+end
+
+function testModelGradients(data)
+    d = readHeadings(data);
+    oneEach = d; oneEach.individual = [];
+    for effect = {'both', 'direction', 'concentration', 'none'}
+        for headings = {d, oneEach}
+            checkModelGradient(headingModel(headings{1}, effect{1}));
+        end
+    end
+    % The default priors, and individual directions without a population
+    checkModelGradient(makeIndividualModel(d.y, d.individual, 'x', d.treated, ...
+        'muTreatment', true, 'kappaTreatment', true, 'beta0Prior', [1 0 5; 1 0 2], ...
+        'kappaPrior', [3 3; 0 3], 'sdScale', [3 3]));
+    checkModelGradient(makeIndividualModel(d.y, d.individual, 'beta0Prior', [], ...
+        'betaiKappa', 1e-16));
+end
+
+function checkModelGradient(m)
+    m = indexModel(m);
+    theta = randomValues(m.nPar);
+    checkGradient(@(t) unwrapLogPosterior(t, m), theta);
+    same(sum(unwrapLogLik(theta, m)), pointwiseSum(theta, m), 1e-10);
+end
+
+function total = pointwiseSum(theta, m)
+    total = sum(pointwiseLogLik(theta', m));
+end
+
+function testExampleGradients(data)
+    d = batData(fullfile(data, 'bat_homing_steps.csv'));
+    ix = batParameters(d.J);
+    checkGradient(@(t) batLogPosterior(t, d), randomValues(ix.total));
+
+    J = 4; n = 40;
+    beetles = struct('y', randomValues(n), 'individual', mod((1:n)', J) + 1, ...
+        'light', double((1:n)' > n/2), 'J', J);
+    ix = beetleParameters(J);
+    checkGradient(@(t) beetleLogPosterior(t, beetles), randomValues(ix.total));
+
+    checkGradient(@(t) periwinkleLogPosterior(t, randomValues(n), linspace(-1, 1, n)'), ...
+        [0.5; -0.3; 0.8]);
+end
+
+function testRotation(data)
+    d = readHeadings(data);
+    m = indexModel(headingModel(d, 'both'));
+    theta = randomValues(m.nPar);
+    rotated = d; rotated.y = wrapPi(d.y + 2.5);
+    thetaRotated = theta;
+    thetaRotated(m.iMu(1)) = theta(m.iMu(1)) + 2.5;
+    same(unwrapLogPosterior(theta, m), ...
+        unwrapLogPosterior(thetaRotated, indexModel(headingModel(rotated, 'both'))), 1e-9);
+end
+
+function testMixtureDensity
+    % The likelihood of the bat model against a direct calculation
+    d = struct('y', [0.3; -2; 1; 3], 'bat', [1; 1; 2; 2], 'J', 2, 'treatment', [1; 3]);
+    ix = batParameters(2);
+    a = randomValues(ix.total);
+    b = d; b.y = d.y + [0; 0.4; 0; -0.7]; % the priors cancel in the difference
+    same(batLogPosterior(a, d) - batLogPosterior(a, b), direct(a, d, ix) - direct(a, b, ix), 1e-10);
+end
+
+function total = direct(theta, d, ix)
+    total = 0;
+    for i = 1:numel(d.y)
+        j = d.bat(i);
+        eta = theta(ix.a0) + exp(theta(ix.logSdA))*theta(ix.zA(j));
+        etaW = theta(ix.b0) + exp(theta(ix.logSdB))*theta(ix.zB(j));
+        if d.treatment(j) > 1
+            eta = eta + theta(ix.aTreatment(d.treatment(j) - 1));
+            etaW = etaW + theta(ix.bTreatment(d.treatment(j) - 1));
+        end
+        kappa = log(1 + exp(eta)); w = 1/(1 + exp(-etaW));
+        total = total + log(w*exp(kappa*cos(d.y(i) - theta(ix.direction(j)))) ...
+            /(2*pi*besseli(0, kappa)) + (1 - w)/(2*pi));
+    end
+end
+
+function testSampler
+    % Two correlated Normal parameters with different scales
+    rng(1);
+    covariance = [1 1.2; 1.2 4]; center = [2; -1];
+    precision = inv(covariance);
+    opts = struct('numWarmup', 500, 'numSamples', 1500);
+    [draws, stats] = sampleNUTS(@(t) normalDensity(t, center, precision), [0 1; 0 1], opts);
+    pooled = [draws(:, :, 1); draws(:, :, 2)];
+    same(mean(pooled)', center, 0.25);
+    same(cov(pooled), covariance, 0.6);
+    assert(~any(stats.divergent(:)), 'divergences');
+    assert(rankRhat(squeeze(draws(:, 1, :))) < 1.02, 'the chains differ');
+end
+
+function [lp, grad] = normalDensity(theta, center, precision)
+    grad = -precision*(theta - center);
+    lp = 0.5*grad'*(theta - center);
+end
+
+function testDiagnostics(folder)
+    x = readChains(folder);
+    % ArviZ breaks a tie between two ranks differently, so R-hat differs slightly
+    same(rankRhat(x), 1.0362603576474632, 1e-5);
+    same(effectiveSampleSize(x, 'bulk'), 128.31823892755878, 1e-6);
+    same(effectiveSampleSize(x, 'tail'), 453.51043338820097, 1e-6);
+    same(effectiveSampleSize(x, 'mean'), 125.71002126695018, 1e-6);
+    angles = wrapPi(x + 3);
+    same(circularRhat(angles), 1.016807962807475, 1e-5);
+    same(circularESS(angles), 223.56353528596796, 1e-6);
+    same(circularRhat(angles), circularRhat(angles + 2*pi*[0 1 -2 3]), 1e-5); % full turns
+end
+
+function testLoo(folder)
+    % 400 draws: ArviZ and the R package loo round the size of the smoothed tail
+    % differently, except where 3*sqrt(draws) is a whole number
+    x = readChains(folder);
+    x = 0.3*reshape(x(1:100, :), [], 1);
+    y = [-1 0 2 4.5];
+    [elpd, k] = psisLoo(-0.5*(y - x).^2 - 0.5*log(2*pi));
+    same(elpd, [-1.539009928762927; -0.985032476676369; -3.2909852983757046; -12.442489443416907], 1e-6);
+    same(k, [0.5485219097769466; 0.42701210203426165; 0.44827107214986844; 0.7432693644688617], 1e-6);
+end
+
+function testIntervals
+    x = (1:100)';
+    [low, high] = shortestInterval([x; 1000], 0.9);
+    assert(high - low <= 91 && high <= 100, 'the interval is not the shortest');
+    same(drawQuantiles(x, [0.025 0.5 0.975]), [3 50.5 98], 1e-12);
+    same(drawQuantiles([x 2*x], 0.5), [50.5 101], 1e-12);
+    same(circMean([3; -3]), pi, 1e-12);
+    same(max(unwrapCircular([3; -3])) - min(unwrapCircular([3; -3])), 2*pi - 6, 1e-12);
+end
+
+function testReading
+    file = [tempname '.csv'];
+    removeFile = onCleanup(@() delete(file));
+    writeText(file, sprintf(['heading,"animal, id",group\r\n90,a,control\r\n-90,a,"dark, cold"\r\n' ...
+        'NA,b,control\r\n450,b,control\r\n180,b,"dark, cold"\r\n']));
+    columns = struct('heading', 'heading', 'individual', 'animal__id', ...
+        'treatment', 'group', 'control', 'control');
+    d = headingData(file, columns, 'degrees');
+    same(cos(d.y - [90; -90; 90; 180]*pi/180), ones(4, 1), 1e-12);
+    assert(isequal(d.individual, [1; 1; 2; 2]), 'wrong individuals');
+    assert(isequal(d.treated, [0; 1; 0; 1]), 'wrong treatments');
+    assert(isequal(d.conditionNames, {'control', 'dark, cold'}), 'wrong names');
+    mustFail(@() headingData(file, columns, 'radians'), 'degrees');
+    columns.control = 'light';
+    mustFail(@() headingData(file, columns, 'degrees'), 'dark, cold');
+    columns.heading = 'angle';
+    mustFail(@() headingData(file, columns, 'degrees'), 'no column angle');
+end
+
+%% Helpers
+function d = readHeadings(data)
+    d = readData(fullfile(data, 'hd.csv'));
+    d = struct('y', d.y, 'individual', d.ID, 'treated', d.x);
+end
+
+function x = readChains(folder)
+    raw = readData(fullfile(folder, 'chains.csv'));
+    x = [raw.chain1 raw.chain2 raw.chain3 raw.chain4];
+end
+
+function x = randomValues(n)
+    % Fixed values between -1 and 1 that look random
+    x = 2*mod((1:n)'*0.6180339887, 1) - 1;
+end
+
+function writeText(file, str)
+    id = fopen(file, 'w');
+    fwrite(id, str);
+    fclose(id);
+end
+
+function checkGradient(f, theta)
+    [~, grad] = f(theta);
+    numeric = zeros(size(theta));
+    h = 1e-5;
+    for i = 1:numel(theta)
+        step = zeros(size(theta)); step(i) = h;
+        numeric(i) = (f(theta + step) - f(theta - step))/(2*h);
+    end
+    same(grad, numeric, 1e-6*max(1, max(abs(grad))));
+end
+
+function same(x, y, tolerance)
+    if ~isequal(size(x), size(y))
+        error('the sizes differ: %s and %s', mat2str(size(x)), mat2str(size(y)));
+    end
+    difference = max(abs(x(:) - y(:)));
+    if ~(difference <= tolerance)
+        error('the largest difference is %g, above %g', difference, tolerance);
+    end
+end
+
+function mustFail(f, words)
+    try
+        f();
+    catch problem
+        if isempty(strfind(problem.message, words)) %#ok<STREMP>
+            error('unexpected message: %s', problem.message);
+        end
+        return
+    end
+    error('there was no error about "%s"', words);
+end
