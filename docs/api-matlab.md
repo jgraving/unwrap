@@ -158,7 +158,20 @@ fits the mixture model of the
 [bat example](notebooks/bat_homing.ipynb): do bats fly less precisely toward
 their goal when their senses are disturbed, or is less of the flight directed?
 Each step is either directed, with a bearing from a von Mises distribution, or
-has any bearing, and the mixture weight is the share of directed steps. @@BATS@@
+has any bearing, and the mixture weight is the share of directed steps. The
+script comes with the [table of 13,573 steps](https://github.com/jgraving/unwrap/blob/main/Matlab/circular_datasets/bat_homing_steps.csv)
+that the Python example makes from the tracks of 67 bats. The full run took 50
+minutes in Octave, with no divergences and a largest R-hat of 1.007. Posterior
+means and 90% HDIs for a typical bat:
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Concentration, control | 3.81 [3.31, 4.31] | 3.79 [3.25, 4.28] |
+| Concentration, eye cover | 2.87 [2.14, 3.62] | 2.86 [2.11, 3.61] |
+| Concentration, + magnet | 3.20 [2.48, 3.90] | 3.20 [2.44, 3.92] |
+| Concentration, + anosmia | 2.32 [1.44, 3.13] | 2.32 [1.52, 3.16] |
+| Mixture weight, control | 0.96 [0.94, 0.98] | 0.96 [0.94, 0.98] |
+| Mixture weight, + anosmia | 0.98 [0.95, 1.00] | 0.98 [0.95, 1.00] |
 
 ### `BearActivity.m`: events over the day
 
@@ -249,7 +262,7 @@ says degrees. `help` followed by the name of a function describes it.
 | Function | Use |
 | --- | --- |
 | `fitUnwrapModel(m, opts, name)` | Sample a model of `makeModel`, `makeIndividualModel` or `headingModel`, and check its convergence |
-| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth` |
+| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept`, `maxDepth` and `isDirection` |
 | `checkConvergence(draws, stats, isDirection)` | R-hat, bulk and tail ESS of every parameter, on the circle for directions, with a warning if the chains have not converged |
 | `rankRhat(x)`, `effectiveSampleSize(x, kind)` | Rank-normalized split R-hat and bulk, tail or mean ESS of a draws × chains matrix. The values equal those of ArviZ |
 | `circularRhat(x)`, `circularESS(x, kind)` | The same for a direction. The values equal those of [`circular_rhat` and `circular_ess`](reference/python/diagnostics.md) in Python |
@@ -322,4 +335,4 @@ run('Matlab/tests/runTests.m')
 ```
 
 They compare the gradients with finite differences, the diagnostics and the
-leave-one-out scores with ArviZ, and the sampler with a known posterior. @@CAL@@
+leave-one-out scores with ArviZ, and the sampler with a known posterior.
