@@ -209,7 +209,7 @@ plotTreatment(fitDelta, dtDelta.y(ctrl), dtDelta.y(~ctrl), ...
     deg2rad([180 210]), [3 3], col, 'Change in direction');
 bx = getDraw(fitDelta, 'b_x');
 ax = panel(1, 3, 3, 0.25);
-vertHist(ax, rad2deg(wrapPi(bx)), 'change in mean angle', [-90 90], col.sd, 0);
+vertHist(ax, rad2deg(wrapPi(bx)), 'turn (degrees)', [-90 90], col.sd, 0);
 saveFig(saveFigures, figDir, 'change_in_direction');
 ciTurnDelta = drawQuantiles(rad2deg(unwrapCircular(bx)), [0.025 0.975]);
 fprintf('Rightwards turn: %.1f%% of estimates\n', 100*mean(wrapPi(bx) > 0));
@@ -626,7 +626,7 @@ circArrow(ax, 0, A1(3.0), col.obs, 5);
 drawCloud(ax, b0, k0);
 circArrow(ax, circMean(b0), A1(median(k0)), col.sd, 2);
 ax = panel(1, 4, 4, 0.25);
-vertHist(ax, rad2deg(unwrapCircular(b0x)), 'change in mean angle', [-180 180], col.sd, 0);
+vertHist(ax, rad2deg(unwrapCircular(b0x)), 'turn (degrees)', [-180 180], col.sd, 0);
 saveFig(saveFigures, figDir, 'hd_population');
 fprintf('Rightwards turn: %.1f%% of estimates; 95%% CI: %.0f° to %.0f° (true turn 30°)\n', ...
     100*mean(wrapPi(b0x) > 0), drawQuantiles(rad2deg(unwrapCircular(b0x)), [0.025 0.975]));
