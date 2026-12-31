@@ -106,13 +106,13 @@ printSummary(fitDiv);
 % of posterior mean vectors.
 
 figure('Name', 'Divergence model', 'Color', 'w');
-ax = subplot(1, 2, 1); circBase(ax, 0);
+ax = panel(1, 2, 1); circBase(ax, 0);
 circPoints(ax, yDiv, col.obs);
 drawCloud(ax, getDraw(fitDiv, 'b_Intercept'), softplus(getDraw(fitDiv, 'b_kappa_Intercept')));
 circArrow(ax, deg2rad(-15), A1(10), col.obs, 5);
 circArrow(ax, circMedian(getDraw(fitDiv, 'b_Intercept')), ...
     A1(softplus(median(getDraw(fitDiv, 'b_kappa_Intercept')))), col.sd, 2);
-ax = subplot(1, 2, 2);
+ax = panel(1, 2, 2, 0.25);
 vertHist(ax, rad2deg(unwrapCircular(getDraw(fitDiv, 'b_Intercept'))), ...
     'mean angle', [-30 15], col.sd, 0);
 saveFig(saveFigures, figDir, 'divergence_model');
@@ -208,8 +208,8 @@ ctrl = dtDelta.x == 0;
 plotTreatment(fitDelta, dtDelta.y(ctrl), dtDelta.y(~ctrl), ...
     deg2rad([180 210]), [3 3], col, 'Change in direction');
 bx = getDraw(fitDelta, 'b_x');
-subplot(1, 3, 3);
-vertHist(gca, rad2deg(wrapPi(bx)), 'change in mean angle', [-90 90], col.sd, 0);
+ax = panel(1, 3, 3, 0.25);
+vertHist(ax, rad2deg(wrapPi(bx)), 'change in mean angle', [-90 90], col.sd, 0);
 saveFig(saveFigures, figDir, 'change_in_direction');
 ciTurnDelta = drawQuantiles(rad2deg(unwrapCircular(bx)), [0.025 0.975]);
 fprintf('Rightwards turn: %.1f%% of estimates\n', 100*mean(wrapPi(bx) > 0));
@@ -290,8 +290,8 @@ plotTreatment(fitConc, dtConc.y(ctrl), dtConc.y(~ctrl), [0 0], [3 0.5], col, ...
     'Change in concentration');
 bkx = getDraw(fitConc, 'b_kappa_x');
 bk0 = getDraw(fitConc, 'b_kappa_Intercept');
-subplot(1, 3, 3);
-vertHist(gca, softplus(bk0 + bkx) - softplus(bk0), 'change in kappa', [-5 1], col.kappa, 0);
+ax = panel(1, 3, 3, 0.25);
+vertHist(ax, softplus(bk0 + bkx) - softplus(bk0), 'change in kappa', [-5 1], col.kappa, 0);
 saveFig(saveFigures, figDir, 'change_in_concentration');
 fprintf('Reduction in kappa: %.1f%% of estimates\n', 100*mean(bkx < 0));
 
@@ -611,21 +611,21 @@ kmu = getDraw(fitHdTreat, 'kappa_mu');
 kmux = getDraw(fitHdTreat, 'kappa_mu_x');
 k0 = softplus(getDraw(fitHdTreat, 'b_kappa_Intercept'));
 figure('Name', 'Population parameters', 'Color', 'w');
-ax = subplot(1, 4, 1); circBase(ax, 0); title(ax, 'individual biases (control)');
+ax = panel(1, 4, 1); circBase(ax, 0); title(ax, 'control');
 circPoints(ax, deg2rad(trueHd.mu), col.rho);
 circArrow(ax, 0, A1(4.0), col.obs, 5);
 drawCloud(ax, b0, kmu);
 circArrow(ax, circMean(b0), A1(median(kmu)), col.sd, 2);
-ax = subplot(1, 4, 2); circBase(ax, 0); title(ax, 'individual biases (treatment)');
+ax = panel(1, 4, 2); circBase(ax, 0); title(ax, 'treatment');
 circPoints(ax, deg2rad(trueHd.mu_delta), col.rho);
 circArrow(ax, deg2rad(30), A1(4.0), col.treat, 5);
-drawCloud(ax, b0x, kmux);
-circArrow(ax, circMean(b0x), A1(median(kmux)), col.sd, 2);
-ax = subplot(1, 4, 3); circBase(ax, 0); title(ax, 'average individual');
+drawCloud(ax, b0 + b0x, kmux);
+circArrow(ax, circMean(b0 + b0x), A1(median(kmux)), col.sd, 2);
+ax = panel(1, 4, 3); circBase(ax, 0); title(ax, 'average individual');
 circArrow(ax, 0, A1(3.0), col.obs, 5);
 drawCloud(ax, b0, k0);
 circArrow(ax, circMean(b0), A1(median(k0)), col.sd, 2);
-ax = subplot(1, 4, 4);
+ax = panel(1, 4, 4, 0.25);
 vertHist(ax, rad2deg(unwrapCircular(b0x)), 'change in mean angle', [-180 180], col.sd, 0);
 saveFig(saveFigures, figDir, 'hd_population');
 fprintf('Rightwards turn: %.1f%% of estimates; 95%% CI: %.0f° to %.0f° (true turn 30°)\n', ...

@@ -9,6 +9,6 @@ function vertHist(ax, x, ttl, lims, colr, refval)
         'FaceColor', 0.4*colr + 0.6, 'EdgeColor', 'none');
     hold(ax, 'on');
     plot(ax, [0 1.05*max([counts; 1])], [refval refval], '-', 'Color', [0.6 0.6 0.6], 'LineWidth', 4);
-    ylim(ax, lims);
+    set(ax, 'YLim', lims, 'XTick', [], 'TickDir', 'out', 'Box', 'off');
     title(ax, ttl);
 end

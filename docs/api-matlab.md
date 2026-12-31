@@ -284,7 +284,7 @@ The plots put zero at the top and run clockwise.
 | Function | Use |
 | --- | --- |
 | `plotHeadings(d, post)` | Headings, individuals and the fitted direction and distribution, one ring per condition |
-| `circBase`, `circPoints`, `circArrow`, `drawCloud`, `vertHist` | Circular axes, stacked points, mean vectors, posterior mean vectors, and a histogram of draws |
+| `panel`, `circBase`, `circPoints`, `circArrow`, `drawCloud`, `vertHist` | Panels of a figure, circular axes, stacked points, mean vectors, posterior mean vectors, and a histogram of draws |
 | `saveExampleFigure(fig, figDir, name)` | Save a figure as PNG and PDF |
 
 ## MATLAB with Stan: `UnwrapStan.m`
