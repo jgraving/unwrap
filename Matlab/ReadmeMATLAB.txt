@@ -3,13 +3,14 @@ Start here with your own headings
  - AnalyzeYourData.m        a table of headings, with or without a treatment and
                             repeated measurements of the same individuals
 
-Four studies
+Five studies
 ------------
  - PeriwinkleRegression.m   a heading and a continuous predictor
                             (compare circ_corrcl in CircStat)
  - BeetleLightPollution.m   two treatments, repeated measurements
                             (compare circ_wwtest and circ_ktest)
  - BatHoming.m              a mixture of directed steps and steps in any direction
+ - LocustDecision.m         a mixture of two directions
  - BearActivity.m           events over the day
                             (compare circ_rtest on times of day)
 

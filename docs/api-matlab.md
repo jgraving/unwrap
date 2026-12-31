@@ -54,8 +54,11 @@ The script
    (`headingModel`, where the priors are listed),
 3. checks the convergence of every fit, and warns if a fit cannot be used,
 4. prints the estimates with 90% HDIs (`headingEstimates`),
-5. compares the models by leave-one-out cross-validation, and
-6. draws the headings with the fitted direction and distribution.
+5. simulates headings from the model and compares how closely they agree with
+   how closely yours do, within and between individuals,
+6. compares the models by how well they predict single headings, and whole
+   individuals, that are left out, and
+7. draws the headings with the fitted direction and distribution.
 
 As it is, the script analyzes simulated headings of five individuals, in which
 the treatment turned the animals by 30° clockwise and did not change their
@@ -103,19 +106,18 @@ of a model answers the question of each test.
 | Predictors of the mean direction and of the concentration | Yes | Yes |
 | Differences between individuals in direction, concentration and response to a treatment | Yes | Yes |
 | Von Mises–uniform mixtures | Yes, written out for the [bats](#bathomingm-directed-steps-and-steps-in-any-direction) | Yes |
-| Mixtures of two directions | No | Yes, [locust decisions](notebooks/locust_decision.ipynb) |
+| Mixtures of two directions | Yes, written out for the [locusts](#locustdecisionm-one-direction-or-two) | Yes |
 | Headings of a group with its direction integrated out | No | Yes, [zebras](notebooks/zebra_group_escape.ipynb) |
 | Convergence on the circle, with the values of ArviZ | Yes | Yes |
 | Comparison of models by leaving out single headings | Yes | Yes |
-| Comparison of models by leaving out whole individuals | No | Yes |
-| Predictive checks | Only the figure of the bats | Yes |
-| Preparing tracks: steps of equal length, directions to a goal or to neighbors | No. The bat script uses a table of steps made in Python | Yes |
+| Comparison of models by leaving out whole individuals | Yes, for models of `headingModel` and `makeIndividualModel`. Not for mixtures | Yes |
+| Predictive checks | Yes, of any summary of the headings | Yes |
+| Preparing tracks: steps of equal length, directions to a goal or to neighbors | No. The bat and locust scripts use tables of steps made in Python | Yes |
 
-The studies of [locust marching](notebooks/locust_marching.ipynb),
-[locust decisions](notebooks/locust_decision.ipynb) and
+The studies of [locust marching](notebooks/locust_marching.ipynb) and
 [zebras](notebooks/zebra_group_escape.ipynb) have no MATLAB version.
 
-## Four studies
+## Five studies
 
 Each script fits the same model to the same data as the Python and R versions
 of the example. It reads or downloads the data, draws four chains, checks their
@@ -186,6 +188,19 @@ means and 90% HDIs for a typical bat:
 | Concentration, + anosmia | 2.32 [1.44, 3.13] | 2.32 [1.52, 3.16] |
 | Mixture weight, control | 0.96 [0.94, 0.98] | 0.96 [0.94, 0.98] |
 | Mixture weight, + anosmia | 0.98 [0.95, 1.00] | 0.98 [0.95, 1.00] |
+
+### `LocustDecision.m`: one direction or two
+
+[`LocustDecision.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/LocustDecision.m)
+fits the two models of the
+[locust decision example](notebooks/locust_decision.ipynb): between two virtual
+groups that march forward, does each locust keep to one direction, or switch
+between two? In the second model, each step goes in one of two directions, and the
+mixture weight is the share of steps in the first. The script downloads the
+[table of 2,383 steps](https://github.com/jgraving/unwrap-data/blob/main/locust_decision/locust_decision_steps.csv)
+of 51 locusts that the Python example makes from the tracks, compares the models,
+and checks whether locusts simulated from each model walk straight ahead as often
+as the real ones. @@LOCUSTS@@
 
 ### `BearActivity.m`: events over the day
 
@@ -265,7 +280,7 @@ says degrees. `help` followed by the name of a function describes it.
 | --- | --- |
 | `readData(dataFile)` | Read a CSV file into a struct with one field per column |
 | `headingData(dataFile, columns, units)` | Read and check a table of headings, individuals and a treatment |
-| `beetleData`, `bearData`, `batData`, `fetchStudyData` | Read the data of the studies, and download them if a file is missing |
+| `beetleData`, `bearData`, `batData`, `locustData`, `fetchStudyData` | Read the data of the studies, and download them if a file is missing |
 
 ### Models
 
@@ -277,6 +292,7 @@ says degrees. `help` followed by the name of a function describes it.
 | `setY(m, y)`, `subsetModel(m, keep)` | The same model for other headings, or for some of the headings |
 | `unwrapLogPosterior(theta, m)`, `pointwiseLogLik(th, m)` | Log posterior with its gradient, and the log-likelihood of every heading for every draw |
 | `periwinkleLogPosterior`, `beetleLogPosterior`, `batLogPosterior`, `bearLogPosterior` | The models of the studies, written out with their priors |
+| `directionsLogPosterior(theta, d, K)` | Individuals with one direction (`K = 1`) or two (`K = 2`), written out with its priors |
 
 ### Sampling and convergence
 
@@ -298,7 +314,17 @@ says degrees. `help` followed by the name of a function describes it.
 | `printSummary(fit, show)` | Table of every parameter with 95% quantile intervals, R-hat and ESS |
 | `shortestInterval(x, mass)`, `drawQuantiles(x, p)` | Highest density interval, and quantiles, of draws |
 | `looUnwrap(fit, opts)`, `psisLoo(LL)` | Leave-one-out cross-validation with Pareto-smoothed importance sampling |
+| `looGroups(fit, opts)`, `groupLogLik(th, m)` | Cross-validation that leaves out whole individuals, and the log-likelihood of all headings of each individual with its own direction and concentration integrated out. The values equal those of [`group_marginal_log_likelihood`](reference/python/loo.md) in Python |
 | `looCompare(names, los)`, `elpdDiff(l1, l2)`, `seDiff(l1, l2)` | Comparison of models |
+
+### Checks of the model
+
+| Function | Use |
+| --- | --- |
+| `simulateHeadings(fit, newIndividuals)` | Headings simulated from a fit of `fitUnwrapModel`, for the same individuals or for new ones |
+| `predictiveCheck(y, yRep, cellNames, cellOf, Name, Value, ...)` | Compare a summary of the headings with that of simulated headings, for each condition. Options: `statistic` (`'resultantLength'`, `'meanDirection'` or a function), `group` and `label` |
+| `sortDirections(chains, J, K)`, `simulateDirections(draws, names, d, newIndividuals)` | Put the two directions of `directionsLogPosterior` in the same order in every draw, and simulate headings from them |
+| `randVonMises(mu, kappa)` | Random angles from von Mises distributions |
 
 ### Circular statistics
 
