@@ -3,7 +3,7 @@ function fetchStudyData(dataFile, source)
     % dataFile, unless dataFile exists. The version is fixed.
     if exist(dataFile, 'file'); return; end
     url = ['https://raw.githubusercontent.com/jgraving/unwrap-data/' ...
-        '70371da0d86fe62d3ae6e6e0ac89f89e9c610056/' source];
+        'bd548de5ef25303e56b614e7ca7d257b863c550f/' source];
     fprintf('Downloading %s\n', url);
     if exist('websave', 'file')
         websave(dataFile, url);

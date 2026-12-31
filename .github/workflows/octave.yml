@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [AnalyzeYourData, MatlabOnly, PeriwinkleRegression, BeetleLightPollution, BearActivity, BatHoming]
+        script: [AnalyzeYourData, MatlabOnly, PeriwinkleRegression, BeetleLightPollution, BearActivity, BatHoming, LocustDecision]
     steps:
       - uses: actions/checkout@v4
       - name: Install Octave

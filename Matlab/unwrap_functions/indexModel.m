@@ -3,7 +3,9 @@ function m = indexModel(m)
     m.N = numel(m.Y);
     m.Pmu = size(m.Xmu, 2); m.Pk = size(m.Xk, 2); m.Q = size(m.Zb, 2);
     m.nskm = size(m.skmPrior, 1); m.R = size(m.Zr, 2);
-    m.J = (m.R > 0) * max(m.g);
+    if ~isfield(m, 'J') % kept if subsetModel left out an individual
+        m.J = (m.R > 0) * max(m.g);
+    end
     m.nCor = double(m.R == 2);
     off = 0;
     m.iMu = off + (1:m.Pmu)'; off = off + m.Pmu;
