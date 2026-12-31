@@ -48,7 +48,7 @@ function fig = plotHeadings(d, post)
         set(ax, 'XLim', [-2 2], 'YLim', [-1.95 2.35]);
         text(ax, 0, 2.2, d.conditionNames{c}, 'FontName', 'Arial', 'FontSize', 9, ...
             'HorizontalAlignment', 'center', 'Interpreter', 'none');
-        text(ax, 0, 0.72, '0', 'FontName', 'Arial', 'FontSize', 7, 'HorizontalAlignment', 'center');
+        text(ax, 0, 0.72, ['0' char(176)], 'FontName', 'Arial', 'FontSize', 7, 'HorizontalAlignment', 'center');
     end
 end
 

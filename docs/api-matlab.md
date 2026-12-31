@@ -61,7 +61,21 @@ As it is, the script analyzes simulated headings of five individuals, in which
 the treatment turned the animals by 30° clockwise and did not change their
 concentration:
 
-@@STARTER@@
+| Parameter | Control | Treatment | Change |
+| --- | --- | --- | --- |
+| Mean direction | 351° [329°, 15°] | 38° [0°, 79°] | +46° [+1°, +94°] |
+| Within-individual concentration | 3.3 [1.9, 4.9] | 5.0 [2.6, 7.1] | 1.6 [0.1, 3.2] |
+| Between-individual concentration | 4.7 [1.8, 7.7] | 2.7 [0.0, 4.7] | −2.0 [−5.0, 1.3] |
+
+The true turn is inside its interval, which is wide because there are only five
+individuals. The concentration seems to increase, although it did not in the
+simulation: a 90% interval misses the true value in one of ten cases, and this
+one ends close to zero. The comparison does not support the increase: a model
+without it predicts the headings about equally well (a difference in ELPD of
+1.0 ± 2.4), while a model without the turn predicts them much worse (62 ± 8).
+
+The script took one hour in Octave, most of it for the four fits. Every fit had
+no divergences and a largest R-hat of 1.003.
 
 ## If you use CircStat
 

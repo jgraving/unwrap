@@ -13,7 +13,7 @@
 %   48.0,beetle1,dark
 %
 % and change the settings below. As it is, the script runs on simulated data
-% (circular_datasets/hd.csv), in which the treatment turns the animals by 30
+% (circular_datasets/example_headings.csv), in which the treatment turns the animals by 30
 % degrees clockwise and does not change the concentration.
 %
 % It needs no toolbox and no Stan, and runs in MATLAB (R2016b or newer) and in
@@ -23,12 +23,12 @@
 scriptDir = fileparts(mfilename('fullpath'));
 addpath(fullfile(scriptDir, 'unwrap_functions'));
 if ~exist('settings', 'var') % you can also set them before you run the script
-    settings.dataFile = fullfile(scriptDir, 'circular_datasets', 'hd.csv');
+    settings.dataFile = fullfile(scriptDir, 'circular_datasets', 'example_headings.csv');
     settings.units = 'radians';           % or 'degrees'
-    settings.columns.heading = 'y';
-    settings.columns.individual = 'ID';   % '' if every animal has one heading
-    settings.columns.treatment = 'x';     % '' if there is no treatment
-    settings.columns.control = '0';       % value of that column for the control
+    settings.columns.heading = 'heading';
+    settings.columns.individual = 'individual';   % '' if every animal has one heading
+    settings.columns.treatment = 'treatment';     % '' if there is no treatment
+    settings.columns.control = 'control';       % value of that column for the control
 end
 if ~exist('quickTest', 'var'); quickTest = false; end       % true: short chains
 if ~exist('saveFigures', 'var'); saveFigures = false; end   % true: write the figure to figures_circular
