@@ -19,7 +19,9 @@ function fig = plotClassicalTests(results)
             end
         elseif isfield(draws, 'b1')
             place = place + 1;
-            plotSlope(panel(rows, cols, place, 0.2), y(:, 1), y(:, 2), draws, blue, sprintf('%d  %s', i, name));
+            ax = panel(rows, cols, place, 0.25);
+            set(ax, 'Position', get(ax, 'Position') + [0 0.045 0 -0.045]); % room for the label below
+            plotSlope(ax, y(:, 1), y(:, 2), draws, blue, sprintf('%d  %s', i, name));
         else
             place = place + 1;
             plotRing(panel(rows, cols, place), y, draws, blue, sprintf('%d  %s', i, name));

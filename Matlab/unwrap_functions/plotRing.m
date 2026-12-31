@@ -30,7 +30,8 @@ function plotRing(ax, y, fit, color, name)
         end
         r = base + 0.75*density;
         patch(ax, [r.*sin(angles), base*fliplr(sin(angles))], ...
-            [r.*cos(angles), base*fliplr(cos(angles))], color, 'FaceAlpha', 0.3, 'EdgeColor', color);
+            [r.*cos(angles), base*fliplr(cos(angles))], color, 'FaceAlpha', 0.3, 'EdgeColor', 'none');
+        plot(ax, r.*sin(angles), r.*cos(angles), '-', 'Color', color, 'LineWidth', 0.8);
         if isfield(fit, 'truth')
             for angle = fit.truth(:)'
                 plot(ax, 0.42*[0 sin(angle)], 0.42*[0 cos(angle)], '--', 'Color', dark, 'LineWidth', 1);
