@@ -63,6 +63,10 @@ repeats forever too and cannot be normalized to a probability distribution. [Cho
 [Python](api.md#model-formulas-with-bambi) and
 [R](api-r.md#model-formulas-with-brms) references show complete calls.
 
+If you use the CircStat toolbox in MATLAB, the
+[MATLAB guide](api-matlab.md#if-you-use-circstat) has example scripts that
+answer the questions of its common tests.
+
 ## When a classical test is enough
 
 A standalone test is a reasonable choice when you have one independent

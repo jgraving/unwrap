@@ -162,4 +162,6 @@ figures/
 
 # Written by the MATLAB examples: downloaded data and figures
 /Matlab/circular_datasets/SecurityLightBergsig.txt
+/Matlab/circular_datasets/periwinkles.csv
+/Matlab/circular_datasets/black_bears.csv
 /Matlab/figures_circular/

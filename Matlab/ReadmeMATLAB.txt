@@ -1,8 +1,13 @@
-Start here: BeetleLightPollution.m
-----------------------------------
-A multilevel model of real data (dung beetles and a floodlight).
-Needs no toolbox and no Stan. Runs in MATLAB and in GNU Octave.
-Open it and run it. Set quickTest = true first for a run of about a minute.
+Start here: three studies without a toolbox
+-------------------------------------------
+ - PeriwinkleRegression.m   a heading and a continuous predictor
+                            (compare circ_corrcl in CircStat)
+ - BeetleLightPollution.m   two treatments, repeated measurements
+                            (compare circ_wwtest and circ_ktest)
+ - BearActivity.m           events over the day
+                            (compare circ_rtest on times of day)
+They need no toolbox and no Stan, and run in MATLAB and in GNU Octave.
+Open one and run it. Set quickTest = true first for a run of a minute or less.
 
 Native MATLAB examples
 ----------------------
