@@ -15,7 +15,7 @@ open a script in its folder `Matlab` and run it.
 | --- | --- |
 | Analyze your own headings, with or without a treatment and repeated measurements | [`AnalyzeYourData.m`](#analyze-your-own-headings) |
 | Find the model that replaces a CircStat test | [If you use CircStat](#if-you-use-circstat) |
-| See a complete analysis of real data | [Four studies](#four-studies) |
+| See a complete analysis of real data | [Four studies](#five-studies) |
 | Use other predictors, such as a distance or a temperature | [Build a model from your own predictors](#build-a-model-from-your-own-predictors) |
 
 We test the code in GNU Octave. We have not yet run it in MATLAB
