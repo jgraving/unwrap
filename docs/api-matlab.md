@@ -243,7 +243,14 @@ the gradient against finite differences before you use it.
 works through eight simulated datasets with known parameters: an expected
 direction, a change in direction, a change in concentration, individuals that
 agree, do not agree or vary, and individual responses to a treatment. It fits and
-compares models for each. @@DATASETS@@
+compares models for each. The full script took 1 hour and 40 minutes in Octave.
+None of its 17 models had divergences, and the largest R-hat was 1.005. Of the
+three fits that leave-one-out cross-validation repeated without one heading, one
+had a single divergence. The comparisons agree with those that the earlier
+version of the script made with MATLAB's `hmcSampler`: for the individual
+responses to a treatment, the model with changes in direction and concentration
+is ahead of the one with only a change in concentration by 61.4 ± 8.3 in ELPD
+(61.9 ± 8.3 before).
 
 ## Functions
 
