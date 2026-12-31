@@ -15,6 +15,10 @@ function runTests
         'a rotation of the headings changes nothing', @() testRotation(data)
         'log posterior of the starter model', @() testModelDensity(data)
         'log density of the von Mises mixture', @testMixtureDensity
+        'log density of the mixture of two directions', @testDirections
+        'headings of new individuals: density equals that of unwrap', @() testGroups(data)
+        'random von Mises angles', @testRandom
+        'predictive checks', @() testPredictive(data)
         'sampleNUTS finds a known posterior', @testSampler
         'sampleNUTS with a direction that drifts over many turns', @testDrift
         'every kind of model can be fitted', @() testFits(data)
@@ -152,6 +156,142 @@ function total = direct(theta, d, ix)
     end
 end
 
+function testDirections
+    % Gradients of directionsLogPosterior, and its density against a direct calculation
+    d = struct('y', [0.3; -2; 1; 3; 2.2], 'individual', [1; 1; 2; 2; 2], 'J', 2);
+    for K = 1:2
+        ix = directionsParameters(2, K);
+        a = randomValues(ix.total);
+        checkGradient(@(t) directionsLogPosterior(t, d, K), a);
+        b = 0.7*flipud(a);
+        [lpA, ~, ll] = directionsLogPosterior(a, d, K);
+        [directA, directLl] = directDirections(a, d, K, ix);
+        same(ll, directLl, 1e-10);
+        same(lpA - directionsLogPosterior(b, d, K), directA - directDirections(b, d, K, ix), 1e-9);
+    end
+    % Exchanging the two components changes neither the density nor the sorted draws
+    swapped = a;
+    for name = {'mu0', 'direction', 'logKappaMu', 'a0', 'logSdA', 'z'}
+        columns = reshape(ix.(name{1}), [], 2);
+        swapped(columns(:, [2 1])) = a(columns);
+    end
+    swapped([ix.b0; ix.zB]) = -a([ix.b0; ix.zB]);
+    same(directionsLogPosterior(swapped, d, 2), lpA, 1e-10);
+    [draws, names] = sortDirections(a', 2, 2);
+    same(sortDirections(swapped', 2, 2), draws, 1e-12);
+    assert(numel(names) == numel(draws), 'names and draws differ');
+end
+
+function [total, ll] = directDirections(theta, d, K, ix)
+    normal = @(x, center, sd) -0.5*((x - center)/sd)^2;
+    vonMises = @(x, center, kappa) exp(kappa*cos(x - center))/(2*pi*besseli(0, kappa));
+    total = 0;
+    mu = zeros(d.J, K); kappa = mu; w = ones(d.J, 1);
+    for k = 1:K
+        kappaMu = exp(theta(ix.logKappaMu(k))); sd = exp(theta(ix.logSdA(k)));
+        total = total + normal(log(kappaMu), log(30), 0.3) + normal(theta(ix.a0(k)), log(exp(2) - 1), 0.5) ...
+            + normal(sd, 0, 1.5) + log(sd);
+        for j = 1:d.J
+            mu(j, k) = theta(ix.direction(j, k));
+            kappa(j, k) = log(1 + exp(theta(ix.a0(k)) + sd*theta(ix.z(j, k))));
+            total = total + normal(theta(ix.z(j, k)), 0, 1) ...
+                + log(vonMises(mu(j, k), theta(ix.mu0(k)), kappaMu));
+        end
+    end
+    if K == 2
+        sd = exp(theta(ix.logSdB));
+        total = total + normal(theta(ix.b0), 0, 0.5) + normal(sd, 0, 3) + log(sd);
+        for j = 1:d.J
+            w(j) = 1/(1 + exp(-theta(ix.b0) - sd*theta(ix.zB(j))));
+            total = total + normal(theta(ix.zB(j)), 0, 1);
+        end
+    end
+    ll = zeros(numel(d.y), 1);
+    for i = 1:numel(d.y)
+        j = d.individual(i);
+        density = w(j)*vonMises(d.y(i), mu(j, 1), kappa(j, 1));
+        if K == 2; density = density + (1 - w(j))*vonMises(d.y(i), mu(j, 2), kappa(j, 2)); end
+        ll(i) = log(density);
+    end
+    total = total + sum(ll);
+end
+
+function testGroups(data)
+    % groupLogLik against unwrap.loo.group_marginal_log_likelihood
+    d = readHeadings(data);
+    m = indexModel(headingModel(d, 'none'));
+    theta = zeros(2, m.nPar);
+    theta(:, m.iMu) = [0.3; -0.5];
+    theta(:, m.iK) = [2; 3];
+    theta(:, m.iSkm) = log(expm1([3; 1.5]));
+    theta(:, m.iSd) = log([0.8; 2]);
+    same(groupLogLik(theta, m), ...
+        [-58.7835986468 -49.8796707001 -52.0381964675 -52.1232428176 -61.4397797236
+         -59.9326759428 -51.8471722773 -53.8855688651 -52.9276053509 -63.2683957931], 1e-3);
+    % An effect of the treatment on the concentration that differs between individuals
+    m = indexModel(headingModel(d, 'concentration'));
+    theta = zeros(1, m.nPar);
+    theta(m.iMu) = 0.3;
+    theta(m.iK) = [2 1];
+    theta(m.iSkm) = log(expm1(3));
+    theta(m.iSd) = log([0.8 1.2]);
+    same(groupLogLik(theta, m), ...
+        [-59.5360505804 -49.7397547661 -50.5317998553 -52.4995897025 -59.2583226401], 1e-3);
+    % If the treatment also changes the directions, and individuals agree perfectly,
+    % the likelihood is that of the population direction
+    m = indexModel(headingModel(d, 'both'));
+    theta = zeros(1, m.nPar);
+    theta(m.iMu) = [0.3 0.5]; theta(m.iK) = [2 1];
+    theta(m.iSkm) = [1e7 0]; theta(m.iSd) = -20;
+    kappa = softplus(2 + d.treated);
+    ll = kappa.*cos(d.y - 0.3 - 0.5*d.treated) - log(2*pi) - logBesselI0(kappa);
+    same(groupLogLik(theta, m), accumarray(d.individual, ll)', 1e-3);
+end
+
+function testRandom
+    rng(1);
+    for kappa = [0.01 1 20 1e4]
+        y = randVonMises(2*ones(1, 40000), kappa);
+        same(mean(cos(y - 2)), A1(kappa), 4*sqrt(min(0.5, 1/kappa)/40000));
+        same(mean(sin(y - 2)), 0, 4*sqrt(min(0.5, 1/kappa)/40000));
+    end
+    assert(all(abs(y) <= pi), 'the angles are not wrapped');
+end
+
+function testPredictive(data)
+    rng(1);
+    y = [0.1 -0.1 pi 3.1];
+    yRep = [zeros(500, 2), randVonMises(zeros(500, 2), 0)];
+    check = predictiveCheck(y, yRep, {'a', 'b'}, [1 1 2 2]);
+    same(check.observed, [cos(0.1); cos((pi - 3.1)/2)], 1e-12);
+    assert(isequal(check.inside, [false; true]), 'wrong intervals');
+    check = predictiveCheck(y, yRep, {'all'}, ones(1, 4), 'group', [1 1 2 2], ...
+        'statistic', 'meanDirection');
+    same(cos(check.observed), cos((pi + 3.1)/4), 1e-9);
+
+    % Two components far apart, with the weight of the first
+    d = struct('y', zeros(4000, 1), 'individual', [ones(3000, 1); 2*ones(1000, 1)], 'J', 2);
+    ix = directionsParameters(2, 2);
+    theta = zeros(ix.total, 1);
+    theta(ix.mu0) = [1.5 -1.5]; theta(ix.direction) = [1.5 -1.5; 1.5 -1.5];
+    theta(ix.logKappaMu) = log(1000); theta(ix.a0) = 30; theta(ix.b0) = -1;
+    [draws, names] = sortDirections(theta', 2, 2);
+    for new = [false true]
+        simulated = simulateDirections(draws, names, d, new);
+        same(sum(simulated < 0)/4000, logistic(1), 0.03*(1 + 9*new));
+    end
+
+    % Headings simulated from known parameters
+    d = readHeadings(data);
+    m = indexModel(headingModel(d, 'direction'));
+    theta = zeros(300, m.nPar);
+    theta(:, m.iMu(2)) = 1; theta(:, m.iK) = 5; theta(:, m.iSkm) = 1000; theta(:, m.iSd) = -20;
+    for new = [false true]
+        simulated = simulateHeadings(struct('m', m, 'pooled', theta), new);
+        same(mean(mean(cos(simulated - d.treated'))), A1(softplus(5)), 0.01);
+    end
+end
+
 function testSampler
     % Two correlated Normal parameters with different scales
     rng(1);
@@ -202,6 +342,11 @@ function testFits(data)
         fit = fitUnwrapModel(models{i}, opts, 'test');
         assert(isequal(size(fit.draws), [40, numel(fit.names)]), 'names and draws differ');
         assert(isfinite(getfield(looUnwrap(fit, opts), 'elpd')), 'no ELPD'); %#ok<GFLD>
+        if i == 1 % also without the last individual, who must stay in the model
+            assert(numel(getfield(looGroups(fit, opts), 'k')) == 5, 'not every individual'); %#ok<GFLD>
+            without = fitUnwrapModel(subsetModel(fit.m, fit.m.g ~= 5), opts, 'test');
+            assert(size(groupLogLik(without.pooled, fit.m), 2) == 5, 'an individual is missing');
+        end
     end
 end
 
