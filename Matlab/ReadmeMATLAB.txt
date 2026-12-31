@@ -3,6 +3,12 @@ Start here with your own headings
  - AnalyzeYourData.m        a table of headings, with or without a treatment and
                             repeated measurements of the same individuals
 
+Classical tests
+---------------
+ - ClassicalTests.m         nine common circular tests (circ_rtest, circ_vtest,
+                            circ_wwtest, ...), each beside the model that answers
+                            the same question, on simulated headings
+
 Four studies
 ------------
  - PeriwinkleRegression.m   a heading and a continuous predictor
