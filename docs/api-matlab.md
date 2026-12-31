@@ -77,8 +77,14 @@ one ends close to zero. The comparison does not support the increase: a model
 without it predicts the headings about equally well (a difference in ELPD of
 1.0 ± 2.4), while a model without the turn predicts them much worse (62 ± 8).
 
-The script took one hour in Octave, most of it for the four fits. Every fit had
-no divergences and a largest R-hat of 1.003.
+Leaving out whole individuals gives the same order (1.3 ± 1.8 and 59 ± 26). Its
+standard errors are large and themselves uncertain with five individuals, and
+the scores of three individuals are less reliable (Pareto k between 0.7 and 0.8).
+In the predictive checks, the headings within each condition and the directions of
+the individuals agree about as closely as the model predicts.
+
+The script took 72 minutes in Octave, 14 of them for leaving out whole
+individuals. Every fit had no divergences and a largest R-hat of 1.003.
 
 ## If you use CircStat
 
