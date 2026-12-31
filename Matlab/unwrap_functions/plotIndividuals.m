@@ -9,10 +9,8 @@ function plotIndividuals(fit, dt, muTrue, kappaTrue, mu0, kappaMuTrue, kappaPopT
     end
     k0 = getDraw(fit, 'b_kappa_Intercept');
     figure('Name', ttl, 'Color', 'w');
-    tl = tiledlayout(3, 4, 'TileSpacing', 'compact');
-    title(tl, ttl);
     for i = 1:J
-        ax = nexttile; circBase(ax, 0);
+        ax = panel(3, 4, i); circBase(ax, 0);
         circPoints(ax, dt.y(dt.ID == i), col.obs);
         mu = b0 + getDraw(fit, sprintf('b_betai_ID%d', i));
         kp = softplus(k0 + getDraw(fit, sprintf('r_ID__kappa[%d,Intercept]', i)));
@@ -21,7 +19,7 @@ function plotIndividuals(fit, dt, muTrue, kappaTrue, mu0, kappaMuTrue, kappaPopT
         circArrow(ax, circMedian(mu), A1(median(kp)), col.sd, 2);
     end
     % population of biases
-    ax = nexttile; circBase(ax, 0); title(ax, 'individual biases');
+    ax = panel(3, 4, J + 1); circBase(ax, 0); title(ax, 'individual biases');
     circPoints(ax, muTrue, col.rho);
     circArrow(ax, mu0, A1(kappaMuTrue), col.rho, 4);
     if any(strcmp(fit.names, 'kappa_mu'))
@@ -30,6 +28,6 @@ function plotIndividuals(fit, dt, muTrue, kappaTrue, mu0, kappaMuTrue, kappaPopT
         circArrow(ax, circMean(b0), A1(median(kmu)), col.sd, 2);
     end
     % population kappa
-    ax = nexttile;
+    ax = panel(3, 4, J + 2, 0.25);
     vertHist(ax, softplus(k0), 'population kappa', [0 10], col.kappa, kappaPopTrue);
 end

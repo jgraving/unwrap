@@ -1,26 +1,48 @@
 function fit = fitUnwrapModel(m, opts, name)
+    % Fit a model of makeModel or makeIndividualModel with sampleNUTS, and check
+    % its convergence.
+    %
+    %  m      model struct
+    %  opts   struct with the fields numChains, numWarmup, numSamples and
+    %         targetAccept
+    %  name   name of the model, for the printed output
+    %
+    % fit has the fields
+    %  draws    draws x parameters, all chains below each other, on the scales
+    %           that the summaries report
+    %  names    name of each column of draws (see getDraw)
+    %  isCirc   whether a column is a direction
+    %  pooled   the same draws of the parameters of unwrapLogPosterior
+    %  chains   the draws of the sampler, draws x parameters x chains
+    %  check    output of checkConvergence for the columns of draws
     m = indexModel(m);
-    fprintf('Fitting %s (%d parameters)... ', name, m.nPar);
-    tic;
-    chains = zeros(opts.numSamples, m.nPar, opts.numChains);
-    acc = zeros(opts.numChains, 1);
-    for c = 1:opts.numChains
-        start = -2 + 4*rand(m.nPar, 1); % as Stan: uniform(-2, 2)
-        smp = hmcSampler(@(t) unwrapLogPosterior(t, m), start, ...
-            'CheckGradient', c == 1); % check analytic gradient once
-        smp = tuneSampler(smp, 'StartPoint', start, ...
-            'StepSizeTuningMethod', 'dual-averaging', ...
-            'MassVectorTuningMethod', 'iterative-sampling', ...
-            'TargetAcceptanceRatio', opts.targetAccept);
-        [chains(:, :, c), ~, acc(c)] = drawSamples(smp, 'StartPoint', start, ...
-            'Burnin', opts.burnin, 'NumSamples', opts.numSamples);
+    fprintf('\nFitting %s (%d parameters)\n', name, m.nPar);
+    toTheta = eye(m.nPar); % parameters of the model from those of the sampler
+    if ~isempty(m.bFromC)
+        toTheta(m.iB, m.iB) = m.bFromC;
+        toTheta(m.iB, m.iMu) = m.bFromMu;
     end
-    fprintf('%.0f s, acceptance ratio %s\n', toc, mat2str(round(acc', 2)));
+    % The posterior repeats every full turn in the individual directions, and in
+    % a coefficient with a von Mises prior whose predictor holds whole numbers
+    opts.isDirection = false(m.nPar, 1);
+    opts.isDirection(m.iB) = true;
+    for p = 1:m.Pmu
+        opts.isDirection(m.iMu(p)) = m.muPrior(p, 1) == 2 && all(m.Xmu(:, p) == round(m.Xmu(:, p)));
+    end
+    start = -2 + 4*rand(m.nPar, opts.numChains); % as Stan: uniform(-2, 2)
+    [chains, stats] = sampleNUTS(@(c) transformed(c, toTheta, m), start, opts);
+    [S, ~, C] = size(chains);
     fit.name = name;
     fit.m = m;
     fit.chains = chains;
-    fit.acceptance = acc;
-    [S, ~, C] = size(chains);
-    fit.pooled = reshape(permute(chains, [1 3 2]), S*C, m.nPar);
+    fit.stats = stats;
+    fit.pooled = reshape(permute(chains, [1 3 2]), S*C, m.nPar)*toTheta';
     [fit.draws, fit.names, fit.isCirc] = derivedDraws(fit.pooled, m);
+    fit.check = checkConvergence(permute(reshape(fit.draws, S, C, []), [1 3 2]), ...
+        stats, fit.isCirc);
+end
+
+function [lp, grad] = transformed(c, toTheta, m)
+    [lp, grad] = unwrapLogPosterior(toTheta*c, m);
+    grad = toTheta'*grad;
 end

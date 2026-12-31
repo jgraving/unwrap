@@ -92,8 +92,8 @@ def test_the_language_of_a_page_is_the_language_of_its_code():
     text = "<p><code>circular_mean(a)</code></p>"
     assert _names(text, [("r", "x\n")])[1] == {"R-circular--circular_mean"}
     assert _names(text, [("r", "x\n"), ("python", "x\n")])[1] == {"unwrap-circular--circular_mean"}
-    text = "<h3><code>MatlabOnly.m</code></h3><p><code>estimateESS(x)</code></p>"
-    assert _names(text, [("matlab", "x\n")])[1] == {"Matlab-MatlabOnly--estimateESS"}
+    text = "<h3><code>MatlabOnly.m</code></h3><p><code>getDraw(fit, name)</code></p>"
+    assert _names(text, [("matlab", "x\n")])[1] == {"Matlab-unwrap-functions-getDraw--getDraw"}
 
 
 @pytest.mark.parametrize("text", [

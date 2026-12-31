@@ -5,17 +5,77 @@ The MATLAB code in
 same circular models as the Python and R examples: a von Mises likelihood
 with the identity link for the mean direction (the likelihood is periodic,
 so no wrapping link is needed) and the softplus link for the concentration.
-None of it needs Python or R. The scripts are worked examples, and MATLAB has no
-package like the Python and R ones. Start with the first three, which need
-neither a toolbox nor Stan.
+It needs no toolbox, no Python, no R and no Stan, and also runs in the free
+[GNU Octave](https://octave.org).
 
-| Route | Files | Needs |
-| --- | --- | --- |
-| Our own sampler | `PeriwinkleRegression.m`, `BeetleLightPollution.m`, `BearActivity.m` ([three studies](#three-studies-without-a-toolbox)) | Nothing else. Runs in MATLAB and GNU Octave |
-| Native MATLAB sampling | `MatlabOnly.m`, `CircularDatasetStructures.m`, [helper functions](#helper-functions) | Statistics and Machine Learning Toolbox (`hmcSampler`) |
-| MATLAB with Stan | `UnwrapStan.m` | MatlabStan, MatlabProcessManager and CmdStan |
+[Download the repository](https://github.com/jgraving/unwrap/archive/refs/heads/main.zip),
+open a script in its folder `Matlab` and run it.
 
-All angles are in radians unless a name or argument says degrees.
+| You want to | Start with |
+| --- | --- |
+| Analyze your own headings, with or without a treatment and repeated measurements | [`AnalyzeYourData.m`](#analyze-your-own-headings) |
+| Find the model that replaces a CircStat test | [If you use CircStat](#if-you-use-circstat) |
+| See a complete analysis of real data | [Four studies](#four-studies) |
+| Use other predictors, such as a distance or a temperature | [Build a model from your own predictors](#build-a-model-from-your-own-predictors) |
+
+We test the code in GNU Octave. We have not yet run it in MATLAB
+([issue 783](https://github.com/jgraving/unwrap/issues/783)): if you do, please
+tell us there how it went.
+
+## Analyze your own headings
+
+[`AnalyzeYourData.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/AnalyzeYourData.m)
+estimates the mean direction and the concentration, how both change with a
+treatment, and how much individuals differ. Put your headings in a CSV file with
+one row per heading:
+
+```text
+heading,individual,treatment
+12.5,beetle1,control
+48.0,beetle1,dark
+```
+
+Change the settings at the top of the script, and run it:
+
+```matlab
+settings.dataFile = 'my_headings.csv';
+settings.units = 'degrees';                  % or 'radians'
+settings.columns.heading = 'heading';
+settings.columns.individual = 'individual';  % '' if every animal has one heading
+settings.columns.treatment = 'treatment';    % '' if there is no treatment
+settings.columns.control = 'control';        % value of that column for the control
+```
+
+The script
+
+1. reads and checks the table (`headingData`),
+2. fits a model in which the treatment can change the direction and the
+   concentration, and three models that leave one or both effects out
+   (`headingModel`, where the priors are listed),
+3. checks the convergence of every fit, and warns if a fit cannot be used,
+4. prints the estimates with 90% HDIs (`headingEstimates`),
+5. compares the models by leave-one-out cross-validation, and
+6. draws the headings with the fitted direction and distribution.
+
+As it is, the script analyzes simulated headings of five individuals, in which
+the treatment turned the animals by 30° clockwise and did not change their
+concentration:
+
+| Parameter | Control | Treatment | Change |
+| --- | --- | --- | --- |
+| Mean direction | 351° [329°, 15°] | 38° [0°, 79°] | +46° [+1°, +94°] |
+| Within-individual concentration | 3.3 [1.9, 4.9] | 5.0 [2.6, 7.1] | 1.6 [0.1, 3.2] |
+| Between-individual concentration | 4.7 [1.8, 7.7] | 2.7 [0.0, 4.7] | −2.0 [−5.0, 1.3] |
+
+The true turn is inside its interval, which is wide because there are only five
+individuals. The concentration seems to increase, although it did not in the
+simulation: a 90% interval misses the true value in one of ten cases, and this
+one ends close to zero. The comparison does not support the increase: a model
+without it predicts the headings about equally well (a difference in ELPD of
+1.0 ± 2.4), while a model without the turn predicts them much worse (62 ± 8).
+
+The script took one hour in Octave, most of it for the four fits. Every fit had
+no divergences and a largest R-hat of 1.003.
 
 ## If you use CircStat
 
@@ -24,23 +84,43 @@ hypothesis at a time. A model answers the same questions with estimates and
 intervals, and can include repeated measurements of the same animal. Find the
 test that you use now, and start from the script beside it:
 
-| In CircStat | Question | Example |
+| In CircStat | Question | Script |
 | --- | --- | --- |
+| `circ_mean`, `circ_confmean`, `circ_kappa` | What is the mean direction, and how concentrated are the headings? | [`AnalyzeYourData.m`](#analyze-your-own-headings) |
+| `circ_wwtest`, `circ_ktest` | Do two treatments differ in mean direction, or in concentration? | [`AnalyzeYourData.m`](#analyze-your-own-headings), also for individuals that were measured several times |
+| `circ_rtest` on one mean direction per animal | Do animals agree on a direction? | [`AnalyzeYourData.m`](#analyze-your-own-headings), the between-individual concentration |
+| `circ_vtest`, `circ_mtest` | Do the headings point in an expected direction? | [`CircularDatasetStructures.m`](#simulated-datasets), the first section |
 | `circ_corrcl` | Does the heading change with a continuous variable? | [`PeriwinkleRegression.m`](#periwinkleregressionm-a-heading-and-a-continuous-predictor) |
-| `circ_wwtest`, `circ_ktest` | Do two treatments differ in mean direction, or in concentration? | [`BeetleLightPollution.m`](#beetlelightpollutionm-two-treatments-and-repeated-measurements), for individuals that were measured several times in both |
-| `circ_rtest` on one mean direction per animal | Do animals agree on a direction? | [`BeetleLightPollution.m`](#beetlelightpollutionm-two-treatments-and-repeated-measurements), the between-individual concentration |
 | `circ_rtest` on times of day | At what time do events happen? | [`BearActivity.m`](#bearactivitym-events-over-the-day), also for more than one peak per day |
 
 [Coming from classical circular tests](classical-tests.md) explains which part
 of a model answers the question of each test.
 
-## Three studies without a toolbox
+## What is covered
+
+| Part of the workflow | In MATLAB | In Python and R |
+| --- | --- | --- |
+| Predictors of the mean direction and of the concentration | Yes | Yes |
+| Differences between individuals in direction, concentration and response to a treatment | Yes | Yes |
+| Von Mises–uniform mixtures | Yes, written out for the [bats](#bathomingm-directed-steps-and-steps-in-any-direction) | Yes |
+| Mixtures of two directions | No | Yes, [locust decisions](notebooks/locust_decision.ipynb) |
+| Headings of a group with its direction integrated out | No | Yes, [zebras](notebooks/zebra_group_escape.ipynb) |
+| Convergence on the circle, with the values of ArviZ | Yes | Yes |
+| Comparison of models by leaving out single headings | Yes | Yes |
+| Comparison of models by leaving out whole individuals | No | Yes |
+| Predictive checks | Only the figure of the bats | Yes |
+| Preparing tracks: steps of equal length, directions to a goal or to neighbors | No. The bat script uses a table of steps made in Python | Yes |
+
+The studies of [locust marching](notebooks/locust_marching.ipynb),
+[locust decisions](notebooks/locust_decision.ipynb) and
+[zebras](notebooks/zebra_group_escape.ipynb) have no MATLAB version.
+
+## Four studies
 
 Each script fits the same model to the same data as the Python and R versions
-of the example. It downloads the data, draws four chains, checks their
-convergence, prints the estimates and draws a figure. Download the
-[folder](https://github.com/jgraving/unwrap/tree/main/Matlab), open a script
-and run it, or set these variables first:
+of the example. It reads or downloads the data, draws four chains, checks their
+convergence, prints the estimates and draws a figure. Set these variables first
+if you like, for these scripts and for `AnalyzeYourData.m`:
 
 ```matlab
 quickTest = true;     % short chains, only to check that the script runs
@@ -49,10 +129,6 @@ run('Matlab/PeriwinkleRegression.m')
 ```
 
 Test chains are too short to pass the convergence check, so expect its warning.
-
-We tested the scripts in GNU Octave. We have not yet run them in MATLAB. In
-Octave the figures need a display: without one, Octave draws them with gnuplot,
-which misplaces labels.
 
 ### `PeriwinkleRegression.m`: a heading and a continuous predictor
 
@@ -89,6 +165,28 @@ of 1.003. Posterior means and 90% HDIs:
 | Within-individual concentration, light off | 5.0 [4.0, 6.0] | 5.0 [4.0, 6.0] |
 | Within-individual concentration, light on | 6.6 [5.1, 8.1] | 6.6 [5.1, 8.0] |
 
+### `BatHoming.m`: directed steps and steps in any direction
+
+[`BatHoming.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/BatHoming.m)
+fits the mixture model of the
+[bat example](notebooks/bat_homing.ipynb): do bats fly less precisely toward
+their goal when their senses are disturbed, or is less of the flight directed?
+Each step is either directed, with a bearing from a von Mises distribution, or
+has any bearing, and the mixture weight is the share of directed steps. The
+script downloads the [table of 13,573 steps](https://github.com/jgraving/unwrap-data/blob/main/bat_homing/bat_homing_steps.csv)
+that the Python example makes from the tracks of 67 bats. The full run took 50
+minutes in Octave, with no divergences and a largest R-hat of 1.007. Posterior
+means and 90% HDIs for a typical bat:
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Concentration, control | 3.81 [3.31, 4.31] | 3.79 [3.25, 4.28] |
+| Concentration, eye cover | 2.87 [2.14, 3.62] | 2.86 [2.11, 3.61] |
+| Concentration, + magnet | 3.20 [2.48, 3.90] | 3.20 [2.44, 3.92] |
+| Concentration, + anosmia | 2.32 [1.44, 3.13] | 2.32 [1.52, 3.16] |
+| Mixture weight, control | 0.96 [0.94, 0.98] | 0.96 [0.94, 0.98] |
+| Mixture weight, + anosmia | 0.98 [0.95, 1.00] | 0.98 [0.95, 1.00] |
+
 ### `BearActivity.m`: events over the day
 
 [`BearActivity.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/BearActivity.m)
@@ -107,137 +205,100 @@ run took five minutes in Octave, with no divergences and a largest R-hat of
 | Spring, amplitude of the 12-hour cycle (log-odds) | 0.87 [0.77, 0.96] | 0.87 [0.77, 0.97] |
 | Autumn, amplitude of the 24-hour cycle (log-odds) | 0.73 [0.56, 0.89] | 0.73 [0.55, 0.88] |
 
-### Functions of these scripts
+## Build a model from your own predictors
 
-To fit your own model, write a function that returns its log posterior and
-gradient, as `periwinkleLogPosterior` does, and pass it to `sampleNUTS`. The
-convergence checks work with the draws of any sampler.
-
-| Function | Use |
-| --- | --- |
-| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept` and `maxDepth`. Returns a draws × parameters × chains array, and the divergences, tree depths and step sizes |
-| `checkConvergence(draws, stats, isDirection)` | R-hat, bulk and tail ESS of every parameter, on the circle for directions, with a warning if the chains have not converged |
-| `rankRhat(x)`, `effectiveSampleSize(x, kind)` | Rank-normalized split R-hat and bulk, tail or mean ESS of a draws × chains matrix. The values equal those of ArviZ |
-| `circularRhat(x)`, `circularESS(x, kind)` | The same for a direction in radians. The values equal those of [`circular_rhat` and `circular_ess`](reference/python/diagnostics.md) in Python |
-| `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions and times of day |
-| `shortestInterval(x, mass)` | Highest density interval of draws |
-| `periwinkleLogPosterior(theta, y, xc)` | The periwinkle model: its log posterior and gradient |
-| `beetleLogPosterior(theta, d)`, `beetleParameters(J)` | The beetle model, and the position of each parameter in `theta` |
-| `bearLogPosterior(theta, d, Xc)`, `dailyCycles(hour, spring)` | The bear model, and its sine and cosine predictors |
-| `beetleData(dataFile)`, `bearData(dataFile)`, `fetchStudyData(dataFile, source)` | Read the data, and download them if the file is missing |
-| `plotPeriwinkles`, `plotBeetles`, `plotBears`, `saveExampleFigure` | The figures |
-
-## Native MATLAB sampling
-
-Both scripts write out the log posterior explicitly and sample it with
-Hamiltonian Monte Carlo (`hmcSampler`). No Stan installation is needed.
-
-### `MatlabOnly.m`: a single circular regression
-
+`makeModel` builds a regression from two matrices with one column per
+predictor: `Xmu` for the mean direction and `Xk` for the concentration.
 [`MatlabOnly.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/MatlabOnly.m)
-fits `mu ~ x` and `kappa ~ x` to 21 headings defined in the script. The
-predictor is centred, gradients are finite differences, and four chains
-of 2,000 draws are drawn one tuned sampler at a time. It prints a
-summary table (mean, SD, R-hat, ESS and a 95% HDI per parameter) and the
-acceptance ratio of each chain, then draws trace plots and the
-predicted mean direction against `x`. Its local functions are:
-
-| Function | Use |
-| --- | --- |
-| `vonMisesLogPosterior(params, data)` | Log posterior and its finite-difference gradient, the target passed to `hmcSampler` |
-| `log_besseli0_stable(x)` | Stable `log(I0(x))` |
-| `mcmcSummaries(sampleArray)` | Mean, SD, R-hat, ESS and HDI per parameter from a draws × parameters × chains array |
-| `estimateESS(x)`, `highestDensityInterval(x, credMass)` | ESS from autocorrelations, and the shortest interval |
-
-### `CircularDatasetStructures.m`: effects on direction, concentration and individuals
-
-[`CircularDatasetStructures.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/CircularDatasetStructures.m)
-works through simulated datasets that show a shift in mean direction, a
-change in direction between conditions, a change in concentration,
-correlated and uncorrelated individual differences, variable individuals,
-and a heading-change comparison. It reads the
-[CSV files](https://github.com/jgraving/unwrap/tree/main/Matlab/circular_datasets) that
-[`docs/Export Circular Datasets.R`](https://github.com/jgraving/unwrap/blob/main/docs/Export%20Circular%20Datasets.R)
-exports so that every language fits identical data. Gradients are
-analytic, model comparison uses PSIS-LOO with exact refits for
-observations with Pareto `k > 0.7`, and R-hat is reported before and
-after unwrapping circular parameters.
-
-The script finds its data and helpers from its own location, so run it as
-is. Two variables change its behaviour if set before it runs:
-
-```matlab
-quickTest = true;     % short chains (200 warm-up, 200 draws) to check that it runs
-saveFigures = true;   % write PNGs to Matlab/figures_circular/
-run('Matlab/CircularDatasetStructures.m')
-```
-
-Short test chains only check that the code runs. They are not long
-enough to judge convergence or support conclusions.
-
-## Helper functions
-
-`CircularDatasetStructures.m` adds the
-[folder of helper functions](https://github.com/jgraving/unwrap/tree/main/Matlab/unwrap_functions) to the path. Add it
-yourself to use the helpers elsewhere:
+is the smallest complete example, and plots the predicted direction.
 
 ```matlab
 addpath('Matlab/unwrap_functions')
-```
-
-### Building and fitting models
-
-A model is a struct that holds the data, design matrices and priors.
-`fitUnwrapModel` samples it and returns a fit struct.
-
-| Function | Use |
-| --- | --- |
-| `makeModel(Y, Name, Value, ...)` | General model: `mu = Xmu*b_mu + Zb*b_i` (identity link) and `kappa = softplus(Xk*b_kappa + individual effects)`. Name-value pairs set the fields below |
-| `makeIndividualModel(y, ID, Name, Value, ...)` | Multilevel model with a population mean direction, a von Mises bias per individual, and individual effects on `kappa`. Options: `x`, `muTreatment`, `kappaTreatment`, `beta0Prior`, `kappaPrior`, `sdScale`, `betaiKappa` (`NaN` to estimate the concentration of the biases) |
-| `fitUnwrapModel(m, opts, name)` | Run `opts.numChains` chains of `hmcSampler` with dual-averaging step-size tuning, checking the analytic gradient once. Returns a struct with `chains`, `pooled` draws, named `draws`, `names`, `isCirc` and `acceptance` |
-| `indexModel(m)` | Add parameter counts and indices to a model struct (called by `fitUnwrapModel`) |
-| `unwrapLogPosterior(theta, m)` | Log posterior and analytic gradient |
-| `unwrapLogLik(theta, m)`, `pointwiseLogLik(th, m)` | Pointwise log-likelihood for one parameter vector, or a draws × observations matrix for many |
-| `priorLogPdf(x, pr)` | Prior log density and gradient. `pr = [1 mean sd]` is Normal, `[2 mu kappa]` is von Mises |
-| `randomEffects(theta, m)` | Individual effects on `kappa` from the non-centred parameters |
-| `derivedDraws(th, m)` | Named draws on the scale brms reports, with a flag for circular parameters |
-| `subsetModel(m, keep)`, `setY(m, y)` | Drop observations (for exact LOO refits) or replace the response |
-| `readData(dataDir, file)` | Read a CSV dataset, with individual IDs as numbers |
-
-`makeModel` fields: `Xmu`, `muNames`, `muPrior` (one `[type a b]` row per
-column of `Xmu`), `Xk`, `kNames`, `kPrior` (one `[mean sd]` row per
-column of `Xk`, Normal on the pre-softplus scale), `Zb` and `bNames` for
-individual direction biases, `groups` and `skmPrior` for the von Mises
-priors on those biases, and `g`, `Zr`, `reNames`, `sdScale` for
-individual effects on `kappa`.
-
-```matlab
-opts = struct('numChains', 4, 'numSamples', 1000, 'burnin', 1000, ...
-              'targetAccept', 0.65, 'reloo', true, 'maxRefits', 10);
+X = [ones(numel(y), 1), x - mean(x)];           % y in radians
 m = makeModel(y, ...
-    'Xmu', ones(numel(y), 1), 'muNames', {'b_Intercept'}, 'muPrior', [1 0 2*pi], ...
-    'Xk', ones(numel(y), 1), 'kNames', {'b_kappa_Intercept'}, 'kPrior', [3 3]);
-fit = fitUnwrapModel(m, opts, 'intercept_only');
+    'Xmu', X, 'muNames', {'b_Intercept', 'b_x'}, ...
+    'muPrior', [2 0 1e-16; 1 0 pi/2], ...       % uniform on the circle; Normal(0, pi/2)
+    'Xk', X, 'kNames', {'b_kappa_Intercept', 'b_kappa_x'}, ...
+    'kPrior', [3 3; 0 1]);                      % Normal, before the softplus
+opts = struct('numChains', 4, 'numWarmup', 1000, 'numSamples', 1000, 'targetAccept', 0.8);
+fit = fitUnwrapModel(m, opts, 'my model');      % warns if the chains have not converged
 printSummary(fit);
+slope = getDraw(fit, 'b_x');                    % posterior draws
 ```
 
-### Summaries and model comparison
+A row `[1 mean sd]` of `muPrior` is a Normal prior and `[2 mean kappa]` a von
+Mises prior. For individuals that were measured several times, use
+`makeIndividualModel`, which adds a direction and a concentration per
+individual. To compare two models, pass `looUnwrap(fit, opts)` of each to
+`looCompare`, with `opts.reloo = true` and `opts.maxRefits = 10` to refit without
+the headings for which the approximation is unreliable (Pareto k above 0.7).
+
+For any other model, write a function that returns its log posterior and
+gradient, as `periwinkleLogPosterior` does, and pass it to `sampleNUTS`. Check
+the gradient against finite differences before you use it.
+
+### Simulated datasets
+
+[`CircularDatasetStructures.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/CircularDatasetStructures.m)
+works through eight simulated datasets with known parameters: an expected
+direction, a change in direction, a change in concentration, individuals that
+agree, do not agree or vary, and individual responses to a treatment. It fits and
+compares models for each. The full script took 1 hour and 40 minutes in Octave.
+None of its 17 models had divergences, and the largest R-hat was 1.005. Of the
+three fits that leave-one-out cross-validation repeated without one heading, one
+had a single divergence. The comparisons agree with those that the earlier
+version of the script made with MATLAB's `hmcSampler`: for the individual
+responses to a treatment, the model with changes in direction and concentration
+is ahead of the one with only a change in concentration by 61.4 ± 8.3 in ELPD
+(61.9 ± 8.3 before).
+
+## Functions
+
+They are in one
+[folder](https://github.com/jgraving/unwrap/tree/main/Matlab/unwrap_functions),
+with one file per function. All angles are in radians unless a name or argument
+says degrees. `help` followed by the name of a function describes it.
+
+### Data
 
 | Function | Use |
 | --- | --- |
-| `printSummary(fit, show)` | Table of mean, SD, 2.5% and 97.5% quantiles, R-hat (after and before unwrapping circular parameters) and ESS |
-| `getDraw(fit, name)` | Draws of one named parameter |
-| `rhatClassic(X)` | Classic R-hat of a draws × chains matrix |
-| `estimateESS(x)` | ESS of a draws × 1 × chains array |
-| `looUnwrap(fit, opts)` | PSIS-LOO, refitting without each observation with `k > 0.7` when `opts.reloo` is true and there are at most `opts.maxRefits` of them |
-| `psisLoo(LL)` | Pointwise ELPD and Pareto `k` from a draws × observations log-likelihood matrix |
-| `gpdFit(x)`, `gpdQuantile(p, k, sigma)` | Generalised Pareto fit and quantiles used by `psisLoo` |
-| `looCompare(names, los)` | Table of ELPD differences from the best model, like `loo_compare` |
-| `elpdDiff(l1, l2)`, `seDiff(l1, l2)` | ELPD difference of two LOO results as text, and its standard error |
+| `readData(dataFile)` | Read a CSV file into a struct with one field per column |
+| `headingData(dataFile, columns, units)` | Read and check a table of headings, individuals and a treatment |
+| `beetleData`, `bearData`, `batData`, `fetchStudyData` | Read the data of the studies, and download them if a file is missing |
 
-The docs report 90% HDIs. `printSummary` and `MatlabOnly.m` print 95%
-intervals, so compute 90% intervals from the draws (`getDraw`) when you
-report results.
+### Models
+
+| Function | Use |
+| --- | --- |
+| `headingModel(d, effect)` | Model of the output of `headingData`. `effect` is what the treatment can change: `'none'`, `'direction'`, `'concentration'` or `'both'` |
+| `makeModel(Y, Name, Value, ...)` | Regression with your own predictors |
+| `makeIndividualModel(y, ID, Name, Value, ...)` | Multilevel model with a population mean direction, a direction and a concentration per individual, and an optional treatment `x`. Options: `muTreatment`, `kappaTreatment`, `beta0Prior`, `kappaPrior`, `kappaMuPrior`, `sdScale`, `betaiKappa` |
+| `setY(m, y)`, `subsetModel(m, keep)` | The same model for other headings, or for some of the headings |
+| `unwrapLogPosterior(theta, m)`, `pointwiseLogLik(th, m)` | Log posterior with its gradient, and the log-likelihood of every heading for every draw |
+| `periwinkleLogPosterior`, `beetleLogPosterior`, `batLogPosterior`, `bearLogPosterior` | The models of the studies, written out with their priors |
+
+### Sampling and convergence
+
+| Function | Use |
+| --- | --- |
+| `fitUnwrapModel(m, opts, name)` | Sample a model of `makeModel`, `makeIndividualModel` or `headingModel`, and check its convergence |
+| `sampleNUTS(logPosterior, start, opts)` | No-U-Turn Sampler for any log posterior that returns its value and gradient. `start` is a parameters × chains matrix, and `opts` has the fields `numWarmup`, `numSamples`, `targetAccept`, `maxDepth` and `isDirection` |
+| `checkConvergence(draws, stats, isDirection)` | R-hat, bulk and tail ESS of every parameter, on the circle for directions, with a warning if the chains have not converged |
+| `rankRhat(x)`, `effectiveSampleSize(x, kind)` | Rank-normalized split R-hat and bulk, tail or mean ESS of a draws × chains matrix. The values equal those of ArviZ |
+| `circularRhat(x)`, `circularESS(x, kind)` | The same for a direction. The values equal those of [`circular_rhat` and `circular_ess`](reference/python/diagnostics.md) in Python |
+
+### Results
+
+| Function | Use |
+| --- | --- |
+| `getDraw(fit, name)` | Draws of one named parameter |
+| `headingEstimates(fit, d)` | Directions, concentrations and their changes, from a fit of `headingModel` |
+| `printEstimates(rows)` | Table of posterior means and 90% HDIs of numbers, directions, turns and times of day |
+| `printSummary(fit, show)` | Table of every parameter with 95% quantile intervals, R-hat and ESS |
+| `shortestInterval(x, mass)`, `drawQuantiles(x, p)` | Highest density interval, and quantiles, of draws |
+| `looUnwrap(fit, opts)`, `psisLoo(LL)` | Leave-one-out cross-validation with Pareto-smoothed importance sampling |
+| `looCompare(names, los)`, `elpdDiff(l1, l2)`, `seDiff(l1, l2)` | Comparison of models |
 
 ### Circular statistics
 
@@ -246,10 +307,9 @@ report results.
 | `wrapPi(x)` | Wrap to `(-pi, pi]` |
 | `circMean(x)`, `circMedian(x)` | Circular mean and median |
 | `unwrapCircular(x)` | Draws re-centred on their circular mean, so they have no jump at ±pi |
-| `A1(k)` | Mean resultant length `I1(k)/I0(k)` of a von Mises distribution |
-| `logBesselI0(k)` | Stable `log(I0(k))` |
-| `softplus(x)`, `logistic(x)`, `logSumExp(x)` | Stable link and numeric helpers |
-| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation). Needs `normcdf` |
+| `A1(k)` | Mean resultant length of a von Mises distribution |
+| `softplus(x)`, `logistic(x)`, `logBesselI0(k)`, `logSumExp(x)` | Stable link and numeric helpers |
+| `vTest(x, mu0)` | V-test for clustering around the direction `mu0` (normal approximation) |
 
 ### Plots
 
@@ -257,19 +317,15 @@ The plots put zero at the top and run clockwise.
 
 | Function | Use |
 | --- | --- |
-| `circBase(ax, refline)` | Circular axes, with an optional reference direction |
-| `circPoints(ax, ang, colr)` | Data as stacked points in 5° bins outside the circle |
-| `circArrow(ax, mu, rho, colr, lw)` | Mean vector of direction `mu` and length `rho` |
-| `drawCloud(ax, mu, kappa)` | Posterior mean vectors as a cloud of up to 1,000 draws |
-| `vertHist(ax, x, ttl, lims, colr, refval)` | Histogram on a vertical axis with a reference line |
-| `plotTreatment`, `plotIndividuals`, `plotHeadingChange` | Composite figures for the treatment, individual-differences and heading-change sections |
-| `saveFig(doSave, figDir, name)` | Save the current figure as a 150 dpi PNG when `doSave` is true |
-| `hex2rgb(h)` | Hex colour to an RGB triplet |
+| `plotHeadings(d, post)` | Headings, individuals and the fitted direction and distribution, one ring per condition |
+| `panel`, `circBase`, `circPoints`, `circArrow`, `drawCloud`, `vertHist` | Panels of a figure, circular axes, stacked points, mean vectors, posterior mean vectors, and a histogram of draws |
+| `saveExampleFigure(fig, figDir, name)` | Save a figure as PNG and PDF |
 
 ## MATLAB with Stan: `UnwrapStan.m`
 
 [`UnwrapStan.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/UnwrapStan.m)
-fits the same 21-heading regression as `MatlabOnly.m` through
+fits the same 21-heading regression as
+[`MatlabOnly.m`](#build-a-model-from-your-own-predictors) through
 [MatlabStan](https://github.com/brian-lau/MatlabStan), using Stan code
 generated by brms for the `unwrap_von_mises` family. Before running it:
 
@@ -288,10 +344,16 @@ or plotting chains.
 
 ## GNU Octave
 
-The [three studies](#three-studies-without-a-toolbox) run as they are in
-[GNU Octave](https://octave.org) 7 or newer, without packages. The other scripts do not run in Octave, because
-it has no `hmcSampler`, `readtable`, `table`, `compose` or `tiledlayout`, and
-MatlabStan is written for MATLAB. Of their helper functions, `makeModel`,
-`unwrapLogPosterior`, `pointwiseLogLik`, `psisLoo` and the circular
-statistics work in Octave, and `makeIndividualModel` does not (it uses
-`compose`).
+Every script except `UnwrapStan.m` runs as it is in GNU Octave 7 or newer,
+without packages. The figures need a display: without one, Octave draws them with
+gnuplot, which misplaces labels.
+
+The [tests](https://github.com/jgraving/unwrap/blob/main/Matlab/tests/runTests.m)
+run in Octave when the code changes. To run them yourself, in MATLAB or in Octave:
+
+```matlab
+run('Matlab/tests/runTests.m')
+```
+
+They compare the gradients with finite differences, the diagnostics and the
+leave-one-out scores with ArviZ, and the sampler with a known posterior.

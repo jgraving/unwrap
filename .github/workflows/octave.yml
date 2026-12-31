@@ -1,0 +1,48 @@
+name: Octave
+
+# The MATLAB code, checked in GNU Octave
+
+on:
+  push:
+    branches: [main]
+    paths: ['Matlab/**', '.github/workflows/octave.yml']
+  pull_request:
+    paths: ['Matlab/**', '.github/workflows/octave.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: octave-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests of the functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - name: Check the MATLAB syntax
+        run: uvx --from miss_hit==0.9.44 mh_lint Matlab
+      - name: Install Octave
+        run: sudo apt-get update && sudo apt-get install -y octave
+      - name: Run the tests
+        run: octave-cli --eval "run Matlab/tests/runTests.m"
+
+  scripts:
+    name: ${{ matrix.script }} (short chains)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [AnalyzeYourData, MatlabOnly, PeriwinkleRegression, BeetleLightPollution, BearActivity, BatHoming]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Octave
+        run: sudo apt-get update && sudo apt-get install -y octave gnuplot-nox
+      - name: Run the script
+        run: octave-cli --eval "graphics_toolkit('gnuplot'); set(0, 'defaultfigurevisible', 'off'); quickTest = true; run Matlab/${{ matrix.script }}.m"
