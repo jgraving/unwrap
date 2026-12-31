@@ -41,9 +41,9 @@ d = headingData(settings.dataFile, settings.columns, settings.units);
 % report: it estimates every effect. The others leave effects out, and are
 % there for the comparison. They are not needed without a treatment.
 opts = struct('numChains', 4, 'numWarmup', 2000, 'numSamples', 2000, ...
-    'targetAccept', 0.95, 'reloo', true, 'maxRefits', 10);
+    'targetAccept', 0.95, 'reloo', false, 'maxRefits', 10);
 if quickTest
-    opts.numChains = 2; opts.numWarmup = 150; opts.numSamples = 150; opts.reloo = false;
+    opts.numChains = 2; opts.numWarmup = 150; opts.numSamples = 150;
 end
 rng(42);
 effects = {'both', 'direction', 'concentration', 'none'};
@@ -63,6 +63,10 @@ post = headingEstimates(fits{1}, d);
 % other headings of the same individuals? A difference within about two standard
 % errors does not favour either model. Report the estimates in any case: they
 % say how large an effect is, and how certain.
+%
+% A warning about Pareto k means that the score is a poor approximation for those
+% headings. If the comparison is close, set opts.reloo = true above, which fits the
+% model again without each of them. That can take hours.
 if numel(fits) > 1
     los = cellfun(@(fit) looUnwrap(fit, opts), fits, 'UniformOutput', false);
     comparison = looCompare(strcat({'effect on: '}, effects), los);
