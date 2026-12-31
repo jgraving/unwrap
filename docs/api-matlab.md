@@ -79,7 +79,7 @@ without it predicts the headings about equally well (a difference in ELPD of
 
 Leaving out whole individuals gives the same order (1.3 ± 1.8 and 59 ± 26). Its
 standard errors are large and themselves uncertain with five individuals, and
-the scores of three individuals are less reliable (Pareto k between 0.7 and 0.8).
+the scores of three individuals are less reliable (Pareto k up to 0.81).
 In the predictive checks, the headings within each condition and the directions of
 the individuals agree about as closely as the model predicts.
 
