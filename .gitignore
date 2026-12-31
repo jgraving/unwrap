@@ -165,5 +165,6 @@ figures/
 /Matlab/circular_datasets/periwinkles.csv
 /Matlab/circular_datasets/black_bears.csv
 /Matlab/circular_datasets/bat_homing_steps.csv
+/Matlab/circular_datasets/locust_decision_steps.csv
 /Matlab/figures_circular/
 octave-workspace

@@ -58,18 +58,41 @@ end
 % not, increase numWarmup and numSamples.
 post = headingEstimates(fits{1}, d);
 
+%% Check the model
+% Simulate headings from the model and compare them with yours. The first check is
+% for the same individuals: do the headings agree as closely as the model says? The
+% second is for new individuals, and compares the mean directions of individuals:
+% do the individuals agree as closely as the model says?
+condition = ones(size(d.y));
+if ~isempty(d.treated); condition = d.treated + 1; end
+predictiveCheck(d.y, simulateHeadings(fits{1}), d.conditionNames, condition);
+if ~isempty(d.individual)
+    predictiveCheck(d.y, simulateHeadings(fits{1}, true), d.conditionNames, condition, ...
+        'group', d.individual);
+end
+
 %% Compare the models
-% How well does each model predict headings that it was not fitted to, here
-% other headings of the same individuals? A difference within about two standard
-% errors does not favour either model. Report the estimates in any case: they
-% say how large an effect is, and how certain.
+% How well does each model predict headings that it was not fitted to? A
+% difference within about two standard errors does not favour either model. Report
+% the estimates in any case: they say how large an effect is, and how certain.
+%
+% There are two comparisons. The first leaves out single headings, and so predicts
+% other headings of the same individuals. The second leaves out all headings of an
+% individual, and so predicts new individuals. Use the second if your question is
+% about the population. It needs more than a few individuals.
 %
 % A warning about Pareto k means that the score is a poor approximation for those
-% headings. If the comparison is close, set opts.reloo = true above, which fits the
-% model again without each of them. That can take hours.
+% headings or individuals. If the comparison is close, set opts.reloo = true above,
+% which fits the model again without each of them. That can take hours.
 if numel(fits) > 1
     los = cellfun(@(fit) looUnwrap(fit, opts), fits, 'UniformOutput', false);
+    fprintf('\nLeaving out single headings');
     comparison = looCompare(strcat({'effect on: '}, effects), los);
+    if ~isempty(d.individual)
+        groupLos = cellfun(@(fit) looGroups(fit, opts), fits, 'UniformOutput', false);
+        fprintf('\nLeaving out whole individuals');
+        groupComparison = looCompare(strcat({'effect on: '}, effects), groupLos);
+    end
 end
 
 %% Figure

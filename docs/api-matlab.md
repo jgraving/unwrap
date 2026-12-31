@@ -15,7 +15,7 @@ open a script in its folder `Matlab` and run it.
 | --- | --- |
 | Analyze your own headings, with or without a treatment and repeated measurements | [`AnalyzeYourData.m`](#analyze-your-own-headings) |
 | Find the model that replaces a CircStat test | [If you use CircStat](#if-you-use-circstat) |
-| See a complete analysis of real data | [Four studies](#four-studies) |
+| See a complete analysis of real data | [Five studies](#five-studies) |
 | Use other predictors, such as a distance or a temperature | [Build a model from your own predictors](#build-a-model-from-your-own-predictors) |
 
 We test the code in GNU Octave. We have not yet run it in MATLAB
@@ -54,8 +54,11 @@ The script
    (`headingModel`, where the priors are listed),
 3. checks the convergence of every fit, and warns if a fit cannot be used,
 4. prints the estimates with 90% HDIs (`headingEstimates`),
-5. compares the models by leave-one-out cross-validation, and
-6. draws the headings with the fitted direction and distribution.
+5. simulates headings from the model and compares how closely they agree with
+   how closely yours do, within and between individuals,
+6. compares the models by how well they predict single headings, and whole
+   individuals, that are left out, and
+7. draws the headings with the fitted direction and distribution.
 
 As it is, the script analyzes simulated headings of five individuals, in which
 the treatment turned the animals by 30° clockwise and did not change their
@@ -74,8 +77,14 @@ one ends close to zero. The comparison does not support the increase: a model
 without it predicts the headings about equally well (a difference in ELPD of
 1.0 ± 2.4), while a model without the turn predicts them much worse (62 ± 8).
 
-The script took one hour in Octave, most of it for the four fits. Every fit had
-no divergences and a largest R-hat of 1.003.
+Leaving out whole individuals gives the same order (1.3 ± 1.8 and 59 ± 26). Its
+standard errors are large and themselves uncertain with five individuals, and
+the scores of three individuals are less reliable (Pareto k up to 0.81).
+In the predictive checks, the headings within each condition and the directions of
+the individuals agree about as closely as the model predicts.
+
+The script took 72 minutes in Octave, 14 of them for leaving out whole
+individuals. Every fit had no divergences and a largest R-hat of 1.003.
 
 ## If you use CircStat
 
@@ -103,19 +112,18 @@ of a model answers the question of each test.
 | Predictors of the mean direction and of the concentration | Yes | Yes |
 | Differences between individuals in direction, concentration and response to a treatment | Yes | Yes |
 | Von Mises–uniform mixtures | Yes, written out for the [bats](#bathomingm-directed-steps-and-steps-in-any-direction) | Yes |
-| Mixtures of two directions | No | Yes, [locust decisions](notebooks/locust_decision.ipynb) |
+| Mixtures of two directions | Yes, written out for the [locusts](#locustdecisionm-one-direction-or-two) | Yes |
 | Headings of a group with its direction integrated out | No | Yes, [zebras](notebooks/zebra_group_escape.ipynb) |
 | Convergence on the circle, with the values of ArviZ | Yes | Yes |
 | Comparison of models by leaving out single headings | Yes | Yes |
-| Comparison of models by leaving out whole individuals | No | Yes |
-| Predictive checks | Only the figure of the bats | Yes |
-| Preparing tracks: steps of equal length, directions to a goal or to neighbors | No. The bat script uses a table of steps made in Python | Yes |
+| Comparison of models by leaving out whole individuals | Yes, for models of `headingModel` and `makeIndividualModel`. Not for mixtures | Yes |
+| Predictive checks | Yes, of any summary of the headings | Yes |
+| Preparing tracks: steps of equal length, directions to a goal or to neighbors | No. The bat and locust scripts use tables of steps made in Python | Yes |
 
-The studies of [locust marching](notebooks/locust_marching.ipynb),
-[locust decisions](notebooks/locust_decision.ipynb) and
+The studies of [locust marching](notebooks/locust_marching.ipynb) and
 [zebras](notebooks/zebra_group_escape.ipynb) have no MATLAB version.
 
-## Four studies
+## Five studies
 
 Each script fits the same model to the same data as the Python and R versions
 of the example. It reads or downloads the data, draws four chains, checks their
@@ -186,6 +194,36 @@ means and 90% HDIs for a typical bat:
 | Concentration, + anosmia | 2.32 [1.44, 3.13] | 2.32 [1.52, 3.16] |
 | Mixture weight, control | 0.96 [0.94, 0.98] | 0.96 [0.94, 0.98] |
 | Mixture weight, + anosmia | 0.98 [0.95, 1.00] | 0.98 [0.95, 1.00] |
+
+### `LocustDecision.m`: one direction or two
+
+[`LocustDecision.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/LocustDecision.m)
+fits the two models of the
+[locust decision example](notebooks/locust_decision.ipynb): between two virtual
+groups that march forward, does each locust keep to one direction, or switch
+between two? In the second model, each step goes in one of two directions, and the
+mixture weight is the share of steps in the first. The script downloads the
+[table of 2,383 steps](https://github.com/jgraving/unwrap-data/blob/main/locust_decision/locust_decision_steps.csv)
+of 51 locusts that the Python example makes from the tracks, compares the models,
+and checks whether locusts simulated from each model walk straight ahead as often
+as the real ones.
+
+The full run took 42 minutes in Octave, with no divergences and a largest R-hat of
+1.005. The model with two directions predicts single steps better, by 142 ± 18 in
+ELPD, as in Python. One of the 2,383 steps has a Pareto k above 0.7 (0.92), too few to
+matter for this difference. Of the real steps, 21% are within 45° of straight ahead.
+The model with two directions predicts 16% to 23%, and the model with one direction
+32% to 45%. Posterior means and 90% HDIs for the two directions:
+
+| Parameter | Octave | Python |
+| --- | --- | --- |
+| Mean direction 1 | −87° [−93°, −82°] | −87° [−93°, −82°] |
+| Mean direction 2 | 80° [73°, 87°] | 80° [73°, 87°] |
+| Between-individual concentration, direction 1 | 22.6 [11.1, 33.7] | 22.5 [11.4, 32.9] |
+| Between-individual concentration, direction 2 | 10.7 [7.2, 14.6] | 10.7 [7.1, 14.4] |
+| Within-individual concentration, direction 1 | 2.32 [1.75, 2.91] | 2.33 [1.78, 2.94] |
+| Within-individual concentration, direction 2 | 1.94 [1.50, 2.42] | 1.94 [1.46, 2.39] |
+| Mixture weight of direction 1 | 0.46 [0.35, 0.58] | 0.46 [0.35, 0.57] |
 
 ### `BearActivity.m`: events over the day
 
@@ -265,7 +303,7 @@ says degrees. `help` followed by the name of a function describes it.
 | --- | --- |
 | `readData(dataFile)` | Read a CSV file into a struct with one field per column |
 | `headingData(dataFile, columns, units)` | Read and check a table of headings, individuals and a treatment |
-| `beetleData`, `bearData`, `batData`, `fetchStudyData` | Read the data of the studies, and download them if a file is missing |
+| `beetleData`, `bearData`, `batData`, `locustData`, `fetchStudyData` | Read the data of the studies, and download them if a file is missing |
 
 ### Models
 
@@ -277,6 +315,7 @@ says degrees. `help` followed by the name of a function describes it.
 | `setY(m, y)`, `subsetModel(m, keep)` | The same model for other headings, or for some of the headings |
 | `unwrapLogPosterior(theta, m)`, `pointwiseLogLik(th, m)` | Log posterior with its gradient, and the log-likelihood of every heading for every draw |
 | `periwinkleLogPosterior`, `beetleLogPosterior`, `batLogPosterior`, `bearLogPosterior` | The models of the studies, written out with their priors |
+| `directionsLogPosterior(theta, d, K)` | Individuals with one direction (`K = 1`) or two (`K = 2`), written out with its priors |
 
 ### Sampling and convergence
 
@@ -298,7 +337,17 @@ says degrees. `help` followed by the name of a function describes it.
 | `printSummary(fit, show)` | Table of every parameter with 95% quantile intervals, R-hat and ESS |
 | `shortestInterval(x, mass)`, `drawQuantiles(x, p)` | Highest density interval, and quantiles, of draws |
 | `looUnwrap(fit, opts)`, `psisLoo(LL)` | Leave-one-out cross-validation with Pareto-smoothed importance sampling |
+| `looGroups(fit, opts)`, `groupLogLik(th, m)` | Cross-validation that leaves out whole individuals, and the log-likelihood of all headings of each individual with its own direction and concentration integrated out. The values equal those of [`group_marginal_log_likelihood`](reference/python/loo.md) in Python |
 | `looCompare(names, los)`, `elpdDiff(l1, l2)`, `seDiff(l1, l2)` | Comparison of models |
+
+### Checks of the model
+
+| Function | Use |
+| --- | --- |
+| `simulateHeadings(fit, newIndividuals)` | Headings simulated from a fit of `fitUnwrapModel`, for the same individuals or for new ones |
+| `predictiveCheck(y, yRep, cellNames, cellOf, Name, Value, ...)` | Compare a summary of the headings with that of simulated headings, for each condition. Options: `statistic` (`'resultantLength'`, `'meanDirection'` or a function), `group` and `label` |
+| `sortDirections(chains, J, K)`, `simulateDirections(draws, names, d, newIndividuals)` | Put the two directions of `directionsLogPosterior` in the same order in every draw, and simulate headings from them |
+| `randVonMises(mu, kappa)` | Random angles from von Mises distributions |
 
 ### Circular statistics
 
