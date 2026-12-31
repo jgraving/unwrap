@@ -39,10 +39,11 @@ The site has its text for agents at <https://circularstats.org/unwrap/llms.txt>
 ## Commands
 
 ```bash
-# Python environment and unit tests (fast, and what CI runs)
+# Python environment and tests. The full suite takes 10 to 20 minutes and CI runs it on
+# every pull request, so run the test files of what you changed.
 uv venv --python 3.12
 uv pip install -e ".[test]"
-uv run --no-project python -m pytest -q
+uv run --no-project python -m pytest -q tests/test_circular.py
 
 # One notebook end to end (slow and local only, never in CI)
 uv pip install -e ".[notebook]"
