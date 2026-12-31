@@ -234,7 +234,7 @@ uniform_elpd <- function(n) rep(-log(2 * pi), n)
 compare_models(list("Von Mises" = pointwise_elpd(fit)$elpd, "Uniform" = uniform_elpd(length(y))))
 ```
 
-RESULT one_group
+The mean direction is 58° with a 90% HDI of 40° to 79°, and the mean resultant length is 0.57 (0.41 to 0.74). Both intervals contain the true value. The von Mises model predicts new headings better than uniform headings: the ELPD of the uniform headings is lower by 9.2, with a standard error of 3.6. This agrees with the Rayleigh test, and we also know the direction and how strong it is.
 
 ## Do the headings point in an expected direction?
 
@@ -281,7 +281,7 @@ estimates_table(
                "b_Intercept, b_kappa_Intercept"))
 ```
 
-RESULT expected_direction
+The headings point 39° to the side of the goal (90% HDI 26° to 52°), so the goal itself is not a plausible mean direction. The true value is 35°. About half of the headings, 0.52 (0.41 to 0.65), are expected within 45° of the goal. This is twice as many as for uniform headings, although the mean direction is not the goal. Whether that counts as heading for the goal is a question about the animals, and the model gives the numbers to answer it.
 
 ## Do two groups differ in direction?
 
@@ -309,6 +309,8 @@ group_tests(load_example("two_directions"))
 ```
 
 The model has a treatment effect on the mean direction and one on the concentration, so it answers the questions of both tests at once, and does not assume that the concentrations are equal. For every posterior draw, we calculate the direction and the concentration of each group and then their difference.
+
+The function `watson.williams.test` estimates the concentration for its correction factor from all headings together, and [Python](https://circularstats.org/unwrap/notebooks/classical_tests/) and [MATLAB](https://github.com/jgraving/unwrap/blob/main/Matlab/ClassicalTests.m) use the average within the groups. This is why the statistic differs a little between the languages. The p-values lead to the same conclusion. The function also warns that the test may not apply, because it needs headings that are more concentrated than these.
 
 ```{r}
 #| cell-id: "c18"
@@ -345,7 +347,9 @@ analyze_groups("two_directions", true_mu = radians(truth$direction + c(0, truth$
                true_kappa = rep(truth$kappa, 2))
 ```
 
-RESULT two_directions
+The treated group is turned by 60° (90% HDI 42° to 76°). The Watson-Williams test agrees that the directions differ, but gives no size of the turn. The difference in concentration is uncertain, from −2.42 to 0.46, and includes 0, the true value.
+
+The true turn of 40° lies just outside the interval, and so does the true direction of the treated group, −140°. This is no error of the model: the mean directions of these 60 simulated headings really differ by about 59°, more than in the population that they come from. A 90% interval is expected to miss the true value in about one of ten experiments, and this page has more than 30 of them.
 
 ## Do two groups differ in concentration?
 
@@ -369,7 +373,7 @@ analyze_groups("two_concentrations", true_mu = radians(rep(truth$direction, 2)),
                true_kappa = truth$kappa)
 ```
 
-RESULT two_concentrations
+The treated headings are more concentrated: the difference in $\kappa$ is 2.08, with a 90% HDI of 0.80 to 3.46, which excludes 0. The interval of the difference in direction, −41° to 6°, includes 0. One model gives both answers, and the uncertainty of the direction already takes the different concentrations into account.
 
 ## Does a treatment turn each individual?
 
@@ -418,7 +422,7 @@ estimates_table(
                "b_kappa_Intercept"))
 ```
 
-RESULT before_after
+The treatment turns the individuals by 41° (90% HDI 28° to 54°), close to the true 45°, and the interval excludes 0. The concentration of the turns, 3.04, says how similar the individuals are in their response. For more than two headings per individual, use the multilevel model of the next section with the treatment as a predictor.
 
 ## Do individuals agree on a direction?
 
@@ -503,7 +507,9 @@ estimates_table(
                truth$kappa, "number", "b_kappa_Intercept"))
 ```
 
-RESULT repeated_headings
+The population heads towards −60° (90% HDI −71° to −48°), which is the true direction. The within-individual concentration is 4.15, close to the true 4.
+
+The between-individual concentration is much less certain, from about 3 to 16, because only 12 individuals tell us about it, however many headings each of them has. The estimate of 9 is above the true value of 3, for two reasons. These 12 individuals happen to agree more closely than their population (their mean directions have a mean resultant length of 0.93, and 0.81 is expected for $\kappa_\mu=3$), and the prior has its median at 10. If this parameter matters for your question, test more individuals, and [check how much the prior matters](https://circularstats.org/unwrap/priors/).
 
 ## Does the heading change with a continuous variable?
 
@@ -544,7 +550,7 @@ estimates_table(
                "b_kappa_Intercept"))
 ```
 
-RESULT continuous_predictor
+The mean direction changes by 65° per unit of $x$ (90% HDI 49° to 82°), and the true value is 60°. The sign gives the sense of the turn: clockwise for compass directions, as here. The model also predicts the direction at every value of $x$, which is the line with its band in the figure.
 
 ## Does the heading follow another direction?
 
@@ -583,7 +589,7 @@ estimates_table(
                "b_kappa_Intercept"))
 ```
 
-RESULT second_direction
+The individuals head 25° clockwise from the cue (90% HDI 16° to 34°), so they follow the cue, but not exactly. The true offset is 30°. The Rayleigh test of the headings finds no shared direction, because the cue was in a different direction for each individual.
 
 ## Is there more than one direction?
 
@@ -662,6 +668,22 @@ compare_models(list("Two directions" = pointwise_elpd(fit)$elpd,
                     "Uniform" = uniform_elpd(length(y))))
 ```
 
-RESULT opposite_directions
+The two directions are 39° (90% HDI 32° to 44°) and −139° (−146° to −132°), and the angle between them is 178° (169° to 187°), so the headings are consistent with an exact axis. We did not have to assume that. About half of the headings belong to each direction: the mixture weight is 0.49 (0.40 to 0.58). Two directions describe the headings far better than uniform headings, with an ELPD that is higher by 47.5 (standard error 5.2).
 
-CLOSING
+## What the models add, and when a test is enough
+
+For these simulated headings, the tests and the models rarely disagree. The models answer more of the question:
+
+- **An estimate with its uncertainty.** A test says that two directions differ. The model says by how many degrees.
+- **Direction and concentration together.** Each test looks at one of them and assumes something about the other. The model estimates both.
+- **One set of terms.** Groups, continuous predictors, paired headings and repeated headings are terms in the same formula, and they can be combined. For example, two crossed treatments, the case for the Harrison-Kanji test, are `heading ~ a * b` with `kappa ~ a * b`.
+
+A test is enough if you have one heading per individual and only want to know whether there is any preferred direction. Then the Rayleigh test and the model with `heading ~ 1` lead to the same conclusion.
+
+This page shows one simulated experiment per question. It shows which model answers which question, not how often a test or a model is right.
+
+**Next steps**
+
+- [Choose a model](https://circularstats.org/unwrap/choose-a-model/) for your own data, and [set its priors](https://circularstats.org/unwrap/priors/).
+- The [circular regression tutorial](https://circularstats.org/unwrap/notebooks_r/circular_regression/) explains the model of the slope step by step.
+- In MATLAB or GNU Octave, [`AnalyzeYourData.m`](https://github.com/jgraving/unwrap/blob/main/Matlab/AnalyzeYourData.m) starts from a table of your headings.
