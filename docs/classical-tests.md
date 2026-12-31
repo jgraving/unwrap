@@ -6,7 +6,7 @@ answers. This page maps each test to the part of the model that answers the
 same question. To see each test next to its model on simulated headings,
 with code, open the example in [Python](notebooks/classical_tests.ipynb) or
 [R](notebooks_r/classical_tests.ipynb), or the
-[MATLAB script](api-matlab.md#classicalteststm-every-common-test-with-its-model).
+[MATLAB script](api-matlab.md#classicaltestsm-every-common-test-with-its-model).
 
 ## From a test to a model term
 

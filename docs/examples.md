@@ -42,7 +42,7 @@ small simulated experiments each show a common test, the model that answers the
 same question, and what the model adds: the size of an effect with an interval.
 They also show where a test misleads, for example a significant V test for
 headings that point 35° to the side of the goal. The Python and R pages and the
-[MATLAB script](api-matlab.md#classicalteststm-every-common-test-with-its-model)
+[MATLAB script](api-matlab.md#classicaltestsm-every-common-test-with-its-model)
 analyze the same headings.
 
 ## Biological examples

@@ -272,7 +272,7 @@ EXAMPLES = [
     ("tutorial", "Regression tutorial", "Recover a direction and a concentration that both change with a cue.", "Von Mises GLM", "chart-line", "circular_regression", "the-tutorial", True,
      (20, 0, "Fitted mean direction and concentration against cue strength, with the generating curves.")),
     ("treatment", "Classical circular tests", "Nine common tests, from Rayleigh to Watson-Williams, each beside the model that answers the same question.", "Von Mises GLMs", "swap-horizontal", "classical_tests", "classical-circular-tests", True,
-     (18, 0, "Headings of a control and a treated group on two rings, with the fitted densities and mean directions.")),
+     (20, 0, "Headings of a control and a treated group on two rings, with the fitted densities and mean directions.")),
     ("treatment", "Beetle light pollution", "Does a floodlight pull night-active dung beetles off course?", "Multilevel GLM", "function-variant", "beetle_light_pollution", "artificial-light-reorients-nocturnal-dung-beetles", True, None),
     ("sharper", "Locust marching", "Does a marching locust follow how coherently its virtual neighbors move, or how densely they are spaced?", "Multilevel GLM", "function-variant", "locust_marching", "how-density-and-order-drive-locust-marching", True, None),
     ("zebra", "Zebra group escape", "Do zebras move the way their group faces, and does an approaching person change that?", "Multilevel GLM", "function-variant", "zebra_group_escape", "grevys-zebra-moving-with-the-group-during-an-escape-response", True, None),
