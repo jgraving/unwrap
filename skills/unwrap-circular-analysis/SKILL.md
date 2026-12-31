@@ -1,6 +1,6 @@
 ---
 name: unwrap-circular-analysis
-description: Analyse directional or angular data (animal headings, bearings, orientations, phases) with Bayesian von Mises GLMs, multilevel GLMs, or mixtures using unwrap, in Python (Bambi/PyMC) or R (brms/CmdStan). Use when the user wants to model circular outcomes, compare headings between conditions, or adapt one of unwrap's worked examples to their own data.
+description: Analyse directional or angular data (animal headings, bearings, orientations, phases) with Bayesian von Mises GLMs, multilevel GLMs, or mixtures using unwrap, in Python (Bambi/PyMC), R (brms/CmdStan) or MATLAB/Octave. Use when the user wants to model circular outcomes, compare headings between conditions, or adapt one of unwrap's worked examples to their own data.
 license: See LICENSE.md in the jgraving/unwrap repository
 ---
 
@@ -13,7 +13,8 @@ In Python, models are written in Bambi or PyMC with the identity link
 for `mu` (the likelihood is periodic, so no wrapping link is needed), and
 unwrap supplies the softplus link, circular priors, the `circular_modulo`
 wrap for reporting angles, and circular summaries. In R, models use brms with the
-`unwrap_von_mises` custom family from the repository's `R/` folder.
+`unwrap_von_mises` custom family of the unwrap R package. MATLAB and GNU
+Octave have a smaller set of models with their own sampler.
 
 Your job is to help a researcher answer a scientific question with a
 model that respects the geometry of the circle, fits cleanly, and is
@@ -32,7 +33,9 @@ Read these before writing model code. Do not rely on memory of the API.
   the `R/` family files locally. Its `AGENTS.md` maps the repository.
 - Language specifics: [references/python.md](references/python.md) or
   [references/r.md](references/r.md). Read the one for the user's
-  language.
+  language. For MATLAB or Octave, read the
+  [MATLAB guide](https://circularstats.org/unwrap/api-matlab/) and start from
+  `Matlab/AnalyzeYourData.m`.
 - Figures: [references/plotting.md](references/plotting.md).
 - Before you report, check [references/checklist.md](references/checklist.md).
 
@@ -61,6 +64,11 @@ the checkpoint summaries into the deliverable instead.
     24-hour day, for example) is not a circular outcome. Put the
     periodicity in the predictor with sine and cosine terms, as in
     unwrap's "Periodic predictors" example.
+- If the data are tracked positions, not headings, cut each trajectory into
+  steps of equal length and use the direction of each step
+  (`unwrap.trajectory`, and "Rediscretizing trajectories" in the docs). The
+  heading of every recorded position weights slow stretches and pauses too
+  much. For a goal, `unwrap.targets` gives the direction to a point or an area.
 - Plot the raw angles on the circle, per condition and per group, before
   modelling. Note multiple modes, a near-uniform spread, or one animal
   dominating the data.
@@ -80,10 +88,13 @@ type, and anything odd in the plots.
   group direction as an offset; multilevel by individual),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
+  `correlated_steps` (dependence between successive steps, and what it does
+  to the intervals), `periwinkle_rotation` (why the mean direction has an
+  identity link), `normative_mechanistic` (what a direction and a
+  concentration can mean, simulations only),
   `bear_activity` (periodic predictor, non-circular outcome).
   Python notebooks are in `notebooks/`, their R versions in `notebooks_r/`;
-  a study with its own folder (`locust_decision/`) keeps the notebook and
-  its scripts there.
+  each has its own folder with the notebook and its scripts.
 - Decide what each predictor should affect: `mu` (does the preferred
   direction change?), `kappa` (does consistency change?), or both. These
   are separate biological claims. Model both when the question is about
@@ -174,24 +185,9 @@ plainly whether the model is fit for interpretation.
 
 ### Figures
 
-Pick the plot a reader understands fastest. The house style is in
-[references/plotting.md](references/plotting.md), and the main points are below.
-
-- Polar plots for distributions over direction (raw headings, the
-  posterior of a mean direction, predictive distributions), drawn as ring
-  plots: zero at the top and clockwise, density outward from a ring at
-  radius 1, data as dots on an outer rim.
-- Ordinary axes for the rest: effects of continuous predictors,
-  contrasts, `kappa`, mean resultant length, ELPD, and many conditions
-  side by side. For directions on a linear axis use
-  `unwrap.intervals.circular_band` and `unwrap.plots.plot_wrapped_band`,
-  so lines and bands cross the ±180° seam without jumping.
-- 90% HDIs, named in the caption.
-- Priors and posteriors over the parameters themselves, not as densities
-  multiplied on the circle.
-- Arial, thin axes, outward ticks and no grid. Grey for the reference and
-  priors, amber for the treatment, blue for estimates.
-- Plot the raw data first.
+Follow [references/plotting.md](references/plotting.md): ring plots for
+distributions over direction, ordinary axes for the rest, and 90% HDIs named
+in the caption. Plot the raw data first.
 
 ## Deliverable
 

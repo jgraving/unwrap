@@ -34,6 +34,27 @@ df["heading"] = circular_modulo(np.deg2rad(df["heading_deg"]))  # [-pi, pi)
 Axial data: model `circular_modulo(2 * theta)`, then halve the
 estimated directions.
 
+## Headings from tracked positions
+
+Needs `uv pip install "unwrap-circular[trajectory]"`. Cut each trajectory into
+steps of equal length, in the unit of the coordinates:
+
+```python
+from unwrap.targets import direction_to_point
+from unwrap.trajectory import rediscretize_trajectories
+
+steps = rediscretize_trajectories(positions, step_length=0.5, trajectory="trajectory",
+                                  keep=["animal", "treatment"])
+steps["heading"] = steps["direction"]  # radians, counterclockwise from the x axis
+# relative to a goal at (10, 0), seen from where the step starts
+goal = direction_to_point(steps["x"] - steps["dx"], steps["y"] - steps["dy"], target=(10.0, 0.0))
+steps["rel"] = circular_modulo(steps["heading"] - goal["direction"].to_numpy())
+```
+
+If a recording has gaps, give every unbroken stretch its own `trajectory`. For
+latitude and longitude use `rediscretize_latlon`, which returns compass
+bearings. Report the step length and why you chose it.
+
 ## Circular GLM
 
 ```python
@@ -65,7 +86,12 @@ the shift, for example `bmb.Prior("VonMises", mu=0, kappa=2.0)`.
 
 ## Multilevel circular GLM (repeated measures)
 
-Adapted from `notebooks/beetle_light_pollution/beetle_light_pollution.ipynb` (treatment within individuals), with the recommended starting prior on the between-animal concentration:
+The second of the four models in
+`notebooks/beetle_light_pollution/beetle_light_pollution.ipynb` (treatment
+within individuals), with the recommended starting prior on the between-animal
+concentration. It is a good first model. If animals agree on a direction in one
+condition but not in the other, continue with that notebook's third and fourth
+models, which describe the directions of each condition separately:
 
 ```python
 formula = bmb.Formula(
@@ -153,7 +179,7 @@ resultant length at each of its levels, with
 
 Plot the observed value beside the mean and 90% HDI of the simulated ones.
 
-For steps along tracks, also check how much dependence between successive
+For steps along trajectories, also check how much dependence between successive
 steps the model leaves: `unwrap.autocorrelation.residual_autocorrelation(y,
 expected_vector(mu_draws, kappa_draws), Steps(df["animal"], position=df["step"]))`.
 Values above the null mean that the intervals are too narrow.

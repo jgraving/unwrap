@@ -30,13 +30,9 @@ Answer each item in the deliverable. Mark anything you could not do.
 - [ ] Model comparison, if any, by PSIS-LOO with Pareto-k reported.
 
 ## Figures
-- [ ] Raw angles, estimates and predictive checks plotted, with polar
-      ring plots for distributions over direction (density from radius 1,
-      orientation stated), Cartesian axes where they read better
-      (continuous predictors, non-angular quantities).
-- [ ] 90% HDIs shown and named in captions, and priors and posteriors
-      shown in parameter space.
-- [ ] Arial, consistent role colours, saved as vector and PNG.
+- [ ] Raw angles, estimates and predictive checks plotted as in
+      `plotting.md`, with the orientation stated.
+- [ ] 90% HDIs shown and named in captions.
 
 ## Results
 - [ ] Mean directions in degrees with their convention, and wrapped
