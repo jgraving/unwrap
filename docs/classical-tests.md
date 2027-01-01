@@ -72,6 +72,23 @@ If you use the CircStat toolbox in MATLAB, the
 [MATLAB guide](api-matlab.md#if-you-use-circstat) lists the script and the
 model for each of its common tests.
 
+## A p-value and an estimate side by side
+
+Both columns below come from the same simulated headings. Change the number of
+animals and the true rotation, and compare what each column tells you.
+
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="tests"></div>
+
+<!-- Shown as buttons by docs/javascripts/lab/lessons.js. The text below is the source. -->
+<div class="uw-lab-mount" data-lab="question" data-answer="3"></div>
+
+A Watson-Williams test of two groups gives p = 0.40. What can you conclude about the treatment?
+
+- **It does not rotate the animals.** A large p-value is also common when there is a real rotation and too few animals to detect it.
+- **It probably rotates them by 40%.** A p-value is not the size of an effect.
+- **Not much without an interval for the rotation.** If the interval is narrow and close to 0°, any rotation is small. If the interval is wide, the headings still allow a large one.
+
 ## When a classical test is enough
 
 A standalone test is a reasonable choice when you have one independent

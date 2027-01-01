@@ -80,6 +80,14 @@ than the likelihood's, because the prior rules out very high
 concentrations that ten headings alone cannot exclude. Prior and data each
 inform both parameters.
 
+### Watch the posterior change
+
+The same calculation runs here each time a heading is added. Start with the
+prior alone, or enter headings of your own.
+
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="bayes"></div>
+
 ## Each parameter value is a whole distribution of headings
 
 A point in parameter space is easy to misread as a heading, but it is not one. Each
@@ -109,6 +117,15 @@ curves above.
 
 ![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction.svg#only-light)
 ![A ring plot over headings. The prior predictive density is broad. The posterior predictive density for the next beetle peaks near the observed headings, with a 90% highest density interval from −37° to 119°.](assets/bayes-heading-prediction-dark.svg#only-dark)
+
+<!-- Shown as buttons by docs/javascripts/lab/lessons.js. The text below is the source. -->
+<div class="uw-lab-mount" data-lab="question" data-answer="2"></div>
+
+Suppose we release 1,000 more beetles under the same conditions. What happens to the two intervals?
+
+- **Both shrink toward zero.** The interval of the mean direction does. The next beetle still scatters around that direction, so its interval cannot shrink below the spread that $\kappa$ describes.
+- **The interval of the mean direction shrinks, and that of the next heading hardly changes.** More beetles reduce the uncertainty about $\mu$ and $\kappa$, but not the scatter between beetles.
+- **Neither changes much.** Ten headings leave a lot of uncertainty about the mean direction, and more headings reduce it.
 
 The predictive interval, −37° to 119°, is far wider than the interval for
 the mean direction. It combines two sources of variation: uncertainty about

@@ -179,6 +179,16 @@ section decides, then the heading, then the language of the page's code blocks.
 
 The head of a pop-up links to the function's entry in the reference.
 
+### Interactive lessons
+
+The figures with sliders on the guide pages are mounts such as
+`<div class="uw-lab-mount" data-lab="bayes"></div>`, which
+`docs/javascripts/lab/lessons.js` replaces. The script loads only on a page that has one of
+them. Keep the static figure and the text beside a lesson, for readers without JavaScript and for
+`llms.txt`. To ask a question, put a `data-lab="question"` mount with the number of the right answer in
+`data-answer` before a paragraph with the question and a list of answers, each a bold lead and an
+explanation. `tests/test_docs_lessons.py` compares the calculations with SciPy and needs Node.js.
+
 ### The reference
 
 The pages under **Reference** come from the packages themselves:

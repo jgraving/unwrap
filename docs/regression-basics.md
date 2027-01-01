@@ -77,6 +77,14 @@ rising concentration narrows the range of likely headings from almost the
 whole circle to about ±60°. The two equations
 above describe both changes.
 
+### Fit it yourself
+
+The sliders are the four coefficients of the two equations. The circle shows
+the distribution of headings at one value of the predictor.
+
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="regression"></div>
+
 ## Treatments with more than two levels
 
 A treatment with several levels enters the same equations through
@@ -269,6 +277,9 @@ posterior mean direction, and its length is the posterior concentration.
 With more headings, the animal's own vectors outweigh the population
 term.
 
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="pooling"></div>
+
 The same thing happens across a whole study. Animals measured only a few
 times are pulled strongly toward the population. Animals measured many
 times keep estimates close to their own data.
@@ -295,6 +306,15 @@ either one.
 
 ![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between.svg#only-light)
 ![Four ring plots of the headings of seven animals, with their mean directions as dots inside the ring. Without the cue the curves are broad and the mean directions are spread out. When the cue makes individuals more consistent, the curves become narrow but the mean directions stay spread out. When it brings individuals into closer agreement, the curves stay broad but the mean directions sit close together near 0°. With both, the curves are narrow and close together.](assets/regression-within-between-dark.svg#only-dark)
+
+<!-- Shown as buttons by docs/javascripts/lab/lessons.js. The text below is the source. -->
+<div class="uw-lab-mount" data-lab="question" data-answer="3"></div>
+
+With a new light on, the headings pooled over all animals are more concentrated. What did the light do?
+
+- **It made each animal more consistent.** That is possible, but the pooled headings would look the same if the animals had come to agree on a direction.
+- **It brought the animals onto a shared direction.** That is possible, but the pooled headings would look the same if each animal had become more consistent.
+- **The pooled headings cannot tell.** Either change, or both, makes the pooled headings more concentrated. Repeated headings of each animal, and a model with both concentrations, tell them apart.
 
 The two effects have different explanations. A cue that each animal reads in
 its own way can make every animal more consistent without giving the group a
