@@ -99,10 +99,10 @@
 .js .uw-lab-mount[data-lab="study-locusts"] { min-height: 70rem; }
 .js .uw-lab-mount[data-lab="study-bears"] { min-height: 43rem; }
 @media (max-width: 44em) {
-  .js .uw-lab-mount[data-lab="study-beetles"] { min-height: 69rem; }
-  .js .uw-lab-mount[data-lab="study-bats"] { min-height: 135rem; }
-  .js .uw-lab-mount[data-lab="study-locusts"] { min-height: 105rem; }
-  .js .uw-lab-mount[data-lab="study-bears"] { min-height: 65rem; }
+  .js .uw-lab-mount[data-lab="study-beetles"] { min-height: 74rem; }
+  .js .uw-lab-mount[data-lab="study-bats"] { min-height: 143rem; }
+  .js .uw-lab-mount[data-lab="study-locusts"] { min-height: 110rem; }
+  .js .uw-lab-mount[data-lab="study-bears"] { min-height: 71rem; }
 }
 .js .uw-lab-mount.uw-lab-mount--failed { min-height: 0; }
 .md-typeset .uw-explore { margin: 0 4px; }
