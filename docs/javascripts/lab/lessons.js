@@ -320,7 +320,7 @@
   // ====================================================================
   function bayesLab(mount) {
     const { lab, body } = shell(mount, {
-      title: "Watch the posterior change with each heading",
+      title: "How each heading changes the posterior",
       hint: "Release the ten beetles one at a time. A click on the left circle adds a heading of your own, and headings can be dragged.",
     });
     const BEETLES = [55, -6, 70, 40, 126, 24, 64, -1, 55, 21], NG = 180, grid = GRID(NG);
@@ -386,9 +386,9 @@
 
     let post, arcs;
     const check = tasks(lab, [
-      { text: "Release beetles until the 90% HDI of the mean direction is narrower than 60°.", test: () => data.length && arcs.length === 1 && arcs[0][1] - arcs[0][0] < rad(60), why: "The interval of the mean direction keeps shrinking with more beetles. The interval for the next heading does not, because it also contains the scatter between beetles." },
-      { text: "Drag one heading to the opposite side of the circle.", test: () => data.length >= 4 && data.some((a) => Math.cos(a - resultant(data).mean) < -0.85), why: "The concentration drops and every interval widens. The model explains one far heading as more scatter around a single direction. A mixture model could explain it as an undirected heading instead." },
-      { text: "With all ten beetles, raise the prior concentration to 20.", test: () => data.length >= 10 && kMu >= 20, why: "A prior this concentrated says the mean direction is almost certainly near the cue. It pulls the estimate toward 0° against the headings of ten beetles." },
+      { text: "How many beetles do you need to know the mean direction? Release them until its 90% HDI is narrower than 60°.", test: () => data.length && arcs.length === 1 && arcs[0][1] - arcs[0][0] < rad(60), why: "The interval of the mean direction keeps shrinking with more beetles. The interval for the next heading does not, because it also contains the scatter between beetles." },
+      { text: "What does one beetle that goes the wrong way do to the estimates? With at least four headings, drag one to the opposite side of the circle.", test: () => data.length >= 4 && data.some((a) => Math.cos(a - resultant(data).mean) < -0.85), why: "The concentration drops and every interval widens. The model explains one far heading as more scatter around a single direction. A mixture model could explain it as an undirected heading instead." },
+      { text: "Can a prior outweigh ten beetles? Release all ten, and raise the prior concentration to 20.", test: () => data.length >= 10 && kMu >= 20, why: "Yes. A prior this concentrated says the mean direction is almost certainly near the cue. It pulls the estimate toward 0° against the headings of ten beetles." },
     ]);
 
     function addDot(a) {
@@ -516,9 +516,9 @@
     body.append(left, right, ctl);
 
     const check = tasks(lab, [
-      { text: "Get the fit score above −5 without showing the best fit.", test: () => !shown && regressionLogLik(th, data) - bestLL > -5, why: "You maximised the likelihood by hand. A sampler explores the same surface, and keeps every combination that describes the headings well instead of only the best one." },
-      { text: "Move the predictor value from one end to the other.", test: () => seen.lo && seen.hi, why: "The model gives a whole distribution of headings at every value of the predictor, with its own mean direction and its own concentration." },
-      { text: "Find a fit whose mean direction crosses ±180°.", test: () => Math.abs(th[0]) + Math.abs(th[1]) * X > Math.PI + 0.05, why: "The line leaves one edge of the plot and comes back at the other. Both edges are the same direction, so nothing jumps, and the model needs no special treatment of the seam." },
+      { text: "Which line describes the headings best? Find a fit score above −5 yourself, before you show the best fit.", test: () => !shown && regressionLogLik(th, data) - bestLL > -5, why: "You maximised the likelihood by hand. A sampler explores the same surface, and keeps every combination that describes the headings well instead of only the best one." },
+      { text: "What does the model predict at a given value of the predictor? Move the predictor value from one end to the other.", test: () => seen.lo && seen.hi, why: "A whole distribution of headings at every value of the predictor, with its own mean direction and its own concentration." },
+      { text: "Is it a problem if the mean direction passes 180°? Find a fit that crosses ±180°.", test: () => Math.abs(th[0]) + Math.abs(th[1]) * X > Math.PI + 0.05, why: "No. The line leaves one edge of the plot and comes back at the other. Both edges are the same direction, so nothing jumps, and the model needs no special treatment of the seam." },
     ]);
     const seen = { lo: false, hi: false };
 
@@ -628,9 +628,9 @@
     const error = (k) => many.reduce((s, m) => s + Math.abs(wrapPi(Math.atan2(KW * m.S, KW * m.C + k) - m.t)), 0) / many.length;
     const errOwn = error(0);
     const check = tasks(lab, [
-      { text: "Move from no pooling to the value used to simulate, and watch the average error.", test: () => seenLow && kb > 4 && kb < 6.5, why: "The pooled estimates are closer to the truth on average, although some animals move away from theirs. Animals with few headings gain the most." },
-      { text: "Turn pooling up to the maximum.", test: () => kb >= 199, why: "Now the model assumes that all animals share one direction. The error is larger again, because real differences between animals are ignored. This is why a multilevel model estimates κμ from the data." },
-      { text: "Give the animal with one heading 40 of them.", test: () => sel === 0 && animals[0].n >= 40, why: "Each heading adds an arrow of its own, and the population adds only one. With enough headings the animal's own arrows decide the direction of the sum." },
+      { text: "Does pooling bring the estimates closer to the truth? Compare the average error without pooling with the error at the value used to simulate.", test: () => seenLow && kb > 4 && kb < 6.5, why: "On average, yes, although some animals move away from theirs. Animals with few headings gain the most." },
+      { text: "Is more pooling always better? Raise it to the maximum.", test: () => kb >= 199, why: "No. Now the model assumes that all animals share one direction. The error is larger again, because real differences between animals are ignored. This is why a multilevel model estimates κμ from the data." },
+      { text: "When does an animal stop depending on the population? Take the animal with one heading, and give it 40.", test: () => sel === 0 && animals[0].n >= 40, why: "Each heading adds an arrow of its own, and the population adds only one. With enough headings the animal's own arrows decide the direction of the sum." },
     ]);
     let seenLow = false;
     function fresh() {
@@ -731,9 +731,9 @@
     body.append(top, A.p, B.p, ctl);
     let RA = 0, RB = 0;
     const check = tasks(lab, [
-      { text: "Set the step length to 0.25 and compare the two circles.", test: () => L <= 0.25 && noise > 0.05, why: "At a step this short the tracking error sets many of the directions, as it does between single fixes, and the headings look more scattered than the movement was." },
-      { text: "Now set the tracking error to 0.", test: () => noise === 0, why: "Without tracking error the headings between fixes agree with the path. The pause has no movement at all, so the left circle counts only the fixes that moved. Real trackers always have some error." },
-      { text: "Find a step length so long that fewer than 12 headings are left.", test: () => kept.length - 1 < 12, why: "A long step averages over the turns and leaves few headings. Choose the step well above the tracking error and below the scale of the turns you want to study." },
+      { text: "Why not use the shortest step? Set the step length to 0.25, and compare how scattered the headings are in the two circles.", test: () => L <= 0.25 && noise > 0.05, why: "At a step this short the tracking error sets many of the directions, as it does between single fixes, and the headings look more scattered than the movement was." },
+      { text: "Is that scatter real movement? Set the tracking error to 0.", test: () => noise === 0, why: "Not all of it. Without tracking error the headings between fixes agree with the path. The pause has no movement at all, so the left circle counts only the fixes that moved. Real trackers always have some error." },
+      { text: "What do you lose with a long step? Make it so long that fewer than 12 headings are left.", test: () => kept.length - 1 < 12, why: "A long step averages over the turns and leaves few headings. Choose the step well above the tracking error and below the scale of the turns you want to study." },
     ]);
     function draw() {
       const n = Math.min(kept.length, Math.floor(walk) + 1), pts = kept.slice(0, n).map(Q);
@@ -785,9 +785,9 @@
     right.append(h("p", { class: "uw-pane__title" }, "Component 2"), row(bU, bV), so.box, sk.box, ss.box, ro.wrap, row(button("New headings", () => { seed++; update(); })));
     body.append(left, right);
     const check = tasks(lab, [
-      { text: "With the uniform component, find two settings with a mean resultant length near 0.5: one with ω above 0.9, and one with ω below 0.6.", test: () => hit.a && hit.b, why: "Scattered headings that are always directed and precise headings that are directed about half of the time give the same mean resultant length. A single concentration cannot separate them. The mixture can, from the shape of the whole distribution." },
-      { text: "Set the concentration near 0.", test: () => !two && k1 <= 0.3 && om > 0.05, why: "The von Mises component is now almost uniform as well. The two components look the same, so the headings no longer say anything about the mixture weight." },
-      { text: "Use a second von Mises and make the two peaks merge into one.", test: () => two && om > 0.2 && om < 0.8 && peaks === 1, why: "Two components do not always give two peaks. When they overlap, the headings may be described as well by one broad von Mises distribution." },
+      { text: "Can the mean resultant length tell imprecise headings from undirected ones? With the uniform component, find two settings with a value near 0.5: one with ω above 0.9, and one with ω below 0.6.", test: () => hit.a && hit.b, why: "No. Scattered headings that are always directed and precise headings that are directed about half of the time give the same mean resultant length. A single concentration cannot separate them. The mixture can, from the shape of the whole distribution." },
+      { text: "When can the model not estimate the mixture weight? Set the concentration near 0.", test: () => !two && k1 <= 0.3 && om > 0.05, why: "The von Mises component is now almost uniform as well. The two components look the same, so the headings no longer say anything about the mixture weight." },
+      { text: "Do two components always give two peaks? Use a second von Mises, and bring the two close together until one peak is left.", test: () => two && om > 0.2 && om < 0.8 && peaks === 1, why: "No. When they overlap, the headings may be described as well by one broad von Mises distribution." },
     ]);
     const hit = { a: false, b: false };
     let peaks = 1;
@@ -858,9 +858,9 @@
     body.append(left, right, code);
     let lo = 0, hi = 1, flat = 0;
     const check = tasks(lab, [
-      { text: "Set the SD of the concentration predictor to 5.", test: () => sd >= 5, why: "A prior that looks vague is not neutral here. Many imaginary experiments are now almost uniform and many others have nearly identical headings, with little in between." },
-      { text: "Choose priors under which the cue rarely rotates headings by more than 45°.", test: () => rot <= 25, why: "With an SD of 25° or less, more than 90% of rotations are below 45°. Such a prior needs a reason from earlier work, because it pulls a large rotation in your data toward zero." },
-      { text: "Find priors for an animal that always heads almost the same way.", test: () => lo > 0.85, why: "Now even the least concentrated experiments are tight. If your animals could turn out to be scattered, this prior is too confident." },
+      { text: "Is a wide prior a neutral one? Set the SD of the concentration predictor to 5.", test: () => sd >= 5, why: "Not here. Many imaginary experiments are now almost uniform and many others have nearly identical headings, with little in between." },
+      { text: "What if you expect only small rotations? Choose priors under which the cue rarely rotates headings by more than 45°.", test: () => rot <= 25, why: "With an SD of 25° or less, more than 90% of rotations are below 45°. Such a prior needs a reason from earlier work, because it pulls a large rotation in your data toward zero." },
+      { text: "What if you expect very precise animals? Find priors under which every experiment is concentrated.", test: () => lo > 0.85, why: "Now even the least concentrated experiments are tight. If your animals could turn out to be scattered, this prior is too confident." },
     ]);
     const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r());
     function update() {
@@ -955,9 +955,9 @@ priors = {
     const sig = () => rows.filter((r) => r.p < 0.05).length;
     let ready = false;
     const check = tasks(lab, [
-      { text: "Keep the rotation at 30° and use 10 animals per group or fewer.", test: () => d === 30 && n <= 10, why: "The treatment has the same real effect in all 20 experiments, yet only some give p below 0.05. The intervals show why: with so few animals, rotations of very different sizes are all plausible." },
-      { text: "Find a rotation of at most 10° that is significant in at least 15 of 20 experiments. It takes many animals and a high concentration.", test: () => d > 0 && d <= 10 && sig() >= 15, why: "With enough animals a tiny rotation is significant. The p-value does not say that it is tiny. The estimate does, and you can judge whether it matters to the animal." },
-      { text: "Set the true rotation to 0°.", test: () => d === 0, why: "About 1 experiment in 20 still gives p below 0.05. A large p-value does not show that there is no rotation either. The interval shows how large a rotation the headings still allow." },
+      { text: "How often does a small study detect a real effect? Keep the rotation at 30°, and use 10 animals per group or fewer.", test: () => d === 30 && n <= 10, why: "The treatment has the same real effect in all 20 experiments, yet only some give p below 0.05. The intervals show why: with so few animals, rotations of very different sizes are all plausible." },
+      { text: "Does a small p-value mean a large effect? Find a rotation of at most 10° that is significant in at least 15 of 20 experiments. It takes many animals and a high concentration.", test: () => d > 0 && d <= 10 && sig() >= 15, why: "No. With enough animals a tiny rotation is significant. The p-value does not say that it is tiny. The estimate does, and you can judge whether it matters to the animal." },
+      { text: "What does the test say if there is no effect? Set the true rotation to 0°.", test: () => d === 0, why: "About 1 experiment in 20 still gives p below 0.05. A large p-value does not show that there is no rotation either. The interval shows how large a rotation the headings still allow." },
     ]);
     function run(m) {
       if (!ready) return;
