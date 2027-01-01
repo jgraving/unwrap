@@ -854,7 +854,7 @@
     let lang = "py";
     const bP = button("Python", () => { lang = "py"; write(); }), bR = button("R", () => { lang = "r"; write(); });
     const copy = button("Copy", async () => { try { await navigator.clipboard.writeText(pre.textContent); copy.textContent = "Copied"; } catch (e) { copy.textContent = "Select the code to copy it"; } setTimeout(() => { copy.textContent = "Copy"; }, 1600); });
-    code.append(row(bP, bR, copy), pre);
+    code.append(row(bP, bR, copy), pre, h("p", { class: "uw-lab__hint" }, "Bambi and brms apply the priors of the intercepts at the average of the predictors. Here that is halfway between without and with the cue, as in the simulation."));
     body.append(left, right, code);
     let lo = 0, hi = 1, flat = 0;
     const check = tasks(lab, [
@@ -898,7 +898,7 @@ priors = {
     "Intercept": CircularUniformPrior(),
     # ${rot}° in radians
     "cue": bmb.Prior("Normal", mu=0, sigma=${b}),
-    # before softplus, with a median kappa of ${c.toFixed(1)}
+    # before softplus, with a median kappa of ${c.toFixed(1)} at the average cue
     "kappa": {
         "Intercept": bmb.Prior("Normal", mu=${a}, sigma=${s}),
         "cue": bmb.Prior("Normal", mu=0, sigma=${t}),
@@ -908,7 +908,7 @@ priors = {
         class = "Intercept", dpar = "mu") +
   # ${rot}° in radians
   prior("normal(0, ${b})", class = "b", dpar = "mu") +
-  # before softplus, with a median kappa of ${c.toFixed(1)}
+  # before softplus, with a median kappa of ${c.toFixed(1)} at the average cue
   prior("normal(${a}, ${s})", class = "Intercept", dpar = "kappa") +
   prior("normal(0, ${t})", class = "b", dpar = "kappa")`;
       bP.setAttribute("aria-pressed", lang === "py"); bR.setAttribute("aria-pressed", lang === "r");
