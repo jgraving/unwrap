@@ -349,7 +349,7 @@
   function locusts(mount, data) {
     const { lab, body } = shell(mount, {
       title: "Change the group and watch the locusts",
-      hint: "The top figure releases 24 simulated locusts into a virtual group that marches to the right. The group always has 64 locusts, so density changes only the distances between them. Below are the two distributions behind it, calculated from 1,000 draws of the posterior.",
+      hint: "The top figure releases 24 simulated locusts into a virtual group that marches to the right. Density changes how close together the virtual locusts are, not how many there are. Below are the two distributions behind it, calculated from 1,000 draws of the posterior.",
     });
     body.classList.add("uw-lab__body--two");
     lab.classList.add("uw-lab--study");
@@ -364,7 +364,7 @@
     const ways = el("g", { fill: "none", stroke: BLUE, "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-opacity": 0.85 }, field), heads = el("g", { fill: BLUE }, field);
     el("circle", { cx: W / 2, cy: H / 2, r: 5, fill: OBS }, field);
     const lines = Array.from({ length: NL }, () => [el("path", {}, ways), el("circle", { r: 3.6 }, heads)]);
-    top.append(field, h("p", { class: "uw-key" }, keyed('<span class="uw-key__dot uw-key__dot--blue"></span>simulated locusts, 26 steps each <span class="uw-key__line" style="border-color:var(--uw-fig-ref)"></span>virtual group, always 64 locusts')));
+    top.append(field, h("p", { class: "uw-key" }, keyed('<span class="uw-key__dot uw-key__dot--blue"></span>simulated locusts, 26 steps each <span class="uw-key__line" style="border-color:var(--uw-fig-ref)"></span>virtual group, distances not to scale')));
     const ctl = h("div", { class: "uw-split" }), c1 = h("div"), c2 = h("div");
     const so = slider({ label: "Order of the group", min: 0, max: 1, step: 0.01, value: order, fmt: (v) => v.toFixed(2), onInput: (v) => { order = v; later(); } });
     const sd = slider({ label: "Density of the group", min: 0, max: 6, step: 0.05, value: Math.log2(dens), fmt: (v) => `${Math.round(2 ** v)} per m²`, onInput: (v) => { dens = 2 ** v; later(); } });
@@ -402,15 +402,23 @@
       for (let s = 0; s <= NS; s++) d += `${s ? "L" : "M"}${v[o + 2 * s].toFixed(1)} ${v[o + 2 * s + 1].toFixed(1)}`;
       p.setAttribute("d", d); c.setAttribute("cx", v[o + 2 * NS].toFixed(1)); c.setAttribute("cy", v[o + 2 * NS + 1].toFixed(1));
     }));
-    // The 64 locusts of the virtual group, spread evenly over a disc of radius 1. GROUP is the
-    // radius of the group in the figure at 64 per m².
-    const GROUP = narrow(lab) ? 95 : 115, g64 = mulberry(77);
-    const virtual = Array.from({ length: 64 }, (_, i) => { const d = Math.sqrt((i + 1) / 64), a = i * 2.39996 + 0.5 * (g64() - 0.5); return { x: d * Math.cos(a), y: d * Math.sin(a), u: g64() }; });
-    const marks = virtual.map(() => el("path", {}, swarm));
-    const group = glide(new Float64Array(64 * 3), (v) => marks.forEach((m, i) => {
-      const [x, y, a] = v.slice(3 * i, 3 * i + 3), c = 7 * Math.cos(a), d = 7 * Math.sin(a);
-      m.setAttribute("d", `M${(x - c).toFixed(1)} ${(y + d).toFixed(1)}L${(x + c).toFixed(1)} ${(y - d).toFixed(1)}`);
-    }));
+    // A cartoon of the virtual group. The same locusts are drawn at every density and only their
+    // distances change, so that they slide in from outside the figure. NEAR and FAR are the
+    // distances at 64 and 1 per m². They are not to scale, so that the group always fills the figure.
+    const NEAR = narrow(lab) ? 22 : 25, FAR = 3 * NEAR, g64 = mulberry(77);
+    const virtual = Array.from({ length: Math.ceil(Math.PI * ((W / 2 + 10) ** 2 + (H / 2 + 10) ** 2) / NEAR ** 2) }, (_, i) => {
+      const d = Math.sqrt((i + 1) / Math.PI), a = i * 2.39996 + 0.9 * (g64() - 0.5) / Math.max(1, d);
+      return { x: d * Math.cos(a), y: d * Math.sin(a), u: g64() };
+    });
+    const marks = el("path", {}, swarm);
+    const group = glide(new Float64Array(virtual.length * 3), (v) => {
+      let out = "";
+      for (let i = 0; i < v.length; i += 3) {
+        const x = v[i], y = v[i + 1], c = 7 * Math.cos(v[i + 2]), d = 7 * Math.sin(v[i + 2]);
+        if (x > -8 && x < W + 8 && y > -8 && y < H + 8) out += `M${(x - c).toFixed(1)} ${(y + d).toFixed(1)}L${(x + c).toFixed(1)} ${(y - d).toFixed(1)}`;
+      }
+      marks.setAttribute("d", out);
+    });
     let waiting = false;
     function later() { if (!ready || waiting) return; waiting = true; requestAnimationFrame(() => { waiting = false; update(); }); }
     let ready = false;
@@ -428,7 +436,7 @@
       }
       ends.set(pts);
       // The same locusts at every setting: density scales their distances, order their headings.
-      const kg = order >= 0.995 ? Infinity : U.math.A1inv(order), spread = GROUP * Math.sqrt(64 / dens);
+      const kg = order >= 0.995 ? Infinity : U.math.A1inv(order), spread = FAR * (NEAR / FAR) ** (Math.log2(dens) / 6);
       group.set(virtual.flatMap(({ x, y, u }) => [W / 2 + spread * x, H / 2 + spread * y, kg === Infinity ? 0 : quantile(kg, u)]));
       const near = (list, v, f) => list.reduce((a, b) => (Math.abs(f(b) - f(v)) < Math.abs(f(a) - f(v)) ? b : a)), lo = near(LEVELS, order, (v) => v), ld = near(DENS, dens, Math.log2);
       const tested = data.individuals.filter(([o, d]) => o === lo && d === ld);
