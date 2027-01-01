@@ -246,7 +246,13 @@ def bats(fits):
             "onset": [[int(j), round(float(onset[j]), 3)] for j in likely],
             "never": round(float(onset[-1]), 3),
         })
-    typical = [{"name": name, "direction": direction(mu0 + mu_t[:, t]),
+    def typical_density(t):
+        """Posterior mean density of the headings of a typical bat of treatment ``t``."""
+        m, k = (mu0 + mu_t[:, t])[thin], softplus(k0 + k_t[:, t])[thin]
+        w = expit(w0 + w_t[:, t])[thin, None]
+        return numbers((w * vonmises(theta, m, k) + (1 - w) / TAU).mean(axis=0), 3)
+
+    typical = [{"name": name, "density": typical_density(t), "direction": direction(mu0 + mu_t[:, t]),
                 "concentration": linear(softplus(k0 + k_t[:, t])),
                 "weight": linear(expit(w0 + w_t[:, t]))} for t, name in enumerate(names)]
     assert pd.Series(treatment).value_counts().sort_index().tolist() == [29, 14, 15, 9]

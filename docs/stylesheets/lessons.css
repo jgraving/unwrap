@@ -94,15 +94,15 @@
 .md-typeset .uw-question__out p { margin: .7rem 0 0; }
 
 /* Interactive example studies (docs/javascripts/lab/studies.js) */
-.js .uw-lab-mount[data-lab="study-beetles"] { min-height: 46rem; }
-.js .uw-lab-mount[data-lab="study-bats"] { min-height: 75rem; }
-.js .uw-lab-mount[data-lab="study-locusts"] { min-height: 66rem; }
-.js .uw-lab-mount[data-lab="study-bears"] { min-height: 46rem; }
+.js .uw-lab-mount[data-lab="study-beetles"] { min-height: 40rem; }
+.js .uw-lab-mount[data-lab="study-bats"] { min-height: 80rem; }
+.js .uw-lab-mount[data-lab="study-locusts"] { min-height: 70rem; }
+.js .uw-lab-mount[data-lab="study-bears"] { min-height: 43rem; }
 @media (max-width: 44em) {
-  .js .uw-lab-mount[data-lab="study-beetles"] { min-height: 76rem; }
-  .js .uw-lab-mount[data-lab="study-bats"] { min-height: 108rem; }
-  .js .uw-lab-mount[data-lab="study-locusts"] { min-height: 102rem; }
-  .js .uw-lab-mount[data-lab="study-bears"] { min-height: 73rem; }
+  .js .uw-lab-mount[data-lab="study-beetles"] { min-height: 69rem; }
+  .js .uw-lab-mount[data-lab="study-bats"] { min-height: 135rem; }
+  .js .uw-lab-mount[data-lab="study-locusts"] { min-height: 105rem; }
+  .js .uw-lab-mount[data-lab="study-bears"] { min-height: 65rem; }
 }
 .js .uw-lab-mount.uw-lab-mount--failed { min-height: 0; }
 .md-typeset .uw-explore { margin: 0 4px; }
@@ -120,3 +120,12 @@
 .uw-lab--study .uw-readout { flex-wrap: wrap; row-gap: 0; }
 .uw-lab--study .uw-readout__label { flex: 1 1 9rem; }
 .uw-lab--study svg + .uw-readouts { margin-top: .6rem; }
+.uw-icon { width: 1.1em; height: 1.1em; margin-right: .3em; vertical-align: -.2em; overflow: visible; }
+.uw-lab svg.uw-icon { display: inline-block; width: 1.1em; }
+.uw-groups { grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); }
+.uw-groups .uw-animal { align-content: start; }
+.uw-groups .uw-animal > svg { max-width: 4rem; }
+.uw-groups__count { font-weight: 400; opacity: .85; }
+.uw-senses { display: flex; gap: .15rem; margin: .15rem 0; }
+.uw-lab .uw-senses svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.uw-lab .uw-senses svg.is-lost { opacity: .22; }

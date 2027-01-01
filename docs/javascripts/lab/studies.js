@@ -25,9 +25,9 @@
   const BLUE = "var(--uw-fig-blue)", AMBER = "var(--uw-fig-amber)", OBS = "var(--uw-fig-obs)", REF = "var(--uw-fig-ref)";
   const UNIFORM = 1 / TAU;
 
-  // Buttons of which one is pressed.
+  // Buttons of which one is pressed. Each option is a key, a label and, if it has one, an icon.
   function choice(options, value, onPick) {
-    const all = options.map(([key, label]) => { const b = button(label, () => { set(key); onPick(key); }); b.dataset.key = key; return b; });
+    const all = options.map(([key, label, icon]) => { const b = button(label, () => { set(key); onPick(key); }); if (icon) b.insertAdjacentHTML("afterbegin", icon); b.dataset.key = key; return b; });
     const set = (v) => all.forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === String(v)));
     set(value);
     return { box: row(...all), set };
@@ -79,29 +79,32 @@
   // ====================================================================
   // Beetles: one individual at a time, with the light off and on
   // ====================================================================
+  // The floodlight of the study's figure, a ring with five rays.
+  const wheel = (on) => `<circle r="7.5" fill="none" stroke="${on ? AMBER : REF}" stroke-width="5" stroke-dasharray="7.6 1.82"/><circle r="3" fill="${on ? "#fff" : "none"}" stroke="${on ? OBS : REF}" stroke-width="1"/>`;
+  const wheelIcon = (on) => `<svg class="uw-icon" viewBox="-11 -11 22 22" aria-hidden="true">${wheel(on)}</svg>`;
+
   function beetles(mount, data) {
     const { lab, body } = shell(mount, {
       title: "Ten beetles and a floodlight",
-      hint: "Switch the light, and choose a beetle. Dots are its observed exit directions, and the curve is what the model expects from it, with a 90% HDI. Population level is the prediction for a new beetle from the same population, based on the fit to all ten.",
+      hint: "Choose a beetle, and compare its exits with the light off and on. Dots are its observed exit directions, and the curves are what the model expects from it, with a 90% HDI. Population level is the prediction for a new beetle from the same population, based on the fit to all ten.",
     });
     body.classList.add("uw-lab__body--two");
     lab.classList.add("uw-lab--study");
-    const R0 = 1, SC = 0.85, RIM = 2.15, N = data.individuals.length;
-    let light = "off", who = 0, seed = 1, sim = [];
-    const tint = () => (light === "on" ? AMBER : BLUE);
+    const R0 = 1, SC = 0.85, RIM = 2.15, N = data.individuals.length, LIGHTS = ["off", "on"], TINT = { off: BLUE, on: AMBER };
+    let light = "both", who = data.individuals.findIndex((b) => Math.abs(b.rotation[0]) < 90 && Math.abs(b.rotation[0]) > 45), picked = false, seed = 1, sim = { off: [], on: [] };
+    const seen = {}, visible = (l) => light === "both" || light === l, none = () => { sim = { off: [], on: [] }; };
 
     const left = h("div", { class: "uw-pane" }), right = h("div", { class: "uw-pane" });
-    const lights = choice([["off", "Light off"], ["on", "Light on"]], light, (v) => { light = v; sim = []; update(); });
-    const svg = el("svg", { viewBox: "-250 -250 500 500", role: "img", "aria-label": "Observed directions of the chosen beetle and the density that the model predicts, by compass bearing" }), g = el("g", {}, svg);
-    const band = el("path", { "fill-opacity": 0.28 }, g);
+    const lights = choice([["both", "Both", wheelIcon(false) + wheelIcon(true)], ["off", "Light off", wheelIcon(false)], ["on", "Light on", wheelIcon(true)]], light, (v) => { light = v; seen[v] = true; update(); });
+    const svg = el("svg", { viewBox: "-250 -250 500 500", role: "img", "aria-label": "Observed directions of the chosen beetle and the density that the model predicts, by compass bearing, with the light off and on" }), g = el("g", {}, svg);
+    const layer = {};
+    LIGHTS.forEach((l) => { layer[l] = { band: el("path", { fill: TINT[l], "fill-opacity": 0.28 }, g) }; });
     compass(g, R0, true, 15);
-    const curve = el("path", { fill: "none", "stroke-width": 2.6 }, g);
-    const lamp = el("g", {}, g), [lx, ly] = P(rad(data.floodlight), 2.38);
-    const glow = el("circle", { cx: lx, cy: ly, r: 17, fill: AMBER }, lamp);
-    el("circle", { cx: lx, cy: ly, r: 7, stroke: AMBER, "stroke-width": 2 }, lamp);
-    const other = el("line", { x1: 0, y1: 0, stroke: REF, "stroke-width": 2.4, "stroke-dasharray": "5 4" }, g);
-    const arrow = el("line", { x1: 0, y1: 0, "stroke-width": 4.5, "stroke-linecap": "round" }, g);
-    const dots = el("g", {}, g), key = h("p", { class: "uw-key" });
+    LIGHTS.forEach((l) => { layer[l].curve = el("path", { fill: "none", stroke: TINT[l], "stroke-width": 2.6 }, g); });
+    const [lx, ly] = P(rad(data.floodlight), 2.38), lamp = el("g", { transform: `translate(${lx} ${ly}) scale(1.7)` }, g);
+    LIGHTS.forEach((l) => { layer[l].arrow = el("line", { x1: 0, y1: 0, stroke: TINT[l], "stroke-width": 4.5, "stroke-linecap": "round" }, g); });
+    LIGHTS.forEach((l) => { layer[l].dots = el("g", {}, g); });
+    const key = h("p", { class: "uw-key" });
     left.append(lights.box, svg, key);
 
     right.appendChild(h("p", { class: "uw-pane__title" }, "Choose a beetle, or the population"));
@@ -109,55 +112,64 @@
     const minis = data.individuals.map((b, i) => {
       const btn = h("button", { class: "uw-animal", type: "button", "aria-label": `Beetle ${b.name}` }), s = el("svg", { viewBox: "-60 -60 120 120", "aria-hidden": "true" }, btn);
       el("circle", { r: 46, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1.4 }, s);
-      const ln = el("line", { x1: 0, y1: 0, "stroke-width": 6, "stroke-linecap": "round" }, s);
+      const ln = Object.fromEntries(LIGHTS.map((l) => [l, el("line", { x1: 0, y1: 0, stroke: TINT[l], "stroke-width": 6, "stroke-linecap": "round" }, s)]));
       btn.appendChild(h("span", {}, b.name));
-      btn.addEventListener("click", () => { who = i; sim = []; update(); });
+      btn.addEventListener("click", () => { who = i; picked = true; none(); update(); });
       grid.appendChild(btn);
       return { btn, ln };
     });
-    const newB = button("Population level", () => { who = -1; sim = []; update(); });
-    const ro = estimates([["mu", "Mean direction", "key"], ["k", "Concentration"], ["rot", "Rotation from light off to on"], ["R", "Mean resultant length between beetles"]]);
+    const newB = button("Population level", () => { who = -1; none(); update(); });
+    const ro = estimates([["mu-off", "Mean direction, light off"], ["mu-on", "Mean direction, light on"], ["k-off", "Concentration, light off"], ["k-on", "Concentration, light on"], ["rot", "Rotation from light off to on", "key"], ["R-off", "Mean resultant length between beetles, light off"], ["R-on", "Mean resultant length between beetles, light on"]]);
     right.append(grid, row(newB, button("Simulate ten exits", () => { seed++; simulate(); update(); })), ro.wrap);
     body.append(left, right);
 
-    const now = () => (who < 0 ? null : data.individuals[who][light]);
-    const dens = () => (who < 0 ? data.population[light].density : now().density);
+    const dens = (l) => (who < 0 ? data.population[l] : data.individuals[who][l]).density;
     function simulate() {
-      const d = dens().mean, total = d.reduce((a, b) => a + b, 0), r = mulberry(seed * 104729);
-      sim = Array.from({ length: 10 }, () => { let u = r() * total, i = 0; while (u > d[i] && i < d.length - 1) u -= d[i++]; return -Math.PI + ((i + r() - 0.5) * TAU) / d.length; });
+      const r = mulberry(seed * 104729);
+      LIGHTS.forEach((l) => {
+        const d = dens(l).mean, total = d.reduce((a, b) => a + b, 0);
+        sim[l] = Array.from({ length: 10 }, () => { let u = r() * total, i = 0; while (u > d[i] && i < d.length - 1) u -= d[i++]; return -Math.PI + ((i + r() - 0.5) * TAU) / d.length; });
+      });
     }
     const check = tasks(lab, [
-      { text: "Switch the light on and watch the ten small arrows.", test: () => light === "on", why: "With the light off, each beetle has a direction of its own. With the light on, nearly all of them point toward the floodlight." },
-      { text: "Find a beetle that the light rotated by more than 150°.", test: () => light === "on" && who >= 0 && Math.abs(data.individuals[who].rotation[0]) > 150, why: "It had been going almost directly away from the light. It repeats its new direction about as consistently as the old one, so the light changed where it goes, and not how precisely it goes there." },
-      { text: "With the light off, choose the population level.", test: () => light === "off" && who < 0, why: "The beetles share no direction, so a new beetle could go anywhere. The model expects it to repeat one direction, but cannot say which. With the light on, the model can predict the direction as well." },
+      { text: "Switch between light off and light on, and watch the ten small arrows.", test: () => seen.off && seen.on, why: "With the light off, each beetle has a direction of its own. With the light on, nearly all of them point toward the floodlight." },
+      { text: "Find a beetle that the light rotated by more than 150°.", test: () => picked && who >= 0 && Math.abs(data.individuals[who].rotation[0]) > 150, why: "It had been going almost directly away from the light. It repeats its new direction about as consistently as the old one, so the light changed where it goes, and not how precisely it goes there." },
+      { text: "Choose the population level. What does the model expect from a new beetle?", test: () => who < 0, why: "With the light off, the beetles share no direction, so a new beetle could go anywhere. The model expects it to repeat one direction, but cannot say which. With the light on, the model can predict the direction as well." },
     ]);
-    const swing = glide(new Float64Array(2 * (N + 2)), (v) => {
+    const swing = glide(new Float64Array(4 * (N + 1)), (v) => {
       const put = (n, i, f = 1) => { n.setAttribute("x2", (v[2 * i] * f).toFixed(2)); n.setAttribute("y2", (v[2 * i + 1] * f).toFixed(2)); };
-      minis.forEach((m, i) => put(m.ln, i, 0.42));
-      put(arrow, N); put(other, N + 1);
+      LIGHTS.forEach((l, k) => { minis.forEach((m, i) => put(m.ln[l], k * (N + 1) + i, 0.42)); put(layer[l].arrow, k * (N + 1) + N); });
     });
-    const shape = glide(new Float64Array(540).fill(UNIFORM), (v) => {
-      const f = [0, 1, 2].map((j) => ringFn(v.slice(j * 180, (j + 1) * 180)));
-      curve.setAttribute("d", ringPath(f[0], R0, SC)); band.setAttribute("d", ringBand(f[1], f[2], R0, SC));
-    });
+    const shape = glide(new Float64Array(1080).fill(UNIFORM), (v) => LIGHTS.forEach((l, k) => {
+      const f = [0, 1, 2].map((j) => ringFn(v.slice(k * 540 + j * 180, k * 540 + (j + 1) * 180)));
+      layer[l].curve.setAttribute("d", ringPath(f[0], R0, SC)); layer[l].band.setAttribute("d", ringBand(f[1], f[2], R0, SC));
+    }));
     function update(first) {
-      const c = tint(), one = now(), d = dens(), pop = data.population[light], alt = light === "on" ? "off" : "on";
-      const tip = (o) => (o ? P(rad(o.direction[0]), (o.length || o.within)[0]) : [0, 0]);
-      swing.set([...data.individuals.flatMap((b) => tip(b[light])), ...(one ? tip(one) : light === "on" ? P(rad(pop.direction[0]), 0.9) : [0, 0]), ...(one ? tip(data.individuals[who][alt]) : [0, 0])], first);
-      shape.set([...d.mean, ...d.low, ...d.high], first);
-      [band, glow].forEach((n) => n.setAttribute("fill", c)); [curve, arrow].forEach((n) => n.setAttribute("stroke", c));
-      glow.setAttribute("fill-opacity", light === "on" ? 0.35 : 0); lamp.lastChild.setAttribute("fill", light === "on" ? AMBER : "none");
-      clear(dots);
+      const one = who < 0 ? null : data.individuals[who], tip = (o) => P(rad(o.direction[0]), o.length[0]);
+      // A new beetle has no expected direction without the light.
+      const pop = (o) => (o.direction ? P(rad(o.direction[0]), o.between[0] * o.within[0]) : [0, 0]);
+      swing.set(LIGHTS.flatMap((l) => [...data.individuals.flatMap((b) => tip(b[l])), ...(one ? tip(one[l]) : pop(data.population[l]))]), first);
+      shape.set(LIGHTS.flatMap((l) => { const d = dens(l); return [...d.mean, ...d.low, ...d.high]; }), first);
+      lamp.innerHTML = wheel(light !== "off");
       const stack = {};
-      (one ? one.headings : []).forEach((a) => { const n = (stack[a] = (stack[a] || 0) + 1), [cx, cy] = P(rad(a), RIM - (n - 1) * 0.11); el("circle", { cx, cy, r: 5.2, fill: OBS }, dots); });
-      sim.forEach((a) => { const [cx, cy] = P(a, 1 - 0.1); el("circle", { cx, cy, r: 4.6, fill: "none", stroke: c, "stroke-width": 2 }, dots); });
-      minis.forEach((m, i) => { m.btn.setAttribute("aria-pressed", i === who); m.ln.setAttribute("stroke", c); });
+      LIGHTS.forEach((l) => {
+        const y = layer[l], on = visible(l);
+        [y.band, y.curve, y.arrow, y.dots, ...minis.map((m) => m.ln[l])].forEach((n) => { n.style.display = on ? "" : "none"; });
+        clear(y.dots);
+        if (!on) return;
+        (one ? one[l].headings : []).forEach((a) => { const n = (stack[a] = (stack[a] || 0) + 1), [cx, cy] = P(rad(a), RIM - (n - 1) * 0.11); el("circle", { cx, cy, r: 5.2, fill: TINT[l] }, y.dots); });
+        sim[l].forEach((a) => { const [cx, cy] = P(a, 0.9); el("circle", { cx, cy, r: 4.6, fill: "none", stroke: TINT[l], "stroke-width": 2 }, y.dots); });
+      });
+      minis.forEach((m, i) => m.btn.setAttribute("aria-pressed", i === who));
       newB.setAttribute("aria-pressed", who < 0);
-      ro.out.mu.textContent = one ? arc(one.direction) : pop.direction ? arc(pop.direction) : "any direction";
-      ro.out.k.textContent = span(one ? one.concentration : pop.concentration, 1);
-      ro.out.rot.textContent = one ? turn(data.individuals[who].rotation) : "–";
-      ro.out.R.textContent = light === "on" ? span(pop.between) : "0";
-      key.innerHTML = keyed(`${one ? '<span class="uw-key__dot uw-key__dot--obs"></span>observed ' : ""}<span class="uw-key__line${light === "on" ? " uw-key__line--amber" : ""}"></span>model ${one ? `<span class="uw-key__line uw-key__line--dash"></span>mean direction with the light ${alt} ` : ""}${sim.length ? `<span class="uw-key__dot uw-key__dot--open" style="border-color:${c}"></span>simulated ` : ""}<span class="uw-key__dot uw-key__dot--open" style="border-color:var(--uw-fig-amber);${light === "on" ? "background:var(--uw-fig-amber)" : ""}"></span>floodlight`);
+      LIGHTS.forEach((l) => {
+        const o = one ? one[l] : data.population[l];
+        ro.out[`mu-${l}`].textContent = o.direction ? arc(o.direction) : "any direction";
+        ro.out[`k-${l}`].textContent = span(o.concentration, 1);
+      });
+      ro.out.rot.textContent = one ? turn(one.rotation) : "–";
+      ro.out["R-off"].textContent = "0"; ro.out["R-on"].textContent = span(data.population.on.between);
+      key.innerHTML = keyed(`${visible("off") ? '<span class="uw-key__line"></span>light off ' : ""}${visible("on") ? '<span class="uw-key__line uw-key__line--amber"></span>light on ' : ""}${one ? '<span class="uw-key__dot uw-key__dot--obs"></span>observed ' : ""}${sim.off.length ? '<span class="uw-key__dot uw-key__dot--open"></span>simulated ' : ""}`) + `<span class="uw-key__item">${wheelIcon(light !== "off")} floodlight</span>`;
       check();
     }
     update(true);
@@ -166,6 +178,13 @@
   // ====================================================================
   // Bats: where along a flight do the headings point to the goal?
   // ====================================================================
+  // The senses that a bat could use: sight, the magnetic compass, smell and hearing.
+  const SENSES = [
+    '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+    '<circle cx="12" cy="12" r="9.5"/><path d="M16.5 7.5 14 14l-6.500 2.500L10 10Z"/>',
+    '<path d="M12 3c0 5-5 9-5 13 0 2 2 3 3.500 2 1 2 4 2 5 0 2 1 3-1 2-3"/>',
+    '<path d="M6 10a6 6 0 1 1 12 0c0 5-5 5-5 9a3 3 0 0 1-6 0M9.500 10a2.500 2.500 0 1 1 5 0c0 2-2.500 2-2.500 4"/>',
+  ];
   function bats(mount, data) {
     const { lab, body } = shell(mount, {
       title: "Follow one flight",
@@ -181,19 +200,44 @@
     const color = (p) => `color-mix(in srgb, ${BLUE} ${p}%, ${AMBER})`;
 
     const top = h("div", { class: "uw-pane uw-pane--full" }), id = "uw-bat-" + Math.random().toString(36).slice(2, 8);
+    // The flights to choose from, by treatment and by goal.
     const pick = h("select", { id, class: "uw-select" });
-    data.treatments.forEach((t, k) => {
-      const grp = h("optgroup", { label: t.name });
-      B.forEach((b, i) => { if (b.treatment === k) grp.appendChild(h("option", { value: i }, `Bat ${b.name}, to the ${b.goal}`)); });
-      pick.appendChild(grp);
+    let treat = -1, goal = "both", order = [];
+    const fits = (b, k = treat) => (k < 0 || b.treatment === k) && (goal === "both" || b.goal === goal);
+    const groups = h("div", { class: "uw-animals uw-groups", role: "group", "aria-label": "Treatment" });
+    const cards = [-1, ...data.treatments.keys()].map((k) => {
+      const t = data.treatments[k], btn = h("button", { class: "uw-animal", type: "button" }), s = el("svg", { viewBox: "-60 -60 120 96", "aria-hidden": "true" }, btn);
+      (t ? [t] : data.treatments).forEach((o) => el("path", { d: ringPath(ringFn(o.density), 0.3, 0.28), fill: "none", stroke: BLUE, "stroke-width": t ? 3 : 1.6 }, s));
+      el("circle", { r: 30, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 1 }, s);
+      btn.appendChild(h("span", {}, t ? t.name : "All"));
+      // Each treatment takes away one more sense.
+      if (t) btn.insertAdjacentHTML("beforeend", `<span class="uw-senses" aria-hidden="true">${SENSES.map((d, q) => `<svg viewBox="0 0 24 24"${q < k ? ' class="is-lost"' : ""}>${d}</svg>`).join("")}</span>`);
+      const count = h("span", { class: "uw-groups__count" }); btn.appendChild(count);
+      btn.addEventListener("click", () => { treat = k; filter(); });
+      groups.appendChild(btn);
+      return { k, btn, count };
     });
-    const order = [...pick.querySelectorAll("option")].map((o) => +o.value);
+    const goals = choice([["both", "Both goals"], ["roost", "To the roost"], ["lake", "To the lake"]], goal, (v) => { goal = v; filter(); });
+    function list() {
+      clear(pick);
+      data.treatments.forEach((t, k) => {
+        const mine = B.map((b, i) => i).filter((i) => B[i].treatment === k && fits(B[i]));
+        if (!mine.length) return;
+        const grp = h("optgroup", { label: t.name });
+        mine.forEach((i) => grp.appendChild(h("option", { value: i }, `Bat ${B[i].name}, to the ${B[i].goal}`)));
+        pick.appendChild(grp);
+      });
+      order = [...pick.querySelectorAll("option")].map((o) => +o.value);
+      cards.forEach(({ k, btn, count }) => { btn.setAttribute("aria-pressed", k === treat); count.textContent = `${B.filter((b) => fits(b, k)).length} bats`; });
+    }
+    function filter() { list(); if (order.includes(who)) pick.value = who; else go(order[0]); }
+    list();
     const go = (i) => { who = i; pick.value = i; at = B[i].directed.length - 1; shown = playing = false; guessed = null; fresh(); };
     const hop = (d) => go(order[(order.indexOf(who) + d + order.length) % order.length]);
     pick.addEventListener("change", () => go(+pick.value));
     const bar = row(h("label", { for: id, class: "uw-select__label" }, "Flight"), pick, button("Previous", () => hop(-1)), button("Next", () => hop(1)));
     bar.classList.add("uw-select__row");
-    top.appendChild(bar);
+    top.append(h("p", { class: "uw-pane__title" }, "Choose a treatment and a goal"), groups, h("p", { class: "uw-key" }, "Each ring shows the headings of a typical bat relative to its goal, at the top. Faded senses were taken away: sight, magnetic compass and smell."), goals.box, bar);
 
     const left = h("div", { class: "uw-pane" }), right = h("div", { class: "uw-pane" });
     left.appendChild(h("p", { class: "uw-pane__title" }, "The flight, north up"));
@@ -201,7 +245,8 @@
     const water = el("path", { fill: REF, "fill-opacity": 0.3, stroke: REF, "stroke-width": 1 }, map), goalG = el("g", {}, map), hole = el("path", { fill: "none", stroke: REF, "stroke-width": 1.6, "stroke-dasharray": "2 5" }, map), rest = el("path", { fill: "none", stroke: REF, "stroke-width": 1.2, "stroke-opacity": 0.8 }, map), pathG = el("g", { fill: "none", "stroke-width": 3.6, "stroke-linecap": "round" }, map);
     const startD = el("circle", { r: 5, fill: "var(--uw-surface-c-low)", stroke: OBS, "stroke-width": 2 }, map), onsetG = el("g", {}, map), here = el("circle", { r: 7, fill: OBS, stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, map), scaleG = el("g", {}, map);
     left.appendChild(map);
-    left.appendChild(h("p", { class: "uw-key" }, keyed('<span class="uw-key__dot uw-key__dot--amber"></span>undirected <span class="uw-key__dot uw-key__dot--blue"></span>directed <span class="uw-key__dot uw-key__dot--open"></span>first position <span class="uw-key__line uw-key__line--dash"></span>not recorded')));
+    const mapKey = h("p", { class: "uw-key" });
+    left.appendChild(mapKey);
     right.appendChild(h("p", { class: "uw-pane__title" }, "Bearings relative to the goal (0°)"));
     const ring = el("svg", { viewBox: "-245 -245 490 490", role: "img", "aria-label": "Bearings of the steps so far relative to the goal, and the density that the model fits to the whole flight" }), g = el("g", {}, ring);
     const bars = el("path", { fill: OBS, "fill-opacity": 0.3 }, g), band = el("path", { fill: BLUE, "fill-opacity": 0.25 }, g);
@@ -267,8 +312,10 @@
       hole.setAttribute("d", b.gaps.filter((i) => i).map((i) => trace([xy[i - 1], xy[i]])).join(""));
       rest.setAttribute("d", xy.map((p, i) => { const [x, y] = Q(p); return `${i && !gaps.has(i) ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; }).join(""));
       clear(goalG); clear(scaleG); clear(onsetG); clear(pathG);
-      if (b.goal === "roost") { const [x, y] = Q([0, 0]), low2 = y > 360; el("path", { d: `M${x} ${y - 9}l8 15h-16Z`, fill: "var(--uw-primary)" }, goalG); text(goalG, x, low2 ? y - 14 : y + 22, "roost", { "text-anchor": x > 360 ? "end" : x < 40 ? "start" : "middle", "font-size": 13, "font-weight": 600 }); }
-      else text(goalG, 392, 18, "goal: the lake (gray)", { "text-anchor": "end", "font-size": 13 });
+      if (b.goal === "roost") { const [x, y] = Q([0, 0]); el("path", { d: `M${x} ${y - 9}l8 15h-16Z`, fill: "var(--uw-primary)" }, goalG); }
+      mapKey.innerHTML = keyed('<span class="uw-key__dot uw-key__dot--amber"></span>undirected <span class="uw-key__dot uw-key__dot--blue"></span>directed <span class="uw-key__dot uw-key__dot--open"></span>first position <span class="uw-key__line uw-key__line--dash"></span>not recorded ')
+        + (b.goal === "roost" ? '<span class="uw-key__item"><svg class="uw-icon" viewBox="0 0 18 17" aria-hidden="true"><path d="M9 1l8 15H1Z" fill="var(--uw-primary)"/></svg> roost, the goal</span> ' : "")
+        + `<span class="uw-key__item"><span class="uw-key__bar" style="background:var(--uw-fig-ref);opacity:.45"></span>lake${b.goal === "lake" ? ", the goal" : ""}</span>`;
       const unit = [5000, 2000, 1000, 500, 200].find((u) => u * z < 150) || 100;
       el("path", { d: `M12 388h${unit * z}`, stroke: OBS, "stroke-width": 2.5 }, scaleG);
       text(scaleG, 12, 381, unit >= 1000 ? `${unit / 1000} km` : `${unit} m`, { "font-size": 13 });
@@ -465,7 +512,7 @@
   function bears(mount, data) {
     const { lab, body } = shell(mount, {
       title: "One day, three models",
-      hint: "The same rates are drawn round a 24-hour clock and along a line. The figure starts with the model that predicts best. Change the model and the season, and drag the hand of the clock.",
+      hint: "The same rates are drawn round a 24-hour clock and along a line. The figure starts with the model that predicts best. Change the model and the season, and drag the time on the clock or on the line.",
     });
     body.classList.add("uw-lab__body--two");
     lab.classList.add("uw-lab--study");
@@ -485,18 +532,25 @@
     const curve = el("path", { fill: "none", stroke: BLUE, "stroke-width": 2.8 }, g), hand = el("line", { stroke: "var(--uw-primary)", "stroke-width": 2 }, g);
     const handle = ringHandle(svg, g, { label: "Time of day", onMove: (a) => { t = (Math.round((((a / TAU) * 24 + 24) % 24) * 12) / 12) % 24; update(); } });
     left.append(svg, h("p", { class: "uw-key" }, keyed('<span class="uw-key__bar" style="background:var(--uw-fig-obs);opacity:.35"></span>observed <span class="uw-key__line"></span>model, 90% HDI. Detections per 1,000 camera-hours.')));
-    const flat = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "The same rates on a line from midnight to midnight" }), X = (v) => pad.l + (v / 24) * (W - pad.l - pad.r), Y = (v) => H - pad.b - (v / TOP) * (H - pad.t - pad.b);
+    const flat = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", class: "uw-stage--pan", "aria-label": "The same rates on a line from midnight to midnight" }), X = (v) => pad.l + (v / 24) * (W - pad.l - pad.r), Y = (v) => H - pad.b - (v / TOP) * (H - pad.t - pad.b);
     [0, 2, 4, 6].forEach((v) => { el("line", { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: "var(--uw-fig-axis)", "stroke-width": v ? 0.4 : 1, "stroke-opacity": v ? 0.4 : 1 }, flat); text(flat, pad.l - 7, Y(v), v, { "text-anchor": "end", "dominant-baseline": "middle" }); });
     for (let v = 0; v <= 24; v += 6) text(flat, X(v), H - pad.b + 19, v, { "text-anchor": "middle" });
     text(flat, (pad.l + W - pad.r) / 2, H - 5, "Hour of the day", { "text-anchor": "middle" });
     const fbars = el("path", { fill: OBS, "fill-opacity": 0.26 }, flat), fband = el("path", { fill: BLUE, "fill-opacity": 0.28 }, flat), fcurve = el("path", { fill: "none", stroke: BLUE, "stroke-width": 2.6 }, flat), fhand = el("line", { y1: pad.t, y2: H - pad.b, stroke: "var(--uw-primary)", "stroke-width": 2 }, flat);
+    const fgrip = el("circle", { cy: pad.t, r: 9, fill: "var(--uw-primary)", stroke: "var(--uw-surface-c-low)", "stroke-width": 2 }, flat);
+    flat.style.cursor = "ew-resize";
+    let held = false;
+    const reach = (e) => { t = clamp(Math.round(((svgPoint(flat, e).x * 100 - pad.l) / (W - pad.l - pad.r)) * 24 * 12) / 12, 0, 24 - 1 / 12); touched = true; update(); };
+    flat.addEventListener("pointerdown", (e) => { held = true; if (e.pointerId !== undefined && flat.setPointerCapture) flat.setPointerCapture(e.pointerId); reach(e); });
+    flat.addEventListener("pointermove", (e) => { if (held) reach(e); });
+    ["pointerup", "pointercancel"].forEach((n) => flat.addEventListener(n, () => { held = false; }));
     const ro = estimates([["t", "Time"], ["m", "Model, per 1,000 camera-hours", "key"], ["o", "Observed"]]);
     right.append(flat, ro.wrap);
     body.append(top, left, right);
     const rate = (i) => { const o = data.observed[season]; return (1000 * o.count[i]) / o.trials[i]; };
     const c = () => data.models[model][season];
     const check = tasks(lab, [
-      { text: "With two cycles in spring, drag the hand to the highest point.", test: () => { const m = data.models.two.Spring.mean; return model === "two" && season === "Spring" && touched && m[Math.round(t * 4)] > 0.985 * Math.max(...m); }, why: "In the evening, the model expects several times as many detections as around midday." },
+      { text: "With two cycles in spring, drag the time to the highest point.", test: () => { const m = data.models.two.Spring.mean; return model === "two" && season === "Spring" && touched && m[Math.round(t * 4)] > 0.985 * Math.max(...m); }, why: "In the evening, the model expects several times as many detections as around midday." },
       { text: "Switch to the hour as a number and to autumn. What happens at midnight on the clock?", test: () => model === "hour" && season === "Autumn", why: "The curve has a step. The model predicts far more detections just before midnight than just after it, although the two moments are minutes apart. On the line, they are at opposite ends and the step is easy to miss." },
       { text: "Choose one daily cycle in spring. What does it miss?", test: () => model === "one" && season === "Spring", why: "The curve now joins at midnight, but it is almost flat. One cycle has one peak per day, and the bears have one in the morning and one in the evening." },
     ]);
@@ -519,7 +573,7 @@
       bars.setAttribute("d", a); fbars.setAttribute("d", f);
       const rr = R0 + SC * TOP + 0.02, [hx1, hy1] = P(ang(t), R0), [hx2, hy2] = P(ang(t), rr);
       [["x1", hx1], ["y1", hy1], ["x2", hx2], ["y2", hy2]].forEach(([k, v]) => hand.setAttribute(k, v));
-      fhand.setAttribute("x1", X(t)); fhand.setAttribute("x2", X(t));
+      fhand.setAttribute("x1", X(t)); fhand.setAttribute("x2", X(t)); fgrip.setAttribute("cx", X(t));
       handle.place(wrapPi(ang(t)), rr); handle.node.setAttribute("aria-valuetext", clock(t));
       ro.out.t.textContent = clock(t); ro.out.m.textContent = span([d.mean[i], d.low[i], d.high[i]], 1); ro.out.o.textContent = rate(hr).toFixed(1);
       ro.out.oBox.firstChild.textContent = `Observed in the hour from ${hr}:00 (${o.count[hr]} detections)`;
