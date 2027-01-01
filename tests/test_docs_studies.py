@@ -87,14 +87,8 @@ def test_bears_match_the_page(season, pattern):
     assert sum(data["observed"]["Autumn"]["count"]) == 244
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
-def test_locust_figure_matches_the_page():
-    """The figure uses 1,000 of the 4,000 draws, so the last decimal can differ."""
-    table = re.findall(r"^(\d\.\d) +(\d\.\d+) \[(\d\.\d+), (\d\.\d+)\] +(\d\.\d+) \[(\d\.\d+), (\d\.\d+)\]$",
-                       page("locusts"), re.M)[-6:]
-    data = explorer("locusts")
-    density = 2 ** (3 * (1 + data["centres"][0]))  # the mean over the steps, as in the table
-    script = """
+# The three scripts, run without a page.
+SETUP = """
 const fs = require("fs"), vm = require("vm");
 const noop = () => {}, node = { setAttribute: noop, appendChild: noop };
 globalThis.window = { matchMedia: () => ({ matches: false, addEventListener: noop }) };
@@ -102,18 +96,45 @@ globalThis.document = { currentScript: null, readyState: "loading", addEventList
   querySelectorAll: () => [], createElementNS: () => node, createElement: () => node,
   documentElement: { removeAttribute: noop, dataset: {} } };
 for (const f of process.argv.slice(2, 5)) vm.runInThisContext(fs.readFileSync(f, "utf8"), { filename: f });
-const model = window.uwLab.math.locustModel(JSON.parse(fs.readFileSync(process.argv[5], "utf8")));
+"""
+
+
+def node(name, code, *args):
+    """What ``code`` prints, as JSON, with the data of a figure in ``data``."""
+    run = subprocess.run(
+        ["node", "-", *[str(LAB / f) for f in ("circle-lab.js", "lessons.js", "studies.js")],
+         str(ROOT / "docs" / "assets" / "explorers" / f"{name}.json"), *map(str, args)],
+        input=SETUP + 'const data = JSON.parse(fs.readFileSync(process.argv[5], "utf8"));' + code,
+        capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_draws_of_the_cumulative_directedness():
+    """The 50 draws of each bat agree with the mean over 2,000 draws."""
+    traces = node("bats", "console.log(JSON.stringify(data.individuals.map(window.uwLab.math.cumulative)));")
+    for bat, lines in zip(explorer("bats")["individuals"], traces, strict=True):
+        lines = np.array(lines)
+        assert lines.shape == (50, len(bat["evidence"]))
+        error = lines.std(axis=0) / np.sqrt(50)
+        assert np.all(np.abs(lines.mean(axis=0) - bat["evidence"]) < 4.5 * error + 1), bat["name"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_locust_figure_matches_the_page():
+    """The figure uses 1,000 of the 4,000 draws, so the last decimal can differ."""
+    table = re.findall(r"^(\d\.\d) +(\d\.\d+) \[(\d\.\d+), (\d\.\d+)\] +(\d\.\d+) \[(\d\.\d+), (\d\.\d+)\]$",
+                       page("locusts"), re.M)[-6:]
+    data = explorer("locusts")
+    density = 2 ** (3 * (1 + data["centres"][0]))  # the mean over the steps, as in the table
+    got = node("locusts", """
+const model = window.uwLab.math.locustModel(data);
 const out = [0, 0.2, 0.4, 0.6, 0.8, 1].map((o) => { const k = model.concentrations(o, +process.argv[6]);
   return [...model.length(k.within), ...model.length(k.between)]; });
 const d = model.density(model.concentrations(1, 64).between);
 console.log(JSON.stringify({ out, top: Math.max(...d.slice(0, 72)) }));
-"""
-    run = subprocess.run(
-        ["node", "-", *[str(LAB / f) for f in ("circle-lab.js", "lessons.js", "studies.js")],
-         str(ROOT / "docs" / "assets" / "explorers" / "locusts.json"), str(density)],
-        input=script, capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr
-    got = json.loads(run.stdout)
+""", density)
     assert len(table) == 6
     np.testing.assert_allclose(got["out"], np.array(table, float)[:, 1:], atol=0.02)
     assert got["top"] == pytest.approx(1.03, abs=0.03)
