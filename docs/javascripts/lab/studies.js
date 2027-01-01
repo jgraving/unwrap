@@ -454,13 +454,13 @@
   function bears(mount, data) {
     const { lab, body } = shell(mount, {
       title: "One day, three models",
-      hint: "The same rates are drawn round a 24-hour clock and along a line. Change the model and the season, and drag the hand of the clock.",
+      hint: "The same rates are drawn round a 24-hour clock and along a line. The figure starts with the model that predicts best. Change the model and the season, and drag the hand of the clock.",
     });
     body.classList.add("uw-lab__body--two");
     lab.classList.add("uw-lab--study");
     const HR = data.hours, N = HR.length, R0 = 0.95, TOP = 6, SC = 1.25 / TOP, W = 420, H = 300, pad = { l: 34, r: 12, t: 16, b: 46 };
     const NAMES = { hour: "Hour as a number", one: "One daily cycle", two: "Two cycles" };
-    let model = "hour", season = "Spring", t = 8, touched = false;
+    let model = "two", season = "Spring", t = 8, touched = false;
     const ang = (v) => (v / 24) * TAU, clock = (v) => { const m = Math.round(v * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
     const top = h("div", { class: "uw-pane uw-pane--full uw-split" });
     const pm = choice(Object.entries(NAMES), model, (v) => { model = v; update(); }), ps = choice([["Spring", "Spring"], ["Autumn", "Autumn"]], season, (v) => { season = v; update(); });
@@ -485,9 +485,9 @@
     const rate = (i) => { const o = data.observed[season]; return (1000 * o.count[i]) / o.trials[i]; };
     const c = () => data.models[model][season];
     const check = tasks(lab, [
-      { text: "With the hour as a number, choose autumn and look at midnight on the clock.", test: () => model === "hour" && season === "Autumn", why: () => { const m = data.models.hour.Autumn.mean; return `The curve has a step. The model predicts ${m[N - 1].toFixed(1)} detections just before midnight and ${m[0].toFixed(1)} just after it, although the two moments are minutes apart. On the line, they are at opposite ends and the step is easy to miss.`; } },
-      { text: "Choose one daily cycle in spring. What does it miss?", test: () => model === "one" && season === "Spring", why: "The curve now joins at midnight, but it is almost flat. One cycle has one peak per day, and the bears have one in the morning and one in the evening." },
       { text: "With two cycles in spring, drag the hand to the highest point.", test: () => { const m = data.models.two.Spring.mean; return model === "two" && season === "Spring" && touched && m[Math.round(t * 4)] > 0.985 * Math.max(...m); }, why: () => { const m = data.models.two.Spring.mean, day = Math.min(...m.slice(40, 64)); return `In the evening, the model expects ${Math.max(...m).toFixed(1)} detections per 1,000 camera-hours, about ${Math.round(Math.max(...m) / day)} times as many as around midday.`; } },
+      { text: "Switch to the hour as a number and to autumn. What happens at midnight on the clock?", test: () => model === "hour" && season === "Autumn", why: () => { const m = data.models.hour.Autumn.mean; return `The curve has a step. The model predicts ${m[N - 1].toFixed(1)} detections just before midnight and ${m[0].toFixed(1)} just after it, although the two moments are minutes apart. On the line, they are at opposite ends and the step is easy to miss.`; } },
+      { text: "Choose one daily cycle in spring. What does it miss?", test: () => model === "one" && season === "Spring", why: "The curve now joins at midnight, but it is almost flat. One cycle has one peak per day, and the bears have one in the morning and one in the evening." },
     ]);
     ["pointerdown", "keydown"].forEach((e) => handle.node.addEventListener(e, () => { touched = true; }));
     const shape = glide(new Float64Array(3 * N), (v) => {
