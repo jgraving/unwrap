@@ -1,6 +1,6 @@
-"""The top of every example notebook page: the finding first, the setup folded.
+"""The top of every example notebook page, and its interactive figure.
 
-Two changes, both made to the rendered page and neither to the notebook:
+Three changes, all made to the rendered page and not to the notebook:
 
 - A "What we found" box under the title of each study page (Python and R): the
   main result in a sentence, a picture of it, and a link to the section that
@@ -8,6 +8,9 @@ Two changes, both made to the rendered page and neither to the notebook:
 - The cells that install, import and set the figure style fold into one closed
   "Setup code" block. It starts at the notebook's "# Setup:" cell and takes in
   the code cells right after it, up to the first one that does anything else.
+- The section "Explore the fitted model", with the interactive figure of the
+  study (docs/javascripts/lab/studies.js). ``findings.yml`` names the figure and
+  the section that it follows.
 """
 
 import html
@@ -18,6 +21,7 @@ from pathlib import Path
 
 import yaml
 from mkdocs.plugins import event_priority
+from mkdocs.structure.toc import AnchorLink
 
 ROOT = Path(__file__).resolve().parents[2]
 _SOURCE = Path(__file__).with_name("findings.yml")
@@ -29,6 +33,8 @@ _SETUP_START = re.compile(
     r"%matplotlib|import |from \w|versions <-|suppressPackageStartupMessages\(|repo_root <-"
     r"|FIG_DIR <-|theme_set\(|SEED <-|CHAINS <-|(#[^\n]*\n)+plots\.set_style\("
 )
+#: Id of the section with the interactive figure.
+EXPLORER_ID = "explore-the-fitted-model"
 _DIV = re.compile(r"<div\b|</div>")
 
 
@@ -128,8 +134,38 @@ def _box(entry, stem, page, page_html):
         f"<figcaption>{text['caption']}</figcaption></figure>"
         '<div class="uw-finding__text"><p class="uw-finding__label">What we found</p>'
         f'<p class="uw-finding__claim">{text["finding"]}</p><p>{text["detail"]}</p>'
-        f'<p><a href="#{section}">See how we worked it out</a></p></div></section>'
+        f'<p><a href="#{section}">See how we worked it out</a>'
+        + (f' <a href="#{EXPLORER_ID}">Explore the fitted model</a>' if "explorer" in entry else "")
+        + "</p></div></section>"
     )
+
+
+def _add_explorer(page_html, entry, page):
+    """Insert the interactive figure after the section that the entry names."""
+    figure, section = entry["explorer"]["figure"], entry["explorer"]["after"]
+    start = page_html.find(f'id="{section}"')
+    end = page_html.find("<h2", start)
+    link = next((item for item in page.toc if item.id == section), None) or next(
+        (item for top in page.toc for item in top.children if item.id == section), None)
+    if start == -1 or end == -1 or link is None:
+        log.warning("%s: findings.yml puts a figure after #%s, which is not a section of the page",
+                    page.file.src_uri, section)
+        return page_html
+    # The next section starts with the cell that its heading is in.
+    end = page_html.rfind('<div class="jp-Cell ', start, end)
+    siblings = next(items for items in (page.toc.items, *(top.children for top in page.toc))
+                    if link in items)
+    siblings.insert(siblings.index(link) + 1, AnchorLink("Explore the fitted model", EXPLORER_ID, 2))
+    source = ("the saved fit from this page" if page.file.src_uri.startswith("notebooks/") else
+              "the saved fit from the Python page, so its numbers can differ slightly from those above")
+    block = (
+        f'<section class="uw-explore"><h2 id="{EXPLORER_ID}">Explore the fitted model'
+        f'<a class="headerlink" href="#{EXPLORER_ID}" title="Permanent link">¶</a></h2>'
+        f"<p>This figure shows {source}.</p>"
+        f'<div class="uw-lab-mount" data-lab="study-{figure}"></div>'
+        "<noscript><p>The figure needs JavaScript.</p></noscript></section>"
+    )
+    return page_html[:end] + block + page_html[end:]
 
 
 @event_priority(-30)  # after helper_source, which looks cells up by position
@@ -145,5 +181,7 @@ def on_page_content(page_html, page, **kwargs):
     title_end = page_html.find("</h1>")
     if stem in _FINDINGS and title_end != -1:
         at = title_end + len("</h1>")
+        if "explorer" in _FINDINGS[stem]:
+            page_html = _add_explorer(page_html, _FINDINGS[stem], page)
         page_html = page_html[:at] + _box(_FINDINGS[stem], stem, page, page_html) + page_html[at:]
     return page_html

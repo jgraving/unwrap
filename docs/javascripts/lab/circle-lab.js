@@ -8,7 +8,8 @@
      <div class="uw-lab-mount" data-lab="workflow"></div>
      <div class="uw-lab-mount" data-lab="pick"></div>
    The figures of the guide pages (data-lab="bayes", "regression" and so on)
-   are in lessons.js, which is loaded only by a page that has one of them.
+   are in lessons.js, and those of the example studies in studies.js. Each
+   file is loaded only by a page that needs it.
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -188,7 +189,7 @@
     box.append(row, input);
     const sync = () => {
       const v = parseFloat(input.value);
-      input.style.setProperty("--p", ((v - min) / (max - min)) * 100 + "%");
+      input.style.setProperty("--p", ((v - input.min) / (input.max - input.min)) * 100 + "%");
       out.textContent = fmt(v);
       onInput(v);
     };
@@ -2111,19 +2112,25 @@
   }
 
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
-  let lessons = false; // whether lessons.js has been asked for
+  // Files with more figures, loaded in order by a page that needs them.
+  const asked = {};
+  const load = (file) => (asked[file] = asked[file] || new Promise((done) => {
+    const s = h("script", { src: SELF.replace("circle-lab.js", file) });
+    s.addEventListener("load", done);
+    document.head.appendChild(s);
+  }));
   function mountLabs() {
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
-      else if (!lessons && SELF) {
-        lessons = true;
-        document.head.appendChild(h("script", { src: SELF.replace("circle-lab.js", "lessons.js") }));
-      }
+      else if (SELF) load("lessons.js").then(() => { if (m.dataset.lab.startsWith("study-")) load("studies.js"); });
     });
   }
-  // What lessons.js uses from this file. It adds its figures with register().
+  // What lessons.js and studies.js use from this file. They add their figures
+  // with register().
   window.uwLab = {
+    // The folder with the data of the example studies.
+    data: SELF ? new URL("../../assets/explorers/", SELF).href : "",
     TAU, deg, rad, wrapPi, bearing, fmtDeg, fmtSigned, logI0, A1, vmDensity, vmQuantiles, vmSample, mulberry, resultant,
     P, el, h, ringPath, ringArea, compass, svgPoint, readouts, shell, slider,
     register(labs) { Object.assign(LABS, labs); mountLabs(); },
