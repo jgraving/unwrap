@@ -169,7 +169,6 @@ def bats(fits):
     from scipy.special import expit
     from unwrap.datasets import (bat_homing_lake_outline_path, load_bat_homing_info,
                                  load_bat_homing_tracks)
-    from unwrap.link.numpy import circular_modulo
     from unwrap.mixture import directed_log_ratio, directed_probability
 
     post = load_fit(fits, "bats_vmu_h2").posterior.to_dataset().stack(sample=("chain", "draw"))
@@ -238,11 +237,7 @@ def bats(fits):
             "gaps": np.flatnonzero(gap).tolist(),
             "heading": [None if not np.isfinite(v) else int(round(np.degrees(v))) for v in y],
             "directed": [None if not np.isfinite(v) else int(round(100 * v)) for v in directed],
-            "evidence": numbers(np.cumsum(ratio, axis=0).mean(axis=1), 1),
-            # Draws of the direction (degrees) and concentration, one after the other. The
-            # figure calculates the cumulative directedness of each from "heading".
-            "draws": numbers(np.column_stack([
-                np.degrees(circular_modulo(m[::40])), k[::40]]), 3),
+            "evidence": curve(np.cumsum(ratio, axis=0).T, 1),
             "onset": [[int(j), round(float(onset[j]), 3)] for j in likely],
             "never": round(float(onset[-1]), 3),
         })

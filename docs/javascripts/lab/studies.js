@@ -160,19 +160,6 @@
   // ====================================================================
   // Bats: where along a flight do the headings point to the goal?
   // ====================================================================
-  /* Cumulative directedness in each of the exported posterior draws: the running
-     sum of the log of the von Mises density over the uniform density. */
-  function cumulative(bat) {
-    const out = [];
-    for (let j = 0; j < bat.draws.length; j += 2) {
-      const mu = rad(bat.draws[j]), k = bat.draws[j + 1], norm = logI0(k);
-      let sum = 0;
-      out.push(bat.heading.map((a) => (sum += a === null ? 0 : k * Math.cos(rad(a) - mu) - norm)));
-    }
-    return out;
-  }
-  U.math.cumulative = cumulative;
-
   function bats(mount, data) {
     const { lab, body } = shell(mount, {
       title: "Follow one flight",
@@ -220,12 +207,12 @@
     const low = h("div", { class: "uw-pane uw-pane--full" });
     low.appendChild(h("p", { class: "uw-pane__title" }, "Cumulative directedness, the running sum of the log odds"));
     const plot = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "uw-stage--pan", role: "img", "aria-label": "Running sum of the evidence for directed flight along the flight" });
-    const axis = el("g", {}, plot), onsetBars = el("path", { fill: BLUE, "fill-opacity": 0.75 }, plot), tracesG = el("g", { fill: "none", stroke: OBS, "stroke-width": 1, "stroke-opacity": 0.22, "stroke-linejoin": "round" }, plot), cum = el("path", { fill: "none", stroke: OBS, "stroke-width": 2.4, "stroke-linejoin": "round" }, plot), mark = el("line", { y1: pad.t, y2: H - pad.b, stroke: "var(--uw-primary)", "stroke-width": 2 }, plot);
+    const axis = el("g", {}, plot), onsetBars = el("path", { fill: BLUE, "fill-opacity": 0.75 }, plot), cumBand = el("path", { fill: OBS, "fill-opacity": 0.18 }, plot), cum = el("path", { fill: "none", stroke: OBS, "stroke-width": 2.4, "stroke-linejoin": "round" }, plot), mark = el("line", { y1: pad.t, y2: H - pad.b, stroke: "var(--uw-primary)", "stroke-width": 2 }, plot);
     const pos = slider({ label: "Position along the flight", min: 0, max: 1, step: 1, value: 0, fmt: (v) => `${(v * data.stepLength / 1000).toFixed(2)} km`, onInput: (v) => { at = v; if (xy.length) draw(); } });
     const seek = (v) => { playing = false; guessed = v; pos.set(v); };
     pos.input.addEventListener("input", () => { playing = false; guessed = +pos.input.value; });
     const show = button("Show the model's onset", () => { shown = !shown; draw(); });
-    const plotKey = h("p", { class: "uw-key" }, keyed('<span class="uw-key__line uw-key__line--obs"></span>posterior mean <span class="uw-key__line uw-key__line--thin"></span>50 draws from the posterior'));
+    const plotKey = h("p", { class: "uw-key" }, keyed('<span class="uw-key__line uw-key__line--obs"></span>posterior mean <span class="uw-key__bar" style="background:var(--uw-fig-obs);opacity:.25"></span>90% HDI'));
     low.append(plot, plotKey, pos.box, row(button("Play the flight", () => { if (M().reduced()) return; playing = true; at = 0; raf.kick(); }, true), show));
     const say = h("p", { class: "uw-lab__hint", "aria-live": "polite" });
     low.appendChild(say);
@@ -285,7 +272,7 @@
       for (let i = 1; i < n; i++) { if (b.directed[i] === null) continue; (groups[Math.round(b.directed[i] / 10) * 10] ||= []).push(i); }
       pathG.parts = Object.entries(groups).map(([p, list]) => ({ list, node: el("path", { style: `stroke:${color(p)}` }, pathG) }));
       b.onset.filter((o) => o[1] >= 0.02).forEach(([i, p]) => { const [cx, cy] = Q(xy[i]); el("circle", { cx, cy, r: 5 + 9 * Math.sqrt(p), fill: "none", stroke: "var(--uw-primary)", "stroke-width": 2 }, onsetG); });
-      const ev = b.evidence, traces = cumulative(b), every = traces.flat(), lo = Math.min(0, ...ev, ...every), hi = Math.max(0, ...ev, ...every), Y = (v) => H - pad.b - ((v - lo) / (hi - lo || 1)) * (H - pad.t - pad.b);
+      const ev = b.evidence, lo = Math.min(0, ...ev.low), hi = Math.max(0, ...ev.high), Y = (v) => H - pad.b - ((v - lo) / (hi - lo || 1)) * (H - pad.t - pad.b);
       X = (i) => pad.l + (i / (n - 1)) * (W - pad.l - pad.r);
       clear(axis);
       el("line", { x1: pad.l, x2: W - pad.r, y1: Y(0), y2: Y(0), stroke: "var(--uw-fig-axis)", "stroke-width": 0.8 }, axis);
@@ -295,9 +282,8 @@
       const len = ((n - 1) * data.stepLength) / 1000, tick = [0.25, 0.5, 1, 2, 5].find((t) => len / t <= (W < 500 ? 5 : 7)) || 5;
       for (let t = 0; t <= len; t += tick) text(axis, X((t * 1000) / data.stepLength), H - pad.b + 18, t, { "text-anchor": "middle" });
       text(axis, (pad.l + W - pad.r) / 2, H - 4, "Distance flown (km)", { "text-anchor": "middle" });
-      cum.setAttribute("d", line(ev, X, Y));
-      clear(tracesG);
-      traces.forEach((t) => el("path", { d: line(t, X, Y) }, tracesG));
+      cum.setAttribute("d", line(ev.mean, X, Y));
+      cumBand.setAttribute("d", `${line(ev.high, X, Y)}${ev.low.map((y, i) => `L${X(i).toFixed(1)} ${Y(y).toFixed(1)}`).reverse().join("")}Z`);
       const peak = best()[1], bw = Math.max(1.5, ((W - pad.l - pad.r) / n) * 0.8);
       onsetBars.setAttribute("d", b.onset.map(([i, p]) => `M${(X(i) - bw / 2).toFixed(1)} ${H - pad.b}v${(-(p / peak) * (H - pad.t - pad.b) * 0.8).toFixed(1)}h${bw.toFixed(1)}V${H - pad.b}Z`).join(""));
       shape.set([...b.density.mean, ...b.density.low, ...b.density.high]);
@@ -321,7 +307,7 @@
       show.setAttribute("aria-pressed", shown);
       ro.out.now.textContent = has ? (b.directed[i] / 100).toFixed(2) : "–";
       const o = best();
-      say.textContent = shown ? `The bars are the probability that directed flight starts at each step. The most probable onset is ${((o[0] * data.stepLength) / 1000).toFixed(2)} km into the flight.` : "The lines fall during undirected steps and rise during directed steps. Where they fan out, the size of the evidence depends on the exact direction and concentration of the bat.";
+      say.textContent = shown ? `The bars are the probability that directed flight starts at each step. The most probable onset is ${((o[0] * data.stepLength) / 1000).toFixed(2)} km into the flight.` : "The line falls during undirected steps and rises during directed steps.";
       check();
     }
     go(who);

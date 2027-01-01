@@ -58,11 +58,13 @@ def test_bats_match_the_page():
     assert sum(b["steps"] for b in data["individuals"]) == 13573
     for bat in data["individuals"]:
         n = len(bat["directed"])
-        assert len(bat["track"]) == 2 * n == 2 * len(bat["heading"]) == 2 * len(bat["evidence"])
+        assert len(bat["track"]) == 2 * n == 2 * len(bat["heading"]) == 2 * len(bat["evidence"]["mean"])
         assert sum(p for _, p in bat["onset"]) + bat["never"] == pytest.approx(1, abs=0.03)
         # The onset follows the lowest point of the cumulative directedness.
         best = max(bat["onset"], key=lambda o: o[1])[0]
-        assert bat["evidence"][best - 1] - min(0, *bat["evidence"]) < 8
+        evidence = bat["evidence"]
+        assert evidence["mean"][best - 1] - min(0, *evidence["mean"]) < 8
+        assert all(a <= b <= c for a, b, c in zip(*(evidence[k] for k in ("low", "mean", "high")), strict=True))
 
 
 @pytest.mark.parametrize("season, pattern", [
@@ -108,17 +110,6 @@ def node(name, code, *args):
         capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
-def test_draws_of_the_cumulative_directedness():
-    """The 50 draws of each bat agree with the mean over 2,000 draws."""
-    traces = node("bats", "console.log(JSON.stringify(data.individuals.map(window.uwLab.math.cumulative)));")
-    for bat, lines in zip(explorer("bats")["individuals"], traces, strict=True):
-        lines = np.array(lines)
-        assert lines.shape == (50, len(bat["evidence"]))
-        error = lines.std(axis=0) / np.sqrt(50)
-        assert np.all(np.abs(lines.mean(axis=0) - bat["evidence"]) < 4.5 * error + 1), bat["name"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
