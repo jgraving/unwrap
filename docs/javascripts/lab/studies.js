@@ -48,6 +48,12 @@
   const arc = ([m, lo, hi]) => `${fmtDeg(rad(m))} [${fmtDeg(rad(lo))}, ${fmtDeg(rad(hi))}]`;
   // The same for a signed angle, with an interval that does not jump at 180°.
   const turn = ([m, lo, hi]) => { const near = (v) => Math.round(m + deg(wrapPi(rad(v - m)))); return minus(`${Math.round(m)}° [${near(lo)}°, ${near(hi)}°]`); };
+  // The estimates of a figure as text, closed until the reader asks for them.
+  function estimates(defs, title = "Show the numbers (posterior mean and 90% HDI)") {
+    const ro = readouts(defs), box = h("details", { class: "uw-own" });
+    box.append(h("summary", {}, title), ro.wrap);
+    return { out: ro.out, wrap: box };
+  }
   const span = ([m, lo, hi], d = 2) => `${m.toFixed(d)} [${lo.toFixed(d)}, ${hi.toFixed(d)}]`;
   const line = (v, X, Y) => v.map((y, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(y).toFixed(1)}`).join("");
 
@@ -110,7 +116,7 @@
       return { btn, ln };
     });
     const newB = button("Population level", () => { who = -1; sim = []; update(); });
-    const ro = readouts([["mu", "Mean direction, 90% HDI", "key"], ["k", "Concentration, 90% HDI"], ["rot", "Rotation from light off to on"], ["R", "Mean resultant length between beetles"]]);
+    const ro = estimates([["mu", "Mean direction", "key"], ["k", "Concentration"], ["rot", "Rotation from light off to on"], ["R", "Mean resultant length between beetles"]]);
     right.append(grid, row(newB, button("Simulate ten exits", () => { seed++; simulate(); update(); })), ro.wrap);
     body.append(left, right);
 
@@ -121,7 +127,7 @@
       sim = Array.from({ length: 10 }, () => { let u = r() * total, i = 0; while (u > d[i] && i < d.length - 1) u -= d[i++]; return -Math.PI + ((i + r() - 0.5) * TAU) / d.length; });
     }
     const check = tasks(lab, [
-      { text: "Switch the light on and watch the ten small arrows.", test: () => light === "on", why: () => `With the light off, each beetle has a direction of its own. With the light on, nearly all of them point toward the floodlight. The model estimates a mean resultant length between beetles of 0 without the light, and ${span(data.population.on.between)} with it.` },
+      { text: "Switch the light on and watch the ten small arrows.", test: () => light === "on", why: "With the light off, each beetle has a direction of its own. With the light on, nearly all of them point toward the floodlight." },
       { text: "Find a beetle that the light rotated by more than 150°.", test: () => light === "on" && who >= 0 && Math.abs(data.individuals[who].rotation[0]) > 150, why: "It had been going almost directly away from the light. It repeats its new direction about as consistently as the old one, so the light changed where it goes, and not how precisely it goes there." },
       { text: "With the light off, choose the population level.", test: () => light === "off" && who < 0, why: "The beetles share no direction, so a new beetle could go anywhere. The model expects it to repeat one direction, but cannot say which. With the light on, the model can predict the direction as well." },
     ]);
@@ -216,7 +222,7 @@
     low.append(plot, plotKey, pos.box, row(button("Play the flight", () => { if (M().reduced()) return; playing = true; at = 0; raf.kick(); }, true), show));
     const say = h("p", { class: "uw-lab__hint", "aria-live": "polite" });
     low.appendChild(say);
-    const ro = readouts([["w", "Mixture weight, p(directed), 90% HDI", "key"], ["k", "Concentration, 90% HDI"], ["mu", "Mean direction, 90% HDI"], ["now", "Directedness of this step"]]);
+    const ro = estimates([["w", "Mixture weight, p(directed)", "key"], ["k", "Concentration"], ["mu", "Mean direction"], ["now", "Directedness of this step"]]);
     low.appendChild(ro.wrap);
     body.append(top, left, right, low);
 
@@ -226,7 +232,7 @@
     const check = tasks(lab, [
       { text: "Where does directed flight start? Move the slider to your answer, and then show the model's.", test: () => shown && guessed !== null, why: () => `You said ${km(guessed)}, and the most probable onset is at ${km(best()[0])}. It lies where the cumulative directedness is lowest: before it, most steps count against directed flight, and after it, most count for it.` },
       { text: "Open bat 7547, which turns back once. Which of its two approaches does the onset mark?", test: () => B[who].name === "7547" && shown, why: "The second one. This change point allows a single switch from undirected to directed flight, and the undirected steps before the second turn outweigh the first approach." },
-      { text: "Open bat 7736 and look at the colors along the flight.", test: () => B[who].name === "7736", why: () => `Few steps say much for either kind of flight, because this bat's concentration is only ${B.find((b) => b.name === "7736").concentration[0].toFixed(1)}. The cumulative directedness still rises in the second half, because many small differences add up.` },
+      { text: "Open bat 7736 and look at the colors along the flight.", test: () => B[who].name === "7736", why: "Few steps say much for either kind of flight, because the concentration of this bat is low. The cumulative directedness still rises in the second half, because many small differences add up." },
     ]);
     const shape = glide(new Float64Array(360).fill(UNIFORM), (v) => {
       const f = [0, 1, 2].map((j) => ringFn(v.slice(j * 120, (j + 1) * 120)));
@@ -305,7 +311,7 @@
       mark.setAttribute("x1", X(i)); mark.setAttribute("x2", X(i));
       onsetBars.style.display = onsetG.style.display = shown ? "" : "none";
       show.setAttribute("aria-pressed", shown);
-      ro.out.now.textContent = has ? (b.directed[i] / 100).toFixed(2) : "–";
+      ro.out.now.textContent = has ? span([b.directed[i], b.directedLow[i], b.directedHigh[i]].map((v) => v / 100)) : "–";
       const o = best();
       say.textContent = shown ? `The bars are the probability that directed flight starts at each step. The most probable onset is ${((o[0] * data.stepLength) / 1000).toFixed(2)} km into the flight.` : "The line falls during undirected steps and rises during directed steps.";
       check();
@@ -374,20 +380,22 @@
       const p = h("div", { class: "uw-pane" }), s = el("svg", { viewBox: "-245 -245 490 490", role: "img", "aria-label": title }), g = el("g", {}, s);
       const band = el("path", { fill: color, "fill-opacity": 0.28 }, g);
       el("circle", { r: 100, fill: "none", stroke: "var(--uw-fig-axis)", "stroke-width": 0.9 }, g);
-      [[0, "0°"], [90, "90°"], [180, "180°"], [270, "−90°"]].forEach(([d, t]) => text(g, ...at(rad(d), 0.78), t, { "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 15 }));
-      const curve = el("path", { fill: "none", stroke: color, "stroke-width": 2.6 }, g), dots = el("g", { fill: OBS, "fill-opacity": 0.75 }, g), cap = h("p", { class: "uw-key" });
+      [[0, "0°"], [90, "90°"], [180, "180°"], [270, "−90°"]].forEach(([d, t]) => text(g, at(rad(d), 0.78)[0], at(rad(d), 0.78)[1] + (d ? 0 : 20), t, { "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 15 }));
+      const curve = el("path", { fill: "none", stroke: color, "stroke-width": 2.6 }, g), dots = el("g", { fill: OBS, "fill-opacity": 0.75 }, g), range = el("line", { y1: 0, y2: 0, stroke: color, "stroke-width": 13, "stroke-opacity": 0.3 }, g), arrow = el("line", { x1: 0, y1: 0, y2: 0, stroke: color, "stroke-width": 4.5, "stroke-linecap": "round" }, g), cap = h("p", { class: "uw-key" });
       p.append(h("p", { class: "uw-pane__title" }, title), s, cap);
       const shape = glide(new Float64Array(216).fill(UNIFORM), (v) => { const f = [0, 1, 2].map((j) => flip(ringFn(v.slice(j * 72, (j + 1) * 72)))); curve.setAttribute("d", ringPath(f[0], R0, SC)); band.setAttribute("d", ringBand(f[1], f[2], R0, SC)); });
-      return { p, shape, dots, cap };
+      // The arrow is as long as the mean resultant length, and the circle has a radius of 1.
+      const arrows = glide(new Float64Array(3), ([m, low, high]) => { arrow.setAttribute("x2", 100 * m); range.setAttribute("x1", 100 * low); range.setAttribute("x2", 100 * high); });
+      return { p, shape, dots, cap, arrows };
     };
     const between = pane("Between: mean directions", "between", AMBER), within = pane("Within: headings of one locust", "within", BLUE);
     body.append(top, between.p, within.p);
-    const ro = readouts([["between", "Mean resultant length between locusts", "warn"], ["within", "Mean resultant length within a typical locust", "key"]]);
+    const ro = estimates([["between", "Mean resultant length between locusts", "warn"], ["within", "Mean resultant length within a typical locust", "key"]]);
     const end = h("div", { class: "uw-pane uw-pane--full" }); end.appendChild(ro.wrap); body.appendChild(end);
     let RB = [0], RW = [0];
     const check = tasks(lab, [
-      { text: "Set the order to 0, so that the group has no common direction.", test: () => order <= 0.01, why: () => `The locusts spread out in all directions. Each one still keeps to its own direction to some degree: the mean resultant length is ${RW[0].toFixed(2)} within a locust, but only ${RB[0].toFixed(2)} between locusts.` },
-      { text: "Find an order below 0.8 at which both mean resultant lengths are the same.", test: () => order > 0.02 && order < 0.8 && Math.abs(RB[0] - RW[0]) < 0.015, why: "Below this order, a locust agrees better with itself than with the other locusts. Above it, the locusts agree on a direction more closely than a typical locust keeps to its own. A model with a single concentration would mix the two." },
+      { text: "Set the order to 0, so that the group has no common direction.", test: () => order <= 0.01, why: "The locusts spread out in all directions. Each one still keeps to its own direction to some degree, so the arrow is longer within a locust than between locusts." },
+      { text: "Find an order below 0.8 at which both arrows have the same length.", test: () => order > 0.02 && order < 0.8 && Math.abs(RB[0] - RW[0]) < 0.03, why: "Below this order, a locust agrees better with itself than with the other locusts. Above it, the locusts agree on a direction more closely than a typical locust keeps to its own. A model with a single concentration would mix the two." },
       { text: "At order 1, compare a density of 1 with a density of 64. Then do the same at order 0.", test: () => ["1-1", "1-64", "0-1", "0-64"].every((k) => seen[k]), why: "In an ordered group, a higher density makes the locusts more consistent at both levels. In a disordered group, it does not: the locusts still go in different directions, and each one keeps to its own slightly less." },
     ]);
     const tables = new Map(), PR = Array.from({ length: 65 }, (_, i) => i / 64);
@@ -426,6 +434,7 @@
       const k = model.concentrations(order, dens);
       RB = model.length(k.between); RW = model.length(k.within);
       between.shape.set(model.density(k.between)); within.shape.set(model.density(k.within));
+      between.arrows.set(RB); within.arrows.set(RW);
       ro.out.between.textContent = span(RB); ro.out.within.textContent = span(RW);
       // The same random numbers at every setting, so that each track bends smoothly.
       const r = mulberry(seed * 6151), s = Math.floor(r() * model.size), { mu, sigma } = model.draw(s), pts = [];
@@ -443,7 +452,7 @@
       clear(between.dots);
       tested.forEach(([, , a]) => { const [cx, cy] = at(rad(a), 2.15); el("circle", { cx, cy, r: 5.5 }, between.dots); });
       between.cap.innerHTML = keyed(`<span class="uw-key__line uw-key__line--amber"></span>model, 90% HDI <span class="uw-key__dot uw-key__dot--obs"></span>the ${tested.length} real locusts tested at order ${lo} and ${ld} per m²`);
-      within.cap.innerHTML = keyed('<span class="uw-key__line"></span>model, 90% HDI');
+      within.cap.innerHTML = keyed('<span class="uw-key__line"></span>model, 90% HDI. The arrows show the mean resultant length: an arrow that reaches the circle means identical directions.');
       [0, 1].forEach((o) => [1, 64].forEach((d) => { if (Math.abs(order - o) < 0.015 && Math.abs(Math.log2(dens / d)) < 0.1) seen[`${o}-${d}`] = true; }));
       check();
     }
@@ -481,14 +490,14 @@
     for (let v = 0; v <= 24; v += 6) text(flat, X(v), H - pad.b + 19, v, { "text-anchor": "middle" });
     text(flat, (pad.l + W - pad.r) / 2, H - 5, "Hour of the day", { "text-anchor": "middle" });
     const fbars = el("path", { fill: OBS, "fill-opacity": 0.26 }, flat), fband = el("path", { fill: BLUE, "fill-opacity": 0.28 }, flat), fcurve = el("path", { fill: "none", stroke: BLUE, "stroke-width": 2.6 }, flat), fhand = el("line", { y1: pad.t, y2: H - pad.b, stroke: "var(--uw-primary)", "stroke-width": 2 }, flat);
-    const ro = readouts([["t", "Time"], ["m", "Model, per 1,000 camera-hours", "key"], ["o", "Observed"]]);
+    const ro = estimates([["t", "Time"], ["m", "Model, per 1,000 camera-hours", "key"], ["o", "Observed"]]);
     right.append(flat, ro.wrap);
     body.append(top, left, right);
     const rate = (i) => { const o = data.observed[season]; return (1000 * o.count[i]) / o.trials[i]; };
     const c = () => data.models[model][season];
     const check = tasks(lab, [
-      { text: "With two cycles in spring, drag the hand to the highest point.", test: () => { const m = data.models.two.Spring.mean; return model === "two" && season === "Spring" && touched && m[Math.round(t * 4)] > 0.985 * Math.max(...m); }, why: () => { const m = data.models.two.Spring.mean, day = Math.min(...m.slice(40, 64)); return `In the evening, the model expects ${Math.max(...m).toFixed(1)} detections per 1,000 camera-hours, about ${Math.round(Math.max(...m) / day)} times as many as around midday.`; } },
-      { text: "Switch to the hour as a number and to autumn. What happens at midnight on the clock?", test: () => model === "hour" && season === "Autumn", why: () => { const m = data.models.hour.Autumn.mean; return `The curve has a step. The model predicts ${m[N - 1].toFixed(1)} detections just before midnight and ${m[0].toFixed(1)} just after it, although the two moments are minutes apart. On the line, they are at opposite ends and the step is easy to miss.`; } },
+      { text: "With two cycles in spring, drag the hand to the highest point.", test: () => { const m = data.models.two.Spring.mean; return model === "two" && season === "Spring" && touched && m[Math.round(t * 4)] > 0.985 * Math.max(...m); }, why: "In the evening, the model expects several times as many detections as around midday." },
+      { text: "Switch to the hour as a number and to autumn. What happens at midnight on the clock?", test: () => model === "hour" && season === "Autumn", why: "The curve has a step. The model predicts far more detections just before midnight than just after it, although the two moments are minutes apart. On the line, they are at opposite ends and the step is easy to miss." },
       { text: "Choose one daily cycle in spring. What does it miss?", test: () => model === "one" && season === "Spring", why: "The curve now joins at midnight, but it is almost flat. One cycle has one peak per day, and the bears have one in the morning and one in the evening." },
     ]);
     ["pointerdown", "keydown"].forEach((e) => handle.node.addEventListener(e, () => { touched = true; }));

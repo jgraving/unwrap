@@ -58,6 +58,8 @@ def test_bats_match_the_page():
     assert sum(b["steps"] for b in data["individuals"]) == 13573
     for bat in data["individuals"]:
         n = len(bat["directed"])
+        for values in zip(bat["directedLow"], bat["directed"], bat["directedHigh"], strict=True):
+            assert values == (None,) * 3 or values[0] <= values[1] <= values[2]
         assert len(bat["track"]) == 2 * n == 2 * len(bat["heading"]) == 2 * len(bat["evidence"]["mean"])
         assert sum(p for _, p in bat["onset"]) + bat["never"] == pytest.approx(1, abs=0.03)
         # The onset follows the lowest point of the cumulative directedness.

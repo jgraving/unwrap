@@ -221,8 +221,13 @@ def bats(fits):
         ratio[usable] = directed_log_ratio(y[usable][:, None], m, k)
         gap = flight["gap_before"].to_numpy() == 1
         onset = posthoc.onset_probability(ratio, usable)
-        directed = np.full(len(flight), np.nan)
-        directed[usable] = directed_probability(y[usable][:, None], m, k).mean(axis=1)
+        # Mean, low and high end of the interval of each step, in percent.
+        directed = np.full((3, len(flight)), np.nan)
+        probability = directed_probability(y[usable][:, None], m, k)
+        directed[0, usable] = probability.mean(axis=1)
+        directed[1:, usable] = linear_hdi(probability.T, PROB, axis=0)
+        directed = [[None if not np.isfinite(v) else int(round(100 * v)) for v in row]
+                    for row in directed]
         density = w[:, None] * vonmises(theta, m, k) + (1 - w[:, None]) / TAU
         likely = np.flatnonzero(onset[:-1] >= 0.0005)
         xy = flight[["x_m", "y_m"]].to_numpy() - [home.x, home.y]
@@ -236,7 +241,7 @@ def bats(fits):
             "track": steps_between(xy),
             "gaps": np.flatnonzero(gap).tolist(),
             "heading": [None if not np.isfinite(v) else int(round(np.degrees(v))) for v in y],
-            "directed": [None if not np.isfinite(v) else int(round(100 * v)) for v in directed],
+            "directed": directed[0], "directedLow": directed[1], "directedHigh": directed[2],
             "evidence": curve(np.cumsum(ratio, axis=0).T, 1),
             "onset": [[int(j), round(float(onset[j]), 3)] for j in likely],
             "never": round(float(onset[-1]), 3),
