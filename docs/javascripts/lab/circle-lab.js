@@ -7,6 +7,8 @@
      <div class="uw-lab-mount" data-lab="window"></div>
      <div class="uw-lab-mount" data-lab="workflow"></div>
      <div class="uw-lab-mount" data-lab="pick"></div>
+   The figures of the guide pages (data-lab="bayes", "regression" and so on)
+   are in lessons.js, which is loaded only by a page that has one of them.
 
    Conventions follow the static figures: compass bearings in degrees, zero
    at the top, clockwise; ring plots draw density outward from a ring at
@@ -14,6 +16,7 @@
    figure roles in expressive.css. The maths is exact von Mises (Bessel
    ratios from series/asymptotic forms), not an approximation of the shape. */
 (() => {
+  const SELF = document.currentScript && document.currentScript.src;
   const M = () => window.uwMotion;
   const TAU = Math.PI * 2;
   const NS = "http://www.w3.org/2000/svg";
@@ -2108,13 +2111,27 @@
   }
 
   const LABS = { hero, resultant: resultantLab, vonmises: vonMisesLab, window: windowLab, workflow: workflowLab, pick: pickLab };
-  function mountAll() {
-    try { copyBoxes(); } catch (err) { console.error("[unwrap copy]", err); }
-    if (!M()) { document.documentElement.removeAttribute("data-uw-brand"); return; }
+  let lessons = false; // whether lessons.js has been asked for
+  function mountLabs() {
     document.querySelectorAll(".uw-lab-mount[data-lab]").forEach((m) => {
       const fn = LABS[m.dataset.lab];
       if (fn) { try { fn(m); } catch (err) { console.error("[unwrap lab]", err); } }
+      else if (!lessons && SELF) {
+        lessons = true;
+        document.head.appendChild(h("script", { src: SELF.replace("circle-lab.js", "lessons.js") }));
+      }
     });
+  }
+  // What lessons.js uses from this file. It adds its figures with register().
+  window.uwLab = {
+    TAU, deg, rad, wrapPi, bearing, fmtDeg, fmtSigned, logI0, A1, vmDensity, vmQuantiles, vmSample, mulberry, resultant,
+    P, el, h, ringPath, ringArea, compass, svgPoint, readouts, shell, slider,
+    register(labs) { Object.assign(LABS, labs); mountLabs(); },
+  };
+  function mountAll() {
+    try { copyBoxes(); } catch (err) { console.error("[unwrap copy]", err); }
+    if (!M()) { document.documentElement.removeAttribute("data-uw-brand"); return; }
+    mountLabs();
     try { headerBrand(); } catch (err) { console.error("[unwrap header]", err); document.documentElement.removeAttribute("data-uw-brand"); }
   }
   if (window.document$ && window.document$.subscribe) window.document$.subscribe(mountAll);

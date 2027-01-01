@@ -50,6 +50,11 @@ fewer headings, and their spread reflects the path rather than the
 tracker. Fitting a von Mises model to (b) would understate the
 concentration and overstate the amount of data.
 
+### Try it on a track
+
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="steps"></div>
+
 ## How the resampling works
 
 `unwrap.trajectory.rediscretize_trajectory` follows the spatial

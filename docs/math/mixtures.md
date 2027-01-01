@@ -83,6 +83,11 @@ from the von Mises component, because the uniform component has density in
 every direction. Headings far from the mean direction almost certainly come
 from the uniform component.
 
+### Explore a mixture
+
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="mixture"></div>
+
 ### Directedness: equal prior odds
 
 Animals with different mixture weights get different posterior component

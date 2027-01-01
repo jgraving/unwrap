@@ -159,6 +159,9 @@ components](math/mixtures.md#more-than-two-components).
 
 ## Simulate before fitting
 
+<!-- Interactive figure (docs/javascripts/lab/lessons.js). -->
+<div class="uw-lab-mount" data-lab="prior"></div>
+
 Simulate whole experiments with the proposed priors. A flat prior for the
 baseline direction can make headings pooled across simulations look uniform
 even when the animals within each simulated experiment are tightly aligned.

@@ -346,6 +346,7 @@ validation:
 extra_css:
   - stylesheets/brand.css
   - stylesheets/expressive.css
+  - stylesheets/lessons.css
   - stylesheets/helper-source.css
   - stylesheets/api-reference.css
 
