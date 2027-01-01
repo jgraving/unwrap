@@ -8,8 +8,9 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -119,18 +120,29 @@ console.log(JSON.stringify({ out, top: Math.max(...d.slice(0, 72)) }));
     assert len(data["individuals"]) == 454
 
 
-def test_figure_follows_its_section():
+def test_figure_follows_its_section(monkeypatch):
     """The hook adds the figure to the page and to its table of contents."""
-    pytest.importorskip("mkdocs")
-    from mkdocs.structure.toc import AnchorLink, TableOfContents
+
+    class Link(SimpleNamespace):
+        """An entry of the table of contents, as in mkdocs.structure.toc."""
+
+        def __init__(self, title, id, level):
+            super().__init__(title=title, id=id, level=level, children=[])
 
     path = ROOT / "website" / "hooks" / "notebook_opening.py"
     spec = importlib.util.spec_from_file_location("notebook_opening", path)
     hook = importlib.util.module_from_spec(spec)
+    try:
+        import mkdocs.plugins  # noqa: F401
+    except ImportError:  # the hook needs only this decorator from MkDocs
+        plugins = ModuleType("mkdocs.plugins")
+        plugins.event_priority = lambda priority: lambda function: function
+        monkeypatch.setitem(sys.modules, "mkdocs", ModuleType("mkdocs"))
+        monkeypatch.setitem(sys.modules, "mkdocs.plugins", plugins)
     spec.loader.exec_module(hook)
-    top = AnchorLink("Title", "title", 1)
-    top.children = [AnchorLink("A", "a", 2), AnchorLink("B", "b", 2)]
-    target = SimpleNamespace(toc=TableOfContents([top]), file=SimpleNamespace(src_uri="notebooks/x.ipynb"))
+    top = Link("Title", "title", 1)
+    top.children = [Link("A", "a", 2), Link("B", "b", 2)]
+    target = SimpleNamespace(toc=SimpleNamespace(items=[top]), file=SimpleNamespace(src_uri="notebooks/x.ipynb"))
     html = ('<div class="jp-Cell "><h2 id="a">A</h2></div><div class="jp-Cell "><p>text</p></div>'
             '<div class="jp-Cell "><h2 id="b">B</h2></div>')
     out = hook._add_explorer(html, {"explorer": {"figure": "bats", "after": "a"}}, target)

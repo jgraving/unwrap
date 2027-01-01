@@ -21,7 +21,6 @@ from pathlib import Path
 
 import yaml
 from mkdocs.plugins import event_priority
-from mkdocs.structure.toc import AnchorLink
 
 ROOT = Path(__file__).resolve().parents[2]
 _SOURCE = Path(__file__).with_name("findings.yml")
@@ -145,17 +144,17 @@ def _add_explorer(page_html, entry, page):
     figure, section = entry["explorer"]["figure"], entry["explorer"]["after"]
     start = page_html.find(f'id="{section}"')
     end = page_html.find("<h2", start)
-    link = next((item for item in page.toc if item.id == section), None) or next(
-        (item for top in page.toc for item in top.children if item.id == section), None)
+    link = next((item for item in page.toc.items if item.id == section), None) or next(
+        (item for top in page.toc.items for item in top.children if item.id == section), None)
     if start == -1 or end == -1 or link is None:
         log.warning("%s: findings.yml puts a figure after #%s, which is not a section of the page",
                     page.file.src_uri, section)
         return page_html
     # The next section starts with the cell that its heading is in.
     end = page_html.rfind('<div class="jp-Cell ', start, end)
-    siblings = next(items for items in (page.toc.items, *(top.children for top in page.toc))
+    siblings = next(items for items in (page.toc.items, *(top.children for top in page.toc.items))
                     if link in items)
-    siblings.insert(siblings.index(link) + 1, AnchorLink("Explore the fitted model", EXPLORER_ID, 2))
+    siblings.insert(siblings.index(link) + 1, type(link)("Explore the fitted model", EXPLORER_ID, 2))
     source = ("the saved fit from this page" if page.file.src_uri.startswith("notebooks/") else
               "the saved fit from the Python page, so its numbers can differ slightly from those above")
     block = (
