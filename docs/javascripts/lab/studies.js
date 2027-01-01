@@ -76,7 +76,7 @@
   function beetles(mount, data) {
     const { lab, body } = shell(mount, {
       title: "Ten beetles and a floodlight",
-      hint: "Switch the light, and choose a beetle. Dots are its observed exit directions, and the curve is what the model expects from it, with a 90% HDI.",
+      hint: "Switch the light, and choose a beetle. Dots are its observed exit directions, and the curve is what the model expects from it, with a 90% HDI. Population level is the prediction for a new beetle from the same population, based on the fit to all ten.",
     });
     body.classList.add("uw-lab__body--two");
     lab.classList.add("uw-lab--study");
@@ -98,7 +98,7 @@
     const dots = el("g", {}, g), key = h("p", { class: "uw-key" });
     left.append(lights.box, svg, key);
 
-    right.appendChild(h("p", { class: "uw-pane__title" }, "Choose a beetle"));
+    right.appendChild(h("p", { class: "uw-pane__title" }, "Choose a beetle, or the population"));
     const grid = h("div", { class: "uw-animals" });
     const minis = data.individuals.map((b, i) => {
       const btn = h("button", { class: "uw-animal", type: "button", "aria-label": `Beetle ${b.name}` }), s = el("svg", { viewBox: "-60 -60 120 120", "aria-hidden": "true" }, btn);
@@ -109,7 +109,7 @@
       grid.appendChild(btn);
       return { btn, ln };
     });
-    const newB = button("A beetle that was not tested", () => { who = -1; sim = []; update(); });
+    const newB = button("Population level", () => { who = -1; sim = []; update(); });
     const ro = readouts([["mu", "Mean direction, 90% HDI", "key"], ["k", "Concentration, 90% HDI"], ["rot", "Rotation from light off to on"], ["R", "Mean resultant length between beetles"]]);
     right.append(grid, row(newB, button("Simulate ten exits", () => { seed++; simulate(); update(); })), ro.wrap);
     body.append(left, right);
@@ -123,7 +123,7 @@
     const check = tasks(lab, [
       { text: "Switch the light on and watch the ten small arrows.", test: () => light === "on", why: () => `With the light off, each beetle has a direction of its own. With the light on, nearly all of them point toward the floodlight. The model estimates a mean resultant length between beetles of 0 without the light, and ${span(data.population.on.between)} with it.` },
       { text: "Find a beetle that the light rotated by more than 150°.", test: () => light === "on" && who >= 0 && Math.abs(data.individuals[who].rotation[0]) > 150, why: "It had been going almost directly away from the light. It repeats its new direction about as consistently as the old one, so the light changed where it goes, and not how precisely it goes there." },
-      { text: "With the light off, choose the beetle that was not tested.", test: () => light === "off" && who < 0, why: "Every direction is equally likely. The model knows that a new beetle will repeat some direction, but not which one. With the light on, it can predict the direction as well." },
+      { text: "With the light off, choose the population level.", test: () => light === "off" && who < 0, why: "The beetles share no direction, so a new beetle could go anywhere. The model expects it to repeat one direction, but cannot say which. With the light on, the model can predict the direction as well." },
     ]);
     const swing = glide(new Float64Array(2 * (N + 2)), (v) => {
       const put = (n, i, f = 1) => { n.setAttribute("x2", (v[2 * i] * f).toFixed(2)); n.setAttribute("y2", (v[2 * i + 1] * f).toFixed(2)); };
