@@ -760,7 +760,7 @@
     lede.append(h("span", {}, "Bayesian circular regression"), " ", h("span", {}, "in Python and R"));
     left.appendChild(lede);
     const cta = h("div", { class: "uw-hero__cta" });
-    cta.innerHTML = `<a class="md-button md-button--primary" href="choose-a-model/">Choose a model</a><a class="md-button" href="circular-data-basics/">Circular data basics</a>`;
+    cta.innerHTML = `<a class="md-button md-button--primary" href="#get-started">Get started</a><a class="md-button" href="choose-a-model/">Choose a model</a>`;
     left.appendChild(cta);
 
     const right = h("div", { class: "uw-hero__figure" });
@@ -1860,7 +1860,8 @@
       panel.appendChild(h("p", { class: "uw-flow__heading" }, `${i + 1}. ${f.title}`));
       panel.appendChild(h("p", { class: "uw-flow__text" }, f.text));
       const row = h("div", { class: "uw-btn-row" });
-      f.links.forEach(([label, href]) => row.appendChild(h("a", { class: "uw-btn", href: root + href }, label)));
+      // With data-more, the workflow page has these links, so only the link to it shows.
+      if (!more) f.links.forEach(([label, href]) => row.appendChild(h("a", { class: "uw-btn", href: root + href }, label)));
       if (!more && document.getElementById(f.slug)) row.appendChild(h("a", { class: "uw-btn uw-btn--filled", href: "#" + f.slug }, "Read this section"));
       if (more) row.appendChild(h("a", { class: "uw-btn uw-btn--filled", href: root + more + "#" + f.slug }, "More on this stage"));
       panel.appendChild(row);

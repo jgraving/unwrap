@@ -6,9 +6,8 @@ license. This hook renders that file in two places:
 
 - ``docs/datasets.md``: the ``<!-- dataset-citations -->`` marker becomes one
   section per dataset, with plain-text and BibTeX citations to copy, and the
-  ``<!-- dataset-citations-short -->`` marker (used on the home page, next
-  to "Cite unwrap", and at the top of the datasets page) becomes one card
-  per dataset linking to its citations.
+  ``<!-- dataset-citations-short -->`` marker (at the top of the datasets
+  page) becomes one card per dataset linking to its citations.
 - every example notebook page (Python and R): a button under the notebook's
   title that opens the citations of the notebook's data on the datasets
   page.
