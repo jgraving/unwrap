@@ -170,7 +170,7 @@ ppc_plot <- function(levels, observed, predicted) {
 }
 
 # Two groups along the cue : bearing
-# with each group's fitted curve and 90% HDI, the turn from control to
+# with each group's fitted curve and 90% HDI, the rotation from control to
 # treated, and each group's concentration. group_pred holds, for each
 # group name, list(mu = draws x grid, kappa = draws x grid); true_mu and
 # true_kappa hold the generating curves by group; turn_draws is

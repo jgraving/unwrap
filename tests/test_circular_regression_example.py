@@ -18,7 +18,7 @@ def test_estimates_table_uses_the_unit_of_each_kind():
     direction = np.angle(np.exp(1j * direction))
     out = posthoc.estimates_table([
         ("direction", direction, np.pi, "direction", "a"),
-        ("turn", 2 * np.pi + 0.01 * rng.standard_normal(4000), 2 * np.pi, "turn", "b"),
+        ("turn", 2 * np.pi + 0.01 * rng.standard_normal(4000), 2 * np.pi, "rotation", "b"),
         ("number", 1 + 0.01 * rng.standard_normal(4000), None, "number", "c"),
     ])
     estimate = out["Estimate [90% HDI]"]

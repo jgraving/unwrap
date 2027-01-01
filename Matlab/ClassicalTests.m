@@ -6,7 +6,7 @@
 %  2 Do they point in an expected direction?          V test
 %  3 Do two groups differ in direction?               Watson-Williams test
 %  4 Do two groups differ in concentration?           Wallraff test
-%  5 Does a treatment turn each individual?           tests on the turns
+%  5 Does a treatment cause each individual to rotate? tests on the rotations
 %  6 Do individuals agree on a direction?             second-order tests
 %  7 Does the heading change with a number?           circular-linear correlation
 %  8 Does the heading follow another direction?       circular-circular correlation
@@ -84,7 +84,7 @@ d = oneGroup(y);
 opts.startMu = circMean(y);
 fit = fitUnwrapModel(headingModel(d, 'none'), opts, 'expected direction');
 post = headingEstimates(fit, d);
-printEstimates({'Mean direction relative to the goal (degrees)', wrapPi(post.mu - goal), 'turn'
+printEstimates({'Mean direction relative to the goal (degrees)', wrapPi(post.mu - goal), 'rotation'
     'Probability of a heading within 45 degrees of the goal', ...
     sectorProbability(post.mu - goal, post.kappa, 45*rad), 'number'});
 results{2} = {y, struct('mu', post.mu, 'kappa', post.kappa, 'truth', 35*rad, 'expected', goal), ...
@@ -118,31 +118,31 @@ for i = 1:2
         {'Control', 'Treated'}};
 end
 
-%% 5 Does a treatment turn each individual?
+%% 5 Does a treatment cause each individual to rotate?
 % 25 individuals before and after a treatment. Each has its own direction, and
-% the treatment turns them by 45 degrees (concentration of the turns: 3). The
-% question is about the turn of each individual.
-fprintf('\n=== 5 Does a treatment turn each individual?\n');
+% the treatment causes them to rotate by 45 degrees (concentration: 3). The
+% question is about the rotation of each individual.
+fprintf('\n=== 5 Does a treatment cause each individual to rotate?\n');
 y = headings('before_after');
 treated = column('group', 'before_after');
 individual = column('individual', 'before_after');
 before = y(treated == 0); after = y(treated == 1);
 assert(isequal(individual(treated == 0), individual(treated == 1)), 'the pairs do not match');
-turns = wrapPi(after - before);
+rotations = wrapPi(after - before);
 [F, pF] = watsonWilliamsTest(before, after);
 [T, pT] = hotellingTest(exp(1i*after) - exp(1i*before));
-[z, pz] = rayleighTest(turns);
+[z, pz] = rayleighTest(rotations);
 printTests({'Watson-Williams test, ignoring the pairs', F, pF
     'Hotelling test of the paired difference vectors', T, pT
-    'Rayleigh test of the turns', z, pz});
-[m, low, high] = meanDirectionInterval(turns);
-fprintf('Mean turn %.0f degrees, 90%% confidence interval %.0f to %.0f\n', [m low high]/rad);
+    'Rayleigh test of the rotations', z, pz});
+[m, low, high] = meanDirectionInterval(rotations);
+fprintf('Mean rotation %.0f degrees, 90%% confidence interval %.0f to %.0f\n', [m low high]/rad);
 
-d = oneGroup(turns);
-opts.startMu = circMean(turns);
-fit = fitUnwrapModel(headingModel(d, 'none'), opts, 'turns');
+d = oneGroup(rotations);
+opts.startMu = circMean(rotations);
+fit = fitUnwrapModel(headingModel(d, 'none'), opts, 'rotations');
 post = headingEstimates(fit, d);
-results{5} = {turns, struct('mu', post.mu, 'kappa', post.kappa, 'truth', 45*rad), 'Turns'};
+results{5} = {rotations, struct('mu', post.mu, 'kappa', post.kappa, 'truth', 45*rad), 'Rotations'};
 
 %% 6 Do individuals agree on a direction?
 % 12 individuals with 10 headings each. The mean directions of the individuals
@@ -187,7 +187,7 @@ opts.startMu = [circMean(y); 0]; % a slope can have local modes, so start at 0
 fit = fitUnwrapModel(model, opts, 'continuous predictor');
 b0 = getDraw(fit, 'b_Intercept'); b1 = getDraw(fit, 'b_x');
 printEstimates({'Mean direction at x = 0 (degrees)', b0, 'direction'
-    'Change of direction per unit of x (degrees)', b1, 'turn'
+    'Change of direction per unit of x (degrees)', b1, 'rotation'
     'Concentration', softplus(getDraw(fit, 'b_kappa_Intercept')), 'number'});
 results{7} = {[x, y], struct('b0', b0, 'b1', b1, 'truth', [100 60]*rad), 'Continuous predictor'};
 

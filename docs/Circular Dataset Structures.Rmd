@@ -313,7 +313,7 @@ with(draws_divergence,
        paste0('mu left of expected angle: ',
               mean(Intercept < 0)*100, '%')
       }
-     ) #nearly all estimates suggest a leftwards turn
+     ) #nearly all estimates suggest a leftwards rotation
 #add a histogram of estimates for mu-intercept
 with(draws_divergence,
      {
@@ -429,7 +429,7 @@ If the divergence model had higher predictive power, but within one standard err
 
 If the expected direction is not known, it can be estimated from control data.
 This estimate can then be compared with treatment data, to determine whether the treatment alters orientation.
-In this example, the treatment induces a rightward turn of 30°, changing $\mu$ from 180° to 210°.
+In this example, the treatment induces a rightward rotation of 30°, changing $\mu$ from 180° to 210°.
 Concentration is intermediate ($\kappa = 3$).
 The two simulated distributions have different random number seeds, to avoid producing two identical distributions of angles with a fixed shift.
 
@@ -595,7 +595,7 @@ with(draws_delta,
                      length = 0.1/1.25,
                      col = adjustcolor(col_sd, alpha.f = 200/255))
 )
-#proportion of estimates suggesting a rightwards turn
+#proportion of estimates suggesting a rightwards rotation
 prop_right_delta = with(draws_delta, mean(wrap_pi(b_x) > 0))
 paste0(prop_right_delta*100, '%')
 
@@ -605,8 +605,8 @@ median_turn_delta = with(draws_delta,
                                   template = 'none')
                                   )
                             ) )
-paste0(round(median_turn_delta), '°') #the size recovered is similar to the simulated turn of 210-180
-#95% CI of the turn (unwrapped, degrees)
+paste0(round(median_turn_delta), '°') #the size recovered is similar to the simulated rotation of 210-180
+#95% CI of the rotation (unwrapped, degrees)
 ci_turn_delta = with(draws_delta,
                      quantile(unwrap_circular_deg(b_x), probs = c(0.025, 0.975)) )
 round(ci_turn_delta)
@@ -682,7 +682,7 @@ print(lc_delta)
 ```
 
 In this case there is uncertainty about the effect of treatment on direction.
-Although most estimates from the model with a change in direction indicate a rightwards turn (`r round(100*prop_right_delta, 1)`% of estimates; 95% CI: `r round(ci_turn_delta[1])`° to `r round(ci_turn_delta[2])`°), these differences could also be explained well by a null model with no change (ELPD difference: `r ElpdDiff(loo_delta, loo_nodelta)`).
+Although most estimates from the model with a change in direction indicate a rightwards rotation (`r round(100*prop_right_delta, 1)`% of estimates; 95% CI: `r round(ci_turn_delta[1])`° to `r round(ci_turn_delta[2])`°), these differences could also be explained well by a null model with no change (ELPD difference: `r ElpdDiff(loo_delta, loo_nodelta)`).
 Since the median estimate (`r round(median_turn_delta)`°) is close to the true value of 30°, the model's estimates appear to be robust, if not conclusive.
 Conversely, there is no evidence for an effect of treatment on concentration, since `model_kappadelta` has lower predictive density than the null model (`model_nodelta`; ELPD difference: `r ElpdDiff(loo_kappadelta, loo_nodelta)`), although this difference is small.
 
@@ -1757,7 +1757,7 @@ In many experimental designs, we are interested in determining the effect of an 
 In the context of multiple individuals, the treatment may affect $\mu$ and $\kappa$ for the average individual, as well as the hyperparameters $\kappa_\mu$ and $\sigma_\kappa$ that define the distributions of individual differences.
 As for the earlier examples, we can model the effect of treatment as the change in each parameter value as compared with its value for the control (ideally in the same individual).
 
-In this example, the treatment ($m$) induces a rightwards turn of 30° ($\beta_m$).
+In this example, the treatment ($m$) induces a rightwards rotation of 30° ($\beta_m$).
 The average individual's headings are concentrated in both the control ($\alpha_0 = 3.0$) and treatment ($\kappa = \alpha_0 + \alpha_m$, $\alpha_m = 0$), but vary greatly between individuals ($\sigma_\kappa  = 2.5$): in a larger population we might expect $12\%$ of individuals to produce a uniform distribution of headings.
 This variation is unaffected by the treatment ($\sigma_{\kappa,m} = 0$).
 Heading biases are highly concentrated across individuals ($\kappa_\mu = 4.0$), which is also unaffected by the treatment ($\kappa_{\mu,m}=0$).
@@ -1803,7 +1803,7 @@ mu_delta = rvonmises(n = ndata/2,
 par(pty = 's')
 par(mar = c(0,0,0,0))
 par(mfrow = c(3,5))
-#before turn
+#before rotation
 id_hd = mapply(m = mu_hd, 
                   k = round(kappa_id_hd,2), 
                   FUN = DescriptCplot,
@@ -1817,7 +1817,7 @@ id_hd = mapply(m = mu_hd,
                   lwd = 5,
                   seed = 0120810506, #ISBN Batschelet, 1981
                   SIMPLIFY = FALSE)
-#after turn
+#after rotation
 id_delta = mapply(m = mu_delta, 
                      k = round(kappa_id_hd,2), 
                      FUN = DescriptCplot,
@@ -1966,7 +1966,7 @@ with(mle_comb_diffs,
 ```
 
 Although this group of individuals is likely too small to estimate many of the effects of interest, there is sufficient inter-individual correlation to observe the effect of the treatment: a population-level rightward turn.
-Nonetheless there are large differences between individual responses: one individual even favours a left turn after treatment.
+Nonetheless there are large differences between individual responses: one individual even favours a leftward rotation after treatment.
 Individuals also differ greatly in the concentration of their headings, ranging from $\kappa = 1.4$ to $\kappa = 8.8$, a range in expected (circular) standard deviation between 60° and 20°.
 
 ## Fit the model
@@ -2013,13 +2013,13 @@ real kappa_mu_x = log1p_exp(softkappamu + softkappamux);
           block = 'genquant')
 
 prior_hd = prior('normal(0, 3*pi()/2)',class = 'b', nlpar = 'beta0') + #wider prior helps avoid bias
-  prior('normal(0, pi()/2)',class = 'b', nlpar = 'beta0', coef = 'x') + #expectation of moderate sized turns
+  prior('normal(0, pi()/2)',class = 'b', nlpar = 'beta0', coef = 'x') + #expectation of moderate sized rotations
   set_prior(prior = 'target += unwrap_von_mises_vect_lpdf(b_betai[1:N_1] | 0, log1p_exp(softkappamu))', check = FALSE) + #prior for the control
 set_prior(prior = 'target += unwrap_von_mises_vect_lpdf(b_betai[1:N_1] + b_betai[(N_1+1):(M_1*N_1)] | 0, log1p_exp(softkappamu+softkappamux))', check = FALSE) + #prior for the treatment (2nd N_1 betai estimates)
 set_prior(prior = 'target += lognormal_lpdf(log1p_exp(softkappamu) | log(15), 0.6)', check = FALSE) + #prior to higher values, indiv differences should be small
 set_prior(prior = 'target += normal_lpdf(softkappamux | 0, 1.0)', check = FALSE) + #expect only small effect of treatment on distrib. of individuals
   prior('normal( 3.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'Intercept') + #shouldn't be too tight, want to estimate
-  prior('normal( 0.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'x') + #turns should not affect population accuracy
+  prior('normal( 0.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'x') + #rotations should not affect population accuracy
   prior('student_t(3, 0, 3.0)', class = 'sd', dpar = 'kappa') +  #now expect substantial variation, but too much makes sampling unstable
   prior('student_t(3, 0, 3.0)', class = 'sd', dpar = 'kappa', coef = 'x', group = 'ID') #now expect substantial variation, but too much makes sampling unstable
 
@@ -2084,7 +2084,7 @@ prior_hd_kappa = prior('normal(0, 3*pi()/2)',class = 'b', nlpar = 'beta0') + #wi
   set_prior(prior = 'target += unwrap_von_mises_vect_lpdf(b_betai | 0, log1p_exp(softkappamu))', check = FALSE) + #prior for the control
 set_prior(prior = 'target += lognormal_lpdf(log1p_exp(softkappamu) | log(15), 0.6)', check = FALSE) + #prior to higher values, indiv differences should be small
   prior('normal( 3.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'Intercept') + #shouldn't be too tight, want to estimate
-  prior('normal( 0.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'x') + #turns should not affect population accuracy
+  prior('normal( 0.0, 3.0)', class = 'b', dpar = 'kappa', coef = 'x') + #rotations should not affect population accuracy
   prior('student_t(3, 0, 3.0)', class = 'sd', dpar = 'kappa') +  #now expect substantial variation, but too much makes sampling unstable
   prior('student_t(3, 0, 3.0)', class = 'sd', dpar = 'kappa', coef = 'x', group = 'ID') #now expect substantial variation, but too much makes sampling unstable
 
@@ -2342,8 +2342,8 @@ for(i in 1:length(mu_delta) )
 ```
 
 We can also compare the model parameters with the population parameters.
-Here we see that the estimates of the population mean angle favour a right turn in `r round(100*mean(draws_treat$b_beta0_x > 0), 1)`% of estimates, but there is a lot of uncertainty about the exact size of the turn (95% CI: `r round(quantile(unwrap_circular_deg(draws_treat$b_beta0_x), 0.025))`° to `r round(quantile(unwrap_circular_deg(draws_treat$b_beta0_x), 0.975))`°; true turn 30°).
-This is influenced by the wide spread of individual mean angles and turn angles, which the model recovered well.
+Here we see that the estimates of the population mean angle favour a rightward rotation in `r round(100*mean(draws_treat$b_beta0_x > 0), 1)`% of estimates, but there is a lot of uncertainty about the exact size of the turn (95% CI: `r round(quantile(unwrap_circular_deg(draws_treat$b_beta0_x), 0.025))`° to `r round(quantile(unwrap_circular_deg(draws_treat$b_beta0_x), 0.975))`°; true turn 30°).
+This is influenced by the wide spread of individual mean angles and rotation angles, which the model recovered well.
 
 ```{r Plot population parameters}
 par(mfrow = c(1,4))
@@ -2385,7 +2385,7 @@ with(draws_treat,
      col = adjustcolor(col_sd, alpha.f = 200/255))
 )
 
-#Add the population of turns
+#Add the population of rotations
 DescriptCplot(m = delta_mu_hd,
               k = kappa_mu_hd,
               ndata = length(mu_hd),
@@ -2453,7 +2453,7 @@ with(draws_treat,
 )
 
 
-#estimate somewhat favours a turn
+#estimate somewhat favours a rotation
 with(draws_treat,
      paste0(mean(b_beta0_x > 0)*100, '%') 
 )

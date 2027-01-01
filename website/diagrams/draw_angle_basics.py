@@ -211,7 +211,7 @@ def density_curves():
     save(fig, "von-mises-density", "Rotation and concentration of a von Mises density",
          "A ring plot with zero density on the inner ring. Two curves peak at 0°: raising "
          "kappa from one to four makes the peak narrower and taller. Changing the mean to 90° "
-         "turns that same narrow peak a quarter turn clockwise.")
+         "rotates that same narrow peak clockwise by 90°.")
 
 
 def concentration_curve(phone=False):

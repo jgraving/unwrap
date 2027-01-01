@@ -293,7 +293,7 @@ The next figure and table show the concentrations themselves.
 # Top: median and 90% HDI on the log scale. Bottom: the same as mean resultant
 # lengths (mean and 90% HDI).
 save_figure(zebra_concentrations_plot(fit_ba), "zebra_before_after_concentrations", 4.6, 3.6)
-# The turn is the change in mean direction, clockwise.
+# The rotation is the change in mean direction, clockwise.
 zebra_before_after_table(fit_ba)
 ```
 
@@ -301,7 +301,7 @@ After the approach, both concentrations are higher in every flight. The headings
 
 When the zebras move in almost the same direction, as in flights 074 and 088 after the approach, $\kappa_\mu$ is large and its interval is very wide. Values of 200 and 2,000 both mean nearly identical directions, so the data cannot distinguish them. The mean resultant length is easier to read here, because it is close to 1 for either value.
 
-The zebras also turned, most clearly in flights 066 and 088. In flight 083 the interval for the turn is wide, because the zebras hardly agreed on a direction before the approach.
+The mean directions also rotated, most clearly in flights 066 and 088. In flight 083 the interval for the rotation is wide, because the zebras hardly agreed on a direction before the approach.
 
 This model describes how the headings changed, but not why. The zebras also moved faster and closer together after the approach, and their neighbors were better aligned. The next models include these changes and compare each heading with the direction of the neighbors at the same moment.
 

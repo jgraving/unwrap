@@ -29,9 +29,9 @@ You have used a Rayleigh test or a Watson-Williams test, and want to know which 
 | --- | --- | --- | --- |
 | Are the headings directed? | Rayleigh test | `heading ~ 1`, `kappa ~ 1` | [One group](#are-the-headings-directed) |
 | Do they point in an expected direction? | V test, one-sample test of the mean direction | The same model | [A goal at 0°](#do-the-headings-point-in-an-expected-direction) |
-| Do two groups differ in direction? | Watson-Williams test | `heading ~ group`, `kappa ~ group` | [A turn of 40°](#do-two-groups-differ-in-direction) |
+| Do two groups differ in direction? | Watson-Williams test | `heading ~ group`, `kappa ~ group` | [A rotation of 40°](#do-two-groups-differ-in-direction) |
 | Do two groups differ in concentration? | Wallraff test, test of equal concentration | The same model | [Same direction, different spread](#do-two-groups-differ-in-concentration) |
-| Does a treatment turn each individual? | One-sample tests on the differences | `turn ~ 1` | [Before and after](#does-a-treatment-turn-each-individual) |
+| Does a treatment cause each individual to rotate? | One-sample tests on the differences | `rotation ~ 1` | [Before and after](#does-a-treatment-cause-each-individual-to-rotate) |
 | Do individuals agree, if each has several headings? | Second-order tests: Rayleigh or Hotelling test on the individual means | `heading ~ 1 + (1 \| individual)` | [12 individuals](#do-individuals-agree-on-a-direction) |
 | Does the heading change with a continuous variable? | Circular-linear correlation | `heading ~ x` | [A slope](#does-the-heading-change-with-a-continuous-variable) |
 | Does the heading follow another direction? | Circular-circular correlation | The heading relative to that direction, `relative ~ 1` | [Following a cue](#does-the-heading-follow-another-direction) |
@@ -128,7 +128,7 @@ All models have a von Mises likelihood, with the [identity link for the mean dir
 | Parameter | Prior | 90% range | Reason |
 | --- | --- | --- | --- |
 | Mean direction | Circular uniform | All directions | No direction is more likely than another. |
-| Difference in direction, or slope | Normal(0, π/2) | −148° to 148° | Allows large turns in both directions, but favors those of less than half a turn. |
+| Difference in direction, or slope | Normal(0, π/2) | −148° to 148° | Allows large rotations in both directions, but favors those of less than 180°. |
 | Concentration, $\kappa$, before softplus | Normal(3, 3) | $\kappa$ from 0.1 to 7.9 (mean resultant length 0.07 to 0.93) | From almost uniform to closely aligned headings. |
 | Difference in concentration, before softplus | Normal(0, 3) | −4.9 to 4.9 | No expected increase or decrease. |
 
@@ -141,7 +141,7 @@ Every fit has 4 chains of 1,000 draws after 1,000 warmup steps. All chains start
 # A von Mises prior with a concentration of almost 0 is circular uniform.
 UNIFORM <- "unwrap_von_mises(0, 2.220446049250313e-16)"
 direction <- function(...) set_prior(UNIFORM, ...)
-turn <- function(...) set_prior("normal(0, pi()/2)", class = "b", ...)
+rotation <- function(...) set_prior("normal(0, pi()/2)", class = "b", ...)
 concentration <- function(...) set_prior("normal(3, 3)", dpar = "kappa", ...)     # before softplus
 change <- function(...) set_prior("normal(0, 3)", class = "b", dpar = "kappa", ...)  # before softplus
 
@@ -172,7 +172,7 @@ one_direction_draws <- function(fit) {
 fit_two_groups <- function(name, rows) {
   fit <- fit_model(name, bf(heading ~ 0 + Intercept + group, kappa ~ 0 + Intercept + group,
                             family = unwrap_von_mises),
-    direction(class = "b", coef = "Intercept") + turn(coef = "group") +
+    direction(class = "b", coef = "Intercept") + rotation(coef = "group") +
       concentration(class = "b", coef = "Intercept") + change(coef = "group"), rows,
     start = list(b = c(circular_mean(rows$heading[rows$group == 0]), 0), b_kappa = c(3, 0)))
   print(diagnose_fit(fit, circular_parameters = c("b_Intercept", "b_group"), gate = TRUE))
@@ -285,7 +285,7 @@ The headings point 39° to the side of the goal (90% HDI 26° to 52°), so the g
 
 ## Do two groups differ in direction?
 
-The third experiment compares 30 control and 30 treated individuals. The control group has a mean direction of 180°, and the treatment turns it by 40° to 220°, which is the same as −140°. Both groups have a concentration of $\kappa=2.5$.
+The third experiment compares 30 control and 30 treated individuals. The control group has a mean direction of 180°, and the treatment causes it to rotate by 40° to 220°, which is the same as −140°. Both groups have a concentration of $\kappa=2.5$.
 
 The Watson-Williams test compares the mean directions, and assumes that the groups have the same concentration. Watson's $U^2$ test asks whether the two distributions differ in any way.
 
@@ -343,13 +343,13 @@ analyze_groups <- function(name, true_mu, true_kappa) {
 }
 
 truth <- TRUTH$two_directions
-analyze_groups("two_directions", true_mu = radians(truth$direction + c(0, truth$turn)),
+analyze_groups("two_directions", true_mu = radians(truth$direction + c(0, truth$rotation)),
                true_kappa = rep(truth$kappa, 2))
 ```
 
-The treated group is turned by 60° (90% HDI 42° to 76°). The Watson-Williams test agrees that the directions differ, but gives no size of the turn. The difference in concentration is uncertain, from −2.42 to 0.46, and includes 0, the true value.
+The treatment causes a rotation of 60° (90% HDI 42° to 76°). The Watson-Williams test agrees that the directions differ, but does not say by how much. The difference in concentration is uncertain, from −2.42 to 0.46, and includes 0, the true value.
 
-The true turn of 40° lies just outside the interval, and so does the true direction of the treated group, −140°. This is no error of the model: the mean directions of these 60 simulated headings really differ by about 59°, more than in the population that they come from. A 90% interval is expected to miss the true value in about one of ten experiments, and this page has more than 30 of them.
+The true rotation of 40° lies just outside the interval, and so does the true direction of the treated group, −140°. This is no error of the model: the mean directions of these 60 simulated headings really differ by about 59°, more than in the population that they come from. A 90% interval is expected to miss the true value in about one of ten experiments, and this page has more than 30 of them.
 
 ## Do two groups differ in concentration?
 
@@ -375,21 +375,21 @@ analyze_groups("two_concentrations", true_mu = radians(rep(truth$direction, 2)),
 
 The treated headings are more concentrated: the difference in $\kappa$ is 2.08, with a 90% HDI of 0.80 to 3.46, which excludes 0. The interval of the difference in direction, −41° to 6°, includes 0. One model gives both answers, and the uncertainty of the direction already takes the different concentrations into account.
 
-## Does a treatment turn each individual?
+## Does a treatment cause each individual to rotate?
 
-In the fifth experiment, 25 individuals are tested once before and once after a treatment. Each individual has its own preferred direction, anywhere on the circle, and the treatment turns them by 45° on average, with a concentration of the turns of $\kappa=3$.
+In the fifth experiment, 25 individuals are tested once before and once after a treatment. Each individual has its own preferred direction, anywhere on the circle, and the treatment causes them to rotate by 45° on average, with a concentration of the rotations of $\kappa=3$.
 
-The two headings of an individual belong together. A test that treats them as two independent groups looks for a shared direction, and there is none. The question is about the **turn** of each individual: its heading after the treatment minus its heading before, wrapped to between −180° and 180°. A Rayleigh test of the turns, and the confidence interval of their mean, are the paired tests.
+The two headings of an individual belong together. A test that treats them as two independent groups looks for a shared direction, and there is none. The question is about the **rotation** of each individual: its heading after the treatment minus its heading before, wrapped to between −180° and 180°. A Rayleigh test of the rotations, and the confidence interval of their mean, are the paired tests.
 
 ```{r}
 #| cell-id: "c24"
 rows <- load_example("before_after")
 headings <- by_group(rows)
-turns <- individual_turns(rows)
-y <- turns$turn
+rotations <- individual_rotations(rows)
+y <- rotations$rotation
 
 interval <- mean_direction_interval(y) * 180 / pi
-cat(sprintf("Mean turn %.0f\u00b0, 90%% confidence interval %.0f\u00b0 to %.0f\u00b0\n",
+cat(sprintf("Mean rotation %.0f\u00b0, 90%% confidence interval %.0f\u00b0 to %.0f\u00b0\n",
             interval[1], interval[2], interval[3]))
 unpaired <- watson.williams.test(vmu(rows$heading), factor(rows$group))
 paired <- hotelling_test(exp(1i * headings[["1"]]) - exp(1i * headings[["0"]]))
@@ -397,32 +397,32 @@ rayleigh <- rayleigh.test(vmu(y))
 results_table(
   test_row("Watson-Williams test, ignoring the pairs", unpaired$statistic, unpaired$p.value),
   test_row("Hotelling test of the paired difference vectors", paired$statistic, paired$p.value),
-  test_row("Rayleigh test of the turns, mean resultant length", rayleigh$statistic, rayleigh$p.value))
+  test_row("Rayleigh test of the rotations, mean resultant length", rayleigh$statistic, rayleigh$p.value))
 ```
 
-The test that ignores the pairs finds nothing. The paired Hotelling test does not find the turn either, although it uses the pairs: it averages the difference between the two heading *vectors*, and these cancel out when the individuals start in all directions. Moore's paired test also works with these vectors. They suit experiments in which the individuals share a direction.
+The test that ignores the pairs finds nothing. The paired Hotelling test does not find the rotation either, although it uses the pairs: it averages the difference between the two heading *vectors*, and these cancel out when the individuals start in all directions. Moore's paired test also works with these vectors. They suit experiments in which the individuals share a direction.
 
-The model describes the turns, with the same formula as in the first experiment.
+The model describes the rotations, with the same formula as in the first experiment.
 
 ```{r}
 #| cell-id: "c26"
-fit <- fit_one_direction("before_after", turns, "turn")
+fit <- fit_one_direction("before_after", rotations, "rotation")
 post <- one_direction_draws(fit)
 truth <- TRUTH$before_after
 
 save_figure(ring_panels(
   list(title = "Before", y = headings[["0"]], data_color = CONTROL_COLOR),
   list(title = "After", y = headings[["1"]], data_color = TREATED_COLOR),
-  list(title = "Turn of each individual", y = y, mu = post$mu, kappa = post$kappa,
-       true = radians(truth$turn))), "before_after", 8.6, 3.5)
+  list(title = "Rotation of each individual", y = y, mu = post$mu, kappa = post$kappa,
+       true = radians(truth$rotation))), "before_after", 8.6, 3.5)
 
 estimates_table(
-  estimate_row("Mean turn", post$mu, radians(truth$turn), "direction", "b_Intercept"),
-  estimate_row("Concentration of the turns, \u03ba", post$kappa, truth$kappa, "number",
+  estimate_row("Mean rotation", post$mu, radians(truth$rotation), "direction", "b_Intercept"),
+  estimate_row("Concentration of the rotations, \u03ba", post$kappa, truth$kappa, "number",
                "b_kappa_Intercept"))
 ```
 
-The treatment turns the individuals by 41° (90% HDI 28° to 54°), close to the true 45°, and the interval excludes 0. The concentration of the turns, 3.04, says how similar the individuals are in their response. For more than two headings per individual, use the multilevel model of the next section with the treatment as a predictor.
+The treatment causes the individuals to rotate by 41° (90% HDI 28° to 54°), close to the true 45°, and the interval excludes 0. The concentration of the rotations, 3.04, says how similar the individuals are in their response. For more than two headings per individual, use the multilevel model of the next section with the treatment as a predictor.
 
 ## Do individuals agree on a direction?
 
@@ -524,13 +524,13 @@ correlation <- circular_linear_correlation(rows$heading, rows$x)
 results_table(test_row("Circular-linear correlation", correlation$statistic, correlation$p.value))
 ```
 
-The statistic is a correlation between 0 and 1. It has no sign, so it does not say whether the headings turn clockwise or counterclockwise, or by how much. The model has a slope with both.
+The statistic is a correlation between 0 and 1. It has no sign, so it does not say whether the headings rotate clockwise or counterclockwise, or by how much. The model has a slope with both.
 
 ```{r}
 #| cell-id: "c34"
 fit <- fit_model("continuous_predictor",
   bf(heading ~ 0 + Intercept + x, kappa ~ 1, family = unwrap_von_mises),
-  direction(class = "b", coef = "Intercept") + turn(coef = "x") + concentration(class = "Intercept"),
+  direction(class = "b", coef = "Intercept") + rotation(coef = "x") + concentration(class = "Intercept"),
   rows, start = list(b = c(circular_mean(rows$heading), 0), Intercept_kappa = 3))
 print(diagnose_fit(fit, circular_parameters = "b_Intercept", gate = TRUE))
 
@@ -545,12 +545,12 @@ save_figure(predictor_plot(rows, grid_x, draws$b_Intercept + outer(draws$b_x, gr
 
 estimates_table(
   estimate_row("Mean direction at x = 0", draws$b_Intercept, true_mu, "direction", "b_Intercept"),
-  estimate_row("Change of direction per unit of x", draws$b_x, true_slope, "turn", "b_x"),
+  estimate_row("Change of direction per unit of x", draws$b_x, true_slope, "rotation", "b_x"),
   estimate_row("Concentration, \u03ba", softplus(draws$b_kappa_Intercept), truth$kappa, "number",
                "b_kappa_Intercept"))
 ```
 
-The mean direction changes by 65° per unit of $x$ (90% HDI 49° to 82°), and the true value is 60°. The sign gives the sense of the turn: clockwise for compass directions, as here. The model also predicts the direction at every value of $x$, which is the line with its band in the figure.
+The mean direction changes by 65° per unit of $x$ (90% HDI 49° to 82°), and the true value is 60°. The sign gives the sense of the rotation: clockwise for compass directions, as here. The model also predicts the direction at every value of $x$, which is the line with its band in the figure.
 
 ## Does the heading follow another direction?
 
@@ -568,7 +568,7 @@ results_table(
   test_row("Circular-circular correlation", correlation$cor, correlation$p.value))
 ```
 
-The headings and the directions of the cue are correlated. The correlation is the same for every constant offset, so it does not say whether the individuals head for the cue or, for example, at a right angle to it. We subtract the direction of the cue from each heading, as we did for the turns, and use the model of the first experiment for these relative headings. With several cues, or a cue that is followed only partly, the [bat](https://circularstats.org/unwrap/notebooks/bat_homing/) and [zebra](https://circularstats.org/unwrap/notebooks/zebra_group_escape/) examples show how to go on.
+The headings and the directions of the cue are correlated. The correlation is the same for every constant offset, so it does not say whether the individuals head for the cue or, for example, at a right angle to it. We subtract the direction of the cue from each heading, as we did for the rotations, and use the model of the first experiment for these relative headings. With several cues, or a cue that is followed only partly, the [bat](https://circularstats.org/unwrap/notebooks/bat_homing/) and [zebra](https://circularstats.org/unwrap/notebooks/zebra_group_escape/) examples show how to go on.
 
 ```{r}
 #| cell-id: "c38"
@@ -580,10 +580,10 @@ truth <- TRUTH$second_direction
 save_figure(ring_panels(
   list(title = "Heading", y = rows$heading),
   list(title = "Heading relative to the cue", y = rows$relative, mu = post$mu, kappa = post$kappa,
-       true = radians(truth$turn), expected = 0)), "second_direction", 6.6, 3.5)
+       true = radians(truth$rotation), expected = 0)), "second_direction", 6.6, 3.5)
 
 estimates_table(
-  estimate_row("Mean direction relative to the cue", post$mu, radians(truth$turn), "direction",
+  estimate_row("Mean direction relative to the cue", post$mu, radians(truth$rotation), "direction",
                "b_Intercept"),
   estimate_row("Concentration around it, \u03ba", post$kappa, truth$kappa, "number",
                "b_kappa_Intercept"))
@@ -652,7 +652,7 @@ save_figure(ring_panels(list(title = "Two directions", y = y, mu = cbind(post$mu
 estimates_table(
   estimate_row("Mean direction of component 1", post$mu1, true_mu[1], "direction", "b_Intercept"),
   estimate_row("Mean direction of component 2", post$mu2, true_mu[2], "direction", "b_mutwo_Intercept"),
-  estimate_row("Angle between them", (post$mu1 - post$mu2) %% (2 * pi), pi, "turn",
+  estimate_row("Angle between them", (post$mu1 - post$mu2) %% (2 * pi), pi, "rotation",
                "b_Intercept - b_mutwo_Intercept"),
   estimate_row("Concentration of component 1", post$kappa1, truth$kappa, "number", "b_kappa_Intercept"),
   estimate_row("Concentration of component 2", post$kappa2, truth$kappa, "number",

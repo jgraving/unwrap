@@ -26,13 +26,13 @@ range do not identify which one is correct: both predict a 90° shift. Halfway,
 they predict 45° and −135°.*
 
 For a binary treatment, a single signed rotation in $[-\pi,\pi)$ describes
-the contrast. A zero-centered von Mises slope prior favors small turns as
+the contrast. A zero-centered von Mises slope prior favors small rotations as
 its concentration increases. For a continuous predictor, the slope is an
 angular **rate** and can exceed $\pi$ radians per unit. A zero-centered
 Normal prior allows these rates. With a standardized predictor, try
-standard deviations from $\pi/4$ to $\pi$ and check how many turns each
+standard deviations from $\pi/4$ to $\pi$ and check how many full rotations each
 implies over the predictor range you actually measured. A slope of $\pi/2$,
-for example, is a quarter turn per predictor standard deviation.
+for example, is 90° per predictor standard deviation.
 
 ## Concentration on the scale of observed headings
 

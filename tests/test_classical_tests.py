@@ -25,11 +25,11 @@ def test_the_file_holds_the_simulated_headings():
                                    atol=1e-9)
 
 
-def test_turns_pair_the_headings_of_each_individual():
+def test_rotations_pair_the_headings_of_each_individual():
     rows = data.load("before_after").sample(frac=1, random_state=1)
-    turns = data.turns(rows).set_index("individual")["turn"]
+    rotations = data.rotations(rows).set_index("individual")["rotation"]
     wide = rows.pivot(index="individual", columns="group", values="heading")
-    np.testing.assert_allclose(np.exp(1j * (wide[0] + turns)), np.exp(1j * wide[1]))
+    np.testing.assert_allclose(np.exp(1j * (wide[0] + rotations)), np.exp(1j * wide[1]))
 
 
 def test_results_equal_other_implementations():

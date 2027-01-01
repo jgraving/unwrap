@@ -176,7 +176,7 @@ fprintf('ELPD difference (expected at -15° - divergent): %s\n', elpdDiff(looTru
 %
 % If the expected direction is not known, it can be estimated from control
 % data and compared with treatment data. In this example, the treatment
-% induces a rightward turn of 30°, changing $\mu$ from 180° to 210°, with
+% induces a rightward rotation of 30°, changing $\mu$ from 180° to 210°, with
 % intermediate concentration ($\kappa = 3$).
 %
 % The treatment indicator $x$ is used as a predictor of both $\mu$ and
@@ -209,11 +209,11 @@ plotTreatment(fitDelta, dtDelta.y(ctrl), dtDelta.y(~ctrl), ...
     deg2rad([180 210]), [3 3], col, 'Change in direction');
 bx = getDraw(fitDelta, 'b_x');
 ax = panel(1, 3, 3, 0.25);
-vertHist(ax, rad2deg(wrapPi(bx)), 'turn (degrees)', [-90 90], col.sd, 0);
+vertHist(ax, rad2deg(wrapPi(bx)), 'rotation (degrees)', [-90 90], col.sd, 0);
 saveFig(saveFigures, figDir, 'change_in_direction');
 ciTurnDelta = drawQuantiles(rad2deg(unwrapCircular(bx)), [0.025 0.975]);
-fprintf('Rightwards turn: %.1f%% of estimates\n', 100*mean(wrapPi(bx) > 0));
-fprintf('Median turn: %.0f°; 95%% CI: %.0f° to %.0f°\n', ...
+fprintf('Rightwards rotation: %.1f%% of estimates\n', 100*mean(wrapPi(bx) > 0));
+fprintf('Median rotation: %.0f°; 95%% CI: %.0f° to %.0f°\n', ...
     rad2deg(circMedian(bx)), ciTurnDelta);
 
 %%
@@ -248,7 +248,7 @@ fprintf('ELPD difference (kappa delta - no delta): %s\n', elpdDiff(looKappaDelta
 %%
 % In this case there is uncertainty about the effect of treatment on
 % direction. Although most estimates from the model with a change in direction
-% indicate a rightwards turn (percentage and 95% CI above), these differences
+% indicate a rightwards rotation (percentage and 95% CI above), these differences
 % could also be explained well by a null model with no change (ELPD difference
 % within its standard error). Since the median estimate is close to the true
 % value of 30°, the model's estimates appear to be robust, if not conclusive.
@@ -510,11 +510,11 @@ fprintf('beta0 > 0°: %.1f%% of estimates\n', ...
 % the same compass cues. A treatment that affects their perception of these
 % cues causes the entire population to change their hopping direction._
 %
-% In this example, the treatment induces a population-level rightwards turn
+% In this example, the treatment induces a population-level rightwards rotation
 % of 30°. The average individual's headings are concentrated ($\kappa = 3$)
 % but vary greatly between individuals ($\sigma_\kappa = 2.5$), and heading
 % biases are highly concentrated across individuals ($\kappa_\mu = 4$). There
-% are large differences between individual responses: one individual turns to
+% are large differences between individual responses: one individual rotates to
 % the left after treatment, and individual concentrations range from
 % $\kappa = 1.4$ to $\kappa = 8.8$.
 %
@@ -628,15 +628,15 @@ circArrow(ax, 0, A1(3.0), col.obs, 5);
 drawCloud(ax, b0, k0);
 circArrow(ax, circMean(b0), A1(median(k0)), col.sd, 2);
 ax = panel(1, 4, 4, 0.25);
-vertHist(ax, rad2deg(unwrapCircular(b0x)), 'turn (degrees)', [-180 180], col.sd, 0);
+vertHist(ax, rad2deg(unwrapCircular(b0x)), 'rotation (degrees)', [-180 180], col.sd, 0);
 saveFig(saveFigures, figDir, 'hd_population');
-fprintf('Rightwards turn: %.1f%% of estimates; 95%% CI: %.0f° to %.0f° (true turn 30°)\n', ...
+fprintf('Rightwards rotation: %.1f%% of estimates; 95%% CI: %.0f° to %.0f° (true rotation 30°)\n', ...
     100*mean(wrapPi(b0x) > 0), drawQuantiles(rad2deg(unwrapCircular(b0x)), [0.025 0.975]));
 
 %%
-% The estimates of the population mean angle favour a right turn (percentage
-% above), but there is a lot of uncertainty about the exact size of the turn.
-% This is influenced by the wide spread of individual mean angles and turn
+% The estimates of the population mean angle favour a rightward rotation (percentage
+% above), but there is a lot of uncertainty about the exact size of the rotation.
+% This is influenced by the wide spread of individual mean angles and rotation
 % angles, which the model recovered well.
 
 %% Summary

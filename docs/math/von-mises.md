@@ -39,11 +39,11 @@ how strongly observations cluster around that mean. At $\kappa=0$, the density
 is uniform, $1/(2\pi)$, and no mean direction is preferred. Positive values
 describe progressively stronger directional consistency.
 
-![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density.svg#only-light)
-![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape turned to 90°.](../assets/von-mises-density-dark.svg#only-dark)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape rotated to 90°.](../assets/von-mises-density.svg#only-light)
+![A ring plot with zero density on the inner ring. A dashed grey curve with kappa 1 and a blue curve with kappa 4 both peak at 0°, and the blue peak is taller and narrower. An amber curve with kappa 4 has the same shape rotated to 90°.](../assets/von-mises-density-dark.svg#only-dark)
 
 Raising $\kappa$ from 1 to 4 moves probability toward the mean direction
-without moving it. Shifting $\mu$ by a quarter turn moves the peak and
+without moving it. Shifting $\mu$ by 90° moves the peak and
 leaves its shape unchanged. The two parameters describe separate features
 of the headings.
 

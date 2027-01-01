@@ -122,7 +122,7 @@ structure, and which example it follows, in a sentence each.
 - Angular treatment shifts: von Mises centred on zero. Continuous
   mean-direction slopes are angular rates and can exceed pi per unit:
   use a Normal, scaled to the predictor's range, and count how many
-  turns it allows across the observed range.
+  full rotations it allows across the observed range.
 - Concentration coefficients are on the pre-softplus scale. Centre the
   intercept with `inverse_softplus(k)` (alias `inv_softplus`, the
   mathematical inverse `log(exp(k) - 1)`) for a plausible baseline

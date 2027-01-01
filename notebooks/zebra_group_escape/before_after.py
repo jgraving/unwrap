@@ -263,7 +263,7 @@ def log_hdi(x):
 def summary_table(idata, individuals):
     """The model's estimates with one row per flight and period: the
     concentrations between (``kappa_mu``) and within individuals (``kappa``), each
-    with its mean resultant length, and the turn in mean direction with the
+    with its mean resultant length, and the rotation of the mean direction with the
     approach (degrees, clockwise). Posterior mean and 90% HDI, and for the
     concentrations the median and the 90% HDI on the log scale."""
     def text(center, low, high, digits):
@@ -280,7 +280,7 @@ def summary_table(idata, individuals):
             row[f"{parameter} ({label})"] = text(np.median(x), *log_hdi(x), 1)
             row[f"resultant length ({label})"] = text(r["mean"], r["lo"], r["hi"], 2)
         turn = summarize_angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if period == "post" else None
-        row["turn (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
+        row["rotation (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
         rows[flight, {"pre": "before", "post": "after"}[period]] = row
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["flight", "approach"])
 

@@ -22,7 +22,7 @@ for every dataset, so you can cite the original study if you reanalyse one.
   <a class="unwrap-lang unwrap-lang-r" href="../notebooks_r/circular_regression.ipynb">R</a>
 </p>
 
-At nine cue levels, generate repeated headings whose preferred direction turns
+At nine cue levels, generate repeated headings whose preferred direction rotates
 across the ±180° boundary and whose concentration increases. The page builds
 up three von Mises regressions: a mean direction that changes with the cue, a
 concentration that changes as well (`y ~ x` and `kappa ~ x`), and a treatment
@@ -64,7 +64,7 @@ straight line away from the dung pile. Does artificial light pull them off
 course? Each beetle rolled from the center of a circular arena to its edge
 several times under natural night light and several times with a
 floodlight on. Four models ask one question at a time: no effect of the
-light, one turn shared by all beetles, a separate direction and agreement
+light, one rotation shared by all beetles, a separate direction and agreement
 between beetles ($\kappa_\mu$) in each condition, and no shared direction
 with the light off. Leave-one-individual-out cross-validation favors the
 last one. It gives the mean direction with the light on, how consistently

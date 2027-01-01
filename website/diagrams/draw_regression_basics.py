@@ -54,7 +54,7 @@ def turn_arrow(ax, start_deg, end_deg, r):
 def cue_effects():
     off_mu, off_kappa = -45, 2
     off = vonmises.pdf(THETA, off_kappa, loc=np.deg2rad(off_mu))
-    cases = [("Turn", 45, 2), ("Concentrate", -45, 6), ("Turn and concentrate", 45, 6)]
+    cases = [("Rotate", 45, 2), ("Concentrate", -45, 6), ("Rotate and concentrate", 45, 6)]
     scale, rim = 0.85, 2.1
     fig = plt.figure(figsize=(7.8, 3.45))
     gs = GridSpec(1, 3, figure=fig, left=0.02, right=0.98, top=0.84, bottom=0.27, wspace=0.3)
@@ -75,7 +75,7 @@ def cue_effects():
     ], y=0.0)
     save(fig, "regression-cue-effects", "Three ways a cue can change a heading distribution",
          "Three ring plots share a gray light-off density centered at −45° with concentration "
-         "2. Turning moves the amber light-on peak to +45° with the same shape. Increasing "
+         "2. Rotating moves the amber light-on peak to +45° with the same shape. Increasing "
          "the concentration keeps the peak at −45° and raises it to 6. The combined effect does "
          "both.")
 
@@ -109,7 +109,7 @@ def continuous(phone=False):
     top.set_ylabel("Heading")
     top.set_yticks([-180, -90, 0, 90, 180], ["±180°", "−90°", "0°", "90°", "±180°"])
     top.tick_params(labelbottom=False)
-    top.set_title("True mean direction turns and"
+    top.set_title("True mean direction rotates and"
                   + ("\n" if phone else " ") + "the spread of headings narrows", loc="center")
     bottom.plot(grid, kappa_g, color=BLUE, lw=1.8)
     bottom.set(xlim=(-1.5, 1.5), ylim=(0, 3.3), xlabel="Predictor x (standardized)",
@@ -161,7 +161,7 @@ def treatment_interaction():
         plot_wrapped_band(ax, WIND, treated, lower=-180, color=AMBER, lw=1.8)
         if b2:
             turn_marker(ax, 0, CONTROL_B0, CONTROL_B0 + b2)
-        if b3:  # the treated line turns faster: show the gap at the right edge
+        if b3:  # the treated line rotates faster: show the gap at the right edge
             x = 1.5
             turn_marker(ax, x, CONTROL_B0 + CONTROL_B1 * x,
                         CONTROL_B0 + b2 + (CONTROL_B1 + b3) * x, color=MUTED)
@@ -282,7 +282,7 @@ def shrinkage(phone=False):
         center, half, _ = pooled(y)
         rows.append((n, raw, center, half))
 
-    def offset(a):  # signed turn from the population mean, within ±180°
+    def offset(a):  # signed difference from the population mean, within ±180°
         return (np.asarray(a) - POPULATION + 180) % 360 - 180
 
     fig, ax = plt.subplots(figsize=(3.6, 4.0) if phone else (5.6, 3.6))
@@ -299,7 +299,7 @@ def shrinkage(phone=False):
                                     shrinkA=3, shrinkB=3))
     ax.set_xticks(range(len(rows)), [str(n) for n, *_ in rows])
     ax.set(xlim=(-0.6, len(rows) - 0.4), ylim=(-95, 95),
-           xlabel="Headings recorded for the animal", ylabel="Turn from population mean")
+           xlabel="Headings recorded for the animal", ylabel="Difference from population mean")
     ax.set_yticks([-90, -45, 0, 45, 90], ["−90°", "−45°", "0°", "45°", "90°"])
     ax.set_title("Few headings: estimates borrow" + ("\n" if phone else " ")
                  + "from the population", loc="center")
@@ -310,7 +310,7 @@ def shrinkage(phone=False):
         Line2D([], [], color=GREY, lw=1.0, ls=(0, (3, 2)), label="Population mean 165°"),
     ], ncol=1 if phone else None, y=0.0)
     save(fig, "regression-shrinkage", "Shrinkage toward the population mean for six animals",
-         "Six animals recorded with 2 to 30 headings, plotted as the turn from the population "
+         "Six animals recorded with 2 to 30 headings, plotted as the difference from the population "
          "mean of 165°. Arrows run from each animal's own circular mean to its partially "
          "pooled estimate. Animals with few headings move furthest toward the population mean "
          "and have wide 90% intervals; animals with many headings barely move and have narrow "

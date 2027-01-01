@@ -164,14 +164,14 @@ Three changes can then be read separately:
 
 | Change | What it means |
 | --- | --- |
-| $\mu_\text{after}-\mu_\text{before}$ | The population turned |
+| $\mu_\text{after}-\mu_\text{before}$ | The population rotated |
 | $\kappa_{\mu,\text{after}}$ against $\kappa_{\mu,\text{before}}$ | The animals agree more, or less, on a direction |
 | $\kappa_{i,\text{after}}$ against $\kappa_{i,\text{before}}$ | Each animal holds its direction more, or less, closely |
 
-![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions turns from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings turns the same way and becomes narrower.](../assets/glmm-before-after.svg#only-light)
-![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions turns from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings turns the same way and becomes narrower.](../assets/glmm-before-after-dark.svg#only-dark)
+![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions rotates from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings rotates the same way and becomes narrower.](../assets/glmm-before-after.svg#only-light)
+![Two ring plots compare the same eight animals before (grey) and after (amber) an event. Between individuals, the density of mean directions rotates from −60° to 70° and becomes narrower, and the dots for the animals' mean directions move closer together. Within a typical individual, the density of its headings rotates the same way and becomes narrower.](../assets/glmm-before-after-dark.svg#only-dark)
 
-In this simulated example all three change: the population turns by 130°,
+In this simulated example all three change: the population rotates by 130°,
 the animals agree more closely, and each animal's headings are more
 concentrated.
 

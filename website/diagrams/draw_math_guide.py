@@ -284,9 +284,9 @@ def glmm_before_after():
     ], y=0.0)
     save(fig, "glmm-before-after", "Before and after an event",
          "Two ring plots compare the same eight individuals before (gray) and after (amber) an "
-         "event. Between individuals: the density of mean directions turns from −60° to 70° "
+         "event. Between individuals: the density of mean directions rotates from −60° to 70° "
          "and becomes narrower, and the dots for the individuals' mean directions move closer "
-         "together. Within a typical individual: the density of its headings turns the same "
+         "together. Within a typical individual: the density of its headings rotates the same "
          "way and becomes narrower.")
 
 
