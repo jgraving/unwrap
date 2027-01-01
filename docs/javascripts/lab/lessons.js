@@ -280,7 +280,7 @@
         if (it.done || !it.test()) return;
         it.done = true;
         it.li.classList.add("is-done");
-        it.more.textContent = it.why;
+        it.more.textContent = typeof it.why === "function" ? it.why() : it.why;
       });
     };
   }
@@ -311,6 +311,9 @@
     });
     return api;
   }
+
+  // For the figures of the example studies in studies.js.
+  U.parts = { clamp, text, clear, button, row, minus, keyed, arcPath, glide, ringFn, tasks, ringHandle };
 
   // ====================================================================
   // Bayesian basics: the posterior after each heading

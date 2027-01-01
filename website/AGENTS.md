@@ -26,6 +26,7 @@ For `docs/`, `website/` and `mkdocs.yml`. The site is MkDocs Material.
 | Visual design and motion | `docs/stylesheets/expressive.css`, `docs/javascripts/motion.js` |
 | Interactive figures | `docs/javascripts/lab/circle-lab.js` |
 | Interactive lessons and questions of the guide pages | `docs/javascripts/lab/lessons.js`, `docs/stylesheets/lessons.css` |
+| Interactive figures of the example studies | `docs/javascripts/lab/studies.js`, `explorer` in `website/hooks/findings.yml`, data from `website/diagrams/export_explorers.py` |
 | Zoom viewer, and figures of notebook pages | `docs/javascripts/figure-zoom.js`, `website/hooks/notebook_figures.py` |
 | Overview page of a section | `docs/sections/` |
 | Home page map, example cards and tiles | `website/hooks/site_visuals.py`, `website/hooks/drawings.py` |

@@ -9,6 +9,10 @@
 #   section  id of the heading on both the Python and the R page where the
 #            result is worked out
 #   section_r  the same for the R page, only where its heading differs
+#   explorer  optional, the interactive figure of docs/javascripts/lab/studies.js:
+#            "figure" is its name there (data-lab="study-<figure>"), and "after"
+#            the id of the section that it follows, on both pages.
+#            website/diagrams/export_explorers.py writes its data from the saved fit
 #   panel    where the picture is cut from: a committed figure (PDF) and the box
 #            around the panel as fractions of the page (left, top, right,
 #            bottom). The figure can also be a notebook, with "cell" the
@@ -35,6 +39,9 @@ beetle_light_pollution:
     Each beetle repeats its own bearing only slightly more consistently. What
     changes most is that the beetles agree with each other.
   section: how-does-the-light-change-the-directions
+  explorer:
+    figure: beetles
+    after: how-does-the-light-change-the-directions
   panel:
     figure: assets/beetle_light_pollution/beetles_publication.pdf
     box: [0.704, 0.062, 0.944, 0.532]
@@ -56,6 +63,9 @@ locust_marching:
     Models that include order predict a new individual better than models without it.
     Adding the group's density helps much less.
   section: predictions-between-and-within-individuals
+  explorer:
+    figure: locusts
+    after: predictions-between-and-within-individuals
   panel:
     figure: assets/locust_marching/locust_density_publication.pdf
     box: [0.030, 0.664, 0.270, 0.990]
@@ -100,6 +110,9 @@ bat_homing:
     directed headings spread more widely around it, but bats of the same
     treatment also differ a lot.
   section: how-do-the-treatments-change-homing
+  explorer:
+    figure: bats
+    after: where-along-the-flight-are-the-bats-directed
   panel:
     figure: assets/bat_homing/bat_composite.pdf
     box: [0.238, 0.313, 0.896, 0.464]
@@ -145,6 +158,9 @@ bear_activity:
     Time of day is periodic, so it enters as sine and cosine terms. The outcome
     is a count of detections, not an angle, so the likelihood is binomial.
   section: are-there-two-peaks
+  explorer:
+    figure: bears
+    after: when-are-bears-most-active
   panel:
     figure: notebooks/bear_activity/bear_activity.ipynb
     cell: 22

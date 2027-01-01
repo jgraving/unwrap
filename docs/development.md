@@ -189,6 +189,12 @@ them. Keep the static figure and the text beside a lesson, for readers without J
 `data-answer` before a paragraph with the question and a list of answers, each a bold lead and an
 explanation. `tests/test_docs_lessons.py` compares the calculations with SciPy and needs Node.js.
 
+Four example studies end a section with a figure of their fitted model. The entry of the study in
+`website/hooks/findings.yml` names the figure and the section that it follows, for the Python and the R
+page. `docs/javascripts/lab/studies.js` draws it, from a small file in `docs/assets/explorers/` that
+`website/diagrams/export_explorers.py` writes from the saved fit. Run that script again after a refit.
+`tests/test_docs_studies.py` checks that the figures show the numbers on the pages.
+
 ### The reference
 
 The pages under **Reference** come from the packages themselves:
