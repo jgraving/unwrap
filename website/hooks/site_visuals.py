@@ -182,11 +182,11 @@ def _step(ic: str, title: str, buttons: str) -> str:
     return f'<div class="uw-map__card"><p class="uw-map__title">{icon(ic)}{title}</p>{buttons}</div>'
 
 
-def _question(key: str, title: str, text: str, art: str) -> str:
+def _question(key: str, title: str, text: str, art: str, href: str) -> str:
     return (
-        f'<div class="uw-map__card uw-map__question" data-q="{key}">'
+        f'<a class="uw-map__card uw-map__question" href="{href}" data-q="{key}">'
         f'<p class="uw-map__title">{title}</p><div class="uw-map__arts">{art}</div>'
-        f'<p class="uw-map__text">{text}</p></div>'
+        f'<p class="uw-map__text">{text}</p></a>'
     )
 
 
@@ -216,22 +216,27 @@ def _findings() -> dict:
     return yaml.safe_load(Path(__file__).with_name("findings.yml").read_text(encoding="utf-8"))
 
 
-def model_map(base: str) -> str:
+def model_map(base: str, first_steps: bool = True) -> str:
+    """The map of questions, models and studies. ``first_steps`` puts the links
+    to the lessons, the setup pages and the agent prompt above it."""
     b = base
-    return f"""
-<div class="uw-map" role="group" aria-label="Getting started map">
-  <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
+    start = ""
+    if first_steps:
+        start = f"""  <p class="uw-map__stage">{icon("compass-outline")}Start with the package guide</p>
   <div class="uw-map__row uw-map__row--3">
     {_step("school-outline", "Learn the foundations", _buttons(b, ("Biological questions", "choose-a-model/#start-from-your-data-and-question", "paw"), ("Angles", "circular-data-basics/", "angle-acute"), ("GLMs", "regression-basics/", "chart-line"), ("Bayesian basics", "bayes-basics/", "chart-bell-curve")))}
     {_step("laptop", "Set up to run a notebook", _buttons(b, ("Python setup", "getting-started/", "language-python"), ("R setup", "getting-started-r/", "language-r"), ("Try a simulated regression", "examples/#the-tutorial", "play-circle-outline")))}
     {_step("robot-outline", "Use an agent", _buttons(b, ("Copy the prompt", "coding-agents/#copyable-prompt", "message-text-outline")))}
   </div>
   <p class="uw-map__stage">{icon("help-circle-outline")}Match your data and question</p>
-  <div class="uw-map__lanes">
+"""
+    return f"""
+<div class="uw-map" role="group" aria-label="Map of questions, models and examples">
+{start}  <div class="uw-map__lanes">
     <div class="uw-map__lane uw-map__lane--wide" data-lane="glm">
       <div class="uw-map__row uw-map__row--2">
-        {_question("treatment", "Treatment groups", "Does direction or consistency differ between conditions?", ART["treatment"])}
-        {_question("continuous", "Continuous predictors", "How does direction or consistency change along a gradient?", ART["continuous"])}
+        {_question("treatment", "Treatment groups", "Does direction or consistency differ between conditions?", ART["treatment"], f"{b}math/multilevel-circular-glms/")}
+        {_question("continuous", "Continuous predictors", "How does direction or consistency change along a gradient?", ART["continuous"], f"{b}math/multilevel-circular-glms/")}
       </div>
       <a class="uw-map__model" href="{b}math/multilevel-circular-glms/">{icon("function-variant")}Multilevel GLM</a>
       <ul class="uw-map__examples">
@@ -241,7 +246,7 @@ def model_map(base: str) -> str:
       </ul>
     </div>
     <div class="uw-map__lane" data-lane="mixture">
-      {_question("mixture", "Mixtures", "Directed and undirected travel, or two preferred directions?", ART["uniform"] + ART["two"])}
+      {_question("mixture", "Mixtures", "Directed and undirected travel, or two preferred directions?", ART["uniform"] + ART["two"], f"{b}math/mixtures/#add-animal-differences-to-a-mixture")}
       <a class="uw-map__model" href="{b}math/mixtures/#add-animal-differences-to-a-mixture">{icon("function-variant")}Multilevel mixture GLM</a>
       <ul class="uw-map__examples">
         {_example(b, "mixture treatment", "Bat homing", "Treatment groups, directed and uniform", "bat_homing")}
@@ -249,7 +254,7 @@ def model_map(base: str) -> str:
       </ul>
     </div>
     <div class="uw-map__lane" data-lane="periodic">
-      {_question("periodic", "Periodic predictors", "Does the outcome rise and fall over the day or the year?", ART["periodic"])}
+      {_question("periodic", "Periodic predictors", "Does the outcome rise and fall over the day or the year?", ART["periodic"], f"{b}notebooks/bear_activity/#does-the-rate-rise-and-fall-once-a-day")}
       <a class="uw-map__model" href="{b}notebooks/bear_activity/#does-the-rate-rise-and-fall-once-a-day">{icon("sine-wave")}Sine and cosine terms</a>
       <ul class="uw-map__examples">
         {_example(b, "periodic", "Black bear activity", "Detections over 24 hours", "bear_activity")}
@@ -459,7 +464,7 @@ def on_page_content(html, page, config, files):
     src = page.file.src_uri
     if src in ("index.md", "choose-a-model.md"):
         base = "" if src == "index.md" else "../"
-        html, count = MAP_EMBED.subn(lambda _: model_map(base), html)
+        html, count = MAP_EMBED.subn(lambda _: model_map(base, first_steps=src != "index.md"), html)
         if count != 1:
             log.warning("site_visuals: the map embed was not found in %s.", src)
     elif src.startswith("sections/"):
