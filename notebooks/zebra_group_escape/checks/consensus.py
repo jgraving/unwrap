@@ -14,7 +14,7 @@ of the previous step it is not clear: 0.44 [-0.10, 1.08]. Most of the increase g
 zebras' speed. ``same_predictors_course`` is the full model of the study. It predicts a held-out
 zebra better than the earlier Bambi model ``+ neighbor alignment`` of ``fit.py`` by 1,212 ELPD
 (SE 129, 58 of 59 zebras), and the total effect of the approach is
-nearly the same (+0.89 [0.65, 1.10] and +0.93 [0.68, 1.16]).
+nearly the same (+0.91 and +0.93).
 
 Recovery: a model without the shared direction finds an increase in following in 5 of 5 data
 sets that have none, only a direction that the zebras of a flight share. The model with it
