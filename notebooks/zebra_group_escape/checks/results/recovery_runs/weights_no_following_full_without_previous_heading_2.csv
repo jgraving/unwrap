@@ -1,0 +1,8 @@
+quantity,mean,lo,hi,probability_above_0,part,scenario,model,seed,true_before,true_after
+Direct,-3.910896043902778,-5.523496446210988,-2.104475572332358,0.0,following,no_following,without previous heading,2,0.0,0.0
+Speed,1.8513338719892916,1.253571119117896,2.470098447515281,1.0,following,no_following,without previous heading,2,0.0,0.0
+Neighbor distance,-0.16584162868933516,-0.5289352417844309,0.18339101516100803,0.252,following,no_following,without previous heading,2,0.0,0.0
+Neighbor alignment,0.7106170275204206,0.394977243057884,1.0119570287756257,1.0,following,no_following,without previous heading,2,0.0,0.0
+Total,-1.514786773082401,-2.818502319142634,-0.2761361702915224,0.016,following,no_following,without previous heading,2,0.0,0.0
+kappa before,0.10287209331223733,0.04451604180092542,0.16032940431949025,1.0,following,no_following,without previous heading,2,0.0,0.0
+kappa after,0.02773375815153472,0.0016995401346641562,0.052958897400300915,1.0,following,no_following,without previous heading,2,0.0,0.0

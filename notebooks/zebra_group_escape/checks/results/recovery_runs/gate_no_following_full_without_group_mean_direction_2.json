@@ -1,0 +1,11 @@
+{
+  "scenario": "no_following",
+  "model": "without group mean direction",
+  "seed": 2,
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0029438963112183,
+  "min_ess_bulk": 1679.6920116034019,
+  "passed": true,
+  "seconds": 203
+}

@@ -1,0 +1,11 @@
+{
+  "scenario": "no_following",
+  "model": "full",
+  "seed": 1,
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0037546991803363,
+  "min_ess_bulk": 935.0716061749175,
+  "passed": true,
+  "seconds": 202
+}
