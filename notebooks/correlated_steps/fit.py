@@ -8,8 +8,7 @@ settings and seed:
 * direction-choice mixture: ``locust_decision.fit.SAMPLER``, seed 42;
 * bat vMU: ``pm.sample`` with tune 2,000, draws 2,000, target_accept 0.9,
   seed 123 (the notebook's cell 49);
-* zebra: ``zebra_group_escape.models.MODEL_SAMPLING``, seed 42 (also for a
-  refit on a table rediscretized at another step length, ``Refit.step_length``).
+* zebras: ``zebra_group_escape.consensus.SAMPLING``, numpyro, seed 42.
 
 By default every refit is the pinned snapshot in ``jgraving/unwrap-data``
 (:data:`PIN_REVISION`, :data:`PIN_SHA256`) or, for the zebras and the
@@ -64,32 +63,19 @@ PIN_ROWS_SHA256 = {
     "fit_cache/data_rows/fcc8741ae6de449db4d816d08d305a9975242f9f141305ced2701a1c76d6fd44.json.gz":
         "26407a4f9f35172619d5c3096d6ad61d936a2f943a3b58d31ed4fc2f7d9cda7b",
 }
-#: unwrap-fits commit (:data:`FITS_PIN_REPO`) holding the
-#: zebra refits of the log-scale, linear-speed "+ neighbor alignment" model
-#: (``zebra_group_escape`` fit ``zebra_masked5m_k3_log_lin_spread_M2``), sampled
-#: at unwrap 4d7c22a on 161 with the study's sampler settings and seed 42:
-#: every second 5 m step (2,980 steps) and all steps of the 2 m table (15,548
-#: steps); both have 0 divergences, max R-hat <= 1.0066 and min bulk ESS >= 1,163. They replace ``hac_zebra_masked5m_k3_M2_every2``
-#: and ``hac_zebra_masked2m_k3_M2`` (log1p predictors, unwrap-data a8ff4dd).
+#: unwrap-fits commit (:data:`FITS_PIN_REPO`) with the fits of the full zebra model to every
+#: second 5 m step and to the 2 m steps, and the SHA-256 of each file. Both pass the
+#: convergence criteria of the study.
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "4985ac2550699f78043814232555b890acdeb960"
+FITS_PIN_REVISION = "PENDING"
 FITS_PIN_SHA256 = {
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.meta.json":
-        "5b592286927d0686d60dd63fe20d701fa1f19c5c041fe49bf9873dd514a22b2f",
-    "fit_cache/hac_zebra_masked5m_k3_log_lin_spread_M2_every2.nc":
-        "42d4f0683dfbdaa88c62e189a7bb23f44039bbff5a790d2d96e8d6cb2b4010af",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.meta.json":
-        "e270d4aeab52e9dcebcd8362cc46cfe0d80a4573f61806bc17e8f822d25d0f3b",
-    "fit_cache/hac_zebra_masked2m_k3_log_lin_spread_M2.nc":
-        "bce9b76241a615411db3d22762c8982e19f2eab79c2f9b7d6c908f75273733ee",
+    "fit_cache/zebra_full_model_every_2nd_step.meta.json": "PENDING",
+    "fit_cache/zebra_full_model_every_2nd_step.nc": "PENDING",
+    "fit_cache/zebra_full_model_2m_steps.meta.json": "PENDING",
+    "fit_cache/zebra_full_model_2m_steps.nc": "PENDING",
 }
 #: The stored rows of their two tables, at the same commit.
-FITS_PIN_ROWS_SHA256 = {
-    "fit_cache/data_rows/d04c213588658c503c83fb393621531ef9ad20fdf8b81312a2690431d09cddad.json.gz":
-        "07b07542b8e59eb317d3fec1c3ed9b3cf63d7e58949f0e126a432ca6a96f8769",
-    "fit_cache/data_rows/0ea708e623ffa562f9410d369155392ee07f6a22b9ef2dc70131ff286262f9a5.json.gz":
-        "f78369398ad5aa3109aeaff01618d6998ee0c381651785f9170ba6c6beffdffe",
-}
+FITS_PIN_ROWS_SHA256 = {}
 #: unwrap-fits commit holding the locust refits (the two-direction model and
 #: the full density--order model, on steps of nine body lengths), and the
 #: SHA-256 of each file. All eight have 0 divergences and pass the gates
@@ -166,17 +152,15 @@ def sampler_of(refit):
                 **({"draws": refit.draws} if refit.draws else {})}
     if refit.study == "bat_homing":
         return {"sampler": "pymc", "tune": 2000, "draws": 2000, "target_accept": 0.9}
-    from zebra_group_escape import models as zebra_models
+    from zebra_group_escape import consensus
 
-    return {"sampler": "pymc", **zebra_models.MODEL_SAMPLING}
+    return {"sampler": "numpyro", **consensus.SAMPLING}
 
 
 def meta(name):
     refit = models.REFITS[name]
     return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
-            **({"neighbor_k": zebra_neighbor_k()} if refit.study == "zebra_group_escape"
-               else {}),
             **prior_meta(refit), "every": refit.every, "offset": refit.offset,
             "seed": seed_of(refit.study), **sampler_of(refit)}
 
@@ -199,22 +183,17 @@ def prior_meta(refit):
             "agreement_priors": la_models.AGREEMENT_PRIORS, "directions": "integrated"}
 
 
-def zebra_neighbor_k():
-    """The zebra group predictors' neighbor setting (``zebra_group_escape.data.NEIGHBOR_K``):
-    the number of nearest neighbors, or "all"."""
-    from zebra_group_escape import data as zebra_data
-
-    return "all" if zebra_data.NEIGHBOR_K is None else int(zebra_data.NEIGHBOR_K)
-
-
 def model_columns(refit, df):
     """The columns of the thinned table that the model reads (hashed into
     the snapshot, so a change in the thinning or the data is a mismatch)."""
+    if refit.study == "zebra_group_escape":
+        from zebra_group_escape import data as zebra_data
+
+        return zebra_data.saved_step_table(df)
     return df[{"locust_marching": ["animal_id", "y", "t_density", "t_order"],
                "locust_decision": ["animal_id", "direction"],
                "bat_homing": ["tag", "treatment", "HeadingRadians"],
-               "zebra_group_escape": list(df.columns.drop(["animal", "run", "pos"]))}
-              [refit.study]]
+               }[refit.study]]
 
 
 def thinned_table(name, full=None, data_root=None):
@@ -246,8 +225,9 @@ def sample_model(refit, model):
             return pm.sample(tune=s["tune"], draws=s["draws"],
                              target_accept=s["target_accept"], random_seed=seed,
                              progressbar=False)
-    return model.fit(random_seed=seed, progressbar=False,
-                     **{k: v for k, v in s.items() if k != "sampler"})
+    from zebra_group_escape import consensus
+
+    return consensus.sample(model, random_seed=seed, **consensus.SAMPLING)
 
 
 def snapshot_filter(refit):
@@ -333,8 +313,10 @@ def load_or_fit(name, df):
         from bat_homing import posthoc as bat_posthoc
 
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
-    if refit.study == "zebra_group_escape" and model.backend is None:
-        model.build()
+    if refit.study == "zebra_group_escape":
+        from zebra_group_escape.consensus import with_code_names
+
+        idata = with_code_names(idata)
     return model, idata
 
 
@@ -351,7 +333,7 @@ def bat_indices(df):
 def load_full(study, df):
     """The pinned full fit of ``study`` on its full table ``df``, as
     ``(model, idata)``: the full density--order model, the direction-choice
-    bimodal mixture, the bat vMU, the zebra "+ neighbor alignment" model and
+    bimodal mixture, the bat vMU, the full zebra model and
     the beetle treatment model."""
     if study == "locust_marching":
         from locust_marching import fit as la_fit
@@ -375,17 +357,12 @@ def load_full(study, df):
         idata = bat_posthoc.restore_per_obs_deterministics(idata, *bat_indices(df))
         return models.bat_vmu_model(df), idata
     if study == "zebra_group_escape":
-        from zebra_group_escape import fit as zebra_fit
-        from zebra_group_escape import models as zebra_models
+        from zebra_group_escape import consensus
+        from zebra_group_escape import data as zebra_data
 
-        name = "+ neighbor alignment"
-        table = df.drop(columns=["animal", "run", "pos"])
-        model = zebra_models.build_model(name, df)
-        idata = zebra_fit.load_pinned(zebra_fit.fit_name(name),
-                                      meta=zebra_fit.fit_meta(name, table), data=table,
-                                      label=f"zebra {name}")
-        model.build()
-        return model, idata
+        every_step = zebra_data.build_step_table(
+            data_root=None if os.environ.get("UNWRAP_DATA_ROOT") is None else data_checkouts()[0])
+        return consensus.build_model(df), consensus.load_fit(consensus.FULL, every_step)
     if study == "beetle_light_pollution":
         from beetle_light_pollution import fit as beetle_fit
         from beetle_light_pollution import models as beetle_models
@@ -508,7 +485,7 @@ if __name__ == "__main__":
 EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
+          "zebra_group_escape": "zebra_full_model_every_2nd_step"}
 
 
 def load_every_second(tables):

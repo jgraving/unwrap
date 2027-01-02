@@ -75,16 +75,3 @@ locust_marching,t_density * t_order,7,3,2718,436,5.0,1.0,0,1.0057,1221,1820
 locust_marching,t_density * t_order,7,4,2651,427,5.0,1.0,0,1.0047,1308,1944
 locust_marching,t_density * t_order,7,5,2577,416,5.0,1.0,0,1.0059,1226,1577
 locust_marching,t_density * t_order,7,6,2521,409,5.0,1.0,0,1.0086,1086,1546
-zebra_group_escape,+ neighbor alignment,1,0,5862,59,92.0,5.0,0,1.0066,1379,1668
-zebra_group_escape,+ neighbor alignment,4,0,1547,59,24.0,2.0,0,1.0032,1491,1374
-zebra_group_escape,+ neighbor alignment,4,1,1501,59,24.0,1.0,0,1.0043,1431,1835
-zebra_group_escape,+ neighbor alignment,4,2,1433,59,23.0,1.0,0,1.0045,1309,1347
-zebra_group_escape,+ neighbor alignment,4,3,1381,59,21.0,1.0,0,1.0031,1094,1236
-zebra_group_escape,+ neighbor alignment,8,0,832,59,13.0,1.0,0,1.0055,1147,1338
-zebra_group_escape,+ neighbor alignment,8,1,810,59,13.0,1.0,0,1.0038,1245,1188
-zebra_group_escape,+ neighbor alignment,8,2,765,59,12.0,1.0,0,1.0023,1072,1507
-zebra_group_escape,+ neighbor alignment,8,3,737,59,11.0,1.0,0,1.0044,1548,1128
-zebra_group_escape,+ neighbor alignment,8,4,715,59,11.0,1.0,0,1.0028,1472,1485
-zebra_group_escape,+ neighbor alignment,8,5,691,58,11.0,2.0,0,1.0038,1673,1545
-zebra_group_escape,+ neighbor alignment,8,6,668,58,11.0,2.0,0,1.0028,1485,1813
-zebra_group_escape,+ neighbor alignment,8,7,644,58,10.0,2.0,0,1.0052,1447,2053

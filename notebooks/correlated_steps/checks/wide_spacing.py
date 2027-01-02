@@ -8,16 +8,15 @@ and repeats each refit from several starting steps.
 
 Answer: the effects behind the main conclusions keep their sign, and their 90% intervals
 exclude zero in every converged refit at the wider spacing. Some smaller effects
-do not: the effects of density and of density x order on the agreement between locusts, the
-direct effect of the approach on the zebras and three of its interactions, and
+do not: the effects of density and of density x order on the agreement between locusts, and
 the effects of the separate bat treatments. The bat mixture converges poorly on
-so few steps (9 of 18 refits). The estimates for the zebras vary more between
-starting steps than their intervals allow.
+so few steps (9 of 18 refits). The zebras are in ``zebra_group_escape/checks/full_model.py``
+(variants ``every2_0`` to ``every8_7``).
 
 Every refit is one job, saved in ``--out`` as a JSON file, so a stopped run
 continues where it was. Run it on a compute machine (about four hours on 8 cores). ``--summarize`` writes
 the tables in ``results/``: ``wide_spacing_fits.csv`` (sampling checks), ``wide_spacing_effects.csv``
-(estimates), ``wide_spacing_decomposition.csv`` (the parts of the zebra approach effect) and
+(estimates) and
 ``wide_spacing_scatter.csv`` (:func:`scatter`)::
 
     python notebooks/correlated_steps/checks/wide_spacing.py --data-root PATH \\
@@ -44,13 +43,11 @@ ORDER_DENSITY = "t_density * t_order"
 #: ``study -> {every: starting steps}``: the wide spacing, and about half of it.
 SPACINGS = {
     "locust_marching": {4: range(4), 7: range(7)},
-    "zebra_group_escape": {4: range(4), 8: range(8)},
     "locust_decision": {5: range(5), 9: range(9)},
     "bat_homing": {15: range(0, 15, 5), 30: range(0, 30, 5)},
 }
 #: The model of each study that the conclusions rest on.
-MAIN = {"locust_marching": ORDER_DENSITY, "zebra_group_escape": "+ neighbor alignment",
-        "locust_decision": "bimodal", "bat_homing": "vmu"}
+MAIN = {"locust_marching": ORDER_DENSITY, "locust_decision": "bimodal", "bat_homing": "vmu"}
 #: Starting steps at which the five density--order candidates are also compared.
 CANDIDATE_STARTS = {7: (0, 2, 4)}
 
@@ -131,15 +128,6 @@ def locust_mixture_quantities(idata):
     return out
 
 
-def zebra_quantities(idata, df):
-    from zebra_group_escape import posthoc as zebra_posthoc
-
-    out = {name: summary(x, kind)
-           for (name, kind), x in posthoc.effects("zebra_group_escape", idata).items()}
-    split = zebra_posthoc.approach_decomposition(idata, df)
-    return out, split["contrib"].to_dict("records")
-
-
 def prior_sds(model):
     """Prior SD of every scalar or treatment-level parameter, from 4,000 prior draws."""
     import pymc as pm
@@ -179,8 +167,6 @@ def sample(study, label, every, df):
         model = bat_models.vmu_model(df, treatments="pooled")
     else:
         model = models.build(Refit(study, label, every), df)
-        if study == "zebra_group_escape":
-            model.build()
     return model, fit.sample_model(Refit(study, label, every), model)
 
 
@@ -221,8 +207,6 @@ def run(study, label, every, start, full):
     row["posterior_sd"] = posterior_sds(idata, row["prior_sd"])
     if study == "locust_marching":
         row["quantities"], row["order_effects"] = locust_order_quantities(idata, df)
-    elif study == "zebra_group_escape":
-        row["quantities"], row["decomposition"] = zebra_quantities(idata, df)
     elif study == "bat_homing":
         row["quantities"] = bat_quantities(idata)
     else:
@@ -238,9 +222,9 @@ def load_rows(folder):
 
 
 def summarize(rows):
-    """The tables of the finished jobs: the sampling checks (one row per fit), the
-    estimates (one row per fit and quantity) and the parts of the zebra approach effect."""
-    fits, quantities, parts = [], [], []
+    """The tables of the finished jobs: the sampling checks (one row per fit) and
+    the estimates (one row per fit and quantity)."""
+    fits, quantities = [], []
     for r in rows:
         key = {k: r[k] for k in ("study", "model", "every", "start")}
         if r["model"] == "candidates":
@@ -251,9 +235,7 @@ def summarize(rows):
                      **r["sampling"]})
         for name, q in r.get("quantities", {}).items():
             quantities.append({**key, "quantity": name, **q})
-        parts += [{"study": r["study"], "every": r["every"], "start": r["start"], **part}
-                  for part in r.get("decomposition", [])]
-    return pd.DataFrame(fits), pd.DataFrame(quantities), pd.DataFrame(parts)
+    return pd.DataFrame(fits), pd.DataFrame(quantities)
 
 
 def scatter(fits, quantities):
@@ -296,9 +278,9 @@ def main(argv=None):
                         help="write the tables in results/ from the finished jobs")
     args = parser.parse_args(argv)
     if args.summarize:
-        fits, quantities, parts = (t.round(4) for t in summarize(load_rows(args.out)))
+        fits, quantities = (t.round(4) for t in summarize(load_rows(args.out)))
         RESULTS.mkdir(exist_ok=True)
-        for name, table in (("fits", fits), ("effects", quantities), ("decomposition", parts),
+        for name, table in (("fits", fits), ("effects", quantities),
                             ("scatter", scatter(fits, quantities).round(3))):
             table.to_csv(RESULTS / f"wide_spacing_{name}.csv", index=False)
         return 0

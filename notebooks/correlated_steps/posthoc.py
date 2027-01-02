@@ -80,17 +80,20 @@ def expected_vectors(study, model, idata, df, n_draws=N_DRAWS):
         table, direction, kappa = la_posthoc.fitted_animals(idata, df)
         row = pd.Index(table["animal_id"]).get_indexer(df["animal_id"].astype(str))
         return (expected_vector(direction[idx], kappa[idx]))[:, row]
-    if study in ("zebra_group_escape", "beetle_light_pollution"):
+    if study == "zebra_group_escape":
+        from zebra_group_escape import consensus
+
+        return expected_vector(*consensus.step_parameters(idata, df, idx, consensus.FULL_MODEL))
+    if study == "beetle_light_pollution":
         import xarray as xr
 
         post = posterior_dataset(idata)
         per_chain = int(np.ceil(n_draws / post.sizes["chain"]))
         keep = np.unique(np.linspace(0, post.sizes["draw"] - 1, per_chain).round().astype(int))
         sub = xr.DataTree.from_dict({"posterior": post.isel(draw=keep)})
-        if study == "beetle_light_pollution":
-            from beetle_light_pollution.models import with_condition_indicators
+        from beetle_light_pollution.models import with_condition_indicators
 
-            df = with_condition_indicators(df)
+        df = with_condition_indicators(df)
         pred = model.predict(sub, data=df, kind="response_params", inplace=False)
         mu = np.asarray(pred.posterior["mu"].transpose("chain", "draw", ...))
         kappa = np.asarray(pred.posterior["kappa"].transpose("chain", "draw", ...))
@@ -131,7 +134,7 @@ def heading_acf(study, df, lags=None, *, n_boot=N_BOOT, seed=SEED, heading=None)
     """Heading autocorrelation of a study
     (:func:`unwrap.autocorrelation.heading_autocorrelation`). ``heading``
     names another column of angles (radians) to use instead of the study's
-    response (the zebras' heading relative to the neighbors, ``RelHeading``)."""
+    response (the zebras' heading relative to the neighbors, ``RelativeHeading``)."""
     table = heading_autocorrelation(
         df[heading or data.STUDIES[study].heading].to_numpy(float), data.steps(df),
         LAGS[study] if lags is None else lags, n_boot=n_boot, prob=PROB, seed=seed)
@@ -198,21 +201,25 @@ def effects(study, idata):
         out[("σ: tag κ", "sd")] = read_parameter("sigma_kappa_tag")(post)
         out[("σ: tag p", "sd")] = read_parameter("sigma_p_tag")(post)
     elif study == "zebra_group_escape":
-        for name, label in ZEBRA_KAPPA_TERMS:
-            out[(f"κ: {label}", "kappa")] = read_parameter(f"kappa_{name}")(post)
-        out[("μ: approach", "mu")] = in_degrees(read_parameter("Approach"))(post)
+        for (concentration, term), label in ZEBRA_COEFFICIENTS.items():
+            out[(f"κ_{concentration}: {label}", "kappa")] = read_parameter(f"kappa_{concentration}_{term}")(post)
     else:
         raise KeyError(study)
     return out
 
 
-ZEBRA_KAPPA_TERMS = (
-    ("Approach", "approach"), ("SpeedZ", "speed"), ("NeighborSpeedZ", "neighbor speed"),
-    ("DistanceZ", "distance"), ("AlignmentZ", "alignment"),
-    ("Approach:SpeedZ", "approach × speed"),
-    ("Approach:NeighborSpeedZ", "appr. × nbr speed"),
-    ("Approach:DistanceZ", "appr. × distance"),
-    ("Approach:AlignmentZ", "appr. × alignment"))
+#: The coefficients of the full zebra model: ``(concentration, term)`` and its label.
+ZEBRA_COEFFICIENTS = {
+    ("neighbor", "Approach"): "approach", ("neighbor", "FocalSpeed"): "focal speed",
+    ("neighbor", "NeighborAlignment"): "neighbor alignment", ("neighbor", "NeighborSpeed"): "neighbor speed",
+    ("neighbor", "NeighborDistance"): "neighbor distance",
+    ("neighbor", "Approach:FocalSpeed"): "approach × focal speed",
+    ("neighbor", "Approach:NeighborAlignment"): "approach × alignment",
+    ("neighbor", "Approach:NeighborSpeed"): "approach × neighbor speed",
+    ("neighbor", "Approach:NeighborDistance"): "approach × distance",
+    ("previous", "Approach"): "approach", ("previous", "FocalSpeed"): "focal speed",
+    ("previous", "Approach:FocalSpeed"): "approach × focal speed",
+    ("group", "FocalSpeed"): "focal speed"}
 
 
 def summarize_draws(draws, kind):
@@ -261,8 +268,9 @@ PARAMETER_GROUPS = {
                    ("p(directed):", "Effects of the treatments on the mixture weight, p(directed)"),
                    ("μ:", "Effects of the treatments on the mean direction"),
                    ("σ:", "Differences between individuals (SD)")),
-    "zebra_group_escape": (("κ:", "Effects of the approach and the neighbors on κ"),
-                           ("μ:", "Effect of the approach on the mean direction"))}
+    "zebra_group_escape": tuple(
+        (f"κ_{concentration}:", f"Effects of the approach and the other predictors on κ_{concentration}")
+        for concentration in ("neighbor", "previous", "group"))}
 
 
 def parameter_group(study, effect):
@@ -525,7 +533,7 @@ def zebra_step_stats(df):
     zebra (median over zebras with any, and how many keep at least
     :data:`MIN_POST_STEPS`)."""
     out = {}
-    for label, column in (("heading", None), ("relative_heading", "RelHeading")):
+    for label, column in (("heading", None), ("relative_heading", "RelativeHeading")):
         r = heading_acf("zebra_group_escape", df, [1], heading=column).iloc[0]
         out[f"{label}_lag1"] = float(r["mean"])
         out[f"{label}_lag1_lo"] = float(r["lo"])
@@ -533,13 +541,13 @@ def zebra_step_stats(df):
     secs = df["StepSeconds"].to_numpy(float)
     out["median_step_s"] = float(np.median(secs))
     out["slowest10_step_s"] = float(np.quantile(secs, 0.9))
-    post = df[df["Approach"].to_numpy() == 1].groupby("Track", observed=True).size()
+    post = df[df["Approach"].to_numpy() == 1].groupby("Individual", observed=True).size()
     out["median_post_steps"] = float(post.median())
     out["zebras_with_post_steps"] = int((post > 0).sum())
     out["zebras_keeping_min_post_steps"] = int((post >= MIN_POST_STEPS).sum())
     out["steps"] = int(len(df))
-    out["post_tracks"] = sorted(post.index[post > 0].astype(str))
-    out["post_tracks_keeping"] = sorted(post.index[post >= MIN_POST_STEPS].astype(str))
+    out["post_individuals"] = sorted(post.index[post > 0].astype(str))
+    out["post_individuals_keeping"] = sorted(post.index[post >= MIN_POST_STEPS].astype(str))
     return out
 
 
@@ -560,42 +568,17 @@ def step_length_sweep(study, data_root=None, lengths=None, *, log=print):
                "animals": int(r["individuals"]), "turns_null": r["null_mean"],
                "turns_null_lo": r["null_lo"], "turns_null_hi": r["null_hi"]}
         if study == "zebra_group_escape":
-            row.update(zebra_step_stats(data.load_steps(study, data_root=data_root,
-                                                        step_length=length)))
+            row.update(zebra_step_stats(data.zebra_steps(data_root, length, every_step=True)))
         rows.append(row)
         log(f"{study} at {length}: r = {r['r']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}], "
             f"{r['individuals']} animals ({time.time() - t0:.0f} s)")
     return pd.DataFrame(rows)
 
 
-#: The concentration terms of the zebra "+ neighbor alignment" model (all of
-#: them; own speed is a straight line on the log scale, so there is no
-#: ``SpeedSq``), with the labels of the step-length figure.
-ZEBRA_MODEL_KAPPA_TERMS = (
-    ("Approach", "Approach"), ("SpeedZ", "Own speed"),
-    ("NeighborSpeedZ", "Neighbor speed"), ("DistanceZ", "Neighbor distance"),
-    ("AlignmentZ", "Neighbor alignment"), ("Approach:SpeedZ", "Approach × own speed"),
-    ("Approach:NeighborSpeedZ", "Approach × neighbor speed"),
-    ("Approach:DistanceZ", "Approach × distance"),
-    ("Approach:AlignmentZ", "Approach × alignment"))
-
-
 def zebra_effect_table(fits):
-    """Every concentration term of the zebra model (link scale, per SD of
-    its predictor in that fit's table) and the approach effect on the mean
-    direction (degrees), for each fit of ``fits`` (``{label: idata}``):
-    posterior mean, :data:`PROB` interval and SD."""
-    rows = []
-    for fit_label, idata in fits.items():
-        post = idata.posterior
-        draws = {(label, "kappa"): read_parameter(f"kappa_{name}")(post)
-                 for name, label in ZEBRA_MODEL_KAPPA_TERMS}
-        draws[("Approach", "mu")] = in_degrees(read_parameter("Approach"))(post)
-        for (name, kind), d in draws.items():
-            mean, lo, hi, sd = summarize_draws(d, kind)
-            rows.append({"fit": fit_label, "effect": name, "kind": kind, "mean": mean,
-                         "lo": lo, "hi": hi, "sd": sd})
-    return pd.DataFrame(rows)
+    """The coefficients of the full zebra model in each fit of ``fits`` (``{label: idata}``),
+    on the log scale and per SD of the predictor in the table of that fit."""
+    return effect_table("zebra_group_escape", fits)
 
 
 # ----------------------------------------------------------------------

@@ -19,6 +19,7 @@ alternative fit, dark grey for observations, grey for the reference.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -45,7 +46,7 @@ PANEL_TITLES = {
     "locust_marching": "Locust density–order\n(9 BL steps)",
     "locust_decision": "Locust mixture\n(9 BL steps)",
     "bat_homing": "Bats\n(20 m steps)",
-    "zebra_group_escape": "Zebra, + neighbor alignment\n(5 m steps)",
+    "zebra_group_escape": "Zebras\n(5 m steps)",
     "beetle_light_pollution": "Beetles\n(successive trials)",
 }
 X_LABELS = {"body lengths": "Separation (body lengths)", "m": "Separation (m)",
@@ -94,6 +95,13 @@ THIN_PANELS = (("a", "locust_marching", "Locust density–order"),
                ("d", "zebra_group_escape", "Zebras (5 m)"))
 #: ``κ_μ`` of the effect names, set with a subscript in the figure's font.
 KAPPA_MU = r"$\mathregular{κ_μ}$"
+
+
+def subscripts(label):
+    """``label`` with the subscripts of ``κ_μ``, ``κ_neighbor``, ``κ_previous`` and ``κ_group`` set as such."""
+    return re.sub(r"κ_(\w+)", r"$\\mathregular{κ_{\1}}$", label)
+
+
 KAPPA_XLABEL = {"locust_marching": f"κ and {KAPPA_MU} (link scale)",
                 "locust_decision": "Concentration (link scale)",
                 "bat_homing": "Effect (link scale)",
@@ -115,7 +123,7 @@ def draw_forest(ax, rows, fits, colors, *, zero=0.0):
             ax.plot([r["lo"], r["hi"]], [y, y], color=color, lw=1.4, solid_capstyle="butt")
             ax.plot(r["mean"], y, "o", color=color, ms=3.5)
     ax.axvline(zero, color=GREY, lw=0.6, zorder=0)
-    ax.set_yticks(range(len(effects)), [e.replace("κ_μ", KAPPA_MU) for e in effects])
+    ax.set_yticks(range(len(effects)), [subscripts(e) for e in effects])
     ax.set_ylim(len(effects) - 0.5, -0.5)
     ax.tick_params(axis="y", length=0)
 
@@ -181,12 +189,14 @@ def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step"))
         n_k, n_m = kap["effect"].nunique(), mu["effect"].nunique()
         cell = outer[idx // 2, idx % 2].subgridspec(2, 1, height_ratios=[n_k + 1.6, n_m + 1.6],
                                                      hspace=0.55)
-        ax_k, ax_m = fig.add_subplot(cell[0]), fig.add_subplot(cell[1])
+        ax_k = fig.add_subplot(cell[0] if n_m else cell[:])
         draw_forest(ax_k, kap, fits, colors)
         ax_k.set_xlabel(KAPPA_XLABEL[key])
         ax_k.set_title(title)
-        draw_forest(ax_m, mu, fits, colors)
-        ax_m.set_xlabel("Mean direction (°)")
+        if n_m:
+            ax_m = fig.add_subplot(cell[1])
+            draw_forest(ax_m, mu, fits, colors)
+            ax_m.set_xlabel("Mean direction (°)")
         ax_k.text(-0.55, 1.08, f"{letter}.", transform=ax_k.transAxes, fontweight="bold",
                   fontsize=10, va="bottom")
     handles = [plt.Line2D([], [], color=c, lw=1.6) for c in colors]
@@ -323,7 +333,7 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
     gs = fig.add_gridspec(2, 1, height_ratios=[1, 1.25], hspace=0.62, left=0.09,
                           right=0.93, top=0.93, bottom=0.17)
     top = gs[0].subgridspec(1, 3, wspace=0.62)
-    bottom = gs[1].subgridspec(1, 2, width_ratios=[5.2, 1], wspace=0.25)
+    bottom = gs[1].subgridspec(1, 2, width_ratios=[3.4, 1], wspace=0.25)
     x = sweep["step_length"]
     # a. lag-1 autocorrelation
     ax = fig.add_subplot(top[0])
@@ -370,24 +380,22 @@ def plot_zebra_step_length(sweep, residual_lag1, effects,
         a.set_xlim(0, float(x.max()) + 1)
         a.text(-0.34, 1.06, f"{letter}.", transform=a.transAxes, fontweight="bold",
                fontsize=10, va="bottom")
-    # d. concentration effects, e. mean direction
+    # d, e. the coefficients of the two concentrations
     fits = list(fits)
-    dx = fig.add_subplot(bottom[0])
-    kap = effects[effects["kind"] == "kappa"]
-    draw_dodged_effects(dx, kap, fits, [label for _, label in posthoc.ZEBRA_MODEL_KAPPA_TERMS])
-    dx.set_ylabel("Concentration\n(log link, per SD)")
-    dx.set_title("Concentration effects")
+    dx, ex = fig.add_subplot(bottom[0]), fig.add_subplot(bottom[1])
+    for a, name in ((dx, "κ_neighbor"), (ex, "κ_previous")):
+        table = effects[effects["effect"].str.startswith(name)]
+        table = table.assign(effect=table["effect"].str.removeprefix(f"{name}: "))
+        draw_dodged_effects(a, table, fits, list(dict.fromkeys(table["effect"])))
+        a.set_title(f"Effects on {subscripts(name)}")
+    dx.set_ylabel("Effect (log link, per SD)")
     # one row of keys in headroom above the data
     low, high = dx.get_ylim()
     dx.set_ylim(low, high + 0.15 * (high - low))
     dx.legend(frameon=False, loc="upper right", ncols=len(fits), handletextpad=0.2,
               columnspacing=1.2, borderaxespad=0.2)
-    ex = fig.add_subplot(bottom[1])
-    draw_dodged_effects(ex, effects[effects["kind"] == "mu"], fits, ["Approach"])
-    ex.set_ylabel("Mean direction (°)")
-    ex.set_title("Mean direction")
     for letter, a in (("d", dx), ("e", ex)):
-        a.text(-0.08 if letter == "d" else -0.55, 1.06, f"{letter}.", transform=a.transAxes,
+        a.text(-0.1 if letter == "d" else -0.3, 1.06, f"{letter}.", transform=a.transAxes,
                fontweight="bold", fontsize=10, va="bottom")
     return fig
 

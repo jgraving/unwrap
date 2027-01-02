@@ -6,7 +6,7 @@ animal's path, so that the analysis can pair steps that are ``k`` apart and
 keep every ``k``-th step:
 
 * ``animal``: the unit of the permutation null and the bootstrap (a locust,
-  a bat tag, a zebra track or a beetle);
+  a bat tag, a zebra or a beetle);
 * ``run``: an uninterrupted stretch of steps (a locust's whole track, a
   bat's tracking segment, a zebra's steps between tracking breaks on one
   side of the approach, a beetle's trials under one light condition);
@@ -54,7 +54,7 @@ STUDIES = {
     "locust_decision": Study("locust_decision", "Locust mixture", 9.0,
                              "body lengths", "direction"),
     "bat_homing": Study("bat_homing", "Bats", 20.0, "m", "HeadingRadians"),
-    "zebra_group_escape": Study("zebra_group_escape", "Zebra, + neighbor alignment",
+    "zebra_group_escape": Study("zebra_group_escape", "Zebras",
                                 5.0, "m", "Heading"),
     "beetle_light_pollution": Study("beetle_light_pollution", "Beetles", 1.0,
                                     "trials", "HeadingRadians"),
@@ -145,12 +145,12 @@ def bat_steps(data_root=None, step_length=None):
                      df["resampled_row"].to_numpy())
 
 
-def zebra_steps(data_root=None, step_length=None):
-    """The zebra step table (``zebra_group_escape.data.build_step_table``),
-    at the study's 5 m steps unless ``step_length`` (m) is given. A step
-    continues the previous one when it starts at the frame where the
-    previous one ended; tracking breaks and the dropped steps across the
-    approach onset start a new run."""
+def zebra_steps(data_root=None, step_length=None, *, every_step=False):
+    """The steps that the full zebra model is fitted to: those that directly follow
+    another step (``zebra_group_escape.data.with_previous_heading``), at the study's 5 m unless
+    ``step_length`` (m) is given. ``every_step`` also includes the first step of each
+    uninterrupted sequence, which has no previous heading. Gaps in the tracking and the
+    start of the approach begin a new run."""
     from pathlib import Path
 
     from zebra_group_escape import data as zebra_data
@@ -158,14 +158,16 @@ def zebra_steps(data_root=None, step_length=None):
     kw = {} if step_length is None else {"step_length": float(step_length)}
     df = zebra_data.build_step_table(
         data_root=None if data_root is None else Path(data_root), **kw)
-    df = df.reset_index(drop=True)
-    track = df["Track"].astype(str).to_numpy()
+    df = (df if every_step else zebra_data.with_previous_heading(df)).reset_index(drop=True)
+    # not in the model, but in the tables that the fits are checked against
+    df["FocalSpeedSquared"] = zebra_data.standardize(df["FocalSpeed"] ** 2)
+    individual = df["Individual"].astype(str).to_numpy()
     new_run = np.ones(len(df), bool)
-    new_run[1:] = (track[1:] != track[:-1]) | (
+    new_run[1:] = (individual[1:] != individual[:-1]) | (
         df["FrameStart"].to_numpy()[1:] != df["FrameEnd"].to_numpy()[:-1])
     run = np.cumsum(new_run)
     pos = pd.Series(np.ones(len(df), int)).groupby(run).cumsum().to_numpy() - 1
-    return with_runs(df, track, run, pos)
+    return with_runs(df, individual, run, pos)
 
 
 def beetle_steps(data_root=None):
@@ -237,9 +239,9 @@ def trajectories(key, step_length, data_root=None):
         from zebra_group_escape import data as zebra_data
 
         out = []
-        for obs in zebra_data.OBSERVATIONS:
+        for flight in zebra_data.FLIGHTS:
             _, positions, _, segments, approach = zebra_data.flight_arrays(
-                obs, None if data_root is None else Path(data_root))
+                flight, None if data_root is None else Path(data_root))
             for xy, segment in zip(positions, segments):
                 seen = np.isfinite(xy).all(1)
                 piece = (2 * segment + approach)[seen]

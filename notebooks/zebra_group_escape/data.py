@@ -100,16 +100,19 @@ SAVED_COLUMNS = {
     "StepSeconds": "StepSeconds", "NeighborAlignment": "AlignmentZ",
     "NeighborDistance_m": "GroupDistance", "NeighborSpeed_mps": "NeighborSpeed",
     "FocalSpeed_mps": "Speed", "FocalSpeed": "SpeedZ", "SpeedSq": "SpeedSq",
-    "NeighborDistance": "DistanceZ", "NeighborSpeed": "NeighborSpeedZ"}
+    "NeighborDistance": "DistanceZ", "NeighborSpeed": "NeighborSpeedZ",
+    "PreviousHeading": "PreviousHeading", "RelativePreviousHeading": "OwnRel"}
 
 
 def saved_step_table(df):
     """The step table as it was when the fits were sampled, to check ``df`` against the
     fingerprint and the stored rows of that table (:func:`check_step_table`)."""
-    return df.assign(
+    df = df.assign(
         Condition=pd.Categorical(np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
                                  categories=["pre-approach", "post-approach"], ordered=True),
-        SpeedSq=standardize(df["FocalSpeed"] ** 2)).rename(columns=SAVED_COLUMNS)[list(SAVED_COLUMNS.values())]
+        SpeedSq=df["FocalSpeedSquared"] if "FocalSpeedSquared" in df else standardize(df["FocalSpeed"] ** 2))
+    columns = {name: saved for name, saved in SAVED_COLUMNS.items() if name in df}
+    return df.rename(columns=columns)[list(columns.values())]
 
 
 #: Fingerprint (:func:`unwrap.cache.data_fingerprint`) of the step table that the saved fits

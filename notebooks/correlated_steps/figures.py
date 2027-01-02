@@ -68,12 +68,11 @@ ZEBRA_STEP_STEM = "zebra_step_length"
 ZEBRA = "zebra_group_escape"
 #: The fits compared in ``supp_zebra_step_length``: figure label ->
 #: ``(step length in m, refit name in models.REFITS)``, where ``None`` is
-#: the study's own pinned 5 m fit (``fit.load_full``). All three use group
-#: predictors from the 3 nearest neighbors. ``--fit LABEL=NAME`` overrides
+#: the study's own pinned 5 m fit (``fit.load_full``). ``--fit LABEL=NAME`` overrides
 #: an entry in the ``zebra-step-length`` subcommand.
-ZEBRA_STEP_FITS = {"2 m": (2.0, "hac_zebra_masked2m_k3_log_lin_spread_M2"),
+ZEBRA_STEP_FITS = {"2 m": (2.0, "zebra_full_model_2m_steps"),
                    "5 m (paper)": (5.0, None),
-                   "5 m, every 2nd step": (5.0, "hac_zebra_masked5m_k3_log_lin_spread_M2_every2")}
+                   "5 m, every 2nd step": (5.0, "zebra_full_model_every_2nd_step")}
 #: the lags that are 10 m apart at 2 m and at 5 m
 LAG_10M = {2.0: 5, 5.0: 2}
 SWEEP_STUDIES = ("locust_marching", "locust_decision", ZEBRA, "bat_homing")
@@ -81,7 +80,7 @@ TRAJECTORY = ("locust_marching", "locust_decision", "bat_homing", "zebra_group_e
 EVERY2 = {"locust_marching": models.locust_refit("t_density * t_order", "every2"),
           "locust_decision": "hac_locust_direction_bimodal_every2",
           "bat_homing": "hac_bats_vmu_h2_every2",
-          "zebra_group_escape": "hac_zebra_masked5m_k3_log_lin_spread_M2_every2"}
+          "zebra_group_escape": "zebra_full_model_every_2nd_step"}
 
 
 def compute(data_root=None, *, group_loo=True, log=print):
@@ -277,9 +276,7 @@ def zebra_step_length_numbers(out):
                               "interval": [round_value(r["lo"]), round_value(r["hi"])]}
                 for _, r in rows.iterrows()}
 
-    effects = {f: {"kappa": summary(rows[rows["kind"] == "kappa"]),
-                   "mean_direction_deg": summary(rows[rows["kind"] == "mu"])}
-               for f, rows in out["effects"].groupby("fit", sort=False)}
+    effects = {f: summary(rows) for f, rows in out["effects"].groupby("fit", sort=False)}
     resid = {f"{length:g} m": {
         "lag1": round_value(t.iloc[0]["mean"], 4), "lag1_interval": [round_value(t.iloc[0]["lo"]),
                                                          round_value(t.iloc[0]["hi"])],
@@ -288,8 +285,6 @@ def zebra_step_length_numbers(out):
         "at_10m_interval": [round_value(t.iloc[1]["lo"]), round_value(t.iloc[1]["hi"])]}
         for length, t in out["residual"].items()}
     return {"fits": out["fits"], "effects": effects,
-            "approach_mean_direction_deg": {
-                f: effects[f]["mean_direction_deg"]["Approach"] for f in effects},
             "residual": resid,
             "steps": {f"{k:g} m": v for k, v in out["steps"].items()},
             "diagnostics": out["diagnostics"]}

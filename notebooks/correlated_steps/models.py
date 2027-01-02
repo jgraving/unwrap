@@ -21,7 +21,7 @@ class Refit:
     #: study key (:data:`data.STUDIES`)
     study: str
     #: model of that study: "final", a candidate right-hand side, "bimodal",
-    #: "vmu" or a zebra model name
+    #: "vmu" or "full" (the full zebra model)
     model: str
     #: keep every ``every``-th step of each run, starting at ``offset``
     every: int
@@ -66,20 +66,11 @@ REFITS = {
     # lake (13,573 steps, bat_homing #376); hac_bats_vmu_every2 in
     # unwrap-data was fit on the earlier 13,406-step table.
     "hac_bats_vmu_h2_every2": Refit("bat_homing", "vmu", 2, 0),
-    # The zebra model has group predictors from the 3 nearest neighbors
-    # (zebra_group_escape.data.NEIGHBOR_K); the all-neighbor every-second-step
-    # refit (hac_zebra_masked5m_M2_every2 in unwrap-data) is superseded.
-    # ``_log``: speed, neighbor speed and neighbor distance on the log scale,
-    # neighbor speed a shifted geometric mean (zebra_group_escape.data); the
-    # fits without ``_log`` used log1p and an arithmetic-mean neighbor speed.
-    # ``_lin``: own speed as a straight line (no SpeedSq), as in the study.
-    "hac_zebra_masked5m_k3_log_lin_spread_M2_every2": Refit("zebra_group_escape", "+ neighbor alignment",
-                                             2, 0),
-    # The same model on all steps of the 2 m table (step-length appendix):
-    # same formulas, priors, sampler settings and seed as the 5 m fit, with
-    # the predictors standardized within the 2 m table.
-    "hac_zebra_masked2m_k3_log_lin_spread_M2": Refit("zebra_group_escape", "+ neighbor alignment", 1, 0,
-                                      step_length=2.0),
+    # The full zebra model (zebra_group_escape.consensus.FULL_MODEL). A kept step keeps the
+    # heading of the step right before it as its previous heading.
+    "zebra_full_model_every_2nd_step": Refit("zebra_group_escape", "full", 2, 0),
+    # The same model with steps of 2 m instead of 5 m.
+    "zebra_full_model_2m_steps": Refit("zebra_group_escape", "full", 1, 0, step_length=2.0),
 }
 
 
@@ -105,9 +96,9 @@ def build(refit: Refit, df):
     if refit.study == "bat_homing":
         return bat_vmu_model(df)
     if refit.study == "zebra_group_escape":
-        from zebra_group_escape import models as zebra_models
+        from zebra_group_escape import consensus
 
-        return zebra_models.build_model(refit.model, df)
+        return consensus.build_model(df)
     raise KeyError(refit.study)
 
 
@@ -115,7 +106,7 @@ def build(refit: Refit, df):
 MODEL_LABELS = {"": "No predictors", "t_density": "Density", "t_order": "Order",
                 "t_density + t_order": "Density + Order", "t_density * t_order": "Density × Order",
                 "bimodal": "Two directions per individual", "vmu": "von Mises–uniform mixture",
-                "+ neighbor alignment": "+ neighbor alignment"}
+                "full": "Full model"}
 
 
 def refit_table(names=None):
