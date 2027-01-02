@@ -60,24 +60,41 @@ def simulate_rel_heading(idata, df, n_draws, rng):
     return out
 
 
+def simulate_headings(idata, df, n_draws, rng, spec=None, new_seed=None):
+    """``(n_draws, n_steps)`` simulated headings relative to the neighbor direction.
+
+    With ``spec`` the fit is a model of :mod:`consensus`, otherwise one of :mod:`models`.
+    Each step is simulated from its own predictors, including the observed previous heading.
+    With ``new_seed`` the zebras are new ones from the population."""
+    if spec is None:
+        return simulate_rel_heading(idata if new_seed is None else new_individuals(idata, new_seed),
+                                    df, n_draws, rng)
+    from . import consensus
+
+    total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
+    draws = rng.choice(total, size=min(n_draws, total), replace=False)
+    mu, kappa = (consensus.step_parameters(idata, df, draws, spec) if new_seed is None
+                 else consensus.new_zebra_parameters(idata, df, draws, new_seed, spec))
+    return rng.vonmises(mu, kappa) - df["GroupHeading"].to_numpy(float)
+
+
 #: Labels of the two periods (the ``Approach`` indicator).
 PERIODS = {0: "pre-approach", 1: "post-approach"}
 
 
-def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed):
+def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed, spec=None):
     """The population and the individual :func:`unwrap.predictive.predictive_check`.
 
     Population: ``n_bins`` quantile bins of ``key`` before and after the approach,
-    with headings simulated for zebras drawn from the population (:func:`new_individuals`). Individual:
+    with headings simulated for zebras drawn from the population (:func:`simulate_headings`). Individual:
     each zebra before and after, with simulated headings of the same zebra. Also returns
     the rows of each population group.
     """
     rng = np.random.default_rng(seed)
-    rel_new = simulate_rel_heading(new_individuals(idata, seed), df, n_draws, rng)
-    rel_same = simulate_rel_heading(idata, df, n_draws, rng)
+    rel_new = simulate_headings(idata, df, n_draws, rng, spec, new_seed=seed)
+    rel_same = simulate_headings(idata, df, n_draws, rng, spec)
     rel_obs = df["RelHeading"].to_numpy(float)
-    tracks = group_draws(idata, "1|Track")[1]
-    individual = np.array([tracks.index(t) for t in df["Track"].astype(str)])
+    individual, tracks = pd.factorize(df["Track"].astype(str), sort=True)
     period = df["Approach"].to_numpy(int)
     bins = quantile_bins(key, n_bins)
     pop = predictive_check(rel_obs, rel_new, {"Condition": period, "bin": bins},
@@ -92,7 +109,7 @@ def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed):
 
 
 def ppc_stats(idata, df, *, n_draws=400, n_bins=8,
-              hdi_prob=SUMMARY_HDI_PROB, seed=123):
+              hdi_prob=SUMMARY_HDI_PROB, seed=123, spec=None):
     """Posterior predictive check of how closely the zebras follow the group.
 
     The mean resultant length of the heading relative to the group direction,
@@ -103,13 +120,13 @@ def ppc_stats(idata, df, *, n_draws=400, n_bins=8,
     """
     alignment = df["GroupAlignment"].to_numpy(float)
     pop, indiv, rows = run_checks(idata, df, alignment, "resultant_length", n_draws=n_draws,
-                                  n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
+                                  n_bins=n_bins, hdi_prob=hdi_prob, seed=seed, spec=spec)
     pop["alignment"] = [float(alignment[r].mean()) for r in rows]
     return pop, indiv
 
 
 def ppc_individual_alignment(idata, df, *, n_draws=400,
-                             n_bins=3, hdi_prob=SUMMARY_HDI_PROB, seed=123):
+                             n_bins=3, hdi_prob=SUMMARY_HDI_PROB, seed=123, spec=None):
     """Posterior predictive check of each zebra's alignment effect.
 
     As :func:`ppc_stats`, in ``n_bins`` bins at the quantiles of each zebra's
@@ -117,7 +134,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400,
     two steps are left out. Returns one row per zebra, period and bin.
     """
     rng = np.random.default_rng(seed)
-    rel_pp = simulate_rel_heading(idata, df, n_draws, rng)
+    rel_pp = simulate_headings(idata, df, n_draws, rng, spec)
     rel_obs = df["RelHeading"].to_numpy(float)
     alignment = df["GroupAlignment"].to_numpy(float)
     groups = df.groupby([df["Track"].astype(str).to_numpy(), df["Approach"].to_numpy(int)])
@@ -136,7 +153,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400,
 
 def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
                         n_bins=8, hdi_prob=SUMMARY_HDI_PROB,
-                        seed=123):
+                        seed=123, spec=None):
     """Posterior predictive check of the zebras' mean direction.
 
     As :func:`ppc_stats` for the circular mean of the heading relative to the
@@ -159,7 +176,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
     else:
         raise ValueError(f"by must be 'alignment' or 'group_direction', not {by!r}")
     pop, indiv, rows = run_checks(idata, df, key, "mean_direction", n_draws=n_draws,
-                                  n_bins=n_bins, hdi_prob=hdi_prob, seed=seed)
+                                  n_bins=n_bins, hdi_prob=hdi_prob, seed=seed, spec=spec)
     angles = ["observed", "ppc_mean", "ppc_low", "ppc_high"]
     for table in (pop, indiv):
         table[angles] = np.rad2deg(table[angles])

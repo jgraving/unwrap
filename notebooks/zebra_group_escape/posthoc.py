@@ -1,4 +1,4 @@
-"""Post-hoc computations for the zebra group-escape notebook.
+"""Post-hoc computations for the fits of :mod:`models` and the predictive checks.
 
 Each function computes everything one figure or table shows; the drawing is in
 ``plots.py``. The code is split by topic, and this module re-exports every name,
@@ -7,10 +7,10 @@ so callers keep using ``posthoc.<name>``:
 * ``step_terms``:       building blocks shared by the modules below;
 * ``directions``:       mean directions and concentrations per zebra;
 * ``model_comparison``: the convergence gate and the leave-one-out tables;
-* ``response_curves``:  the response against alignment, speed and distance;
-* ``joint_density``:    the density for pairs of predictors;
 * ``ppc``:              the posterior predictive checks;
 * ``decomposition``:    the direct and mediated parts of the approach response.
+
+The results of the consensus fits are in ``consensus_results``.
 """
 # ruff: noqa: F401  (this module re-exports every name it ever had)
 import numpy as np
@@ -35,19 +35,6 @@ from .model_comparison import (  # noqa: E402
     gate_table,
     population_table,
     pareto_k_table,
-)
-from .response_curves import (  # noqa: E402
-    speed_density_curves,
-    predictor_density_curves,
-    approach_effects,
-    group_summary_stats,
-    relative_heading_densities,
-    relative_densities_over_range,
-    individual_density_curves,
-)
-from .joint_density import (  # noqa: E402
-    joint_density_grid,
-    joint_density_peaks,
 )
 from .ppc import (  # noqa: E402
     ppc_stats,

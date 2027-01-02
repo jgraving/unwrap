@@ -1,37 +1,7 @@
-"""Following the neighbors or holding course? A consensus model of the zebras.
+"""Do zebras follow their neighbors, or keep to a direction of their own? A consensus model of the zebras.
 
-The density of a heading has one term for the neighbor direction and one for the
-zebra's own heading on its previous step::
-
-    log p(y[t]) = kappa_nbr cos(y[t] - neighbors[t]) + kappa_own cos(y[t] - y[t-1]) + const
-
-The sum of the two cosines is one cosine, so the heading is von Mises. Its mean direction
-and its concentration are the direction and the length of
-
-    V[t] = kappa_nbr (cos, sin)(neighbors[t]) + kappa_own (cos, sin)(y[t-1]),
-
-so the concentration is lower when the two directions disagree. This is the consensus
-error model of Rivest et al. (2016, JRSS C) and the directional part of the random walk
-of Nicosia et al. (2017, CSDA, eq. 5), with one target. ``kappa_nbr`` is called following
-and ``kappa_own`` persistence. Both are log-linear in the approach, with an intercept and
-an approach effect for each zebra. As ``kappa_own`` goes to 0 the model becomes "Approach
-only" of the study, without the shifts of the mean direction from the neighbors'.
-
-Zebras that all keep to one course look as if they follow each other. ``course=True`` adds
-a third term, a fixed vector for each flight and period (a direction that all its zebras
-share, and how strongly they keep to it).
-
-The models (:data:`MODELS`) add one idea at a time:
-
-* ``consensus``: the model above (3 in the study's sequence, after the two Bambi models);
-* ``neighbors``: one cosine per neighbor, ``kappa_nbr mean_j cos(y[t] - neighbor_j[t])``, so
-  neighbors that face different ways count less. The mean of their vectors is the neighbor
-  direction times the neighbor alignment R, so this is ``consensus`` with ``kappa_nbr R``;
-* ``predictors``: following also depends on the zebra's speed, the neighbors' speed and
-  their distance, and persistence on the zebra's speed, each with an approach interaction.
-  With a course, its strength depends on the zebra's speed too.
-
-``_course`` adds the shared course, and ``_slopes`` a slope per zebra for every predictor.
+The models are those of ``consensus.py`` in the study folder, with and without the direction that
+all zebras of a flight share (``_course``) and with a slope per zebra for every predictor (``_slopes``).
 
 Fits (:data:`FITS`), all to the same steps as ``previous_heading.py``, with the neighbors
 during the step (``same``), in the last half second before it (``just_before``) or during
@@ -41,12 +11,13 @@ Answer: with the neighbors during the step or in the half second before it, zebr
 their neighbors more closely after the approach in every model. In ``predictors_course``
 the change in log following is 1.47 [1.29, 1.63] and 1.25 [0.99, 1.52]. With the neighbors
 of the previous step it is not clear: 0.44 [-0.12, 1.06]. Most of the increase goes with the
-zebras' speed. ``same_predictors_course`` predicts a held-out zebra better than the study's
-full model by 1,212 ELPD (SE 129, 58 of 59 zebras), and the total effect of the approach is
+zebras' speed. ``same_predictors_course`` is the full model of the study. It predicts a held-out
+zebra better than the earlier Bambi model ``+ neighbor alignment`` of ``fit.py`` by 1,212 ELPD
+(SE 129, 58 of 59 zebras), and the total effect of the approach is
 nearly the same (+0.89 [0.65, 1.10] and +0.93 [0.68, 1.16]).
 
-Recovery: a model without the shared course finds an increase in following in 5 of 5 data
-sets that have none, only a course that the zebras of a flight share. The model with it
+Recovery: a model without the shared direction finds an increase in following in 5 of 5 data
+sets that have none, only a direction that the zebras of a flight share. The model with it
 finds none. 8 of the 40 fits to simulated data failed a convergence gate (at most 6
 divergences, R-hat 1.021), and the pattern is the same without them.
 
@@ -61,7 +32,7 @@ Stages::
     python notebooks/zebra_group_escape/checks/consensus.py collect --out DIR [--results DIR]
 
 ``recover`` simulates headings from known coefficients (:data:`SCENARIOS`) along the
-observed neighbor directions, and fits the models with and without the shared course.
+observed neighbor directions, and fits the models with and without the shared direction.
 """
 from __future__ import annotations
 
@@ -69,7 +40,6 @@ import argparse
 import json
 import sys
 import time
-from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -80,54 +50,20 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import circular_mean
-from unwrap.intervals import linear_hdi
 from zebra_group_escape import models
 from zebra_group_escape.checks import previous_heading
-from zebra_group_escape.step_terms import SUMMARY_HDI_PROB
-
-SEED = 42
-
-
-@dataclass(frozen=True)
-class Spec:
-    """What a consensus model has: the predictors of each part, whether each neighbor counts
-    on its own, the shared course and a slope per zebra for the predictors."""
-    nbr: tuple = ()
-    own: tuple = ()
-    each_neighbor: bool = False
-    course: bool = False
-    course_speed: bool = False
-    slopes: bool = False
-
-    def coefficients(self):
-        """``[(part, term)]`` of the log concentrations, in a fixed order."""
-        return [(part, term) for part in PARTS for t in [getattr(self, part)]
-                for term in ("Intercept", "Approach", *t, *(f"Approach:{x}" for x in t))]
-
-    def varies(self, term):
-        """Whether a coefficient differs between zebras."""
-        return term in ("Intercept", "Approach") or (self.slopes and ":" not in term)
+from zebra_group_escape.consensus import (
+    MODELS, PARTS, SEED, Spec, build_model, course_code, gate, group_loo, new_zebra_parameters, sample,
+    step_parameters, unit,
+)
+from zebra_group_escape.consensus_results import approach_effect, coefficient_table, weight_effect
 
 
-NEIGHBOR_TERMS = ("SpeedZ", "NeighborSpeedZ", "DistanceZ")
-MODELS = {"consensus": Spec(), "consensus_course": Spec(course=True),
-          "neighbors": Spec(each_neighbor=True), "neighbors_course": Spec(each_neighbor=True, course=True),
-          "predictors": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True),
-          "predictors_course": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True),
-          "predictors_course_slopes": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True, True)}
 #: name -> (steps of ``previous_heading.VERSIONS``, model)
 FITS = {f"{timing}_{model}": (timing, model)
         for model in ("approach_only", *MODELS) for timing in ("same", "just_before", "before")}
-#: The two log concentrations.
-PARTS = {"nbr": "following", "own": "persistence"}
 #: The coefficients of ``consensus``.
 COEFFICIENTS = tuple(f"{part}_{term}" for part in PARTS for term in ("Intercept", "Approach"))
-#: Prior SD of each coefficient and scale of its differences between zebras, those of the
-#: study's intercept and approach effect.
-PRIORS = {"Intercept": (np.log(2.0), 1.0, 2.0), "Approach": (0.0, 2.0, 1.0),
-          "slope": (0.0, 1.0, 1.0)}
-#: Prior SD of each component of the shared course.
-COURSE_SD = 3.0
 
 #: Simulated coefficients, in the order of :data:`COEFFICIENTS`. The levels are near the
 #: maximum likelihood estimates for the observed steps without differences between
@@ -139,352 +75,6 @@ COURSE_LENGTH = (1.35, 4.0)
 #: Simulated SDs between zebras.
 SIMULATED_SD = (0.4, 0.3, 0.4, 0.3)
 RECOVERY_SAMPLING = {"draws": 1000, "tune": 1000, "chains": 4, "target_accept": 0.95}
-
-
-def unit(angle):
-    return np.exp(1j * np.asarray(angle, float))
-
-
-def course_code(df):
-    """The flight and period of each step as a number, and their labels."""
-    label = df["Observation"].astype(str) + np.where(df["Approach"] == 1, ", after", ", before")
-    return pd.factorize(label, sort=True)
-
-
-def column(df, term):
-    """The values of a term (``"Intercept"``, a column, or an interaction) at each step."""
-    out = np.ones(len(df))
-    for name in () if term == "Intercept" else term.split(":"):
-        out = out * df[name].to_numpy(float)
-    return out
-
-
-def neighbor_vector(df, spec):
-    """The neighbor direction as a complex number, times the alignment if each neighbor counts."""
-    return unit(df["GroupHeading"]) * (df["GroupAlignment"].to_numpy(float) if spec.each_neighbor else 1.0)
-
-
-def build_model(df, spec=Spec()):
-    """The consensus model ``spec`` on ``df``."""
-    import pymc as pm
-    import pytensor.tensor as pt
-
-    zebra, tracks = pd.factorize(df["Track"].astype(str), sort=True)
-    target = {"nbr": neighbor_vector(df, spec), "own": unit(df["PreviousHeading"])}
-    coords = {"zebra": tracks}
-    if spec.course:
-        code, labels = course_code(df)
-        coords.update(course=labels, axis=["cos", "sin"])
-    with pm.Model(coords=coords) as model:
-        eta = dict.fromkeys(PARTS, 0.0)
-        for part, term in spec.coefficients():
-            name = f"{part}_{term}"
-            center, sd, between = PRIORS.get(term, PRIORS["slope"])
-            value = pm.Normal(name, center, sd)
-            if spec.varies(term):
-                sigma = pm.HalfNormal(f"{name}_sd", between)
-                z = pm.Normal(f"{name}_z", 0, 1, dims="zebra")
-                value = pm.Deterministic(f"{name}_zebra", value + sigma * z, dims="zebra")[zebra]
-            eta[part] = eta[part] + value * column(df, term)
-        C = sum(pt.exp(eta[part]) * u.real for part, u in target.items())
-        S = sum(pt.exp(eta[part]) * u.imag for part, u in target.items())
-        if spec.course:
-            c = pm.Normal("course_vector", 0, COURSE_SD, dims=("course", "axis"))
-            size = pt.exp(pm.Normal("course_SpeedZ", 0, 1) * df["SpeedZ"].to_numpy(float)) if spec.course_speed else 1.0
-            C, S = C + c[code, 0] * size, S + c[code, 1] * size
-        pm.VonMises("Heading", pt.arctan2(S, C), pt.sqrt(C**2 + S**2 + 1e-12),
-                    observed=df["Heading"].to_numpy(float))
-    return model
-
-
-def sample(model, **settings):
-    import pymc as pm
-
-    with model:
-        return pm.sample(progressbar=False, nuts_sampler="numpyro",
-                         nuts_sampler_kwargs={"chain_method": "vectorized"}, **settings)
-
-
-def gate(idata):
-    """Divergences, and R-hat and bulk ESS of every sampled quantity."""
-    from unwrap.diagnostics import check_convergence
-
-    check = check_convergence(idata, [], var_names=list(idata.posterior.data_vars), min_ess_tail=0)
-    return {"divergences": check.divergences, "flagged": len(check.failed),
-            "max_r_hat": check.max_rhat, "min_ess_bulk": check.min_ess_bulk}
-
-
-def draws_of(idata, name):
-    a = idata.posterior[name].transpose("chain", "draw", ...).to_numpy()
-    return a.reshape(-1, *a.shape[2:])
-
-
-def zebra_coefficients(idata, spec):
-    """``(draws, zebras, coefficients)`` of every zebra, and the zebras."""
-    tracks = [str(t) for t in idata.posterior["zebra"].to_numpy()]
-    b = [draws_of(idata, f"{p}_{t}_zebra") if spec.varies(t) else
-         np.repeat(draws_of(idata, f"{p}_{t}")[:, None], len(tracks), 1) for p, t in spec.coefficients()]
-    return np.stack(b, -1), tracks
-
-
-def log_concentrations(b, df, spec):
-    """``{part: log concentration}`` of each step, for ``b`` of ``(..., steps or 1, coefficients)``."""
-    eta = dict.fromkeys(PARTS, 0.0)
-    for k, (part, term) in enumerate(spec.coefficients()):
-        eta[part] = eta[part] + b[..., k] * column(df, term)
-    return eta
-
-
-def resultant(b, df, spec=Spec(), course=0.0):
-    """The vector V of each step as a complex number."""
-    eta = log_concentrations(b, df, spec)
-    return (np.exp(eta["nbr"]) * neighbor_vector(df, spec)
-            + np.exp(eta["own"]) * unit(df["PreviousHeading"]) + course)
-
-
-def course_of(idata, df, draws):
-    """The shared course of each step, ``(draws, steps)``, or 0 without one."""
-    if "course_vector" not in idata.posterior:
-        return 0.0
-    labels = [str(v) for v in idata.posterior["course"].to_numpy()]
-    code, names = course_code(df)
-    j = np.array([labels.index(n) for n in names])[code]
-    c = draws_of(idata, "course_vector")[draws]
-    c = c[:, j, 0] + 1j * c[:, j, 1]
-    if "course_SpeedZ" in idata.posterior:
-        c = c * np.exp(draws_of(idata, "course_SpeedZ")[draws][:, None] * df["SpeedZ"].to_numpy(float))
-    return c
-
-
-def step_parameters(idata, df, draws, spec):
-    """``(draws, steps)`` mean direction and concentration of every step."""
-    b, tracks = zebra_coefficients(idata, spec)
-    j = np.array([tracks.index(t) for t in df["Track"].astype(str)])
-    V = resultant(b[draws][:, j], df, spec, course_of(idata, df, draws))
-    return np.angle(V), np.abs(V)
-
-
-def population(idata, draws, spec):
-    """``(draws, coefficients)`` means and SDs between zebras (0 for a shared coefficient)."""
-    names = spec.coefficients()
-    mean = np.stack([draws_of(idata, f"{p}_{t}")[draws] for p, t in names], -1)
-    sd = np.stack([draws_of(idata, f"{p}_{t}_sd")[draws] if spec.varies(t) else np.zeros(len(mean))
-                   for p, t in names], -1)
-    return mean, sd
-
-
-def population_coefficients(idata, draws, n, rng, spec):
-    """Coefficients of ``n`` zebras drawn from the population for each draw."""
-    mean, sd = population(idata, draws, spec)
-    return mean[:, None] + sd[:, None] * rng.standard_normal((len(mean), n, mean.shape[1]))
-
-
-def new_zebra_parameters(idata, df, draws, seed, spec):
-    """:func:`step_parameters` for zebras drawn from the population."""
-    zebra, tracks = pd.factorize(df["Track"].astype(str))
-    b = population_coefficients(idata, draws, len(tracks), np.random.default_rng(seed), spec)
-    V = resultant(b[:, zebra], df, spec, course_of(idata, df, draws))
-    return np.angle(V), np.abs(V)
-
-
-def summary_rows(draws, prob=SUMMARY_HDI_PROB):
-    """Mean, HDI and probability of a positive value of each entry of ``{quantity: draws}``."""
-    return pd.DataFrame([{"quantity": name, "mean": float(v.mean()),
-                          **dict(zip(("lo", "hi"), linear_hdi(v, prob))),
-                          "probability_above_0": float((v > 0).mean())} for name, v in draws.items()])
-
-
-def coefficient_table(idata, spec=Spec()):
-    """The population coefficients (log scale) and their SDs between zebras, and the length
-    of the shared courses (at the average speed)."""
-    d = {f"{p}_{t}": draws_of(idata, f"{p}_{t}") for p, t in spec.coefficients()}
-    d.update({f"{p}_{t}_sd": draws_of(idata, f"{p}_{t}_sd") for p, t in spec.coefficients() if spec.varies(t)})
-    if spec.course:
-        c = draws_of(idata, "course_vector")
-        for k, label in enumerate(idata.posterior["course"].to_numpy()):
-            d[f"course length, {label}"] = np.hypot(c[:, k, 0], c[:, k, 1])
-        if spec.course_speed:
-            d["course_SpeedZ"] = draws_of(idata, "course_SpeedZ")
-    return summary_rows(d)
-
-
-def mediators_of(spec):
-    """The factors of the approach effect besides the approach itself, and their columns."""
-    out = {}
-    if spec.nbr:
-        out.update({"Speed": ["SpeedZ", "NeighborSpeedZ"], "Neighbor distance": ["DistanceZ"]})
-    if spec.each_neighbor:
-        out["Neighbor alignment"] = ["GroupAlignment"]
-    out[OWN] = ["OwnRel"]
-    if spec.course:
-        out[COURSE] = ["course_step"]
-    return out
-
-
-OWN, COURSE = "Own previous heading", "Shared course"
-
-
-def approach_effect(idata, df, spec=Spec(), *, n_draws=400, n_pairs=800, n_individuals=8,
-                    prob=SUMMARY_HDI_PROB, seed=0):
-    """The approach effect on the density at the neighbor direction, and its split.
-
-    The split is that of the study (:func:`unwrap.mediation.split_effect`) for zebras
-    drawn from the population. ``Direct`` is the change in both concentrations that the
-    predictors do not explain. The approach also changes where a zebra was heading before the step
-    and the course that its flight shares, and neither is following, so both are factors.
-    ``Without own heading and course`` is the effect with both as before the approach."""
-    from unwrap.mediation import split_effect
-    from zebra_group_escape.step_terms import window_density
-
-    rng = np.random.default_rng(seed)
-    total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
-    draws = rng.choice(total, min(n_draws, total), replace=False)
-    b = population_coefficients(idata, draws, n_individuals, rng, spec)[:, :, None]
-    # every step's course relative to its neighbor direction; course_step is its row
-    steps = df.reset_index(drop=True).assign(course_step=np.arange(len(df)))
-    course = course_of(idata, df, draws) * unit(-df["GroupHeading"]) if spec.course else None
-
-    def response(table):
-        table = table.assign(GroupHeading=0.0, PreviousHeading=table["OwnRel"])
-        c = course[:, None, table["course_step"].to_numpy(int)] if spec.course else 0.0
-        V = resultant(b, table, spec, c)
-        return window_density(np.angle(V), np.abs(V)).mean((1, 2))
-
-    mediators = mediators_of(spec)
-    columns = [c for cs in mediators.values() for c in cs]
-    split = split_effect(response, steps[["Approach", *columns]], "Approach", mediators, n_pairs=n_pairs, seed=rng)
-    everything = frozenset(split.contributions)
-    rows = {**split.contributions, "Total": split.total, "Before the approach": split.control,
-            "After the approach": split.treated,
-            "Without own heading": split.responses[everything - {OWN}] - split.control,
-            "Without own heading and course": split.responses[everything - {OWN, COURSE}] - split.control}
-    return summary_rows(rows, prob)
-
-
-def weight_effect(idata, df, spec=Spec(), *, n_draws=1000, n_pairs=800, prob=SUMMARY_HDI_PROB, seed=0):
-    """The approach effect on each concentration, on the log scale, and its split.
-
-    For the average zebra and the predictors of the steps of each period. ``kappa before``
-    and ``kappa after`` are the geometric means over those steps."""
-    from unwrap.mediation import split_effect
-
-    total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
-    draws = np.linspace(0, total - 1, min(n_draws, total)).astype(int)
-    b, tables = population(idata, draws, spec)[0][:, None], []
-    for part, name in PARTS.items():
-        terms = getattr(spec, part)
-        mediators = {k: [c for c in v if c in terms] for k, v in mediators_of(spec).items()}
-        mediators = {k: v for k, v in mediators.items() if v}
-
-        def response(table, part=part):
-            full = table.reindex(columns=["Approach", *NEIGHBOR_TERMS], fill_value=0.0)
-            return np.broadcast_to(log_concentrations(b, full, spec)[part], (len(b), len(table))).mean(-1)
-
-        if mediators:
-            split = split_effect(response, df[["Approach", *terms]], "Approach", mediators,
-                                 n_pairs=n_pairs, seed=seed)
-            parts, before, after = split.contributions, split.control, split.treated
-        else:
-            before, after = (response(pd.DataFrame({"Approach": [a]})) for a in (0.0, 1.0))
-            parts = {"Direct": after - before}
-        rows = {**parts, "Total": after - before, "kappa before": np.exp(before), "kappa after": np.exp(after)}
-        tables.append(summary_rows(rows, prob).assign(part=name))
-    return pd.concat(tables, ignore_index=True)
-
-
-def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=1024, seed=1):
-    """Log likelihood of each zebra's headings as a zebra that was left out, (draws, zebras).
-
-    The offsets of the coefficients that differ between zebras, standardized by their SDs,
-    are integrated out by importance sampling in every posterior draw. Fisher scoring finds
-    the mode of their posterior given the draw, and the points are quasi-random, from a
-    multivariate Student t around the mode. Points shared by all draws would miss the draws
-    with a small SD. Runs in JAX (double precision)."""
-    import jax
-    import jax.numpy as jnp
-    from jax.scipy.special import i0e, i1e
-    from scipy.special import gammaln
-    from scipy.stats import chi2, norm, qmc
-    from unwrap.integrals.adaptive.jax import enable_x64
-
-    b, tracks = zebra_coefficients(idata, spec)
-    mean, sd = population(idata, draws, spec)
-    vary = np.flatnonzero([spec.varies(t) for _, t in spec.coefficients()])
-    is_nbr = np.array([p == "nbr" for p, _ in spec.coefficients()])
-    course = np.broadcast_to(course_of(idata, df, draws), (len(mean), len(df)))
-    zebra, d, dof, wide = df["Track"].astype(str).to_numpy(), vary.size, 5, 1.3
-    u = np.clip(qmc.Sobol(d + 1, seed=seed).random(n_points), 1e-10, 1 - 1e-10)
-    t = norm.ppf(u[:, :d]) / np.sqrt(chi2.ppf(u[:, d:], dof) / dof)
-    log_t = (gammaln((dof + d) / 2) - gammaln(dof / 2) - 0.5 * d * np.log(dof * np.pi)
-             - 0.5 * (dof + d) * np.log1p((t**2).sum(-1) / dof))
-
-    @jax.jit
-    def zebra_log_lik(X, nbr, own, y, mean, sd, course, start):
-        def one(args):
-            m, s, c, z = args
-            design = X[:, vary] * s[vary]
-
-            def parts(z):  # the two terms of V: (..., steps)
-                eta = (X * is_nbr) @ m + z @ (design * is_nbr[vary]).T, (X * ~is_nbr) @ m + z @ (design * ~is_nbr[vary]).T
-                return jnp.exp(eta[0]) * nbr, jnp.exp(eta[1]) * own
-
-            def log_post(z):
-                V = sum(parts(z)) + c
-                k = jnp.abs(V)
-                return ((V * jnp.exp(-1j * y)).real - k - jnp.log(2 * jnp.pi * i0e(k))).sum(-1) - 0.5 * (z**2).sum(-1)
-
-            def scoring(z):
-                """Gradient of ``log_post`` and its expected curvature (positive definite)."""
-                n, o = parts(z)
-                V = n + o + c
-                k = jnp.maximum(jnp.abs(V), 1e-9)
-                J = n[:, None] * design * is_nbr[vary] + o[:, None] * design * ~is_nbr[vary]
-                R, e = i1e(k) / i0e(k), V / k
-                grad = (J * jnp.conj(jnp.exp(1j * y) - R * e)[:, None]).real.sum(0) - z
-                along, across = (J * jnp.conj(e)[:, None]).real, (J * jnp.conj(e)[:, None]).imag
-                H = (along.T * (1 - R / k - R**2)) @ along + (across.T * (R / k)) @ across + jnp.eye(d)
-                return grad, H
-
-            def step(z, _):
-                grad, H = scoring(z)
-                move = jnp.linalg.solve(H, grad)
-                tries = z + jnp.array([1.0, 0.5, 0.2, 0.05, 0.0])[:, None] * move
-                return tries[jnp.nanargmax(log_post(tries))], None
-
-            z, _ = jax.lax.scan(step, z, None, length=20)
-            # points z + t L', with L L' = wide * inverse curvature
-            A = jnp.linalg.cholesky(scoring(z)[1])
-            points = z + jnp.sqrt(wide) * jax.scipy.linalg.solve_triangular(A.T, t.T, lower=False).T
-            log_q = log_t + jnp.log(jnp.diag(A)).sum() - 0.5 * d * jnp.log(wide)
-            log_w = log_post(points) - 0.5 * d * jnp.log(2 * jnp.pi) - log_q
-            total = jax.scipy.special.logsumexp(log_w)
-            size = jnp.exp(2 * total - jax.scipy.special.logsumexp(2 * log_w)) / n_points
-            return total - jnp.log(n_points), size
-        return jax.lax.map(one, (mean, sd, course, start))
-
-    X = np.column_stack([column(df, t) for _, t in spec.coefficients()])
-    nbr, own = neighbor_vector(df, spec), unit(df["PreviousHeading"])
-    y, out, size = df["Heading"].to_numpy(float), *np.empty((2, len(mean), len(tracks)))
-    with enable_x64(True):
-        for i, track in enumerate(tracks):
-            r = np.flatnonzero(zebra == track)
-            start = (b[draws, i][:, vary] - mean[:, vary]) / sd[:, vary]
-            out[:, i], size[:, i] = zebra_log_lik(X[r], nbr[r], own[r], y[r], mean, sd, course[:, r], start)
-    print(f"importance sampling: effective share of the points, lowest {size.min():.2f}, median {np.median(size):.2f}")
-    return out, tracks
-
-
-def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
-    """Leave-one-zebra-out ELPD and Pareto k of every zebra."""
-    from unwrap.loo import psis_group_loo
-
-    chains, n = (idata.posterior.sizes[k] for k in ("chain", "draw"))
-    kept = np.arange(0, n, max(1, n * chains // n_draws))
-    draws = (np.arange(chains)[:, None] * n + kept).ravel()
-    log_lik, tracks = held_out_log_lik(idata, df, draws, spec, n_points)
-    res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), tracks)
-    return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
-                        index=pd.Index(np.asarray(res.groups).astype(str), name="Track"))
 
 
 # --- recovery -------------------------------------------------------------

@@ -268,27 +268,28 @@ zebra_group_escape:
       during the step it is 0.93, and 0.67 [0.54, 0.81] remains if the zebras'
       previous headings stay as they were before the approach. With the
       neighbors of the previous step, 0.05 [0.01, 0.10] of 0.40 remains. This
-      model predicts a held-out zebra better than the study's (ELPD +822, SE 109).
+      model was a step toward the model of the study, which has a concentration for
+      each direction.
     results:
       - zebra_group_escape/checks/results/consensus/effect.csv
       - zebra_group_escape/checks/results/consensus/comparison.csv
   - script: zebra_group_escape/checks/consensus.py
     drawing: compare
-    question: Do the zebras follow their neighbors, or do they only hold the same course?
+    question: Do the zebras follow their neighbors, or do they only share a direction?
     short: >-
       They follow their neighbors more closely after the approach, and they also
       keep more closely to their own heading. The change in following is not
       clear with the neighbors of the previous step.
     answer: >-
-      Each heading is drawn to three directions at once: the neighbors', the
-      zebra's own previous heading and a course that the zebras of a flight
-      share, each with its own concentration. After the approach, the logarithm
+      In the model of the study, each heading depends on three directions: the
+      neighbors', the zebra's own previous heading and a direction that the
+      zebras of a flight share, each with its own concentration. After the approach, the logarithm
       of the concentration toward the neighbors increases by 1.47 [1.29, 1.63] with the
       neighbors measured during the step, by 1.25 [0.99, 1.52] in the half
       second before it, and by 0.44 [-0.12, 1.06] on the previous step. In
-      simulated data, a model without the shared course finds an increase in
+      simulated data, a model without the shared direction finds an increase in
       following that is not there. The model predicts a held-out zebra better
-      than the study's (ELPD +1,212, SE 129).
+      than a model without the last two directions (ELPD +1,212, SE 129).
     results:
       - zebra_group_escape/checks/results/consensus/weights.csv
       - zebra_group_escape/checks/results/consensus/comparison.csv

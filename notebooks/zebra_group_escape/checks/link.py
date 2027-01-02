@@ -41,7 +41,6 @@ import pandas as pd
 from unwrap.link.numpy import softplus
 from zebra_group_escape import (
     data, decomposition, fit, joint_density, model_comparison, models, posthoc, ppc,
-    response_curves,
 )
 from zebra_group_escape.checks.alignment_measure import MODEL, elpd_difference, summarise_fit
 
@@ -73,8 +72,7 @@ def softplus_link():
     from unwrap.link.bambi import LINKS
 
     new = {"KAPPA_LINK": SOFTPLUS, "kappa_from_eta": softplus, "model_priors": softplus_priors}
-    modules = (models, posthoc, decomposition, joint_density, model_comparison, ppc,
-               response_curves)
+    modules = (models, posthoc, decomposition, joint_density, model_comparison, ppc)
     saved = [(m, name, getattr(m, name)) for m in modules for name in new if hasattr(m, name)]
     try:
         for m, name, _ in saved:

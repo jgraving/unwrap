@@ -530,6 +530,26 @@ def build_step_table(step_length=STEP_LENGTH_M, *,
     return df.reset_index(drop=True)
 
 
+def with_previous_heading(df):
+    """The steps of ``df`` (:func:`build_step_table`) that directly follow another step of the
+    same zebra, with the heading of that step (``PreviousHeading``) and its angle to the
+    neighbor direction (``OwnRel``). The predictors are standardized again over these steps.
+    """
+    before = df.set_index(["Track", "Step"])[["Heading", "FrameEnd"]].reindex(
+        list(zip(df["Track"], df["Step"] - 1)))
+    found = before["FrameEnd"].to_numpy(float) == df["FrameStart"].to_numpy(float)
+    out = df[found].reset_index(drop=True)
+    out["PreviousHeading"] = before["Heading"].to_numpy(float)[found]
+    out["OwnRel"] = wrap_pi(out["PreviousHeading"] - out["GroupHeading"])
+    out["AlignmentZ"] = standardized_alignment(out["GroupAlignment"])
+    for raw, z in (("Speed", "SpeedZ"), ("GroupDistance", "DistanceZ"), ("NeighborSpeed", "NeighborSpeedZ")):
+        v = np.log(out[raw])
+        out[z] = (v - v.mean()) / v.std()
+    sq = out["SpeedZ"] ** 2
+    out["SpeedSq"] = (sq - sq.mean()) / sq.std()
+    return out
+
+
 def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH_M,
                    max_step_s=60.0):
     """Spatial steps centred on regular times, for the time series.

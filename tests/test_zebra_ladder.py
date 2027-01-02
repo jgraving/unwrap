@@ -14,6 +14,8 @@ sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 models = pytest.importorskip("zebra_group_escape.models")
 modelslots = pytest.importorskip("zebra_group_escape.plots")
 zfig = pytest.importorskip("zebra_group_escape.figures")
+zfit = pytest.importorskip("zebra_group_escape.fit")
+consensus = pytest.importorskip("zebra_group_escape.consensus")
 
 LADDER = ["Approach only", "+ focal speed", "+ neighbor speed", "+ neighbor distance", "+ neighbor alignment"]
 
@@ -50,6 +52,12 @@ def test_cache_codes_and_labels():
 def test_every_fit_is_pinned():
     for code in (models.CACHE_CODES[m] for m in LADDER):
         for ext in ("nc", "meta.json"):
-            name = f"{zfig.GROUP_FIT_PREFIX}_{code}.{ext}"
-            assert len(zfig.GROUP_FIT_HASHES[name]) == 64
-    assert len(zfig.GROUP_FIT_M3_REVISION) == 40
+            assert len(zfit.PIN_SHA256[f"fit_cache/{zfit.CACHE_PREFIX}_{code}.{ext}"]) == 64
+
+
+def test_every_reported_fit_is_pinned_and_labelled():
+    for name, (file, _) in consensus.STUDY_FITS.items():
+        assert len(zfig.GROUP_FIT_HASHES[f"zebra_consensus_{file}.nc"]) == 64
+        assert name in modelslots.MODEL_LABELS
+    assert list(consensus.model_table()["model"]) == list(consensus.STUDY_FITS)
+    assert consensus.FULL == list(consensus.STUDY_FITS)[-1]

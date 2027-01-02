@@ -232,38 +232,16 @@ def bear_inputs(cache: Path, offline: bool) -> Path:
 
 
 def zebra_group_fits(cache: Path, offline: bool) -> Path:
-    """The five step-level zebra fits the zebra figure reads.
-
-    Their hashes and revisions are the ones ``zebra_group_escape/figures.py``
-    pins (``GROUP_FIT_HASHES``; M0-M2 at ``GROUP_FIT_REVISION``, M3 and M4
-    at ``GROUP_FIT_M3_REVISION``, of ``GROUP_FIT_REPO``), so the figure
-    script checks them again.
-    """
-    const = module_constants(NB / "zebra_group_escape" / "figures.py", "GROUP_FIT_HASHES",
-                             "GROUP_FIT_REVISION", "GROUP_FIT_M3_REVISION", "GROUP_FIT_REPO")
-    revisions = (const["GROUP_FIT_REVISION"], const["GROUP_FIT_M3_REVISION"])
-    repo = const["GROUP_FIT_REPO"]
+    """The fits of the step headings that the zebra figure reads, pinned in
+    ``zebra_group_escape/consensus.py``. The figure script checks them again."""
+    const = module_constants(NB / "zebra_group_escape" / "consensus.py", "PIN_REVISION", "PIN_SHA256")
     root = cache / "zebra-group-fits"
-    fit_dir = root / "fit_cache"
-    for name, expected in const["GROUP_FIT_HASHES"].items():
-        files = {f"fit_cache/{name}": expected}
-        if offline or (fit_dir / name).exists():
-            try:
-                pinned.fetch(root, files, revisions[0], repo=repo)
-            except (FileNotFoundError, ValueError) as exc:
-                raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
-            continue
-        errors = []
-        for revision in revisions:
-            try:
-                pinned.fetch(root, files, revision, download=True, repo=repo)
-                break
-            except Exception as exc:  # 404 at one revision, try the next
-                errors.append(f"{revision}: {exc}")
-        else:
-            raise ReproductionError(f"{name} not found at a pinned revision:\n  "
-                                    + "\n  ".join(errors))
-    return fit_dir
+    try:
+        pinned.fetch(root, const["PIN_SHA256"], const["PIN_REVISION"],
+                     download=not offline, repo=pinned.FITS_REPO)
+    except (OSError, ValueError) as exc:
+        raise ReproductionError(f"{exc} (--offline)" if offline else str(exc)) from exc
+    return root / "fit_cache"
 
 
 def zebra_before_after_fit(cache: Path, offline: bool) -> Path:
@@ -474,7 +452,7 @@ def targets(cache: Path, offline: bool, only: set | None,
                numbers=("beetle_light_pollution_supplements.json",),
                subcommand="supplements"),
         Target("zebra-group-escape-supplements", "notebooks/zebra_group_escape/figures.py",
-               {n: n for n in ("zebra_ppc.png", "zebra_density_curves.png",
+               {n: n for n in ("zebra_ppc.png", "zebra_concentrations.png", "zebra_density_curves.png",
                                "zebra_joint_density.png")},
                numbers=("zebra_group_escape_supplements.json",),
                subcommand="supplements"),
