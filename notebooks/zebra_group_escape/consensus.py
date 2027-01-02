@@ -33,6 +33,9 @@ The models (:data:`MODELS`) add one idea at a time:
   their distance, and persistence on the zebra's speed, each with an approach interaction.
   With a group direction, its strength depends on the zebra's speed too;
 * ``speed`` and ``neighbor_speed``: ``predictors`` with the first one or two of them;
+* ``full``: the full model of the study. The neighbor alignment is a predictor of following,
+  as the angular spread of the neighbors' headings, instead of multiplying it by R.
+  ``with_alignment`` and ``with_neighbor_speed`` are the steps before it;
 * ``persistence_speed`` and ``following_speed``: ``speed`` without the neighbor direction, and
   without the neighbor alignment.
 
@@ -103,6 +106,10 @@ class Spec:
 
 
 NEIGHBOR_TERMS = ("SpeedZ", "NeighborSpeedZ", "DistanceZ")
+#: The predictors of the concentration around the neighbor direction in the full model.
+#: ``AlignmentZ`` is the angular spread of the neighbors' headings with its sign reversed
+#: (:func:`data.alignment_predictor`), standardized.
+FULL_TERMS = (*NEIGHBOR_TERMS, "AlignmentZ")
 
 
 MODELS = {"following_course": Spec(own=None, course=True),
@@ -116,11 +123,16 @@ MODELS = {"following_course": Spec(own=None, course=True),
           "predictors": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True),
           "predictors_course": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True),
           "predictors_course_slopes": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True, True),
+          # the study's models with the neighbor alignment as a predictor: its angular spread
+          "with_alignment": Spec(("SpeedZ", "AlignmentZ"), ("SpeedZ",), False, True, True),
+          "with_neighbor_speed": Spec(("SpeedZ", "NeighborSpeedZ", "AlignmentZ"), ("SpeedZ",), False, True, True),
+          "full": Spec(FULL_TERMS, ("SpeedZ",), False, True, True),
           # the full model without one feature, in every part that it enters
-          "without_previous_heading": Spec(NEIGHBOR_TERMS, None, True, True, True),
-          "without_focal_speed": Spec(("NeighborSpeedZ", "DistanceZ"), (), True, True, False),
+          "full_without_group_mean_direction": Spec(FULL_TERMS, ("SpeedZ",)),
+          "full_without_previous_heading": Spec(FULL_TERMS, None, False, True, True),
+          "full_without_focal_speed": Spec(("NeighborSpeedZ", "DistanceZ", "AlignmentZ"), (), False, True, False),
           "without_alignment": Spec(NEIGHBOR_TERMS, ("SpeedZ",), False, True, True),
-          "without_neighbor_speed": Spec(("SpeedZ", "DistanceZ"), ("SpeedZ",), True, True, True)}
+          "full_without_neighbor_speed": Spec(("SpeedZ", "DistanceZ", "AlignmentZ"), ("SpeedZ",), False, True, True)}
 
 
 #: The two log concentrations.
@@ -399,18 +411,18 @@ STUDY_FITS = {"Approach only": ("same_marginal", None),
               "+ previous heading": ("same_persistence_course", MODELS["persistence_course"]),
               "+ focal speed": ("same_persistence_speed_course", MODELS["persistence_speed_course"]),
               "+ neighbor direction": ("same_following_speed_course", MODELS["following_speed_course"]),
-              "+ neighbor alignment": ("same_speed_course", MODELS["speed_course"]),
-              "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
-              "+ neighbor distance": ("same_predictors_course", MODELS["predictors_course"])}
+              "+ neighbor alignment": ("same_with_alignment", MODELS["with_alignment"]),
+              "+ neighbor speed": ("same_with_neighbor_speed", MODELS["with_neighbor_speed"]),
+              "+ neighbor distance": ("same_full", MODELS["full"])}
 #: The full model without one feature: the name of each fit. Without the neighbor direction,
 #: its alignment, speed and distance are gone too, so that model is "+ focal speed".
-DROP_ONE_FITS = {"previous heading": "same_without_previous_heading",
-                 "focal speed": "same_without_focal_speed",
+DROP_ONE_FITS = {"previous heading": "same_full_without_previous_heading",
+                 "focal speed": "same_full_without_focal_speed",
                  "neighbor direction": "same_persistence_speed_course",
                  "neighbor alignment": "same_without_alignment",
-                 "neighbor speed": "same_without_neighbor_speed",
-                 "neighbor distance": "same_neighbor_speed_course",
-                 "group mean direction": "same_predictors"}
+                 "neighbor speed": "same_full_without_neighbor_speed",
+                 "neighbor distance": "same_with_neighbor_speed",
+                 "group mean direction": "same_full_without_group_mean_direction"}
 #: The model whose results the study reports.
 FULL = "+ neighbor distance"
 #: The full model.
@@ -426,12 +438,12 @@ PIN_SHA256 = {
         "954ea4c3934356fd1d9a45913410492277011dc2086fb6f76e9c4922852169fd",
     "fit_cache/zebra_consensus_same_following_speed_course.nc":
         "7bad12dec9a97b1644c14a91176d74c5af4219b50c2f57a64338f9cb3d22dcce",
-    "fit_cache/zebra_consensus_same_speed_course.nc":
-        "f91b7d9ee6decb6d20451356844fbfb7c7d54d4f2f85434839027e75b4c8da7d",
-    "fit_cache/zebra_consensus_same_neighbor_speed_course.nc":
-        "f2ddb2304f73f68692dab0115dc16ed41969ee2f1419534388e98ce21d167311",
-    "fit_cache/zebra_consensus_same_predictors_course.nc":
-        "51a52aaecaee2ae78d5d1ba1745015d2108f360f90d6278de94bd3e75f60c436",
+    "fit_cache/zebra_consensus_same_with_alignment.nc":
+        "PENDING",
+    "fit_cache/zebra_consensus_same_with_neighbor_speed.nc":
+        "PENDING",
+    "fit_cache/zebra_consensus_same_full.nc":
+        "PENDING",
 }
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
@@ -491,7 +503,7 @@ def model_table():
             "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to a direction?"),
             "+ neighbor direction": ("the neighbor direction, with the zebra's speed as a predictor of following",
                                      "Do zebras also follow their neighbors?"),
-            "+ neighbor alignment": ("the neighbor alignment, which multiplies following (the same as one cosine per neighbor)",
+            "+ neighbor alignment": ("the neighbor alignment (angular spread of the neighbors' headings) on following",
                                 "Do neighbors that face different ways count less?"),
             "+ neighbor speed": ("the neighbors' speed", "Do zebras follow faster neighbors more closely?"),
             "+ neighbor distance": ("the distance to the neighbors",

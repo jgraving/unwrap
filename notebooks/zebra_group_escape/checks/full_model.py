@@ -11,8 +11,8 @@ choice changed, with the priors, sampler settings and seed of the study:
 * ``step2m``: steps of 2 m instead of 5 m;
 * ``softplus``: a softplus link for the concentrations of following and persistence, with
   priors matched by the concentrations that they imply (:meth:`consensus.Spec.prior`);
-* ``alignment_spread``: following depends on the angular spread of the neighbors'
-  headings as a predictor, instead of being multiplied by their alignment R;
+* ``alignment_r``: following is multiplied by the neighbor alignment R, instead of depending
+  on the angular spread of the neighbors' headings as a predictor;
 * ``speed_squared``: adds the square of the zebra's speed to both concentrations;
 * ``shift10cm``: 0.1 m instead of 0.05 m added to each neighbor's displacement.
 
@@ -45,7 +45,7 @@ from unwrap.loo import compare_elpd
 from zebra_group_escape import data, models
 from zebra_group_escape.checks.previous_heading import left_over_correlation, load_fit
 from zebra_group_escape.consensus import (
-    NEIGHBOR_TERMS, SEED, SPEC, build_model, gate, group_loo, sample, step_parameters,
+    FULL_TERMS, MODELS, SEED, SPEC, build_model, gate, group_loo, sample, step_parameters,
 )
 from zebra_group_escape.consensus_results import approach_effect, coefficient_table, weight_effect
 
@@ -53,8 +53,8 @@ RESULTS = Path(__file__).parent / "results" / "full_model"
 NEIGHBORS = {**{f"k{k}": k for k in (2, 4, 6, 8, 12)}, "all": "all"}
 THINNED = {f"every{n}_{start}": (n, start) for n in (2, 4, 8) for start in range(n)}
 SPECS = {"softplus": replace(SPEC, link="softplus"),
-         "alignment_spread": replace(SPEC, nbr=(*NEIGHBOR_TERMS, "AlignmentZ"), each_neighbor=False),
-         "speed_squared": replace(SPEC, nbr=(*NEIGHBOR_TERMS, "SpeedSq"), own=("SpeedZ", "SpeedSq"))}
+         "alignment_r": MODELS["predictors_course"],
+         "speed_squared": replace(SPEC, nbr=(*FULL_TERMS, "SpeedSq"), own=("SpeedZ", "SpeedSq"))}
 VARIANTS = ("study", *NEIGHBORS, "heading3", "step2m", *SPECS, "shift10cm", *THINNED)
 #: The variants whose held-out headings are those of the study.
 COMPARED = ("study", *NEIGHBORS, "heading3", *SPECS, "shift10cm")

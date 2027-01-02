@@ -21,7 +21,7 @@ writes its files to ``--out`` and is skipped if its ``gate_*.json`` exists::
     python notebooks/zebra_group_escape/checks/recovery.py run --out DIR --fits FITS --seeds 1 2 3 4 5
     python notebooks/zebra_group_escape/checks/recovery.py collect --out DIR
 
-``FITS`` is a folder with ``fit_same_predictors_course.nc`` and
+``FITS`` is a folder with ``fit_same_full.nc`` and
 ``fit_same_persistence_speed_course.nc`` of ``checks/consensus.py``.
 """
 from __future__ import annotations
@@ -48,11 +48,11 @@ from zebra_group_escape.consensus_results import weight_effect
 
 RESULTS = Path(__file__).resolve().parent / "results" / "recovery"
 #: The fit that each scenario takes its parameters from, and its model.
-SCENARIOS = {"following": "predictors_course", "constant_following": "predictors_course",
+SCENARIOS = {"following": "full", "constant_following": "full",
              "no_following": "persistence_speed_course"}
 #: The models that are fitted to each simulated data set.
-FITTED = {"full": "predictors_course", "without group mean direction": "predictors",
-          "without previous heading": "without_previous_heading"}
+FITTED = {"full": "full", "without group mean direction": "full_without_group_mean_direction",
+          "without previous heading": "full_without_previous_heading"}
 
 
 def truth_of(fits, scenario, df):

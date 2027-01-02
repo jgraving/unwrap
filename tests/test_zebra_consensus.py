@@ -19,7 +19,7 @@ def steps():
     n = 24
     return pd.DataFrame({"Track": np.repeat(["a-1", "a-2"], n // 2), "Observation": "a",
                          "GroupAlignment": rng.uniform(0, 1, n), "SpeedZ": rng.normal(size=n),
-                         "NeighborSpeedZ": rng.normal(size=n), "DistanceZ": rng.normal(size=n),
+                         "NeighborSpeedZ": rng.normal(size=n), "DistanceZ": rng.normal(size=n), "AlignmentZ": rng.normal(size=n),
                          "Step": np.tile(np.arange(n // 2), 2), "Approach": np.repeat([0, 1, 0, 1], n // 4),
                          **{c: rng.uniform(-3, 3, n) for c in ("Heading", "GroupHeading", "PreviousHeading")}})
 
@@ -171,15 +171,15 @@ def test_thinned_steps_use_every_step_once():
 
 def test_the_models_without_one_feature():
     """Each differs from the full model only in the terms of the feature that it leaves out."""
-    terms = {"without_previous_heading": lambda part, term: part == "own",
-             "without_focal_speed": lambda part, term: term.split(":")[-1] == "SpeedZ",
-             "without_alignment": lambda part, term: False,
-             "without_neighbor_speed": lambda part, term: term.split(":")[-1] == "NeighborSpeedZ"}
+    terms = {"full_without_previous_heading": lambda part, term: part == "own",
+             "full_without_focal_speed": lambda part, term: term.split(":")[-1] == "SpeedZ",
+             "without_alignment": lambda part, term: term.split(":")[-1] == "AlignmentZ",
+             "full_without_neighbor_speed": lambda part, term: term.split(":")[-1] == "NeighborSpeedZ"}
     for name, dropped in terms.items():
         spec = study.MODELS[name]
         assert spec.coefficients() == [c for c in study.SPEC.coefficients() if not dropped(*c)], name
-        assert spec.each_neighbor == (name != "without_alignment")
-        assert spec.course and spec.course_speed == (name != "without_focal_speed")
+        assert not spec.each_neighbor
+        assert spec.course and spec.course_speed == (name != "full_without_focal_speed")
 
 
 def test_the_simulated_headings_follow_the_known_parameters(steps):

@@ -12,7 +12,7 @@ from .consensus import (
     NEIGHBOR_TERMS, PARTS, SPEC, Spec, course_of, draws_of, log_concentrations, population,
     population_coefficients, resultant, unit, zebra_coefficients,
 )
-from .step_terms import SUMMARY_HDI_PROB, distance_to_z, speed_override, window_density
+from .step_terms import SUMMARY_HDI_PROB, alignment_to_z, distance_to_z, speed_override, window_density
 
 
 def summary_rows(draws, prob=SUMMARY_HDI_PROB):
@@ -212,7 +212,8 @@ def individual_concentrations(idata, df, spec=SPEC, n_draws=400):
 CURVE_PREDICTORS = {
     "speed": ("Speed", np.geomspace, speed_override),
     "distance": ("GroupDistance", np.geomspace, lambda df, v: {"DistanceZ": distance_to_z(df, v)}),
-    "alignment": ("GroupAlignment", np.linspace, lambda df, v: {"GroupAlignment": v})}
+    "alignment": ("GroupAlignment", np.linspace, lambda df, v: {
+        "GroupAlignment": v, "AlignmentZ": alignment_to_z(df, v)})}
 
 
 def relative_parameters(idata, steps, draws, b, spec=SPEC, override=None):

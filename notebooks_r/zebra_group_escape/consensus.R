@@ -27,6 +27,8 @@ zebra_with_previous_heading <- function(data) {
   out$SpeedZ <- z(log(out$Speed))
   out$DistanceZ <- z(log(out$GroupDistance))
   out$NeighborSpeedZ <- z(log(out$NeighborSpeed))
+  a <- zebra_alignment_predictor(out$GroupAlignment)   # angular spread, sign reversed
+  out$AlignmentZ <- z(a)
   out$Period <- factor(paste0(sub("observation", "", out$Observation),
                               ifelse(out$Approach == 1, "after", "before")))
   out$Track <- factor(out$Track)
@@ -48,14 +50,14 @@ ZEBRA_STUDY_MODELS <- list(
                          each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
   "+ neighbor direction" = list(code = "following_speed_course", nbr = "SpeedZ", own = "SpeedZ",
                                 each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
-  "+ neighbor alignment" = list(code = "speed_course", nbr = "SpeedZ", own = "SpeedZ",
-                                each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
-  "+ neighbor speed" = list(code = "neighbor_speed_course",
-                            nbr = c("SpeedZ", "NeighborSpeedZ"), own = "SpeedZ",
-                            each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
-  "+ neighbor distance" = list(code = "predictors_course",
-                               nbr = c("SpeedZ", "NeighborSpeedZ", "DistanceZ"), own = "SpeedZ",
-                               each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE))
+  "+ neighbor alignment" = list(code = "with_alignment", nbr = c("SpeedZ", "AlignmentZ"), own = "SpeedZ",
+                                each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
+  "+ neighbor speed" = list(code = "with_neighbor_speed",
+                            nbr = c("SpeedZ", "NeighborSpeedZ", "AlignmentZ"), own = "SpeedZ",
+                            each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
+  "+ neighbor distance" = list(code = "full",
+                               nbr = c("SpeedZ", "NeighborSpeedZ", "DistanceZ", "AlignmentZ"), own = "SpeedZ",
+                               each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE))
 # The model whose results the study reports.
 ZEBRA_FULL <- "+ neighbor distance"
 
@@ -73,9 +75,9 @@ zebra_study_data <- function(name, data) {
 # The concentrations of a model: following (nbr) if it has one, and persistence (own).
 zebra_study_parts <- function(spec) c(if (!isFALSE(spec$following)) "nbr", "own")
 
-# The formula of a model. C and S are the two components of V. GroupAlignment is the
-# mean resultant length of the neighbors' directions: a third of a cosine for each of
-# three neighbors adds up to one cosine times this length.
+# The formula of a model. C and S are the two components of V. AlignmentZ is the angular
+# spread of the neighbors' headings with its sign reversed, standardized. With
+# each_neighbor, GroupAlignment (their mean resultant length) multiplies exp(nbr) instead.
 zebra_study_formula <- function(name) {
   if (name == "Approach only")
     return(bf(n | vreal(C, S) ~ 0 + Observation:Condition,
@@ -479,10 +481,12 @@ zebra_study_density_response <- function(fit, data, name = ZEBRA_FULL, n_draws =
   spec <- ZEBRA_STUDY_MODELS[[name]]
   d <- zebra_some_draws(fit, n_draws)
   z <- function(v, raw) (log(v) - mean(log(raw))) / sd(log(raw))
+  a <- zebra_alignment_predictor(data$GroupAlignment)
   move <- list(
     speed = function(s, v) transform(s, SpeedZ = z(v, data$Speed), NeighborSpeedZ = z(v, data$NeighborSpeed)),
     distance = function(s, v) transform(s, DistanceZ = z(v, data$GroupDistance)),
-    alignment = function(s, v) transform(s, GroupAlignment = v))
+    alignment = function(s, v) transform(s, GroupAlignment = v,
+      AlignmentZ = (zebra_alignment_predictor(v) - mean(a)) / sd(a)))
   column <- c(speed = "Speed", distance = "GroupDistance", alignment = "GroupAlignment")
   do.call(rbind, lapply(names(move), function(predictor) do.call(rbind, lapply(0:1, function(x) {
     steps <- data[data$Approach == x, ]
@@ -511,7 +515,8 @@ zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 40
   spec <- ZEBRA_STUDY_MODELS[[name]]
   d <- zebra_some_draws(fit, n_draws)
   mediators <- list(Speed = c("SpeedZ", "NeighborSpeedZ"), "Neighbor distance" = "DistanceZ",
-                    "Neighbor alignment" = "GroupAlignment", "Previous heading" = "OwnRel")
+                    "Neighbor alignment" = if (spec$each_neighbor) "GroupAlignment" else "AlignmentZ",
+                    "Previous heading" = "OwnRel")
   data$step <- seq_len(nrow(data))
   pick <- function(x) { rows <- which(data$Approach == x); rows[sample.int(length(rows), n_pairs, replace = TRUE)] }
   before <- data[pick(0), ]
@@ -528,7 +533,8 @@ zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 40
     # the group mean direction is estimated, not measured, so it changes with the approach
     if ("Direct" %in% moved) steps$step <- after$step
     part <- function(p) exp(zebra_log_concentration(d, steps, spec, p, deviations[[p]]))
-    V <- part("nbr") * rep(steps$GroupAlignment, each = nrow(d)) +
+    aligned <- if (spec$each_neighbor) steps$GroupAlignment else rep(1, nrow(steps))
+    V <- part("nbr") * rep(aligned, each = nrow(d)) +
       part("own") * rep(exp(1i * steps$OwnRel), each = nrow(d)) + shared[, steps$step]
     rowMeans(zebra_window_density(Arg(V), Mod(V)))
   }
