@@ -599,7 +599,7 @@ We compare the models by how well they predict all headings of a **held-out indi
 
 Every model includes the neighbor direction. The simplest model has nothing else, and each other model adds one feature to the model before it.
 
-The first table shows that all models converged: no divergences, and no parameter with a bulk or tail ESS below 400 or $\hat R$ above 1.01. The figure shows the score of each model relative to the full model, from the simplest at the top to the full model at the bottom, and the last table what each model adds to the one before it.
+The first table shows that all models converged: no divergences, and no parameter with a bulk or tail ESS below 400 or $\hat R$ above 1.01. The figure shows the score of each model relative to the full model, from the full model at the top to the simplest at the bottom, and the last table what each model adds to the one before it.
 
 ```{r}
 #| cell-id: "compare-gates"

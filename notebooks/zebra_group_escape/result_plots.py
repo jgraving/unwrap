@@ -22,14 +22,13 @@ def plot_loo_comparison(table, *, save=True,
     Models with the neighbor direction in the mean are purple circles and
     the approach-only model an orange square (dark grey circles and no key
     when every model has the neighbor direction); error bars are +/- 1 per-zebra
-    SE (``se_delta_track``); the best model sits at zero, at the bottom,
-    so a ladder of models reads from top to bottom.
+    SE (``se_delta_track``); the best model sits at zero, at the top.
     ``table`` is ``posthoc.group_loo_comparison``'s or ``loo_comparison``'s
     output (best first).
     """
     import textwrap
 
-    res = table.sort_values("delta_elpd").reset_index(drop=True)
+    res = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     y = np.arange(len(res))
     labels = [textwrap.fill(MODEL_LABELS.get(str(n), str(n)), width=40)
               for n in res["model"]]
