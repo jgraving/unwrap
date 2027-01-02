@@ -1,0 +1,21 @@
+variant,quantity,mean,lo,hi,probability_above_0
+study,Direct,-0.14825,-0.25036,-0.01913,0.02
+study,Speed,0.52251,0.45755,0.58395,1.0
+study,Neighbor distance,0.21499,0.18108,0.25444,1.0
+study,Neighbor alignment,0.20974,0.17442,0.23476,1.0
+study,Own previous heading,0.16278,0.1437,0.1812,1.0
+study,Total,0.96178,0.86684,1.06804,1.0
+study,Before the approach,0.79186,0.76032,0.82495,1.0
+study,After the approach,1.75364,1.63718,1.85733,1.0
+study,Without own heading,0.78583,0.68982,0.91531,1.0
+study,Without own heading and group direction,0.77348,0.6731,0.89912,1.0
+softplus,Direct,0.04048,-0.03139,0.11444,0.8275
+softplus,Speed,0.3846,0.34659,0.42472,1.0
+softplus,Neighbor distance,0.15637,0.13851,0.18185,1.0
+softplus,Neighbor alignment,0.14801,0.13079,0.16821,1.0
+softplus,Own previous heading,0.12577,0.11631,0.13735,1.0
+softplus,Total,0.85523,0.77329,0.93765,1.0
+softplus,Before the approach,0.76901,0.7375,0.7993,1.0
+softplus,After the approach,1.62423,1.54876,1.71527,1.0
+softplus,Without own heading,0.72748,0.63696,0.80907,1.0
+softplus,Without own heading and group direction,0.70632,0.61656,0.78808,1.0

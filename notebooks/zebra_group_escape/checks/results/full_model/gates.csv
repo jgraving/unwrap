@@ -1,0 +1,3 @@
+variant,steps,zebras,divergences,flagged,max_r_hat,min_ess_bulk,tune,draws,chains,target_accept,random_seed,seconds,passed
+study,5652,59,0,0,1.0026226275354528,2279.3782289715245,2000,2000,4,0.95,42,18,True
+softplus,5652,59,0,0,1.0030420454606133,1768.0205641048249,2000,2000,4,0.95,42,181,True

@@ -1,0 +1,25 @@
+variant,quantity,mean,lo,hi,probability_above_0,part
+study,Direct,-0.73711,-0.92757,-0.53086,0.0,following
+study,Speed,1.24179,1.15201,1.34162,1.0,following
+study,Neighbor distance,0.51164,0.44773,0.57378,1.0,following
+study,Neighbor alignment,0.71206,0.63473,0.78955,1.0,following
+study,Total,1.72837,1.52758,1.88909,1.0,following
+study,kappa before,1.80569,1.49126,2.08561,1.0,following
+study,kappa after,10.15521,8.78459,11.70706,1.0,following
+study,Direct,-0.51883,-0.73296,-0.27522,0.0,persistence
+study,Speed,0.92572,0.84048,1.00552,1.0,persistence
+study,Total,0.40688,0.19481,0.6306,0.995,persistence
+study,kappa before,2.91701,2.44542,3.37494,1.0,persistence
+study,kappa after,4.40407,3.4645,5.48714,1.0,persistence
+softplus,Direct,-13.38568,-18.1098,-8.93582,0.0,following
+softplus,Speed,11.95209,9.54819,14.22045,1.0,following
+softplus,Neighbor distance,5.68153,4.56528,6.92622,1.0,following
+softplus,Neighbor alignment,7.68106,6.44368,8.7175,1.0,following
+softplus,Total,11.929,9.67802,14.28578,1.0,following
+softplus,kappa before,1.85045,1.17801,2.50863,1.0,following
+softplus,kappa after,13.58772,11.42017,15.75821,1.0,following
+softplus,Direct,-1.06127,-1.79496,-0.27695,0.012,persistence
+softplus,Speed,2.44334,2.16461,2.76262,1.0,persistence
+softplus,Total,1.38206,0.57394,2.0714,0.999,persistence
+softplus,kappa before,3.97532,3.52398,4.45826,1.0,persistence
+softplus,kappa after,5.34301,4.50831,6.02555,1.0,persistence
