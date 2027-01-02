@@ -196,8 +196,10 @@ zebra_group_escape:
       each step, and 0.57 [0.46, 0.70] with the neighbors measured during the
       previous step. Neighbor distance then no longer contributes. A
       squared term for speed hardly improves the prediction (ELPD +10.5, SE 7.2)
-      and leaves the total effect at 0.95 [0.86, 1.04]. The fits with other
-      numbers of neighbors are still running.
+      and leaves the total effect at 0.95 [0.86, 1.04]. More than three
+      neighbors predict a new individual less well, by 134 (SE 25) with four to
+      680 (SE 72) with the whole group. Two neighbors predict somewhat better, by
+      54 (SE 28), with a similar total effect (1.01 [0.91, 1.13]).
   - script: zebra_group_escape/checks/recovery.py
     drawing: compare
     question: Does the full model find an increase in following when there is none?
