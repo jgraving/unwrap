@@ -179,7 +179,7 @@
     "zebra_bearings/scare_frames.csv": "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
     "zebra_bearings/spp_ids.csv": "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df"
   },
-  "code_revision": "07777cf09dae9d0d4ed5a805e825f455faa08f02",
+  "code_revision": "8a4d556ded809265cde7baf3eb082a8feb1f81fc",
   "python": "3.12.3",
   "font_family": "Arial",
   "fonts": {
@@ -266,7 +266,7 @@
     }
   },
   "scare_frame_note": "The raw per-frame pre_scare flag flips at frame 53902 for all 18 observation088 tracks, while scare_frames.csv lists observation088 at frame 72703. The map splits pre- and post-approach steps at the scare_frames.csv frame (72703), the frame the models use.",
-  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of the grazing site: the steps of the focal individual in color (orange before the approach, purple after) and those of its neighbors (the rest of the group) in white. The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra (photo: Blair R. Costelloe, used with permission). (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal diagram. The approach can change a step's heading directly, or through the mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, the individual's own previous heading, and a group direction that is the same for all individuals of the flight. Every mediator can affect the heading. The group direction also affects the neighbors' headings and the previous heading, so individuals that all move one way can look as if they follow each other. The focal individual's speed and its neighbors' speed rise together, and the data cannot separate them, so they enter g as one mediator. Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the neighbors' body orientations; the relative heading is an individual's heading minus the neighbor direction. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is the heading of each step that directly follows another (5,652 steps), and the predictors are taken over the frames of the step from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle to the individual's own previous heading, weighted by the kappa of persistence; and the same for the group direction of each flight in each period. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals. Every model has the neighbor direction. The bottom row is the model with the neighbor direction alone, and each row above it adds one feature to the model below: the previous heading, the group direction, the neighbor alignment (which multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, persistence and the concentration of the group direction), the neighbors' speed and the neighbor distance (which can change following). In every model, following and persistence can change with the approach and differ between individuals. (g) What drives the approach response: the predictive density at the neighbor direction at the population level before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach, the mediators together (the indirect effect), the contribution of each mediator (lighter bars), and the total effect, under the line. Speed combines the focal individual's speed and its neighbors' (correlation 0.81 over all steps). Total effect +0.91 [0.82, 1.01], direct \u22120.13 [\u22120.22, \u22120.02], indirect (all mediators together) +1.03 [0.94, 1.13] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator that is not moved keeps its value from before the approach. The contributions of the mediators are an attribution, not path-specific effects, because the mediators have no known order. Following rose from a concentration of 2.4 [2.1, 2.8] to 10.0 [8.4, 11.4] and persistence from 3.0 [2.5, 3.4] to 4.7 [3.6, 5.7] (typical individual, geometric mean over each period's steps). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. (h-j) Predictive density at the neighbor direction (rad^-1) for a typical individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors, the previous heading and the group direction at their values observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions). The supplement has the concentrations and the curves of each individual, the density over pairs of predictors, and the posterior predictive check.",
+  "caption": "Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of the grazing site: the steps of the focal individual in color (orange before the approach, purple after) and those of its neighbors (the rest of the group) in white. The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra (photo: Blair R. Costelloe, used with permission). (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal diagram. The approach can change a step's heading directly, or through the mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, the individual's own previous heading, and a group direction that is the same for all individuals of the flight. Every mediator can affect the heading. The group direction also affects the neighbors' headings and the previous heading, so individuals that all move one way can look as if they follow each other. The focal individual's speed and its neighbors' speed rise together, and the data cannot separate them, so they enter g as one mediator. Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the neighbors' body orientations; the relative heading is an individual's heading minus the neighbor direction. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is the heading of each step that directly follows another (5,652 steps), and the predictors are taken over the frames of the step from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle to the individual's own previous heading, weighted by the kappa of persistence; and the same for the group direction of each flight in each period. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals. Every model has the group direction. The bottom row is the model with the group direction alone, and each row above it adds one feature to the model below: the neighbor direction, the previous heading, the neighbor alignment (which multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, persistence and the concentration of the group direction), the neighbors' speed and the neighbor distance (which can change following). Following, persistence and, in the bottom row, the concentration around the group direction can change with the approach and differ between individuals. (g) What drives the approach response: the predictive density at the neighbor direction at the population level before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach, the mediators together (the indirect effect), the contribution of each mediator (lighter bars), and the total effect, under the line. Speed combines the focal individual's speed and its neighbors' (correlation 0.81 over all steps). Total effect +0.91 [0.82, 1.01], direct \u22120.13 [\u22120.22, \u22120.02], indirect (all mediators together) +1.03 [0.94, 1.13] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator that is not moved keeps its value from before the approach. The contributions of the mediators are an attribution, not path-specific effects, because the mediators have no known order. Following rose from a concentration of 2.4 [2.1, 2.8] to 10.0 [8.4, 11.4] and persistence from 3.0 [2.5, 3.4] to 4.7 [3.6, 5.7] (typical individual, geometric mean over each period's steps). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. (h-j) Predictive density at the neighbor direction (rad^-1) for a typical individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors, the previous heading and the group direction at their values observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2\u03c0). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0\u00b0 at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions). The supplement has the concentrations and the curves of each individual, the density over pairs of predictors, and the posterior predictive check.",
   "before_after": {
     "fit_sha256": "cf5ebe7644278be60b542c513598148a83242c705ffcdbbd39a5775acd7731d6",
     "checks": {
@@ -800,11 +800,11 @@
     }
   },
   "group_models": {
-    "fit_revision": "cfc2bb12175eee56a5b0f65b45d3200d8abd95a5",
+    "fit_revision": "7239108c89577f6b65a73ef13408a3a779da0ddb",
     "fit_sha256": {
-      "zebra_consensus_same_approach_only.nc": "5f045e5b00e2e4b4640d9b5f0b5338a08b1f7d2857f884e7f294557296911502",
-      "zebra_consensus_same_consensus.nc": "8327e82b91c6a5128b8a7f9bfb4696c7f97ae73213a050fbb0b84219af433bdc",
       "zebra_consensus_same_consensus_course.nc": "25b63929895df13353192b6d80118c911549a406978244e4ef37303ccf8823af",
+      "zebra_consensus_same_following_course.nc": "3e8725987d8844e76ed31228247c8994b6d0caebc7870a1407b77a8cebc24110",
+      "zebra_consensus_same_group_direction.nc": "76faa2a6cbb506017c47618ee51e77c50c014b53c83399d6106268381e328351",
       "zebra_consensus_same_neighbor_speed_course.nc": "f2ddb2304f73f68692dab0115dc16ed41969ee2f1419534388e98ce21d167311",
       "zebra_consensus_same_neighbors_course.nc": "73211926d6974edc0e38fdfcba9be3449a4db3bd6465888c726f26b0197f7323",
       "zebra_consensus_same_predictors_course.nc": "51a52aaecaee2ae78d5d1ba1745015d2108f360f90d6278de94bd3e75f60c436",
@@ -812,21 +812,21 @@
     },
     "gates": [
       {
-        "model": "Neighbor direction",
+        "model": "Group direction",
         "divergences": 0,
         "flagged parameters": 0,
-        "max r_hat": 1.0023069193234446,
-        "min ess_bulk": 2227.6631858511646
+        "max r_hat": 1.0051838616871769,
+        "min ess_bulk": 2245.396185107921
+      },
+      {
+        "model": "+ neighbor direction",
+        "divergences": 0,
+        "flagged parameters": 0,
+        "max r_hat": 1.0028834577754138,
+        "min ess_bulk": 3409.5844914185186
       },
       {
         "model": "+ previous heading",
-        "divergences": 0,
-        "flagged parameters": 0,
-        "max r_hat": 1.0025479774169164,
-        "min ess_bulk": 2717.4318984384627
-      },
-      {
-        "model": "+ group direction",
         "divergences": 0,
         "flagged parameters": 0,
         "max r_hat": 1.0024874310269596,
@@ -900,7 +900,7 @@
         "n_k_over_0.7": 0
       },
       {
-        "model": "+ group direction",
+        "model": "+ previous heading",
         "elpd_loio": -2924.080218144141,
         "se": 233.12300110936036,
         "delta_elpd": -1333.3777530990096,
@@ -909,22 +909,22 @@
         "n_k_over_0.7": 0
       },
       {
-        "model": "+ previous heading",
-        "elpd_loio": -3027.9027611226534,
-        "se": 238.50639049108761,
-        "delta_elpd": -1437.2002960775221,
-        "se_delta": 112.16508676188069,
-        "pareto_k_max": 0.5098431972100612,
-        "n_k_over_0.7": 0
+        "model": "+ neighbor direction",
+        "elpd_loio": -4021.0865097910346,
+        "se": 292.8303406350094,
+        "delta_elpd": -2430.384044745904,
+        "se_delta": 211.91805518914197,
+        "pareto_k_max": 1.0045833396460127,
+        "n_k_over_0.7": 3
       },
       {
-        "model": "Neighbor direction",
-        "elpd_loio": -4417.606243551757,
-        "se": 307.051505172963,
-        "delta_elpd": -2826.9037785066257,
-        "se_delta": 228.26437197789335,
-        "pareto_k_max": 0.7969909362323875,
-        "n_k_over_0.7": 1
+        "model": "Group direction",
+        "elpd_loio": -7518.357028861792,
+        "se": 514.5132897156585,
+        "delta_elpd": -5927.65456381666,
+        "se_delta": 485.31879610545633,
+        "pareto_k_max": 1.1637277820315948,
+        "n_k_over_0.7": 6
       }
     ],
     "approach_decomposition": {
@@ -1885,9 +1885,9 @@
     }
   },
   "outputs_sha256": {
-    ".svg": "bd07d8d5b685be4d2ab9615fe0b2f6c752dd693102c162802c47d2e02de056e4",
-    ".pdf": "a6a11137ba822674e056d6c33d2a08e2939496dc7bf89b76b8cdb039eb0ff794",
-    ".png": "f315a352642b6bb292e3a5d84e7325b1aa21fba6015c93a53aa37517a2d08f62",
-    ".html": "a9b3609d67d400d9d14c8cc201aaad3555a1d9746c3ffcaff090e96851ab2dc5"
+    ".svg": "c365092dcd81f8cdb36a97d426f7053871130af284736e69051c9d7d828957b9",
+    ".pdf": "ff956f69d7ae22241a68fa5b8c8284cfbdadc619a18942e51e93abc30f6a0ba4",
+    ".png": "cb3845502e1f4bcdbbbf1f6f998e8f593c35237986c1c1ee8fc64e70cb10a49f",
+    ".html": "80b1dd4e87007674e6786678c27e3524e7bd19d493ce68a487cf0bca19d9ac0d"
   }
 }
