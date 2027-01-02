@@ -73,8 +73,8 @@ DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)",
 
 #: Rows of the mediators in :func:`draw_decomposition`, from top to bottom: the order of the
 #: model comparison (``consensus.STUDY_FITS``), where the last feature added is at the top.
-MEDIATOR_ROWS = ("Neighbor distance", "Speed", "Neighbor alignment", "Group direction",
-                 "Own previous heading")
+MEDIATOR_ROWS = ("Neighbor distance", "Speed", "Neighbor alignment", "Own previous heading",
+                 "Group direction")
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,

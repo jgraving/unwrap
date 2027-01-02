@@ -531,12 +531,12 @@ GROUP_CAPTION = (
     'the group direction of each flight in each period. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals. Every model has the neighbor direction. The bottom row is the model with the neighbor direction '
-    'alone, and each row above it adds one feature to the model below: the previous heading, the group direction, the neighbor alignment (which '
+    'individuals. Every model has the group direction. The bottom row is the model with the group direction '
+    'alone, and each row above it adds one feature to the model below: the neighbor direction, the previous heading, the neighbor alignment (which '
     "multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, "
     "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
-    'distance (which can change following). In every model, following and persistence can change '
-    'with the approach and differ between individuals. '
+    'distance (which can change following). Following, persistence and, in the bottom row, the '
+    'concentration around the group direction can change with the approach and differ between individuals. '
     '(g) What drives the approach response: the predictive density at the '
     'neighbor direction at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '

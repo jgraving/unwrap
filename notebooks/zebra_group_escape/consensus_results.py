@@ -43,7 +43,8 @@ def mediators_of(spec):
         out.update({"Speed": ["SpeedZ", "NeighborSpeedZ"], "Neighbor distance": ["DistanceZ"]})
     if spec.each_neighbor:
         out["Neighbor alignment"] = ["GroupAlignment"]
-    out[OWN] = ["OwnRel"]
+    if spec.own is not None:
+        out[OWN] = ["OwnRel"]
     if spec.course:
         out[COURSE] = ["course_step"]
     return out
@@ -74,7 +75,7 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
     course = course_of(idata, df, draws) * unit(-df["GroupHeading"]) if spec.course else None
 
     def parameters(table):
-        table = table.assign(GroupHeading=0.0, PreviousHeading=table["OwnRel"])
+        table = table.assign(GroupHeading=0.0, PreviousHeading=table.get("OwnRel", 0.0))
         c = course[:, table["course_step"].to_numpy(int)] if spec.course else 0.0
         V = resultant(b, table, spec, c)
         return np.angle(V), np.abs(V)
@@ -127,6 +128,8 @@ def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, prob=SUMMARY_HDI_PROB):
     draws = np.linspace(0, total - 1, min(n_draws, total)).astype(int)
     b, tables = population(idata, draws, spec)[0][:, None], []
     for part, name in PARTS.items():
+        if getattr(spec, part) is None:
+            continue
         terms = list(getattr(spec, part))
         mediators = {k: [c for c in v if c in terms] for k, v in mediators_of(spec).items()}
         mediators = {k: v for k, v in mediators.items() if v}
@@ -174,6 +177,28 @@ def estimates(idata, spec=SPEC):
     table["quantity"] = table["quantity"].str.replace("^course length, .*", "length of course_vector", regex=True)
     return (table.rename(columns={"lo": "low", "hi": "high", "quantity": "name in the code"})
             .set_index("parameter")[["mean", "low", "high", "name in the code"]])
+
+
+def group_direction_table(idata, prob=SUMMARY_HDI_PROB):
+    """The estimates of :func:`models.group_direction_model`: the group direction of each
+    flight and period (compass degrees), and the concentration on the log scale."""
+    from unwrap.circular import circular_mean
+    from unwrap.link.numpy import circular_modulo
+
+    name = "Observation:Condition"
+    directions = draws_of(idata, name)
+    rows = []
+    for k, label in enumerate(idata.posterior[name][idata.posterior[name].dims[-1]].to_numpy()):
+        mean = circular_mean(directions[:, k])
+        v = np.rad2deg(mean % (2 * np.pi) + circular_modulo(directions[:, k] - mean))
+        label = str(label).replace("pre-approach", "before").replace("post-approach", "after")
+        rows.append((f"Group direction, {label} (compass degrees)", float(v.mean()), *linear_hdi(v, prob), name))
+    for term, words in {"Intercept": "before the approach", "Approach": "change with the approach",
+                        "1|Track_sigma": "before the approach, SD between individuals",
+                        "Approach|Track_sigma": "change with the approach, SD between individuals"}.items():
+        v = draws_of(idata, f"kappa_{term}")
+        rows.append((f"Concentration: {words}", float(v.mean()), *linear_hdi(v, prob), f"kappa_{term}"))
+    return pd.DataFrame(rows, columns=["parameter", "mean", "low", "high", "name in the code"]).set_index("parameter")
 
 
 def individual_concentrations(idata, df, spec=SPEC, n_draws=400):

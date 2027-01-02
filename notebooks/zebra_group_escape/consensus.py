@@ -23,6 +23,7 @@ period, whose length says how closely all its zebras keep to that direction.
 
 The models (:data:`MODELS`) add one idea at a time:
 
+* ``following``: the model above without the previous heading (``kappa_own`` = 0);
 * ``consensus``: the model above;
 * ``neighbors``: one cosine per neighbor, ``kappa_nbr mean_j cos(y[t] - neighbor_j[t])``, so
   neighbors that face different ways count less. The mean of their vectors is the neighbor
@@ -34,7 +35,8 @@ The models (:data:`MODELS`) add one idea at a time:
 
 ``_course`` adds the group direction, and ``_slopes`` a slope per zebra for every predictor.
 
-The study reports the fits in :data:`STUDY_FITS`, sampled with 4 x 2,000 draws, tune
+The study reports the fits in :data:`STUDY_FITS`, which all have the group direction. The
+first has nothing else (:func:`models.group_direction_model`, in Bambi). They are sampled with 4 x 2,000 draws, tune
 2,000, target_accept 0.95 and seed 42. ``checks/consensus.py`` fits every model, also with
 the neighbors before the step, and recovers known coefficients from simulated headings.
 """
@@ -58,7 +60,7 @@ class Spec:
     """What a consensus model has: the predictors of each part, whether each neighbor counts
     on its own, the group direction and a slope per zebra for the predictors."""
     nbr: tuple = ()
-    own: tuple = ()
+    own: tuple | None = ()   # None: without the previous heading
     each_neighbor: bool = False
     course: bool = False
     course_speed: bool = False
@@ -66,7 +68,7 @@ class Spec:
 
     def coefficients(self):
         """``[(part, term)]`` of the log concentrations, in a fixed order."""
-        return [(part, term) for part in PARTS for t in [getattr(self, part)]
+        return [(part, term) for part in PARTS for t in [getattr(self, part)] if t is not None
                 for term in ("Intercept", "Approach", *t, *(f"Approach:{x}" for x in t))]
 
     def varies(self, term):
@@ -77,7 +79,8 @@ class Spec:
 NEIGHBOR_TERMS = ("SpeedZ", "NeighborSpeedZ", "DistanceZ")
 
 
-MODELS = {"consensus": Spec(), "consensus_course": Spec(course=True),
+MODELS = {"following_course": Spec(own=None, course=True),
+          "consensus": Spec(), "consensus_course": Spec(course=True),
           "neighbors": Spec(each_neighbor=True), "neighbors_course": Spec(each_neighbor=True, course=True),
           "speed_course": Spec(("SpeedZ",), ("SpeedZ",), True, True, True),
           "neighbor_speed_course": Spec(("SpeedZ", "NeighborSpeedZ"), ("SpeedZ",), True, True, True),
@@ -123,13 +126,18 @@ def neighbor_vector(df, spec):
     return unit(df["GroupHeading"]) * (df["GroupAlignment"].to_numpy(float) if spec.each_neighbor else 1.0)
 
 
+def previous_vector(df, spec):
+    """The previous heading as a complex number, or 0 in a model without it."""
+    return unit(df["PreviousHeading"]) * (spec.own is not None)
+
+
 def build_model(df, spec=Spec()):
     """The consensus model ``spec`` on ``df``."""
     import pymc as pm
     import pytensor.tensor as pt
 
     zebra, tracks = pd.factorize(df["Track"].astype(str), sort=True)
-    target = {"nbr": neighbor_vector(df, spec), "own": unit(df["PreviousHeading"])}
+    target = {"nbr": neighbor_vector(df, spec), "own": previous_vector(df, spec)}
     coords = {"zebra": tracks}
     if spec.course:
         code, labels = course_code(df)
@@ -198,7 +206,7 @@ def resultant(b, df, spec=Spec(), course=0.0):
     """The vector V of each step as a complex number."""
     eta = log_concentrations(b, df, spec)
     return (np.exp(eta["nbr"]) * neighbor_vector(df, spec)
-            + np.exp(eta["own"]) * unit(df["PreviousHeading"]) + course)
+            + np.exp(eta["own"]) * previous_vector(df, spec) + course)
 
 
 def course_of(idata, df, draws):
@@ -317,7 +325,7 @@ def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=1024, seed=1):
         return jax.lax.map(one, (mean, sd, course, start))
 
     X = np.column_stack([column(df, t) for _, t in spec.coefficients()])
-    nbr, own = neighbor_vector(df, spec), unit(df["PreviousHeading"])
+    nbr, own = neighbor_vector(df, spec), previous_vector(df, spec)
     y, out, size = df["Heading"].to_numpy(float), *np.empty((2, len(mean), len(tracks)))
     with enable_x64(True):
         for i, track in enumerate(tracks):
@@ -344,10 +352,10 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 # --- the study's fits ------------------------------------------------------
 
 #: The models of the headings of a step, from simple to complex: the name of the fit and
-#: its ``Spec`` (None for the Bambi model ``models.MODELS["Approach only"]``).
-STUDY_FITS = {"Neighbor direction": ("same_approach_only", None),
-              "+ previous heading": ("same_consensus", MODELS["consensus"]),
-              "+ group direction": ("same_consensus_course", MODELS["consensus_course"]),
+#: its ``Spec`` (None for the Bambi model :func:`models.group_direction_model`).
+STUDY_FITS = {"Group direction": ("same_group_direction", None),
+              "+ neighbor direction": ("same_following_course", MODELS["following_course"]),
+              "+ previous heading": ("same_consensus_course", MODELS["consensus_course"]),
               "+ neighbor alignment": ("same_neighbors_course", MODELS["neighbors_course"]),
               "+ focal speed": ("same_speed_course", MODELS["speed_course"]),
               "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
@@ -406,7 +414,7 @@ def load_fit(name, df_steps, model=None, root=None):
     if model is not None:
         df = data.with_previous_heading(df_steps)
         if spec is None:
-            pinned.check_same_model(model, models.build_model("Approach only", df), name)
+            pinned.check_same_model(model, models.group_direction_model(df), name)
         elif not same_density(model, build_model(df, spec)):
             raise ValueError(f"the model is not the one of the pinned fit {name!r}")
     root = fetch_fits(root)
@@ -425,11 +433,12 @@ def load_fits(df_steps, fitted=None, root=None):
 
 def model_table():
     """What each model in :data:`STUDY_FITS` adds to the one before it."""
-    rows = {"Neighbor direction": ("the neighbor direction", "How closely do zebras follow their neighbors?"),
+    rows = {"Group direction": ("one direction for each flight and period",
+                                "Do all zebras of a flight move in one direction?"),
+            "+ neighbor direction": ("the neighbor direction",
+                                     "Do zebras also follow their neighbors?"),
             "+ previous heading": ("the zebra's previous heading",
                                    "Do they follow, or only keep to their own direction?"),
-            "+ group direction": ("one direction for each flight and period",
-                                  "Do they follow, or do all zebras move in one direction?"),
             "+ neighbor alignment": ("the neighbor alignment, which multiplies following (the same as one cosine per neighbor)",
                                 "Do neighbors that face different ways count less?"),
             "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to each direction?"),
@@ -460,8 +469,7 @@ def group_loo_comparison(fits, df):
     for name, idata in fits.items():
         spec = STUDY_FITS[name][1]
         if spec is None:
-            a = model_comparison.group_loo_comparison({"Approach only": (None, idata)}, df).attrs
-            scores[name] = pd.DataFrame({k: a[k]["Approach only"] for k in ("elpd_i", "pareto_k")})
+            scores[name] = model_comparison.group_direction_loo(idata, df)
         else:
             scores[name] = group_loo(idata, df, spec)
     table = compare_elpd({n: s["elpd_i"] for n, s in scores.items()}).drop(columns=["n", "n_better"], errors="ignore")
@@ -470,7 +478,7 @@ def group_loo_comparison(fits, df):
     table["pareto_k_max"] = [float(k[m].max()) for m in table["model"]]
     table["n_k_over_0.7"] = [int((k[m] > 0.7).sum()) for m in table["model"]]
     table["zebras_k_over_0.7"] = [", ".join(k[m].index[k[m] > 0.7]) for m in table["model"]]
-    table["mu"] = "GroupHeading"
+    table["mu"] = "GroupHeading"   # one color in result_plots.plot_loo_comparison
     table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     table.attrs.update(elpd_i={n: s["elpd_i"] for n, s in scores.items()}, pareto_k=k)
     return table
