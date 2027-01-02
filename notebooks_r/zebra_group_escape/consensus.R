@@ -86,8 +86,8 @@ zebra_study_priors <- function(name) {
     prior_string("normal(0, 3)", class = "b", nlpar = "shareds")
   if (spec$shared_speed) p <- p + prior_string("normal(0, 1)", class = "b", nlpar = "speedslope")
   for (part in c("nbr", "own")) {
-    p <- p + prior_string("normal(0, 1)", class = "b", nlpar = part) +
-      prior_string("normal(log(2), 1)", class = "b", nlpar = part, coef = "Intercept") +
+    if (length(spec[[part]])) p <- p + prior_string("normal(0, 1)", class = "b", nlpar = part)
+    p <- p + prior_string("normal(log(2), 1)", class = "b", nlpar = part, coef = "Intercept") +
       prior_string("normal(0, 2)", class = "b", nlpar = part, coef = "Approach") +
       prior_string("normal(0, 2)", class = "sd", nlpar = part, group = "Track", coef = "Intercept") +
       prior_string("normal(0, 1)", class = "sd", nlpar = part, group = "Track", coef = "Approach")
