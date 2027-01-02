@@ -266,30 +266,39 @@ def step_parameters(idata, df, draws):
     return mu, models.kappa_from_eta(step_kappa_eta(idata, df, draws))
 
 
-def left_over_correlation(idata, df, lags=range(1, 6), n_draws=300):
-    """Correlation between steps that the fit does not explain, by lag."""
+def left_over_correlation(idata, df, lags=range(1, 6), n_draws=300, *, parameters_of=step_parameters):
+    """Correlation between steps that the fit does not explain, by lag. ``parameters_of``
+    gives the mean direction and the concentration of every step (:func:`step_parameters`)."""
     from unwrap.autocorrelation import Steps, expected_vector, residual_autocorrelation
 
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     draws = np.linspace(0, total - 1, n_draws).astype(int)
     steps = Steps(df["Track"].astype(str), sequence=df["Approach"], position=df["Step"])
-    return residual_autocorrelation(df["Heading"], expected_vector(*step_parameters(idata, df, draws)),
+    return residual_autocorrelation(df["Heading"], expected_vector(*parameters_of(idata, df, draws)),
                                     steps, lags)
 
 
-def predictive_checks(idata, df, *, n_draws=400, n_bins=8, prob=SUMMARY_HDI_PROB, seed=123):
+def new_zebra_parameters(idata, df, draws, seed):
+    """:func:`step_parameters` for zebras drawn from the population."""
+    from zebra_group_escape.ppc import new_individuals
+
+    return step_parameters(new_individuals(idata, seed), df, draws)
+
+
+def predictive_checks(idata, df, *, n_draws=400, n_bins=8, prob=SUMMARY_HDI_PROB, seed=123,
+                      parameters_of=new_zebra_parameters):
     """Mean direction by neighbor direction and resultant length by alignment.
 
     The checks of ``ppc.ppc_direction_stats`` and ``ppc.ppc_stats`` for zebras drawn from
     the population. Every version is checked against the neighbor direction and
     alignment during the step, so the bins are the same. Angles are in degrees."""
     from unwrap.predictive import predictive_check, quantile_bins
-    from zebra_group_escape.ppc import PERIODS, new_individuals
+    from zebra_group_escape.ppc import PERIODS
 
     rng = np.random.default_rng(seed)
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     draws = rng.choice(total, min(n_draws, total), replace=False)
-    mu, kappa = step_parameters(new_individuals(idata, seed), df, draws)
+    mu, kappa = parameters_of(idata, df, draws, seed)
     now = df["NeighborsNow"].to_numpy(float)
     simulated = wrap_pi(rng.vonmises(mu, kappa) - now)
     observed = wrap_pi(df["Heading"].to_numpy(float) - now)
