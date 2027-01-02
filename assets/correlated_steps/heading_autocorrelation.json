@@ -1,5 +1,5 @@
 {
-  "code_revision": "475065b706936ca1e19836843307d2eeee2708b2",
+  "code_revision": "ae027c82106d614277b1964e37198ddef969525c",
   "fit_pin_revision": "a8ff4dd962685653263706f16ed0f0c8373157fb",
   "fit_pin_revision_unwrap_fits": "4985ac2550699f78043814232555b890acdeb960",
   "fit_pin_revision_locusts": "51d090c3dc36b3f9d9aeb72234e7eeb1a7c18feb",
@@ -1452,9 +1452,9 @@
     }
   },
   "outputs": {
-    "supp_autocorrelation.pdf": "fb5992528ccff5634c499b38287f834200f25a19d478cb5d470b58a0e178a789",
-    "supp_autocorrelation.png": "b3251c74f63a64b4b8adfe68e9b739ba9856aea7ad7e1028e5d5dadf69dd96fb",
-    "supp_thinning_robustness.pdf": "71ffba2702c7023671869060e22f446fc53e60288423aff4b7478b4c431a22c1",
-    "supp_thinning_robustness.png": "afaa44f4028ef575938f121dc3182726628e0d3767ee4d7ab83034b1f360cafb"
+    "supp_autocorrelation.pdf": "5b5409412cd9b56f926205de5630dac7e2d37b7d3404b512f3d68a3cb2b443ff",
+    "supp_autocorrelation.png": "39adcd804ecad20be5531db3001d15ae384def84d88b16a6a5fd9ecb0dab8497",
+    "supp_thinning_robustness.pdf": "0e1ebd7e433bfd78da6e162edd21fb61681f6c03e9e3281a43ac858ae9e14516",
+    "supp_thinning_robustness.png": "5a55df1bc024bca051773f7f8686b16ad1b199fb8a571b5e614e7142a9b46800"
   }
 }
