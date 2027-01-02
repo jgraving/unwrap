@@ -1,22 +1,20 @@
-"""The Grevy's zebra group-escape study: one folder, the single source of truth.
+"""The Grevy's zebra group-escape study.
 
-The notebook ``zebra_group_escape.ipynb``, the fit script ``fit.py`` and the
-paper-figure script ``figures.py`` all import from here (``notebooks/`` is
-on ``sys.path``)::
+The notebook ``zebra_group_escape.ipynb`` and the figure script ``figures.py`` import from
+here (``notebooks/`` is on ``sys.path``)::
 
-    from zebra_group_escape import data, models, fit, posthoc, plots
+    from zebra_group_escape import before_after, consensus, consensus_results, data, plots
 
-* ``data``:          the drone tracks as the step table (and the flight time
-                     series and glitch masking for the maps);
-* ``models``:        the five step-level circular regressions (Bambi);
-* ``fit``:           seed, fit-cache keys, loading the pinned fits, and a CLI
-                     that refits;
-* ``posthoc``:       leave-one-zebra-out, the response curves, the approach
-                     decomposition and the posterior predictive statistics;
-* ``plots``:         the notebook's figures;
-* ``summary_cache``: an on-disk cache of the paper figure's summaries;
-* ``figures``:       the paper figures (CLI).
-
-``posthoc`` and ``plots`` re-export the functions of the topic modules listed
-in their docstrings, so call them as ``posthoc.<name>`` and ``plots.<name>``.
+* ``data``:              the table of steps, and the time series of a flight;
+* ``before_after``:      the headings of each flight before and after the approach (Bambi);
+* ``consensus``:         the models of the headings of the steps (PyMC), their pinned fits, and
+                         the leave-one-individual-out comparison;
+* ``consensus_results``: the estimates, the direct and indirect effects of the approach, and the
+                         response curves;
+* ``joint_density``:     the density over pairs of predictors;
+* ``ppc``:               the posterior predictive checks;
+* ``plots``:             the figures of the notebook;
+* ``figures``:           the figures of the paper (also a command);
+* ``summary_cache``:     a cache of the summaries that the paper figures show;
+* ``checks``:            the sensitivity checks and the simulations.
 """

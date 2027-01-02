@@ -2,30 +2,30 @@
 
 It describes the compass headings of the 5 m steps (``Heading`` of
 :func:`data.build_step_table`) before and after the approach, without
-the neighbors, for zebra i in flight f and period p::
+the neighbors, for individual i in flight f, before or after the approach (a)::
 
-    direction_ip ~ vonMises(mu_fp, kappa_mu_fp)
-    Heading_ipt  ~ vonMises(direction_ip, kappa_ip)
-    log(kappa_ip) = a_fp + u_i + v_i * Approach
+    direction_ia ~ vonMises(mu_fa, kappa_mu_fa)
+    Heading_iat  ~ vonMises(direction_ia, kappa_ia)
+    log(kappa_ia) = b_fa + u_i + v_i * Approach
 
-* ``mu_fp``: the mean direction of the zebras of one flight in one period;
-* ``kappa_mu_fp``: how closely the zebras' mean directions agree (between
-  zebras);
-* ``kappa_ip``: how closely a zebra's steps follow its own mean direction
+* ``mu_fa``: the mean direction of the individuals of one flight, before or after the approach;
+* ``kappa_mu_fa``: how closely the individuals' mean directions agree (between
+  individuals);
+* ``kappa_ia``: how closely the steps of an individual agree with its own mean direction
   (within individuals).
 
 The model is written in Bambi with :func:`unwrap.families.MarginalVonMises`,
-whose likelihood has the zebras' mean directions integrated out. One row of
-the data is one zebra in one period (:func:`individual_table`).
+whose likelihood has the individuals' mean directions integrated out. One row of
+the data is one individual before or after the approach (:func:`individual_table`).
 :func:`unwrap.families.draw_group_directions` draws the directions afterwards.
-Written with a direction per zebra in Bambi's ``vonmises`` family, the model
-did not sample: after the approach the zebras' directions are so similar that
+Written with a direction per individual in Bambi's ``vonmises`` family, the model
+did not sample: after the approach the individuals' directions are so similar that
 the data set almost no upper limit on ``kappa_mu``.
 
 The reported fit is ``by_flight`` in :data:`FITS`. Fitted to the steps of the later models
 (:func:`data.with_previous_heading`), the same model is the baseline of their comparison
 (``consensus.MODELS``, :func:`group_loo`). The ``main`` fits are the
-simpler version in which all flights share ``kappa_mu_p`` and ``a_p``.
+simpler version in which all flights share ``kappa_mu_a`` and ``b_a``.
 
 Run as a script, it fits the main model and its checks and saves the fits,
 the sampling checks and the summaries::
@@ -64,9 +64,9 @@ SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95}
 GATES = {"max_rhat": 1.01, "min_ess": 400, "max_divergences": 0}
 
 FLIGHTS = ("066", "074", "083", "088")
-PERIODS = ("pre", "post")
-#: Every flight in every period, the order of the columns of :func:`quantities`.
-FLIGHT_PERIODS = [f"{f}_{p}" for f in FLIGHTS for p in PERIODS]
+BEFORE_AFTER = ("before", "after")
+#: Every flight before and after the approach, the order of the columns of :func:`quantities`.
+FLIGHT_BEFORE_AFTER = [f"{f}_{p}" for f in FLIGHTS for p in BEFORE_AFTER]
 #: The same as levels of ``Flight:C(Approach)`` in the Bambi model.
 LEVELS = [f"observation{f}, {x}" for f in FLIGHTS for x in (0, 1)]
 
@@ -107,9 +107,9 @@ PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 
 def individual_table(df, every=1):
-    """One row per zebra and period, from every ``every``-th step: the flight
+    """One row per individual before and after the approach, from every ``every``-th step: the flight
     (``Flight``), the approach (``Approach``, 0 before and
-    1 after), the zebra (``Individual``) (``Individual``), its number of headings ``n`` and the sums
+    1 after), the individual (``Individual``), its number of headings ``n`` and the sums
     ``C`` and ``S`` of their cosines and sines."""
     d = df.sort_values(["Individual", "Approach", "Step"])
     d = d[d.groupby(["Individual", "Approach"], observed=True).cumcount() % every == 0]
@@ -177,11 +177,11 @@ def level_draws(post, name, levels):
 
 
 def quantities(idata, individuals, agreement="main", seed=SEED):
-    """Posterior draws per flight and period: ``mu`` (radians), ``kappa_mu``
-    and ``kappa`` (of a zebra with average concentration effects), each an
-    array of draws by :data:`FLIGHT_PERIODS`, and ``direction`` and
-    ``kappa_individual``, ``flight and period -> (zebras, draws by zebra)`` for the
-    zebras in the table ``individuals`` from :func:`individual_table`. ``agreement`` is
+    """Posterior draws per flight, before and after the approach: ``mu`` (radians), ``kappa_mu``
+    and ``kappa`` (of an individual with average concentration effects), each an
+    array of draws by :data:`FLIGHT_BEFORE_AFTER`, and ``direction`` and
+    ``kappa_individual``, ``flight and approach -> (individuals, draws by individual)`` for the
+    individuals in the table ``individuals`` from :func:`individual_table`. ``agreement`` is
     the prior of the fit, as in :func:`build_model`."""
     post = idata.posterior
     out = {"mu": wrap_pi(level_draws(post, "Flight:C(Approach)", LEVELS)),
@@ -195,57 +195,57 @@ def quantities(idata, individuals, agreement="main", seed=SEED):
         kappa_mu = level_draws(post, "kappa_mu_C(Approach)", ["0", "1"] * len(FLIGHTS))
     out["kappa"] = np.exp(log_kappa)
     out["kappa_mu"] = np.exp(kappa_mu) if agreement_link(agreement) == "log" else kappa_mu
-    for i, name in enumerate(FLIGHT_PERIODS):
-        flight, period = name.split("_")
+    for i, name in enumerate(FLIGHT_BEFORE_AFTER):
+        flight, approach = name.split("_")
         rows = individuals[(individuals["Flight"].astype(str) == f"observation{flight}")
-                      & (individuals["Approach"] == PERIODS.index(period))].sort_values("Individual")
-        tracks = rows["Individual"].astype(str).tolist()
-        effect = level_draws(post, "kappa_1|Individual", tracks)
-        if period == "post":
-            effect = effect + level_draws(post, "kappa_Approach|Individual", tracks)
+                      & (individuals["Approach"] == BEFORE_AFTER.index(approach))].sort_values("Individual")
+        names = rows["Individual"].astype(str).tolist()
+        effect = level_draws(post, "kappa_1|Individual", names)
+        if approach == "after":
+            effect = effect + level_draws(post, "kappa_Approach|Individual", names)
         kappa = np.exp(log_kappa[:, [i]] + effect)
-        out["kappa_individual"][name] = (tracks, kappa)
-        out["direction"][name] = (tracks, draw_group_directions(
+        out["kappa_individual"][name] = (names, kappa)
+        out["direction"][name] = (names, draw_group_directions(
             out["mu"][:, [i]], kappa, out["kappa_mu"][:, [i]], rows["C"], rows["S"], seed=seed + i))
     return out
 
 
 def step_parameters(idata, df, draws, seed=None):
     """``(draws, steps)`` mean direction and concentration of the headings in every step of
-    ``df`` for the by-flight model: those of the observed zebras, or with ``seed`` of zebras
+    ``df`` for the by-flight model: those of the observed individuals, or with ``seed`` of individuals
     drawn from the population."""
     individuals = individual_table(df)
     rng = np.random.default_rng(SEED if seed is None else seed)
     q = quantities(idata, individuals)
     sd, slope_sd = (stack_draws(idata.posterior[f"kappa_{k}|Individual_sigma"])[draws] for k in ("1", "Approach"))
-    tracks = sorted(df["Individual"].astype(str).unique())
-    z = rng.standard_normal((2, len(draws), len(tracks)))
-    track, mu, kappa = df["Individual"].astype(str).to_numpy(), *np.empty((2, len(draws), len(df)))
-    for i, name in enumerate(FLIGHT_PERIODS):
-        flight, period = name.split("_")
-        x = PERIODS.index(period)
+    names = sorted(df["Individual"].astype(str).unique())
+    z = rng.standard_normal((2, len(draws), len(names)))
+    individual, mu, kappa = df["Individual"].astype(str).to_numpy(), *np.empty((2, len(draws), len(df)))
+    for i, name in enumerate(FLIGHT_BEFORE_AFTER):
+        flight, approach = name.split("_")
+        x = BEFORE_AFTER.index(approach)
         rows = (df["Flight"].astype(str) == f"observation{flight}") & (df["Approach"] == x)
         rows = np.flatnonzero(rows.to_numpy())
         labels = q["direction"][name][0]
         if seed is None:
-            at = [labels.index(t) for t in track[rows]]
+            at = [labels.index(t) for t in individual[rows]]
             mu[:, rows] = q["direction"][name][1][draws][:, at]
             kappa[:, rows] = q["kappa_individual"][name][1][draws][:, at]
         else:
-            at = [labels.index(t) for t in track[rows]]
+            at = [labels.index(t) for t in individual[rows]]
             direction = rng.vonmises(q["mu"][draws][:, [i]], q["kappa_mu"][draws][:, [i]],
                                      (len(draws), len(labels)))
-            effect = (sd[:, None] * z[0] + x * slope_sd[:, None] * z[1])[:, [tracks.index(t) for t in track[rows]]]
+            effect = (sd[:, None] * z[0] + x * slope_sd[:, None] * z[1])[:, [names.index(t) for t in individual[rows]]]
             mu[:, rows] = direction[:, at]
             kappa[:, rows] = q["kappa"][draws][:, [i]] * np.exp(effect)
     return mu, kappa
 
 
 def held_out_log_lik(idata, df, draws, n_points=61, limit=5.0):
-    """Log-likelihood of each zebra's headings as a zebra that was left out, for the by-flight
-    model: ``(draws, zebras)``, and the zebras.
+    """Log-likelihood of the headings of each individual as one that was left out, for the by-flight
+    model: ``(draws, individuals)``, and the individuals.
 
-    The zebra's mean direction in each period is integrated out exactly. Its two deviations
+    The individual's mean direction before and after the approach is integrated out exactly. Its two deviations
     in the log concentration are integrated on a grid of ``n_points`` standardized values
     each, from ``-limit`` to ``limit``."""
     from scipy.special import i0e, logsumexp
@@ -261,11 +261,11 @@ def held_out_log_lik(idata, df, draws, n_points=61, limit=5.0):
     z = np.linspace(-limit, limit, n_points)
     log_weight = -0.5 * z**2 - logsumexp(-0.5 * z**2)
     grid = log_weight[:, None] + log_weight
-    tracks = sorted(individuals["Individual"].astype(str).unique())
-    out = np.empty((len(draws), len(tracks)))
-    for j, track in enumerate(tracks):
+    names = sorted(individuals["Individual"].astype(str).unique())
+    out = np.empty((len(draws), len(names)))
+    for j, individual in enumerate(names):
         total = np.zeros((len(draws), n_points, n_points))
-        for row in individuals[individuals["Individual"].astype(str) == track].itertuples():
+        for row in individuals[individuals["Individual"].astype(str) == individual].itertuples():
             i = LEVELS.index(f"{row.Flight}, {row.Approach}")
             kappa = np.exp(log_kappa[:, i, None, None] + sd[:, None, None] * z[:, None]
                            + row.Approach * slope_sd[:, None, None] * z)
@@ -274,18 +274,18 @@ def held_out_log_lik(idata, df, draws, n_points=61, limit=5.0):
             total += (log_i0(np.hypot(x, y)) - row.n * (log_i0(kappa) + np.log(2 * np.pi))
                       - log_i0(kappa_mu[:, i])[:, None, None])
         out[:, j] = logsumexp(total + grid, axis=(1, 2))
-    return out, tracks
+    return out, names
 
 
 def group_loo(idata, df, n_draws=1000):
-    """Leave-one-zebra-out ELPD and Pareto k of every zebra, for the by-flight model."""
+    """Leave-one-individual-out ELPD and Pareto k of every individual, for the by-flight model."""
     from unwrap.loo import psis_group_loo
 
     chains, n = (idata.posterior.sizes[k] for k in ("chain", "draw"))
     kept = np.arange(0, n, max(1, n * chains // n_draws))
     draws = (np.arange(chains)[:, None] * n + kept).ravel()
-    log_lik, tracks = held_out_log_lik(idata, df, draws)
-    res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), tracks)
+    log_lik, names = held_out_log_lik(idata, df, draws)
+    res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), names)
     return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
                         index=pd.Index(np.asarray(res.groups).astype(str), name="Individual"))
 
@@ -359,7 +359,7 @@ def log_hdi(x):
 
 
 def summary_table(idata, individuals):
-    """The model's estimates with one row per flight and period: the
+    """The model's estimates with one row per flight before and after the approach: the
     concentrations between (``kappa_mu``) and within individuals (``kappa``), each
     with its mean resultant length, and the rotation of the mean direction with the
     approach (degrees, clockwise). Posterior mean and 90% HDI, and for the
@@ -369,37 +369,37 @@ def summary_table(idata, individuals):
 
     q = quantities(idata, individuals)
     rows = {}
-    for k, name in enumerate(FLIGHT_PERIODS):
-        flight, period = name.split("_")
+    for k, name in enumerate(FLIGHT_BEFORE_AFTER):
+        flight, approach = name.split("_")
         row = {}
         for parameter, label in (("kappa_mu", "between"), ("kappa", "within")):
             x = q[parameter][:, k]
             r = summarize_linear(resultant_length_from_concentration(x))
             row[f"{parameter} ({label})"] = text(np.median(x), *log_hdi(x), 1)
             row[f"resultant length ({label})"] = text(r["mean"], r["lo"], r["hi"], 2)
-        turn = summarize_angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if period == "post" else None
+        turn = summarize_angle(wrap_pi(q["mu"][:, k] - q["mu"][:, k - 1])) if approach == "after" else None
         row["rotation (deg)"] = text(turn["mean"], turn["lo"], turn["hi"], 0) if turn else ""
-        rows[flight, {"pre": "before", "post": "after"}[period]] = row
+        rows[flight, approach] = row
     return pd.DataFrame.from_dict(rows, orient="index").rename_axis(["flight", "approach"])
 
 
 def observed_table(individuals):
-    """What was observed, before any model: one row per flight and period with
-    the number of zebras and steps, how consistent the headings of one zebra
-    are (mean resultant length of each zebra, averaged with its number of
-    steps as weight) and how closely the zebras agree (mean resultant length
+    """What was observed, before any model: one row per flight before and after the approach with
+    the number of individuals and steps, how consistent the headings of one individual
+    are (mean resultant length of each individual, averaged with its number of
+    steps as weight) and how closely the individuals agree (mean resultant length
     of their mean directions)."""
     rows = {}
-    for name in FLIGHT_PERIODS:
-        flight, period = name.split("_")
+    for name in FLIGHT_BEFORE_AFTER:
+        flight, approach = name.split("_")
         d = individuals[(individuals["Flight"].astype(str) == f"observation{flight}")
-                        & (individuals["Approach"] == PERIODS.index(period))]
-        rows[flight, {"pre": "before", "post": "after"}[period]] = {
-            "zebras": len(d), "steps": int(d["n"].sum()),
+                        & (individuals["Approach"] == BEFORE_AFTER.index(approach))]
+        rows[flight, approach] = {
+            "individuals": len(d), "steps": int(d["n"].sum()),
             "within individuals": np.hypot(d["C"], d["S"]).sum() / d["n"].sum(),
             "between individuals": float(resultant_length(np.arctan2(d["S"], d["C"])))}
     return pd.DataFrame.from_dict(rows, orient="index").astype(
-        {"zebras": int, "steps": int}).rename_axis(["flight", "approach"])
+        {"individuals": int, "steps": int}).rename_axis(["flight", "approach"])
 
 
 def peak_density(kappa):
@@ -416,17 +416,17 @@ def summarize(idata, individuals, agreement="main"):
     out = {}
     for i, f in enumerate(FLIGHTS):
         a, b = 2 * i, 2 * i + 1
-        row = {"mu": {p: summarize_angle(q["mu"][:, k]) for p, k in zip(PERIODS, (a, b))},
+        row = {"mu": {p: summarize_angle(q["mu"][:, k]) for p, k in zip(BEFORE_AFTER, (a, b))},
                "shift": summarize_angle(wrap_pi(q["mu"][:, b] - q["mu"][:, a]))}
         for name in ("kappa", "kappa_mu"):
             k = q[name]
             r, y = resultant_length_from_concentration(k), peak_density(k)
             row[name] = {
-                **{p: summarize_linear(k[:, j]) for p, j in zip(PERIODS, (a, b))},
+                **{p: summarize_linear(k[:, j]) for p, j in zip(BEFORE_AFTER, (a, b))},
                 "ratio": summarize_linear(k[:, b] / k[:, a]),
-                "R": {p: summarize_linear(r[:, j]) for p, j in zip(PERIODS, (a, b))},
+                "R": {p: summarize_linear(r[:, j]) for p, j in zip(BEFORE_AFTER, (a, b))},
                 "R_change": summarize_linear(r[:, b] - r[:, a]),
-                "density": {p: summarize_linear(y[:, j]) for p, j in zip(PERIODS, (a, b))},
+                "density": {p: summarize_linear(y[:, j]) for p, j in zip(BEFORE_AFTER, (a, b))},
                 "P_increase": float(np.mean(k[:, b] > k[:, a]))}
         out[f] = row
     return out
@@ -435,14 +435,14 @@ def summarize(idata, individuals, agreement="main"):
 def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
     """Summaries of the observed headings, without a model.
 
-    ``blocks``: for each flight, the mean of the zebras' mean directions
+    ``blocks``: for each flight, the mean of the individuals' mean directions
     (compass degrees) and their agreement (mean resultant length) in
-    ``block_min``-minute blocks counted from the approach, over zebras with at
-    least 3 steps in the block and blocks with at least 3 such zebras; it shows
+    ``block_min``-minute blocks counted from the approach, over individuals with at
+    least 3 steps in the block and blocks with at least 3 such individuals; it shows
     how the groups change direction without an approach. ``same_moment``: the
     agreement between the individuals of a flight within ``moment_s`` seconds, before
     and after the approach (mean squared resultant length over the windows with
-    at least 4 zebras, corrected for the number of zebras, as a length)."""
+    at least 4 individuals, corrected for their number, as a length)."""
     from zebra_group_escape import data
 
     def mean_directions(d):
@@ -463,7 +463,7 @@ def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
                 continue
             z = mean_directions(b)
             z = np.mean(z / np.abs(z))
-            rows.append({"start_min": float(start), "zebras": int(b["Individual"].nunique()),
+            rows.append({"start_min": float(start), "individuals": int(b["Individual"].nunique()),
                          "steps": len(b), "direction": float(np.degrees(np.angle(z)) % 360),
                          "agreement": float(np.abs(z))})
         blocks[flight[-3:]] = rows
@@ -475,7 +475,7 @@ def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
             if len(z) >= 4:
                 n, r = len(z), np.abs(np.mean(z / np.abs(z)))
                 r2.append((n * r ** 2 - 1) / (n - 1))
-        same[PERIODS[int(approach)]] = {"R": float(np.sqrt(max(np.mean(r2), 0.0))),
+        same[BEFORE_AFTER[int(approach)]] = {"R": float(np.sqrt(max(np.mean(r2), 0.0))),
                                         "windows": len(r2)}
     return {"blocks": blocks, "same_moment": same}
 

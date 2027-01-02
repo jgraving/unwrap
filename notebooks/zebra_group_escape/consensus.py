@@ -512,13 +512,19 @@ def fetch_fits(root=None, download=True):
     return pinned.fetch(root, PIN_SHA256, PIN_REVISION, download=download, repo=pinned.FITS_REPO)
 
 
+def read_fit(name, folder):
+    """The fit of the model ``name`` from its file in ``folder``, with the names of the code."""
+    import arviz as az
+
+    idata = az.from_netcdf(Path(folder) / f"zebra_consensus_{FIT_FILES[name]}.nc")
+    return before_after.with_code_names(idata) if MODELS[name] is None else with_code_names(idata)
+
+
 def load_fit(name, df_steps, model=None, root=None):
     """The pinned fit of the model ``name`` of :data:`MODELS`; never refits.
 
     The step table ``df_steps`` (:func:`data.build_step_table`) is checked against the one
     that the fits were sampled on, and ``model``, if given, against the model of the fit."""
-    import arviz as az
-
     if model is not None:
         df = data.with_previous_heading(df_steps)
         if MODELS[name] is None:
@@ -527,8 +533,7 @@ def load_fit(name, df_steps, model=None, root=None):
             raise ValueError(f"the model is not the one of the pinned fit {name!r}")
     root = fetch_fits(root)
     data.check_step_table(df_steps, root, name)
-    idata = az.from_netcdf(Path(root) / "fit_cache" / f"zebra_consensus_{FIT_FILES[name]}.nc")
-    return before_after.with_code_names(idata) if MODELS[name] is None else with_code_names(idata)
+    return read_fit(name, Path(root) / "fit_cache")
 
 
 def load_fits(df_steps, fitted=None, root=None):
@@ -599,3 +604,32 @@ def group_loo_comparison(fits, df):
     table = table.sort_values("delta_elpd", ascending=False).reset_index(drop=True)
     table.attrs.update(elpd_i={n: s["elpd_i"] for n, s in scores.items()}, pareto_k=k)
     return table
+
+
+def group_loo_steps(table, models=None, exclude=()):
+    """The gain in ELPD from each model to the next, its standard error (from the paired
+    differences between individuals), and the number of individuals that the next model predicts
+    better.
+
+    ``table`` is that of :func:`group_loo_comparison`. ``exclude`` leaves individuals out of the
+    sums, such as those with a high Pareto k."""
+    from unwrap.loo import compare_elpd
+
+    models = list(MODELS) if models is None else list(models)
+    scores = {m: table.attrs["elpd_i"][m].drop(index=list(exclude), errors="ignore") for m in models}
+    steps = compare_elpd(scores, reference="previous").iloc[1:]
+    return pd.DataFrame({
+        "step": [f"{simple} -> {complex_}" for simple, complex_ in zip(models, models[1:])],
+        "delta_elpd": steps["delta_elpd"].to_numpy(), "se": steps["se_delta"].to_numpy(),
+        "individuals_better": steps["n_better"].to_numpy(), "individuals": steps["n"].to_numpy()})
+
+
+def pareto_k_table(table, models=None, threshold=0.7):
+    """The highest Pareto k of each model and the individuals above ``threshold``, and the sorted
+    individuals above it in any model. ``table`` is that of :func:`group_loo_comparison`."""
+    k = table.attrs["pareto_k"]
+    models = list(MODELS) if models is None else list(models)
+    above = {m: k[m].index[k[m] > threshold] for m in models}
+    return (pd.DataFrame([{"model": m, "max k": float(k[m].max()),
+                           f"individuals with k > {threshold}": ", ".join(above[m])} for m in models]),
+            sorted({individual for names in above.values() for individual in names}))

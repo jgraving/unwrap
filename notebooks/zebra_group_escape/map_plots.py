@@ -161,19 +161,19 @@ def draw_step_map(ax, steps, focal, *, img=None, extent=None,
     steps
         The rows of one flight of :func:`zebra_group_escape.data.build_step_table`.
     focal
-        ``Track`` of the zebra whose steps are thick lines in the color of the
-        period (before or after the approach). The steps of all other zebras
+        The ``Individual`` whose steps are thick lines, orange before and purple after
+        the approach. The steps of all others
         are thin lines.
     img, extent
         Aerial image and its ``(left, right, bottom, top)`` in UTM 37N meters
         (:func:`unwrap.datasets.load_zebra_group_escape_mosaic`), if any.
     focal_lw, edge_lw
-        Width of the focal zebra's lines and of their black outline (pt).
+        Width of the focal individual's lines and of their black outline (pt).
     """
     if img is not None:
         ax.imshow(img, extent=extent, origin="upper")
     segments = np.stack(step_ends(steps), axis=1)
-    is_focal = (steps["Track"] == focal).to_numpy()
+    is_focal = (steps["Individual"] == focal).to_numpy()
     colors = [POST_COLOR if after else PRE_COLOR for after in steps["Approach"][is_focal]]
     for lines, options in (
             (segments[~is_focal], dict(colors=neighbor_color, linewidths=neighbor_lw,
@@ -204,18 +204,18 @@ def finish_step_map(ax, xlim, ylim):
         spine.set_visible(False)
 
 
-def plot_step_map(df_steps, observation, *, focal=None, img=None, extent=None,
+def plot_step_map(df_steps, flight, *, focal=None, img=None, extent=None,
                   save=True, save_path=None):
     """Map of the 5 m steps of one flight (:func:`draw_step_map`), with a key, a
     scale bar and a north arrow. All flights have the same scale.
 
-    ``focal`` is the zebra drawn in the period colors (default
+    ``focal`` is the individual drawn in orange and purple (default
     :data:`zebra_group_escape.data.FOCAL_INDIVIDUALS`). ``img`` and ``extent``
     are the aerial image, which there is for flight 088 only."""
-    steps = df_steps[df_steps["Observation"] == observation]
-    focal = data.FOCAL_INDIVIDUALS[observation] if focal is None else focal
-    flight = observation.removeprefix("observation")
-    xlim, ylim = data.map_window(steps, observation)
+    steps = df_steps[df_steps["Flight"] == flight]
+    focal = data.FOCAL_INDIVIDUALS[flight] if focal is None else focal
+    number = flight.removeprefix("observation")
+    xlim, ylim = data.map_window(steps, flight)
     size = np.array([np.ptp(xlim), np.ptp(ylim)]) / MAP_METERS_PER_INCH
     fig = plt.figure(figsize=(size[0], size[1] + 0.25))
     ax = fig.add_axes([0, 0, 1, size[1] / (size[1] + 0.25)])
@@ -227,8 +227,8 @@ def plot_step_map(df_steps, observation, *, focal=None, img=None, extent=None,
     neighbor_color = NEIGHBOR_COLOR_PLAIN if plain else NEIGHBOR_COLOR
     draw_step_map(ax, steps, focal, img=img, extent=extent, neighbor_color=neighbor_color)
     finish_step_map(ax, xlim, ylim)
-    ax.set_title(f"Flight {flight}", fontsize=10, pad=4)
-    layout = MAP_LAYOUT[observation]
+    ax.set_title(f"Flight {number}", fontsize=10, pad=4)
+    layout = MAP_LAYOUT[flight]
     step_map_legend(ax, neighbor_color, loc=layout["legend_loc"], fontsize=8,
                     facecolor="white" if plain else "lightgrey")
     x, y = layout["scale_xy"]
@@ -238,5 +238,5 @@ def plot_step_map(df_steps, observation, *, focal=None, img=None, extent=None,
     add_compass(ax, ax_xy=(x - 10.0 / np.ptp(xlim), y), offset_pt=(0, 8), arrow_len_pt=22,
                 head_width_pt=8, head_length_pt=9, tail_width_pt=2, edgewidth=0.5,
                 N_fontsize=9, N_offset_pt=(0, 1))
-    _save(fig, save, save_path or f"figures/zebra/zebra_step_map_{flight}.pdf")
+    _save(fig, save, save_path or f"figures/zebra/zebra_step_map_{number}.pdf")
     return fig

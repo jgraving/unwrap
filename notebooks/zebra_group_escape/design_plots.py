@@ -78,14 +78,14 @@ DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"))
 
 
 def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
-    """The causal diagram of a zebra's heading on ``ax``.
+    """The causal diagram of the heading on ``ax``.
 
     The approach can change the heading directly and through the mediators in the shaded box.
     Each mediator can affect the heading, so the box has one arrow for all of them: the speed of
     the zebra and its neighbors (moved as one, because the data cannot separate them), the
     neighbor distance, the directions that the neighbors face (their mean and their alignment),
-    and the zebra's own previous heading. The model also estimates a group mean direction for
-    each flight and period. It is not measured, so its change is part of the direct effect.
+    and the individual's previous heading. The model also estimates a group mean direction for
+    each flight before and after the approach. It is not measured, so its change is part of the direct effect.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -143,13 +143,12 @@ def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
 
 
 def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_individual=0.4,
-                     lw_median=1.6, xlabel=True, approach_label=False, following=True):
+                     lw_median=1.6, xlabel=True, approach_label=False, heading_alignment=True):
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
     neighbor alignment (``ax_a``) time series.
 
-    With ``ax_f`` the heading alignment (following) gets its own axes,
-    and ``ax_a`` also shows each zebra's neighbor alignment (thin lines);
-    without it, following is drawn on ``ax_a``.
+    With ``ax_f`` the heading alignment gets its own axes, and ``ax_a`` also shows the neighbor
+    alignment of each individual (thin lines); without it, the heading alignment is drawn on ``ax_a``.
     """
     med = speeds.groupby("time_s")["speed"].median()
     axes = [ax for ax in (ax_s, ax_d, ax_a, ax_f) if ax is not None]
@@ -157,38 +156,38 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
         ax.axvline(0.0, color="k", lw=0.8, ls="--", zorder=0)
     if ax_d is not None:
         med_d = speeds.groupby("time_s")["distance"].median()
-    for k, sel, color in (("pre", lambda t: t < 0, PRE_COLOR),
-                          ("post", lambda t: t >= 0, POST_COLOR)):
-        for _, g in speeds.groupby("Track"):
+    for k, sel, color in (("before", lambda t: t < 0, PRE_COLOR),
+                          ("after", lambda t: t >= 0, POST_COLOR)):
+        for _, g in speeds.groupby("Individual"):
             g = g[sel(g["time_s"].to_numpy())]
             ax_s.plot(g["time_s"] / 60, g["speed"], color=color, lw=lw_individual, alpha=0.35)
         m = med[sel(med.index.to_numpy())]
         ax_s.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         if ax_d is not None:
-            for _, g in speeds.groupby("Track"):
+            for _, g in speeds.groupby("Individual"):
                 g = g[sel(g["time_s"].to_numpy())]
                 ax_d.plot(g["time_s"] / 60, g["distance"], color=color,
                           lw=lw_individual, alpha=0.35)
             m = med_d[sel(med_d.index.to_numpy())]
             ax_d.plot(m.index / 60, m.to_numpy(), color=color, lw=lw_median)
         if ax_f is not None and "alignment" in speeds:
-            for _, g in speeds.groupby("Track"):
+            for _, g in speeds.groupby("Individual"):
                 g = g[sel(g["time_s"].to_numpy())]
                 ax_a.plot(g["time_s"] / 60, g["alignment"], color=color,
                           lw=lw_individual, alpha=0.35)
         a = group[sel(group["time_s"].to_numpy())]
         ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
                   zorder=4)
-    if following and "following" in group:
-        # Following: mean cosine of relative headings (spatial steps taken
-        # at regular times), each zebra (thin) and pooled (thick).
-        ax_fol = ax_a if ax_f is None else ax_f
-        for _, g in speeds.groupby("Track"):
-            ax_fol.plot(g["time_s"] / 60, g["following"], color=ESTIMATE_COLOR,
+    if heading_alignment and "heading_alignment" in group:
+        # Heading alignment: mean cosine of the relative headings (spatial steps taken
+        # at regular times), each individual (thin) and pooled (thick).
+        ax_heading = ax_a if ax_f is None else ax_f
+        for _, g in speeds.groupby("Individual"):
+            ax_heading.plot(g["time_s"] / 60, g["heading_alignment"], color=ESTIMATE_COLOR,
                         lw=lw_individual * 0.8, alpha=0.15 if ax_f is None else 0.35, zorder=1)
-        ax_fol.plot(group["time_s"] / 60, group["following"], color=ESTIMATE_COLOR,
+        ax_heading.plot(group["time_s"] / 60, group["heading_alignment"], color=ESTIMATE_COLOR,
                     lw=lw_median * 0.8, zorder=5)
-    # Show the whole median curve; single zebras may run off the top.
+    # Show the whole median curve; single individuals may run off the top.
     top = max(float(np.nanquantile(speeds["speed"], 0.995)), 1.08 * float(med.max()), 0.5)
     ax_s.set_ylim(0, top)
     ax_s.set_ylabel("Speed (m/s)")
@@ -199,7 +198,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
         ax_d.tick_params(labelbottom=False)
     ax_a.set_ylim(0, 1)
     ax_a.set_yticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    ax_a.set_ylabel("Resultant length" if following and "following" in group
+    ax_a.set_ylabel("Resultant length" if heading_alignment and "heading_alignment" in group
                     and ax_f is None else "Neighbor alignment")
     if ax_f is not None:
         ax_f.set_ylim(-0.5, 1)
@@ -218,16 +217,16 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
         ax.tick_params(labelbottom=False)
 
 
-def plot_time_series(speeds, group, *, observation="observation088", save=True,
+def plot_time_series(speeds, group, *, flight="observation088", save=True,
                      save_path="figures/zebra/zebra_time_series.pdf"):
     """Speed, neighbor distance, neighbor alignment and heading alignment over one flight.
 
     The same four rows as panel d of the publication figure
     (``figures.py``). ``speeds`` and ``group`` come from
     :func:`data.flight_time_series`; with ``neighbor_k=data.NEIGHBOR_K``, as
-    in the notebook, the neighbor quantities come from each zebra's 3
+    in the notebook, the neighbor quantities come from each individual's 3
     nearest neighbors, as the models' predictors do. Thin lines are single
-    zebras and thick lines the median (speed, distance, neighbor alignment)
+    individuals and thick lines the median (speed, distance, neighbor alignment)
     or the pooled heading alignment, the mean cosine of headings measured
     from the neighbor direction. Time is in minutes from the approach
     (dashed line); orange before and purple after.

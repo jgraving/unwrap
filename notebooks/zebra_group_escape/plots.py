@@ -1,6 +1,6 @@
 """Figure helpers for the zebra group-escape notebook.
 
-The post-hoc computations live in ``posthoc`` and the drawing lives here. Each
+Each
 ``plot_*`` function is a single call from the notebook. The code is split by
 topic, and this module re-exports every name, so callers keep using
 ``plots.<name>``:
@@ -74,7 +74,7 @@ from .ppc_plots import (  # noqa: E402
 )
 from .result_plots import (  # noqa: E402
     plot_loo_comparison,
-    plot_following,
+    plot_kappas,
     NEGATIVE_COLOR,
     MEDIATOR_ALPHA,
     DECOMPOSITION_LABELS,

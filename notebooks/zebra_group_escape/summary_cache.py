@@ -20,17 +20,13 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 
 #: Modules whose source is part of every key: the summaries and what they call.
-CODE_FILES = ("notebooks/zebra_group_escape/posthoc.py",
-              "notebooks/zebra_group_escape/step_terms.py",
-              "notebooks/zebra_group_escape/model_comparison.py",
+CODE_FILES = ("notebooks/zebra_group_escape/before_after.py",
               "notebooks/zebra_group_escape/consensus.py",
               "notebooks/zebra_group_escape/consensus_results.py",
+              "notebooks/zebra_group_escape/data.py",
               "notebooks/zebra_group_escape/joint_density.py",
               "notebooks/zebra_group_escape/ppc.py",
-              "notebooks/zebra_group_escape/decomposition/__init__.py",
-              "notebooks/zebra_group_escape/data.py",
-              "notebooks/zebra_group_escape/models.py",
-              "notebooks/zebra_group_escape/decomposition/jax.py", "unwrap/integrals/adaptive/jax.py",
+              "unwrap/integrals/adaptive/jax.py",
               "unwrap/cells.py", "unwrap/circular.py", "unwrap/diagnostics.py",
               "unwrap/integrals/adaptive/__init__.py", "unwrap/integrals/backend.py",
               "unwrap/integrals/effects.py", "unwrap/integrals/vonmises.py",

@@ -15,8 +15,8 @@ from unwrap.vonmises import resultant_length_from_concentration
 from . import before_after as ba
 from .plot_common import AX_LW, POST_COLOR, POST_MARK, PRE_COLOR, PRE_MARK, _save, despine
 
-COLORS = {"pre": PRE_COLOR, "post": POST_COLOR}
-MARKS = {"pre": PRE_MARK, "post": POST_MARK}
+COLORS = {"before": PRE_COLOR, "after": POST_COLOR}
+MARKS = {"before": PRE_MARK, "after": POST_MARK}
 
 
 def population_curve(kappa, theta):
@@ -30,10 +30,10 @@ def population_curve(kappa, theta):
 def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
     """One flight before and after the approach, in compass directions (north at
     the top, clockwise). Outside the ring, the
-    population distribution of the zebras' mean directions, a von Mises with
+    population distribution of the individuals' mean directions, a von Mises with
     ``mu`` and ``kappa_mu`` (averaged over the posterior of ``kappa_mu`` and
     centered on the posterior mean of ``mu``), drawn as the square root of the
-    density because the densities differ up to 36-fold). Inside, each zebra's mean direction (posterior mean)."""
+    density because the densities differ up to 36-fold). Inside, each individual's mean direction (posterior mean)."""
     i = 2 * ba.FLIGHTS.index(flight)
     t = np.linspace(-np.pi, np.pi, 361)
     ax.plot(t, np.ones_like(t), color="0.6", lw=AX_LW, zorder=1)
@@ -49,7 +49,7 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
         ax.plot([angle, angle], [0.93, 1.0], color="0.35", lw=AX_LW, zorder=1)
     ax.text(0, 0.6, "N", ha="center", va="center", fontsize=fontsize, color="0.35", zorder=1)
     theta = np.linspace(-np.pi, np.pi, 1441)
-    for j, p in enumerate(ba.PERIODS):
+    for j, p in enumerate(ba.BEFORE_AFTER):
         center = float(circular_mean(q["mu"][:, i + j]))
         y = population_curve(q["kappa_mu"][:, i + j], theta)
         r = 1 + height * np.sqrt(y)
@@ -60,15 +60,15 @@ def draw_flight(ax, q, flight, *, height=0.32, ms=3.4, fontsize=7.0):
                 mfc=COLORS[p], mec="white", mew=0.3, alpha=0.75, zorder=4)
 
 
-def draw_periods(ax, y, *, log=False, ms=5.0, lw=1.4, gap=0.17):
-    """The draws ``y`` (draws by ``FLIGHT_PERIODS``) before and after the approach in
+def draw_before_after(ax, y, *, log=False, ms=5.0, lw=1.4, gap=0.17):
+    """The draws ``y`` (draws by ``FLIGHT_BEFORE_AFTER``) before and after the approach in
     each flight: posterior mean and 90% HDI, or with ``log`` the median and
     the 90% HDI of ``log(y)``."""
     points = np.median(y, axis=0) if log else y.mean(axis=0)
     hdi = [ba.log_hdi(v) if log else linear_hdi(v, ba.HDI_PROB) for v in y.T]
     for i in range(len(ba.FLIGHTS)):
         ax.plot([i - gap, i + gap], points[2 * i:2 * i + 2], color="0.6", lw=0.8, zorder=1)
-        for j, p in enumerate(ba.PERIODS):
+        for j, p in enumerate(ba.BEFORE_AFTER):
             x, k = i + gap * (2 * j - 1), 2 * i + j
             ax.plot([x, x], hdi[k], color=COLORS[p], lw=lw, zorder=3)
             ax.plot(x, points[k], marker=MARKS[p], ms=ms, color=COLORS[p], zorder=4)
@@ -78,12 +78,12 @@ def draw_periods(ax, y, *, log=False, ms=5.0, lw=1.4, gap=0.17):
 
 def draw_concentration(ax, q, name, *, ms=5.0, lw=1.4, gap=0.17):
     """Predictive density at the mean direction before and after the approach
-    in each flight (posterior mean, 90% HDI): of the zebras' mean directions
-    around the population mean (``kappa_mu``), or of a typical zebra's
+    in each flight (posterior mean, 90% HDI): of the individuals' mean directions
+    around the population mean (``kappa_mu``), or of a typical individual's
     headings around its own mean (``kappa``). The first spans about a
     hundredfold and has a log axis. Dashed: the uniform density."""
     ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.8, ls=(0, (3, 2)), zorder=0)
-    draw_periods(ax, ba.peak_density(q[name]), ms=ms, lw=lw, gap=gap)
+    draw_before_after(ax, ba.peak_density(q[name]), ms=ms, lw=lw, gap=gap)
     if name == "kappa_mu":
         ax.set_yscale("log")
         ax.set_ylim(0.13, 25)
@@ -130,8 +130,8 @@ def plot_concentrations(idata, individuals, *, save=True,
             axes.T, ("kappa_mu", "kappa"), (r"Between individuals ($\kappa_\mu$)", r"Within individuals ($\kappa$)")):
         top.set_yscale("log")
         top.set_ylim(0.1, 4000)
-        draw_periods(top, q[name], log=True)
-        draw_periods(bottom, resultant_length_from_concentration(q[name]))
+        draw_before_after(top, q[name], log=True)
+        draw_before_after(bottom, resultant_length_from_concentration(q[name]))
         bottom.set_ylim(0, 1.05)
         bottom.set_xlabel("Flight")
         top.set_title(title)
@@ -144,7 +144,7 @@ def plot_concentrations(idata, individuals, *, save=True,
     axes[0, 0].set_ylabel("Concentration")
     axes[1, 0].set_ylabel("Mean resultant length")
     handles = [plt.Line2D([], [], color=COLORS[p], marker=MARKS[p], ms=4, lw=1.4, label=label)
-               for p, label in zip(ba.PERIODS, ("Before the approach", "After the approach"))]
+               for p, label in zip(ba.BEFORE_AFTER, ("Before the approach", "After the approach"))]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     _save(fig, save, save_path)

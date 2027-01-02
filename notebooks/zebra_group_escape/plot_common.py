@@ -1,6 +1,6 @@
 """Shared style, colours and saving for the zebra figures.
 
-Palette: pre-stimulus is orange, post-stimulus is purple (colorblind-safe).
+Palette: before the approach is orange, after it is purple (colorblind-safe).
 """
 from pathlib import Path
 
@@ -72,13 +72,13 @@ def despine(ax):
 ESTIMATE_COLOR = COLORBLIND[0]       # posterior estimates (blue of the same palette)
 OBS_COLOR = "#3a3a3a"        # observations (house dark grey)
 
-#: Display names of the models (keys of ``models.MODELS`` and ``consensus.STUDY_FITS``).
-MODEL_LABELS = {"Approach only": "Approach only", "+ focal speed": "+ Focal speed",
-                "+ neighbor speed": "+ Neighbor speed",
-                "+ neighbor distance": "+ Neighbor distance",
-                "+ neighbor alignment": "+ Neighbor alignment",
+#: Display names of the models (the keys of ``consensus.MODELS``).
+MODEL_LABELS = {"Approach only": "Approach only", "+ previous heading": "+ Previous heading",
+                "+ focal speed": "+ Focal speed",
                 "+ neighbor direction": "+ Neighbor direction",
-                "+ previous heading": "+ Previous heading"}
+                "+ neighbor alignment": "+ Neighbor alignment",
+                "+ neighbor speed": "+ Neighbor speed",
+                "+ neighbor distance": "+ Neighbor distance"}
 
 
 def color_shades(color, n, lo=0.45, hi=1.0):

@@ -15,27 +15,27 @@ from .plot_common import (
 )
 
 
-def group_flight(track):
-    """Flight number of a track label: ``"observation088-1"`` -> ``"088"``."""
-    return str(track).removeprefix("observation").rsplit("-", 1)[0]
+def flight_of(individual):
+    """Flight number of an individual: ``"observation088-1"`` -> ``"088"``."""
+    return str(individual).removeprefix("observation").rsplit("-", 1)[0]
 
 
-def group_sort_key(track):
-    """Sort key of a track label: the flight, then the track id as a number, so
+def sort_key(individual):
+    """Sort key of an individual: the flight, then its id as a number, so
     ``"observation088-2"`` comes before ``"observation088-10"``."""
-    f, _, i = str(track).removeprefix("observation").rpartition("-")
+    f, _, i = str(individual).removeprefix("observation").rpartition("-")
     return (f, int(i) if i.isdigit() else i)
 
 
-def individual_label(track):
-    """Short zebra label, flight and track id: ``"observation088-1"`` -> ``"088-1"``."""
-    return str(track).removeprefix("observation")
+def individual_label(individual):
+    """Short label, flight and id: ``"observation088-1"`` -> ``"088-1"``."""
+    return str(individual).removeprefix("observation")
 
 
-#: The two conditions: label in the tables, key in ``posthoc.group_summary_stats``,
+#: The steps before and after the approach: label in the tables (``ppc.APPROACH_LABELS``),
 #: color and marker.
-CONDITIONS = (("pre-approach", "pre", PRE_COLOR, PRE_MARK),
-              ("post-approach", "post", POST_COLOR, POST_MARK))
+APPROACH_STYLES = (("pre-approach", PRE_COLOR, PRE_MARK),
+                   ("post-approach", POST_COLOR, POST_MARK))
 
 
 def draw_data_and_model(ax, x, row, color, marker, offset, size=3.2):
@@ -63,10 +63,10 @@ def distinct_labels(values, digits=2):
 
 def draw_binned(ax, table, x_column):
     """Draw every bin of ``table``, orange before and purple after the approach
-    (:data:`CONDITIONS`), at equal distances. The bins are labeled with their mean
+    (:data:`APPROACH_STYLES`), at equal distances. The bins are labeled with their mean
     ``x_column``."""
-    for (condition, _, color, marker), side in zip(CONDITIONS, (-0.2, 0.2)):
-        for _, row in table[table["Condition"] == condition].iterrows():
+    for (approach, color, marker), side in zip(APPROACH_STYLES, (-0.2, 0.2)):
+        for _, row in table[table["Approach"] == approach].iterrows():
             draw_data_and_model(ax, row["bin"] + side, row, color, marker, 0.08)
     centers = table.groupby("bin")[x_column].agg(
         lambda v: v.mean() if x_column == "alignment"
@@ -79,32 +79,32 @@ def draw_binned(ax, table, x_column):
 
 
 def draw_individuals(ax, table, positions):
-    """Draw every zebra before and after the approach, side by side at its x
+    """Draw every individual before and after the approach, side by side at its x
     position from :func:`individual_positions`."""
-    for (condition, _, color, marker), side in zip(CONDITIONS, (-0.2, 0.2)):
-        for _, row in table[table["Condition"] == condition].iterrows():
-            draw_data_and_model(ax, positions[row["Track"]] + side, row, color, marker, 0.09, 2.6)
+    for (approach, color, marker), side in zip(APPROACH_STYLES, (-0.2, 0.2)):
+        for _, row in table[table["Approach"] == approach].iterrows():
+            draw_data_and_model(ax, positions[row["Individual"]] + side, row, color, marker, 0.09, 2.6)
     ax.set_xlim(-0.8, max(positions.values()) + 0.8)
     ax.set_xticks(list(positions.values()), [individual_label(t) for t in positions], rotation=90)
     ax.tick_params(axis="x", labelsize=5.5, pad=1.5, length=2)
 
 
-def individual_positions(tracks):
-    """The x position of every zebra, sorted by flight and track id, with a
+def individual_positions(individuals):
+    """The x position of every individual, sorted by flight and id, with a
     gap between flights."""
     positions, x, previous = {}, 0, None
-    for track in sorted(tracks, key=group_sort_key):
-        flight = group_flight(track)
+    for individual in sorted(individuals, key=sort_key):
+        flight = flight_of(individual)
         x += previous is not None and flight != previous
-        positions[track], previous, x = x, flight, x + 1
+        positions[individual], previous, x = x, flight, x + 1
     return positions
 
 
 def draw_observed_against_simulated(ax, table):
     """Draw each row of ``table`` as its observed value against the mean and 90% HDI
     of the simulated ones, with a line where the two are equal."""
-    for condition, _, color, marker in CONDITIONS:
-        rows = table[table["Condition"] == condition]
+    for approach, color, marker in APPROACH_STYLES:
+        rows = table[table["Approach"] == approach]
         ax.hlines(rows["observed"], rows["ppc_low"], rows["ppc_high"], color=color, lw=0.6,
                   alpha=0.35, zorder=2)
         ax.plot(rows["ppc_mean"], rows["observed"], marker, color=color, ms=2.6, mew=0, zorder=3)
@@ -134,7 +134,7 @@ def direction_axis(ax, limit, step):
     ax.axhline(0.0, color="0.6", lw=0.6, ls="--", zorder=0)
 
 
-def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
+def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_neighbor, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
     """Posterior predictive check of the full model.
 
@@ -146,15 +146,15 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
 
     * **a to c. Population level:** circular standard deviation in eight bins of alignment
       (``pop``), and mean direction in the same bins (``dir_pop``) and in bins of the
-      neighbor direction (``dir_pop_group``).
+      neighbor direction (``dir_pop_neighbor``).
     * **d, e. Individual level:** circular standard deviation (``indiv``) and mean direction
-      (``dir_ind``) of each individual, labeled by flight and track id.
+      (``dir_ind``) of each individual, labeled by flight and id.
     * **f to h. Low, medium and high alignment** (``thirds``, from
-      :func:`posthoc.ppc_individual_alignment`): circular standard deviation of each
+      :func:`ppc.ppc_individual_alignment`): circular standard deviation of each
       individual in the data against the model, with the individual's steps split
       into three equal groups by alignment.
     """
-    positions = individual_positions(indiv["Track"].unique())
+    positions = individual_positions(indiv["Individual"].unique())
     fig = plt.figure(figsize=(7.2, 7.7))
     # the odd rows are the gaps for tick labels, axis labels and titles
     outer = fig.add_gridspec(7, 1, height_ratios=[1.35, 0.95, 1.2, 0.68, 1.2, 1.15, 1.5], hspace=0,
@@ -165,7 +165,7 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
     bottom = [fig.add_subplot(bottom[i]) for i in range(3)]
 
     for ax, table, column in ((top[0], pop, "alignment"), (top[1], dir_pop, "alignment"),
-                              (top[2], dir_pop_group, "group_direction")):
+                              (top[2], dir_pop_neighbor, "neighbor_direction")):
         draw_binned(ax, table, column)
         ax.set_xlabel("Neighbor alignment" if column == "alignment" else "Neighbor direction")
     # One heading per level, above the middle of its panels.
