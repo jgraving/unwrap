@@ -745,7 +745,7 @@ def run_locust_directions(cell, seeds):
 #: Correlation of the normal series behind the simulated headings. In headings
 #: with a concentration of 2 to 3, the correlation of successive residual
 #: vectors is about 0.4, 0.6, 0.75 and 0.87 for 0.5, 0.7, 0.8 and 0.9. At the
-#: step lengths of the examples it is 0.42 (zebras), 0.51 and 0.63 (locusts, order
+#: step lengths of the examples it is 0.04 (zebras, whose model includes the previous heading), 0.51 and 0.63 (locusts, order
 #: and density and decision) and 0.75 (bats).
 CORRELATIONS = [0.0, 0.5, 0.7, 0.8, 0.9]
 #: One direction, with about the number of animals and steps, the differences between

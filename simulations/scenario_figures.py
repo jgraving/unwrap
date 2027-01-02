@@ -41,7 +41,7 @@ from simulations.scenarios import (  # noqa: E402
 #: their step lengths (``assets/correlated_steps/heading_autocorrelation.json``).
 #: Only the zebra model has predictors that change from step to step. The predictors of the
 #: locusts (density and order) and the bats (treatment) differ between individuals.
-STEP_LEVEL_EXAMPLES = {"zebras": 0.42}
+STEP_LEVEL_EXAMPLES = {"zebras": 0.04}
 BETWEEN_INDIVIDUAL_EXAMPLES = {"locusts": 0.51, "bats": 0.75}
 #: Each kind of comparison has its own colors, mostly from seaborn's colorblind palette.
 #: Differences between individuals accounted for or ignored: offsets for μ, and the SE.
