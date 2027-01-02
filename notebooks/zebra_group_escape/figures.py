@@ -145,8 +145,8 @@ INPUT_HASHES = {
 # ---------------------------------------------------------------------------
 # Map window (map section of zebra_group_escape.ipynb)
 # ---------------------------------------------------------------------------
-OBS = "observation088"
-FOCAL_INDIVIDUAL = f"{OBS}-5"
+MAP_FLIGHT = "observation088"
+FOCAL_INDIVIDUAL = f"{MAP_FLIGHT}-5"
 FPS = 30.0
 FRAME_MAX = 90698                 # last usable tracking frame
 PANEL_XLIM = (267525.0, 267680.0)    # UTM 37N meters
@@ -311,7 +311,7 @@ G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # e: neighbor alignment axes
 #: neighbors the models' group predictors use (``data.NEIGHBOR_K``). Per
 #: frame here rather than per step, so the alignment of 3 sits near 1 much of
 #: the time (3 random headings already give about 0.5).
-G_TS_NEIGHBOR_K = 3
+TIME_SERIES_NEIGHBOR_K = 3
 G_TS_HEADING = (474.0, 364.0, 880.0, 404.0)  # e: heading alignment axes
 #: e: one polar before and one after the approach, each spanning the range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
@@ -698,7 +698,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
                           range_q=G_ALIGN_RANGE_Q)
     speeds, group_ts = preprocess.flight_time_series(TIME_SERIES_FLIGHT,
                                                      data_root=Path(root),
-                                                     neighbor_k=G_TS_NEIGHBOR_K)
+                                                     neighbor_k=TIME_SERIES_NEIGHBOR_K)
     decomposition = cache(consensus_results.approach_decomposition, best, df)
     concentrations = cache(consensus_results.concentration_effect, best, df)
     if cache_dir is not None:
@@ -740,9 +740,9 @@ def build_context(data_root, *, mosaic_max_side_px=MOSAIC_MAX_SIDE_PX,
         max_side_px=mosaic_max_side_px)
     img = downsample_side(img, MOSAIC_EMBED_SIDE)
     inputs = sorted(Path(name) for name in INPUT_HASHES)
-    posture_tracks = [int(path.stem.removeprefix(f"{OBS}-")) for path in inputs
+    posture_tracks = [int(path.stem.removeprefix(f"{MAP_FLIGHT}-")) for path in inputs
                       if path.parent == Path("zebra_bearings/postures")]
-    df_pos = load_zebra_group_escape_postures(data_root=root, observation=OBS,
+    df_pos = load_zebra_group_escape_postures(data_root=root, observation=MAP_FLIGHT,
                                               tracks=posture_tracks)
     # Drop tracking glitches, as the models do (data.mask_glitches).
     df_pos = df_pos[np.isfinite(df_pos["kp0_x"]) & np.isfinite(df_pos["kp0_y"])]
@@ -783,7 +783,7 @@ def load_frame_insets(root):
     root = Path(root)
     folder = root / G_INSET_DIR
     extents = json.loads((folder / "extents.json").read_text())
-    postures = pd.read_parquet(folder / f"postures_{OBS}.parquet")
+    postures = pd.read_parquet(folder / f"postures_{MAP_FLIGHT}.parquet")
     out = {}
     for key, frame in G_INSET_FRAMES.items():
         file, entry = next((f, e) for f, e in extents.items()
@@ -828,9 +828,9 @@ def load_step_panel(root):
     from zebra_group_escape import data
 
     root = Path(root)
-    tracks = data.grevys_individuals(OBS, root)
+    tracks = data.grevys_individuals(MAP_FLIGHT, root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-    pos = load_zebra_group_escape_postures(root, observation=OBS, tracks=idx)
+    pos = load_zebra_group_escape_postures(root, observation=MAP_FLIGHT, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
     pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
     last = min(int(pos["frame"].max()), int(data.FRAME_MAX))
@@ -844,7 +844,7 @@ def load_step_panel(root):
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
     bearings = data.frame_grid(raw, ["b"], tracks, last + 1)[..., 0]
 
-    steps = data.build_step_table(observations=(OBS,), data_root=root)
+    steps = data.build_step_table(flights=(MAP_FLIGHT,), data_root=root)
     step = steps[(steps["Individual"] == FOCAL_INDIVIDUAL) & (steps["FrameStart"] <= G_STEP_FRAME)
                  & (steps["FrameEnd"] >= G_STEP_FRAME)].iloc[0]
     a, b = int(step["FrameStart"]), int(step["FrameEnd"])
@@ -873,7 +873,7 @@ def load_step_panel(root):
     file, entry = next((f, e) for f, e in extents.items()
                        if int(e["frame"]) == G_STEP_FRAME)
     jpeg = (folder / file).read_bytes()
-    postures = pd.read_parquet(folder / f"postures_{OBS}.parquet")
+    postures = pd.read_parquet(folder / f"postures_{MAP_FLIGHT}.parquet")
     now = {str(r.track_number): np.array([[getattr(r, f"kp{k}_x"), getattr(r, f"kp{k}_y")]
                                           for k in range(10)], float)
            for r in postures.loc[postures["frame"] == G_STEP_FRAME].itertuples()}
@@ -2167,7 +2167,7 @@ def draw_figure(ctx, *, family="Arial"):
         # models (data.build_step_table).
         df = ctx["group"]["df_all"]
         plots.draw_step_map(
-            map_ax, df[df["Flight"] == OBS], FOCAL_INDIVIDUAL,
+            map_ax, df[df["Flight"] == MAP_FLIGHT], FOCAL_INDIVIDUAL,
             img=muted_mosaic(ctx["img"]), extent=ctx["extent"],
             **{k: G_MAP[k] for k in ("focal_lw", "edge_lw", "neighbor_alpha", "neighbor_lw")})
         map_ax.images[0].set_interpolation("none")
@@ -2340,7 +2340,7 @@ def main_composite(argv=None):
         "packages": {name: importlib.metadata.version(name) for name in
                      ("numpy", "scipy", "pandas", "matplotlib", "xarray",
                       "h5netcdf", "h5py", "arviz", "cairosvg", "pymupdf")},
-        "map_window": {"flight": OBS, "focal_individual": FOCAL_INDIVIDUAL,
+        "map_window": {"flight": MAP_FLIGHT, "focal_individual": FOCAL_INDIVIDUAL,
                        "frame_max": FRAME_MAX,
                        "xlim": list(PANEL_XLIM), "ylim": list(PANEL_YLIM),
                        "mosaic_qlim": list(MOSAIC_YLIM),
@@ -2679,7 +2679,7 @@ def data_files_read(root):
     from zebra_group_escape import data as preprocess
 
     files = ["zebra_bearings/scare_frames.csv", "zebra_bearings/spp_ids.csv"]
-    for obs in preprocess.OBSERVATIONS:
+    for obs in preprocess.FLIGHTS:
         for track in preprocess.grevys_individuals(obs, Path(root)):
             n = track.rsplit("-", 1)[1]
             files += [f"zebra_bearings/postures/{obs}-{n}.parquet",

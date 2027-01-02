@@ -19,11 +19,15 @@ that the study compares, from simple to complex. The simplest, ``Approach only``
 marginal von Mises model of :mod:`before_after`: each zebra has its own mean direction around
 the group mean direction. In the others, the previous heading and then the neighbor direction
 replace the zebra's own mean direction. All are sampled with 4 x 2,000 draws, tune 2,000,
-target_accept 0.95 and seed 42.
+target_accept 0.95 and seed 42::
+
+    python notebooks/zebra_group_escape/consensus.py --out DIR [--only NAME ...]
 """
 from __future__ import annotations
 
+import argparse
 import re
+import sys
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -34,8 +38,11 @@ from formulae import design_matrices
 
 from unwrap import pinned
 
-from . import before_after, data
-from .before_after import SAMPLING  # noqa: F401 (the settings of every fit)
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from zebra_group_escape import before_after, data
+from zebra_group_escape.before_after import SAMPLING  # the settings of every fit
 
 SEED = 42
 
@@ -633,3 +640,28 @@ def pareto_k_table(table, models=None, threshold=0.7):
     return (pd.DataFrame([{"model": m, "max k": float(k[m].max()),
                            f"individuals with k > {threshold}": ", ".join(above[m])} for m in models]),
             sorted({individual for names in above.values() for individual in names}))
+
+
+def main(argv=None):
+    """Sample the models of :data:`MODELS` and save the fits and their checks."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--data-root")
+    parser.add_argument("--only", nargs="+", default=list(MODELS), choices=list(MODELS))
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    df = data.with_previous_heading(data.build_step_table(data_root=args.data_root))
+    settings = {**SAMPLING, "random_seed": SEED}
+    for name in args.only:
+        if MODELS[name] is None:
+            idata = marginal_model(df).fit(progressbar=False, cores=settings["chains"], **settings)
+            checks = marginal_gate(idata)
+        else:
+            idata = sample(build_model(df, MODELS[name]), **settings)
+            checks = gate(idata)
+        idata.to_netcdf(args.out / f"zebra_consensus_{FIT_FILES[name]}.nc")
+        print(name, len(df), "steps", checks, flush=True)
+
+
+if __name__ == "__main__":
+    main()

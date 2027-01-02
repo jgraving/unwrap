@@ -17,7 +17,6 @@ second), and :func:`with_previous_heading` adds the heading of the step before. 
   predictors of the models, standardized (:func:`with_predictors`).
 """
 
-import os
 
 import numpy as np
 import pandas as pd
@@ -30,11 +29,10 @@ from unwrap.datasets import (
 from unwrap.neighbors import geometric_speed, neighbor_measures
 from unwrap.trajectory import rediscretize_trajectory
 
-#: The flight with the published map panels.
-OBSERVATION = "observation088"
+#: The flight with an aerial image in unwrap-data.
+MAP_FLIGHT = "observation088"
 #: Every flight with Grevy's zebra positions and bearings in unwrap-data.
-OBSERVATIONS = ("observation066", "observation074", "observation083",
-                "observation088")
+FLIGHTS = ("observation066", "observation074", "observation083", "observation088")
 #: Steps need at least this many neighbors with a bearing in the step's
 #: window: with one or two, alignment is 1 or a coin flip and says little
 #: about the group. (Every observation088 step has 17.)
@@ -44,24 +42,8 @@ MIN_NEIGHBORS = 3
 #: ``NeighborDistance_m``, ``NeighborSpeed_mps``) come from each step's ``NEIGHBOR_K``
 #: nearest neighbors (ranked by mean log distance over the step's frames;
 #: a step with fewer uses all it has), not from every tracked group mate.
-#: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
-#: (``checks/neighbors.py``; seed 42, 4 x 2,000 draws,
-#: target_accept 0.95, the final model, log-scale predictors and linear
-#: speed): k = 3 gained +1,031 +/- 106 ELPD over all neighbors (56 of 59
-#: zebras better) and tied k = 2 (-15 +/- 44), and most of the gain is in the
-#: group heading (heading alone from the 3 nearest: +717 +/- 98). The
-#: environment variable ``UNWRAP_ZEBRA_NEIGHBOR_K`` overrides it; ``all``
-#: gives the all-neighbor predictors (the sensitivity analysis).
-_ENV_K = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower()
-NEIGHBOR_K = None if _ENV_K == "all" else (int(_ENV_K) if _ENV_K else 3)
-
-
-def neighbor_suffix(k="default"):
-    """Fit-cache suffix of a neighbor setting: ``"_k3"`` for 3 nearest
-    neighbors, ``""`` for all neighbors (``k=None`` or ``"all"``)."""
-    k = NEIGHBOR_K if k == "default" else k
-    return "" if k in (None, "all") else f"_k{int(k)}"
-
+#: ``checks/full_model.py`` compares it with 2 to 12 and with all neighbors.
+NEIGHBOR_K = 3
 
 #: Last usable tracking frame of that flight (the recording runs a few
 #: frames longer); the same cut-off as the notebook's map section.
@@ -69,7 +51,7 @@ FRAME_MAX = 90698
 #: Video frame rate (frames per second).
 FPS = 30.0
 #: Spatial step length in meters (a little under one Grevy's zebra body
-#: length). The notebook's sensitivity check refits the best model at 5 m.
+#: length). ``checks/full_model.py`` refits the full model with 2 m steps.
 STEP_LENGTH_M = 5.0
 #: Centered rolling-median window (frames) applied to the animal centres
 #: before rediscretizing. The tracks contain a few one- to three-frame
@@ -191,19 +173,6 @@ DISTANCE_CLIP_M = 0.1
 #: with this one. The focal speed needs none: its displacement is always the
 #: step length.
 NEIGHBOR_DISPLACEMENT_SHIFT_M = 0.05
-#: ``UNWRAP_ZEBRA_NEIGHBOR_SHIFT_M`` overrides the shift (the sensitivity
-#: refit); the fit-cache names then record it (:func:`shift_suffix`).
-_ENV_SHIFT = os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_SHIFT_M", "").strip()
-if _ENV_SHIFT:
-    NEIGHBOR_DISPLACEMENT_SHIFT_M = float(_ENV_SHIFT)
-
-
-def shift_suffix():
-    """Fit-cache suffix of the neighbor-speed shift: ``""`` at the default
-    0.05 m, else e.g. ``"_shift0p1"``."""
-    if NEIGHBOR_DISPLACEMENT_SHIFT_M == 0.05:
-        return ""
-    return "_shift" + f"{NEIGHBOR_DISPLACEMENT_SHIFT_M:g}".replace(".", "p")
 
 
 def shifted_geometric_speed(displacements, seconds,
@@ -243,7 +212,7 @@ def neighbor_features(tracks, positions, steps, *, bearings=None, k=None):
 def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
                                  step_length=STEP_LENGTH_M,
                                  tolerance=TOLERANCE_M,
-                                 observation=OBSERVATION, segments=None):
+                                 flight=MAP_FLIGHT, segments=None):
     """Spatial steps per animal with group predictors over the same frames.
 
     Parameters
@@ -331,7 +300,7 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         post0, post1 = approach[f0], approach[f1]
         rows.append(pd.DataFrame({
             "Individual": track,
-            "Flight": observation,
+            "Flight": flight,
             "Step": step0[t] + np.arange(f0.size),
             "FrameStart": f0,
             "FrameEnd": f1,
@@ -409,7 +378,7 @@ def smooth_positions(pos, window=SMOOTH_FRAMES):
 
 
 def load_scare_frames(data_root=None):
-    """``{observation: frame}`` of the approach from ``scare_frames.csv``.
+    """``{flight: frame}`` of the approach from ``scare_frames.csv``.
 
     The frame marks when the first animal became aware of the observers.
     :func:`unwrap.datasets.load_zebra_group_escape_raw` sets ``pre_scare``
@@ -421,28 +390,28 @@ def load_scare_frames(data_root=None):
     return {str(o): int(f) for o, f in zip(df["observation"], df["scare_frame"])}
 
 
-def grevys_individuals(observation, data_root=None):
-    """Grevy's zebra (``gz``) track names of ``observation`` from ``spp_ids.csv``."""
+def grevys_individuals(flight, data_root=None):
+    """Grevy's zebra (``gz``) names in ``flight`` from ``spp_ids.csv``."""
     from unwrap.datasets import _resolve_dir
     sp = pd.read_csv(_resolve_dir("zebra_group_escape", data_root) / "spp_ids.csv",
                      encoding="utf-8-sig")
-    sel = sp[(sp["observation"] == observation) & (sp["species"] == "gz")]
+    sel = sp[(sp["observation"] == flight) & (sp["species"] == "gz")]
     return sorted(sel["track"].astype(str), key=lambda s: int(s.rsplit("-", 1)[1]))
 
 
-def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_FRAMES):
+def flight_arrays(flight, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_FRAMES):
     """One flight as arrays over its frames: the Grevy's track names, their
     smoothed positions ``(n_tracks, n_frames, 2)`` (m), body bearings
     (radians), the pieces between tracking glitches (``segments``) and
     whether the frame is after the approach. ``frame_max`` caps the frames of
     observation088 (default :data:`FRAME_MAX`)."""
-    tracks = grevys_individuals(obs, data_root)
+    tracks = grevys_individuals(flight, data_root)
     idx = [int(t.rsplit("-", 1)[1]) for t in tracks]
-    pos = load_zebra_group_escape_postures(data_root, observation=obs, tracks=idx)
+    pos = load_zebra_group_escape_postures(data_root, observation=flight, tracks=idx)
     pos = pos[["frame", "track_number", "kp0_x", "kp0_y"]]
     pos = pos[np.isfinite(pos["kp0_x"]) & np.isfinite(pos["kp0_y"])]
     last = int(pos["frame"].max())
-    if obs == OBSERVATION:
+    if flight == MAP_FLIGHT:
         last = min(last, int(FRAME_MAX if frame_max is None else frame_max))
     pos, glitches = mask_glitches(pos[pos["frame"] <= last])
     pos = smooth_positions(pos, smooth_frames)
@@ -457,24 +426,24 @@ def flight_arrays(obs, data_root=None, *, frame_max=None, smooth_frames=SMOOTH_F
         [raw["track_number"].astype(str), raw["frame"]]).isin(bad)]
     raw = raw.assign(b=np.deg2rad(raw["compass_bearing"].to_numpy(float)))
     bearings = frame_grid(raw, ["b"], tracks, n_frames)[..., 0]
-    approach = np.arange(n_frames) >= load_scare_frames(data_root)[obs]
+    approach = np.arange(n_frames) >= load_scare_frames(data_root)[flight]
     return tracks, positions, bearings, segments, approach
 
 
 def build_step_table(step_length=STEP_LENGTH_M, *,
-                           observations=OBSERVATIONS, frame_max=None,
+                           flights=FLIGHTS, frame_max=None,
                            tolerance=TOLERANCE_M, smooth_frames=SMOOTH_FRAMES,
                            min_neighbors=MIN_NEIGHBORS, data_root=None,
-                           neighbor_k="default"):
+                           neighbor_k=NEIGHBOR_K):
     """Build the notebook's step table from the raw ``unwrap-data`` files.
 
-    For each observation, loads the Grevy's zebra centres (posture
+    For each flight, loads the Grevy's zebra centres (posture
     keypoint 0, UTM meters) and per-frame body bearings, smooths the
     centres with a ``smooth_frames`` rolling median
     (:func:`smooth_positions`), and calls :func:`build_step_table_from_arrays`
-    with the approach at the observation's own frame from
+    with the approach at the flight's own frame from
     ``scare_frames.csv`` (:func:`load_scare_frames`). Group features use the
-    other Grevy's of the same observation only. Steps with fewer than
+    other Grevy's of the same flight only. Steps with fewer than
     ``min_neighbors`` neighbors are dropped. ``frame_max`` caps the frames
     of observation088 (default :data:`FRAME_MAX`); the other flights use
     every tracked frame. The predictors are standardized over the
@@ -487,18 +456,15 @@ def build_step_table(step_length=STEP_LENGTH_M, *,
     tracked group mate, as :func:`build_step_table_from_arrays` does. The
     steps are the same either way.
     """
-    neighbor_k = NEIGHBOR_K if neighbor_k == "default" else neighbor_k
     if neighbor_k == "all":
         neighbor_k = None
-    if isinstance(observations, str):
-        observations = (observations,)
     parts = []
-    for obs in observations:
+    for flight in flights:
         tracks, positions, bearings, segments, approach = flight_arrays(
-            obs, data_root, frame_max=frame_max, smooth_frames=smooth_frames)
+            flight, data_root, frame_max=frame_max, smooth_frames=smooth_frames)
         part = build_step_table_from_arrays(
             tracks, positions, bearings, approach,
-            step_length=step_length, tolerance=tolerance, observation=obs,
+            step_length=step_length, tolerance=tolerance, flight=flight,
             segments=segments)
         part = part[part["NNeighbors"] >= min_neighbors]
         if neighbor_k is None:
@@ -511,7 +477,7 @@ def build_step_table(step_length=STEP_LENGTH_M, *,
             part["RelativeHeading"] = wrap_pi(part["Heading"] - part["NeighborDirection"])
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
-    df["Flight"] = pd.Categorical(df["Flight"], categories=list(observations))
+    df["Flight"] = pd.Categorical(df["Flight"], categories=list(flights))
     # Step speed (m/s): the step length over the step's duration, at least
     # one frame (a few steps cross the step length within a single frame,
     # tracking jumps). It is never zero (every step covers the step length).
@@ -590,8 +556,8 @@ def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH
     return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=cols)
 
 
-def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
-                       data_root=None, follow_window_s=30.0, follow_min_steps=5,
+def flight_time_series(flight=MAP_FLIGHT, *, bin_s=5.0, sample_s=1.0,
+                       data_root=None, window_s=30.0, min_steps=5,
                        neighbor_k=NEIGHBOR_K, max_step_s=None):
     """Speed, neighbor distance, neighbor alignment and heading alignment
     over time for one flight, measured as the models measure a step.
@@ -608,23 +574,23 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     its neighbor direction. ``max_step_s`` (default: the longest step of
     the 5 m step table, at least 60 s) caps a step's duration.
 
-    Speed, distance and alignment are averaged per zebra in ``bin_s``
+    Speed, distance and alignment are averaged per individual in ``bin_s``
     second bins on the model's scale and converted back to real units: the
     mean of log speed and of log distance, exponentiated (geometric means,
     m/s and m), and the plain mean of the alignment (0 to 1). The pooled line is the median of the zebras. Heading alignment is
     the mean cosine of the relative heading over a centred
-    ``follow_window_s`` window, per zebra and pooled over zebras (NaN with
-    fewer than ``follow_min_steps`` steps): 1 when steps follow the
+    ``window_s`` window, per individual and pooled (NaN with
+    fewer than ``min_steps`` steps): 1 when steps follow the
     neighbor direction, 0 when unrelated to it, negative when they point
     away. Time is in seconds from the flight's approach frame
     (``scare_frames.csv``), so negative times are before the approach.
 
     Returns ``(speeds, group)``: a long table (``time_s``, ``Individual``,
-    ``speed``, m/s, ``distance``, m, ``alignment``, ``following``) and a
-    per-bin table (``time_s``, ``alignment``, ``following``, ``n_tracked``).
+    ``speed``, m/s, ``distance``, m, ``alignment``, ``heading_alignment``) and a
+    per-bin table (``time_s``, ``alignment``, ``heading_alignment``, ``n_tracked``).
     """
-    scare = load_scare_frames(data_root)[observation]
-    tracks, positions, bearings, segments, _ = flight_arrays(observation, data_root)
+    scare = load_scare_frames(data_root)[flight]
+    tracks, positions, bearings, segments, _ = flight_arrays(flight, data_root)
     if max_step_s is None:
         table = build_step_table(data_root=data_root, neighbor_k=neighbor_k)
         max_step_s = max(float(table["StepSeconds"].max()), 60.0)
@@ -634,19 +600,19 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     steps = steps.join(measures[list(NEIGHBOR_FEATURES)])
     steps["FocalSpeed_mps"] = STEP_LENGTH_M / np.maximum(steps["StepSeconds"].to_numpy(float),
                                                 1.0 / FPS)
-    steps["Following"] = np.cos(wrap_pi(steps["Heading"] - steps["NeighborDirection"]))
+    steps["HeadingAlignment"] = np.cos(wrap_pi(steps["Heading"] - steps["NeighborDirection"]))
     steps["time_s"] = (steps["FrameCentre"] - scare) / FPS
     steps["bin"] = np.floor(steps["time_s"] / bin_s).astype(int)
-    half = max(int(round(follow_window_s / bin_s / 2)), 0)
+    half = max(int(round(window_s / bin_s / 2)), 0)
     roll = dict(window=2 * half + 1, center=True, min_periods=1)
     all_bins = np.arange(steps["bin"].min(), steps["bin"].max() + 1)
 
     def rolling_cos(sub):
-        g = sub.groupby("bin")["Following"]
+        g = sub.groupby("bin")["HeadingAlignment"]
         sc = g.sum().reindex(all_bins, fill_value=0).rolling(**roll).sum()
         n = g.size().reindex(all_bins, fill_value=0).rolling(**roll).sum()
         with np.errstate(invalid="ignore", divide="ignore"):
-            return pd.Series(np.where(n >= follow_min_steps, sc / n, np.nan), index=all_bins)
+            return pd.Series(np.where(n >= min_steps, sc / n, np.nan), index=all_bins)
 
     # Bins average on the model's scale and are converted back to real units:
     # log speed and log distance (so a bin's value is a geometric mean), and
@@ -661,7 +627,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
                             "alignment": b["NeighborAlignment_R"].mean()})
         # Every bin of the flight, so that lines break where the zebra stands.
         out = out.reindex(all_bins)
-        out["following"] = rolling_cos(sub).to_numpy()
+        out["heading_alignment"] = rolling_cos(sub).to_numpy()
         out["time_s"] = (out.index.to_numpy() + 0.5) * bin_s
         out["Individual"] = track
         rows.append(out.reset_index(drop=True))
@@ -670,35 +636,34 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     group["time_s"] = (all_bins + 0.5) * bin_s
     group["alignment"] = (speeds.groupby("time_s")["alignment"].median()
                           .reindex(group["time_s"]).to_numpy())
-    group["following"] = rolling_cos(steps).to_numpy()
+    group["heading_alignment"] = rolling_cos(steps).to_numpy()
     group["n_tracked"] = (steps.groupby("bin")["Individual"].nunique()
                           .reindex(all_bins, fill_value=0).to_numpy())
-    speeds = speeds[["time_s", "Individual", "speed", "distance", "alignment", "following"]]
-    return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
+    speeds = speeds[["time_s", "Individual", "speed", "distance", "alignment", "heading_alignment"]]
+    return speeds, group[["time_s", "alignment", "heading_alignment", "n_tracked"]]
 
 
 # ----------------------------------------------------------------------
 # Maps of the steps
 # ----------------------------------------------------------------------
-#: The zebra drawn in the period colors on the map of each flight: in flight 088, that of
-#: the paper figure, and in the others, the zebra with the most steps in the
-#: period in which it has fewer.
+#: The individual drawn in orange and purple on the map of each flight: in flight 088, that of
+#: the paper figure, and in the others, the one with the most steps before or after the
+#: approach, whichever it has fewer of.
 FOCAL_INDIVIDUALS = {
     "observation066": "observation066-3",
     "observation074": "observation074-7",
     "observation083": "observation083-8",
     "observation088": "observation088-5",
 }
-#: The flight with an aerial image in unwrap-data, and its map window (UTM 37N, m).
-MAP_OBSERVATION = "observation088"
+#: The window of the map of :data:`MAP_FLIGHT` (UTM 37N, m).
 MAP_XLIM = (267525.0, 267680.0)
 MAP_YLIM = (37300.0, 37770.0)
 
 
-def map_window(steps, observation, margin=12.0):
+def map_window(steps, flight, margin=12.0):
     """Limits ``(xlim, ylim)`` (m) of the map of one flight: the published window
     for the flight with an aerial image, else ``margin`` m around its ``steps``."""
-    if observation == MAP_OBSERVATION:
+    if flight == MAP_FLIGHT:
         return MAP_XLIM, MAP_YLIM
     return tuple((steps[c].min() - margin, steps[c].max() + margin) for c in ("X", "Y"))
 
