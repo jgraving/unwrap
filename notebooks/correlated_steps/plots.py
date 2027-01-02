@@ -43,7 +43,7 @@ EXTRA_RC = {"axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width"
 #: Panel titles (with the step that each lag is a multiple of).
 PANEL_TITLES = {
     "locust_marching": "Locust density–order\n(9 BL steps)",
-    "locust_decision": "Locust mixture\n(9 BL steps)",
+    "locust_decision": "Locust direction choice\n(9 BL steps)",
     "bat_homing": "Bats\n(20 m steps)",
     "zebra_group_escape": "Zebra, + neighbor alignment\n(5 m steps)",
     "beetle_light_pollution": "Beetles\n(successive trials)",
@@ -89,7 +89,7 @@ def plot_autocorrelation(results, studies=tuple(PANEL_TITLES)):
 
 #: Panel letters and titles of the thinning figure, by study.
 THIN_PANELS = (("a", "locust_marching", "Locust density–order"),
-               ("b", "locust_decision", "Locust mixture"),
+               ("b", "locust_decision", "Locust direction choice"),
                ("c", "bat_homing", "Bats"),
                ("d", "zebra_group_escape", "Zebras (5 m)"))
 #: ``κ_μ`` of the effect names, set with a subscript in the figure's font.
@@ -255,7 +255,8 @@ def plot_step_length_choice(sweeps):
     draw_turns_null(ax, sweeps["locust_marching"], label=False)
     draw_turns_null(ax, sweeps["locust_decision"], label=False)
     draw_series(ax, sweeps["locust_marching"], BLUE, label="Density–order")
-    draw_series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY, label="Mixture")
+    draw_series(ax, sweeps["locust_decision"], DARK, open_marker=True, band=GREY,
+                label="Direction choice")
     draw_chosen_step_length(ax, CHOSEN["locust"], f"{CHOSEN['locust']:g} BL")
     ax.set_xlabel("Step length (body lengths)")
     ax.set_xticks(range(3, 16, 3))
