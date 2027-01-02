@@ -121,19 +121,19 @@ The example combines a treatment with continuous predictors. Four
 flights are pooled. A first model, the
 [marginal von Mises model](math/marginal-von-mises.md), compares the
 concentration within and between zebras before and after the approach. The
-next four describe how closely a step follows the average direction of the
+next seven describe how closely a step follows the average direction of the
 three nearest neighbors, and are compared with leave-one-individual-out
-cross-validation. They become more complex from one to the next: the
-neighbor direction alone, as an offset in the mean-direction submodel; then also the
-zebra's own previous heading and a direction that each flight shares, each
-with its own concentration; then a term for each neighbor; and then
-speed and distance as predictors of the concentrations. The approach's effect is split into a direct part
+cross-validation. The first of them has the neighbor direction alone, as an
+offset in the mean-direction submodel. Each of the others adds one feature: the
+zebra's own previous heading and a group direction for each flight and period,
+each with its own concentration; a term for each neighbor; and the zebra's speed,
+the neighbors' speed and the neighbor distance as predictors of the concentrations. The approach's effect is split into a direct part
 and the parts that run through speed, distance, alignment, the previous
-heading and the shared direction. The
+heading and the group direction. The
 Python notebook also maps the tracks and the focal animal's body
 orientation over an aerial image of the site. These maps show the recorded
 data, not model output. The R notebook builds the same step table and fits
-the same five models.
+the same eight models.
 
 Data: B. Koger, A. Deshpande, J. T. Kerby, J. M. Graving, B. R. Costelloe,
 and I. D. Couzin, "Quantifying the movement, behaviour and environmental

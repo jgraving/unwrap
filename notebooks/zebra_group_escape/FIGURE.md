@@ -61,7 +61,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   0.3 m of it.
 - d: the causal diagram (`plots.draw_dag`). The approach acts on the heading directly and
   through the mediators in the shaded box: speed (of the focal zebra and its neighbors),
-  neighbor distance, the neighbors' headings, the direction that the flight shares, and the
+  neighbor distance, the neighbors' headings, the group direction, and the
   zebra's own previous heading. All arrows are black. Each node carries a small vector
   icon (`design_plots.dag_icon`).
 - e: four rows over flight 088, in minutes from the approach
@@ -82,8 +82,8 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   centred 30 s windows, per individual (thin) and pooled (thick).
 - f: model comparison by PSIS leave-one-individual-out cross-validation
   (`consensus.group_loo_comparison`): ELPD difference from the full model
-  ± 1 SE of the paired difference, for the four models of `consensus.STUDY_FITS`, each more
-  complex than the one before it (`plots.MODEL_LABELS`).
+  ± 1 SE of the paired difference, for the seven models of `consensus.STUDY_FITS`, each with
+  one feature more than the one before it (`plots.MODEL_LABELS`).
 - g: contributions to the approach's effect on the predictive density at
   the neighbor direction at the population level: total, direct and indirect, with the
   indirect part attributed to speed, neighbor distance, neighbor alignment, the previous

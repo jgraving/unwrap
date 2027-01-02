@@ -498,8 +498,8 @@ GROUP_CAPTION = (
     'a simplified map of vegetation (green) and bare ground from the frame. '
     "(d) The causal diagram. The approach can change a step's heading directly, or through the "
     'mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, '
-    "the individual's own previous heading, and a direction that all individuals of the flight "
-    'share. Every mediator can affect the heading. The group direction also affects the '
+    "the individual's own previous heading, and a group direction that is the same for all "
+    'individuals of the flight. Every mediator can affect the heading. The group direction also affects the '
     "neighbors' headings and the previous heading, so individuals that all move one way can look "
     "as if they follow each other. The focal individual's speed and its neighbors' speed rise "
     'together, and the data cannot separate them, so they enter g as one mediator. '
@@ -528,13 +528,14 @@ GROUP_CAPTION = (
     'tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its '
     'angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle '
     "to the individual's own previous heading, weighted by the kappa of persistence; and the same for "
-    'the direction that each flight shares in each period. (f) Model '
+    'the group direction of each flight in each period. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals. The first model has the neighbor direction only. The next ones add the previous heading '
-    'and the group direction, then a term for each neighbor (so that neighbors that face different ways '
-    "count less), then the effects of the individual's and its neighbors' speed and the neighbor distance "
-    'on following, and of its speed on persistence. In every model, following and persistence can change '
+    'individuals. The first model has the neighbor direction only. Each of the next ones adds one feature '
+    'to the model before it: the previous heading, the group direction, a term for each neighbor (so that '
+    "neighbors that face different ways count less), the individual's speed (which can change following, "
+    "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
+    'distance (which can change following). In every model, following and persistence can change '
     'with the approach and differ between individuals. '
     '(g) What drives the approach response: the predictive density at the '
     'neighbor direction at the population level before '
@@ -1527,7 +1528,7 @@ def draw_group_panels(page, g, sizes):
                   fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
                   elinewidth=1.0, markersize=4.5)
     ax_e.axvline(0.0, ls=(0, (3, 2)), lw=0.8, color="0.45", zorder=0)
-    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)).replace(" & ", "\n& ") for m in loo_t["model"]],
+    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)) for m in loo_t["model"]],
                     fontsize=sizes["tick"] * 0.85)
     ax_e.set_ylim(len(loo_t) - 0.5, -0.5)
     ax_e.tick_params(axis="y", length=0)

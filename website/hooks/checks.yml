@@ -275,19 +275,19 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/consensus/comparison.csv
   - script: zebra_group_escape/checks/consensus.py
     drawing: compare
-    question: Do the zebras follow their neighbors, or do they only share a direction?
+    question: Do the zebras follow their neighbors, or do they only move in one group direction?
     short: >-
       They follow their neighbors more closely after the approach, and they also
       keep more closely to their own heading. The change in following is not
       clear with the neighbors of the previous step.
     answer: >-
       In the model of the study, each heading depends on three directions: the
-      neighbors', the zebra's own previous heading and a direction that the
-      zebras of a flight share, each with its own concentration. After the approach, the logarithm
+      neighbors', the zebra's own previous heading and a group direction for
+      each flight and period, each with its own concentration. After the approach, the logarithm
       of the concentration toward the neighbors increases by 1.40 [1.23, 1.57] with the
       neighbors measured during the step, by 1.21 [0.96, 1.48] in the half
       second before it, and by 0.44 [-0.10, 1.08] on the previous step. In
-      simulated data, a model without the shared direction finds an increase in
+      simulated data, a model without the group direction finds an increase in
       following that is not there. The model predicts a held-out zebra better
       than a model without the last two directions (ELPD +1,212, SE 129).
     results:

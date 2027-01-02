@@ -76,7 +76,7 @@ DAG_NODES = {"approach": (0.115, 0.74, "Approach", "approach"),
              "speed": (0.43, 0.78, "Speed (focal\n& neighbors)", "speed"),
              "distance": (0.43, 0.18, "Neighbor\ndistance", "spacing"),
              "neighbors": (0.655, 0.48, "Neighbors'\nheadings", "align"),
-             "shared": (0.88, 0.78, "Shared\ndirection", "shared"),
+             "shared": (0.88, 0.78, "Group\ndirection", "shared"),
              "previous": (0.88, 0.18, "Previous\nheading", "previous")}
 #: The arrows between the mediators.
 DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"), ("shared", "neighbors"),
@@ -90,7 +90,7 @@ def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
     Each mediator can affect the heading, so the box has one arrow for all of them: the speed of
     the zebra and its neighbors (moved as one, because the data cannot separate them), the
     neighbor distance, the directions that the neighbors face (their mean and their alignment),
-    the zebra's own previous heading, and a direction that all zebras of the flight share, such
+    the zebra's own previous heading, and a group direction for all zebras of the flight, such
     as away from the observer. The group direction also affects the neighbors' headings and the
     previous heading: without it in the model, zebras that all move one way look as if they
     follow each other.

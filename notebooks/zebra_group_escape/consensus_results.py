@@ -58,7 +58,7 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
     The split is that of the study (:func:`unwrap.mediation.split_effect`) for zebras
     drawn from the population, a new one for each pair of steps and posterior draw. ``Direct`` is the change in both concentrations that the
     predictors do not explain. The approach also changes where a zebra was heading before the
-    step, and the direction that its flight shares. Neither is following, so both are mediators.
+    step, and the group direction. Neither is following, so both are mediators.
     The group direction has the strength that it has at the speed of its own step.
 
     Returns the split and a function with the mean directions (relative to the neighbors) and

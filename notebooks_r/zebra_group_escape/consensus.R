@@ -5,7 +5,7 @@
 # and consensus_results.py.
 #
 # A heading depends on three directions: that of the neighbors, the zebra's own
-# heading on its previous step and a direction that all zebras of a flight share
+# heading on its previous step and a group direction for all zebras of a flight
 # in a period. Each has a concentration. The heading is von Mises, and its mean
 # direction and concentration are the direction and the length of the vector
 #   V = exp(nbr) u(neighbors) + exp(own) u(previous heading) + shared,
