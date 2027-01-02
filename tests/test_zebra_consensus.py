@@ -16,6 +16,8 @@ def steps():
     rng = np.random.default_rng(3)
     n = 24
     return pd.DataFrame({"Track": np.repeat(["a-1", "a-2"], n // 2), "Observation": "a",
+                         "GroupAlignment": rng.uniform(0, 1, n), "SpeedZ": rng.normal(size=n),
+                         "NeighborSpeedZ": rng.normal(size=n), "DistanceZ": rng.normal(size=n),
                          "Step": np.tile(np.arange(n // 2), 2), "Approach": np.repeat([0, 1, 0, 1], n // 4),
                          **{c: rng.uniform(-3, 3, n) for c in ("Heading", "GroupHeading", "PreviousHeading")}})
 
@@ -46,17 +48,26 @@ def test_the_density_has_one_cosine_per_direction(steps):
     assert difference == pytest.approx(np.broadcast_to(difference[0], difference.shape))
 
 
-@pytest.mark.parametrize("course", [False, True])
-def test_the_model_has_the_likelihood_of_the_summaries(steps, course):
+@pytest.mark.parametrize("name", list(check.MODELS))
+def test_the_model_has_the_likelihood_of_the_summaries(steps, name):
+    import xarray as xr
+    from types import SimpleNamespace
     from unwrap.vonmises import vonmises_logpdf
 
-    model = check.build_model(steps, course)
-    point = {k: np.asarray(v) * 0.0 for k, v in model.initial_point().items()}
-    means = dict(zip(check.COEFFICIENTS, (0.3, 1.1, 0.9, 0.6)))
-    point.update({k: np.asarray(v) for k, v in means.items()})
-    V = check.resultant(np.array([0.3, 1.1, 0.9, 0.6]), steps)
+    spec = check.MODELS[name]
+    model = check.build_model(steps, spec)
+    rng = np.random.default_rng(1)
+    point = {k: np.asarray(v) + rng.normal(0, 0.3, np.shape(v)) for k, v in model.initial_point().items()}
+    rvs = model.free_RVs + model.deterministics
+    values = model.compile_fn(model.replace_rvs_by_values(rvs), inputs=model.value_vars,
+                              on_unused_input="ignore")(point)
+    dims = {v.name: tuple(model.named_vars_to_dims.get(v.name) or ()) for v in rvs}
+    idata = SimpleNamespace(posterior=xr.Dataset(
+        {v.name: (("chain", "draw", *dims[v.name]), np.asarray(x)[None, None]) for v, x in zip(rvs, values)},
+        coords={k: list(v) for k, v in model.coords.items()}))
+    mu, kappa = check.step_parameters(idata, steps, np.array([0]), spec)
     got = model.compile_logp(vars=model["Heading"])(point)
-    assert got == pytest.approx(vonmises_logpdf(steps["Heading"].to_numpy(), np.angle(V), np.abs(V)).sum(), rel=1e-6)
+    assert got == pytest.approx(vonmises_logpdf(steps["Heading"].to_numpy(), mu, kappa).sum(), rel=1e-6)
 
 
 def test_the_held_out_likelihood_matches_plain_monte_carlo(steps):
@@ -64,6 +75,7 @@ def test_the_held_out_likelihood_matches_plain_monte_carlo(steps):
     from unwrap.vonmises import vonmises_logpdf
 
     idata = posterior(["a-1", "a-2"], draws=400)
+    steps = check.simulate(steps, "both", 1)
     got, tracks = check.held_out_log_lik(idata, steps, np.arange(2), n_points=4096)
     b = np.array([0.3, 1.1, 0.9, 0.6]) + 0.3 * np.random.default_rng(1).standard_normal((200_000, 4))
     for i, track in enumerate(tracks):

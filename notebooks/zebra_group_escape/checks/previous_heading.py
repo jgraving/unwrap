@@ -13,7 +13,7 @@ with one weight ``w`` before and one after the approach, each uniform between
 With ``w = 0`` it is the study's "+ neighbor alignment" model, with the same
 names, priors and concentration (``tests/test_zebra_previous_heading.py``).
 
-Four models (:data:`VERSIONS`), which change one thing at a time. All predict
+Six models (:data:`VERSIONS`), which change one thing at a time. All predict
 the same headings, the steps with a directly preceding step (the ``prev``
 window of ``lagged_predictors.py``):
 
@@ -21,7 +21,9 @@ window of ``lagged_predictors.py``):
 * ``same_own``: the same with the own previous heading;
 * ``before``: every neighbor and speed predictor and the neighbor direction
   from the previous step (``prev_h`` in ``lagged_predictors.py``);
-* ``before_own``: the same with the own previous heading.
+* ``before_own``: the same with the own previous heading;
+* ``just_before`` and ``just_before_own``: the predictors and the neighbor direction from
+  the last half second before the step.
 
 Stages::
 
@@ -54,7 +56,8 @@ from zebra_group_escape.step_terms import SUMMARY_HDI_PROB, flat_draws
 
 #: version -> (window of ``lagged_predictors.lagged_table``, own previous heading in the mean)
 VERSIONS = {"same": ("prev_same_step", False), "same_own": ("prev_same_step", True),
-            "before": ("prev_h", False), "before_own": ("prev_h", True)}
+            "before": ("prev_h", False), "before_own": ("prev_h", True),
+            "just_before": ("0.5s_h", False), "just_before_own": ("0.5s_h", True)}
 TERMS = models.ALL_TERMS
 SEED = 42
 #: The weight of the own previous heading, before and after the approach.
@@ -75,9 +78,15 @@ def step_table(version, study=None, data_root=None):
     df["OwnRel"] = wrap_pi(df["PreviousHeading"] - df["GroupHeading"])
     df["NeighborsNow"] = same["GroupHeading"].to_numpy(float)
     df["AlignmentNow"] = same["GroupAlignment"].to_numpy(float)
-    if df["PreviousHeading"].isna().any():
-        raise ValueError("a step has no previous heading")
-    return df
+    # the half second also exists before some steps without a directly preceding step
+    found = df["PreviousHeading"].notna() & (previous_end(df, study) == df["FrameStart"])
+    return df if found.all() else lagged_predictors.standardize(df[found]).reset_index(drop=True)
+
+
+def previous_end(df, study):
+    """Last frame of the step before each step of ``df`` (NaN without one)."""
+    end = study.set_index(["Track", "Step"])["FrameEnd"]
+    return end.reindex(list(zip(df["Track"], df["Step"] - 1))).to_numpy(float)
 
 
 def build_model(df, own):
