@@ -22,7 +22,7 @@ finds none. 8 of the 40 fits to simulated data failed a convergence gate (at mos
 divergences, R-hat 1.021), and the pattern is the same without them.
 
 The fits to the observed steps have 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed
-42: 0 divergences, max R-hat 1.0053, min bulk ESS 678 over all 30.
+42: 0 divergences, max R-hat 1.0053, min bulk ESS 678 over all 32.
 
 Stages::
 
