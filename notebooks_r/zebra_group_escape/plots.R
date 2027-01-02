@@ -35,7 +35,6 @@ zebra_theme <- function(base_size = 7) {
 zebra_loo_plot <- function(loo_table) {
   df <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
   df$y <- rev(seq_len(nrow(df)))
-  df$label <- sub("+ previous heading", "+ previous heading\n& shared direction", df$label, fixed = TRUE)
   ggplot(df, aes(delta_elpd, y)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,

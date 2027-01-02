@@ -9,7 +9,7 @@
 #
 # The models are the Python twin's Bambi models written as a brms custom
 # family, zebra_von_mises (the unwrap_von_mises density with a log link for
-# the concentration). Every model takes the group direction
+# the concentration). Every model takes the neighbor direction
 # as an offset in the mean direction (coefficient fixed at 1, inside the
 # nonlinear formula), a fitted shift (beta0: intercept and approach) and a
 # von Mises offset per zebra (bias0, with a shared LogNormal(log 30, 0.5)

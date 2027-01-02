@@ -34,10 +34,10 @@ def new_individuals(idata, seed):
 
 
 def simulate_rel_heading(idata, df, n_draws, rng):
-    """``(n_draws, n_steps)`` posterior predictive headings relative to the group direction.
+    """``(n_draws, n_steps)`` posterior predictive headings relative to the neighbor direction.
 
     Each replicate simulates a travel direction for every observed step from
-    the full "× alignment" model (the step's group direction and
+    the full "× alignment" model (the step's neighbor direction and
     alignment, the approach, and the zebra's direction and concentration
     offsets, and the step's speed) for one posterior draw.
     """
@@ -112,7 +112,7 @@ def ppc_stats(idata, df, *, n_draws=400, n_bins=8,
               hdi_prob=SUMMARY_HDI_PROB, seed=123, spec=None):
     """Posterior predictive check of how closely the zebras follow the group.
 
-    The mean resultant length of the heading relative to the group direction,
+    The mean resultant length of the heading relative to the neighbor direction,
     observed and in ``n_draws`` replicated data sets (:func:`simulate_rel_heading`),
     in bins of the group alignment and for each zebra, before and after the
     approach. Returns the two tables of :func:`run_checks`; ``alignment`` is the
@@ -157,7 +157,7 @@ def ppc_direction_stats(idata, df, *, by="alignment", n_draws=400,
     """Posterior predictive check of the zebras' mean direction.
 
     As :func:`ppc_stats` for the circular mean of the heading relative to the
-    group direction, in degrees (0 = travelling with the group, positive =
+    neighbor direction, in degrees (0 = travelling with the group, positive =
     clockwise of it).
 
     ``by`` chooses the population bins: ``"alignment"`` (quantiles of group

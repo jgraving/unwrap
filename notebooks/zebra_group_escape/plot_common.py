@@ -78,9 +78,9 @@ MODEL_LABELS = {"Approach only": "Approach only", "+ focal speed": "+ Focal spee
                 "+ neighbor distance": "+ Neighbor distance",
                 "+ neighbor alignment": "+ Neighbor alignment",
                 "Neighbor direction": "Neighbor direction",
-                "+ previous heading": "+ Previous heading & shared direction",
-                "+ each neighbor": "+ Each neighbor",
-                "+ speed and distance": "+ Speed & distance"}
+                "+ previous heading": "+ Previous heading",
+                "+ group direction": "+ Group direction",
+                "+ each neighbor": "+ Each neighbor"}
 
 
 def color_shades(color, n, lo=0.45, hi=1.0):

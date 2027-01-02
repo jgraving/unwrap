@@ -16,7 +16,7 @@ zebra better than the earlier Bambi model ``+ neighbor alignment`` of ``fit.py``
 (SE 129, 58 of 59 zebras), and the total effect of the approach is
 nearly the same (+0.91 and +0.93).
 
-Recovery: a model without the shared direction finds an increase in following in 5 of 5 data
+Recovery: a model without the group direction finds an increase in following in 5 of 5 data
 sets that have none, only a direction that the zebras of a flight share. The model with it
 finds none. 8 of the 40 fits to simulated data failed a convergence gate (at most 6
 divergences, R-hat 1.021), and the pattern is the same without them.
@@ -32,7 +32,7 @@ Stages::
     python notebooks/zebra_group_escape/checks/consensus.py collect --out DIR [--results DIR]
 
 ``recover`` simulates headings from known coefficients (:data:`SCENARIOS`) along the
-observed neighbor directions, and fits the models with and without the shared direction.
+observed neighbor directions, and fits the models with and without the group direction.
 """
 from __future__ import annotations
 

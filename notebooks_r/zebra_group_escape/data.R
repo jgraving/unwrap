@@ -8,7 +8,7 @@
 # every step keeps the first and last video frame it spans. Over exactly
 # that frame window the step's 3 nearest Grevy's zebras of the same flight
 # (ZEBRA_NEIGHBOR_K; ranked by mean log distance over the window, all of
-# them when fewer are tracked) give the group direction (circular mean of their mean body orientations), the
+# them when fewer are tracked) give the neighbor direction (circular mean of their mean body orientations), the
 # group alignment (resultant length of those orientations), the
 # neighbor distance (geometric-mean distance to them) and the neighbors'
 # speed (their mean net displacement over the step's duration). The functions mirror the

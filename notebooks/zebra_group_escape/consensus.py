@@ -18,7 +18,7 @@ an approach effect for each zebra. As ``kappa_own`` goes to 0 the model becomes 
 only" of :mod:`models`, without the shifts of the mean direction from the neighbors'.
 
 Zebras of a flight that all move in one direction look as if they follow each other.
-``course=True`` adds a third term, the shared direction: a fixed vector for each flight and
+``course=True`` adds a third term, the group direction: a fixed vector for each flight and
 period, whose length says how closely all its zebras keep to that direction.
 
 The models (:data:`MODELS`) add one idea at a time:
@@ -29,11 +29,12 @@ The models (:data:`MODELS`) add one idea at a time:
   direction times the neighbor alignment R, so this is ``consensus`` with ``kappa_nbr R``;
 * ``predictors``: following also depends on the zebra's speed, the neighbors' speed and
   their distance, and persistence on the zebra's speed, each with an approach interaction.
-  With a shared direction, its strength depends on the zebra's speed too.
+  With a group direction, its strength depends on the zebra's speed too;
+* ``speed`` and ``neighbor_speed``: ``predictors`` with the first one or two of them.
 
-``_course`` adds the shared direction, and ``_slopes`` a slope per zebra for every predictor.
+``_course`` adds the group direction, and ``_slopes`` a slope per zebra for every predictor.
 
-The study reports the four fits in :data:`STUDY_FITS`, sampled with 4 x 2,000 draws, tune
+The study reports the fits in :data:`STUDY_FITS`, sampled with 4 x 2,000 draws, tune
 2,000, target_accept 0.95 and seed 42. ``checks/consensus.py`` fits every model, also with
 the neighbors before the step, and recovers known coefficients from simulated headings.
 """
@@ -55,7 +56,7 @@ SEED = 42
 @dataclass(frozen=True)
 class Spec:
     """What a consensus model has: the predictors of each part, whether each neighbor counts
-    on its own, the shared direction and a slope per zebra for the predictors."""
+    on its own, the group direction and a slope per zebra for the predictors."""
     nbr: tuple = ()
     own: tuple = ()
     each_neighbor: bool = False
@@ -78,6 +79,8 @@ NEIGHBOR_TERMS = ("SpeedZ", "NeighborSpeedZ", "DistanceZ")
 
 MODELS = {"consensus": Spec(), "consensus_course": Spec(course=True),
           "neighbors": Spec(each_neighbor=True), "neighbors_course": Spec(each_neighbor=True, course=True),
+          "speed_course": Spec(("SpeedZ",), ("SpeedZ",), True, True, True),
+          "neighbor_speed_course": Spec(("SpeedZ", "NeighborSpeedZ"), ("SpeedZ",), True, True, True),
           "predictors": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True),
           "predictors_course": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True),
           "predictors_course_slopes": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True, True)}
@@ -93,7 +96,7 @@ PRIORS = {"Intercept": (np.log(2.0), 1.0, 2.0), "Approach": (0.0, 2.0, 1.0),
           "slope": (0.0, 1.0, 1.0)}
 
 
-#: Prior SD of each component of the shared direction.
+#: Prior SD of each component of the group direction.
 COURSE_SD = 3.0
 
 
@@ -199,7 +202,7 @@ def resultant(b, df, spec=Spec(), course=0.0):
 
 
 def course_of(idata, df, draws):
-    """The shared direction of each step, ``(draws, steps)``, or 0 without one."""
+    """The group direction of each step, ``(draws, steps)``, or 0 without one."""
     if "course_vector" not in idata.posterior:
         return 0.0
     labels = [str(v) for v in idata.posterior["course"].to_numpy()]
@@ -343,11 +346,14 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 #: The models of the headings of a step, from simple to complex: the name of the fit and
 #: its ``Spec`` (None for the Bambi model ``models.MODELS["Approach only"]``).
 STUDY_FITS = {"Neighbor direction": ("same_approach_only", None),
-              "+ previous heading": ("same_consensus_course", MODELS["consensus_course"]),
+              "+ previous heading": ("same_consensus", MODELS["consensus"]),
+              "+ group direction": ("same_consensus_course", MODELS["consensus_course"]),
               "+ each neighbor": ("same_neighbors_course", MODELS["neighbors_course"]),
-              "+ speed and distance": ("same_predictors_course", MODELS["predictors_course"])}
+              "+ focal speed": ("same_speed_course", MODELS["speed_course"]),
+              "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
+              "+ neighbor distance": ("same_predictors_course", MODELS["predictors_course"])}
 #: The model whose results the study reports.
-FULL = "+ speed and distance"
+FULL = "+ neighbor distance"
 #: The full model.
 SPEC = STUDY_FITS[FULL][1]
 #: unwrap-fits commit of the fits, and the SHA-256 of each file.
@@ -414,12 +420,16 @@ def load_fits(df_steps, fitted=None, root=None):
 def model_table():
     """What each model in :data:`STUDY_FITS` adds to the one before it."""
     rows = {"Neighbor direction": ("the neighbor direction", "How closely do zebras follow their neighbors?"),
-            "+ previous heading": ("the zebra's previous heading and the shared direction of its flight",
-                                   "Do they follow, or only keep to their own or a shared direction?"),
+            "+ previous heading": ("the zebra's previous heading",
+                                   "Do they follow, or only keep to their own direction?"),
+            "+ group direction": ("one direction for each flight and period",
+                                  "Do they follow, or do all zebras move in one direction?"),
             "+ each neighbor": ("a term for each neighbor, so that neighbor alignment matters",
                                 "Do neighbors that face different ways count less?"),
-            "+ speed and distance": ("speed, neighbors' speed and neighbor distance",
-                                     "What makes zebras follow more closely?")}
+            "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to each direction?"),
+            "+ neighbor speed": ("the neighbors' speed", "Do zebras follow faster neighbors more closely?"),
+            "+ neighbor distance": ("the distance to the neighbors",
+                                    "Do zebras follow closer neighbors more closely?")}
     return pd.DataFrame([{"model": m, "adds": a, "question": q} for m, (a, q) in rows.items()])
 
 

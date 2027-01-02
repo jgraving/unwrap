@@ -87,7 +87,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 - g: contributions to the approach's effect on the predictive density at
   the neighbor direction at the population level: total, direct and indirect, with the
   indirect part attributed to speed, neighbor distance, neighbor alignment, the previous
-  heading and the shared direction (causal Shapley values, Heskes et al. 2020; an
+  heading and the group direction (causal Shapley values, Heskes et al. 2020; an
   attribution, not path-specific effects; `consensus_results.approach_decomposition`, drawn by
   `plots.draw_decomposition`). Blue bars raise the density and red
   ones lower it (seaborn's colorblind palette, as the orange and pink), each
@@ -96,7 +96,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   (`consensus_results.density_curves`), in the order of e and g: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis), neighbor distance (log
   axis) and neighbor alignment, each period over its own 2nd–98th percentile range. The
-  previous heading, the shared direction and the other predictors stay as observed
+  previous heading, the group direction and the other predictors stay as observed
   (posterior mean, 90% HDI band). Above the curves, polars of the predicted relative
   headings (`relative_densities`) at both ends and the (geometric) midpoint of each
   period's range, in two staggered rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader

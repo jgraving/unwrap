@@ -99,7 +99,7 @@ zebra_ppc_tables <- function(data, population, individual, n_bins = 8L, prob = 0
          data.frame(Track = as.character(data$Track), condition = condition)))
 }
 
-# Von Mises density (per radian) at heading 0, the group direction: the
+# Von Mises density (per radian) at heading 0, the neighbor direction: the
 # package's vonmises_pdf (as window_density in
 # notebooks/zebra_group_escape/step_terms.py).
 zebra_window_density <- function(mu, kappa) vonmises_pdf(0, mu, kappa)

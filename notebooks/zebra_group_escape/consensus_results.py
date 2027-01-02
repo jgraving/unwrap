@@ -24,7 +24,7 @@ def summary_rows(draws, prob=SUMMARY_HDI_PROB):
 
 def coefficient_table(idata, spec=Spec()):
     """The population coefficients (log scale) and their SDs between zebras, and the length
-    of the shared directions (at the average speed)."""
+    of the group directions (at the average speed)."""
     d = {f"{p}_{t}": draws_of(idata, f"{p}_{t}") for p, t in spec.coefficients()}
     d.update({f"{p}_{t}_sd": draws_of(idata, f"{p}_{t}_sd") for p, t in spec.coefficients() if spec.varies(t)})
     if spec.course:
@@ -49,7 +49,7 @@ def mediators_of(spec):
     return out
 
 
-OWN, COURSE = "Own previous heading", "Shared direction"
+OWN, COURSE = "Own previous heading", "Group direction"
 
 
 def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=0):
@@ -59,7 +59,7 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
     drawn from the population, a new one for each pair of steps and posterior draw. ``Direct`` is the change in both concentrations that the
     predictors do not explain. The approach also changes where a zebra was heading before the
     step, and the direction that its flight shares. Neither is following, so both are mediators.
-    The shared direction has the strength that it has at the speed of its own step.
+    The group direction has the strength that it has at the speed of its own step.
 
     Returns the split and a function with the mean directions (relative to the neighbors) and
     concentrations of a table of steps."""
@@ -69,7 +69,7 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     draws = rng.choice(total, min(n_draws, total), replace=False)
     b = population_coefficients(idata, draws, n_pairs, rng, spec)
-    # every step's shared direction relative to its neighbor direction; course_step is its row
+    # every step's group direction relative to its neighbor direction; course_step is its row
     steps = df.reset_index(drop=True).assign(course_step=np.arange(len(df)))
     course = course_of(idata, df, draws) * unit(-df["GroupHeading"]) if spec.course else None
 
@@ -94,7 +94,7 @@ def approach_effect(idata, df, spec=Spec(), *, prob=SUMMARY_HDI_PROB, **settings
     rows = {**split.contributions, "Total": split.total, "Before the approach": split.control,
             "After the approach": split.treated,
             "Without own heading": split.responses[everything - {OWN}] - split.control,
-            "Without own heading and shared direction":
+            "Without own heading and group direction":
                 split.responses[everything - {OWN, COURSE}] - split.control}
     return summary_rows(rows, prob)
 
@@ -156,9 +156,9 @@ def estimates(idata, spec=SPEC):
     """:func:`coefficient_table` with a description of each parameter."""
     def words(name):
         if name.startswith("course length, "):
-            return f"Shared direction, {name.split(', ', 1)[1]}: concentration"
+            return f"Group direction, {name.split(', ', 1)[1]}: concentration"
         if name == "course_SpeedZ":
-            return "Shared direction: focal speed"
+            return "Group direction: focal speed"
         part, term = name.split("_", 1)
         sd = term.endswith("_sd")
         term = term.removesuffix("_sd")
@@ -201,7 +201,7 @@ def relative_parameters(idata, steps, draws, b, spec=SPEC, override=None):
     """Mean direction relative to the neighbor direction, and concentration, ``(draws, steps)``.
 
     ``b`` are the coefficients, ``(draws, steps or 1, coefficients)``. ``override`` sets columns to
-    other values; the previous heading and the shared direction keep their angles to the neighbors."""
+    other values; the previous heading and the group direction keep their angles to the neighbors."""
     steps = steps.assign(**(override or {}))
     course = course_of(idata, steps, draws) * unit(-steps["GroupHeading"])
     V = resultant(b, steps.assign(GroupHeading=0.0, PreviousHeading=steps["OwnRel"]), spec, course)

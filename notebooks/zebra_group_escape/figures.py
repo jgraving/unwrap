@@ -499,7 +499,7 @@ GROUP_CAPTION = (
     "(d) The causal diagram. The approach can change a step's heading directly, or through the "
     'mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, '
     "the individual's own previous heading, and a direction that all individuals of the flight "
-    'share. Every mediator can affect the heading. The shared direction also affects the '
+    'share. Every mediator can affect the heading. The group direction also affects the '
     "neighbors' headings and the previous heading, so individuals that all move one way can look "
     "as if they follow each other. The focal individual's speed and its neighbors' speed rise "
     'together, and the data cannot separate them, so they enter g as one mediator. '
@@ -532,7 +532,7 @@ GROUP_CAPTION = (
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
     'individuals. The first model has the neighbor direction only. The next ones add the previous heading '
-    'and the shared direction, then a term for each neighbor (so that neighbors that face different ways '
+    'and the group direction, then a term for each neighbor (so that neighbors that face different ways '
     "count less), then the effects of the individual's and its neighbors' speed and the neighbor distance "
     'on following, and of its speed on persistence. In every model, following and persistence can change '
     'with the approach and differ between individuals. '
@@ -557,7 +557,7 @@ GROUP_CAPTION = (
     'together), neighbor distance (i) and neighbor alignment (j), log axes for '
     'h and i; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
-    'density over the other predictors, the previous heading and the shared direction at their values '
+    'density over the other predictors, the previous heading and the group direction at their values '
     'observed in that period; posterior mean and 90% HDI band; dashed line, '
     'uniform density 1/(2π). Below each panel, the distribution of the steps over the '
     'predictor in each period (Gaussian kernel density of logit alignment, '

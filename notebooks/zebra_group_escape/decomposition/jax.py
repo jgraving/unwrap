@@ -52,7 +52,7 @@ def level(base, slope, x, mu, stat):
     ``base`` ``(D, Z)`` is the concentration intercept, ``slope`` ``(C, D, Z)``
     the slopes on the ``C`` predictors, ``x`` ``(C, P)`` their values, and
     ``mu`` ``(D, Z)`` the mean direction relative to the group. With
-    ``stat="density"`` it is the density at heading 0, the group direction.
+    ``stat="density"`` it is the density at heading 0, the neighbor direction.
     """
     with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (base, slope, x, mu)]

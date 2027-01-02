@@ -91,7 +91,7 @@ def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
     the zebra and its neighbors (moved as one, because the data cannot separate them), the
     neighbor distance, the directions that the neighbors face (their mean and their alignment),
     the zebra's own previous heading, and a direction that all zebras of the flight share, such
-    as away from the observer. The shared direction also affects the neighbors' headings and the
+    as away from the observer. The group direction also affects the neighbors' headings and the
     previous heading: without it in the model, zebras that all move one way look as if they
     follow each other.
     """
