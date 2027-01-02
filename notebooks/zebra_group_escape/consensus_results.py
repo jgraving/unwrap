@@ -52,11 +52,11 @@ def mediators_of(spec):
 OWN, COURSE = "Own previous heading", "Shared direction"
 
 
-def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=800, n_individuals=8, seed=0):
+def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=0):
     """The approach effect on the density at the neighbor direction, split into its parts.
 
     The split is that of the study (:func:`unwrap.mediation.split_effect`) for zebras
-    drawn from the population. ``Direct`` is the change in both concentrations that the
+    drawn from the population, a new one for each pair of steps and posterior draw. ``Direct`` is the change in both concentrations that the
     predictors do not explain. The approach also changes where a zebra was heading before the
     step, and the direction that its flight shares. Neither is following, so both are mediators.
     The shared direction has the strength that it has at the speed of its own step.
@@ -68,20 +68,20 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=800, n_indivi
     rng = np.random.default_rng(seed)
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     draws = rng.choice(total, min(n_draws, total), replace=False)
-    b = population_coefficients(idata, draws, n_individuals, rng, spec)[:, :, None]
+    b = population_coefficients(idata, draws, n_pairs, rng, spec)
     # every step's shared direction relative to its neighbor direction; course_step is its row
     steps = df.reset_index(drop=True).assign(course_step=np.arange(len(df)))
     course = course_of(idata, df, draws) * unit(-df["GroupHeading"]) if spec.course else None
 
     def parameters(table):
         table = table.assign(GroupHeading=0.0, PreviousHeading=table["OwnRel"])
-        c = course[:, None, table["course_step"].to_numpy(int)] if spec.course else 0.0
+        c = course[:, table["course_step"].to_numpy(int)] if spec.course else 0.0
         V = resultant(b, table, spec, c)
         return np.angle(V), np.abs(V)
 
     mediators = mediators_of(spec)
     columns = [c for cs in mediators.values() for c in cs]
-    split = split_effect(lambda table: window_density(*parameters(table)).mean((1, 2)),
+    split = split_effect(lambda table: window_density(*parameters(table)).mean(1),
                          steps[["Approach", *columns]], "Approach", mediators, n_pairs=n_pairs, seed=rng)
     return split, parameters
 
@@ -107,7 +107,7 @@ def approach_decomposition(idata, df, spec=SPEC, *, prob=SUMMARY_HDI_PROB, n_the
     split, parameters = split_approach(idata, df, spec, **settings)
     theta = np.linspace(-np.pi, np.pi, n_theta)
     states = {"pre": frozenset(), "direct": frozenset({"Direct"}), "post": frozenset(split.contributions)}
-    some = (slice(None, None, 4), slice(None, None, 2), slice(None, None, 4))
+    some = (slice(None, None, 4), slice(None, None, 40))
     return {"R": {k: (float(split.responses[c].mean()), *linear_hdi(split.responses[c], prob))
                   for k, c in states.items()},
             "contrib": split.table(prob), "theta": theta, "stat": "density",

@@ -432,8 +432,8 @@ zebra_study_density_response <- function(fit, data, name = ZEBRA_FULL, n_draws =
 # drawn from the population. Every mediator keeps the values of the steps before the
 # approach until it changes to those after it. R version of split_approach in
 # consensus_results.py.
-zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 400L, n_pairs = 800L,
-                                      n_individuals = 8L, prob = 0.9, seed = 0L) {
+zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 400L, n_pairs = 20000L,
+                                      prob = 0.9, seed = 0L) {
   set.seed(seed)
   spec <- ZEBRA_STUDY_MODELS[[name]]
   d <- zebra_some_draws(fit, n_draws)
@@ -445,23 +445,18 @@ zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 40
   before <- data[pick(0), ]
   after <- data[pick(1), ]
   shared <- zebra_shared(d, data, spec)   # at the speed of its own step
-  # A new zebra for each of the n_individuals repeats: one pair of deviations per draw.
-  deviations <- lapply(seq_len(n_individuals), function(k) lapply(c(nbr = "nbr", own = "own"), function(part)
+  # A new zebra for each pair of steps and draw: its deviations, draws x pairs.
+  deviations <- lapply(c(nbr = "nbr", own = "own"), function(part)
     lapply(c(Intercept = "Intercept", Approach = "Approach"), function(term)
-      d[[paste0("sd_Track__", part, "_", term)]] * rnorm(nrow(d)))))
+      d[[paste0("sd_Track__", part, "_", term)]] * matrix(rnorm(nrow(d) * n_pairs), nrow(d))))
   density <- function(moved) {
     steps <- before
     for (m in intersect(names(mediators), moved)) steps[mediators[[m]]] <- after[mediators[[m]]]
     steps$Approach <- as.numeric("Direct" %in% moved)
-    fixed <- lapply(c(nbr = "nbr", own = "own"), function(part) zebra_log_concentration(d, steps, spec, part))
-    shift <- shared[, steps$step]
-    own <- rep(exp(1i * steps$OwnRel), each = nrow(d))
-    aligned <- rep(steps$GroupAlignment, each = nrow(d))
-    Reduce(`+`, lapply(deviations, function(u) {
-      part <- function(p) exp(fixed[[p]] + u[[p]]$Intercept + u[[p]]$Approach * steps$Approach[1])
-      V <- part("nbr") * aligned + part("own") * own + shift
-      rowMeans(zebra_window_density(Arg(V), Mod(V)))
-    })) / n_individuals
+    part <- function(p) exp(zebra_log_concentration(d, steps, spec, p, deviations[[p]]))
+    V <- part("nbr") * rep(steps$GroupAlignment, each = nrow(d)) +
+      part("own") * rep(exp(1i * steps$OwnRel), each = nrow(d)) + shared[, steps$step]
+    rowMeans(zebra_window_density(Arg(V), Mod(V)))
   }
   med <- names(mediators)
   m <- length(med)

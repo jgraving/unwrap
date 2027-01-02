@@ -142,7 +142,7 @@ def test_the_results_agree_with_the_model(steps):
     assert vonmises_pdf(0.0, rel, kappa) == pytest.approx(
         vonmises_pdf(steps["GroupHeading"].to_numpy(), mu, kappa))
 
-    split = results.approach_decomposition(idata, steps, n_draws=20, n_pairs=50, n_individuals=2, n_theta=721)
+    split = results.approach_decomposition(idata, steps, n_draws=20, n_pairs=50, n_theta=721)
     parts = split["contrib"].set_index("factor")["mean"]
     assert parts["Total"] == pytest.approx(split["R"]["post"][0] - split["R"]["pre"][0])
     assert parts["Total"] == pytest.approx(parts.drop(["Total", "Indirect"]).sum())
