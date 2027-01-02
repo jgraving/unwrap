@@ -2358,7 +2358,7 @@ def main_composite(argv=None):
         "fit_sha256": g["fit_sha256"],
         "gates": g["gates"].to_dict(orient="records"),
         "n_steps": int(len(g["df"])),
-        "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
+        "loio": g["loo"][["model", "elpd", "se", "delta_elpd",
                           "se_delta", "pareto_k_max", "n_k_over_0.7"]]
                 .to_dict(orient="records"),
         "approach_decomposition": {

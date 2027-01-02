@@ -454,7 +454,7 @@ FIT_FILES = {"Approach only": "same_marginal",
              "+ neighbor speed": "same_with_neighbor_speed",
              "+ neighbor distance": "same_full"}
 #: unwrap-fits commit of the fits, and the SHA-256 of each file.
-PIN_REVISION = "a06a14e755c1a2771b73571d14b4486dadbee30a"
+PIN_REVISION = "433675108bb98749aa2504fee2a44df544ebcc19"
 PIN_SHA256 = {
     "fit_cache/zebra_consensus_same_marginal.nc":
         "9d0f93bf5506800d5cb133090b0141df2936325f8f497d68544324e428c2289b",
@@ -465,11 +465,11 @@ PIN_SHA256 = {
     "fit_cache/zebra_consensus_same_following_speed_course.nc":
         "7bad12dec9a97b1644c14a91176d74c5af4219b50c2f57a64338f9cb3d22dcce",
     "fit_cache/zebra_consensus_same_with_alignment.nc":
-        "PENDING",
+        "bd7993fda7a8dba058f10202508da6e73add0255711e867557e5233f821ce970",
     "fit_cache/zebra_consensus_same_with_neighbor_speed.nc":
-        "PENDING",
+        "84ca130cb02583c7c6e78524c45dd2337a090f89a1a44263b93c0f1380c628a7",
     "fit_cache/zebra_consensus_same_full.nc":
-        "PENDING",
+        "a43044525b8068348bd94406a3c0bb44ae90869f00f939ff164e57c3c430a86d",
 }
 PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 #: Names in the files of the fits that differ from those in the code.

@@ -67,15 +67,30 @@ PIN_ROWS_SHA256 = {
 #: second 5 m step and to the 2 m steps, and the SHA-256 of each file. Both pass the
 #: convergence criteria of the study.
 FITS_PIN_REPO = pinned.FITS_REPO
-FITS_PIN_REVISION = "PENDING"
+FITS_PIN_REVISION = "ae7112d4bd0f0c79f7678658b27e2da91cbe5a20"
 FITS_PIN_SHA256 = {
-    "fit_cache/zebra_full_model_every_2nd_step.meta.json": "PENDING",
-    "fit_cache/zebra_full_model_every_2nd_step.nc": "PENDING",
-    "fit_cache/zebra_full_model_2m_steps.meta.json": "PENDING",
-    "fit_cache/zebra_full_model_2m_steps.nc": "PENDING",
+    "fit_cache/zebra_full_model_every_2nd_step.meta.json":
+        "ce37462c4de9044a371f0bf690012fef7937476c79ca9af053d5e447bd8153ca",
+    "fit_cache/zebra_full_model_every_2nd_step.nc":
+        "cc28721777969b5707c71ab07de957f3e24f8c9f1e3ad5ea5ce1cb2ba6a98bce",
+    "fit_cache/zebra_full_model_2m_steps.meta.json":
+        "65c7f55887a5648a74c5bd8254ff5a3eed6a18b8ff17dea2d9ee4a0f91876410",
+    "fit_cache/zebra_full_model_2m_steps.nc":
+        "b8a78bb5fa243cb6637229a25dba44c8dd8996794f0cea159a7a5b33082f6233",
 }
 #: The stored rows of their two tables, at the same commit.
-FITS_PIN_ROWS_SHA256 = {}
+FITS_PIN_ROWS_SHA256 = {
+    "fit_cache/data_rows/2b6a3f97cbbecbecf2c683bf59f69a9cafa04c28d5619608e1e47f315d500b88.json.gz":
+        "d95a9f7d2365c65d0d3b4074b4fda85e23339fd5116f3fb6c4cec7ab9ed71574",
+    "fit_cache/data_rows/71491f7deb1a4a9dd3423b520aa17c87de938a2a61821c82645c3132fb4a47c0.json.gz":
+        "43ccb535bf8091c2730441a99a044c3564afc8ef094b463584d5a38fab0082eb",
+}
+#: What the zebra fits record besides the sampler settings: they are two of the variants of
+#: ``zebra_group_escape/checks/full_model.py``.
+ZEBRA_META = {
+    "zebra_full_model_every_2nd_step": {"variant": "every2_0", "n_obs": 2882},
+    "zebra_full_model_2m_steps": {"variant": "step2m", "n_obs": 15337},
+}
 #: unwrap-fits commit holding the locust refits (the two-direction model and
 #: the full density--order model, on steps of nine body lengths), and the
 #: SHA-256 of each file. All eight have 0 divergences and pass the gates
@@ -159,6 +174,10 @@ def sampler_of(refit):
 
 def meta(name):
     refit = models.REFITS[name]
+    if name in ZEBRA_META:
+        return {"model": "zebra_group_escape: full", **ZEBRA_META[name],
+                "script": "notebooks/zebra_group_escape/checks/full_model.py",
+                "seed": seed_of(refit.study), **sampler_of(refit)}
     return {"model": f"{refit.study}: {refit.model or 'intercept-only'}",
             **({"step_length": refit.step_length} if refit.step_length else {}),
             **prior_meta(refit), "every": refit.every, "offset": refit.offset,
