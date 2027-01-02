@@ -1,3 +1,5 @@
 model,n,elpd,se,delta_elpd,se_delta,n_better,pareto_k_above_0.7
+k2,59,-1428.122,213.31,54.235,27.726,38,
+speed_squared,59,-1471.838,219.968,10.519,7.225,28,observation074-7 observation083-3
 study,59,-1482.357,218.066,0.0,0.0,0,
 softplus,59,-1694.406,220.005,-212.049,29.581,7,observation074-7 observation088-15 observation088-16

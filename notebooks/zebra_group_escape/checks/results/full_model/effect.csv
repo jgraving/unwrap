@@ -9,6 +9,16 @@ study,Before the approach,0.79186,0.76032,0.82495,1.0
 study,After the approach,1.75364,1.63718,1.85733,1.0
 study,Without own heading,0.78583,0.68982,0.91531,1.0
 study,Without own heading and group direction,0.77348,0.6731,0.89912,1.0
+k2,Direct,-0.03227,-0.1226,0.07685,0.3075
+k2,Speed,0.56581,0.50449,0.62688,1.0
+k2,Neighbor distance,0.19614,0.16989,0.22993,1.0
+k2,Neighbor alignment,0.11485,0.09719,0.13094,1.0
+k2,Own previous heading,0.16279,0.1459,0.17905,1.0
+k2,Total,1.00731,0.91002,1.13005,1.0
+k2,Before the approach,0.79018,0.75608,0.82029,1.0
+k2,After the approach,1.7975,1.69379,1.92422,1.0
+k2,Without own heading,0.82722,0.71057,0.94475,1.0
+k2,Without own heading and group direction,0.81169,0.69113,0.93043,1.0
 softplus,Direct,0.04048,-0.03139,0.11444,0.8275
 softplus,Speed,0.3846,0.34659,0.42472,1.0
 softplus,Neighbor distance,0.15637,0.13851,0.18185,1.0
@@ -19,3 +29,13 @@ softplus,Before the approach,0.76901,0.7375,0.7993,1.0
 softplus,After the approach,1.62423,1.54876,1.71527,1.0
 softplus,Without own heading,0.72748,0.63696,0.80907,1.0
 softplus,Without own heading and group direction,0.70632,0.61656,0.78808,1.0
+speed_squared,Direct,-0.15786,-0.29712,-0.00773,0.025
+speed_squared,Speed,0.53278,0.43752,0.62084,1.0
+speed_squared,Neighbor distance,0.21778,0.18128,0.25148,1.0
+speed_squared,Neighbor alignment,0.2124,0.18142,0.24063,1.0
+speed_squared,Own previous heading,0.14529,0.12387,0.16492,1.0
+speed_squared,Total,0.9504,0.85619,1.03844,1.0
+speed_squared,Before the approach,0.7958,0.76271,0.82686,1.0
+speed_squared,After the approach,1.7462,1.6332,1.83515,1.0
+speed_squared,Without own heading,0.75211,0.63979,0.84386,1.0
+speed_squared,Without own heading and group direction,0.74314,0.63345,0.83428,1.0

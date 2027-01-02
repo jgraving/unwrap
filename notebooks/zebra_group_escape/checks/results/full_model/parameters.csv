@@ -26,6 +26,33 @@ study,"course length, observation083, before",0.18322,0.06916,0.29817,1.0
 study,"course length, observation088, after",0.52098,0.34157,0.70605,1.0
 study,"course length, observation088, before",0.22786,0.14258,0.3105,1.0
 study,course_SpeedZ,-0.37479,-0.49596,-0.24715,0.0
+k2,nbr_Intercept,1.74301,1.59939,1.89833,1.0
+k2,nbr_Approach,-0.50061,-0.71006,-0.29848,0.0
+k2,nbr_SpeedZ,0.27698,0.14608,0.39585,1.0
+k2,nbr_NeighborSpeedZ,0.89462,0.74514,1.05792,1.0
+k2,nbr_DistanceZ,-0.39136,-0.49021,-0.30656,0.0
+k2,nbr_AlignmentZ,0.49052,0.38737,0.60708,1.0
+k2,nbr_Approach:SpeedZ,0.05028,-0.1656,0.27176,0.652
+k2,nbr_Approach:NeighborSpeedZ,0.13812,-0.1472,0.4002,0.79912
+k2,nbr_Approach:DistanceZ,-0.33327,-0.45743,-0.20968,0.0
+k2,nbr_Approach:AlignmentZ,0.25852,0.09164,0.42297,0.99238
+k2,own_Intercept,1.72366,1.56866,1.87826,1.0
+k2,own_Approach,-0.55654,-0.78459,-0.32812,0.0
+k2,own_SpeedZ,1.11677,1.01749,1.22187,1.0
+k2,own_Approach:SpeedZ,-0.38322,-0.54656,-0.22354,0.0
+k2,nbr_Intercept_sd,0.38365,0.26872,0.4905,1.0
+k2,nbr_Approach_sd,0.37948,0.23579,0.52652,1.0
+k2,own_Intercept_sd,0.5445,0.40755,0.6907,1.0
+k2,own_Approach_sd,0.6287,0.39595,0.85162,1.0
+k2,"course length, observation066, after",0.84094,0.51035,1.17241,1.0
+k2,"course length, observation066, before",0.23352,0.10047,0.36435,1.0
+k2,"course length, observation074, after",1.4496,1.17665,1.69237,1.0
+k2,"course length, observation074, before",0.39489,0.1259,0.6439,1.0
+k2,"course length, observation083, after",3.95695,2.04053,5.88071,1.0
+k2,"course length, observation083, before",0.1818,0.06105,0.29776,1.0
+k2,"course length, observation088, after",0.57041,0.37771,0.76317,1.0
+k2,"course length, observation088, before",0.26437,0.1689,0.35779,1.0
+k2,course_SpeedZ,-0.34107,-0.4601,-0.2142,0.0
 softplus,nbr_Intercept,7.00571,5.90736,8.05971,1.0
 softplus,nbr_Approach,-11.33542,-15.52829,-6.83403,0.0
 softplus,nbr_SpeedZ,1.24765,0.6997,1.76262,1.0
@@ -53,3 +80,34 @@ softplus,"course length, observation083, before",0.20067,0.09443,0.31282,1.0
 softplus,"course length, observation088, after",0.65109,0.4497,0.83917,1.0
 softplus,"course length, observation088, before",0.25854,0.16888,0.33858,1.0
 softplus,course_SpeedZ,-0.42842,-0.54628,-0.30912,0.0
+speed_squared,nbr_Intercept,1.8128,1.64231,1.98509,1.0
+speed_squared,nbr_Approach,-0.65133,-0.87865,-0.43166,0.0
+speed_squared,nbr_SpeedZ,0.36899,0.16041,0.57728,0.99712
+speed_squared,nbr_NeighborSpeedZ,0.74428,0.59454,0.90245,1.0
+speed_squared,nbr_DistanceZ,-0.40033,-0.50092,-0.29878,0.0
+speed_squared,nbr_AlignmentZ,0.67816,0.54484,0.81065,1.0
+speed_squared,nbr_SpeedSq,0.04545,-0.08967,0.18641,0.71938
+speed_squared,nbr_Approach:SpeedZ,0.1205,-0.12963,0.38518,0.77688
+speed_squared,nbr_Approach:NeighborSpeedZ,-0.16661,-0.39675,0.07395,0.12275
+speed_squared,nbr_Approach:DistanceZ,-0.28748,-0.42421,-0.15526,0.00012
+speed_squared,nbr_Approach:AlignmentZ,0.44134,0.23563,0.64103,0.99975
+speed_squared,nbr_Approach:SpeedSq,0.02049,-0.16898,0.20616,0.56988
+speed_squared,own_Intercept,1.54899,1.36607,1.74819,1.0
+speed_squared,own_Approach,-0.35462,-0.6335,-0.09006,0.01525
+speed_squared,own_SpeedZ,0.89069,0.70225,1.06499,1.0
+speed_squared,own_SpeedSq,-0.30748,-0.49797,-0.10167,0.00188
+speed_squared,own_Approach:SpeedZ,-0.13286,-0.34261,0.07191,0.147
+speed_squared,own_Approach:SpeedSq,0.75343,0.50663,1.00621,1.0
+speed_squared,nbr_Intercept_sd,0.37884,0.25834,0.48593,1.0
+speed_squared,nbr_Approach_sd,0.33573,0.18317,0.50208,1.0
+speed_squared,own_Intercept_sd,0.51878,0.36843,0.66039,1.0
+speed_squared,own_Approach_sd,0.70925,0.4498,0.95241,1.0
+speed_squared,"course length, observation066, after",0.90698,0.60442,1.21695,1.0
+speed_squared,"course length, observation066, before",0.22196,0.10532,0.34563,1.0
+speed_squared,"course length, observation074, after",1.33845,1.09782,1.59626,1.0
+speed_squared,"course length, observation074, before",0.36296,0.12981,0.60481,1.0
+speed_squared,"course length, observation083, after",3.53368,1.67082,5.25588,1.0
+speed_squared,"course length, observation083, before",0.18399,0.06364,0.2927,1.0
+speed_squared,"course length, observation088, after",0.50721,0.32542,0.689,1.0
+speed_squared,"course length, observation088, before",0.23203,0.14472,0.31748,1.0
+speed_squared,course_SpeedZ,-0.38219,-0.50498,-0.25367,0.0

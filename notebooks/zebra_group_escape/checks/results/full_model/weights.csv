@@ -11,6 +11,18 @@ study,Speed,0.92572,0.84048,1.00552,1.0,persistence
 study,Total,0.40688,0.19481,0.6306,0.995,persistence
 study,kappa before,2.91701,2.44542,3.37494,1.0,persistence
 study,kappa after,4.40407,3.4645,5.48714,1.0,persistence
+k2,Direct,-0.54904,-0.74969,-0.33964,0.0,following
+k2,Speed,1.41029,1.31673,1.50215,1.0,following
+k2,Neighbor distance,0.48224,0.43098,0.54451,1.0,following
+k2,Neighbor alignment,0.37655,0.32854,0.42832,1.0,following
+k2,Total,1.72005,1.53949,1.89549,1.0,following
+k2,kappa before,1.91699,1.6332,2.1957,1.0,following
+k2,kappa after,10.70552,9.27188,12.45694,1.0,following
+k2,Direct,-0.52863,-0.73048,-0.28355,0.0,persistence
+k2,Speed,0.92747,0.84591,1.00607,1.0,persistence
+k2,Total,0.39884,0.18588,0.60733,0.998,persistence
+k2,kappa before,2.97792,2.53237,3.45833,1.0,persistence
+k2,kappa after,4.45931,3.42956,5.39264,1.0,persistence
 softplus,Direct,-13.38568,-18.1098,-8.93582,0.0,following
 softplus,Speed,11.95209,9.54819,14.22045,1.0,following
 softplus,Neighbor distance,5.68153,4.56528,6.92622,1.0,following
@@ -23,3 +35,15 @@ softplus,Speed,2.44334,2.16461,2.76262,1.0,persistence
 softplus,Total,1.38206,0.57394,2.0714,0.999,persistence
 softplus,kappa before,3.97532,3.52398,4.45826,1.0,persistence
 softplus,kappa after,5.34301,4.50831,6.02555,1.0,persistence
+speed_squared,Direct,-0.68989,-0.92192,-0.47286,0.0,following
+speed_squared,Speed,1.21058,1.09815,1.33135,1.0,following
+speed_squared,Neighbor distance,0.50371,0.44132,0.56933,1.0,following
+speed_squared,Neighbor alignment,0.71026,0.64012,0.79075,1.0,following
+speed_squared,Total,1.73467,1.54651,1.91388,1.0,following
+speed_squared,kappa before,1.82126,1.53183,2.11091,1.0,following
+speed_squared,kappa after,10.30818,8.8318,11.71605,1.0,following
+speed_squared,Direct,-0.32649,-0.57974,-0.05613,0.02,persistence
+speed_squared,Speed,0.81379,0.71653,0.90706,1.0,persistence
+speed_squared,Total,0.4873,0.2373,0.72367,1.0,persistence
+speed_squared,kappa before,2.77382,2.30326,3.22081,1.0,persistence
+speed_squared,kappa after,4.53783,3.41767,5.50174,1.0,persistence
