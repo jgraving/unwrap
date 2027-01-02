@@ -348,7 +348,7 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 STUDY_FITS = {"Neighbor direction": ("same_approach_only", None),
               "+ previous heading": ("same_consensus", MODELS["consensus"]),
               "+ group direction": ("same_consensus_course", MODELS["consensus_course"]),
-              "+ each neighbor": ("same_neighbors_course", MODELS["neighbors_course"]),
+              "+ neighbor alignment": ("same_neighbors_course", MODELS["neighbors_course"]),
               "+ focal speed": ("same_speed_course", MODELS["speed_course"]),
               "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
               "+ neighbor distance": ("same_predictors_course", MODELS["predictors_course"])}
@@ -430,7 +430,7 @@ def model_table():
                                    "Do they follow, or only keep to their own direction?"),
             "+ group direction": ("one direction for each flight and period",
                                   "Do they follow, or do all zebras move in one direction?"),
-            "+ each neighbor": ("a term for each neighbor, so that neighbor alignment matters",
+            "+ neighbor alignment": ("the neighbor alignment, which multiplies following (the same as one cosine per neighbor)",
                                 "Do neighbors that face different ways count less?"),
             "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to each direction?"),
             "+ neighbor speed": ("the neighbors' speed", "Do zebras follow faster neighbors more closely?"),

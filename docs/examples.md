@@ -126,7 +126,8 @@ three nearest neighbors, and are compared with leave-one-individual-out
 cross-validation. The first of them has the neighbor direction alone, as an
 offset in the mean-direction submodel. Each of the others adds one feature: the
 zebra's own previous heading and a group direction for each flight and period,
-each with its own concentration; a term for each neighbor; and the zebra's speed,
+each with its own concentration; the neighbor alignment, which multiplies
+the concentration around the neighbor direction; and the zebra's speed,
 the neighbors' speed and the neighbor distance as predictors of the concentrations. The approach's effect is split into a direct part
 and the parts that run through speed, distance, alignment, the previous
 heading and the group direction. The

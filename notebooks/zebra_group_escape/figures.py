@@ -532,8 +532,8 @@ GROUP_CAPTION = (
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
     'individuals. The first model has the neighbor direction only. Each of the next ones adds one feature '
-    'to the model before it: the previous heading, the group direction, a term for each neighbor (so that '
-    "neighbors that face different ways count less), the individual's speed (which can change following, "
+    'to the model before it: the previous heading, the group direction, the neighbor alignment (which '
+    "multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, "
     "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
     'distance (which can change following). In every model, following and persistence can change '
     'with the approach and differ between individuals. '

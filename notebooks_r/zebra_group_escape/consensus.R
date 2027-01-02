@@ -44,7 +44,7 @@ ZEBRA_STUDY_MODELS <- list(
                               each_neighbor = FALSE, shared = FALSE, shared_speed = FALSE),
   "+ group direction" = list(code = "consensus_course", nbr = character(0), own = character(0),
                              each_neighbor = FALSE, shared = TRUE, shared_speed = FALSE),
-  "+ each neighbor" = list(code = "neighbors_course", nbr = character(0), own = character(0),
+  "+ neighbor alignment" = list(code = "neighbors_course", nbr = character(0), own = character(0),
                            each_neighbor = TRUE, shared = TRUE, shared_speed = FALSE),
   "+ focal speed" = list(code = "speed_course", nbr = "SpeedZ", own = "SpeedZ",
                          each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
