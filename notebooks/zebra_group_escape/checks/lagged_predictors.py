@@ -79,6 +79,8 @@ from zebra_group_escape import data, models
 
 #: Lag windows: seconds before the step, or "prev" for the previous step.
 WINDOWS = {"2s": 2.0, "5s": 5.0, "10s": 10.0, "prev": None}
+#: The last half second before the step, used by ``previous_heading.py`` and ``consensus.py``.
+JUST_BEFORE = {"0.5s": 0.5}
 #: The same windows with the neighbor direction also taken from the lag
 #: window (:func:`lagged_table`).
 #: and with the same-step predictors on the window's steps.
@@ -116,7 +118,7 @@ def lag_windows(steps, segments, approach, tracks, window):
         ok = np.isfinite(a) & (b == f0)
         a = np.where(ok, a, 0).astype(int)
         return a, f0, ok
-    a = f0 - int(round(WINDOWS[window] * data.FPS))
+    a = f0 - int(round({**WINDOWS, **JUST_BEFORE}[window] * data.FPS))
     ok = a >= 0
     a = np.maximum(a, 0)
     seg_a, seg_b = segments[t, a], segments[t, f0]
@@ -157,7 +159,7 @@ def lagged_table(window, study, data_root=None):
             f["Speed"] = data.STEP_LENGTH_M / np.maximum((lb - la) / data.FPS, 1.0 / data.FPS)
         else:
             d = np.hypot(*(positions[ti, lb] - positions[ti, la]).T)
-            f["Speed"] = [data.shifted_geometric_speed([x], WINDOWS[window]) for x in d]
+            f["Speed"] = [data.shifted_geometric_speed([x], {**WINDOWS, **JUST_BEFORE}[window]) for x in d]
         f = f[(f["NAvailable"] >= data.MIN_NEIGHBORS) & f[list(RAW)].notna().all(axis=1)
               & np.isfinite(f["Speed"]) & np.isfinite(f["GroupHeading"])]
         part = steps.loc[f.index].copy()
