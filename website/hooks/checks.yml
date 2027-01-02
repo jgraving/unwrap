@@ -294,6 +294,17 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/consensus/weights.csv
       - zebra_group_escape/checks/results/consensus/comparison.csv
       - zebra_group_escape/checks/results/consensus/recovery_summary.csv
+  - script: zebra_group_escape/checks/full_model.py
+    drawing: compare
+    question: Do the results of the full model depend on choices made before fitting it?
+    short: >-
+      The fits are still running. The results will follow here.
+    answer: >-
+      The script fits the full model again with one choice changed at a time. The
+      choices are the link function for the concentrations, the number of
+      neighbors, the measure of their alignment, a squared term for the zebra's
+      own speed, the correction to the neighbors' speed, the step length, and the
+      use of every second, fourth or eighth step.
   - script: zebra_group_escape/checks/tracking_shift.py
     drawing: noise
     question: Does the small correction to the neighbors' speed change the results?
