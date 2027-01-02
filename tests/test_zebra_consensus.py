@@ -180,3 +180,15 @@ def test_the_models_without_one_feature():
         assert spec.coefficients() == [c for c in study.SPEC.coefficients() if not dropped(*c)], name
         assert spec.each_neighbor == (name != "without_alignment")
         assert spec.course and spec.course_speed == (name != "without_focal_speed")
+
+
+def test_the_simulated_headings_follow_the_known_parameters(steps):
+    """A zebra that only follows its neighbors, very closely, has their direction."""
+    from zebra_group_escape.checks import recovery
+
+    spec = study.Spec(own=None)
+    df = steps.assign(FrameStart=0, FrameEnd=1)
+    truth = spec, np.array([np.log(1e4), 0.0]), np.zeros(2), np.zeros(len(df), complex)
+    simulated = recovery.simulate(df, truth, seed=1)
+    assert np.cos(simulated["Heading"] - df["GroupHeading"]).min() > 0.99
+    assert recovery.true_following(df, truth) == pytest.approx((1e4, 1e4))
