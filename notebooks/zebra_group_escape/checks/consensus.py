@@ -376,16 +376,19 @@ def weight_effect(idata, df, spec=Spec(), *, n_draws=1000, n_pairs=800, prob=SUM
     return pd.concat(tables, ignore_index=True)
 
 
-def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=2048, seed=1):
+def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=1024, seed=1):
     """Log likelihood of each zebra's headings as a zebra that was left out, (draws, zebras).
 
-    The coefficients that differ between zebras are integrated out by importance sampling,
-    with quasi-random points from a multivariate Student t around the zebra's own posterior.
-    Runs in JAX (double precision)."""
+    The offsets of the coefficients that differ between zebras, standardized by their SDs,
+    are integrated out by importance sampling in every posterior draw. Fisher scoring finds
+    the mode of their posterior given the draw, and the points are quasi-random, from a
+    multivariate Student t around the mode. Points shared by all draws would miss the draws
+    with a small SD. Runs in JAX (double precision)."""
     import jax
     import jax.numpy as jnp
-    from jax.scipy.special import i0e
-    from scipy.stats import chi2, multivariate_t, norm, qmc
+    from jax.scipy.special import i0e, i1e
+    from scipy.special import gammaln
+    from scipy.stats import chi2, norm, qmc
     from unwrap.integrals.adaptive.jax import enable_x64
 
     b, tracks = zebra_coefficients(idata, spec)
@@ -393,44 +396,76 @@ def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=2048, seed=1):
     vary = np.flatnonzero([spec.varies(t) for _, t in spec.coefficients()])
     is_nbr = np.array([p == "nbr" for p, _ in spec.coefficients()])
     course = np.broadcast_to(course_of(idata, df, draws), (len(mean), len(df)))
-    zebra, d = df["Track"].astype(str).to_numpy(), vary.size
+    zebra, d, dof, wide = df["Track"].astype(str).to_numpy(), vary.size, 5, 1.3
     u = np.clip(qmc.Sobol(d + 1, seed=seed).random(n_points), 1e-10, 1 - 1e-10)
-    t = norm.ppf(u[:, :d]) / np.sqrt(chi2.ppf(u[:, d:], 5) / 5)
+    t = norm.ppf(u[:, :d]) / np.sqrt(chi2.ppf(u[:, d:], dof) / dof)
+    log_t = (gammaln((dof + d) / 2) - gammaln(dof / 2) - 0.5 * d * np.log(dof * np.pi)
+             - 0.5 * (dof + d) * np.log1p((t**2).sum(-1) / dof))
 
     @jax.jit
-    def zebra_log_lik(points, log_q, X, nbr, own, y, mean, sd, course):
+    def zebra_log_lik(X, nbr, own, y, mean, sd, course, start):
         def one(args):
-            m, s, c = args
-            full = jnp.broadcast_to(m, (points.shape[0], m.size)).at[:, vary].set(points)
-            V = (jnp.exp((full * is_nbr) @ X.T) * nbr + jnp.exp((full * ~is_nbr) @ X.T) * own + c)
-            k = jnp.abs(V)
-            ll = ((V * jnp.exp(-1j * y)).real - k - jnp.log(2 * jnp.pi * i0e(k))).sum(-1)
-            prior = (-0.5 * ((points - m[vary]) / s[vary])**2 - jnp.log(s[vary]) - 0.5 * jnp.log(2 * jnp.pi)).sum(-1)
-            return jax.scipy.special.logsumexp(ll - log_q + prior) - jnp.log(points.shape[0])
-        return jax.lax.map(one, (mean, sd, course))
+            m, s, c, z = args
+            design = X[:, vary] * s[vary]
+
+            def parts(z):  # the two terms of V: (..., steps)
+                eta = (X * is_nbr) @ m + z @ (design * is_nbr[vary]).T, (X * ~is_nbr) @ m + z @ (design * ~is_nbr[vary]).T
+                return jnp.exp(eta[0]) * nbr, jnp.exp(eta[1]) * own
+
+            def log_post(z):
+                V = sum(parts(z)) + c
+                k = jnp.abs(V)
+                return ((V * jnp.exp(-1j * y)).real - k - jnp.log(2 * jnp.pi * i0e(k))).sum(-1) - 0.5 * (z**2).sum(-1)
+
+            def scoring(z):
+                """Gradient of ``log_post`` and its expected curvature (positive definite)."""
+                n, o = parts(z)
+                V = n + o + c
+                k = jnp.maximum(jnp.abs(V), 1e-9)
+                J = n[:, None] * design * is_nbr[vary] + o[:, None] * design * ~is_nbr[vary]
+                R, e = i1e(k) / i0e(k), V / k
+                grad = (J * jnp.conj(jnp.exp(1j * y) - R * e)[:, None]).real.sum(0) - z
+                along, across = (J * jnp.conj(e)[:, None]).real, (J * jnp.conj(e)[:, None]).imag
+                H = (along.T * (1 - R / k - R**2)) @ along + (across.T * (R / k)) @ across + jnp.eye(d)
+                return grad, H
+
+            def step(z, _):
+                grad, H = scoring(z)
+                move = jnp.linalg.solve(H, grad)
+                tries = z + jnp.array([1.0, 0.5, 0.2, 0.05, 0.0])[:, None] * move
+                return tries[jnp.nanargmax(log_post(tries))], None
+
+            z, _ = jax.lax.scan(step, z, None, length=20)
+            # points z + t L', with L L' = wide * inverse curvature
+            A = jnp.linalg.cholesky(scoring(z)[1])
+            points = z + jnp.sqrt(wide) * jax.scipy.linalg.solve_triangular(A.T, t.T, lower=False).T
+            log_q = log_t + jnp.log(jnp.diag(A)).sum() - 0.5 * d * jnp.log(wide)
+            log_w = log_post(points) - 0.5 * d * jnp.log(2 * jnp.pi) - log_q
+            total = jax.scipy.special.logsumexp(log_w)
+            size = jnp.exp(2 * total - jax.scipy.special.logsumexp(2 * log_w)) / n_points
+            return total - jnp.log(n_points), size
+        return jax.lax.map(one, (mean, sd, course, start))
 
     X = np.column_stack([column(df, t) for _, t in spec.coefficients()])
     nbr, own = neighbor_vector(df, spec), unit(df["PreviousHeading"])
-    y, out = df["Heading"].to_numpy(float), np.empty((len(mean), len(tracks)))
+    y, out, size = df["Heading"].to_numpy(float), *np.empty((2, len(mean), len(tracks)))
     with enable_x64(True):
         for i, track in enumerate(tracks):
             r = np.flatnonzero(zebra == track)
-            z = b[:, i, vary]
-            shape = 1.5 * np.cov(z.T) + 1e-6 * np.eye(d)
-            points = z.mean(0) + t @ np.linalg.cholesky(shape).T
-            log_q = multivariate_t.logpdf(points, z.mean(0), shape, df=5)
-            out[:, i] = zebra_log_lik(points, log_q, X[r], nbr[r], own[r], y[r], mean, sd, course[:, r])
+            start = (b[draws, i][:, vary] - mean[:, vary]) / sd[:, vary]
+            out[:, i], size[:, i] = zebra_log_lik(X[r], nbr[r], own[r], y[r], mean, sd, course[:, r], start)
+    print(f"importance sampling: effective share of the points, lowest {size.min():.2f}, median {np.median(size):.2f}")
     return out, tracks
 
 
-def group_loo(idata, df, spec=Spec(), n_points=None, n_draws=1000):
+def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
     """Leave-one-zebra-out ELPD and Pareto k of every zebra."""
     from unwrap.loo import psis_group_loo
 
     chains, n = (idata.posterior.sizes[k] for k in ("chain", "draw"))
     kept = np.arange(0, n, max(1, n * chains // n_draws))
     draws = (np.arange(chains)[:, None] * n + kept).ravel()
-    log_lik, tracks = held_out_log_lik(idata, df, draws, spec, n_points or (4096 if spec.slopes else 1024))
+    log_lik, tracks = held_out_log_lik(idata, df, draws, spec, n_points)
     res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), tracks)
     return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
                         index=pd.Index(np.asarray(res.groups).astype(str), name="Track"))
@@ -530,11 +565,20 @@ def summarize(out, name, df):
                       idata, df, parameters_of=partial(step_parameters, spec=spec)),
                   "checks": previous_heading.predictive_checks(
                       idata, df, parameters_of=partial(new_zebra_parameters, spec=spec))}
-        loio = group_loo(idata, df, spec)
+        loio = None
     for key, table in tables.items():
         table.to_csv(out / f"{key}_{name}.csv", index=False)
         print(f"\n{name}: {key}\n{table.round(3).to_string()}")
-    loio.to_csv(out / f"loio_{name}.csv")
+    if loio is None:
+        score(out, name, df)
+    else:
+        loio.to_csv(out / f"loio_{name}.csv")
+
+
+def score(out, name, df):
+    """Write the leave-one-zebra-out scores of a consensus fit."""
+    loio = group_loo(previous_heading.load_fit(out, name), df, MODELS[FITS[name][1]])
+    loio.to_csv(Path(out) / f"loio_{name}.csv")
     print(f"{name}: ELPD {loio['elpd_i'].sum():.1f}, Pareto k > 0.7: "
           f"{list(loio.index[loio['pareto_k'] > 0.7])}")
 
@@ -578,7 +622,7 @@ def collect(out, reference="same"):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("stage", choices=("recover", "fit", "summarize", "collect"))
+    p.add_argument("stage", choices=("recover", "fit", "summarize", "score", "collect"))
     p.add_argument("--out", required=True)
     p.add_argument("--name", choices=tuple(FITS), default="same_consensus")
     p.add_argument("--scenario", choices=tuple(SCENARIOS), default="both")
@@ -596,6 +640,8 @@ def main(argv=None):
         recover(a.out, df, a.scenario, a.seed, short)
     elif a.stage == "fit":
         fit(a.out, a.name, df, short)
+    elif a.stage == "score":
+        score(a.out, a.name, df)
     else:
         summarize(a.out, a.name, df)
 

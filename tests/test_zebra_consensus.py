@@ -70,19 +70,20 @@ def test_the_model_has_the_likelihood_of_the_summaries(steps, name):
     assert got == pytest.approx(vonmises_logpdf(steps["Heading"].to_numpy(), mu, kappa).sum(), rel=1e-6)
 
 
-def test_the_held_out_likelihood_matches_plain_monte_carlo(steps):
+@pytest.mark.parametrize("sd", [0.3, 0.01, 1.0])
+def test_the_held_out_likelihood_matches_plain_monte_carlo(steps, sd):
     from scipy.special import logsumexp
     from unwrap.vonmises import vonmises_logpdf
 
-    idata = posterior(["a-1", "a-2"], draws=400)
+    idata = posterior(["a-1", "a-2"], sd=sd)
     steps = check.simulate(steps, "both", 1)
-    got, tracks = check.held_out_log_lik(idata, steps, np.arange(2), n_points=4096)
-    b = np.array([0.3, 1.1, 0.9, 0.6]) + 0.3 * np.random.default_rng(1).standard_normal((200_000, 4))
+    got, tracks = check.held_out_log_lik(idata, steps, np.arange(2))
+    b = np.array([0.3, 1.1, 0.9, 0.6]) + sd * np.random.default_rng(1).standard_normal((200_000, 4))
     for i, track in enumerate(tracks):
         d = steps[steps["Track"] == track]
         V = check.resultant(b[:, None], d)
         ll = vonmises_logpdf(d["Heading"].to_numpy(), np.angle(V), np.abs(V)).sum(-1)
-        assert got[0, i] == pytest.approx(logsumexp(ll) - np.log(len(b)), abs=0.05)
+        assert got[0, i] == pytest.approx(logsumexp(ll) - np.log(len(b)), abs=0.03)
 
 
 def test_simulated_headings_follow_the_simulated_step_before(steps):
