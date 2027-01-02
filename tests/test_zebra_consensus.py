@@ -72,6 +72,7 @@ def test_the_model_has_the_likelihood_of_the_summaries(steps, name):
 
 @pytest.mark.parametrize("sd", [0.3, 0.01, 1.0])
 def test_the_held_out_likelihood_matches_plain_monte_carlo(steps, sd):
+    pytest.importorskip("jax")  # runs in the JAX job of tests.yml
     from scipy.special import logsumexp
     from unwrap.vonmises import vonmises_logpdf
 
