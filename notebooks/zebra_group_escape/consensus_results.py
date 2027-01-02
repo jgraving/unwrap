@@ -39,10 +39,13 @@ def coefficient_table(idata, spec=Spec()):
 def mediators_of(spec):
     """The factors of the approach effect besides the approach itself, and their columns."""
     out = {}
-    if spec.nbr:
-        out.update({"Speed": ["SpeedZ", "NeighborSpeedZ"], "Neighbor distance": ["DistanceZ"]})
+    if spec.nbr or spec.own:
+        squared = ["SpeedSq"] if "SpeedSq" in (spec.nbr or ()) else []
+        out.update({"Speed": ["SpeedZ", *squared, "NeighborSpeedZ"], "Neighbor distance": ["DistanceZ"]})
     if spec.each_neighbor:
         out["Neighbor alignment"] = ["GroupAlignment"]
+    elif "AlignmentZ" in (spec.nbr or ()):
+        out["Neighbor alignment"] = ["AlignmentZ"]
     if spec.own is not None:
         out[OWN] = ["OwnRel"]
     if spec.course:
@@ -135,7 +138,7 @@ def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, prob=SUMMARY_HDI_PROB):
         mediators = {k: v for k, v in mediators.items() if v}
 
         def response(table, part=part):
-            full = table.reindex(columns=["Approach", *NEIGHBOR_TERMS], fill_value=0.0)
+            full = table.reindex(columns=["Approach", *dict.fromkeys((*NEIGHBOR_TERMS, *(spec.nbr or ())))], fill_value=0.0)
             return np.broadcast_to(log_concentrations(b, full, spec)[part], (len(b), len(table))).mean(-1)
 
         if mediators:
@@ -145,7 +148,8 @@ def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, prob=SUMMARY_HDI_PROB):
         else:
             before, after = (response(pd.DataFrame({"Approach": [a]})) for a in (0.0, 1.0))
             parts = {"Direct": after - before}
-        rows = {**parts, "Total": after - before, "kappa before": np.exp(before), "kappa after": np.exp(after)}
+        rows = {**parts, "Total": after - before, "kappa before": spec.concentration(before),
+                "kappa after": spec.concentration(after)}
         tables.append(summary_rows(rows, prob).assign(part=name))
     return pd.concat(tables, ignore_index=True)
 
@@ -188,7 +192,7 @@ def individual_concentrations(idata, df, spec=SPEC, n_draws=400):
     for (track, period), d in df.groupby([df["Track"].astype(str), "Approach"]):
         eta = log_concentrations(b[draws][:, [tracks.index(track)]], d, spec)
         rows.append({"Track": track, "Observation": str(d["Observation"].iloc[0]), "Approach": int(period),
-                     "steps": len(d), **{PARTS[p]: float(np.exp(np.mean(v))) for p, v in eta.items()}})
+                     "steps": len(d), **{PARTS[p]: float(spec.concentration(np.mean(v))) for p, v in eta.items()}})
     return pd.DataFrame(rows)
 
 

@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "notebooks"))
 check = pytest.importorskip("zebra_group_escape.checks.consensus")
+full_model = pytest.importorskip("zebra_group_escape.checks.full_model")
 study = pytest.importorskip("zebra_group_escape.consensus")
 pytest.importorskip("pymc")
 
@@ -49,13 +50,17 @@ def test_the_density_has_one_cosine_per_direction(steps):
     assert difference == pytest.approx(np.broadcast_to(difference[0], difference.shape))
 
 
-@pytest.mark.parametrize("name", list(study.MODELS))
+ALL_SPECS = {**study.MODELS, **full_model.SPECS}
+
+
+@pytest.mark.parametrize("name", list(ALL_SPECS))
 def test_the_model_has_the_likelihood_of_the_summaries(steps, name):
     import xarray as xr
     from types import SimpleNamespace
     from unwrap.vonmises import vonmises_logpdf
 
-    spec = study.MODELS[name]
+    spec = ALL_SPECS[name]
+    steps = steps.assign(**dict.fromkeys({"AlignmentZ", "SpeedSq"} - set(steps), steps["SpeedZ"]**2))
     model = study.build_model(steps, spec)
     rng = np.random.default_rng(1)
     point = {k: np.asarray(v) + rng.normal(0, 0.3, np.shape(v)) for k, v in model.initial_point().items()}
@@ -71,19 +76,20 @@ def test_the_model_has_the_likelihood_of_the_summaries(steps, name):
     assert got == pytest.approx(vonmises_logpdf(steps["Heading"].to_numpy(), mu, kappa).sum(), rel=1e-6)
 
 
-@pytest.mark.parametrize("sd", [0.3, 0.01, 1.0])
-def test_the_held_out_likelihood_matches_plain_monte_carlo(steps, sd):
+@pytest.mark.parametrize("sd, link", [(0.3, "log"), (0.01, "log"), (1.0, "log"), (1.0, "softplus")])
+def test_the_held_out_likelihood_matches_plain_monte_carlo(steps, sd, link):
     pytest.importorskip("jax")  # runs in the JAX job of tests.yml
     from scipy.special import logsumexp
     from unwrap.vonmises import vonmises_logpdf
 
+    spec = study.Spec(link=link)
     idata = posterior(["a-1", "a-2"], sd=sd)
     steps = check.simulate(steps, "both", 1)
-    got, tracks = study.held_out_log_lik(idata, steps, np.arange(2))
+    got, tracks = study.held_out_log_lik(idata, steps, np.arange(2), spec)
     b = np.array([0.3, 1.1, 0.9, 0.6]) + sd * np.random.default_rng(1).standard_normal((200_000, 4))
     for i, track in enumerate(tracks):
         d = steps[steps["Track"] == track]
-        V = study.resultant(b[:, None], d)
+        V = study.resultant(b[:, None], d, spec)
         ll = vonmises_logpdf(d["Heading"].to_numpy(), np.angle(V), np.abs(V)).sum(-1)
         assert got[0, i] == pytest.approx(logsumexp(ll) - np.log(len(b)), abs=0.03)
 
@@ -155,3 +161,9 @@ def test_a_different_model_is_not_taken_for_the_pinned_one(steps):
     assert study.same_density(study.build_model(steps, spec), study.build_model(steps, spec))
     other = study.build_model(steps.assign(DistanceZ=2 * steps["DistanceZ"]), spec)
     assert not study.same_density(other, study.build_model(steps, spec))
+
+
+def test_thinned_steps_use_every_step_once():
+    table = pd.DataFrame({"Track": ["a"] * 5 + ["b"] * 3, "FrameStart": [0, 10, 20, 50, 60, 0, 8, 20],
+                          "FrameEnd": [10, 20, 40, 60, 70, 8, 20, 30]})
+    assert list(full_model.position_in_run(table)) == [0, 1, 2, 0, 1, 0, 1, 2]

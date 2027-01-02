@@ -23,7 +23,8 @@ period, whose length says how closely all its zebras keep to that direction.
 
 The models (:data:`MODELS`) add one idea at a time:
 
-* ``following``: the model above without the previous heading (``kappa_own`` = 0);
+* ``following``: the model above without the previous heading (``kappa_own`` = 0), and
+  ``persistence``: without the neighbor direction (``kappa_nbr`` = 0);
 * ``consensus``: the model above;
 * ``neighbors``: one cosine per neighbor, ``kappa_nbr mean_j cos(y[t] - neighbor_j[t])``, so
   neighbors that face different ways count less. The mean of their vectors is the neighbor
@@ -31,14 +32,16 @@ The models (:data:`MODELS`) add one idea at a time:
 * ``predictors``: following also depends on the zebra's speed, the neighbors' speed and
   their distance, and persistence on the zebra's speed, each with an approach interaction.
   With a group direction, its strength depends on the zebra's speed too;
-* ``speed`` and ``neighbor_speed``: ``predictors`` with the first one or two of them.
+* ``speed`` and ``neighbor_speed``: ``predictors`` with the first one or two of them;
+* ``persistence_speed`` and ``following_speed``: ``speed`` without the neighbor direction, and
+  without the neighbor alignment.
 
 ``_course`` adds the group direction, and ``_slopes`` a slope per zebra for every predictor.
 
 The study reports the fits in :data:`STUDY_FITS`, which all have the group direction. The
 first has no predictors: it is the marginal von Mises model of :mod:`before_after`, in which
-each zebra has its own mean direction around the group direction. In the others, the neighbor
-direction and the previous heading replace the zebra's own mean direction. All are sampled
+each zebra has its own mean direction around the group direction. In the others, the previous
+heading and then the neighbor direction replace the zebra's own mean direction. All are sampled
 with 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed 42. ``checks/consensus.py`` fits every model, also with
 the neighbors before the step, and recovers known coefficients from simulated headings.
 """
@@ -51,6 +54,7 @@ import numpy as np
 import pandas as pd
 
 from unwrap import pinned
+from unwrap.link.numpy import inverse_softplus
 
 from . import before_after, data, fit
 
@@ -61,12 +65,13 @@ SEED = 42
 class Spec:
     """What a consensus model has: the predictors of each part, whether each neighbor counts
     on its own, the group direction and a slope per zebra for the predictors."""
-    nbr: tuple = ()
+    nbr: tuple | None = ()   # None: without the neighbor direction
     own: tuple | None = ()   # None: without the previous heading
     each_neighbor: bool = False
     course: bool = False
     course_speed: bool = False
     slopes: bool = False
+    link: str = "log"   # of both concentrations; "softplus" only in checks/full_model.py
 
     def coefficients(self):
         """``[(part, term)]`` of the log concentrations, in a fixed order."""
@@ -77,11 +82,33 @@ class Spec:
         """Whether a coefficient differs between zebras."""
         return term in ("Intercept", "Approach") or (self.slopes and ":" not in term)
 
+    def prior(self, term):
+        """Prior mean and SD of a coefficient, and the scale of its differences between zebras.
+
+        With softplus, the intercept is also centered where the concentration is 2, and every
+        scale is :data:`SOFTPLUS_SCALE` times as wide, for a similar spread of concentrations."""
+        mean, sd, between = PRIORS.get(term, PRIORS["slope"])
+        if self.link == "log":
+            return mean, sd, between
+        mean = inverse_softplus(2.0) if term == "Intercept" else mean
+        return mean, sd * SOFTPLUS_SCALE, between * SOFTPLUS_SCALE
+
+    def concentration(self, eta, lib=np):
+        """Concentration from its linear predictor, in NumPy, JAX or PyTensor (``lib``)."""
+        return lib.exp(eta) if self.link == "log" else lib.maximum(eta, 0) + lib.log1p(lib.exp(-abs(eta)))
+
+    def slope(self, eta, lib=np):
+        """Derivative of :meth:`concentration`."""
+        return lib.exp(eta) if self.link == "log" else 1 / (1 + lib.exp(-eta))
+
 
 NEIGHBOR_TERMS = ("SpeedZ", "NeighborSpeedZ", "DistanceZ")
 
 
 MODELS = {"following_course": Spec(own=None, course=True),
+          "persistence_course": Spec(nbr=None, course=True),
+          "persistence_speed_course": Spec(None, ("SpeedZ",), False, True, True),
+          "following_speed_course": Spec(("SpeedZ",), ("SpeedZ",), False, True, True),
           "consensus": Spec(), "consensus_course": Spec(course=True),
           "neighbors": Spec(each_neighbor=True), "neighbors_course": Spec(each_neighbor=True, course=True),
           "speed_course": Spec(("SpeedZ",), ("SpeedZ",), True, True, True),
@@ -99,6 +126,10 @@ PARTS = {"nbr": "following", "own": "persistence"}
 #: study's intercept and approach effect.
 PRIORS = {"Intercept": (np.log(2.0), 1.0, 2.0), "Approach": (0.0, 2.0, 1.0),
           "slope": (0.0, 1.0, 1.0)}
+
+
+#: Scale of the priors with a softplus link relative to those with a log link.
+SOFTPLUS_SCALE = 5.0
 
 
 #: Prior SD of each component of the group direction.
@@ -124,7 +155,10 @@ def column(df, term):
 
 
 def neighbor_vector(df, spec):
-    """The neighbor direction as a complex number, times the alignment if each neighbor counts."""
+    """The neighbor direction as a complex number, times the alignment if each neighbor counts
+    (0 in a model without it)."""
+    if spec.nbr is None:
+        return np.zeros(len(df), complex)
     return unit(df["GroupHeading"]) * (df["GroupAlignment"].to_numpy(float) if spec.each_neighbor else 1.0)
 
 
@@ -148,15 +182,15 @@ def build_model(df, spec=Spec()):
         eta = dict.fromkeys(PARTS, 0.0)
         for part, term in spec.coefficients():
             name = f"{part}_{term}"
-            center, sd, between = PRIORS.get(term, PRIORS["slope"])
+            center, sd, between = spec.prior(term)
             value = pm.Normal(name, center, sd)
             if spec.varies(term):
                 sigma = pm.HalfNormal(f"{name}_sd", between)
                 z = pm.Normal(f"{name}_z", 0, 1, dims="zebra")
                 value = pm.Deterministic(f"{name}_zebra", value + sigma * z, dims="zebra")[zebra]
             eta[part] = eta[part] + value * column(df, term)
-        C = sum(pt.exp(eta[part]) * u.real for part, u in target.items())
-        S = sum(pt.exp(eta[part]) * u.imag for part, u in target.items())
+        C = sum(spec.concentration(eta[part], pt) * u.real for part, u in target.items())
+        S = sum(spec.concentration(eta[part], pt) * u.imag for part, u in target.items())
         if spec.course:
             c = pm.Normal("course_vector", 0, COURSE_SD, dims=("course", "axis"))
             size = pt.exp(pm.Normal("course_SpeedZ", 0, 1) * df["SpeedZ"].to_numpy(float)) if spec.course_speed else 1.0
@@ -207,8 +241,8 @@ def log_concentrations(b, df, spec):
 def resultant(b, df, spec=Spec(), course=0.0):
     """The vector V of each step as a complex number."""
     eta = log_concentrations(b, df, spec)
-    return (np.exp(eta["nbr"]) * neighbor_vector(df, spec)
-            + np.exp(eta["own"]) * previous_vector(df, spec) + course)
+    return (spec.concentration(eta["nbr"]) * neighbor_vector(df, spec)
+            + spec.concentration(eta["own"]) * previous_vector(df, spec) + course)
 
 
 def course_of(idata, df, draws):
@@ -288,9 +322,9 @@ def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=1024, seed=1):
             m, s, c, z = args
             design = X[:, vary] * s[vary]
 
-            def parts(z):  # the two terms of V: (..., steps)
+            def parts(z, value=spec.concentration):  # the two terms of V: (..., steps)
                 eta = (X * is_nbr) @ m + z @ (design * is_nbr[vary]).T, (X * ~is_nbr) @ m + z @ (design * ~is_nbr[vary]).T
-                return jnp.exp(eta[0]) * nbr, jnp.exp(eta[1]) * own
+                return value(eta[0], jnp) * nbr, value(eta[1], jnp) * own
 
             def log_post(z):
                 V = sum(parts(z)) + c
@@ -302,7 +336,8 @@ def held_out_log_lik(idata, df, draws, spec=Spec(), n_points=1024, seed=1):
                 n, o = parts(z)
                 V = n + o + c
                 k = jnp.maximum(jnp.abs(V), 1e-9)
-                J = n[:, None] * design * is_nbr[vary] + o[:, None] * design * ~is_nbr[vary]
+                dn, do = parts(z, spec.slope)
+                J = dn[:, None] * design * is_nbr[vary] + do[:, None] * design * ~is_nbr[vary]
                 R, e = i1e(k) / i0e(k), V / k
                 grad = (J * jnp.conj(jnp.exp(1j * y) - R * e)[:, None]).real.sum(0) - z
                 along, across = (J * jnp.conj(e)[:, None]).real, (J * jnp.conj(e)[:, None]).imag
@@ -356,10 +391,10 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 #: The models of the headings of a step, from simple to complex: the name of the fit and
 #: its ``Spec`` (None for the marginal model of :mod:`before_after`).
 STUDY_FITS = {"Group direction": ("same_marginal", None),
-              "+ neighbor direction": ("same_following_course", MODELS["following_course"]),
-              "+ previous heading": ("same_consensus_course", MODELS["consensus_course"]),
-              "+ neighbor alignment": ("same_neighbors_course", MODELS["neighbors_course"]),
-              "+ focal speed": ("same_speed_course", MODELS["speed_course"]),
+              "+ previous heading": ("same_persistence_course", MODELS["persistence_course"]),
+              "+ focal speed": ("same_persistence_speed_course", MODELS["persistence_speed_course"]),
+              "+ neighbor direction": ("same_following_speed_course", MODELS["following_speed_course"]),
+              "+ neighbor alignment": ("same_speed_course", MODELS["speed_course"]),
               "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
               "+ neighbor distance": ("same_predictors_course", MODELS["predictors_course"])}
 #: The model whose results the study reports.
@@ -371,12 +406,12 @@ PIN_REVISION = "7239108c89577f6b65a73ef13408a3a779da0ddb"
 PIN_SHA256 = {
     "fit_cache/zebra_consensus_same_marginal.nc":
         "PENDING",
-    "fit_cache/zebra_consensus_same_following_course.nc":
-        "3e8725987d8844e76ed31228247c8994b6d0caebc7870a1407b77a8cebc24110",
-    "fit_cache/zebra_consensus_same_consensus_course.nc":
-        "25b63929895df13353192b6d80118c911549a406978244e4ef37303ccf8823af",
-    "fit_cache/zebra_consensus_same_neighbors_course.nc":
-        "73211926d6974edc0e38fdfcba9be3449a4db3bd6465888c726f26b0197f7323",
+    "fit_cache/zebra_consensus_same_persistence_course.nc":
+        "PENDING",
+    "fit_cache/zebra_consensus_same_persistence_speed_course.nc":
+        "PENDING",
+    "fit_cache/zebra_consensus_same_following_speed_course.nc":
+        "PENDING",
     "fit_cache/zebra_consensus_same_speed_course.nc":
         "f91b7d9ee6decb6d20451356844fbfb7c7d54d4f2f85434839027e75b4c8da7d",
     "fit_cache/zebra_consensus_same_neighbor_speed_course.nc":
