@@ -3,7 +3,7 @@
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "df425cc5feca1e05644c63e20e116f69f7268398",
   "code_revision": {
-    "commit": "00cedef2d9c785049eb8df32ffe3e3cdda60caca",
+    "commit": "8a6465ed5d5e761bc1564a47800de15d89e1496b",
     "sources_differ_from_commit": false
   },
   "figures": [
@@ -240,27 +240,27 @@
     }
   },
   "outputs_sha256": {
-    "zebra_ppc.png": "75375d596c54a16f29add972c99433d892aaf4a495300d7af0699a3f4754bc7c",
+    "zebra_ppc.png": "19edb8b76a2d9240e00ed22c221c9da5d7e18a82a179e051b07feef1fd5a3a6a",
     "zebra_concentrations.png": "114568925e0352ac89c615aa9d9fe2464b51cac0ba1d9f58aebfa5051c2f3c84",
     "zebra_density_curves.png": "85c25697b46ed906ea381c6fb4b56494bf0ea7f0e0d22500e3c2b0d9e3a596f1",
     "zebra_joint_density.png": "d487c6f68b39d741c549407a056003cc1831abf728af8e4e80986273c609710a"
   },
   "source_sha256": {
-    "notebooks/zebra_group_escape/figures.py": "e8831239b7f4e53c10aba1a64a4ebe0116383f767183be69bcac4bae543cef7e",
-    "notebooks/zebra_group_escape/models.py": "f942b35f99757271f3116942381b03700b95cf5d3219d434eb98cc595421ba4c",
+    "notebooks/zebra_group_escape/figures.py": "c9ce1882a14a7676100d5a7b3638c13581a3bfa697e53d436d30efa4fc135a5b",
+    "notebooks/zebra_group_escape/models.py": "208218caa97d0d63d4bc07b753a65b726fcb189c2f58c3a1c1483b5cfee266ff",
     "notebooks/zebra_group_escape/plots.py": "934a81e9de4f3d8b254edfa03c72e4a9075464a2ac958be349dd94037ce071be",
-    "notebooks/zebra_group_escape/plot_common.py": "1272b02aa62e9467fa65f345290d1cbaddb135460d42ef1ac4194f332cedda02",
+    "notebooks/zebra_group_escape/plot_common.py": "464a60e5298d45c61cbaf661adae6dde138e9fe438bfe52ed46e6cea0b018ef3",
     "notebooks/zebra_group_escape/map_plots.py": "cc8d34ce1428662550c9f27d63e48cd4a691eece4bf0540a0690c5865dca9269",
     "notebooks/zebra_group_escape/design_plots.py": "0da968300645729cd2c6b69fe0e6a59ecdf6bb8446f426a48439cbed9499af62",
-    "notebooks/zebra_group_escape/ppc_plots.py": "8aa0ef956324db7135574d9a61d7974374ce342ede8724ac535ce2b24ea79eb1",
-    "notebooks/zebra_group_escape/result_plots.py": "cb9109aa476789676de0d50b875ebb525dd17b809a4ce5f5803fb9a38180c49e",
+    "notebooks/zebra_group_escape/ppc_plots.py": "8b9c8d16c56575b7e427a780632d93dbb8941b2716bcc82314620e658b42e02e",
+    "notebooks/zebra_group_escape/result_plots.py": "8d8d01405ac35ae525d789fcfcaf6769c8332d6bc5204a460d808328eb0ce2f4",
     "notebooks/zebra_group_escape/posthoc.py": "6ca2539e95e01c73451f1a7a901e69055de283ea5e5105840b0033051065a65d",
     "notebooks/zebra_group_escape/step_terms.py": "9c22bec050126c8dbc9b29a8719c8f41503d8dd08a1f06e5f8bfe4740c99200f",
-    "notebooks/zebra_group_escape/model_comparison.py": "3569c829f1b601d790a83a2c1bb2d1ac08118b323ec1605e79c26c5146deb70d",
-    "notebooks/zebra_group_escape/consensus.py": "311a27fe7941155028dd54f9e35754460bdee022f71525fc1d5b85d60ec05e19",
-    "notebooks/zebra_group_escape/consensus_results.py": "f76dd279d0d8e355185369e0601597947848026b0e7ec7e5f7c0c257caf613ae",
+    "notebooks/zebra_group_escape/model_comparison.py": "0691802d1ccb1f3f0f225911262b40a99ea7752f95816b380a61ad9b4b274274",
+    "notebooks/zebra_group_escape/consensus.py": "291eba09eb9d78e4dd6f2117c5e3481702321a7290544ffc7f2cb28d115c30f3",
+    "notebooks/zebra_group_escape/consensus_results.py": "365bb68ed45cc39643327379d6e3f515442897a0ddd85aa55946edb80915b2bf",
     "notebooks/zebra_group_escape/joint_density.py": "aaca8f5effb0fae59f35de0e94c213a6f96406687b504604ab7e3472a8159531",
-    "notebooks/zebra_group_escape/ppc.py": "bfa048f396a83206e7dfb54dc962d88ceb8732617aff1f15fa89cb2a5f34a3f4",
+    "notebooks/zebra_group_escape/ppc.py": "da965cb49d9e7dcb0bf2f5bffaaaa636b1826b8cf3cd5f2094ef4fe012bc48f7",
     "notebooks/zebra_group_escape/decomposition/__init__.py": "42cd2805c6cb0a5c9b42fffbf9efeeadfa253cc8de2f355543c6b07854a2d90f",
     "notebooks/zebra_group_escape/data.py": "e8ca185a57dfe359888d5dd9d55a4f136f61a79219c378c7024e2a4b9eb09002",
     "unwrap/loo.py": "e70a7c3f2b5e24673875607beee18f572907a31e6dd8135ecf12f8d2560c4991",
