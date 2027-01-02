@@ -10,7 +10,7 @@ sys.path.insert(0, str(REPO_ROOT / "notebooks"))
 
 from zebra_group_escape import summary_cache as zc  # noqa: E402
 
-INPUTS = {"fits": {"M0.nc": "abc"}, "steps": "def"}
+INPUTS = {"fits": {"fit.nc": "abc"}, "steps": "def"}
 
 
 def _counter():
@@ -38,7 +38,7 @@ def test_any_changed_input_computes_again(tmp_path, monkeypatch):
     zc.SummaryCache(tmp_path, INPUTS)(f, None)
     zc.SummaryCache(tmp_path, INPUTS)(f, None, scale=2.0)                  # argument
     zc.SummaryCache(tmp_path, {**INPUTS, "steps": "x"})(f, None)           # data
-    zc.SummaryCache(tmp_path, {**INPUTS, "fits": {"M0.nc": "y"}})(f, None)  # fit
+    zc.SummaryCache(tmp_path, {**INPUTS, "fits": {"fit.nc": "y"}})(f, None)  # fit
     with monkeypatch.context() as m:
         m.setattr(zc, "code_hash", lambda: "edited")
         zc.SummaryCache(tmp_path, INPUTS)(f, None)                         # code

@@ -21,23 +21,21 @@ from unwrap.families import MarginalVonMises  # noqa: E402
 from zebra_group_escape import before_after  # noqa: E402
 
 #: ``{Bambi name: PyMC name}`` of the reported model.
-NAMES = {"Observation:Condition": "mu", "kappa_Observation:Condition": "log_kappa",
-         "kappa_mu_Observation:Condition": "log_kappa_mu",
-         "kappa_1|Track_sigma": "sd_zebra", "kappa_1|Track_offset": "z_u",
-         "kappa_Approach|Track_sigma": "sd_zebra_approach", "kappa_Approach|Track_offset": "z_v"}
+NAMES = {"Flight:C(Approach)": "mu", "kappa_Flight:C(Approach)": "log_kappa",
+         "kappa_mu_Flight:C(Approach)": "log_kappa_mu",
+         "kappa_1|Individual_sigma": "sd_individual", "kappa_1|Individual_offset": "z_u",
+         "kappa_Approach|Individual_sigma": "sd_individual_approach", "kappa_Approach|Individual_offset": "z_v"}
 
 
 @pytest.fixture(scope="module")
 def df_steps():
-    """Three zebras per flight with 6 steps before and 4 after the approach."""
+    """Three individuals per flight with 6 steps before and 4 after the approach."""
     rng = np.random.default_rng(0)
     rows = [(f"observation{f}", f"observation{f}-{z}", a, step)
             for f in before_after.FLIGHTS for z in range(3) for a, k in ((0, 6), (1, 4))
             for step in range(k)]
-    df = pd.DataFrame(rows, columns=["Observation", "Track", "Approach", "Step"])
-    df["Observation"] = df["Observation"].astype("category")
-    df["Condition"] = pd.Categorical(np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
-                                     categories=["pre-approach", "post-approach"], ordered=True)
+    df = pd.DataFrame(rows, columns=["Flight", "Individual", "Approach", "Step"])
+    df["Flight"] = df["Flight"].astype("category")
     df["Heading"] = rng.vonmises(1.0, 2.0, len(df))
     return df
 
@@ -45,17 +43,17 @@ def df_steps():
 def pymc_model(individuals, kappa_mu_sd=2.0):
     """The model written out in PyMC."""
     levels = before_after.LEVELS
-    level = [levels.index(f"{o}, {c}") for o, c in zip(individuals["Observation"], individuals["Condition"])]
-    names = sorted(individuals["Track"].unique())
-    zebra = [names.index(t) for t in individuals["Track"]]
+    level = [levels.index(f"{o}, {c}") for o, c in zip(individuals["Flight"], individuals["Approach"])]
+    names = sorted(individuals["Individual"].unique())
+    individual = [names.index(t) for t in individuals["Individual"]]
     n, C, S, after = (individuals[c].to_numpy(float) for c in ("n", "C", "S", "Approach"))
     with pm.Model() as model:
         mu = pm.Normal("mu", 0, 2 * np.pi, shape=8)
         log_kappa = pm.Normal("log_kappa", np.log(2), 1, shape=8)
         log_kappa_mu = pm.Normal("log_kappa_mu", np.log(2), kappa_mu_sd, shape=8)
-        u = pm.HalfNormal("sd_zebra", 2) * pm.Normal("z_u", shape=len(names))
-        v = pm.HalfNormal("sd_zebra_approach", 1) * pm.Normal("z_v", shape=len(names))
-        kappa = pm.math.exp(log_kappa[level] + u[zebra] + v[zebra] * after)
+        u = pm.HalfNormal("sd_individual", 2) * pm.Normal("z_u", shape=len(names))
+        v = pm.HalfNormal("sd_individual_approach", 1) * pm.Normal("z_v", shape=len(names))
+        kappa = pm.math.exp(log_kappa[level] + u[individual] + v[individual] * after)
         kappa_mu = pm.math.exp(log_kappa_mu[level])
         x = kappa * C + kappa_mu * pm.math.cos(mu[level])
         y = kappa * S + kappa_mu * pm.math.sin(mu[level])
@@ -64,11 +62,11 @@ def pymc_model(individuals, kappa_mu_sd=2.0):
     return model
 
 
-def test_zebra_table_sums_the_headings_of_each_zebra_and_period(df_steps):
+def test_table_sums_the_headings_of_each_individual_before_and_after(df_steps):
     table = before_after.individual_table(df_steps)
     assert len(table) == 24 and table["n"].sum() == len(df_steps)
     row = table.iloc[1]
-    steps = df_steps[(df_steps["Track"] == row["Track"]) & (df_steps["Approach"] == row["Approach"])]
+    steps = df_steps[(df_steps["Individual"] == row["Individual"]) & (df_steps["Approach"] == row["Approach"])]
     assert row["C"] == pytest.approx(np.cos(steps["Heading"]).sum())
     assert row["S"] == pytest.approx(np.sin(steps["Heading"]).sum())
     assert before_after.individual_table(df_steps, every=2)["n"].tolist() == [3, 3, 3, 2, 2, 2] * 4
@@ -140,10 +138,10 @@ def test_quantities_match_the_predicted_parameters(df_steps, agreement, by_fligh
     model.predict(idata, kind="response_params")
     predicted = idata["posterior"]
     for i, row in individuals.iterrows():
-        name = f"{row['Observation'][-3:]}_{before_after.PERIODS[row['Approach']]}"
-        k = before_after.FLIGHT_PERIODS.index(name)
-        tracks, kappa = q["kappa_individual"][name]
-        for ours, theirs in ((kappa[:, tracks.index(row["Track"])], "kappa"),
+        name = f"{row['Flight'][-3:]}_{before_after.BEFORE_AFTER[row['Approach']]}"
+        k = before_after.FLIGHT_BEFORE_AFTER.index(name)
+        names, kappa = q["kappa_individual"][name]
+        for ours, theirs in ((kappa[:, names.index(row["Individual"])], "kappa"),
                              (q["kappa_mu"][:, k], "kappa_mu"), (q["mu"][:, k], "mu")):
             np.testing.assert_allclose(ours, predicted[theirs].values[..., i].reshape(-1))
         assert q["direction"][name][1].shape == kappa.shape

@@ -152,13 +152,13 @@ def test_postures_missing_observation_errors(data_tree):
 # maps of the steps
 # ---------------------------------------------------------------------------
 
-def _steps(observation="observation066"):
-    """Two zebras with 5 m steps: the focal one east then north, with the
+def _steps(flight="observation066"):
+    """Two individuals with 5 m steps: the focal one east then north, with the
     approach before its last step; the other one two steps south."""
-    focal = data.FOCAL_INDIVIDUALS[observation]
+    focal = data.FOCAL_INDIVIDUALS[flight]
     return pd.DataFrame({
-        "Observation": observation,
-        "Track": [focal] * 3 + [f"{observation}-99"] * 2,
+        "Flight": flight,
+        "Individual": [focal] * 3 + [f"{flight}-99"] * 2,
         "X": [5.0, 10.0, 10.0, 20.0, 20.0],
         "Y": [0.0, 0.0, 5.0, 15.0, 10.0],
         "Heading": [np.pi / 2, np.pi / 2, 0.0, np.pi, np.pi],
@@ -172,13 +172,13 @@ def test_step_ends_go_one_step_back_along_the_heading():
     assert np.allclose(end[:3], [[5, 0], [10, 0], [10, 5]])
 
 
-def test_draw_step_map_colors_the_focal_zebra_by_period():
+def test_draw_step_map_colors_the_focal_individual_before_and_after():
     from matplotlib.collections import LineCollection
     from matplotlib.colors import to_rgba
     steps = _steps()
     fig, ax = plt.subplots()
     try:
-        plots.draw_step_map(ax, steps, steps["Track"][0])
+        plots.draw_step_map(ax, steps, steps["Individual"][0])
         others, outline, focal = [c for c in ax.collections if isinstance(c, LineCollection)]
         assert np.allclose(others.get_segments(), [[[20, 20], [20, 15]], [[20, 15], [20, 10]]])
         assert np.allclose(outline.get_segments(), focal.get_segments())
@@ -188,13 +188,13 @@ def test_draw_step_map_colors_the_focal_zebra_by_period():
         plt.close(fig)
 
 
-@pytest.mark.parametrize("observation", data.OBSERVATIONS)
-def test_plot_step_map_draws_every_flight(observation):
-    image = dict(img=IMG, extent=(0, 10, 0, 4)) if observation == "observation088" else {}
-    fig = plots.plot_step_map(_steps(observation), observation, save=False, **image)
+@pytest.mark.parametrize("flight", data.FLIGHTS)
+def test_plot_step_map_draws_every_flight(flight):
+    image = dict(img=IMG, extent=(0, 10, 0, 4)) if flight == "observation088" else {}
+    fig = plots.plot_step_map(_steps(flight), flight, save=False, **image)
     try:
         ax, = fig.axes
-        assert ax.get_title() == f"Flight {observation[-3:]}"
+        assert ax.get_title() == f"Flight {flight[-3:]}"
         assert len(ax.images) == len(image) // 2
         assert ax.get_legend() is not None
     finally:

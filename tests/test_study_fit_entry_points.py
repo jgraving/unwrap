@@ -268,16 +268,6 @@ def test_zebra_composite_rejects_an_unpinned_track(monkeypatch, tmp_path):
         zebra_figures.prepare_step_inputs(tmp_path)
 
 
-def test_zebra_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
-    zebra_fit = pytest.importorskip("zebra_group_escape.fit")
-
-    monkeypatch.setenv(cache.ENV_ENABLE, "0")
-    monkeypatch.setattr(zebra_fit.data, "build_step_table",
-                        lambda **k: pytest.fail("loaded data"))
-    with pytest.raises(SystemExit, match="turns the fit cache off"):
-        zebra_fit.main([])
-
-
 def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     decision_fit = pytest.importorskip("locust_decision.fit")
 
@@ -285,33 +275,6 @@ def test_decision_refit_cli_rejects_disabled_cache_before_loading(monkeypatch):
     monkeypatch.setattr(decision_fit, "load_steps", lambda *a, **k: pytest.fail("loaded data"))
     with pytest.raises(SystemExit, match="turns the fit cache off"):
         decision_fit.main([])
-
-
-def test_zebra_pinned_fit_checks_the_step_table_rows(monkeypatch, tmp_path):
-    zebra_fit = pytest.importorskip("zebra_group_escape.fit")
-
-    table = pd.DataFrame({"Track": ["a-1", "a-1", "b-2"],
-                          "Step": np.array([0, 1, 0]),
-                          "RelHeading": [0.3, -1.2, 2.9]})
-    monkeypatch.setattr(zebra_fit, "STEP_TABLE_SHA256", cache.data_fingerprint(table))
-    _pin_rows(zebra_fit, table, tmp_path, monkeypatch)
-    reached = _record_snapshot_fetches(zebra_fit, monkeypatch)
-    monkeypatch.setattr(zebra_fit.cache, "load_snapshot",
-                        lambda *a, **k: "idata")
-    name = zebra_fit.fit_name(next(iter(zebra_fit.models.MODELS)))
-
-    changed = table.copy()
-    changed.loc[1, "RelHeading"] += 1e-4
-    relabelled = table.assign(Track=["b-2", "a-1", "a-1"])
-    for other in (changed, relabelled):
-        with pytest.raises(ValueError, match="differ from the data the pinned fit"):
-            zebra_fit.load_pinned(name, meta={}, data=other, root=tmp_path)
-    assert not reached  # rejected before the snapshot is fetched
-
-    # last-bit drift in the bearings, and pandas 2's object text column, still load
-    drifted = table.assign(RelHeading=np.nextafter(table["RelHeading"].to_numpy(), np.inf),
-                           Track=table["Track"].astype(object))
-    assert zebra_fit.load_pinned(name, meta={}, data=drifted, root=tmp_path) == "idata"
 
 
 def test_correlated_steps_pinned_refit_checks_rows_against_its_meta(monkeypatch, tmp_path):

@@ -172,27 +172,27 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
     # Pieces of at least data.MIN_SEGMENT_FRAMES frames, so the glitch mask
     # keeps them (a stationary track has no jumps).
     frames = np.r_[np.arange(0, 40), np.arange(45, 85)]
-    pos = pd.DataFrame({"track_number": figure.FOCAL_TRACK, "frame": frames,
+    pos = pd.DataFrame({"track_number": figure.FOCAL_INDIVIDUAL, "frame": frames,
                         "kp0_x": 1.0, "kp0_y": 2.0})
-    bearings = pd.DataFrame({"track_number": figure.FOCAL_TRACK,
-                             "observation": figure.OBS, "frame": frames,
+    bearings = pd.DataFrame({"track_number": figure.FOCAL_INDIVIDUAL,
+                             "observation": figure.MAP_FLIGHT, "frame": frames,
                              "compass_bearing": 90.0,
                              "row_index": np.arange(frames.size)})
     pins = {}
     for name, table in (("postures", pos), ("raw", bearings)):
         directory = tmp_path / "zebra_bearings" / name
         directory.mkdir(parents=True)
-        path = directory / f"{figure.FOCAL_TRACK}.parquet"
+        path = directory / f"{figure.FOCAL_INDIVIDUAL}.parquet"
         table.to_parquet(path)
         pins[path.relative_to(tmp_path).as_posix()] = figure.sha256(path)
         # Any attempt to read an unpinned track will fail on this file.
-        (directory / f"{figure.OBS}-99.parquet").write_bytes(b"unpinned")
+        (directory / f"{figure.MAP_FLIGHT}-99.parquet").write_bytes(b"unpinned")
     (tmp_path / "zebra_bearings" / "scare_frames.csv").write_text(
-        f"observation,scare_frame\n{figure.OBS},50\n")
+        f"observation,scare_frame\n{figure.MAP_FLIGHT},50\n")
 
     monkeypatch.setattr(figure, "INPUT_HASHES", pins)
-    monkeypatch.setitem(figure.G_INSET_FRAMES, "pre", 10)
-    monkeypatch.setitem(figure.G_INSET_FRAMES, "post", 60)
+    monkeypatch.setitem(figure.G_INSET_FRAMES, "before", 10)
+    monkeypatch.setitem(figure.G_INSET_FRAMES, "after", 60)
     monkeypatch.setattr(figure, "load_group_context",
                         lambda root, group_fit_dir, cache_dir, before_after_fit: {})
     monkeypatch.setattr(figure, "load_frame_insets", lambda root: {})
@@ -201,8 +201,8 @@ def test_build_context_reads_only_pinned_tracks(tmp_path, monkeypatch):
                         lambda **kwargs: (np.zeros((2, 2, 4)), (0, 1, 0, 1)))
 
     ctx = figure.build_context(figure.prepare_inputs(tmp_path))
-    assert ctx["anchors"]["pre"] == {"frame": 10, "pos": [1.0, 2.0]}
-    assert ctx["anchors"]["post"]["frame"] == 60
+    assert ctx["anchors"]["before"] == {"frame": 10, "pos": [1.0, 2.0]}
+    assert ctx["anchors"]["after"]["frame"] == 60
 
 
 def test_committed_assets_match_manifest():
@@ -233,14 +233,14 @@ def test_plot_callouts_draws_both_frames_with_their_photographs(tmp_path):
     buf = io.BytesIO()
     Image.fromarray(np.full((40, 40, 3), 120, np.uint8)).save(buf, "JPEG")
     inset = {"frame": 1, "extent": [-5.0, 5.0, -5.0, 5.0], "jpeg": buf.getvalue(),
-             "keypoints": {figure.FOCAL_TRACK: _toy_pose(0.0, 0.0),
+             "keypoints": {figure.FOCAL_INDIVIDUAL: _toy_pose(0.0, 0.0),
                            "other": _toy_pose(1.5, 0.0)},
-             "ghosts": [{figure.FOCAL_TRACK: _toy_pose(0.0, -0.5)}],
-             "future": [{figure.FOCAL_TRACK: _toy_pose(0.0, 0.5)}]}
-    insets = {"pre": dict(inset, key="pre"), "post": dict(inset, key="post")}
+             "ghosts": [{figure.FOCAL_INDIVIDUAL: _toy_pose(0.0, -0.5)}],
+             "future": [{figure.FOCAL_INDIVIDUAL: _toy_pose(0.0, 0.5)}]}
+    insets = {"before": dict(inset, key="before"), "after": dict(inset, key="after")}
     fig = figure.plot_callouts(insets)
     frames = [ax for ax in fig.axes if (ax.get_gid() or "").startswith("frame-")]
-    assert [ax.get_gid() for ax in frames] == ["frame-pre", "frame-post"]
+    assert [ax.get_gid() for ax in frames] == ["frame-before", "frame-after"]
     for ax in frames:
         assert len(ax.images) == 1 and ax.images[0].get_clip_path() is not None
         # current poses, earlier and later ones, all as polygons
