@@ -93,8 +93,9 @@ hac_load_or_fit <- function(name, full) {
 # UNWRAP_R_FIT_CACHE=1 with UNWRAP_R_FIT_CACHE_DIR at unwrap-fits's
 # fit_cache): the full density-order model, the direction-choice mixtures,
 # the bat vMU and von Mises models, the full zebra model
-# and the beetle treatment model.
-HAC_FULL_FITS <- list(
+# and the beetle treatment model. A function, because the script sources the files
+# with the names of the zebra fits after this one.
+hac_full_fits <- function() list(
   locust_marching = list(name = "locust_d_own_direction_log_kappa_Density_x_Order", seed = 123,
                          iter = 6000L, warmup = 2000L),
   locust_decision = list(name = "locust_mix_bimodal", seed = 42L, iter = 8000L, warmup = 4000L),
@@ -116,7 +117,7 @@ hac_load_pinned <- function(name, seed, iter, warmup) {
 }
 
 hac_load_full <- function(key) {
-  f <- HAC_FULL_FITS[[key]]
+  f <- hac_full_fits()[[key]]
   hac_load_pinned(f$name, f$seed, f$iter, f$warmup)
 }
 
