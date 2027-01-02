@@ -54,8 +54,8 @@ OBSERVATIONS = ("observation066", "observation074", "observation083",
 #: about the group. (Every observation088 step has 17.)
 MIN_NEIGHBORS = 3
 
-#: The group predictors (``GroupHeading``, ``GroupAlignment``,
-#: ``GroupDistance``, ``NeighborSpeed``) come from each step's ``NEIGHBOR_K``
+#: The group predictors (``NeighborDirection``, ``NeighborAlignment_R``,
+#: ``NeighborDistance_m``, ``NeighborSpeed_mps``) come from each step's ``NEIGHBOR_K``
 #: nearest neighbors (ranked by mean log distance over the step's frames;
 #: a step with fewer uses all it has), not from every tracked group mate.
 #: Leave-one-zebra-out cross-validation over k = 2-12 and all neighbors
@@ -102,37 +102,48 @@ def alignment_predictor(alignment):
     The angular spread (mean angular deviation, ``sqrt(2 (1 - R))`` in
     radians) of the neighbors' headings, with its sign reversed so that
     larger is more aligned. ``R`` is the 0 to 1 alignment
-    (``GroupAlignment``). It is finite over the whole range: 0 when the
+    (``NeighborAlignment_R``). It is finite over the whole range: 0 when the
     neighbors are perfectly aligned, -1.41 when their headings cancel out.
     """
     return -np.sqrt(2.0 * (1.0 - np.minimum(np.asarray(alignment, float), 1.0)))
 
 
-def standardized_alignment(alignment):
-    """``AlignmentZ``: :func:`alignment_predictor` standardized over the table."""
-    v = alignment_predictor(alignment)
-    return (v - v.mean()) / v.std(ddof=1)
+def standardize(values):
+    return (values - values.mean()) / values.std()
 
 
-def load_model_table():
-    """Load the block-averaged bearings table (end to end).
-
-    Returns
-    -------
-    pandas.DataFrame
-        Columns ``Track``, ``Observation``, ``Condition`` (ordered
-        categorical pre-approach / post-approach, exactly as the notebook's
-        models expect), ``HeadingRadians`` (in $(-\\pi, \\pi]$) and
-        ``PostStimulus`` (0/1 flag).
-    """
-    df = load_zebra_group_escape().copy()
-    df.reset_index(drop=True, inplace=True)
-    return df
+def with_predictors(df):
+    """``df`` with the predictors of the models, each standardized over the table: the logarithms
+    of the focal speed, of the speed of the neighbors and of their distance, and the alignment
+    of the neighbors (:func:`alignment_predictor`)."""
+    return df.assign(FocalSpeed=standardize(np.log(df["FocalSpeed_mps"])),
+                     NeighborSpeed=standardize(np.log(df["NeighborSpeed_mps"])),
+                     NeighborDistance=standardize(np.log(df["NeighborDistance_m"])),
+                     NeighborAlignment=standardize(pd.Series(
+                         alignment_predictor(df["NeighborAlignment_R"]), index=df.index)))
 
 
-# ----------------------------------------------------------------------
-# Spatial steps with time-aligned group predictors
-# ----------------------------------------------------------------------
+#: The columns of the step table in the order and with the names of the saved fits' data.
+SAVED_COLUMNS = {
+    "Individual": "Track", "Flight": "Observation", "Step": "Step", "FrameStart": "FrameStart",
+    "FrameEnd": "FrameEnd", "X": "X", "Y": "Y", "Approach": "Approach", "Heading": "Heading",
+    "NeighborDirection": "GroupHeading", "NeighborAlignment_R": "GroupAlignment",
+    "NNeighbors": "NNeighbors", "Condition": "Condition", "RelativeHeading": "RelHeading",
+    "StepSeconds": "StepSeconds", "NeighborAlignment": "AlignmentZ",
+    "NeighborDistance_m": "GroupDistance", "NeighborSpeed_mps": "NeighborSpeed",
+    "FocalSpeed_mps": "Speed", "FocalSpeed": "SpeedZ", "SpeedSq": "SpeedSq",
+    "NeighborDistance": "DistanceZ", "NeighborSpeed": "NeighborSpeedZ"}
+
+
+def saved_step_table(df):
+    """The step table as it was when the fits were sampled, to check ``df`` against the
+    fingerprint and the stored rows of that table (:func:`fit.check_step_table`)."""
+    return df.assign(
+        Condition=pd.Categorical(np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
+                                 categories=["pre-approach", "post-approach"], ordered=True),
+        SpeedSq=standardize(df["FocalSpeed"] ** 2)).rename(columns=SAVED_COLUMNS)[list(SAVED_COLUMNS.values())]
+
+
 def frame_grid(df, value_cols, tracks, n_frames):
     """Stack per-frame values into ``(n_tracks, n_frames, ...)`` with NaN gaps."""
     out = np.full((len(tracks), n_frames, len(value_cols)), np.nan)
@@ -199,7 +210,7 @@ def shifted_geometric_speed(displacements, seconds,
 
 
 #: The group predictors of a step that depend on the choice of neighbors.
-NEIGHBOR_FEATURES = ("GroupHeading", "GroupAlignment", "GroupDistance", "NeighborSpeed")
+NEIGHBOR_FEATURES = ("NeighborDirection", "NeighborAlignment_R", "NeighborDistance_m", "NeighborSpeed_mps")
 
 
 def neighbor_features(tracks, positions, steps, *, bearings=None, k=None):
@@ -215,12 +226,12 @@ def neighbor_features(tracks, positions, steps, *, bearings=None, k=None):
     zebras that the neighbors were chosen from."""
     index = {t: i for i, t in enumerate(tracks)}
     table = neighbor_measures(
-        positions, [index[t] for t in steps["Track"].astype(str)],
+        positions, [index[t] for t in steps["Individual"].astype(str)],
         steps["FrameStart"], steps["FrameEnd"], directions=bearings, k=k, frame_rate=FPS,
         min_distance=DISTANCE_CLIP_M, speed_offset=NEIGHBOR_DISPLACEMENT_SHIFT_M)
     return table.set_index(steps.index).rename(columns={
-        "direction": "GroupHeading", "alignment": "GroupAlignment", "distance": "GroupDistance",
-        "speed": "NeighborSpeed", "available": "NAvailable"})
+        "direction": "NeighborDirection", "alignment": "NeighborAlignment_R", "distance": "NeighborDistance_m",
+        "speed": "NeighborSpeed_mps", "available": "NAvailable"})
 
 
 def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
@@ -245,14 +256,14 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
     step keeps the first and last frame it spans. Over exactly that frame
     window, the other animals (leave-one-out) give:
 
-    * ``GroupHeading``: the circular mean of each neighbor's mean body
+    * ``NeighborDirection``: the circular mean of each neighbor's mean body
       orientation over the window (each neighbor weighted equally);
-    * ``GroupAlignment``: the resultant length of those neighbor
+    * ``NeighborAlignment_R``: the resultant length of those neighbor
       orientations (0 = facing every way, 1 = all the same way).
 
     The response ``Heading`` is the step's travel direction in compass
     radians (``atan2(dx, dy)``), the convention of the published
-    ``HeadingRadians``; ``RelHeading`` is it minus ``GroupHeading``,
+    ``HeadingRadians``; ``RelativeHeading`` is it minus ``NeighborDirection``,
     wrapped to ``[-pi, pi)``. Steps whose
     window spans the approach onset are dropped.
 
@@ -313,8 +324,8 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
         heading = np.arctan2(dx, dy)
         post0, post1 = approach[f0], approach[f1]
         rows.append(pd.DataFrame({
-            "Track": track,
-            "Observation": observation,
+            "Individual": track,
+            "Flight": observation,
             "Step": step0[t] + np.arange(f0.size),
             "FrameStart": f0,
             "FrameEnd": f1,
@@ -322,8 +333,8 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
             "Y": yr[1:],
             "Approach": post1.astype(int),
             "Heading": wrap_pi(heading),
-            "GroupHeading": group_heading,
-            "GroupAlignment": alignment,
+            "NeighborDirection": group_heading,
+            "NeighborAlignment_R": alignment,
             "NNeighbors": n_nb,
             "_straddles": (post0 != post1) | (f1 <= f0),
         }))
@@ -331,15 +342,9 @@ def build_step_table_from_arrays(tracks, positions, bearings, approach, *,
 
     df = pd.concat(rows, ignore_index=True)
     df = df[~df.pop("_straddles")]
-    df = df.dropna(subset=["Heading", "GroupHeading"])
-    df["Condition"] = pd.Categorical(
-        np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
-        categories=["pre-approach", "post-approach"], ordered=True)
-    df["RelHeading"] = wrap_pi(df["Heading"] - df["GroupHeading"])
+    df = df.dropna(subset=["Heading", "NeighborDirection"])
+    df["RelativeHeading"] = wrap_pi(df["Heading"] - df["NeighborDirection"])
     df["StepSeconds"] = (df["FrameEnd"] - df["FrameStart"]) / FPS
-    # Standardized alignment (z-score over the table), so the kappa
-    # intercept is the concentration at average alignment.
-    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
     return df.reset_index(drop=True)
 
 
@@ -466,8 +471,8 @@ def build_step_table(step_length=STEP_LENGTH_M, *,
     other Grevy's of the same observation only. Steps with fewer than
     ``min_neighbors`` neighbors are dropped. ``frame_max`` caps the frames
     of observation088 (default :data:`FRAME_MAX`); the other flights use
-    every tracked frame. ``AlignmentZ`` is standardized over the pooled
-    table.
+    every tracked frame. The predictors are standardized over the
+    pooled table (:func:`with_predictors`).
 
     The four group predictors come from each step's ``neighbor_k`` nearest
     neighbors (default :data:`NEIGHBOR_K`, 3; by mean log distance over the
@@ -492,62 +497,37 @@ def build_step_table(step_length=STEP_LENGTH_M, *,
         part = part[part["NNeighbors"] >= min_neighbors]
         if neighbor_k is None:
             measures = neighbor_features(tracks, positions, part)
-            part = part.assign(**measures[["GroupDistance", "NeighborSpeed"]])
+            part = part.assign(**measures[["NeighborDistance_m", "NeighborSpeed_mps"]])
         else:
             measures = neighbor_features(tracks, positions, part, bearings=bearings,
                                          k=int(neighbor_k))
             part = part.assign(**measures[list(NEIGHBOR_FEATURES)])
-            part["RelHeading"] = wrap_pi(part["Heading"] - part["GroupHeading"])
+            part["RelativeHeading"] = wrap_pi(part["Heading"] - part["NeighborDirection"])
         parts.append(part)
     df = pd.concat(parts, ignore_index=True)
-    df["Observation"] = pd.Categorical(df["Observation"], categories=list(observations))
-    # Alignment enters the concentration model as the angular spread of the
-    # neighbors' headings (alignment_predictor), centered and scaled.
-    df["AlignmentZ"] = standardized_alignment(df["GroupAlignment"])
+    df["Flight"] = pd.Categorical(df["Flight"], categories=list(observations))
     # Step speed (m/s): the step length over the step's duration, at least
     # one frame (a few steps cross the step length within a single frame,
-    # tracking jumps). SpeedZ standardizes log(speed), the scale it enters
-    # the concentration model on: a slope is per doubling of speed whatever
-    # the unit. Speed is never zero (every step covers the step length).
-    df["Speed"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
-    log_speed = np.log(df["Speed"])
-    df["SpeedZ"] = (log_speed - log_speed.mean()) / log_speed.std()
-    # The square of SpeedZ, standardized, lets the speed effect level off:
-    # pre-approach steps are almost all slow, and a straight line on
-    # SpeedZ fitted to them overshoots at flight speeds.
-    speed_sq = df["SpeedZ"] ** 2
-    df["SpeedSq"] = (speed_sq - speed_sq.mean()) / speed_sq.std()
-    # Local group density as the geometric-mean distance (m) to the
-    # neighbors over the step's frames, on the same scale as speed:
-    # DistanceZ standardizes log(distance). Larger is a looser group.
-    log_dist = np.log(df["GroupDistance"])
-    df["DistanceZ"] = (log_dist - log_dist.mean()) / log_dist.std()
-    # The neighbors' shifted geometric-mean speed over the same frames
-    # (neighbor_features), on the scale of the focal speed: NeighborSpeedZ
-    # standardizes its log, the mean of log((d + shift) / dt).
-    log_nspeed = np.log(df["NeighborSpeed"])
-    df["NeighborSpeedZ"] = (log_nspeed - log_nspeed.mean()) / log_nspeed.std()
+    # tracking jumps). It is never zero (every step covers the step length).
+    # NeighborSpeed_mps is the shifted geometric mean of the neighbors' speeds and
+    # NeighborDistance_m the geometric mean of their distances, over the step's frames.
+    df["FocalSpeed_mps"] = step_length / np.maximum(df["StepSeconds"].to_numpy(float), 1.0 / FPS)
+    df = with_predictors(df)
     return df.reset_index(drop=True)
 
 
 def with_previous_heading(df):
     """The steps of ``df`` (:func:`build_step_table`) that directly follow another step of the
     same zebra, with the heading of that step (``PreviousHeading``) and its angle to the
-    neighbor direction (``OwnRel``). The predictors are standardized again over these steps.
+    neighbor direction (``RelativePreviousHeading``). The predictors are standardized again over these steps.
     """
-    before = df.set_index(["Track", "Step"])[["Heading", "FrameEnd"]].reindex(
-        list(zip(df["Track"], df["Step"] - 1)))
+    before = df.set_index(["Individual", "Step"])[["Heading", "FrameEnd"]].reindex(
+        list(zip(df["Individual"], df["Step"] - 1)))
     found = before["FrameEnd"].to_numpy(float) == df["FrameStart"].to_numpy(float)
     out = df[found].reset_index(drop=True)
     out["PreviousHeading"] = before["Heading"].to_numpy(float)[found]
-    out["OwnRel"] = wrap_pi(out["PreviousHeading"] - out["GroupHeading"])
-    out["AlignmentZ"] = standardized_alignment(out["GroupAlignment"])
-    for raw, z in (("Speed", "SpeedZ"), ("GroupDistance", "DistanceZ"), ("NeighborSpeed", "NeighborSpeedZ")):
-        v = np.log(out[raw])
-        out[z] = (v - v.mean()) / v.std()
-    sq = out["SpeedZ"] ** 2
-    out["SpeedSq"] = (sq - sq.mean()) / sq.std()
-    return out
+    out["RelativePreviousHeading"] = wrap_pi(out["PreviousHeading"] - out["NeighborDirection"])
+    return with_predictors(out)
 
 
 def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH_M,
@@ -563,7 +543,7 @@ def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH
     the frame grid; -1 untracked) or grow longer than ``max_step_s`` before
     reaching the step length: the animal is standing.
 
-    Returns a table with ``Track`` (row index), ``FrameCentre``,
+    Returns a table with ``Individual`` (row index), ``FrameCentre``,
     ``FrameStart``, ``FrameEnd``, ``StepSeconds`` and ``Heading`` (the
     direction of the window's displacement, radians clockwise from north as
     in the step table).
@@ -597,10 +577,10 @@ def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH
         c, h = c[sel], found[sel]
         disp = positions[k, c + h] - positions[k, c - h]
         rows.append(pd.DataFrame({
-            "Track": k, "FrameCentre": c, "FrameStart": c - h, "FrameEnd": c + h,
+            "Individual": k, "FrameCentre": c, "FrameStart": c - h, "FrameEnd": c + h,
             "StepSeconds": 2 * h / FPS,
             "Heading": np.arctan2(disp[:, 0], disp[:, 1])}))
-    cols = ["Track", "FrameCentre", "FrameStart", "FrameEnd", "StepSeconds", "Heading"]
+    cols = ["Individual", "FrameCentre", "FrameStart", "FrameEnd", "StepSeconds", "Heading"]
     return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=cols)
 
 
@@ -633,7 +613,7 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     away. Time is in seconds from the flight's approach frame
     (``scare_frames.csv``), so negative times are before the approach.
 
-    Returns ``(speeds, group)``: a long table (``time_s``, ``Track``,
+    Returns ``(speeds, group)``: a long table (``time_s``, ``Individual``,
     ``speed``, m/s, ``distance``, m, ``alignment``, ``following``) and a
     per-bin table (``time_s``, ``alignment``, ``following``, ``n_tracked``).
     """
@@ -643,12 +623,12 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
         table = build_step_table(data_root=data_root, neighbor_k=neighbor_k)
         max_step_s = max(float(table["StepSeconds"].max()), 60.0)
     steps = centered_steps(positions, segments, sample_s=sample_s, max_step_s=max_step_s)
-    steps["Track"] = np.asarray(tracks, dtype=object)[steps["Track"].to_numpy(int)]
+    steps["Individual"] = np.asarray(tracks, dtype=object)[steps["Individual"].to_numpy(int)]
     measures = neighbor_features(tracks, positions, steps, bearings=bearings, k=neighbor_k)
     steps = steps.join(measures[list(NEIGHBOR_FEATURES)])
-    steps["Speed"] = STEP_LENGTH_M / np.maximum(steps["StepSeconds"].to_numpy(float),
+    steps["FocalSpeed_mps"] = STEP_LENGTH_M / np.maximum(steps["StepSeconds"].to_numpy(float),
                                                 1.0 / FPS)
-    steps["Following"] = np.cos(wrap_pi(steps["Heading"] - steps["GroupHeading"]))
+    steps["Following"] = np.cos(wrap_pi(steps["Heading"] - steps["NeighborDirection"]))
     steps["time_s"] = (steps["FrameCentre"] - scare) / FPS
     steps["bin"] = np.floor(steps["time_s"] / bin_s).astype(int)
     half = max(int(round(follow_window_s / bin_s / 2)), 0)
@@ -665,19 +645,19 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     # Bins average on the model's scale and are converted back to real units:
     # log speed and log distance (so a bin's value is a geometric mean), and
     # the alignment itself.
-    steps["LogSpeed"] = np.log(steps["Speed"])
-    steps["LogDistance"] = np.log(steps["GroupDistance"])
+    steps["LogSpeed"] = np.log(steps["FocalSpeed_mps"])
+    steps["LogDistance"] = np.log(steps["NeighborDistance_m"])
     rows = []
-    for track, sub in steps.groupby("Track", sort=False):
+    for track, sub in steps.groupby("Individual", sort=False):
         b = sub.groupby("bin")
         out = pd.DataFrame({"speed": np.exp(b["LogSpeed"].mean()),
                             "distance": np.exp(b["LogDistance"].mean()),
-                            "alignment": b["GroupAlignment"].mean()})
+                            "alignment": b["NeighborAlignment_R"].mean()})
         # Every bin of the flight, so that lines break where the zebra stands.
         out = out.reindex(all_bins)
         out["following"] = rolling_cos(sub).to_numpy()
         out["time_s"] = (out.index.to_numpy() + 0.5) * bin_s
-        out["Track"] = track
+        out["Individual"] = track
         rows.append(out.reset_index(drop=True))
     speeds = pd.concat(rows, ignore_index=True)
     group = pd.DataFrame({"bin": all_bins})
@@ -685,9 +665,9 @@ def flight_time_series(observation=OBSERVATION, *, bin_s=5.0, sample_s=1.0,
     group["alignment"] = (speeds.groupby("time_s")["alignment"].median()
                           .reindex(group["time_s"]).to_numpy())
     group["following"] = rolling_cos(steps).to_numpy()
-    group["n_tracked"] = (steps.groupby("bin")["Track"].nunique()
+    group["n_tracked"] = (steps.groupby("bin")["Individual"].nunique()
                           .reindex(all_bins, fill_value=0).to_numpy())
-    speeds = speeds[["time_s", "Track", "speed", "distance", "alignment", "following"]]
+    speeds = speeds[["time_s", "Individual", "speed", "distance", "alignment", "following"]]
     return speeds, group[["time_s", "alignment", "following", "n_tracked"]]
 
 
