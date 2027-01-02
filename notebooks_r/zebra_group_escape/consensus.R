@@ -260,8 +260,6 @@ zebra_study_individuals <- function(fit, data, name = ZEBRA_FULL, n_draws = 400L
 
 # --- leave-one-zebra-out ----------------------------------------------------
 
-log_i0 <- function(k) log(besselI(k, 0, expon.scaled = TRUE)) + k
-
 # Log-likelihood of each zebra's headings as a zebra that was left out (draws x zebras).
 # The four deviations of the zebra from the population, standardized by their SDs, are
 # integrated out by importance sampling in every draw: Fisher scoring finds the mode, and
