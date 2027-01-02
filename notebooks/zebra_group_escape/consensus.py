@@ -365,12 +365,12 @@ FULL = "+ neighbor distance"
 #: The full model.
 SPEC = STUDY_FITS[FULL][1]
 #: unwrap-fits commit of the fits, and the SHA-256 of each file.
-PIN_REVISION = "cfc2bb12175eee56a5b0f65b45d3200d8abd95a5"
+PIN_REVISION = "7239108c89577f6b65a73ef13408a3a779da0ddb"
 PIN_SHA256 = {
-    "fit_cache/zebra_consensus_same_approach_only.nc":
-        "5f045e5b00e2e4b4640d9b5f0b5338a08b1f7d2857f884e7f294557296911502",
-    "fit_cache/zebra_consensus_same_consensus.nc":
-        "8327e82b91c6a5128b8a7f9bfb4696c7f97ae73213a050fbb0b84219af433bdc",
+    "fit_cache/zebra_consensus_same_group_direction.nc":
+        "76faa2a6cbb506017c47618ee51e77c50c014b53c83399d6106268381e328351",
+    "fit_cache/zebra_consensus_same_following_course.nc":
+        "3e8725987d8844e76ed31228247c8994b6d0caebc7870a1407b77a8cebc24110",
     "fit_cache/zebra_consensus_same_consensus_course.nc":
         "25b63929895df13353192b6d80118c911549a406978244e4ef37303ccf8823af",
     "fit_cache/zebra_consensus_same_neighbors_course.nc":
