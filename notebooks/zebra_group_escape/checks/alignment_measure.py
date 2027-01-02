@@ -56,8 +56,8 @@ def summarise_fit(idata, table, out, tag, backend=None):
     group_loo = posthoc.group_loo_comparison({MODEL: (None, idata)}, table)
     elpd = group_loo.attrs["elpd_i"][MODEL]
     k = group_loo.attrs["pareto_k"][MODEL]
-    pop, ind = posthoc.ppc_stats(idata, table)
-    thirds = posthoc.ppc_individual_alignment(idata, table)
+    pop, ind = posthoc.ppc_stats(idata, table, statistic="resultant_length")
+    thirds = posthoc.ppc_individual_alignment(idata, table, statistic="resultant_length")
     dec = posthoc.approach_decomposition(idata, table, backend=backend)
     pop.to_csv(out / f"ppc_population_{tag}.csv", index=False)
     ind.to_csv(out / f"ppc_individual_{tag}.csv", index=False)

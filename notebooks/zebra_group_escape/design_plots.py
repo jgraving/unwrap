@@ -48,6 +48,10 @@ def dag_icon(ax, key, color):
     elif key == "align":         # three headings pointing the same way
         for dx, dy in ((-0.55, 0.15), (0.0, -0.15), (0.55, 0.15)):
             arrow((dx - 0.22, dy - 0.7), (dx + 0.22, dy + 0.7), scale=7.0)
+    elif key == "previous":      # a path of two steps: the previous one, then the next
+        ax.plot([-0.75, -0.15], [-0.8, -0.1], color=color, lw=lw * 1.6, solid_capstyle="round")
+        ax.add_patch(Circle((-0.15, -0.1), 0.13, color=color, lw=0))
+        ax.plot([-0.15, 0.55], [-0.1, 0.8], color=color, lw=lw, ls=(0, (1.5, 1.2)))
     elif key == "kappa":         # a peaked von Mises density on a ring
         th = np.linspace(0.0, 2 * np.pi, 361)
         c, r0 = -0.25, 0.42
@@ -62,133 +66,77 @@ def dag_icon(ax, key, color):
     ax.axis("off")
 
 
-def draw_dag(ax, *, fontsize=7.5, target_color="k", icons=False, icon_pt=18.0,
-             response_color=None, stack_speeds=False):
-    """Causal diagram of the alignment question on ``ax``.
+#: The nodes of :func:`draw_dag`: center (fraction of the axes), label and icon.
+DAG_NODES = {"approach": (0.115, 0.74, "Approach", "approach"),
+             "heading": (0.115, 0.18, "Heading", "kappa"),
+             "speed": (0.43, 0.78, "Speed (focal\n& neighbors)", "speed"),
+             "distance": (0.43, 0.18, "Neighbor\ndistance", "spacing"),
+             "neighbors": (0.655, 0.48, "Neighbors'\nheadings", "align"),
+             "previous": (0.88, 0.48, "Previous\nheading", "previous")}
+#: The arrows between the mediators.
+DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"))
 
-    The approach can change speed (the zebra's own and its neighbors'),
-    neighbor distance, neighbor alignment and how closely a zebra follows the group (its
-    concentration ``kappa`` around the neighbor direction). The two speeds
-    are joined by a dashed, double-headed edge (shared causes, no claim that
-    either drives the other) inside a shaded box, which takes their common
-    arrows: the data cannot separate them, so the analysis moves them as one
-    mediator. The zebra's own
-    speed and its neighbors' speed are common causes of alignment and
-    ``kappa`` (moving animals travel straighter, and moving groups are
-    aligned), and so is neighbor distance (the geometric-mean distance to the
-    group mates: tighter groups align, and crowding constrains a heading),
-    so the model adjusts for all three. All arrows are drawn alike. If
-    alignment instead drives speed or neighbor distance (an aligned group gets moving, or
-    tightens up), they are partly mediators, and adjusting for them
-    understates the total effect of alignment.
 
-    With ``icons`` each node gets a small vector glyph (``icon_pt`` points
-    square) to the left of its label, inside its box. ``response_color``
-    colours the heading-concentration node (box, label and glyph).
-    With ``stack_speeds`` the two speeds are stacked in a column at the left
-    (focal above, neighbors below, joined vertically) instead of side by side.
+def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
+    """The causal diagram of a zebra's heading on ``ax``.
+
+    The approach can change the heading directly and through the mediators in the shaded box.
+    Each mediator can affect the heading, so the box has one arrow for all of them: the speed of
+    the zebra and its neighbors (moved as one, because the data cannot separate them), the
+    neighbor distance, the directions that the neighbors face (their mean and their alignment),
+    and the zebra's own previous heading. The model also estimates a group mean direction for
+    each flight and period. It is not measured, so its change is part of the direct effect.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-    # The mediators in a row around the direct approach -> kappa arrow, with
-    # alignment below it, so no arrow crosses a node.
-    nodes = {"approach": (0.5, 0.94, "Approach"),
-             "speed": (0.08, 0.6, "Focal\nspeed"),
-             "nspeed": (0.335, 0.6, "Neighbor\nspeed"),
-             "spacing": (0.915, 0.6, "Neighbor\ndistance"),
-             "align": (0.67, 0.42, "Neighbor\nalignment"),
-             "kappa": (0.5, 0.05, "Heading\nconcentration (κ)")}
-    if stack_speeds:
-        nodes["speed"] = (0.14, 0.74, "Focal\nspeed")
-        nodes["nspeed"] = (0.14, 0.38, "Neighbor\nspeed")
-        nodes["align"] = (0.64, 0.40, "Neighbor\nalignment")
-        nodes["spacing"] = (0.915, 0.73, "Neighbor\ndistance")
-    boxes = {}
-    if icons:
-        fig = ax.figure
-        renderer = fig.canvas.get_renderer()
-        bb = ax.get_window_extent(renderer)
-        pt = fig.dpi / 72.0
-        gap = 3.0                                 # icon-to-label gap (pt)
-        pad = 0.35 * fontsize                     # box padding (pt), as round,pad=0.35
-        to_ax = ax.transAxes.inverted()
-    for key, (x, y, text) in nodes.items():
-        color = response_color if (key == "kappa" and response_color) else "k"
-        edge = response_color if (key == "kappa" and response_color) else "0.3"
-        if not icons:
-            t = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
-                        color=color,
-                        bbox=dict(boxstyle="round,pad=0.35", fc="white",
-                                  ec=edge, lw=0.8), zorder=3)
-            boxes[key] = t.get_bbox_patch()
-            continue
-        # Label shifted right by half the icon, icon to its left, one box
-        # around both (sizes in points, converted to axes fractions).
-        w_icon = (icon_pt + gap) / (bb.width / pt)
-        t = ax.text(x + w_icon / 2, y, text, ha="center", va="center",
-                    fontsize=fontsize, color=color, zorder=3)
-        tb = t.get_window_extent(renderer)
-        (x0, y0), (x1, y1) = to_ax.transform([(tb.x0, tb.y0), (tb.x1, tb.y1)])
-        px, py = pad / (bb.width / pt), pad / (bb.height / pt)
-        ih, iw = icon_pt / (bb.height / pt), icon_pt / (bb.width / pt)
-        left = x0 - w_icon
-        box = FancyBboxPatch((left - px, min(y0, y - ih / 2) - py),
-                             (x1 - left) + 2 * px, max(y1 - y0, ih) + 2 * py,
-                             boxstyle="round,pad=0,rounding_size=%g" % (pad / (bb.width / pt)),
-                             transform=ax.transAxes, fc="white", ec=edge, lw=0.8,
-                             zorder=2.5, mutation_aspect=bb.width / bb.height,
-                             clip_on=False)
-        ax.add_patch(box)
-        boxes[key] = box
-        dag_icon(ax.inset_axes([left, y - ih / 2, iw, ih], zorder=3.5, clip_on=False),
-                 key, ESTIMATE_COLOR if key == "kappa" and not response_color
-                 else (response_color if key == "kappa" else OBS_COLOR))
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    bb = ax.get_window_extent(renderer)
+    pt = fig.dpi / 72.0
+    width, height = bb.width / pt, bb.height / pt      # size of the axes in points
+    pad, gap = 0.35 * fontsize, 3.0
 
-    # The shaded box around the two speeds, a node of its own for the arrows.
-    ax_pt = ax.get_position().size * ax.figure.get_size_inches() * 72.0
-    renderer = ax.figure.canvas.get_renderer()
-    if not icons:
-        ax.figure.canvas.draw()       # lays out the text boxes
-    corners = np.array([ax.transAxes.inverted().transform(
-        boxes[k].get_window_extent(renderer).get_points()) for k in ("speed", "nspeed")])
-    (x0, y0), (x1, y1) = corners.min(axis=(0, 1)), corners.max(axis=(0, 1))
-    px, py = 0.5 * fontsize / ax_pt
-    nodes["speeds"] = ((x0 + x1) / 2, (y0 + y1) / 2, "")
-    boxes["speeds"] = FancyBboxPatch(
-        (x0 - px, y0 - py), x1 - x0 + 2 * px, y1 - y0 + 2 * py,
-        boxstyle=f"round,pad=0,rounding_size={px * 1.2:g}", transform=ax.transAxes,
-        fc="0.93", ec="0.7", lw=0.6, zorder=2, mutation_aspect=ax_pt[0] / ax_pt[1],
-        clip_on=False)
-    ax.add_patch(boxes["speeds"])
+    def box_patch(x0, y0, x1, y1, radius, **style):
+        patch = FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, transform=ax.transAxes, clip_on=False,
+                               boxstyle=f"round,pad=0,rounding_size={radius / width:g}",
+                               mutation_aspect=width / height, **style)
+        ax.add_patch(patch)
+        return patch
 
-    def arrow(a, b, *, color="k", lw=0.9, ls="-", rad=0.0):
-        # Clip each arrow at the two node boxes so heads land on the edges
-        # (drawn above the boxes, after their outlines are laid out).
-        (x0, y0, _), (x1, y1, _) = nodes[a], nodes[b]
-        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
-                                     mutation_scale=fontsize * 1.3, color=color,
-                                     lw=lw, ls=ls, patchA=boxes[a], patchB=boxes[b],
-                                     shrinkA=2, shrinkB=2,
-                                     connectionstyle=f"arc3,rad={rad}", zorder=4))
+    boxes, centers = {}, {}
+    for key, (x, y, text, icon) in DAG_NODES.items():
+        color = ESTIMATE_COLOR if key == "heading" else "k"
+        t = ax.text(x + (icon_pt + gap) / width / 2, y, text, ha="center", va="center",
+                    fontsize=fontsize, color=color, zorder=3, linespacing=1.05)
+        (x0, y0), (x1, y1) = ax.transAxes.inverted().transform(
+            t.get_window_extent(renderer).get_points())
+        half = max(y1 - y0, icon_pt / height) / 2 + pad / height
+        left = x0 - (icon_pt + gap) / width
+        boxes[key] = box_patch(left - pad / width, y - half, x1 + pad / width, y + half, pad,
+                               fc="white", ec=ESTIMATE_COLOR if key == "heading" else "0.3", lw=0.8,
+                               zorder=2.5)
+        centers[key] = (x, y)
+        dag_icon(ax.inset_axes([left, y - icon_pt / height / 2, icon_pt / width, icon_pt / height],
+                               zorder=3.5, clip_on=False), icon,
+                 ESTIMATE_COLOR if key == "heading" else OBS_COLOR)
+    inside = [b for k, b in boxes.items() if k not in ("approach", "heading")]
+    x0 = min(b.get_x() for b in inside) - 6 / width
+    x1 = max(b.get_x() + b.get_width() for b in inside) + 6 / width
+    group = box_patch(x0, 0.0, x1, 1.0, 6, fc="0.95", ec="0.7", lw=0.6, zorder=2)
+    ax.text((x0 + x1) / 2, 0.96, "Mediators", ha="center", va="top", fontsize=fontsize, color="0.35",
+            zorder=3)
 
-    for a, b in (("approach", "speeds"), ("approach", "spacing"), ("approach", "align"),
-                 ("approach", "kappa"), ("speeds", "kappa"), ("speeds", "align"),
-                 ("spacing", "align")):
-        arrow(a, b)
-    arrow("align", "kappa", color=target_color)
-    arrow("spacing", "kappa", rad=-0.25)      # around the right of alignment
-    # The two speeds: a straight dashed line, with solid heads drawn separately (a
-    # dashed arrow patch dashes its heads too).
-    arc = FancyArrowPatch(nodes["speed"][:2], nodes["nspeed"][:2], arrowstyle="-",
-                          lw=0.9, ls=(0, (2.5, 1.5)), capstyle="butt",
-                          patchA=boxes["speed"], patchB=boxes["nspeed"],
-                          shrinkA=2, shrinkB=2, connectionstyle="arc3,rad=0.0", zorder=4)
-    ax.add_patch(arc)
-    p0, p1, p2 = arc.get_path().vertices[:3]
-    for tip, ctrl in ((p0, p1), (p2, p1)):
-        ax.add_patch(FancyArrowPatch(tip + 0.3 * (ctrl - tip), tip, arrowstyle="-|>",
-                                     mutation_scale=fontsize * 0.9, color="k", lw=0.0,
-                                     shrinkA=0, shrinkB=0, zorder=4))
+    def arrow(a, b, patch_a=None, patch_b=None):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=fontsize * 1.3, color="k",
+                                     lw=0.9, patchA=patch_a, patchB=patch_b, shrinkA=2, shrinkB=2,
+                                     transform=ax.transAxes, zorder=4))
+
+    for a, b in DAG_ARROWS:
+        arrow(centers[a], centers[b], boxes[a], boxes[b])
+    arrow(centers["approach"], centers["heading"], boxes["approach"], boxes["heading"])
+    (xa, ya), (xh, yh) = centers["approach"], centers["heading"]
+    arrow((xa, ya), (x0 + 0.1, ya), boxes["approach"], group)
+    arrow((x0 + 0.1, yh), (xh, yh), group, boxes["heading"])
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")

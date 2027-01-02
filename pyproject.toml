@@ -64,6 +64,7 @@ figure = [
     "pyarrow>=16",
     "seaborn>=0.13",
     "xarray>=2024.1.0",
+    "jax>=0.4.30",  # zebra leave-one-individual-out scores
     "h5netcdf>=1.8",
     "h5py>=3.11",
     "pymupdf>=1.26.6,<2",
@@ -96,6 +97,7 @@ notebook = [
     "nutpie>=0.16",  # locust model comparison (low-rank mass matrix)
     "tqdm>=4.66",
     "xarray>=2024.1.0",
+    "jax>=0.4.30",  # zebra leave-one-individual-out scores
     # pinned and cached fits are netcdf (DataTree) files
     "h5netcdf>=1.8",
     "h5py>=3.11",

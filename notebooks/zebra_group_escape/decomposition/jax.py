@@ -52,7 +52,7 @@ def level(base, slope, x, mu, stat):
     ``base`` ``(D, Z)`` is the concentration intercept, ``slope`` ``(C, D, Z)``
     the slopes on the ``C`` predictors, ``x`` ``(C, P)`` their values, and
     ``mu`` ``(D, Z)`` the mean direction relative to the group. With
-    ``stat="density"`` it is the density at heading 0, the group direction.
+    ``stat="density"`` it is the density at heading 0, the neighbor direction.
     """
     with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (base, slope, x, mu)]
@@ -64,26 +64,3 @@ def density(base, slope, x, mu, theta):
     with enable_x64(True):
         args = [jnp.asarray(a, jnp.float64) for a in (base, slope, x, mu, theta)]
         return np.array(_density(*args))
-
-
-@jax.jit
-def _window_grid(eta_x, d_y, mu):
-    def row(dy):
-        kap = jnp.exp(jnp.minimum(eta_x + dy[None, :, None], 50.0))     # (G, D, N)
-        return _density_at_zero(mu[None, :, None], kap).mean(axis=(1, 2))
-    return jax.lax.map(row, d_y)
-
-
-def window_density_grid(eta_x, d_y, mu):
-    """``(H, G)`` density at heading 0 over a 2-D predictor grid, averaged over draws and steps.
-
-    ``eta_x`` ``(G, D, N)`` is the concentration predictor of ``N`` steps
-    for ``D`` draws with the first predictor at each of its ``G`` grid values
-    and the second at its first grid value; ``d_y`` ``(H, D)`` adds the
-    second predictor's change to each of its ``H`` values (the predictor is
-    additive, so the two sweeps combine); ``mu`` ``(D,)`` is the mean
-    direction relative to the group.
-    """
-    with enable_x64(True):
-        args = [jnp.asarray(a, jnp.float64) for a in (eta_x, d_y, mu)]
-        return np.array(_window_grid(*args))

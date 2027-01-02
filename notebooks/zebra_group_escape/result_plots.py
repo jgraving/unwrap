@@ -6,14 +6,10 @@ from matplotlib.lines import Line2D
 
 from unwrap import plots
 
-from .before_after import peak_density
-from .posthoc import (
-    group_summary_stats,
-)
 from .plot_common import (
-    ESTIMATE_COLOR, FONT_SZ, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
+    ESTIMATE_COLOR, LEGEND_MS, MODEL_LABELS, OBS_COLOR, POST_COLOR,
     POST_MARK, PRE_COLOR, PRE_MARK, COLORBLIND, despine,
-    restore_ticks, _save, color_shades,
+    _save,
 )
 
 
@@ -65,68 +61,30 @@ def plot_loo_comparison(table, *, save=True,
     return fig
 
 
-def plot_alignment_by_flight(idata, df, *, save=True,
-                             save_path="figures/zebra/zebra_alignment_by_flight.pdf"):
-    """Predictive density at the mean direction against neighbor alignment in
-    each flight, one column per flight, before (orange) and after the approach
-    (purple). The dashed line is the uniform density.
-
-    Top: a typical zebra (zebra terms at zero), posterior mean and 90% HDI.
-    Bottom: every zebra, posterior mean, over the alignments it experienced.
-    """
-    flights = [o for o in df["Observation"].astype("category").cat.categories
-               if (df["Observation"] == o).any()]
-    fig, axes = plt.subplots(2, len(flights), figsize=(1.75 * len(flights) + 0.2, 3.6),
-                             sharex=True, sharey=True, squeeze=False)
-    for (top, bottom), flight in zip(axes.T, flights):
-        sub = df[df["Observation"] == flight]
-        prep = group_summary_stats(idata, sub, flight=str(flight), quantity=peak_density)
-        for k, color in (("pre", PRE_COLOR), ("post", POST_COLOR)):
-            g = prep[f"R_group_{k}"]
-            top.fill_between(g["grid"], g["low"], g["high"], color=color, alpha=0.25, lw=0)
-            top.plot(g["grid"], g["mean"], color=color, lw=1.2)
-            for grid, mean in prep[f"R_ind_{k}"]:
-                bottom.plot(grid, mean, color=color, lw=0.6, alpha=0.6)
-        top.set_title(f"Flight {str(flight).removeprefix('observation')}\n"
-                      f"({sub['Track'].nunique()} individuals)")
-        bottom.set_xlabel("Neighbor alignment")
-        for ax in (top, bottom):
-            ax.axhline(1 / (2 * np.pi), color="0.5", lw=0.6, ls="--")
-            despine(ax)
-    axes[0, 0].set(xlim=(0, 1), ylim=(0, None))
-    axes[0, 0].set_xticks([0, 0.5, 1], ["0", "0.5", "1.0"])
-    axes[0, 0].set_ylabel("Population\ndensity (rad$^{-1}$)")
-    axes[1, 0].set_ylabel("Individuals\ndensity (rad$^{-1}$)")
-    handles = [Line2D([], [], color=color, lw=1.6, label=label)
-               for color, label in ((PRE_COLOR, "Before the approach"),
-                                    (POST_COLOR, "After the approach"))]
-    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
-    _save(fig, save, save_path)
-    return fig
-
-
-#: Row labels of the decomposition waterfall, top to bottom. The three
-#: mediator rows sit under "Mediators" (their joint, indirect effect).
-DECOMPOSITION_ROWS = ("Pre-approach", "Direct effect", "Mediators",
-                      "Speed (focal & neighbors)", "Neighbor distance",
-                      "Neighbor alignment", "Post-approach", "Total effect")
 #: Bars that lower the predictive density (a negative contribution).
 NEGATIVE_COLOR = COLORBLIND[3]
 #: Opacity of the single-mediator bars, which sit under "Mediators".
 MEDIATOR_ALPHA = 0.6
 #: Row labels that differ from the factor names of the decomposition: speed
 #: is the zebra's own and its neighbors' speed, moved together.
-DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)"}
+DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)",
+                        "Own previous heading": "Previous heading"}
+
+
+#: Rows of the mediators in :func:`draw_decomposition`, from bottom to top, as in the
+#: model comparison (``consensus.STUDY_FITS``): the zebra's own features, then its neighbors'.
+#: Speed is that of both, so it is between them.
+MEDIATOR_ROWS = ("Own previous heading", "Speed", "Neighbor alignment", "Neighbor distance")
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
                        summary="full", summary_fontsize=None, label_fontsize=None):
-    """Horizontal waterfall of :func:`posthoc.approach_decomposition`.
+    """Horizontal waterfall of :func:`consensus_results.approach_decomposition`.
 
-    Top to bottom: the pre-approach level (orange point, 90% HDI); the
+    Bottom to top: the pre-approach level (orange point, 90% HDI); the
     direct effect; the mediators together (the indirect effect), then each
-    mediator's share of it as a lighter bar under it; the post-approach
+    mediator's share of it as a lighter bar above it, in the order of
+    :data:`MEDIATOR_ROWS`; the post-approach
     level (purple point); and the total effect, a bar from the pre- to the
     post-approach level. Bars start where the previous one ended, carry
     their 90% HDI at the bar's end, and are blue when they raise the
@@ -134,12 +92,13 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     its bar or point. Thin grey connectors join the steps; direct plus
     mediators is the total, set off by a rule across the
     bars, like the total of an invoice. ``summary`` writes the
-    total, direct and joint indirect effects in the panel's top right:
+    total, direct and joint indirect effects in the panel's bottom right:
     ``"full"`` with 90% HDIs, ``"short"`` means only, ``False`` none.
     """
     c = dec["contrib"].set_index("factor")
     pre, post = dec["R"]["pre"], dec["R"]["post"]
     factors = [f for f in c.index if f not in ("Total", "Indirect", "Direct")]
+    factors.sort(key=lambda f: MEDIATOR_ROWS.index(f) if f in MEDIATOR_ROWS else len(MEDIATOR_ROWS))
     mediators = [DECOMPOSITION_LABELS.get(f, f) for f in factors]
     labels = (["Pre-approach", "Direct effect", "Mediators"] + mediators
               + ["Post-approach", "Total effect"])
@@ -181,9 +140,9 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     top, bottom = y["Pre-approach"], y["Total effect"]
-    # Headroom above the top row so the summary text clears the HDI bars.
-    ax.set_ylim(bottom - 0.6, top + (2.3 if summary == "short" else 0.6))
-    # The rule above the total, like the total line of an invoice: across
+    # The rows build up from the bottom, with room there for the summary text.
+    ax.set_ylim(top + (2.3 if summary == "short" else 0.6), bottom - 0.6)
+    # The rule between the total and the parts, like the total line of an invoice: across
     # the bars only, not the labels.
     ax.plot([0.0, 1.0], [y["Total effect"] + 0.5] * 2,
             transform=ax.get_yaxis_transform(), color="0.25", lw=0.7,
@@ -197,7 +156,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
         names = {"Direct": "Direct effect", "Indirect": "Mediators", "Total": "Total effect"}
         lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
                  if k in c.index]
-        x0, y0, ha, va = 1.0, 1.0, "right", "top"
+        x0, y0, ha, va = 1.0, 0.0, "right", "bottom"
         ax.text(x0, y0, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
                 fontsize=summary_fontsize or plt.rcParams["font.size"], linespacing=1.3)
     if xlabel:
@@ -232,16 +191,16 @@ def draw_relative_density_ring(ax, theta, curves, *, ring=0.6, lw=1.4):
 
 def plot_approach_decomposition(dec, *, save=True,
                                 save_path="figures/zebra/zebra_approach_decomposition.pdf"):
-    """What drives the approach response: :func:`posthoc.approach_decomposition`.
+    """What drives the approach response: :func:`consensus_results.approach_decomposition`.
 
     a. Population-level predicted group-relative headings (0 = the other
     zebras' direction, clockwise; density outward from the grey ring):
-    before the approach (orange), with the approach switched on but speed,
-    neighbor distance and alignment kept at their pre-approach values (the
+    before the approach (orange), with the approach switched on but every
+    mediator kept at its pre-approach values (the
     direct effect; purple, dashed), and after the approach (purple).
     b. The predictive density at the neighbor direction from before to after
     the approach (points, 90% HDI), with the change split into the direct
-    effect and the three mediators (causal Shapley contributions, Heskes et al.
+    effect and the mediators (causal Shapley contributions, Heskes et al.
     2020; posterior mean and 90% HDI; they add up to the total).
     """
     fig = plt.figure(figsize=(7.2, 2.7))
@@ -265,51 +224,82 @@ def plot_approach_decomposition(dec, *, save=True,
     return fig
 
 
-def plot_kappa_effects(effects, *, save=True,
-                       save_path="figures/zebra/zebra_kappa_effects.pdf"):
-    """Standardized log-kappa coefficients (``approach_effects()["effects"]``).
+def plot_following(weights, individuals, *, save=True,
+                   save_path="figures/zebra/zebra_following.pdf"):
+    """Following and persistence before (orange) and after (purple) the approach.
 
-    Posterior mean (point) and 90% HDI (line) per SD of each predictor;
-    the dashed line is zero.
+    a. The two concentrations of a typical individual, averaged over the steps of each
+    period (geometric mean; posterior mean and 90% HDI;
+    :func:`consensus_results.weight_effect`).
+    b, c. Each concentration for every individual (posterior mean of the log), by flight, with a
+    line between its two periods (:func:`consensus_results.individual_concentrations`). The short
+    horizontal lines are the geometric means over the individuals of a flight.
     """
-    fig, ax = plt.subplots(figsize=(3.4, 2.2))
-    short = {}
-    rows = [(short.get(r[0], r[0]), *r[1:]) for r in effects]
-    ys = np.arange(len(rows))[::-1]
-    for y, (label, m, lo, hi) in zip(ys, rows):
-        ax.plot([lo, hi], [y, y], color=ESTIMATE_COLOR, lw=2.0, solid_capstyle="butt")
-        ax.plot([m], [y], "o", color=ESTIMATE_COLOR, ms=5.5, mew=0)
-    ax.axvline(0.0, color="0.3", lw=0.8, ls=(0, (3, 2)))
-    ax.set_yticks(ys, [r[0] for r in rows])
-    ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel("Effect on log \u03ba (per SD)")
-    despine(ax)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
+    colors, marks = {0: PRE_COLOR, 1: POST_COLOR}, {0: PRE_MARK, 1: POST_MARK}
+    parts = ("following", "persistence")
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.5), sharey=True,
+                             gridspec_kw={"width_ratios": [1, 1.7, 1.7]})
+    w = weights.set_index(["part", "quantity"])
+    for x, part in enumerate(parts):
+        for p, row in ((0, "kappa before"), (1, "kappa after")):
+            m, lo, hi = w.loc[(part, row), ["mean", "lo", "hi"]]
+            plots.plot_interval(axes[0], x + (p - 0.5) * 0.3, m, lo, hi, vertical=True,
+                                color=colors[p], marker=marks[p], ms=5, lw=1.4)
+    axes[0].set_xticks(range(2), ["Following\nneighbors", "Persistence"])
+    axes[0].set_xlim(-0.6, 1.6)
+    flights = sorted(individuals["Observation"].unique())
+    for ax, part, title in zip(axes[1:], parts, ("Following neighbors", "Persistence")):
+        for x, flight in enumerate(flights):
+            d = individuals[individuals["Observation"] == flight]
+            for _, g in d.groupby("Track"):
+                g = g.sort_values("Approach")
+                at = x + (g["Approach"].to_numpy() - 0.5) * 0.4
+                ax.plot(at, g[part], color="0.75", lw=0.5, zorder=1)
+            for p in (0, 1):
+                v = d.loc[d["Approach"] == p, part].to_numpy(float)
+                at = x + (p - 0.5) * 0.4
+                ax.plot(np.full(v.size, at), v, marks[p], color=colors[p], ms=2.6, mew=0, alpha=0.7, zorder=2)
+                ax.hlines(np.exp(np.log(v).mean()), at - 0.16, at + 0.16, color="k", lw=1.2, zorder=3)
+        ax.set_xticks(range(len(flights)), [f.removeprefix("observation") for f in flights])
+        ax.set_xlabel("Flight")
+        ax.set_title(title)
+    axes[0].set_title("Typical individual")
+    axes[0].set_ylabel("Concentration (\u03ba)")
+    axes[0].set_yscale("log")
+    axes[0].yaxis.set_major_locator(plt.FixedLocator([0.3, 1, 3, 10, 30, 100, 300]))
+    axes[0].yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+    axes[0].yaxis.set_minor_locator(plt.NullLocator())
+    for ax in axes:
+        despine(ax)
+    handles = [Line2D([], [], color=colors[p], marker=marks[p], ms=LEGEND_MS, lw=0, label=label)
+               for p, label in ((0, "Before the approach"), (1, "After the approach"))]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0.01, 0.07, 1, 1))
+    for ax, letter in zip(axes, "abc"):
+        box = ax.get_position()
+        fig.text(box.x0 - 0.035, box.y1 + 0.02, letter + ".", fontsize=10, fontweight="bold",
+                 ha="right" if letter == "a" else "left", va="bottom")
     _save(fig, save, save_path)
     return fig
 
 
-def plot_density_curves_supplement(effects, individuals, speed_curves, distance_curves, *,
+def plot_density_curves_supplement(alignment_curves, speed_curves, distance_curves, *,
                                    save=True,
                                    save_path="figures/zebra/zebra_density_curves.pdf"):
     """Predictive density at the neighbor direction against each predictor.
 
     The supplement to panels g-i of the main figure. Top row: a reference zebra
     (every zebra-level term at zero; posterior mean and 90% HDI band), before (orange) and after
-    (purple) the approach, against neighbor alignment
-    (:func:`posthoc.approach_effects`), speed (the zebra's and its
-    neighbors' together) and neighbor distance
-    (:func:`posthoc.predictor_density_curves`); speed and distance on log
-    axes. Bottom row: each zebra's posterior-mean curve over its own range
-    (:func:`posthoc.individual_density_curves` and the ``ind`` curves),
-    with the population mean on top. The dashed line is the uniform density.
+    (purple) the approach, against neighbor alignment,
+    speed (the zebra's and its
+    neighbors' together) and neighbor distance; speed and distance on log
+    axes (:func:`consensus_results.density_curves`). Bottom row: each zebra's
+    posterior-mean curve over its own range, with the population mean on top. The dashed line is the uniform density.
     """
     colors = {"pre": PRE_COLOR, "post": POST_COLOR}
-    pops = [effects["density"], speed_curves["pop"], distance_curves["pop"]]
-    inds = [[(k, *r[k]) for r in individuals for k in ("pre", "post") if k in r],
-            [(k, gx, m) for _, k, gx, m in speed_curves["ind"]],
-            [(k, gx, m) for _, k, gx, m in distance_curves["ind"]]]
+    curves = (alignment_curves, speed_curves, distance_curves)
+    pops = [c["pop"] for c in curves]
+    inds = [[(k, gx, m) for _, k, gx, m in c["ind"]] for c in curves]
     xlabels = ["Neighbor alignment", "Speed (m/s)", "Neighbor distance (m)"]
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, sharex="col")
     top = 0.0

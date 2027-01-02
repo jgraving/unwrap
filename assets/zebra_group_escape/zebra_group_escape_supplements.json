@@ -1,0 +1,292 @@
+{
+  "script": "notebooks/zebra_group_escape/figures.py supplements",
+  "data_repository": "jgraving/unwrap-data",
+  "data_revision": "df425cc5feca1e05644c63e20e116f69f7268398",
+  "code_revision": {
+    "commit": "8a6465ed5d5e761bc1564a47800de15d89e1496b",
+    "sources_differ_from_commit": false
+  },
+  "figures": [
+    "zebra_ppc.png",
+    "zebra_concentrations.png",
+    "zebra_density_curves.png",
+    "zebra_joint_density.png"
+  ],
+  "inputs_sha256": {
+    "fonts": {
+      "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
+      "arialbd.ttf": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+      "arialbi.ttf": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
+      "ariali.ttf": "70ade233175a6a6675e4501461af9326e6f78b1ffdf787ca0da5ab0fc8c9cfd6"
+    },
+    "data_root": {
+      "zebra_bearings/postures/observation066-0.parquet": "c1dcc099b9498fc475df78ed8de1084ada7fa4cf1ca8ad270e1f6354ffaabd87",
+      "zebra_bearings/postures/observation066-1.parquet": "adcb496e415b00559dc169ccaed07072652185f7932ac25c717b7fae4a038ce4",
+      "zebra_bearings/postures/observation066-10.parquet": "ff192b3e18ba8fea0295bb2363a2118866e32bcadba00a81a322026bbec9dbe2",
+      "zebra_bearings/postures/observation066-11.parquet": "db6be8f3ab2f3953afbfd392f649ea64bc554efdf09b47c98e0d273e9de05303",
+      "zebra_bearings/postures/observation066-12.parquet": "6b627c52d0855b829b3bf8cf027ba63150b466da93c608567f31464111ab0030",
+      "zebra_bearings/postures/observation066-13.parquet": "7feee96155d6ce2906daeaec270077335dc7e61a43ebd58b6a984a997763a828",
+      "zebra_bearings/postures/observation066-14.parquet": "88d24e4f221e12831e25a4393a020099523a17c6eadc83c7b2000e4e80aa5732",
+      "zebra_bearings/postures/observation066-15.parquet": "6b1a33e64a95f8c26e0376f1b4f874896e36a1738f858c54be745b540b49deeb",
+      "zebra_bearings/postures/observation066-16.parquet": "258652f0657b1125d7db8c614c0a71de39d46e6cda7f20977d1757d35680b5ae",
+      "zebra_bearings/postures/observation066-17.parquet": "488f06257515333e507ffbfca81d72b76a32e3790910e43abda348beb8f3efb6",
+      "zebra_bearings/postures/observation066-2.parquet": "d963362795505a3bcd320fcdf28dcfb909663c136d1064069883d1fd5610697c",
+      "zebra_bearings/postures/observation066-3.parquet": "0c02431e809c9fe88ab9317a950ccb5f7e654ec11c94a72fa13162c577569b38",
+      "zebra_bearings/postures/observation066-4.parquet": "9c0992d5fbbafdcd53c589c388cdd8909893e260902fdd7f00b28a5e92abf450",
+      "zebra_bearings/postures/observation066-5.parquet": "ffecb964d003cfa89846be62e7109913657961912f8ac079b2db2e692abce9c9",
+      "zebra_bearings/postures/observation066-6.parquet": "c48a98b2ed29cfc57b513716f744eb6ca13d6c9752f24c925b58d9e4e3ecf790",
+      "zebra_bearings/postures/observation066-7.parquet": "c9f167af0a8b44ec743e5e5d440ddc5f559b8b9b872a92250831c4837b30d386",
+      "zebra_bearings/postures/observation066-8.parquet": "1cde8a89ee77bb649d10da3889df54a94763b9b5d40810992632b1d03ce4a54c",
+      "zebra_bearings/postures/observation066-9.parquet": "4726430c3f1e55479b01168fb5ecc3c716e07a90760f3bd19dc8104246fcadc0",
+      "zebra_bearings/postures/observation074-0.parquet": "031b2ab2b9cfdfd72476bd68d37716a1423645ab8acb4e9505b95e121e023f8d",
+      "zebra_bearings/postures/observation074-1.parquet": "6969a74919a93e8a8e3f863d3417115cb9985ac2ee6245cafa946a40e69ce643",
+      "zebra_bearings/postures/observation074-10.parquet": "985dc3880bae386b5d4d82bad613a411cd473211c1a90a03a666c8b7979f8093",
+      "zebra_bearings/postures/observation074-11.parquet": "cdcb15a5b8f6c9b04a24d5a68e74e73acca36971a252f44fac1be4f8bae3e12d",
+      "zebra_bearings/postures/observation074-2.parquet": "46f8e35ad6f41b1f551650270aa738c8c6f34765ea5c97c67f42b069362e58d9",
+      "zebra_bearings/postures/observation074-3.parquet": "572a645090f887f5f80ef00c800a7b55ca539756922b13451d60ddf1cd2df8a0",
+      "zebra_bearings/postures/observation074-4.parquet": "2617c1eba140778be85eb8b1442e1c01c8240b14a0871223489acdfdfb3eefd5",
+      "zebra_bearings/postures/observation074-5.parquet": "83993117c0754a55f136601317eb2bce9810693c16c6a1e068110fc56e6f8347",
+      "zebra_bearings/postures/observation074-6.parquet": "0fbb8a9752b0870eabe78b9f1877c327b8dcb2b26957a1f57dd3ca94ab00de72",
+      "zebra_bearings/postures/observation074-7.parquet": "eacc989e0c9e6bb5dc21f5d6ed1a11f7d782b9eb7300998970c0bb05b4be26c5",
+      "zebra_bearings/postures/observation074-8.parquet": "a382acde62dfee975069cf1a7a220acf34ff44c054f112cccca1491c0afd6db4",
+      "zebra_bearings/postures/observation074-9.parquet": "4da2b542d2ee4dddb58195135ee4ea933540ec03c5d4b3d2d79047d2d2580489",
+      "zebra_bearings/postures/observation083-0.parquet": "f4166652bc5ce811fefc032d3109549b960e79f6ecce411fb65c31a854f1501b",
+      "zebra_bearings/postures/observation083-1.parquet": "d683c5cfcedf4ea4a5edfd9593d8f94db62a58e027d3e9e294df32e683b898a2",
+      "zebra_bearings/postures/observation083-2.parquet": "051581f28b263a741dffb3feba09bd521f63ce1134deafc7c60c4a1fb1a86cf9",
+      "zebra_bearings/postures/observation083-3.parquet": "534b8306e25d1bfa7b44ea1d4f51eaf654170796360753514bacef540e3688a1",
+      "zebra_bearings/postures/observation083-4.parquet": "d58bf933276bc0ea6892083d9b5b152138b30b259c4daddced106befa0cd6d03",
+      "zebra_bearings/postures/observation083-5.parquet": "fd2630a5c97973c06eae48539420aed0e499d041b7c60fb30573779d6de150cc",
+      "zebra_bearings/postures/observation083-6.parquet": "6081a212eca5f49c20025e5775eb1e744fe95f9a4314d0a95134eebb3c861cf2",
+      "zebra_bearings/postures/observation083-66.parquet": "b403e22d5aa0a9713d060d5eca8d64181b66c907bfc95f03c4912b1bffa53fa7",
+      "zebra_bearings/postures/observation083-7.parquet": "9b0411bb623c261e06d098b76d704fb5a038f6d96964b5e49139edc8e3105878",
+      "zebra_bearings/postures/observation083-8.parquet": "78c455a4cb10fd005efbfe7c0ba7c11cc382daaa268db2cdbd63e213cd97adb0",
+      "zebra_bearings/postures/observation083-9.parquet": "f838bc81425b102e2f3198591cd868bde6723f5c9a3ff5215f6201abbf7630d8",
+      "zebra_bearings/postures/observation088-0.parquet": "009149fe37f1b6afeaa5c9749d391069d89363b877361f991526edfa9c7ea957",
+      "zebra_bearings/postures/observation088-1.parquet": "7b032e2901e431659f8f0b42dcb0fd690ecb3fa483dbb90c0090eb3434401314",
+      "zebra_bearings/postures/observation088-10.parquet": "cccbfd4b5bc5ff226bbf3958a25761d9b18a934ed9d453d348043ba27ea45167",
+      "zebra_bearings/postures/observation088-11.parquet": "eb604cc1491615632a89c30e9e85fcfb6d004eb7b6a5a2bf37c79794e94bc1b3",
+      "zebra_bearings/postures/observation088-12.parquet": "51c8dfdbbdb4b16a37bf044646ef9801e947efbbd162375fdc552a538d7ba639",
+      "zebra_bearings/postures/observation088-13.parquet": "141305b3a6542710c75307ada2096b149ca4ce3cce9ec548310aedabcc5c6fc9",
+      "zebra_bearings/postures/observation088-14.parquet": "8a0fc61d6bb3507326655e6772b333c3fe1628857525964a25dc677e72a7b369",
+      "zebra_bearings/postures/observation088-15.parquet": "26d5cf065467abb6cad5704eb1e06b1dee865ea926c1df263035e3b1985d1128",
+      "zebra_bearings/postures/observation088-16.parquet": "0024620d50a7960caa35d931f6274c34f0aa7d0cc45114cb92c32c35bc5fd6c0",
+      "zebra_bearings/postures/observation088-17.parquet": "be6ff111288648352f268d58f1cc6147b140852de767183b2fdaa834a50e9b06",
+      "zebra_bearings/postures/observation088-2.parquet": "295ea4397fd83cd124d82c2650355689e1f381e19c5470317450570cbebcd538",
+      "zebra_bearings/postures/observation088-3.parquet": "d71692102f92ca5a1d8df80362e9cec76c729fe58594cdcc62dc5d9f4840f177",
+      "zebra_bearings/postures/observation088-4.parquet": "b930bad44b180bb182aa8702afad095ae5b6a640756c51d0d1d2879919e2194a",
+      "zebra_bearings/postures/observation088-5.parquet": "7c3e667c14577a4c77058d272fb53c0009e624f0455f072590f7f71d732275b2",
+      "zebra_bearings/postures/observation088-6.parquet": "36062e9bf66f22fb8f393090b35b1ba6c2250bf06e3b09588c858f56020e900e",
+      "zebra_bearings/postures/observation088-7.parquet": "d34970dc380e95be1092e1d4b9c257ec663a19c259a9719a31703c60020ee9a9",
+      "zebra_bearings/postures/observation088-8.parquet": "c19eff1aa35f61825ce3a44c3c0ae3e38b4ce3b047f7537666d285320efe9b99",
+      "zebra_bearings/postures/observation088-9.parquet": "863790c54009016827e74b1a7d90a9d478f51879b8a7eb3e06eb2763ba73d0ab",
+      "zebra_bearings/raw/observation066-0.parquet": "469c89cd8b622b01fcf1fc0bf0e389bcc2470c11219112a5d70807e8564127ec",
+      "zebra_bearings/raw/observation066-1.parquet": "cd676b2d0fc4a5d1725f257baef428602d54059c3e971106aa27c7beb68a1e10",
+      "zebra_bearings/raw/observation066-10.parquet": "2498b8f174f39a0bc8575b251e5444493b762fcba264333084ca74cfe7fa61b0",
+      "zebra_bearings/raw/observation066-11.parquet": "2736f064cc9c6417c8ae16f28bbe75d41076fe0e515f4fde3cdb58085cee083c",
+      "zebra_bearings/raw/observation066-12.parquet": "c6a86eaf62f3ab063fb41b911f165898f41fe600a6415d197e25645880fc291a",
+      "zebra_bearings/raw/observation066-13.parquet": "f54344a06bf105a870a30b6ca240816a28579f2a6b5ed79b8b5bd2c82d27213b",
+      "zebra_bearings/raw/observation066-14.parquet": "240f2480fd67ba1ff7838ecab9aa52a30be6736079e334a7eab7b5af789602ac",
+      "zebra_bearings/raw/observation066-15.parquet": "4f944c1c4fcc647b196db00cb7f61e97660eff8f86dab8220bf3a057d5eadd80",
+      "zebra_bearings/raw/observation066-16.parquet": "2e1d837f1538569a7a6966dc87df18cd8b0d46607eda9248f236c8477b00f520",
+      "zebra_bearings/raw/observation066-17.parquet": "a174926f10cee3cb954c06bc35cbb4db906d4bd5fa7daf1544c38d6186d3d51e",
+      "zebra_bearings/raw/observation066-2.parquet": "36f9e13fbb735450ba251a43f86ffc44774b64e8441d8adb26d9b6f1ca558036",
+      "zebra_bearings/raw/observation066-3.parquet": "8aa939b637b609a86d5986f6a69504db6276c0b65ca9a95c3694d5b9ddbecd98",
+      "zebra_bearings/raw/observation066-4.parquet": "760abcb4b7085ab5bb166ce779bea1f07d79487dbc1a29080452c7efa7425e55",
+      "zebra_bearings/raw/observation066-5.parquet": "75b59ce1753435d3314a0a96991d8a33a048a9f41647584d31face681dcf3701",
+      "zebra_bearings/raw/observation066-6.parquet": "70c6ce0d0bfaef9e533bf944ce831ed2309ed17bb918776893be231b6e2398a5",
+      "zebra_bearings/raw/observation066-7.parquet": "4210285c3f5c8e1f79f28dbf48cfc2411a7bc74218b5e24495d650f69719620e",
+      "zebra_bearings/raw/observation066-8.parquet": "a1c4fc1509479d0d922739287bb88c929c6efe619d5d177f4bfbb8e2435cb569",
+      "zebra_bearings/raw/observation066-9.parquet": "4f6ad57b4ddae699e1a4a85309ec0c958b4b9b15a95779fcf397ac7bfb18bb8c",
+      "zebra_bearings/raw/observation074-0.parquet": "18be447529f7472d781139e90039be521e578758504ff5baa1fb0f8260116d7a",
+      "zebra_bearings/raw/observation074-1.parquet": "130672310e5e6539f851f7e0d117e7ec8b3bdc75dd737ab60c85bae0496b1e5d",
+      "zebra_bearings/raw/observation074-10.parquet": "02cf431cd42e2c2076d465384fcc6f57da6ce14ebb2605f41a8a7a9232ec7bd3",
+      "zebra_bearings/raw/observation074-11.parquet": "a72bb63b886c56ed9d8e3a1b3505835f5e697596f97c531c5c6ef7b541af61dc",
+      "zebra_bearings/raw/observation074-2.parquet": "504e6051a81c9dade9cdbb90807f2df699b8099bd9cbda3499ea19891f091f78",
+      "zebra_bearings/raw/observation074-3.parquet": "fbae65aac246f47c89335c7f6f1c3a232c0eeb723c9c019902d3c9d457a59320",
+      "zebra_bearings/raw/observation074-4.parquet": "01550675f10b783f390d5cc36d6f50a650d6f914438c01960431422c8150240f",
+      "zebra_bearings/raw/observation074-5.parquet": "eaf84579487f604a1cf795686e7d84ae4d7a5c8797d0c10e3a44afdd7d65c678",
+      "zebra_bearings/raw/observation074-6.parquet": "81e92045d81e30bb8b378252f5be1f177fcb40d9462396c803d39803bc419701",
+      "zebra_bearings/raw/observation074-7.parquet": "49cc0829a74c96f0b329679763084b3f005dfe5055d3aa0b5b585589141eb587",
+      "zebra_bearings/raw/observation074-8.parquet": "57967ed68335062caf854e9d83702a78a018944a12cf9da45341fb1a3fa27e4b",
+      "zebra_bearings/raw/observation074-9.parquet": "6ab1f7d8b255b07a876c80435a820f71982eabcac2433cec1333d11df2f37509",
+      "zebra_bearings/raw/observation083-0.parquet": "fce19830ca10b33e9fa742c6739f7422117856b10348bfeb31edd24dec0ca0e3",
+      "zebra_bearings/raw/observation083-1.parquet": "07b8e2c4e590dd1fc219e9667f93b623d900a21165e7f490fe3f1c760fb88b69",
+      "zebra_bearings/raw/observation083-2.parquet": "eb91214920b76f2143144d87ee6171f69663e29cfc6188a0291784b7ce68286e",
+      "zebra_bearings/raw/observation083-3.parquet": "7f21a04773929f8a5d3bc720a6699f3b585401e9af318249e60c487070752a88",
+      "zebra_bearings/raw/observation083-4.parquet": "688e26e30ecc6c6364db8aa1ed5e2c7ce227c909690e583c809006690272d701",
+      "zebra_bearings/raw/observation083-5.parquet": "498074c61d986e2509cb62bd0940fa7568d616887ebffd87ed317023298babda",
+      "zebra_bearings/raw/observation083-6.parquet": "c42e0c728e68df940aa45388949a055e98289d9a087f9c2fba7f0eb94a4a2dba",
+      "zebra_bearings/raw/observation083-66.parquet": "b7eaea1ebd29a1777b87400f74837ecf3566dbbf77259ed594f857662ef0c5e0",
+      "zebra_bearings/raw/observation083-7.parquet": "db73606505ea1e5dc558bd06014622d2ecb4ea2dfbb72131dc46887023324aef",
+      "zebra_bearings/raw/observation083-8.parquet": "f9d1ef99e930b49b993151582820359065ccf3dd404d6e3efc7da12df4ae7b32",
+      "zebra_bearings/raw/observation083-9.parquet": "b0f60957e2e9cec0032728155fc73d87339fd991de3615927c5a449cf55608c7",
+      "zebra_bearings/raw/observation088-0.parquet": "852ccd30371ae568e5f25d9688b946c912ed35e62d0f1b3058c3b16d223e017e",
+      "zebra_bearings/raw/observation088-1.parquet": "7dbcafada56e5a115f7faaed3fc7bac4df4571fb6f4ee0475b46168858f7b7cf",
+      "zebra_bearings/raw/observation088-10.parquet": "a38fa10ae36f52087cc633e5d448fd925e4958a7c5610e8cfdcb93758d15952b",
+      "zebra_bearings/raw/observation088-11.parquet": "5d4a20700eb3bff4a79ca54133cd2d2fd26532e16b64b074d6dfd06997a8d9a4",
+      "zebra_bearings/raw/observation088-12.parquet": "8fdbff49f1abf9ee6219795d2ef30303a8cb718a40a7d1c317ca7558c8e49899",
+      "zebra_bearings/raw/observation088-13.parquet": "f0e3cb808f6c7921cd95dcbfd4fd655896a06dfe56783e081c6e2ace3a3f53eb",
+      "zebra_bearings/raw/observation088-14.parquet": "6405d60e6037c2c66460586df41be54a563e30c3a5ceb240f2894fa1ac74a55c",
+      "zebra_bearings/raw/observation088-15.parquet": "25bbadfd189c77e8dc0b1b8ef8b468a115eb3f9e86171858651a8b6f52860ca4",
+      "zebra_bearings/raw/observation088-16.parquet": "5e54e45feace1d3b090605136a8c1782b0a520a1b4cf44e140db78daf2059538",
+      "zebra_bearings/raw/observation088-17.parquet": "8543418cd2ca19e11aa1080b0f123f2620623c02190741230dde35cc8fc798b2",
+      "zebra_bearings/raw/observation088-2.parquet": "c4206d9b977aeb761d9c99dbf193cd6691ff46ec23f56ffb4b11a83060a19271",
+      "zebra_bearings/raw/observation088-3.parquet": "f1c22717c6168f11d925d2bb7a012b79ad02bdb3bf70fa78ef5f8e6bf42ba631",
+      "zebra_bearings/raw/observation088-4.parquet": "989d098018db81079c3f4680416ea63a77cd0e471ca6ef072db64793dfba7af8",
+      "zebra_bearings/raw/observation088-5.parquet": "cf7c327ac064f8c331fa7002ada51ecdcebfaafb83a75fe5b1f43e0bb09cebe6",
+      "zebra_bearings/raw/observation088-6.parquet": "58b07d05619eee249371d255aba6016057dd78afd66d85302c5587b92ba78f7b",
+      "zebra_bearings/raw/observation088-7.parquet": "f22b91eb524142b6b2d54c8d84b2b713f4edb19ce46db282957429444198eefa",
+      "zebra_bearings/raw/observation088-8.parquet": "6a0175fd6e7151830c888eeb38cbf9414df728be4368dcb6c09f36771136fbd2",
+      "zebra_bearings/raw/observation088-9.parquet": "9458cac455479de27905d650b7da76e0383c6dcce11e518d30358e890006c006",
+      "zebra_bearings/scare_frames.csv": "b6e21ba718753f3d51ad4e37200777d2f5688ba76f606a192b1122554383aa4a",
+      "zebra_bearings/spp_ids.csv": "71fbd52282dba11827b54b5d89e283d5c74a9b5820c703658a7762abf80469df"
+    },
+    "zebra_fit_dir": {
+      "zebra_consensus_same_predictors_course.nc": "51a52aaecaee2ae78d5d1ba1745015d2108f360f90d6278de94bd3e75f60c436"
+    }
+  },
+  "fonts": {
+    "font_family": "Arial",
+    "files_sha256": {
+      "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
+      "arialbd.ttf": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4",
+      "arialbi.ttf": "2f371cd9d96b3ac544519d85c16dc43ceacdfcea35090ee8ddf3ec5857c50328",
+      "ariali.ttf": "70ade233175a6a6675e4501461af9326e6f78b1ffdf787ca0da5ab0fc8c9cfd6"
+    },
+    "resolved": {
+      "normal": {
+        "file": "arial.ttf",
+        "sha256": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833"
+      },
+      "bold": {
+        "file": "arialbd.ttf",
+        "sha256": "4044aa6b5bebbc36980206b45b0aaaaa5681552a48bcadb41746d5d1d71fd7b4"
+      }
+    }
+  },
+  "rasterization": {
+    "tool": "pdftoppm",
+    "dpi": 150
+  },
+  "seeds": {
+    "zebra": {
+      "ppc_stats": 123,
+      "ppc_direction_stats": 123,
+      "ppc_individual_alignment": 123,
+      "density_curves": 1,
+      "joint_density": 3
+    }
+  },
+  "details": {
+    "zebra_ppc.png": {
+      "model": "+ neighbor distance",
+      "fit": "zebra_consensus_same_predictors_course",
+      "n_steps": 5652,
+      "gate": {
+        "divergences": 0,
+        "flagged": 0,
+        "max_r_hat": 1.002917492674119,
+        "min_ess_bulk": 2520.2806219430427
+      },
+      "pdf_fonts": [
+        "Arial-BoldMT",
+        "ArialMT"
+      ]
+    },
+    "zebra_concentrations.png": {
+      "model": "+ neighbor distance",
+      "fit": "zebra_consensus_same_predictors_course",
+      "n_steps": 5652,
+      "gate": {
+        "divergences": 0,
+        "flagged": 0,
+        "max_r_hat": 1.002917492674119,
+        "min_ess_bulk": 2520.2806219430427
+      },
+      "pdf_fonts": [
+        "Arial-BoldMT",
+        "ArialMT"
+      ]
+    },
+    "zebra_density_curves.png": {
+      "model": "+ neighbor distance",
+      "fit": "zebra_consensus_same_predictors_course",
+      "n_steps": 5652,
+      "gate": {
+        "divergences": 0,
+        "flagged": 0,
+        "max_r_hat": 1.002917492674119,
+        "min_ess_bulk": 2520.2806219430427
+      },
+      "pdf_fonts": [
+        "Arial-BoldMT",
+        "ArialMT"
+      ]
+    },
+    "zebra_joint_density.png": {
+      "model": "+ neighbor distance",
+      "fit": "zebra_consensus_same_predictors_course",
+      "n_steps": 5652,
+      "gate": {
+        "divergences": 0,
+        "flagged": 0,
+        "max_r_hat": 1.002917492674119,
+        "min_ess_bulk": 2520.2806219430427
+      },
+      "pdf_fonts": [
+        "Arial-BoldMT",
+        "ArialMT"
+      ]
+    }
+  },
+  "outputs_sha256": {
+    "zebra_ppc.png": "19edb8b76a2d9240e00ed22c221c9da5d7e18a82a179e051b07feef1fd5a3a6a",
+    "zebra_concentrations.png": "114568925e0352ac89c615aa9d9fe2464b51cac0ba1d9f58aebfa5051c2f3c84",
+    "zebra_density_curves.png": "85c25697b46ed906ea381c6fb4b56494bf0ea7f0e0d22500e3c2b0d9e3a596f1",
+    "zebra_joint_density.png": "d487c6f68b39d741c549407a056003cc1831abf728af8e4e80986273c609710a"
+  },
+  "source_sha256": {
+    "notebooks/zebra_group_escape/figures.py": "c9ce1882a14a7676100d5a7b3638c13581a3bfa697e53d436d30efa4fc135a5b",
+    "notebooks/zebra_group_escape/models.py": "208218caa97d0d63d4bc07b753a65b726fcb189c2f58c3a1c1483b5cfee266ff",
+    "notebooks/zebra_group_escape/plots.py": "934a81e9de4f3d8b254edfa03c72e4a9075464a2ac958be349dd94037ce071be",
+    "notebooks/zebra_group_escape/plot_common.py": "464a60e5298d45c61cbaf661adae6dde138e9fe438bfe52ed46e6cea0b018ef3",
+    "notebooks/zebra_group_escape/map_plots.py": "cc8d34ce1428662550c9f27d63e48cd4a691eece4bf0540a0690c5865dca9269",
+    "notebooks/zebra_group_escape/design_plots.py": "0da968300645729cd2c6b69fe0e6a59ecdf6bb8446f426a48439cbed9499af62",
+    "notebooks/zebra_group_escape/ppc_plots.py": "8b9c8d16c56575b7e427a780632d93dbb8941b2716bcc82314620e658b42e02e",
+    "notebooks/zebra_group_escape/result_plots.py": "8d8d01405ac35ae525d789fcfcaf6769c8332d6bc5204a460d808328eb0ce2f4",
+    "notebooks/zebra_group_escape/posthoc.py": "6ca2539e95e01c73451f1a7a901e69055de283ea5e5105840b0033051065a65d",
+    "notebooks/zebra_group_escape/step_terms.py": "9c22bec050126c8dbc9b29a8719c8f41503d8dd08a1f06e5f8bfe4740c99200f",
+    "notebooks/zebra_group_escape/model_comparison.py": "0691802d1ccb1f3f0f225911262b40a99ea7752f95816b380a61ad9b4b274274",
+    "notebooks/zebra_group_escape/consensus.py": "291eba09eb9d78e4dd6f2117c5e3481702321a7290544ffc7f2cb28d115c30f3",
+    "notebooks/zebra_group_escape/consensus_results.py": "365bb68ed45cc39643327379d6e3f515442897a0ddd85aa55946edb80915b2bf",
+    "notebooks/zebra_group_escape/joint_density.py": "aaca8f5effb0fae59f35de0e94c213a6f96406687b504604ab7e3472a8159531",
+    "notebooks/zebra_group_escape/ppc.py": "da965cb49d9e7dcb0bf2f5bffaaaa636b1826b8cf3cd5f2094ef4fe012bc48f7",
+    "notebooks/zebra_group_escape/decomposition/__init__.py": "42cd2805c6cb0a5c9b42fffbf9efeeadfa253cc8de2f355543c6b07854a2d90f",
+    "notebooks/zebra_group_escape/data.py": "e8ca185a57dfe359888d5dd9d55a4f136f61a79219c378c7024e2a4b9eb09002",
+    "unwrap/loo.py": "e70a7c3f2b5e24673875607beee18f572907a31e6dd8135ecf12f8d2560c4991",
+    "unwrap/integrals/adaptive/__init__.py": "812c8660cb3eba1f3bebd0314fb0befcdb58299ab34a69ec5454a979103cb5ab",
+    "unwrap/integrals/vonmises.py": "e848fb709074c036e3bb55ac32520785014a386e35731af6ee59cc6ad569b595",
+    "unwrap/posterior.py": "323fcdff30b07e9cc9d1b5e8b4dd1e0473b350b299eccac7e728855f53c51717",
+    "unwrap/circular.py": "56edef6357de1bbada6287238e0a0d3305758efc92e3ef004681eae313ba81a3",
+    "unwrap/intervals.py": "3981b772909e0a2c6b295cd8dcf3e35a56481e389bd7af77259ab04174eecbe5",
+    "unwrap/vonmises.py": "5b54daf256f6ad17c86dc0c6d0a0bf77bccd6234fb5011a914db80378b6cd5ca",
+    "unwrap/predictive.py": "82d5679419c725fc092a3a84e32a6721aa19d43ae1629c3f53f1635b5f7bf70e",
+    "unwrap/plots/__init__.py": "c1819a7b553b0a3e94dd57bb53025dfca32b1e73bc6b0f71b26eeed96aff5b6f",
+    "unwrap/pinned.py": "ed2fedeb619c3dc37d9f6655ec0e524ec0092784e36c42a2d5a2a7285fd152b1",
+    "unwrap/plots/export.py": "c5d3b1a3d808fa828df1e368663020bb1030a65daca875bc72bd027dc46bd968"
+  },
+  "python": "3.12.3",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "arviz": "1.3.0",
+    "xarray": "2026.12.0",
+    "bambi": "0.22.0",
+    "pymc": "6.5.0",
+    "pytensor": "3.4.1",
+    "seaborn": "0.13.2"
+  },
+  "pdftoppm": "pdftoppm version 24.02.0"
+}

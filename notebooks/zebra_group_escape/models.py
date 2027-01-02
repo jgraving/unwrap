@@ -1,9 +1,9 @@
-"""The models of the zebra group-escape study.
+"""Models of the headings relative to the neighbors, without the previous heading.
 
-``zebra_group_escape.ipynb``, ``fit.py``, ``posthoc.py`` and ``figures.py``
-build the models from here, so they cannot drift apart. They model the step
-table from :func:`data.build_step_table`; every model has the same
-response (the step's travel direction), so PSIS-LOO compares them directly.
+The study uses "Approach only" from here (:mod:`consensus` has its other models). The other
+four, with predictors of one concentration, were the models of the study before it included
+the zebra's previous heading. The scripts in ``checks/`` and the correlated-steps study use
+them. They model the step table from :func:`data.build_step_table`.
 
 * :data:`MODELS`: the five nested concentration models, ``name -> (response,
   mu formula rhs, kappa formula rhs, question)``, with their fit-cache codes
@@ -16,8 +16,8 @@ from __future__ import annotations
 import numpy as np
 
 #: ``name -> (response, mu formula rhs, kappa formula rhs, question)``.
-#: Every model takes the group direction as an offset in the mean (a fixed
-#: coefficient of 1, so a zebra's mean direction is the group direction plus
+#: Every model takes the neighbor direction as an offset in the mean (a fixed
+#: coefficient of 1, so a zebra's mean direction is the neighbor direction plus
 #: a fitted shift) and adjusts the concentration for the approach (0
 #: before, 1 after), the flight and the zebra's speed (``SpeedZ``,
 #: standardized log of m/s: moving animals travel straighter, and moving
@@ -211,7 +211,7 @@ def model_priors(mu_rhs, kappa_rhs):
     scale.
 
     Flight terms of the pooled models (fixed effects, differences from
-    flight 066): VonMises(0, 2) on the shift from the group direction and
+    flight 066): VonMises(0, 2) on the shift from the neighbor direction and
     Normal(0, 2) on the concentration.
     """
     import bambi as bmb
@@ -222,7 +222,7 @@ def model_priors(mu_rhs, kappa_rhs):
     if "Approach" in mu_rhs:
         pri["Approach"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
     if "Observation" in mu_rhs:
-        # Flight differences in the shift from the group direction: as mild
+        # Flight differences in the shift from the neighbor direction: as mild
         # as the approach shift.
         pri["Observation"] = bmb.Prior("VonMises", mu=0, kappa=2.0)
     pri["1|Track"] = re_mu

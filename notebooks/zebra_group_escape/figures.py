@@ -5,15 +5,15 @@
 
 ``composite`` (the default) rebuilds the paper's zebra figure from
 stored data only: the aerial mosaic, the posture trajectories, the per-frame
-bearings, two drone frames, and the five step-level group fits of the
-notebook, all pinned to ``jgraving/unwrap-data`` revisions with SHA-256
+bearings and two drone frames from ``jgraving/unwrap-data``, and the fits of
+the notebook from ``jgraving/unwrap-fits``, all pinned with SHA-256
 checksums. Nothing is sampled, refit, or downloaded outside those revisions.
 
 * a  the map of the 5 m steps on the mosaic (``plots.draw_step_map``) with
      two circular callouts of real drone frames and the postures on them;
 * b  one step's predictors from the pose data (outlined poses, 3 nearest);
 * c-l  the step-level group models (see :data:`GROUP_CAPTION`), from
-     summaries of the fits computed by ``posthoc`` (cached on disk, see
+     summaries of the fits computed by ``consensus_results`` (cached on disk, see
      ``summary_cache``; JAX is used when it is installed, on a GPU if there
      is one).
 
@@ -24,8 +24,7 @@ their image objects), a PNG preview rendered from the PDF, self-contained
 HTML with the caption, and a provenance JSON recording fonts, package
 versions, input hashes and the numerical summaries.
 
-``supplements`` draws two supplementary figures from the "+ neighbor
-alignment" fit (see the section of that name below).
+``supplements`` draws the supplementary figures from the fit of the full model (see the section of that name below).
 
 Run from the repository root; see ``FIGURE.md`` in this folder for
 provenance.
@@ -34,7 +33,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import os
 import hashlib
 import importlib.metadata
 import io
@@ -69,6 +67,8 @@ NB = HERE.parent
 ROOT = NB.parent
 if str(NB) not in sys.path:
     sys.path.insert(0, str(NB))  # the study package
+from zebra_group_escape import consensus  # noqa: E402
+
 ASSETS = NB / "zebra_group_escape" / "assets"
 
 #: jgraving/unwrap-data revision carrying the map data, the zebra
@@ -267,88 +267,11 @@ SCARE_FRAME_NOTE = (
 # ---------------------------------------------------------------------------
 # Panels c-l: the step-level group models
 # ---------------------------------------------------------------------------
-#: The five cached step-level fits of zebra_group_escape.ipynb ("Approach only", "+ focal speed",
-#: "+ neighbor speed", "+ neighbor distance", "+ neighbor alignment") on 5 m steps, pooled over the
-#: four flights, on a log kappa link: every concentration predictor (own
-#: speed, neighbor speed, neighbor distance, neighbor alignment) has an
-#: approach interaction and a per-zebra slope, and focal speed also enters as
-#: a quadratic (tracking glitches masked, see ``data.mask_glitches``). They
-#: are read from ``--group-fit-dir`` (default: ``<data-root>/fit_cache``);
-#: nothing is refit, and the files are checked against these hashes. The
-#: earlier all-neighbor fits (``zebra_masked5m_M0..M4``, log1p) are in
-#: unwrap-data (jgraving/unwrap-data#26 and the branch zebra-masked5m-m3).
-#: The default fits take their group predictors from each step's 3 nearest
-#: neighbors (``data.NEIGHBOR_K``) and enter own speed, neighbor speed (a
-#: shifted geometric mean, ``data.NEIGHBOR_DISPLACEMENT_SHIFT_M``) and
-#: neighbor distance on the log scale, with own speed as a straight line
-#: and neighbor alignment as the angular spread of their headings
-#: (``zebra_masked5m_k3_log_lin_spread_M0..M4``), sampled at unwrap 4d7c22a
-#: on 161 (seed 42, 4 x 2,000 draws, target_accept
-#: 0.95) and pinned in jgraving/unwrap-fits (:data:`GROUP_FIT_REPO`)
-#: (:data:`GROUP_FIT_REVISION`; all five, so
-#: ``GROUP_FIT_M3_REVISION`` is the same commit). The earlier
-#: ``zebra_masked5m_k3_M0..M4`` (log1p, arithmetic-mean neighbor speed) are
-#: in unwrap-data 10b10ab.
-GROUP_FIT_PREFIX = "zebra_masked5m_k3_log_lin_spread"
-GROUP_FIT_REPO = "jgraving/unwrap-fits"
-GROUP_FIT_REVISION = "4985ac2550699f78043814232555b890acdeb960"
-GROUP_FIT_M3_REVISION = "4985ac2550699f78043814232555b890acdeb960"
-GROUP_FIT_M3_BRANCH = "main"
-GROUP_FIT_HASHES = {
-    "zebra_masked5m_k3_log_lin_spread_M0.meta.json":
-        "cb856d562b98db3109e032f14ad59540688b6536df92a57cdd3380e989ae4a39",
-    "zebra_masked5m_k3_log_lin_spread_M0.nc":
-        "8b2cdae064550a2dc27df6258784633f489fc927a4f3a41a0b9936633dd98476",
-    "zebra_masked5m_k3_log_lin_spread_M1.meta.json":
-        "afa8ef01b0bc7ef3e71d1d7786591be2281ec349b97f984f88e26d6a54bc8381",
-    "zebra_masked5m_k3_log_lin_spread_M1.nc":
-        "7c31c60480dd56b70a0519d16d2caecb587505d13215a4b1415df6c2be2d5097",
-    "zebra_masked5m_k3_log_lin_spread_M2.meta.json":
-        "c597a0c6368228e475543eb0baee610431733f173c001c925ff0e130a96f01a7",
-    "zebra_masked5m_k3_log_lin_spread_M2.nc":
-        "1962e298e46a85f25941aaecf2d386efe38870b26744462c8da703ffd017c977",
-    "zebra_masked5m_k3_log_lin_spread_M3.meta.json":
-        "82dcdb6679208cd418c6e0148350d072826e619dbb01c52aea334cbad2558da5",
-    "zebra_masked5m_k3_log_lin_spread_M3.nc":
-        "06f230e87ce7f4e1504780d4f2931fc0b8d45a2da0728c4cffcf4a82d3c39dfe",
-    "zebra_masked5m_k3_log_lin_spread_M4.meta.json":
-        "448e6f672924d66e5d680826151a677b329e01ed0d91ee0e89f8c095c7496d65",
-    "zebra_masked5m_k3_log_lin_spread_M4.nc":
-        "6a3c0e3a23864972835f3a2ab7e7d811040d449a8e1f72649eaec052a5fa40c5",
-}
-#: The all-neighbor fits (``UNWRAP_ZEBRA_NEIGHBOR_K=all``; the sensitivity
-#: analysis) with the same log-scale, linear-speed predictors, pinned in
-#: unwrap-fits (all five in one commit):
-GROUP_FIT_PREFIX_ALL = "zebra_masked5m_log_lin_spread"
-GROUP_FIT_REVISION_ALL = "4985ac2550699f78043814232555b890acdeb960"
-GROUP_FIT_M3_BRANCH_ALL = "main"
-GROUP_FIT_M3_REVISION_ALL = "4985ac2550699f78043814232555b890acdeb960"
-GROUP_FIT_HASHES_ALL = {
-    "zebra_masked5m_log_lin_spread_M0.meta.json":
-        "8ad727f0f038464242a19395ef0b131379286d21087dfb36f0cce9c25f536335",
-    "zebra_masked5m_log_lin_spread_M0.nc":
-        "7517a2176048136ab5d0575287a6bba8e6b32cdbf30746bf42ffba3780507c16",
-    "zebra_masked5m_log_lin_spread_M1.meta.json":
-        "04cea83f973d5cf92bb51bec89842c5ffd7a860593f2678e4c9a265604ce7dcb",
-    "zebra_masked5m_log_lin_spread_M1.nc":
-        "3f9981ef995c5f1be345402a695f40debca045ab78b97a473f770b9f69400043",
-    "zebra_masked5m_log_lin_spread_M2.meta.json":
-        "47b86a2a8b6ac22d4f5e358d9bf7b0bdd9452097f1e3c31906089d4cd729295f",
-    "zebra_masked5m_log_lin_spread_M2.nc":
-        "dc6fc7651f47294e533e79d552d553a05b229fdf538f815ef544fbf765c96c94",
-    "zebra_masked5m_log_lin_spread_M3.meta.json":
-        "58f542b1a758206cf654ad9894a742da97c98c6f4a773def7797dba222248aa0",
-    "zebra_masked5m_log_lin_spread_M3.nc":
-        "f62da9637d674bcd05e89815ad29bda5e6e83e6486e6ea84f03c35bcf4b6025c",
-    "zebra_masked5m_log_lin_spread_M4.meta.json":
-        "835242ce9d80183457516e3f17bc48b377cc3e608580d6ede263e113ac6eb264",
-    "zebra_masked5m_log_lin_spread_M4.nc":
-        "e27d68b80cf187c8b90430a8f905e866f16476930bc5c3797f759dfe3e152e01",
-}
-if os.environ.get("UNWRAP_ZEBRA_NEIGHBOR_K", "").strip().lower() == "all":
-    GROUP_FIT_PREFIX, GROUP_FIT_REVISION = GROUP_FIT_PREFIX_ALL, GROUP_FIT_REVISION_ALL
-    GROUP_FIT_M3_REVISION, GROUP_FIT_HASHES = GROUP_FIT_M3_REVISION_ALL, GROUP_FIT_HASHES_ALL
-    GROUP_FIT_M3_BRANCH = GROUP_FIT_M3_BRANCH_ALL
+#: The fits of panels f to j, by file name: those of ``consensus.STUDY_FITS``, pinned in
+#: jgraving/unwrap-fits (``consensus.PIN_REVISION``, ``consensus.PIN_SHA256``). They are read from
+#: ``--group-fit-dir`` and checked against these hashes. Nothing is refitted.
+GROUP_FIT_HASHES = {Path(name).name: value for name, value in consensus.PIN_SHA256.items()}
+GROUP_FIT_REVISION = consensus.PIN_REVISION
 #: Flight whose compass directions panels e-h show (the mapped flight).
 GROUP_DIRECTION_OBS = "observation088"
 GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
@@ -495,7 +418,7 @@ def enlarge_rect(rect):
     return (enlarge_x(x0), enlarge_y(y0), enlarge_x(x1), enlarge_y(y1))
 
 
-G_DAG_RECT = enlarge_rect((670.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
+G_DAG_RECT = enlarge_rect((674.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_FOLLOW, G_LOO_RECT, G_FOREST = (
     enlarge_rect(stretch_rect(r)) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN,
                                             G_TS_FOLLOW, G_LOO_RECT, G_FOREST))
@@ -573,19 +496,15 @@ GROUP_CAPTION = (
     'R of the three) and the relative heading (the step, blue, against the '
     'neighbor direction, dark gray, with the angle between them shaded), all on '
     'a simplified map of vegetation (green) and bare ground from the frame. '
-    "(d) The causal question. The approach "
-    'can change heading concentration directly, or through the state of the group: speed, '
-    "neighbor distance and neighbor alignment (mediators). The dashed double-headed edge marks "
-    "two variables with shared causes that the data cannot separate, the focal individual's speed "
-    "and its neighbors' speed, so they enter the decomposition (g) as one mediator (shaded box). "
-    'Terms used throughout: '
-    'the neighbor direction and neighbor alignment are the circular mean and '
-    'resultant length of the other individuals\' body orientations; the '
-    'relative heading is an individual\'s heading minus the neighbor direction; '
-    'heading concentration is how concentrated relative headings are around 0 (the von '
-    'Mises kappa in the model, the resultant length A(kappa) in the data). '
-    'Speed and neighbor distance also affect neighbor alignment, so the models '
-    'adjust for them. (e) One approach, measured as the models measure a '
+    "(d) The causal diagram. The approach can change a step's heading directly, or through the "
+    'mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, '
+    "and the individual's own previous heading. Every mediator can affect the heading. The direct "
+    'effect includes a change in the group mean direction, which the model estimates for each flight '
+    "before and after the approach. The focal individual's speed and its neighbors' speed rise "
+    'together, and the data cannot separate them, so they enter g as one mediator. '
+    'Terms used throughout: the neighbor direction and neighbor alignment are the circular mean '
+    "and resultant length of the neighbors' body orientations; the relative heading is an "
+    "individual's heading minus the neighbor direction. (e) One approach, measured as the models measure a "
     'step: every second, each individual gets a 5 m step centered on that '
     'moment (the frame window is widened equally both ways until its ends '
     'are 5 m apart; none while it stands or across a tracking gap), and the '
@@ -602,70 +521,48 @@ GROUP_CAPTION = (
     'unrelated to them, negative when they point away) over centered 30 s '
     'windows, per individual (thin) and pooled (thick). Time is in minutes '
     'from the approach (dashed line). '
-    '(f-j) Each track was resampled '
-    "into 5 m steps; the response is each step's heading, and the group "
-    "direction, neighbor alignment, neighbor distance and neighbors' speed are "
-    "taken over that step's frames from its 3 nearest neighbors (by mean "
-    "distance over those frames; all of them when fewer were tracked). "
-    'The mean direction is the neighbor direction '
-    'plus a shift for the approach and the individual (flights pooled). log '
-    'kappa is linear in the approach, the standardised log speed, the '
-    "standardised log neighbors' speed (the geometric-mean speed "
-    'of the 3 nearest neighbors), the standardised log neighbor distance (the '
-    'geometric-mean distance to the 3 nearest neighbors) and the standardised '
-    'neighbor alignment (entered as the angular spread of the neighbors\' '
-    'headings, sqrt(2(1 - R)), with its sign reversed; the figure shows R), each '
-    'with its approach interaction, with a per-individual intercept and '
-    'per-individual slopes on the approach and each predictor. (f) Model '
-    'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density '
-    '(ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals, from a model with the approach only, adding one at a time the focal '
-    'individual\'s speed, the neighbors\' speed, the neighbor distance and '
-    'the neighbor alignment.'
-    ' (g) What drives the approach response: the predictive density at the '
-    'neighbor direction (heading 0) at the population level before '
+    '(f-j) Each track was resampled into 5 m steps; the response is the heading of each step that '
+    'directly follows another ({steps} steps), and the predictors are taken over the frames of the step '
+    'from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were '
+    'tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its '
+    'angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle '
+    "to the individual's own previous heading, weighted by the kappa of persistence; and the same for "
+    'the group mean direction, which the model estimates for each flight in each period. (f) Model '
+    'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
+    'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
+    'individuals. The bottom row is the model of b, which only compares the two periods: each individual has its own '
+    'mean direction around the group mean direction. Each row above it adds one feature to the model below, first those of the '
+    'individual itself and then those of its neighbors: the previous heading (which replaces the mean direction of each individual), '
+    "the individual's speed (which can change persistence, the concentration around the group mean direction and, from the next row on, "
+    "following), the neighbor direction, the neighbor alignment (which multiplies the kappa of following, so that neighbors that "
+    "face different ways count less), the neighbors' speed and the neighbor "
+    'distance (which can change following). In every model, the concentrations can change with the approach and '
+    'differ between individuals. Features are added in a fixed order, from the movement of the individual itself to that of its '
+    'neighbors. Each gain is therefore conditional on the features below it and does not rank the features by importance. '
+    '(g) What drives the approach response: the predictive density at the '
+    'neighbor direction at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
-    'it; each label has the color of its bar): the direct effect of the approach itself, the mediators together '
-    '(the indirect effect), split into the changes in speed, neighbor distance '
-    'and neighbor alignment (lighter bars), and the total effect from before '
-    'to after the approach, under the line. Speed '
-    "combines the focal individual's speed and its neighbors' speed: the two "
-    'rise together when the group flees (correlation {speed_corr} over all steps), so '
-    'the data cannot separate their '
-    'contributions and they are moved as one. {decomposition} The split '
-    'follows causal Shapley values (Heskes et al. 2020) under the ordering '
-    'approach, then the mediators as one block, then heading '
-    'concentration: the approach and the mediator block share the total '
-    'effect (direct and indirect); within the block, each mediator\'s share '
-    'is its Shapley value under an interventional rule, with the unmoved '
-    'mediators kept at their pre-approach values. The parts '
-    'add up to the total. The per-mediator split is an attribution, not a '
-    'path-specific effect, because the mediators have no known order. The '
-    'direct effect is the change in heading concentration if the approach '
-    'happened and nothing else about the group changed. The approach\'s '
-    'effect on heading concentration runs through the mediators (speed, '
-    'neighbor alignment and neighbor distance), whose combined contribution '
-    'exceeds the total; the direct effect is negative: at the same speed, '
-    'neighbor distance and neighbor alignment, headings were less concentrated '
-    'around the neighbor direction after the approach than before. '
-    'Limitations: the '
-    'focal individual and its neighbors influence each other, and the '
-    'environment is not measured. The log-kappa coefficients are in the supplement. '
+    'it; each label has the color of its bar): the direct effect of the approach, the mediators together '
+    '(the indirect effect), the contribution of each mediator (lighter bars), and the total effect, above the '
+    "line. The direct effect includes a change in the estimated group mean direction. Speed combines the focal individual's speed and its neighbors' (correlation {speed_corr} over all "
+    'steps). {decomposition} The split follows causal Shapley values (Heskes et al. 2020) under the ordering '
+    'approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator '
+    'that is not moved keeps its value from before the approach. The contributions of the mediators are an '
+    'attribution, not path-specific effects, because the mediators have no known order. '
+    'Following rose from a concentration of {following} and persistence from {persistence} (typical '
+    "individual, geometric mean over each period's steps). "
+    'Limitations: the focal individual and its neighbors influence each other, and the '
+    'environment is not measured. '
     '(h-j) Predictive density at the '
-    'neighbor direction (heading 0, rad^-1) at the population level '
+    'neighbor direction (rad^-1) for a typical individual '
     'against speed (h; the individual\'s and its neighbors\' speed set '
     'together), neighbor distance (i) and neighbor alignment (j), log axes for '
     'h and i; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
-    'density over the other predictors at their values observed in that period, '
-    'so it is an average over them, not a slice at fixed values of them; '
-    'posterior mean and 90% HDI band; dashed line, '
-    'uniform density 1/(2π). Going from where the orange curve sits over the '
-    'pre-approach steps to where the purple curve sits over the post-approach '
-    'steps combines the move along each curve (that predictor\'s contribution) '
-    'and the gap between the curves (the other contributions and the direct '
-    'effect). Below each panel, the distribution of the steps over the '
+    'density over the other predictors, the previous heading and the group mean direction at their values '
+    'observed in that period; posterior mean and 90% HDI band; dashed line, '
+    'uniform density 1/(2π). Below each panel, the distribution of the steps over the '
     'predictor in each period (Gaussian kernel density of logit alignment, '
     'mapped back to the 0-1 scale, median alignment {medians}; of log speed and log '
     'distance, per unit log value), over the range of the period\'s curve. '
@@ -673,21 +570,17 @@ GROUP_CAPTION = (
     'density drawn outward from a gray ring) at both ends and the midpoint '
     '(geometric for h and i) of each period\'s curve, each tied to its point on '
     'the curve, the period whose curve is higher in the upper row. '
-    'Each individual\'s curves and the same density over pairs of predictors '
-    'are in the supplement, and the '
-    'observed densities are compared with the model in the supplementary posterior predictive '
-    'check. The models place the von Mises mean directly on the linear '
-    'predictor (identity link); directions are wrapped to (-180°, 180°] for'
-    ' display only. Panels g-j come from the full model (4 chains x '
-    '2,000 draws, zero divergent transitions).'
+    'Panels g-j come from the full model (4 chains x '
+    '2,000 draws, zero divergent transitions). The supplement has the concentrations and the curves of '
+    'each individual, the density over pairs of predictors, and the posterior predictive check.'
 )
 
 
 def group_caption(g):
     """:data:`GROUP_CAPTION` with the numbers that come from the fits filled
     in from the group context ``g``: panel g's total, direct and indirect
-    effects (posterior mean and 90% HDI), panel h's median neighbor
-    alignment of each period and the Pearson correlation of own and
+    effects and the two concentrations (posterior mean and 90% HDI), the median neighbor
+    alignment of each period, the number of steps and the Pearson correlation of own and
     neighbors' speed (``SpeedZ``, ``NeighborSpeedZ``) over all steps."""
     c = g["decomposition"]["contrib"].set_index("factor")
     df = g["df"]
@@ -702,9 +595,18 @@ def group_caption(g):
     text = (f"Total effect {fmt('Total')}, direct {fmt('Direct')}, indirect "
             f"(all mediators together) {fmt('Indirect')} (rad^-1, posterior "
             "mean [90% HDI]).")
+    w = g["weights"].set_index(["part", "quantity"])
+
+    def change(part):
+        return " to ".join("{:.1f} [{:.1f}, {:.1f}]".format(*w.loc[(part, f"kappa {when}"), ["mean", "lo", "hi"]])
+                           for when in ("before", "after"))
+
     return (GROUP_CAPTION.replace("{decomposition}", text)
             .replace("{medians}", f"{med[0]:.2f} before, {med[1]:.2f} after")
-            .replace("{speed_corr}", f"{speed_corr:.2f}"))
+            .replace("{speed_corr}", f"{speed_corr:.2f}")
+            .replace("{steps}", f"{len(df):,}")
+            .replace("{following}", change("following"))
+            .replace("{persistence}", change("persistence")))
 
 
 def prepare_inputs(root, *, download=False):
@@ -757,16 +659,13 @@ def check_assets():
 # Data
 # ---------------------------------------------------------------------------
 def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fit=None):
-    """Load and check the five step-level fits and build the model panels' data.
+    """Load and check the fits of the step headings and build the model panels' data.
 
-    The fits are hashed (and checked against :data:`GROUP_FIT_HASHES`
-    where pinned), must have zero
-    divergences and pass the notebook's gate (bulk ESS >= 400 and R-hat
-    <= 1.01 on every estimate). The step table is rebuilt from the pinned
-    positions and bearings (the notebook's ``build_step_table``),
-    model selection is PSIS leave-one-zebra-out from the draws
-    (``posthoc.group_loo_comparison``), and the
-    panel summaries come from ``posthoc.group_summary_stats``.
+    Every fit is checked against :data:`GROUP_FIT_HASHES`, and must have no divergences and pass
+    the notebook's gate (bulk ESS >= 400 and R-hat <= 1.01 on every estimate). The step table is
+    rebuilt from the pinned positions and bearings. Model selection is PSIS
+    leave-one-zebra-out (``consensus.group_loo_comparison``), and the other summaries come from
+    ``consensus_results``.
 
     With ``cache_dir`` the summaries are read from disk when the fits, the
     step table and the code that computes them are unchanged
@@ -776,65 +675,32 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     import arviz as az
 
     from zebra_group_escape import data as preprocess
-    from zebra_group_escape import models, posthoc
+    from zebra_group_escape import consensus_results
     from zebra_group_escape.summary_cache import SummaryCache, table_hash
 
-    fit_dir = Path(group_fit_dir) if group_fit_dir else Path(root) / "fit_cache"
-    fit_hashes = {}
-    for name, expected in GROUP_FIT_HASHES.items():
-        path = fit_dir / name
-        if not path.is_file():
-            raise FileNotFoundError(
-                f"Missing {path}; pass --group-fit-dir (the notebook's "
-                f"fit cache, {GROUP_FIT_PREFIX}_M0..M4)")
-        fit_hashes[name] = sha256(path)
-        if expected is not None and fit_hashes[name] != expected:
-            raise ValueError(f"Checksum mismatch: {path}")
-
-    df = preprocess.build_step_table(data_root=Path(root))
+    fit_dir = Path(group_fit_dir) if group_fit_dir else consensus.fetch_fits() / "fit_cache"
+    fit_hashes = check_files(fit_dir, GROUP_FIT_HASHES, "zebra fits")
+    df_all = preprocess.build_step_table(data_root=Path(root))
+    df = preprocess.with_previous_heading(df_all)
     cache = SummaryCache(cache_dir, {"fits": fit_hashes, "steps": table_hash(df)})
-    fits, gates = {}, {}
-    for name, code in ((n, models.CACHE_CODES[n]) for n in models.MODELS):
-        idata = az.from_netcdf(fit_dir / f"{GROUP_FIT_PREFIX}_{code}.nc")
-        gate = cache(posthoc.fit_gate, idata, model=name)
-        if gate["divergences"] or gate["flagged"]:
-            raise ValueError(f"{name}: {gate['divergences']} divergences, "
-                             f"{gate['flagged']} estimates fail the notebook gate")
-        fits[name] = (None, idata)
-        gates[name] = {"divergences": gate["divergences"],
-                       "max_r_hat": gate["max_r_hat"],
-                       "min_ess_bulk": gate["min_ess_bulk"],
-                       "meta": json.loads((fit_dir / f"{GROUP_FIT_PREFIX}_{code}.meta.json")
-                                          .read_text())}
-    # Model selection: PSIS leave-one-zebra-out (each zebra's offsets
-    # integrated out).
-    loo = cache(posthoc.group_loo_comparison, fits, df)
-    best = fits["+ neighbor alignment"][1]
-    # Compass directions only mean something within one flight: panels e-h
-    # show the mapped flight, with its fitted flight offsets.
-    # f-i: all four flights pooled, speed averaged over the observed speeds.
-    rel = cache(posthoc.relative_heading_densities, best, df)
-    # f: each period across its own range of group alignment (the range
-    # drawn in g), speed (the zebra's and its neighbors' moved together) and
-    # neighbor distance: both ends and the midpoint.
-    over_range = posthoc.relative_densities_over_range
-    align_rel = cache(over_range, best, df, predictor="alignment", range_q=G_ALIGN_RANGE_Q)
-    speed_rel = cache(over_range, best, df, predictor="speed", range_q=G_ALIGN_RANGE_Q,
-                      min_value=G_MIN_SPEED)
-    distance_rel = cache(over_range, best, df, predictor="distance", range_q=G_ALIGN_RANGE_Q)
-    individuals = cache(posthoc.individual_density_curves, best, df)
-    # h, j: predictive density at the neighbor direction against speed.
-    speed_curves = cache(posthoc.speed_density_curves, best, df, min_speed=G_MIN_SPEED)
-    distance_curves = cache(posthoc.predictor_density_curves, best, df, predictor="distance")
-    effects = cache(posthoc.approach_effects, best, df)
+    fits = {name: az.from_netcdf(fit_dir / f"zebra_consensus_{file}.nc")
+            for name, (file, _) in consensus.STUDY_FITS.items()}
+    gates = cache(consensus.gate_table, fits)
+    failed = gates[(gates["divergences"] > 0) | (gates["flagged parameters"] > 0)]
+    if len(failed):
+        raise ValueError(f"fits that fail the notebook gate:\n{failed.to_string()}")
+    loo = cache(consensus.group_loo_comparison, fits, df)
+    best = fits[consensus.FULL]
+    curves, rel = {}, {}
+    for name in ("speed", "distance", "alignment"):
+        curves[name] = cache(consensus_results.density_curves, best, df, predictor=name, min_speed=G_MIN_SPEED)
+        rel[name] = cache(consensus_results.relative_densities, best, df, predictor=name, min_speed=G_MIN_SPEED,
+                          range_q=G_ALIGN_RANGE_Q)
     speeds, group_ts = preprocess.flight_time_series(GROUP_DIRECTION_OBS,
                                                      data_root=Path(root),
                                                      neighbor_k=G_TS_NEIGHBOR_K)
-    sel = df["Observation"] == GROUP_DIRECTION_OBS
-    scare = preprocess.load_scare_frames(Path(root))[GROUP_DIRECTION_OBS]
-    # g: the approach's total effect on the density at the group direction,
-    # split into direct and indirect effects and attributed to the mediators.
-    decomposition = cache(posthoc.approach_decomposition, best, df)
+    decomposition = cache(consensus_results.approach_decomposition, best, df)
+    weights = cache(consensus_results.weight_effect, best, df)
     if cache_dir is not None:
         print(f"Summaries: {len(cache.hits)} read from {cache_dir}, "
               f"{len(cache.misses)} computed")
@@ -842,7 +708,7 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
     if before_after_fit is not None:
         from zebra_group_escape import before_after
 
-        flight_individuals = before_after.individual_table(df)
+        flight_individuals = before_after.individual_table(df_all)
         idata = az.from_netcdf(before_after_fit)
         checks = before_after.sampling_checks(idata)
         if not checks["passed"]:
@@ -851,12 +717,8 @@ def load_group_context(root, group_fit_dir=None, cache_dir=None, before_after_fi
         extra["before_after_summary"] = {
             "fit_sha256": hashlib.sha256(Path(before_after_fit).read_bytes()).hexdigest(),
             "checks": checks, "flights": before_after.summarize(idata, flight_individuals)}
-    return {**extra, "df": df, "loo": loo, "rel": rel, "effects": effects,
-            "decomposition": decomposition,
-            "align_rel": align_rel, "speed_rel": speed_rel,
-            "speed_curves": speed_curves, "distance_curves": distance_curves,
-            "distance_rel": distance_rel, "individuals": individuals,
-            "gates": gates,
+    return {**extra, "df_all": df_all, "df": df, "loo": loo, "curves": curves, "rel": rel,
+            "decomposition": decomposition, "weights": weights, "gates": gates,
             "speeds": speeds, "group_ts": group_ts,
             "fit_dir": str(fit_dir), "fit_sha256": fit_hashes}
 
@@ -1593,10 +1455,9 @@ def draw_group_panels(page, g, sizes):
             page, g["before_after"], sizes, ring=G_BA_RING, ring_x=G_BA_RING_X, axes=G_BA_R,
             style_bar=style_panel_axes)
 
-    # d: the causal diagram (speed is adjusted for as a common cause).
+    # d: the causal diagram.
     ax_c = corner_axes(page, G_DAG_RECT, zorder=5)
-    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85, icons=True,
-                   response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
+    plots.draw_dag(ax_c, fontsize=sizes["degree"] * 0.85)
 
     # e: speed and neighbor alignment over the mapped flight, with the
     # observed mean resultant length of headings around the neighbor direction.
@@ -1648,29 +1509,29 @@ def draw_group_panels(page, g, sizes):
     for ax in (ax_s, ax_d, ax_a, ax_f):
         ax.yaxis.set_label_coords(-0.07, 0.5)
 
-    # g: contributions to the approach effect (the log-kappa
-    # coefficients are in the supplement, zebra_kappa_effects).
+    # g: contributions to the approach effect.
     ax_x = corner_axes(page, G_FOREST, zorder=5)
     style_panel_axes(ax_x, tick_color="0.22", tick_lw=1.0)
     plots.draw_decomposition(ax_x, g["decomposition"], ms=6.0, lw=1.2, xlabel=False,
                              summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
-    ax_x.set_xlabel("Predictive density (rad$^{-1}$)", fontsize=sizes["axis"],
+    ax_x.set_xlabel("Density at neighbor direction (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
-    # f: leave-one-individual-out comparison of the three models (ELPD
+    # f: leave-one-individual-out comparison of the models (ELPD
     # difference from the best, +/- 1 SE of the paired difference across
     # individuals).
     ax_e = corner_axes(page, G_LOO_RECT, zorder=5)
     style_panel_axes(ax_e, tick_color="0.22", tick_lw=1.0)
-    loo_t = g["loo"].sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    # From the full model, at the top, to the neighbor direction alone.
+    loo_t = g["loo"].set_index("model").loc[list(consensus.STUDY_FITS)[::-1]].reset_index()
     ye = np.arange(len(loo_t))
     ax_e.errorbar(loo_t["delta_elpd"], ye, xerr=loo_t["se_delta"].fillna(0.0),
                   fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
                   elinewidth=1.0, markersize=4.5)
     ax_e.axvline(0.0, ls=(0, (3, 2)), lw=0.8, color="0.45", zorder=0)
-    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)).replace(" & ", "\n& ") for m in loo_t["model"]],
+    ax_e.set_yticks(ye, [plots.MODEL_LABELS.get(str(m), str(m)) for m in loo_t["model"]],
                     fontsize=sizes["tick"] * 0.85)
     ax_e.set_ylim(len(loo_t) - 0.5, -0.5)
     ax_e.tick_params(axis="y", length=0)
@@ -1687,7 +1548,6 @@ def draw_density_sweeps(page, g, sizes):
     from zebra_group_escape import plots
 
     pre, post = plots.PRE_COLOR, plots.POST_COLOR
-    rel = g["rel"]
     grid = {"grid_color": "0.81", "grid_lw": 0.85}
     marks = (("pre", pre, plots.PRE_MARK, MS_GROUP_PRE, MS_EMP_PRE),
              ("post", post, plots.POST_MARK, MS_GROUP_POST, MS_EMP_POST))
@@ -1727,10 +1587,10 @@ def draw_density_sweeps(page, g, sizes):
     light = {k: plots.color_shades(c, 3, lo=0.45)[0] for k, c, *_ in marks}
     # In the order of panels e and g: speed, neighbor distance, alignment.
     panels = curve_panels(g)
-    theta = rel["theta"]
+    theta = g["rel"]["speed"]["theta"]
     th = np.append(theta, theta[0])
     mtop = max(r.max() for _, _, _, key, _, _ in panels
-               for k in ("pre", "post") for _, r in g[key][k])
+               for k in ("pre", "post") for _, r in g["rel"][key][k])
     # The polars sit in the curve axes' empty space: the curves keep their
     # size and the axes end as high as they can with every polar above the
     # curves and bands under it.
@@ -1811,7 +1671,7 @@ def draw_density_sweeps(page, g, sizes):
         # Polars between the strip and the curves, ordered by the
         # predictor, in two staggered rows (leaders from the upper row pass
         # between the polars of the lower one).
-        items = sorted((val, k, r) for k in ("pre", "post") for val, r in g[key][k])
+        items = sorted((val, k, r) for k in ("pre", "post") for val, r in g["rel"][key][k])
         n = len(items)
         upper = upper_period(curves, logx)
         edge = min((x1 - x0) / n - 0.8, G_MINI_EDGE)
@@ -2017,12 +1877,10 @@ def check_joint_clear(fig, cbar_parts, maps):
 
 #: The h-j panels: x label, curves, polar summaries, step column, log axis.
 def curve_panels(g):
-    return (
-        ("speed", "Speed (m/s)", g["speed_curves"]["pop"], "speed_rel", "Speed", True),
-        ("distance", "Neighbor distance (m)", g["distance_curves"]["pop"], "distance_rel",
-         "GroupDistance", True),
-        ("align", "Neighbor alignment", g["effects"]["density"], "align_rel",
-         "GroupAlignment", False))
+    return tuple((name, label, g["curves"][name]["pop"], name, column, logx) for name, label, column, logx in (
+        ("speed", "Speed (m/s)", "Speed", True),
+        ("distance", "Neighbor distance (m)", "GroupDistance", True),
+        ("alignment", "Neighbor alignment", "GroupAlignment", False)))
 
 
 #: Page y of the h-j x labels' bottom below the curve axes' bottom (the
@@ -2044,7 +1902,7 @@ def group_layout(g):
     panels = curve_panels(g)
     top = max(c[3].max() for _, _, curves, *_ in panels for c in curves.values())
     bottom = compact_curve_bottom(
-        [(rect, curves, g[key], logx) for (_, _, curves, key, _, logx), rect
+        [(rect, curves, g["rel"][key], logx) for (_, _, curves, key, _, logx), rect
          in zip(panels, G_CURVES)], top)
     scale = (G_MAP_BOTTOM - MAP_RECT[1]) / (MAP_RECT[3] - MAP_RECT[1])
     return {"gi_bottom": bottom, "top": top, "map_scale": scale,
@@ -2233,24 +2091,17 @@ def plot_step_panel(step_panel):
     return page.fig
 
 
-def plot_density_sweeps(df, *, rel, speed_curves, distance_curves, effects,
-                        speed_rel, distance_rel, align_rel):
+def plot_density_sweeps(df, curves, rel):
     """h-j: the predictive density at the neighbor direction against speed,
     neighbor distance and neighbor alignment, with the steps' kernel
     densities under each and the predicted relative headings as small
     polars (:func:`draw_density_sweeps`, the composite's code).
 
-    The arguments are the summaries :func:`load_group_context` computes from
-    the "+ neighbor alignment" fit with ``posthoc``:
-    ``relative_heading_densities`` (``rel``), ``speed_density_curves``
-    (``min_speed=G_MIN_SPEED``), ``predictor_density_curves`` (distance),
-    ``approach_effects`` and ``relative_densities_over_range`` for speed,
-    distance and alignment; ``df`` is the step table (for the kernel
-    densities). Returns the figure.
+    ``curves`` and ``rel`` hold, for each predictor, the output of
+    ``consensus_results.density_curves`` and ``consensus_results.relative_densities``;
+    ``df`` is the step table (for the kernel densities). Returns the figure.
     """
-    g = {"df": df, "rel": rel, "speed_curves": speed_curves,
-         "distance_curves": distance_curves, "effects": effects,
-         "speed_rel": speed_rel, "distance_rel": distance_rel, "align_rel": align_rel}
+    g = {"df": df, "curves": curves, "rel": rel}
     lay = group_layout(g)
     x0, x1 = G_CURVES[0][0] - 62.0, G_CURVES[-1][2] + 8.0
     y0 = min(G_MINI_ROWS) - G_MINI_EDGE / 2.0 - 6.0
@@ -2269,7 +2120,7 @@ def plot_joint_maps(df, joint):
     shared colour bars. A figure supplement to h-j of the main figure.
 
     ``joint`` maps each pair in :data:`G_JOINT_PAIRS` to
-    ``posthoc.joint_density_grid``'s output; ``df`` is the step table.
+    ``consensus_results.joint_density``'s output; ``df`` is the step table.
     Returns the figure.
     """
     with standalone_rc():
@@ -2314,7 +2165,7 @@ def draw_figure(ctx, *, family="Arial"):
                              zorder=4)
         # A muted mosaic so the steps read first. The steps are those of the
         # models (data.build_step_table).
-        df = ctx["group"]["df"]
+        df = ctx["group"]["df_all"]
         plots.draw_step_map(
             map_ax, df[df["Observation"] == OBS], FOCAL_TRACK,
             img=muted_mosaic(ctx["img"]), extent=ctx["extent"],
@@ -2436,7 +2287,7 @@ def main_composite(argv=None):
 
     parser = argparse.ArgumentParser(
         description="Rebuild the zebra group-escape publication figure from the "
-                    "pinned data and the five group fits (no sampling).")
+                    "pinned data and the pinned fits (no sampling).")
     parser.add_argument("--data-root", type=Path,
                         default=ROOT / ".cache/zebra-figure" / DATA_REVISION)
     parser.add_argument("--download", action="store_true",
@@ -2445,8 +2296,8 @@ def main_composite(argv=None):
                         default=ROOT / "assets" / "zebra_group_escape",
                         help="export directory (default: assets/zebra_group_escape)")
     parser.add_argument("--group-fit-dir", type=Path,
-                        help="directory with the zebra_masked5m_M0..M4 fit caches "
-                             "(default: <data-root>/fit_cache)")
+                        help="directory with the zebra_consensus_*.nc fits "
+                             "(default: the pinned ones, consensus.fetch_fits)")
     parser.add_argument("--cache-dir", type=Path,
                         default=ROOT / ".cache/zebra-figure/summaries",
                         help="where the summaries computed from the fits are "
@@ -2466,7 +2317,7 @@ def main_composite(argv=None):
     root = prepare_inputs(args.data_root, download=args.download)
     step_inputs = prepare_step_inputs(root, download=args.download)
     artwork = check_assets()
-    # The convergence gate is the notebook's, on each of the five group
+    # The convergence gate is the notebook's, on each of the group
     # fits (load_group_context): zero divergences, and no estimate with bulk
     # ESS < 400 or R-hat > 1.01.
     ctx = build_context(root, group_fit_dir=args.group_fit_dir,
@@ -2504,41 +2355,21 @@ def main_composite(argv=None):
     metadata["before_after"] = g["before_after_summary"]
     metadata["group_models"] = {
         "fit_revision": GROUP_FIT_REVISION,
-        "fit_revision_m3": {"branch": GROUP_FIT_M3_BRANCH,
-                            "commit": GROUP_FIT_M3_REVISION},
-        "fit_sha256": ctx["group"]["fit_sha256"],
-        "gates": g["gates"],
+        "fit_sha256": g["fit_sha256"],
+        "gates": g["gates"].to_dict(orient="records"),
         "n_steps": int(len(g["df"])),
         "loio": g["loo"][["model", "elpd_loio", "se", "delta_elpd",
                           "se_delta", "pareto_k_max", "n_k_over_0.7"]]
                 .to_dict(orient="records"),
-        "relative_mean_direction_deg": {
-            k: [float(np.rad2deg(v)) for v in g["rel"][f"mu_pop_{k}"]]
-            for k in ("pre", "post")},
-        "observed_relative_mean_direction_deg": {
-            k: float(np.rad2deg(g["rel"][f"emp_pop_{k}"])) for k in ("pre", "post")},
         "approach_decomposition": {
             "stat": g["decomposition"]["stat"],
             "levels": {k: dict(zip(("mean", "hdi_low", "hdi_high"), map(float, v)))
                        for k, v in g["decomposition"]["R"].items()},
             "contributions": g["decomposition"]["contrib"].to_dict("records")},
-        "log_kappa_effects": [
-            {"term": t, "mean": m, "hdi_low": lo, "hdi_high": hi}
-            for t, m, lo, hi in g["effects"]["effects"]],
-        "population_alignment_curve": {
-            k: dict(zip(("grid", "mean", "low", "high"),
-                        ([float(v) for v in a] for a in g["effects"]["curves"][k])))
-            for k in ("pre", "post")},
-        "kappa_ratio_post_pre": dict(zip(
-            ("grid", "mean", "low", "high"),
-            ([float(v) for v in a] for a in g["effects"]["ratio"]))),
-        "predictive_density_at_group_direction": {
-            k: dict(zip(("grid", "mean", "low", "high"),
-                        ([float(v) for v in a] for a in g["effects"]["density"][k])))
-            for k in ("pre", "post")},
-        "predictive_density_difference_post_minus_pre": dict(zip(
-            ("grid", "mean", "low", "high"),
-            ([float(v) for v in a] for a in g["effects"]["density_diff"]))),
+        "concentrations": g["weights"].to_dict(orient="records"),
+        "predictive_density_at_neighbor_direction": {
+            name: {k: dict(zip(("grid", "mean", "low", "high"), ([float(v) for v in a] for a in c)))
+                   for k, c in curve["pop"].items()} for name, curve in g["curves"].items()},
     }
     stem = write_outputs(args.output_dir, ctx, svg, metadata, family=args.font_family)
     print(f"Wrote SVG, PDF, PNG, HTML and provenance JSON: {stem}")
@@ -2547,9 +2378,9 @@ def main_composite(argv=None):
 # ---------------------------------------------------------------------------
 # Supplements
 # ---------------------------------------------------------------------------
-SUPPLEMENTS_DOC = """Render the three zebra supplementary figures from a pinned, stored fit.
+SUPPLEMENTS_DOC = """Render the four zebra supplementary figures from a pinned, stored fit.
 
-Nothing is refitted: the "+ neighbor alignment" fit (``zebra_masked5m_M2``)
+Nothing is refitted: the fit of the full model (``consensus.FULL``)
 is read from a stored posterior whose SHA-256 is pinned below, and every
 other input file (observations, fonts) is pinned the same way. The command
 stops before any work if a pinned file is missing or differs.
@@ -2558,6 +2389,8 @@ Figures (file names as in the paper repository, ``figures/``):
 
 * ``zebra_ppc.png``: ``plots.plot_ppc``, called as in
   ``zebra_group_escape.ipynb``;
+* ``zebra_concentrations.png``: ``plots.plot_following``, following and persistence
+  before and after the approach, in the population and for each individual;
 * ``zebra_density_curves.png``: ``plots.plot_density_curves_supplement``,
   with the inputs :func:`load_group_context` computes;
 * ``zebra_joint_density.png``: :func:`joint_maps`, the predictive density
@@ -2575,21 +2408,18 @@ code revision and output hashes.
 #: jgraving/unwrap-data revision every data and fit file below comes from.
 SUPP_DATA_REVISION = "df425cc5feca1e05644c63e20e116f69f7268398"
 SUPP_STEM = "zebra_group_escape_supplements"
-SUPP_FIGURES = ("zebra_ppc.png", "zebra_density_curves.png", "zebra_joint_density.png")
+SUPP_FIGURES = ("zebra_ppc.png", "zebra_concentrations.png",
+                "zebra_density_curves.png", "zebra_joint_density.png")
 #: The zebra figures' draws use the posthoc functions'
 #: default seeds (recorded in the provenance file).
 SUPP_SEEDS = {"ppc_stats": 123, "ppc_direction_stats": 123,
-               "ppc_individual_alignment": 123, "individual_density_curves": 11,
-               "predictor_density_curves": 1}
-#: "+ neighbor alignment", the model whose PPC and curves the paper shows.
-BEST_MODEL = "+ neighbor alignment"
+               "ppc_individual_alignment": 123, "density_curves": 1, "joint_density": 3}
 SUPP_MIN_SPEED = G_MIN_SPEED
 PNG_DPI = 150
 
-#: Files under --zebra-fit-dir (same bytes as :data:`GROUP_FIT_HASHES`;
-#: only the best model is read).
-FIT_INPUTS = {f"{GROUP_FIT_PREFIX}_M2{ext}": GROUP_FIT_HASHES[f"{GROUP_FIT_PREFIX}_M2{ext}"]
-                    for ext in (".nc", ".meta.json")}
+#: Files under --zebra-fit-dir (only the full model is read).
+FIT_INPUTS = {f"zebra_consensus_{consensus.STUDY_FITS[consensus.FULL][0]}.nc":
+              GROUP_FIT_HASHES.get(f"zebra_consensus_{consensus.STUDY_FITS[consensus.FULL][0]}.nc")}
 #: Files under --font-dir.
 FONT_INPUTS = {
     "arial.ttf": "35c0f3559d8db569e36c31095b8a60d441643d95f59139de40e23fada819b833",
@@ -2871,61 +2701,48 @@ def rasterize(pdf, png):
 def render_figures(data_root, fit_dir, out_dir, only):
     import arviz as az
 
-    from zebra_group_escape import data as preprocess
-    from zebra_group_escape import models, plots, posthoc, ppc_plots, result_plots
+    from zebra_group_escape import consensus_results, data as preprocess
+    from zebra_group_escape import plots, posthoc, ppc_plots, result_plots
 
-    code = models.CACHE_CODES[BEST_MODEL]
-    if code != "M2":
-        raise SystemExit(f"{BEST_MODEL!r} maps to {code}, not the pinned M2 fit")
-    df = preprocess.build_step_table(data_root=Path(data_root))
-    best = az.from_netcdf(Path(fit_dir) / f"{GROUP_FIT_PREFIX}_{code}.nc")
-    gate = posthoc.fit_gate(best, model=BEST_MODEL)
+    df = preprocess.with_previous_heading(preprocess.build_step_table(data_root=Path(data_root)))
+    spec = consensus.SPEC
+    fit_file = next(iter(FIT_INPUTS))
+    best = az.from_netcdf(Path(fit_dir) / fit_file)
+    gate = consensus.gate(best)
     if gate["divergences"] or gate["flagged"]:
-        raise SystemExit(f"{BEST_MODEL}: {gate['divergences']} divergences, "
+        raise SystemExit(f"{consensus.FULL}: {gate['divergences']} divergences, "
                          f"{gate['flagged']} estimates fail the notebook gate")
     plots.set_style()
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
-        if "zebra_ppc.png" in only:
-            # zebra_group_escape.ipynb, posterior predictive check cell.
-            ppc_pop, ppc_ind = posthoc.ppc_stats(best, df)
-            ppc_dir_pop, ppc_dir_ind = posthoc.ppc_direction_stats(best, df)
-            ppc_dir_group, _ = posthoc.ppc_direction_stats(best, df, by="group_direction")
-            ppc_align = posthoc.ppc_individual_alignment(best, df)
-            pdf = Path(tmp) / "zebra_group_ppc.pdf"
-            with redirect_save(ppc_plots, pdf):
-                fig = plots.plot_ppc(ppc_pop, ppc_ind, ppc_align,
-                                     ppc_dir_pop, ppc_dir_ind, ppc_dir_group,
-                                     save_path="figures/zebra/zebra_group_ppc.pdf")
+        def draw(name, module, call):
+            if name not in only:
+                return
+            pdf = Path(tmp) / f"{Path(name).stem}.pdf"
+            with redirect_save(module, pdf):
+                fig = call()
             plt.close(fig)
-            results["zebra_ppc.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
-            rasterize(pdf, Path(out_dir) / "zebra_ppc.png")
-        if "zebra_density_curves.png" in only:
-            # The inputs load_group_context computes.
-            effects = posthoc.approach_effects(best, df)
-            individuals = posthoc.individual_density_curves(best, df)
-            speed_curves = posthoc.speed_density_curves(best, df, min_speed=SUPP_MIN_SPEED)
-            distance_curves = posthoc.predictor_density_curves(best, df, predictor="distance")
-            pdf = Path(tmp) / "zebra_density_curves.pdf"
-            with redirect_save(result_plots, pdf):
-                fig = plots.plot_density_curves_supplement(
-                    effects, individuals, speed_curves, distance_curves,
-                    save_path="figures/zebra/zebra_density_curves.pdf")
-            plt.close(fig)
-            results["zebra_density_curves.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
-            rasterize(pdf, Path(out_dir) / "zebra_density_curves.png")
-        if "zebra_joint_density.png" in only:
-            pdf = Path(tmp) / "zebra_joint_density.pdf"
-            with redirect_save(plots, pdf):
-                fig, _ = joint_maps(best, df)
-            plt.close(fig)
-            results["zebra_joint_density.png"] = {"pdf_fonts": check_pdf_fonts(pdf)}
-            rasterize(pdf, Path(out_dir) / "zebra_joint_density.png")
-    return {"figures": results, "model": BEST_MODEL, "fit": f"zebra_masked5m_{code}",
+            results[name] = {"pdf_fonts": check_pdf_fonts(pdf)}
+            rasterize(pdf, Path(out_dir) / name)
+
+        def ppc():
+            pop, ind = posthoc.ppc_stats(best, df, spec=spec)
+            dir_pop, dir_ind = posthoc.ppc_direction_stats(best, df, spec=spec)
+            dir_group, _ = posthoc.ppc_direction_stats(best, df, by="group_direction", spec=spec)
+            thirds = posthoc.ppc_individual_alignment(best, df, spec=spec)
+            return plots.plot_ppc(pop, ind, thirds, dir_pop, dir_ind, dir_group)
+
+        draw("zebra_ppc.png", ppc_plots, ppc)
+        draw("zebra_concentrations.png", result_plots, lambda: plots.plot_following(
+            consensus_results.weight_effect(best, df, spec),
+            consensus_results.individual_concentrations(best, df)))
+        draw("zebra_density_curves.png", result_plots, lambda: plots.plot_density_curves_supplement(
+            *(consensus_results.density_curves(best, df, name, min_speed=SUPP_MIN_SPEED)
+              for name in ("alignment", "speed", "distance"))))
+        draw("zebra_joint_density.png", plots, lambda: joint_maps(best, df)[0])
+    return {"figures": results, "model": consensus.FULL, "fit": Path(fit_file).stem,
             "n_steps": int(len(df)),
-            "gate": {k: (float(v) if isinstance(v, float) else int(v))
-                     for k, v in gate.items() if k in ("divergences", "flagged",
-                                                       "max_r_hat", "min_ess_bulk")}}
+            "gate": {k: (float(v) if isinstance(v, float) else int(v)) for k, v in gate.items()}}
 
 
 SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
@@ -2939,7 +2756,8 @@ SUPP_SOURCES = ("notebooks/zebra_group_escape/figures.py",
                 "notebooks/zebra_group_escape/posthoc.py",
                 "notebooks/zebra_group_escape/step_terms.py",
                 "notebooks/zebra_group_escape/model_comparison.py",
-                "notebooks/zebra_group_escape/response_curves.py",
+                "notebooks/zebra_group_escape/consensus.py",
+                "notebooks/zebra_group_escape/consensus_results.py",
                 "notebooks/zebra_group_escape/joint_density.py",
                 "notebooks/zebra_group_escape/ppc.py",
                 "notebooks/zebra_group_escape/decomposition/__init__.py",
@@ -2957,14 +2775,14 @@ def main_supplements(argv=None):
     parser.add_argument("--data-root", type=Path, required=True,
                         help=f"unwrap-data checkout at {SUPP_DATA_REVISION}")
     parser.add_argument("--zebra-fit-dir", type=Path,
-                        help=f"directory with {GROUP_FIT_PREFIX}_M2.nc (default: <data-root>/fit_cache)")
+                        help=f"directory with {next(iter(FIT_INPUTS))} (default: the pinned fits of consensus.fetch_fits)")
     parser.add_argument("--font-dir", type=Path, required=True,
                         help="directory with arial.ttf, arialbd.ttf, ariali.ttf, arialbi.ttf")
     parser.add_argument("--only", nargs="+", choices=SUPP_FIGURES, default=list(SUPP_FIGURES),
                         help="render only these figures")
     args = parser.parse_args(argv)
     only = [f for f in SUPP_FIGURES if f in args.only]
-    fit_dir = args.zebra_fit_dir or args.data_root / "fit_cache"
+    fit_dir = args.zebra_fit_dir or consensus.fetch_fits() / "fit_cache"
 
     # Every pinned input is checked before any work.
     fonts = register_pinned_fonts(args.font_dir, FONT_INPUTS)
@@ -3029,15 +2847,8 @@ def main(argv=None):
 
 
 def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
-    """Panel d on its own, at its size in the main figure.
-
-    The causal diagram assumed by the concentration models
-    (``models.MODELS``): the approach acts on heading concentration directly
-    and through speed, neighbor distance and neighbor alignment; the target is the bold alignment -> kappa arrow. Drawn
-    at :data:`G_DAG_RECT` (points) with a margin for the nodes at the edge, an
-    icon on each node, the two speeds stacked in one shaded box and the
-    response in blue. Saved to ``save_path`` (None: not saved). Returns the
-    figure.
+    """Panel d on its own, at its size in the main figure: the causal diagram
+    (``plots.draw_dag``). Saved to ``save_path`` (None: not saved). Returns the figure.
     """
     from zebra_group_escape import plots
 
@@ -3046,52 +2857,39 @@ def plot_dag_panel(save_path="figures/zebra/zebra_dag.pdf"):
     fig = plt.figure(figsize=((w + 2 * m) / 72, (h + 2 * m) / 72))
     ax = fig.add_axes([m / (w + 2 * m), m / (h + 2 * m),
                        w / (w + 2 * m), h / (h + 2 * m)])
-    plots.draw_dag(ax, fontsize=FS["degree"] * 0.85, icons=True,
-                   response_color=plots.ESTIMATE_COLOR, stack_speeds=True)
+    plots.draw_dag(ax, fontsize=FS["degree"] * 0.85)
     plots._save(fig, save_path is not None, save_path)
     return fig
 
 
 def density_sweeps(idata, df, save_path="figures/zebra/zebra_density_sweeps.pdf"):
-    """Panels h-j on their own, from the "+ neighbor alignment" fit.
+    """Panels h-j on their own, from the full model (``consensus.FULL``).
 
-    Computes the summaries :func:`load_group_context` computes for the main
-    figure (``posthoc``: relative heading densities, the density at the
-    neighbor direction against speed and neighbor distance, the approach
-    effects and the densities over each predictor's range) and draws them
-    with :func:`plot_density_sweeps`. Saved to ``save_path`` (None: not
-    saved). Returns the figure.
+    Saved to ``save_path`` (None: not saved). Returns the figure.
     """
-    from zebra_group_escape import plots, posthoc
+    from zebra_group_escape import consensus_results, plots
 
-    over_range = posthoc.relative_densities_over_range
+    names = ("speed", "distance", "alignment")
     fig = plot_density_sweeps(
-        df,
-        rel=posthoc.relative_heading_densities(idata, df),
-        speed_curves=posthoc.speed_density_curves(idata, df, min_speed=G_MIN_SPEED),
-        distance_curves=posthoc.predictor_density_curves(idata, df, predictor="distance"),
-        effects=posthoc.approach_effects(idata, df),
-        speed_rel=over_range(idata, df, predictor="speed",
-                             range_q=G_ALIGN_RANGE_Q, min_value=G_MIN_SPEED),
-        distance_rel=over_range(idata, df, predictor="distance", range_q=G_ALIGN_RANGE_Q),
-        align_rel=over_range(idata, df, predictor="alignment", range_q=G_ALIGN_RANGE_Q),
-    )
+        df, {n: consensus_results.density_curves(idata, df, n, min_speed=G_MIN_SPEED, individuals=False)
+             for n in names},
+        {n: consensus_results.relative_densities(idata, df, n, min_speed=G_MIN_SPEED, range_q=G_ALIGN_RANGE_Q)
+         for n in names})
     plots._save(fig, save_path is not None, save_path)
     return fig
 
 
 def joint_maps(idata, df, save_path="figures/zebra/zebra_joint_density.pdf"):
-    """The supplement on pairs of predictors, from the "+ neighbor alignment" fit.
+    """The supplement on pairs of predictors, from the full model (``consensus.FULL``).
 
     The predictive density at the neighbor direction over each pair of
-    predictors in :data:`G_JOINT_PAIRS` (``posthoc.joint_density_grid``),
+    predictors in :data:`G_JOINT_PAIRS` (``consensus_results.joint_density``),
     drawn by :func:`plot_joint_maps`. Saved to ``save_path`` (None: not
     saved). Returns ``(fig, joint)``, with ``joint`` the grids by pair.
     """
-    from zebra_group_escape import plots, posthoc
+    from zebra_group_escape import consensus_results, plots
 
-    joint = {(x, y): posthoc.joint_density_grid(idata, df, x=x, y=y)
-             for x, y in G_JOINT_PAIRS}
+    joint = {(x, y): consensus_results.joint_density(idata, df, x, y) for x, y in G_JOINT_PAIRS}
     fig = plot_joint_maps(df, joint)
     plots._save(fig, save_path is not None, save_path)
     return fig, joint

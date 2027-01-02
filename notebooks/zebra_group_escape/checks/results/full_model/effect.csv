@@ -1,0 +1,61 @@
+variant,quantity,mean,lo,hi,probability_above_0
+study,Direct,-0.14825,-0.25036,-0.01913,0.02
+study,Speed,0.52251,0.45755,0.58395,1.0
+study,Neighbor distance,0.21499,0.18108,0.25444,1.0
+study,Neighbor alignment,0.20974,0.17442,0.23476,1.0
+study,Own previous heading,0.16278,0.1437,0.1812,1.0
+study,Total,0.96178,0.86684,1.06804,1.0
+study,Before the approach,0.79186,0.76032,0.82495,1.0
+study,After the approach,1.75364,1.63718,1.85733,1.0
+study,Without own heading,0.78583,0.68982,0.91531,1.0
+study,Without own heading and group direction,0.77348,0.6731,0.89912,1.0
+k2,Direct,-0.03227,-0.1226,0.07685,0.3075
+k2,Speed,0.56581,0.50449,0.62688,1.0
+k2,Neighbor distance,0.19614,0.16989,0.22993,1.0
+k2,Neighbor alignment,0.11485,0.09719,0.13094,1.0
+k2,Own previous heading,0.16279,0.1459,0.17905,1.0
+k2,Total,1.00731,0.91002,1.13005,1.0
+k2,Before the approach,0.79018,0.75608,0.82029,1.0
+k2,After the approach,1.7975,1.69379,1.92422,1.0
+k2,Without own heading,0.82722,0.71057,0.94475,1.0
+k2,Without own heading and group direction,0.81169,0.69113,0.93043,1.0
+k4,Direct,-0.11164,-0.20383,-0.00543,0.0275
+k4,Speed,0.4345,0.38398,0.49076,1.0
+k4,Neighbor distance,0.17685,0.1404,0.20517,1.0
+k4,Neighbor alignment,0.20604,0.17954,0.23495,1.0
+k4,Own previous heading,0.15695,0.14141,0.17423,1.0
+k4,Total,0.86269,0.78759,0.93766,1.0
+k4,Before the approach,0.76735,0.74267,0.80116,1.0
+k4,After the approach,1.63004,1.55322,1.70867,1.0
+k4,Without own heading,0.68553,0.58629,0.76769,1.0
+k4,Without own heading and group direction,0.67235,0.59125,0.77232,1.0
+k6,Direct,-0.15669,-0.25926,-0.05372,0.0
+k6,Speed,0.35135,0.30113,0.40486,1.0
+k6,Neighbor distance,0.17306,0.14049,0.20969,1.0
+k6,Neighbor alignment,0.22189,0.19005,0.25114,1.0
+k6,Own previous heading,0.15875,0.14145,0.17319,1.0
+k6,Total,0.74835,0.68243,0.81018,1.0
+k6,Before the approach,0.74238,0.71571,0.77339,1.0
+k6,After the approach,1.49073,1.42782,1.56513,1.0
+k6,Without own heading,0.56197,0.49337,0.63457,1.0
+k6,Without own heading and group direction,0.54663,0.47204,0.61441,1.0
+softplus,Direct,0.04048,-0.03139,0.11444,0.8275
+softplus,Speed,0.3846,0.34659,0.42472,1.0
+softplus,Neighbor distance,0.15637,0.13851,0.18185,1.0
+softplus,Neighbor alignment,0.14801,0.13079,0.16821,1.0
+softplus,Own previous heading,0.12577,0.11631,0.13735,1.0
+softplus,Total,0.85523,0.77329,0.93765,1.0
+softplus,Before the approach,0.76901,0.7375,0.7993,1.0
+softplus,After the approach,1.62423,1.54876,1.71527,1.0
+softplus,Without own heading,0.72748,0.63696,0.80907,1.0
+softplus,Without own heading and group direction,0.70632,0.61656,0.78808,1.0
+speed_squared,Direct,-0.15786,-0.29712,-0.00773,0.025
+speed_squared,Speed,0.53278,0.43752,0.62084,1.0
+speed_squared,Neighbor distance,0.21778,0.18128,0.25148,1.0
+speed_squared,Neighbor alignment,0.2124,0.18142,0.24063,1.0
+speed_squared,Own previous heading,0.14529,0.12387,0.16492,1.0
+speed_squared,Total,0.9504,0.85619,1.03844,1.0
+speed_squared,Before the approach,0.7958,0.76271,0.82686,1.0
+speed_squared,After the approach,1.7462,1.6332,1.83515,1.0
+speed_squared,Without own heading,0.75211,0.63979,0.84386,1.0
+speed_squared,Without own heading and group direction,0.74314,0.63345,0.83428,1.0

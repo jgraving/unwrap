@@ -83,9 +83,11 @@ type, and anything odd in the plots.
   `classical_tests` (each common circular test beside its model, simulated),
   `beetle_light_pollution` (treatment within individuals, multilevel),
   `locust_marching` (continuous predictors, multilevel, model comparison
-  with LOO), `zebra_group_escape` (a before/after treatment with a
-  continuous predictor, the others' alignment, and their interaction;
-  group direction as an offset; multilevel by individual),
+  with LOO), `zebra_group_escape` (a before/after treatment with
+  continuous predictors and their interactions; neighbor direction as an offset;
+  then a mean direction that combines the neighbors' direction, the animal's own
+  previous heading and a group direction, written in PyMC and as a nonlinear
+  brms formula; causal mediation; multilevel by individual),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),
   `correlated_steps` (dependence between successive steps, and what it does

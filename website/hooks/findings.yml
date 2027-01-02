@@ -80,12 +80,12 @@ locust_marching:
 
 zebra_group_escape:
   finding: >-
-    When a person approaches, zebras align more closely with their neighbors.
+    When a person approaches, zebras follow their neighbors more closely.
   short: >-
-    After an approach, zebras align more closely with their neighbors.
+    After an approach, zebras follow their neighbors more closely.
   detail: >-
-    Most of the change runs through the group itself: the zebras move faster,
-    bunch up and line up.
+    This is not only because each zebra keeps to its own direction or the whole
+    group flees in one. Zebras follow more closely when they move fast and close together.
   section: direct-and-indirect-effects-of-the-approach
   panel:
     figure: assets/zebra_group_escape/zebra_publication.pdf

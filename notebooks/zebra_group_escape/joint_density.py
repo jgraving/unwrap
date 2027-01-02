@@ -1,11 +1,8 @@
-"""Density at a heading along a neighbor for pairs of predictors."""
+"""Regions and peaks of the density maps over pairs of predictors."""
 import numpy as np
 import pandas as pd
 
-from .models import KAPPA_LINK, kappa_from_eta
-from .step_terms import (
-    SWEPT_PREDICTORS, flat_draws, number_of_draws, step_kappa_eta, window_density,
-)
+from .step_terms import SWEPT_PREDICTORS
 
 
 #: Transform of each swept predictor for kernel densities over its steps:
@@ -18,90 +15,25 @@ def kde_space(name, v):
     return np.log(np.maximum(v, 1e-3))
 
 
-def joint_density_grid(idata, df, x, y, *, grid_size=36, n_draws=400, n_steps=300,
-                       range_q=(0.01, 0.99), hull_q=0.02, min_speed=0.03, seed=3,
-                       backend=None):
-    """Predictive density at the group direction over a grid of two predictors.
-
-    The two-predictor version of :func:`predictor_density_curves`: for a
-    reference zebra (zebra terms at zero) before and after the approach, the
-    posterior-mean density at the group direction (heading 0,
-    ``window_density``, per radian) with ``x`` and ``y`` (keys of :data:`SWEPT_PREDICTORS`) set
-    to each point of a ``grid_size`` x ``grid_size`` grid over the period's
-    ``range_q`` range of each (log-spaced for speed and distance), and
-    every other predictor at the observed values of up to ``n_steps`` steps
-    of the period (the third predictor is averaged over, not fixed). Speed
-    moves the zebra's own and its neighbors' speed together and starts at
-    ``min_speed``.
-
-    ``inside`` marks the grid points within the region the period's steps
-    cover: a Gaussian kernel density of the steps (log speed and distance,
-    logit alignment; Scott's rule) at least its value at the ``hull_q``
-    quantile of the steps (the smallest region holding ``1 - hull_q`` of
-    them), so the surface is not read where there are no steps.
-
-    Returns ``{"pre"/"post": {"x": grid, "y": grid, "density": (len(y),
-    len(x)), "inside": bool (len(y), len(x))}}``. ``backend`` is
-    ``"jax"`` (when installed) or ``"numpy"``; both give the same numbers.
-    """
+def steps_region(d, x, y, gx, gy, *, hull_q, rng):
+    """Grid points ``(len(gy), len(gx))`` in the region that the steps ``d`` cover: where a
+    Gaussian kernel density of the steps (:func:`kde_space`) is at least its value at the
+    ``hull_q`` quantile of the steps."""
     from scipy.stats import gaussian_kde
 
-    if backend is None:
-        import importlib.util
-        backend = "jax" if importlib.util.find_spec("jax") else "numpy"
-    if backend == "jax" and KAPPA_LINK != "log":
-        raise ValueError("the JAX backend assumes the log concentration link")
-    col_x, ov_x = SWEPT_PREDICTORS[x]
-    col_y, ov_y = SWEPT_PREDICTORS[y]
-    rng = np.random.default_rng(seed)
-    S = number_of_draws(idata)
-    draws = rng.choice(S, size=min(n_draws, S), replace=False)
-    b0 = flat_draws(idata, "Intercept"); b1 = flat_draws(idata, "Approach")
-
-    def space(lo, hi, name):
-        if name == "alignment":
-            return np.linspace(lo, hi, grid_size)
-        return np.geomspace(max(lo, min_speed if name == "speed" else 1e-3), hi, grid_size)
-
-    out = {}
-    for k, p in (("pre", 0), ("post", 1)):
-        d = df[df["Approach"].to_numpy() == p]
-        sub = d if len(d) <= n_steps else d.iloc[np.sort(rng.choice(len(d), n_steps,
-                                                                     replace=False))]
-        gx = space(*np.quantile(d[col_x], range_q), x)
-        gy = space(*np.quantile(d[col_y], range_q), y)
-
-        def eta(vx, vy):
-            return step_kappa_eta(idata, sub, draws, track=False,
-                                   override={**ov_x(df, vx), **ov_y(df, vy)})
-
-        eta_x = np.array([eta(v, gy[0]) for v in gx])                    # (G, D, N)
-        # The concentration predictor is additive in the two predictors, so
-        # moving y adds the same amount to every step.
-        d_y = np.array([(eta(gx[0], w) - eta_x[0])[:, 0] for w in gy])   # (H, D)
-        mu = b0[draws] + p * b1[draws]
-        if backend == "jax":
-            from .decomposition import jax as decomposition_jax
-            dens = decomposition_jax.window_density_grid(eta_x, d_y, mu)
-        else:
-            dens = np.array([window_density(mu[None, :, None],
-                                             kappa_from_eta(eta_x + dy[None, :, None]))
-                             .mean(axis=(1, 2)) for dy in d_y])
-        pts = np.vstack([kde_space(x, d[col_x]), kde_space(y, d[col_y])])
-        kde = gaussian_kde(pts)
-        at = pts[:, rng.choice(pts.shape[1], min(3000, pts.shape[1]), replace=False)]
-        level = np.quantile(kde(at), hull_q)
-        X, Y = np.meshgrid(kde_space(x, gx), kde_space(y, gy))
-        inside = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape) >= level
-        out[k] = {"x": gx, "y": gy, "density": dens, "inside": inside}
-    return out
+    pts = np.vstack([kde_space(name, d[SWEPT_PREDICTORS[name][0]]) for name in (x, y)])
+    kde = gaussian_kde(pts)
+    at = pts[:, rng.choice(pts.shape[1], min(3000, pts.shape[1]), replace=False)]
+    level = np.quantile(kde(at), hull_q)
+    X, Y = np.meshgrid(kde_space(x, gx), kde_space(y, gy))
+    return kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape) >= level
 
 
 def joint_density_peaks(joint):
     """The highest density in each joint map and the predictor values where it is.
 
     ``joint`` maps each predictor pair ``(x, y)`` to
-    :func:`joint_density_grid`'s output (one grid per period).
+    :func:`consensus_results.joint_density`'s output (one grid per period).
     """
     rows = []
     for (x, y), grids in joint.items():

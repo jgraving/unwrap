@@ -34,10 +34,6 @@ from matplotlib.transforms import offset_copy
 
 from unwrap import plots
 
-from .posthoc import (
-    group_summary_stats,
-)
-
 from .plot_common import (  # noqa: E402
     FIG_DIR,
     TICK_LEN,
@@ -78,14 +74,12 @@ from .ppc_plots import (  # noqa: E402
 )
 from .result_plots import (  # noqa: E402
     plot_loo_comparison,
-    plot_alignment_by_flight,
-    DECOMPOSITION_ROWS,
+    plot_following,
     NEGATIVE_COLOR,
     MEDIATOR_ALPHA,
     DECOMPOSITION_LABELS,
     draw_decomposition,
     draw_relative_density_ring,
     plot_approach_decomposition,
-    plot_kappa_effects,
     plot_density_curves_supplement,
 )

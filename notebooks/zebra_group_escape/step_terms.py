@@ -239,7 +239,7 @@ def speed_to_z(df, speed):
 
 
 def window_density(mu, kappa):
-    """Von Mises density (per radian) at heading 0, the group direction.
+    """Von Mises density (per radian) at heading 0, the neighbor direction.
 
     ``mu`` and ``kappa`` broadcast."""
     return vonmises_pdf(0.0, mu, kappa)

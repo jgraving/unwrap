@@ -155,9 +155,9 @@ def approach_decomposition(idata, df, *, stat="density", n_draws=400, n_pairs=80
     """Split the approach's total effect on heading concentration: direct, indirect, attributions.
 
     Following is, with ``stat="density"``, the predictive density of
-    headings at the group direction (heading 0, per radian, as in the
+    headings at the neighbor direction (heading 0, per radian, as in the
     main figure's panels g-j) or, with ``stat="mrl"``, the mean resultant length around
-    the group direction, averaged over the variation between zebras (direction offset and
+    the neighbor direction, averaged over the variation between zebras (direction offset and
     concentration intercept and slopes drawn from their population
     distributions) on a randomly drawn step. Each step state has four
     factors: the approach indicator (the direct effect) and the three

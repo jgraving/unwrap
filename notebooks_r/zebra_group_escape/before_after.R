@@ -33,6 +33,7 @@ zebra_before_after_checks <- function(fit) {
   divergences <- count_divergences(fit)
   data.frame(parameters = nrow(s), divergences = divergences,
     max_rhat = max(s$rhat), max_rhat_parameter = s$variable[which.max(s$rhat)],
+    min_ess_bulk = min(s$ess_bulk), min_ess_tail = min(s$ess_tail),
     min_ess = min(ess), min_ess_parameter = s$variable[which.min(ess)],
     passed = divergences <= ZEBRA_BA_GATES$max_divergences &&
       max(s$rhat) <= ZEBRA_BA_GATES$max_rhat && min(ess) >= ZEBRA_BA_GATES$min_ess)

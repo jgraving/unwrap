@@ -1,0 +1,167 @@
+variant,quantity,mean,lo,hi,probability_above_0
+study,nbr_Intercept,1.81866,1.6759,1.98118,1.0
+study,nbr_Approach,-0.69599,-0.89466,-0.47751,0.0
+study,nbr_SpeedZ,0.35128,0.22838,0.47342,1.0
+study,nbr_NeighborSpeedZ,0.75686,0.6015,0.90414,1.0
+study,nbr_DistanceZ,-0.41775,-0.51545,-0.31707,0.0
+study,nbr_AlignmentZ,0.67866,0.54698,0.80633,1.0
+study,nbr_Approach:SpeedZ,0.11836,-0.08314,0.32352,0.82838
+study,nbr_Approach:NeighborSpeedZ,-0.11911,-0.36805,0.11579,0.2045
+study,nbr_Approach:DistanceZ,-0.26516,-0.39805,-0.13704,0.0005
+study,nbr_Approach:AlignmentZ,0.44299,0.24396,0.64113,0.99975
+study,own_Intercept,1.70596,1.55016,1.86859,1.0
+study,own_Approach,-0.54641,-0.76952,-0.30468,0.0
+study,own_SpeedZ,1.12381,1.01549,1.22246,1.0
+study,own_Approach:SpeedZ,-0.40083,-0.55846,-0.22869,0.0
+study,nbr_Intercept_sd,0.36925,0.26351,0.48716,1.0
+study,nbr_Approach_sd,0.34621,0.19638,0.50748,1.0
+study,own_Intercept_sd,0.56235,0.41763,0.71699,1.0
+study,own_Approach_sd,0.64104,0.39888,0.87781,1.0
+study,"course length, observation066, after",0.84232,0.54612,1.15324,1.0
+study,"course length, observation066, before",0.22206,0.10054,0.344,1.0
+study,"course length, observation074, after",1.32099,1.07424,1.56964,1.0
+study,"course length, observation074, before",0.35461,0.10812,0.58528,1.0
+study,"course length, observation083, after",3.45137,1.626,5.19595,1.0
+study,"course length, observation083, before",0.18322,0.06916,0.29817,1.0
+study,"course length, observation088, after",0.52098,0.34157,0.70605,1.0
+study,"course length, observation088, before",0.22786,0.14258,0.3105,1.0
+study,course_SpeedZ,-0.37479,-0.49596,-0.24715,0.0
+k2,nbr_Intercept,1.74301,1.59939,1.89833,1.0
+k2,nbr_Approach,-0.50061,-0.71006,-0.29848,0.0
+k2,nbr_SpeedZ,0.27698,0.14608,0.39585,1.0
+k2,nbr_NeighborSpeedZ,0.89462,0.74514,1.05792,1.0
+k2,nbr_DistanceZ,-0.39136,-0.49021,-0.30656,0.0
+k2,nbr_AlignmentZ,0.49052,0.38737,0.60708,1.0
+k2,nbr_Approach:SpeedZ,0.05028,-0.1656,0.27176,0.652
+k2,nbr_Approach:NeighborSpeedZ,0.13812,-0.1472,0.4002,0.79912
+k2,nbr_Approach:DistanceZ,-0.33327,-0.45743,-0.20968,0.0
+k2,nbr_Approach:AlignmentZ,0.25852,0.09164,0.42297,0.99238
+k2,own_Intercept,1.72366,1.56866,1.87826,1.0
+k2,own_Approach,-0.55654,-0.78459,-0.32812,0.0
+k2,own_SpeedZ,1.11677,1.01749,1.22187,1.0
+k2,own_Approach:SpeedZ,-0.38322,-0.54656,-0.22354,0.0
+k2,nbr_Intercept_sd,0.38365,0.26872,0.4905,1.0
+k2,nbr_Approach_sd,0.37948,0.23579,0.52652,1.0
+k2,own_Intercept_sd,0.5445,0.40755,0.6907,1.0
+k2,own_Approach_sd,0.6287,0.39595,0.85162,1.0
+k2,"course length, observation066, after",0.84094,0.51035,1.17241,1.0
+k2,"course length, observation066, before",0.23352,0.10047,0.36435,1.0
+k2,"course length, observation074, after",1.4496,1.17665,1.69237,1.0
+k2,"course length, observation074, before",0.39489,0.1259,0.6439,1.0
+k2,"course length, observation083, after",3.95695,2.04053,5.88071,1.0
+k2,"course length, observation083, before",0.1818,0.06105,0.29776,1.0
+k2,"course length, observation088, after",0.57041,0.37771,0.76317,1.0
+k2,"course length, observation088, before",0.26437,0.1689,0.35779,1.0
+k2,course_SpeedZ,-0.34107,-0.4601,-0.2142,0.0
+k4,nbr_Intercept,1.73552,1.5831,1.89144,1.0
+k4,nbr_Approach,-0.71196,-0.91411,-0.49866,0.0
+k4,nbr_SpeedZ,0.28802,0.16838,0.40767,1.0
+k4,nbr_NeighborSpeedZ,0.65359,0.50058,0.81654,1.0
+k4,nbr_DistanceZ,-0.36267,-0.46189,-0.25683,0.0
+k4,nbr_AlignmentZ,0.60996,0.49547,0.71483,1.0
+k4,nbr_Approach:SpeedZ,0.20636,0.00193,0.40336,0.95312
+k4,nbr_Approach:NeighborSpeedZ,-0.11736,-0.37143,0.11139,0.21262
+k4,nbr_Approach:DistanceZ,-0.24714,-0.37631,-0.10859,0.00188
+k4,nbr_Approach:AlignmentZ,0.50578,0.32082,0.6982,1.0
+k4,own_Intercept,1.71729,1.55745,1.87539,1.0
+k4,own_Approach,-0.54241,-0.77699,-0.30556,0.0
+k4,own_SpeedZ,1.13611,1.02598,1.23398,1.0
+k4,own_Approach:SpeedZ,-0.39426,-0.57587,-0.24393,0.0
+k4,nbr_Intercept_sd,0.34601,0.23521,0.45003,1.0
+k4,nbr_Approach_sd,0.24644,0.05817,0.41791,1.0
+k4,own_Intercept_sd,0.56012,0.41624,0.70919,1.0
+k4,own_Approach_sd,0.66447,0.42803,0.90805,1.0
+k4,"course length, observation066, after",0.77295,0.48706,1.0607,1.0
+k4,"course length, observation066, before",0.18788,0.07551,0.30366,1.0
+k4,"course length, observation074, after",1.23365,0.99376,1.47394,1.0
+k4,"course length, observation074, before",0.28962,0.08051,0.48413,1.0
+k4,"course length, observation083, after",3.21424,1.50116,4.91344,1.0
+k4,"course length, observation083, before",0.15164,0.04282,0.2433,1.0
+k4,"course length, observation088, after",0.49716,0.32108,0.67989,1.0
+k4,"course length, observation088, before",0.1897,0.10847,0.26335,1.0
+k4,course_SpeedZ,-0.42225,-0.55006,-0.29579,0.0
+k6,nbr_Intercept,1.71938,1.56049,1.88531,1.0
+k6,nbr_Approach,-0.8979,-1.11376,-0.66574,0.0
+k6,nbr_SpeedZ,0.28003,0.17104,0.39057,1.0
+k6,nbr_NeighborSpeedZ,0.56636,0.41997,0.72552,1.0
+k6,nbr_DistanceZ,-0.38741,-0.5026,-0.28375,0.0
+k6,nbr_AlignmentZ,0.55639,0.4588,0.66051,1.0
+k6,nbr_Approach:SpeedZ,0.24611,0.04348,0.42198,0.98262
+k6,nbr_Approach:NeighborSpeedZ,-0.26376,-0.48827,-0.03449,0.02875
+k6,nbr_Approach:DistanceZ,-0.21774,-0.36153,-0.0819,0.004
+k6,nbr_Approach:AlignmentZ,0.71137,0.51763,0.91944,1.0
+k6,own_Intercept,1.72236,1.56647,1.88221,1.0
+k6,own_Approach,-0.52043,-0.75137,-0.27153,0.00012
+k6,own_SpeedZ,1.11958,1.01993,1.22018,1.0
+k6,own_Approach:SpeedZ,-0.33485,-0.50535,-0.18372,0.0005
+k6,nbr_Intercept_sd,0.37122,0.26449,0.47621,1.0
+k6,nbr_Approach_sd,0.20702,0.00579,0.34346,1.0
+k6,own_Intercept_sd,0.55853,0.41023,0.70916,1.0
+k6,own_Approach_sd,0.6767,0.42779,0.9001,1.0
+k6,"course length, observation066, after",0.72046,0.45286,1.00284,1.0
+k6,"course length, observation066, before",0.20506,0.07995,0.31752,1.0
+k6,"course length, observation074, after",1.15843,0.91989,1.37669,1.0
+k6,"course length, observation074, before",0.27667,0.08008,0.46633,1.0
+k6,"course length, observation083, after",3.22087,1.48959,4.91963,1.0
+k6,"course length, observation083, before",0.16329,0.06441,0.26576,1.0
+k6,"course length, observation088, after",0.47734,0.31124,0.65616,1.0
+k6,"course length, observation088, before",0.15359,0.07996,0.22646,1.0
+k6,course_SpeedZ,-0.43465,-0.56294,-0.30893,0.0
+softplus,nbr_Intercept,7.00571,5.90736,8.05971,1.0
+softplus,nbr_Approach,-11.33542,-15.52829,-6.83403,0.0
+softplus,nbr_SpeedZ,1.24765,0.6997,1.76262,1.0
+softplus,nbr_NeighborSpeedZ,3.60287,2.71312,4.49762,1.0
+softplus,nbr_DistanceZ,-1.94636,-2.56736,-1.34271,0.0
+softplus,nbr_AlignmentZ,2.69375,2.0334,3.42148,1.0
+softplus,nbr_Approach:SpeedZ,7.04119,4.24656,9.72821,0.99988
+softplus,nbr_Approach:NeighborSpeedZ,4.89643,0.74004,8.93203,0.99112
+softplus,nbr_Approach:DistanceZ,-8.37204,-10.80476,-5.77707,0.0
+softplus,nbr_Approach:AlignmentZ,14.05188,11.10327,16.99422,1.0
+softplus,own_Intercept,5.8536,5.26989,6.42099,1.0
+softplus,own_Approach,-1.1678,-1.96525,-0.3818,0.01125
+softplus,own_SpeedZ,3.35771,2.89168,3.80836,1.0
+softplus,own_Approach:SpeedZ,-1.84212,-2.44814,-1.26756,0.0
+softplus,nbr_Intercept_sd,2.12543,1.3673,2.87151,1.0
+softplus,nbr_Approach_sd,8.33027,6.42468,10.31107,1.0
+softplus,own_Intercept_sd,1.50958,0.95982,2.03095,1.0
+softplus,own_Approach_sd,1.96565,1.06974,2.88277,1.0
+softplus,"course length, observation066, after",0.63024,0.31386,0.953,1.0
+softplus,"course length, observation066, before",0.2365,0.12109,0.34771,1.0
+softplus,"course length, observation074, after",1.31638,1.07402,1.56059,1.0
+softplus,"course length, observation074, before",0.35016,0.12398,0.56864,1.0
+softplus,"course length, observation083, after",3.05305,1.36069,4.71054,1.0
+softplus,"course length, observation083, before",0.20067,0.09443,0.31282,1.0
+softplus,"course length, observation088, after",0.65109,0.4497,0.83917,1.0
+softplus,"course length, observation088, before",0.25854,0.16888,0.33858,1.0
+softplus,course_SpeedZ,-0.42842,-0.54628,-0.30912,0.0
+speed_squared,nbr_Intercept,1.8128,1.64231,1.98509,1.0
+speed_squared,nbr_Approach,-0.65133,-0.87865,-0.43166,0.0
+speed_squared,nbr_SpeedZ,0.36899,0.16041,0.57728,0.99712
+speed_squared,nbr_NeighborSpeedZ,0.74428,0.59454,0.90245,1.0
+speed_squared,nbr_DistanceZ,-0.40033,-0.50092,-0.29878,0.0
+speed_squared,nbr_AlignmentZ,0.67816,0.54484,0.81065,1.0
+speed_squared,nbr_SpeedSq,0.04545,-0.08967,0.18641,0.71938
+speed_squared,nbr_Approach:SpeedZ,0.1205,-0.12963,0.38518,0.77688
+speed_squared,nbr_Approach:NeighborSpeedZ,-0.16661,-0.39675,0.07395,0.12275
+speed_squared,nbr_Approach:DistanceZ,-0.28748,-0.42421,-0.15526,0.00012
+speed_squared,nbr_Approach:AlignmentZ,0.44134,0.23563,0.64103,0.99975
+speed_squared,nbr_Approach:SpeedSq,0.02049,-0.16898,0.20616,0.56988
+speed_squared,own_Intercept,1.54899,1.36607,1.74819,1.0
+speed_squared,own_Approach,-0.35462,-0.6335,-0.09006,0.01525
+speed_squared,own_SpeedZ,0.89069,0.70225,1.06499,1.0
+speed_squared,own_SpeedSq,-0.30748,-0.49797,-0.10167,0.00188
+speed_squared,own_Approach:SpeedZ,-0.13286,-0.34261,0.07191,0.147
+speed_squared,own_Approach:SpeedSq,0.75343,0.50663,1.00621,1.0
+speed_squared,nbr_Intercept_sd,0.37884,0.25834,0.48593,1.0
+speed_squared,nbr_Approach_sd,0.33573,0.18317,0.50208,1.0
+speed_squared,own_Intercept_sd,0.51878,0.36843,0.66039,1.0
+speed_squared,own_Approach_sd,0.70925,0.4498,0.95241,1.0
+speed_squared,"course length, observation066, after",0.90698,0.60442,1.21695,1.0
+speed_squared,"course length, observation066, before",0.22196,0.10532,0.34563,1.0
+speed_squared,"course length, observation074, after",1.33845,1.09782,1.59626,1.0
+speed_squared,"course length, observation074, before",0.36296,0.12981,0.60481,1.0
+speed_squared,"course length, observation083, after",3.53368,1.67082,5.25588,1.0
+speed_squared,"course length, observation083, before",0.18399,0.06364,0.2927,1.0
+speed_squared,"course length, observation088, after",0.50721,0.32542,0.689,1.0
+speed_squared,"course length, observation088, before",0.23203,0.14472,0.31748,1.0
+speed_squared,course_SpeedZ,-0.38219,-0.50498,-0.25367,0.0
