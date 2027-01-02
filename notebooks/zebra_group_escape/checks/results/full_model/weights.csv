@@ -23,6 +23,30 @@ k2,Speed,0.92747,0.84591,1.00607,1.0,persistence
 k2,Total,0.39884,0.18588,0.60733,0.998,persistence
 k2,kappa before,2.97792,2.53237,3.45833,1.0,persistence
 k2,kappa after,4.45931,3.42956,5.39264,1.0,persistence
+k4,Direct,-0.76578,-0.96684,-0.56159,0.0,following
+k4,Speed,1.11112,1.01038,1.20919,1.0,following
+k4,Neighbor distance,0.47231,0.39736,0.5353,1.0,following
+k4,Neighbor alignment,0.75612,0.68322,0.83925,1.0,following
+k4,Total,1.57378,1.42051,1.72877,1.0,following
+k4,kappa before,1.8784,1.60378,2.14362,1.0,following
+k4,kappa after,9.05597,7.89404,10.19953,1.0,following
+k4,Direct,-0.5175,-0.75243,-0.27392,0.0,persistence
+k4,Speed,0.93989,0.84805,1.01479,1.0,persistence
+k4,Total,0.42239,0.18237,0.62216,0.995,persistence
+k4,kappa before,2.92762,2.42833,3.40404,1.0,persistence
+k4,kappa after,4.48929,3.4524,5.5113,1.0,persistence
+k6,Direct,-0.95777,-1.16795,-0.73117,0.0,following
+k6,Speed,0.93791,0.8486,1.04465,1.0,following
+k6,Neighbor distance,0.50635,0.43463,0.58699,1.0,following
+k6,Neighbor alignment,0.89505,0.80415,0.9982,1.0,following
+k6,Total,1.38154,1.22898,1.54017,1.0,following
+k6,kappa before,1.89409,1.63294,2.16673,1.0,following
+k6,kappa after,7.53532,6.58387,8.50787,1.0,following
+k6,Direct,-0.49807,-0.74239,-0.26144,0.0,persistence
+k6,Speed,0.95358,0.8782,1.03931,1.0,persistence
+k6,Total,0.45551,0.22269,0.67002,0.997,persistence
+k6,kappa before,2.976,2.50872,3.47385,1.0,persistence
+k6,kappa after,4.71742,3.63954,5.81423,1.0,persistence
 softplus,Direct,-13.38568,-18.1098,-8.93582,0.0,following
 softplus,Speed,11.95209,9.54819,14.22045,1.0,following
 softplus,Neighbor distance,5.68153,4.56528,6.92622,1.0,following
