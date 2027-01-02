@@ -45,7 +45,7 @@ HAC_PANEL_TITLES <- c(
   locust_marching = "Locust density–order\n(9 BL steps)",
   locust_decision = "Locust mixture\n(9 BL steps)",
   bat_homing = "Bats\n(20 m steps)",
-  zebra_group_escape = "Zebra, + neighbor alignment\n(5 m steps)",
+  zebra_group_escape = "Zebras\n(5 m steps)",
   beetle_light_pollution = "Beetles\n(successive trials)")
 HAC_X_LABELS <- c("body lengths" = "Separation (body lengths)", m = "Separation (m)",
                   trials = "Trials apart")
@@ -104,14 +104,16 @@ HAC_KAPPA_XLABEL <- c(locust_marching = "κ and κ_μ (link scale)",
                       bat_homing = "Effect (link scale)",
                       zebra_group_escape = "Concentration (log link, per SD)")
 
-# Axis text in which "κ_μ" is set with a subscript. The parts are quoted
-# strings, so plotmath draws them in the figure's font (bare kappa and mu
-# would come from the Symbol font).
+# Axis text in which "κ_μ", "κ_neighbor", "κ_previous" and "κ_group" are set with a
+# subscript. The parts are quoted strings, so plotmath draws them in the figure's font
+# (bare kappa and mu would come from the Symbol font).
 hac_subscript <- function(labels) {
   as.expression(lapply(as.character(labels), function(label) {
-    at <- regexpr("κ_μ", label, fixed = TRUE)
+    at <- regexpr("κ_(μ|neighbor|previous|group)", label)
     if (at < 0L) return(label)
-    bquote(.(substr(label, 1L, at - 1L)) * "κ"["μ"] * .(substring(label, at + 3L)))
+    end <- at + attr(at, "match.length")
+    bquote(.(substr(label, 1L, at - 1L)) * "κ"[.(substr(label, at + 2L, end - 1L))] *
+             .(substring(label, end)))
   }))
 }
 
@@ -149,6 +151,7 @@ hac_plot_thinning <- function(effects, loio = NULL,
     p_k <- hac_forest(kap, fits, colours, HAC_KAPPA_XLABEL[[key]],
                       HAC_THIN_PANELS$title[i]) +
       labs(tag = paste0(HAC_THIN_PANELS$letter[i], "."))
+    if (!nrow(mu)) return(p_k)  # no effects on a mean direction
     p_m <- hac_forest(mu, fits, colours, "Mean direction (°)")
     patchwork::wrap_plots(p_k, p_m, ncol = 1L,
       heights = c(length(unique(kap$effect)) + 1.6, length(unique(mu$effect)) + 1.6))

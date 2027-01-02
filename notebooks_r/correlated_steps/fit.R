@@ -18,8 +18,7 @@ hac_angular_parameters <- function(fit, study) {
   pattern <- switch(study,
     locust_decision = "^b_(popone|poptwo|devone|devtwo)_",
     bat_homing = "^b_(mu0|mutreat|mutag)_",
-    zebra_group_escape = NULL)
-  if (is.null(pattern)) return(zebra_angular_parameters(fit))
+    zebra_group_escape = return(character()))  # no parameter is an angle
   vars[grepl(pattern, vars)]
 }
 
@@ -93,7 +92,7 @@ hac_load_or_fit <- function(name, full) {
 # The pinned full fits (each study's own R fit, read from the fit cache:
 # UNWRAP_R_FIT_CACHE=1 with UNWRAP_R_FIT_CACHE_DIR at unwrap-fits's
 # fit_cache): the full density-order model, the direction-choice mixtures,
-# the bat vMU and von Mises models, the zebra "+ neighbor alignment" model
+# the bat vMU and von Mises models, the full zebra model
 # and the beetle treatment model.
 HAC_FULL_FITS <- list(
   locust_marching = list(name = "locust_d_own_direction_log_kappa_Density_x_Order", seed = 123,
@@ -103,7 +102,7 @@ HAC_FULL_FITS <- list(
                                   warmup = 4000L),
   bat_homing = list(name = "bats_fit_mix_h2", seed = 123, iter = 4000L, warmup = 2000L),
   bat_homing_vm = list(name = "bats_fit_vm_h2_d4000", seed = 123, iter = 6000L, warmup = 2000L),
-  zebra_group_escape = list(name = "zebra_masked5m_k3_log_lin_spread_M2_v1", seed = 42, iter = 4000L,
+  zebra_group_escape = list(name = zebra_cache_name(ZEBRA_FULL), seed = 42, iter = 4000L,
                             warmup = 2000L),
   beetle_light_pollution = list(name = "beetles_light_fit_r", seed = 42, iter = 4000L,
                                 warmup = 2000L))
@@ -168,8 +167,9 @@ if (sys.nframe() == 0L) {
               "notebooks_r/locust_marching/direction_agreement.R",
               "notebooks_r/bat_homing/data.R",
               "notebooks_r/zebra_group_escape/data.R",
-              "notebooks_r/zebra_group_escape/models.R",
               "notebooks_r/zebra_group_escape/posthoc.R",
+              "notebooks_r/zebra_group_escape/before_after.R",
+              "notebooks_r/zebra_group_escape/consensus.R",
               "notebooks_r/correlated_steps/data.R",
               "notebooks_r/correlated_steps/models.R",
               "notebooks_r/correlated_steps/posthoc.R"))

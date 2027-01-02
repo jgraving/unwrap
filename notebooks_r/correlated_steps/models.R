@@ -15,9 +15,11 @@
 #   bat vMU               bat_homing.ipynb cells 39 and 44; seed 123,
 #                         iter 4000, warmup 2000, adapt_delta 0.97, the
 #                         notebook's data-derived inits;
-#   zebra                 zebra_formula / zebra_priors / zebra_init of
-#                         notebooks_r/zebra_group_escape/models.R; seed 42,
-#                         iter 4000, warmup 2000, adapt_delta 0.95.
+#   zebra                 the full model of notebooks_r/zebra_group_escape/consensus.R
+#                         (ZEBRA_FULL: zebra_formula, zebra_priors); seed 42,
+#                         iter 4000, warmup 2000, adapt_delta 0.95. A kept step keeps
+#                         the heading of the step just before it, also when that step
+#                         is left out.
 #
 # The mixture and bat model definitions live inside their notebooks, so they
 # are repeated here; the locust density-order and zebra models are sourced.
@@ -51,8 +53,8 @@ HAC_REFITS <- c(
     # lake (13,573 steps, bat_homing #376).
     hac_r_bats_vmu_h2_every2 = list(study = "bat_homing", model = "vmu", every = 2L,
       offset = 0L),
-    hac_r_zebra_masked5m_k3_log_lin_spread_M2_every2 = list(study = "zebra_group_escape",
-      model = "+ neighbor alignment", every = 2L, offset = 0L)))
+    hac_r_zebra_full_model_every2 = list(study = "zebra_group_escape",
+      model = ZEBRA_FULL, every = 2L, offset = 0L)))
 
 HAC_SAMPLERS <- list(
   locust_marching = list(seed = 123, iter = 6000L, warmup = 2000L),
@@ -195,8 +197,7 @@ hac_model_args <- function(name, df, chains = 4L) {
       stopifnot(zname %in% names(ZEBRA_MODELS))
       list(formula = zebra_formula(zname), prior = zebra_priors(zname),
            stanvars = zebra_stanvars(zname),
-           init = lapply(seq_len(chains), function(k)
-             zebra_init(zname, nlevels(df$Track), s$seed + k)))
+           init = 0.5)
     })
   if (!is.null(r$init)) spec$init <- r$init
   c(spec, common)
@@ -218,7 +219,7 @@ hac_model_columns <- function(name, df) {
 HAC_MODEL_LABELS <- c("1" = "No predictors", "t_density" = "Density", "t_order" = "Order",
   "t_density + t_order" = "Density + Order", "t_density * t_order" = "Density × Order",
   "bimodal" = "Two directions per individual", "vmu" = "von Mises–uniform mixture",
-  "+ neighbor alignment" = "+ neighbor alignment",
+  "+ neighbor distance" = "Full model",
   "Intercept-only" = "No predictors", "Density" = "Density", "Order" = "Order",
   "Density + Order" = "Density + Order", "Density x Order" = "Density × Order")
 
@@ -238,4 +239,4 @@ hac_refit_table <- function(refits = names(HAC_REFITS)) {
 HAC_EVERY2 <- c(locust_marching = "hac_r_locust_density_own_direction_every2",
                 locust_decision = "hac_r_locust_direction_bimodal_every2",
                 bat_homing = "hac_r_bats_vmu_h2_every2",
-                zebra_group_escape = "hac_r_zebra_masked5m_k3_log_lin_spread_M2_every2")
+                zebra_group_escape = "hac_r_zebra_full_model_every2")

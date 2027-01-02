@@ -24,7 +24,7 @@ HAC_STUDIES <- data.frame(
   key = c("locust_marching", "locust_decision", "bat_homing",
           "zebra_group_escape", "beetle_light_pollution"),
   title = c("Locust density–order", "Locust mixture", "Bats",
-            "Zebra, + neighbor alignment", "Beetles"),
+            "Zebras", "Beetles"),
   spacing = c(9, 9, 20, 5, 1),
   unit = c("body lengths", "body lengths", "m", "m", "trials"),
   heading = c("y", "direction", "HeadingRadians", "Heading", "HeadingRadians"),
@@ -162,19 +162,20 @@ hac_bat_steps <- function(step_length = 20) {
   hac_with_runs(df, df$tag, df$segment_id, df$resampled_row)
 }
 
-# Zebra steps (5 m unless `step_length`, in m): zebra_group_escape.ipynb
-# cell 6. A step continues the previous one when it starts at the frame
-# where the previous one ended.
+# The zebra steps that the full model is fitted to: those that directly follow another
+# step of the same zebra (zebra_with_previous_heading). Steps of 5 m unless `step_length`
+# (in m) is given. A step continues the previous one when it starts at the frame where the
+# previous one ended, so gaps in the tracking and the start of the approach begin a new run.
 hac_zebra_steps <- function(step_length = 5) {
   df <- build_step_table(ensure_data("zebra_group_escape"), step_length = step_length)
-  df$Track <- factor(df$Track, levels = unique(df$Track))
-  if (step_length == 5) stopifnot(nrow(df) == 5862L, nlevels(df$Track) == 59L)
-  track <- as.character(df$Track)
+  df <- zebra_with_previous_heading(df)
+  if (step_length == 5) stopifnot(nrow(df) == 5652L, nlevels(df$Individual) == 59L)
+  individual <- as.character(df$Individual)
   n <- nrow(df)
-  new_run <- c(TRUE, track[-1] != track[-n] | df$FrameStart[-1] != df$FrameEnd[-n])
+  new_run <- c(TRUE, individual[-1] != individual[-n] | df$FrameStart[-1] != df$FrameEnd[-n])
   run <- cumsum(new_run)
   pos <- ave(seq_len(n), run, FUN = seq_along) - 1L
-  hac_with_runs(df, track, run, pos)
+  hac_with_runs(df, individual, run, pos)
 }
 
 # Beetle trials: beetle_light_pollution.ipynb cell 7. A beetle's trials

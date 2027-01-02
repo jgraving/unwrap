@@ -142,12 +142,21 @@ hac_design_effect <- function(rho) {
 # Estimates on all steps and on thinned steps
 # ----------------------------------------------------------------------
 HAC_BAT_LABELS <- c("eye cover", "+ magnet", "+ anosmia")
-HAC_ZEBRA_KAPPA_TERMS <- c(Approach = "approach", SpeedZ = "speed",
-  NeighborSpeedZ = "neighbor speed", DistanceZ = "distance", AlignmentZ = "alignment",
-  "Approach:SpeedZ" = "approach × speed",
-  "Approach:NeighborSpeedZ" = "appr. × nbr speed",
-  "Approach:DistanceZ" = "appr. × distance",
-  "Approach:AlignmentZ" = "appr. × alignment")
+# The coefficients of the full zebra model: the name in brms and the label.
+HAC_ZEBRA_COEFFICIENTS <- c(
+  logKappaNeighbor_Approach = "κ_neighbor: approach",
+  logKappaNeighbor_FocalSpeed = "κ_neighbor: focal speed",
+  logKappaNeighbor_NeighborAlignment = "κ_neighbor: neighbor alignment",
+  logKappaNeighbor_NeighborSpeed = "κ_neighbor: neighbor speed",
+  logKappaNeighbor_NeighborDistance = "κ_neighbor: neighbor distance",
+  "logKappaNeighbor_Approach:FocalSpeed" = "κ_neighbor: approach × focal speed",
+  "logKappaNeighbor_Approach:NeighborAlignment" = "κ_neighbor: approach × alignment",
+  "logKappaNeighbor_Approach:NeighborSpeed" = "κ_neighbor: approach × neighbor speed",
+  "logKappaNeighbor_Approach:NeighborDistance" = "κ_neighbor: approach × distance",
+  logKappaPrevious_Approach = "κ_previous: approach",
+  logKappaPrevious_FocalSpeed = "κ_previous: focal speed",
+  "logKappaPrevious_Approach:FocalSpeed" = "κ_previous: approach × focal speed",
+  logKappaGroup_FocalSpeed = "κ_group: focal speed")
 
 hac_deg <- function(x) wrap_pi(x) * 180 / pi
 
@@ -190,9 +199,8 @@ hac_effects <- function(study, fit) {
     add("σ: tag κ", "sd", d[["sd_tag__kappa_Intercept"]])
     add("σ: tag p", "sd", d[["sd_tag__pgoal_Intercept"]])
   } else if (study == "zebra_group_escape") {
-    for (t in names(HAC_ZEBRA_KAPPA_TERMS))
-      add(paste0("κ: ", HAC_ZEBRA_KAPPA_TERMS[[t]]), "kappa", d[[paste0("b_kappa_", t)]])
-    add("μ: approach", "mu", hac_deg(d[["b_beta0_Approach"]]))
+    for (t in names(HAC_ZEBRA_COEFFICIENTS))
+      add(HAC_ZEBRA_COEFFICIENTS[[t]], "kappa", d[[paste0("b_", t)]])
   } else {
     stop("no effects for ", study)
   }
@@ -245,8 +253,10 @@ HAC_PARAMETER_GROUPS <- list(
                  "p(directed):" = "Effects of the treatments on the mixture weight, p(directed)",
                  "μ:" = "Effects of the treatments on the mean direction",
                  "σ:" = "Differences between individuals (SD)"),
-  zebra_group_escape = c("κ:" = "Effects of the approach and the neighbors on κ",
-                         "μ:" = "Effect of the approach on the mean direction"))
+  zebra_group_escape = c(
+    "κ_neighbor:" = "Effects of the approach and the other predictors on κ_neighbor",
+    "κ_previous:" = "Effects of the approach and the other predictors on κ_previous",
+    "κ_group:" = "Effects of the approach and the other predictors on κ_group"))
 
 hac_parameter_group <- function(study, effect) {
   groups <- HAC_PARAMETER_GROUPS[[study]]
