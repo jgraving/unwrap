@@ -456,7 +456,7 @@ zebra_centered_steps <- function(pos_x, pos_y, segments, sample_s = 1,
   do.call(rbind, rows)
 }
 
-# Speed, neighbor distance, neighbor alignment and heading alignment over one
+# Speed, neighbor distance, neighbor alignment and relative heading over one
 # flight, measured as the models measure a step (twin of
 # data.flight_time_series; panel d of the publication figure). Every
 # sample_s seconds each zebra gets a 5 m step centred on that moment
@@ -468,7 +468,7 @@ zebra_centered_steps <- function(pos_x, pos_y, segments, sample_s = 1,
 # table, and at least 60 s). In bin_s second bins, per zebra, speed and
 # distance are averaged on the log scale (geometric means, m/s and m) and
 # alignment as it is (0 to 1); the pooled alignment is the median of the zebras.
-# Heading alignment is the mean cosine of the relative heading over a
+# heading_alignment is the mean cosine of the relative heading over a
 # centred follow_window_s window, per zebra and pooled (NA with fewer than
 # follow_min_steps steps). Time is in seconds from the approach. Returns
 # list(speeds = per zebra and bin, group = per bin, steps = the centred

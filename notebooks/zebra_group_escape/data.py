@@ -562,7 +562,7 @@ def centered_steps(positions, segments, *, sample_s=1.0, step_length=STEP_LENGTH
 def flight_time_series(flight=MAP_FLIGHT, *, bin_s=5.0, sample_s=1.0,
                        data_root=None, window_s=30.0, min_steps=5,
                        neighbor_k=NEIGHBOR_K, max_step_s=None):
-    """Speed, neighbor distance, neighbor alignment and heading alignment
+    """Speed, neighbor distance, neighbor alignment and relative heading
     over time for one flight, measured as the models measure a step.
 
     Every ``sample_s`` seconds each tracked Grevy's zebra gets a 5 m step
@@ -580,7 +580,7 @@ def flight_time_series(flight=MAP_FLIGHT, *, bin_s=5.0, sample_s=1.0,
     Speed, distance and alignment are averaged per individual in ``bin_s``
     second bins on the model's scale and converted back to real units: the
     mean of log speed and of log distance, exponentiated (geometric means,
-    m/s and m), and the plain mean of the alignment (0 to 1). The pooled line is the median of the zebras. Heading alignment is
+    m/s and m), and the plain mean of the alignment (0 to 1). The pooled line is the median of the zebras. The ``heading_alignment`` is
     the mean cosine of the relative heading over a centred
     ``window_s`` window, per individual and pooled (NaN with
     fewer than ``min_steps`` steps): 1 when steps follow the

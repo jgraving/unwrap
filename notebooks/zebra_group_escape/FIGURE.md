@@ -40,15 +40,18 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   `data.neighbor_features`. Under the callout frame's poses, the focal
   zebra's and its neighbors' poses at `G_STEP_GHOSTS` evenly spaced frames
   from the step's first frame to its last are drawn faint.
-  Four tiles show only these four animals, in
-  grey:
+  Six tiles show only these four animals, in grey, one for each predictor and one for the heading
+  (directions in degrees clockwise from north):
   - speed: the 5 m step in blue and each neighbor's net displacement over
     the same frames in dark grey, with the focal and neighbor speeds;
   - distance: the lines to the 3 nearest, with the geometric mean;
   - alignment: each neighbor's mean body orientation over the step as an
     arrow on its body, and R;
-  - heading: the 3 neighbors' step-mean orientations on their bodies, and the step (blue) and the neighbor direction (dark grey) from one
-    origin, with the wedge between them shaded, and θ.
+  - neighbor direction: the circular mean of these orientations (dark grey);
+  - previous heading: the focal zebra's step just before (light blue) and the step itself
+    (thin), in a wider view centered where the two meet;
+  - heading: the step (blue), with the neighbor direction (dark grey) and the previous
+    heading (light blue) from the same point.
 
   Under every tile is a flat cartoon ground map of the frame: vegetation
   (excess green 2G − R − B above `G_STEP_GREEN`) and bare ground, one pale
@@ -62,7 +65,9 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 - d: the causal diagram (`plots.draw_dag`). The approach acts on the heading directly and
   through the mediators in the shaded box: speed (of the focal zebra and its neighbors),
   neighbor distance, the neighbors' headings, and the
-  zebra's previous heading. All arrows are black. Each node carries a small vector
+  zebra's previous heading. An arrow to or from the box stands for every mediator. The
+  mediators can also affect each other, and the decomposition assumes no order among them. The
+  group mean direction is not a node, because it is estimated and not measured. All arrows are black. Each node carries a small vector
   icon (`design_plots.dag_icon`).
 - e: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`). Every second,
@@ -76,7 +81,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   (`data.neighbor_features`). Rows: speed, neighbor distance and neighbor
   alignment of each individual (thin; thick, the median) in 5 s bins,
   averaged on the model scale and converted back (geometric means of
-  speed and distance; the plain mean of the alignment $R$), and heading alignment in blue: the mean cosine of
+  speed and distance; the plain mean of the alignment $R$), and in blue the mean cosine of
   the step's heading minus its neighbor direction (1 when steps follow the
   neighbors, 0 when unrelated, negative when they point away), over
   centred 30 s windows, per individual (thin) and pooled (thick).

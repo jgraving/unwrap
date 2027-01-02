@@ -282,13 +282,13 @@ GROUP_GRID_CX = 624.1                     # centre of the right-hand grid
 G_PHOTO_INSET = (238.0, 14.0, 357.0, 98.0)
 G_PHOTO_CROP = (0.15, 0.0, 0.95, 0.85)
 #: b: how one step's predictors come from the pose data. The pre-approach
-#: callout frame of a, the focal zebra's 5 m step through it, and four
-#: tiles zoomed on the focal zebra and its 3 nearest neighbors.
+#: callout frame of a, the focal zebra's 5 m step through it, and six
+#: tiles on the focal zebra and its 3 nearest neighbors: one for each predictor and the heading.
 G_STEP_FRAME = 13100
-G_STEP_POSE_RECT = (350.0, 40.0, 478.0, 168.0)   # pose data (page pt)
+G_STEP_POSE_RECT = (350.0, 44.0, 464.0, 158.0)   # pose data (page pt)
 G_STEP_POSE_HALF_M = 3.6                         # half the pose view (m)
-G_STEP_TILE = 70.0                               # feature tile side (pt)
-G_STEP_TILE_X = (500.0, 580.0)                   # tile columns' left edges
+G_STEP_TILE = 66.0                               # feature tile side (pt)
+G_STEP_TILE_X = (490.0, 566.0, 642.0)            # tile columns' left edges
 G_STEP_TILE_Y = (24.0, 110.0)                    # tile rows' top edges
 #: b's cartoon ground: excess-green threshold for vegetation, and colours.
 G_STEP_GREEN = 30
@@ -301,18 +301,20 @@ G_STEP_TILE_HALF_M = 3.3                         # half a tile's view (m)
 #: Per-tile shifts (m, east and north) of the view centre: the zebras sit
 #: in the upper part, leaving a strip along the bottom for the value.
 G_STEP_VIEW_SHIFT = {"speed": (0.0, -0.9), "distance": (0.0, -0.9),
-                     "alignment": (0.0, -0.9), "heading": (0.3, -1.0)}
+                     "alignment": (0.0, -0.9), "direction": (0.0, -0.9), "heading": (0.3, -1.0)}
+#: Half the view of the tile with two steps (m), which is centered where they meet.
+G_STEP_PREVIOUS_HALF_M = 5.6
 G_DAG_RECT = (640.0, 16.5, 880.0, 170.5)    # d: causal diagram (top in line with c)
 G_TS_SPEED = (474.0, 220.0, 880.0, 258.0)   # e: speed time series axes
 G_TS_DIST = (474.0, 268.0, 880.0, 306.0)    # e: neighbor distance axes
 G_TS_ALIGN = (474.0, 316.0, 880.0, 354.0)   # e: neighbor alignment axes
 #: d: neighbor distance, neighbor alignment and the neighbor direction of
-#: heading alignment come from each individual's 3 nearest neighbors, the
+#: the relative heading come from each individual's 3 nearest neighbors, the
 #: neighbors the models' group predictors use (``data.NEIGHBOR_K``). Per
 #: frame here rather than per step, so the alignment of 3 sits near 1 much of
 #: the time (3 random headings already give about 0.5).
 TIME_SERIES_NEIGHBOR_K = 3
-G_TS_HEADING = (474.0, 364.0, 880.0, 404.0)  # e: heading alignment axes
+G_TS_HEADING = (474.0, 364.0, 880.0, 404.0)  # e: relative heading axes
 #: e: one polar before and one after the approach, each spanning the range
 #: of group alignment as drawn in g (2nd to 98th percentile): the
 #: two ends and the midpoint (light to dark).
@@ -418,7 +420,7 @@ def enlarge_rect(rect):
     return (enlarge_x(x0), enlarge_y(y0), enlarge_x(x1), enlarge_y(y1))
 
 
-G_DAG_RECT = enlarge_rect((674.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
+G_DAG_RECT = enlarge_rect((732.0, G_DAG_RECT[1], G_PAGE_W - 20.0, G_DAG_RECT[3]))
 G_TS_SPEED, G_TS_DIST, G_TS_ALIGN, G_TS_HEADING, G_LOO_RECT, G_FOREST = (
     enlarge_rect(stretch_rect(r)) for r in (G_TS_SPEED, G_TS_DIST, G_TS_ALIGN,
                                             G_TS_HEADING, G_LOO_RECT, G_FOREST))
@@ -430,7 +432,7 @@ G_STEP_TILE_Y = tuple(map(enlarge_y, G_STEP_TILE_Y))
 G_HEADINGS = [(t, enlarge_x(stretch_x(x - 25.5)) + 25.5, enlarge_y(y)) for t, x, y in G_HEADINGS]
 G_HEADINGS.append(("Headings pre- and post-approach", G_BLOCK_X + 25.5, 22.0))
 G_LETTERS = [(c, x if c == "a" else
-              enlarge_x(x if c == "b" else 662.0 if c == "c" else stretch_x(x)),
+              enlarge_x(x if c == "b" else 718.0 if c == "c" else stretch_x(x)),
               y if c == "a" else enlarge_y(y), col)
              for c, x, y, col in G_LETTERS]
 # Panel b is the before/after model, so the others move up one letter.
@@ -493,12 +495,14 @@ GROUP_CAPTION = (
     "same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor "
     'distance (geometric mean over the step), the neighbor alignment (each '
     "neighbor's mean body orientation over the step, and the resultant length "
-    'R of the three) and the relative heading (the step, blue, against the '
-    'neighbor direction, dark gray, with the angle between them shaded), all on '
+    'R of the three), the neighbor direction (the circular mean of those orientations), the previous '
+    "heading (light blue: the focal individual's step just before) and the heading (blue, with the "
+    'neighbor direction and the previous heading from the same point), the directions in degrees '
+    'clockwise from north, all on '
     'a simplified map of vegetation (green) and bare ground from the frame. '
     "(d) The causal diagram. The approach can change a step's heading directly, or through the "
     'mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, '
-    "and the individual's previous heading. Every mediator can affect the heading. The direct "
+    "and the individual's previous heading. The arrows to and from the box stand for every mediator, and the mediators can also affect each other. The direct "
     'effect includes a change in the group mean direction, which the model estimates for each flight '
     "before and after the approach. The focal individual's speed and its neighbors' speed rise "
     'together, and the data cannot separate them, so they enter g as one mediator. '
@@ -515,8 +519,8 @@ GROUP_CAPTION = (
     'distance and alignment are averaged per individual (thin lines; thick, '
     'the median) in 5 s bins: '
     'geometric means of speed (m/s) and distance (m), and the mean '
-    'neighbor alignment. Heading alignment '
-    "(blue) is the mean cosine of the steps' headings relative to their "
+    'neighbor alignment. In blue, the '
+    "mean cosine of the steps' headings relative to their "
     "neighbors' direction (1 when steps follow the neighbors, 0 when "
     'unrelated to them, negative when they point away) over centered 30 s '
     'windows, per individual (thin) and pooled (thick). Time is in minutes '
@@ -849,6 +853,10 @@ def load_step_panel(root):
                  & (steps["FrameEnd"] >= G_STEP_FRAME)].iloc[0]
     a, b = int(step["FrameStart"]), int(step["FrameEnd"])
     t = tracks.index(FOCAL_INDIVIDUAL)
+    previous = steps[(steps["Individual"] == FOCAL_INDIVIDUAL)
+                     & (steps["Step"] == step["Step"] - 1)].iloc[0]
+    if int(previous["FrameEnd"]) != a:
+        raise ValueError("step panel: no step directly before the one drawn")
     others = np.array([j for j in range(len(tracks)) if j != t])
     d = np.sqrt(((xy[others, a:b + 1] - xy[t, a:b + 1][None]) ** 2).sum(-1))
     ok = np.isfinite(d)
@@ -917,6 +925,8 @@ def load_step_panel(root):
         "step_poses": ghosts, "pose_frames": pose_frames.tolist(),
         "focal": FOCAL_INDIVIDUAL, "neighbors": nb_names,
         "path": xy[t, a:b + 1].copy(),
+        "previous_path": xy[t, int(previous["FrameStart"]):a + 1].copy(),
+        "previous_heading": float(previous["Heading"]),
         "orientation": dict(zip(nb_names, orient.tolist())),
         "group_dir": group_dir, "speed": float(step["FocalSpeed_mps"]),
         "neighbor_speed": float(step["NeighborSpeed_mps"]),
@@ -1047,14 +1057,15 @@ def frame_image_geometry(spec, inset):
 
 
 def step_tiles():
-    """Page rects, half-widths (m) and titles of b's pose view and four tiles."""
-    (x0, x1), (y0, y1), side = G_STEP_TILE_X, G_STEP_TILE_Y, G_STEP_TILE
-    rect = lambda x, y: (x, y, x + side, y + side)
+    """Page rects, half-widths (m) and titles of c's pose view and six tiles: the predictors of
+    the full model, and the heading."""
+    (y0, y1), side, half = G_STEP_TILE_Y, G_STEP_TILE, G_STEP_TILE_HALF_M
+    tiles = [(("speed", half, "Speed"), ("distance", half, "Distance"), ("alignment", half, "Alignment")),
+             (("direction", half, "Neighbor direction"),
+              ("previous", G_STEP_PREVIOUS_HALF_M, "Previous heading"), ("heading", half, "Heading"))]
     return [("pose", G_STEP_POSE_RECT, G_STEP_POSE_HALF_M, "Pose \u2192 step"),
-            ("speed", rect(x0, y0), G_STEP_TILE_HALF_M, "Speed"),
-            ("distance", rect(x1, y0), G_STEP_TILE_HALF_M, "Distance"),
-            ("alignment", rect(x0, y1), G_STEP_TILE_HALF_M, "Alignment"),
-            ("heading", rect(x1, y1), G_STEP_TILE_HALF_M, "Heading")]
+            *((key, (x, y, x + side, y + side), half, title)
+              for y, row in zip((y0, y1), tiles) for x, (key, half, title) in zip(G_STEP_TILE_X, row))]
 
 
 def step_tile_limits(sp, key, half):
@@ -1063,6 +1074,8 @@ def step_tile_limits(sp, key, half):
     kp = sp["keypoints"]
     centre = np.mean([kp[t][0] for t in [sp["focal"], *sp["neighbors"]]], axis=0)
     centre = centre + np.array(G_STEP_VIEW_SHIFT.get(key, (0.0, 0.0)))
+    if key == "previous":
+        centre = sp["path"][0]
     return (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
 
 
@@ -1107,11 +1120,13 @@ def pose_outline(ax, k, edge, *, z=3, alpha=1.0, fill="white", fill_alpha=None,
 
 
 def draw_step_panel(page, overlay, sp, sizes):
-    """c: the pose data of one frame and the four predictors of the focal
+    """c: the pose data of one frame and the predictors of the focal
     zebra's step through it, with each zebra drawn as an outline from its
     keypoints (no photograph: a's callouts already show the frame). Blue is
     the focal zebra and its
     step, dark grey its 3 nearest neighbors (:data:`G_STEP_NEIGHBOR_COLOR`)."""
+    from matplotlib.colors import to_rgb
+
     from zebra_group_escape import plots
 
     # Neighbors in dark grey: orange and purple mean pre- and post-approach.
@@ -1119,6 +1134,7 @@ def draw_step_panel(page, overlay, sp, sizes):
     kp, focal, nbs = sp["keypoints"], sp["focal"], sp["neighbors"]
     path = sp["path"]
     step_vec = path[-1] - path[0]
+    light = tuple(1 - plots.MEDIATOR_ALPHA * (1 - c) for c in to_rgb(blue))   # the previous step
     lw = 2.0                                   # mark width (pt)
 
     def compass(th):
@@ -1163,7 +1179,7 @@ def draw_step_panel(page, overlay, sp, sizes):
         for spine in ax.spines.values():
             spine.set_linewidth(0.8)
             spine.set_zorder(11)
-        ax.set_title(title, fontsize=sizes["tick"] * 0.85, pad=3)
+        ax.set_title(title, fontsize=sizes["tick"] * (0.85 if key == "pose" else 0.66), pad=3)
         axes[key] = ax
 
     # pose data: every skeleton, the 3 nearest in orange, and the step
@@ -1216,25 +1232,39 @@ def draw_step_panel(page, overlay, sp, sizes):
         arrow(ax, mid(track) - u, mid(track) + u, orange, scale=12.0, width=1.8)
     value(ax, f"R = {sp['alignment']:.2f}")
 
-    # heading: the step (blue) and the neighbor direction (orange) from one
-    # origin, with the wedge between them shaded
-    ax = axes["heading"]
+    def degrees(heading):                      # clockwise from north
+        return f"{np.degrees(heading) % 360:.0f}\u00b0"
+
+    # neighbor direction: the mean of those orientations
+    ax = axes["direction"]
     outlines(ax, highlight=False)
-    # the 3 neighbors' step-mean orientations (lighter, on their bodies) whose
-    # mean is the neighbor direction
     for track in nbs:
         u = 0.8 * compass(sp["orientation"][track])
-        arrow(ax, mid(track) - u, mid(track) + u, orange, scale=10.0, width=1.3, z=5.5)
-        ax.patches[-1].set_alpha(0.75)
+        arrow(ax, mid(track) - u, mid(track) + u, orange, scale=9.0, width=1.1, z=5.5)
+        ax.patches[-1].set_alpha(0.5)
+    u = 2.0 * compass(sp["group_dir"])
+    middle = np.mean([mid(track) for track in nbs], axis=0)
+    arrow(ax, middle - u, middle + u, orange)
+    value(ax, degrees(sp["group_dir"]))
+
+    # previous heading: the zebra's previous step, and the step that follows it (thin)
+    ax = axes["previous"]
+    ax.plot(*path.T, color=blue, lw=1.0, alpha=0.5, zorder=5)
+    arrow(ax, path[0], path[-1], blue, scale=9.0, width=1.1, z=6)
+    ax.patches[-1].set_alpha(0.5)
+    arrow(ax, sp["previous_path"][0], sp["previous_path"][-1], light)
+    ax.plot(*path[0], "o", ms=3.5, color="white", mec=blue, mew=0.9, zorder=8)
+    value(ax, degrees(sp["previous_heading"]), light, right=True)
+
+    # heading: the step, with the neighbor direction and the previous heading from the same point
+    ax = axes["heading"]
+    outlines(ax, highlight=False)
     o = mid(focal) - 0.5 * step_vec
     length = float(np.hypot(*step_vec))
-    th_step = float(np.arctan2(step_vec[0], step_vec[1]))
-    arc = np.linspace(th_step, th_step - sp["rel_heading"], 24)
-    ax.add_patch(Polygon(np.vstack([o, o + length * np.column_stack([np.sin(arc), np.cos(arc)])]),
-                         closed=True, fc=orange, ec="none", alpha=0.3, zorder=6.2))
-    arrow(ax, o, o + length * compass(sp["group_dir"]), orange, scale=10.0, width=1.2, z=6.5)
-    arrow(ax, o, o + step_vec, blue, scale=10.0, width=1.2)
-    value(ax, f"\u03b8 = {np.degrees(sp['rel_heading']):+.0f}\u00b0".replace("-", "\u2212"))
+    for direction, color in ((sp["group_dir"], orange), (sp["previous_heading"], light)):
+        arrow(ax, o, o + 0.8 * length * compass(direction), color, scale=9.0, width=1.1, z=6.5)
+    arrow(ax, o, o + step_vec, blue)
+    value(ax, degrees(sp["heading"]), blue)
 
     # from the data to the features
     y = 0.5 * (G_STEP_POSE_RECT[1] + G_STEP_POSE_RECT[3])
@@ -1480,7 +1510,7 @@ def draw_group_panels(page, g, sizes):
         ax.yaxis.label.set_size(sizes["axis"])
         ax.xaxis.label.set_size(sizes["axis"])
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
-                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nalignment")):
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Relative heading\n(mean cosine)")):
         ax.set_ylabel(label, fontsize=sizes["axis"] * 0.7, labelpad=4, linespacing=1.0,
                       rotation=0, ha="right", va="center", multialignment="right")
     for ax in (ax_s, ax_d, ax_a):
@@ -1505,7 +1535,7 @@ def draw_group_panels(page, g, sizes):
         ax.tick_params(axis="y", labelsize=sizes["tick"] * 0.85)
     page.fig.align_ylabels([ax_s, ax_d, ax_a, ax_f])
     # Horizontal labels, right-aligned left of the widest tick labels (the
-    # distance axis's "50"), so "Heading concentration" fits beside its row.
+    # distance axis's "50"), so "Relative heading" fits beside its row.
     for ax in (ax_s, ax_d, ax_a, ax_f):
         ax.yaxis.set_label_coords(-0.07, 0.5)
 
@@ -2060,7 +2090,7 @@ def plot_before_after(idata, df, save_path="figures/zebra/zebra_before_after.pdf
 
 def plot_step_panel(step_panel):
     """c: one step's predictors from the pose data (the pose view and the
-    speed, distance, alignment and heading tiles; :func:`draw_step_panel`).
+    tiles of the predictors and the heading; :func:`draw_step_panel`).
 
     ``step_panel`` is :func:`load_step_panel`'s output. Returns the figure.
     """

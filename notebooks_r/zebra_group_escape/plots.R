@@ -273,13 +273,13 @@ zebra_decomposition_plot <- function(dec) {
           plot.caption = element_text(hjust = 1, size = 6, colour = "grey30"))
 }
 
-# Speed, neighbor distance, neighbor alignment and heading alignment over one
+# Speed, neighbor distance, neighbor alignment and relative heading over one
 # flight (twin of Python's plot_time_series, panel d of the publication
 # figure), from zebra_flight_time_series: thin lines are single zebras and
 # thick lines the median (speed, distance, neighbor alignment) or the pooled
-# heading alignment, the mean cosine of headings measured from the neighbor
+# mean cosine of headings measured from the neighbor
 # direction. Time in minutes from the approach (dashed line); orange before
-# and purple after, heading alignment in blue.
+# and purple after, the relative heading in blue.
 ZEBRA_ESTIMATE <- "#0173B2"   # seaborn colorblind[0], Python ESTIMATE_COLOR
 zebra_time_series_plot <- function(ts) {
   sp <- ts$speeds; gr <- ts$group
@@ -336,7 +336,7 @@ zebra_time_series_plot <- function(ts) {
               na.rm = TRUE) +
     scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0")) +
     coord_cartesian(ylim = c(-0.5, 1.05)) +
-    labs(x = "Time from approach (min)", y = "Heading\nalignment") + zebra_theme()
+    labs(x = "Time from approach (min)", y = "Relative heading\n(mean cosine)") + zebra_theme()
   (p_s / p_d / p_a / p_f) + plot_annotation(tag_levels = list(c("a.", "b.", "c.", "d."))) &
     theme(plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }

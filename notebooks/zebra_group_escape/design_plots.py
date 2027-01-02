@@ -66,26 +66,26 @@ def dag_icon(ax, key, color):
     ax.axis("off")
 
 
-#: The nodes of :func:`draw_dag`: center (fraction of the axes), label and icon.
-DAG_NODES = {"approach": (0.115, 0.74, "Approach", "approach"),
-             "heading": (0.115, 0.18, "Heading", "kappa"),
-             "speed": (0.43, 0.78, "Speed (focal\n& neighbors)", "speed"),
-             "distance": (0.43, 0.18, "Neighbor\ndistance", "spacing"),
-             "neighbors": (0.655, 0.48, "Neighbors'\nheadings", "align"),
-             "previous": (0.88, 0.48, "Previous\nheading", "previous")}
-#: The arrows between the mediators.
-DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"))
-
+#: The nodes of :func:`draw_dag`: center (fraction of the axes), label and icon. All but
+#: the approach and the heading are mediators, in the shaded box.
+DAG_NODES = {"approach": (0.13, 0.78, "Approach", "approach"),
+             "heading": (0.13, 0.22, "Heading", "kappa"),
+             "speed": (0.53, 0.62, "Speed (focal\n& neighbors)", "speed"),
+             "distance": (0.53, 0.22, "Neighbor\ndistance", "spacing"),
+             "neighbors": (0.845, 0.62, "Neighbors'\nheadings", "align"),
+             "previous": (0.845, 0.22, "Previous\nheading", "previous")}
 
 def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
     """The causal diagram of the heading on ``ax``.
 
     The approach can change the heading directly and through the mediators in the shaded box.
-    Each mediator can affect the heading, so the box has one arrow for all of them: the speed of
+    An arrow to or from the box stands for all of them. They can also affect each other, in an
+    order that the model does not assume, so there are no arrows between them: the speed of
     the zebra and its neighbors (moved as one, because the data cannot separate them), the
     neighbor distance, the directions that the neighbors face (their mean and their alignment),
-    and the individual's previous heading. The model also estimates a group mean direction for
-    each flight before and after the approach. It is not measured, so its change is part of the direct effect.
+    and the individual's previous heading. The group mean direction is not in the diagram. It is not
+    measured: the model estimates it for each flight before and after the approach, and its
+    change is part of the direct effect.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -131,12 +131,11 @@ def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
                                      lw=0.9, patchA=patch_a, patchB=patch_b, shrinkA=2, shrinkB=2,
                                      transform=ax.transAxes, zorder=4))
 
-    for a, b in DAG_ARROWS:
-        arrow(centers[a], centers[b], boxes[a], boxes[b])
-    arrow(centers["approach"], centers["heading"], boxes["approach"], boxes["heading"])
     (xa, ya), (xh, yh) = centers["approach"], centers["heading"]
-    arrow((xa, ya), (x0 + 0.1, ya), boxes["approach"], group)
-    arrow((x0 + 0.1, yh), (xh, yh), group, boxes["heading"])
+    inner = x0 + 0.1
+    arrow((xa, ya), (xh, yh), boxes["approach"], boxes["heading"])
+    arrow((xa, ya), (inner, ya), boxes["approach"], group)
+    arrow((inner, yh), (xh, yh), group, boxes["heading"])
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
@@ -147,8 +146,8 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
     """Draw the speed (``ax_s``), neighbor distance (``ax_d``, optional) and
     neighbor alignment (``ax_a``) time series.
 
-    With ``ax_f`` the heading alignment gets its own axes, and ``ax_a`` also shows the neighbor
-    alignment of each individual (thin lines); without it, the heading alignment is drawn on ``ax_a``.
+    With ``ax_f`` the relative heading gets its own axes, and ``ax_a`` also shows the neighbor
+    alignment of each individual (thin lines); without it, the relative heading is drawn on ``ax_a``.
     """
     med = speeds.groupby("time_s")["speed"].median()
     axes = [ax for ax in (ax_s, ax_d, ax_a, ax_f) if ax is not None]
@@ -179,7 +178,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
         ax_a.plot(a["time_s"] / 60, a["alignment"], color=color, lw=lw_median * 0.9,
                   zorder=4)
     if heading_alignment and "heading_alignment" in group:
-        # Heading alignment: mean cosine of the relative headings (spatial steps taken
+        # Mean cosine of the relative headings (spatial steps taken
         # at regular times), each individual (thin) and pooled (thick).
         ax_heading = ax_a if ax_f is None else ax_f
         for _, g in speeds.groupby("Individual"):
@@ -204,7 +203,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
         ax_f.set_ylim(-0.5, 1)
         ax_f.axhline(0.0, color="0.6", lw=0.6, ls=(0, (3, 2)), zorder=0)
         ax_f.set_yticks([-0.5, 0, 0.5, 1], ["\u22120.5", "0", "0.5", "1.0"])
-        ax_f.set_ylabel("Heading\nalignment")
+        ax_f.set_ylabel("Relative heading\n(mean cosine)")
     if xlabel:
         (ax_a if ax_f is None else ax_f).set_xlabel("Time from approach (min)")
     if approach_label:
@@ -219,7 +218,7 @@ def draw_time_series(ax_s, ax_a, speeds, group, *, ax_d=None, ax_f=None, lw_indi
 
 def plot_time_series(speeds, group, *, flight="observation088", save=True,
                      save_path="figures/zebra/zebra_time_series.pdf"):
-    """Speed, neighbor distance, neighbor alignment and heading alignment over one flight.
+    """Speed, neighbor distance, neighbor alignment and relative heading over one flight.
 
     The same four rows as panel d of the publication figure
     (``figures.py``). ``speeds`` and ``group`` come from
@@ -227,7 +226,7 @@ def plot_time_series(speeds, group, *, flight="observation088", save=True,
     in the notebook, the neighbor quantities come from each individual's 3
     nearest neighbors, as the models' predictors do. Thin lines are single
     individuals and thick lines the median (speed, distance, neighbor alignment)
-    or the pooled heading alignment, the mean cosine of headings measured
+    or the pooled mean cosine of headings measured
     from the neighbor direction. Time is in minutes from the approach
     (dashed line); orange before and purple after.
     """
@@ -235,7 +234,7 @@ def plot_time_series(speeds, group, *, flight="observation088", save=True,
         4, 1, figsize=(7.2, 5.4), sharex=True, gridspec_kw={"hspace": 0.25})
     draw_time_series(ax_s, ax_a, speeds, group, ax_d=ax_d, ax_f=ax_f)
     for ax, label in ((ax_s, "Speed\n(m/s)"), (ax_d, "Neighbor\ndistance (m)"),
-                      (ax_a, "Neighbor\nalignment"), (ax_f, "Heading\nalignment")):
+                      (ax_a, "Neighbor\nalignment"), (ax_f, "Relative heading\n(mean cosine)")):
         ax.set_ylabel(label)
     for x, text, color in ((-20.0, "Pre-approach", PRE_COLOR), (5.0, "Post-approach", POST_COLOR)):
         ax_s.text(x, 1.04, text, color=color, ha="center", va="bottom", weight="bold",
