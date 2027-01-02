@@ -1,0 +1,15 @@
+{
+  "steps": 5652,
+  "individuals": 59,
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0026640218428056,
+  "min_ess_bulk": 1944.7030056139454,
+  "tune": 2000,
+  "draws": 2000,
+  "chains": 4,
+  "target_accept": 0.95,
+  "random_seed": 42,
+  "seconds": 207,
+  "passed": true
+}
