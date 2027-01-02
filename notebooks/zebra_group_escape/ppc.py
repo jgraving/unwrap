@@ -82,6 +82,16 @@ def simulate_headings(idata, df, n_draws, rng, spec=None, new_seed=None):
 PERIODS = {0: "pre-approach", 1: "post-approach"}
 
 
+def circular_sd(headings, axis):
+    """The circular standard deviation in degrees, ``sqrt(-2 ln R)``.
+
+    R is the mean resultant length. It is bounded at 1, and for most zebras after the
+    approach it is so close to 1 that differences are hard to see. The circular standard
+    deviation has no such bound."""
+    R = np.hypot(np.cos(headings).mean(axis), np.sin(headings).mean(axis))
+    return np.rad2deg(np.sqrt(-2 * np.log(np.clip(R, 1e-12, 1.0))))
+
+
 def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed, spec=None):
     """The population and the individual :func:`unwrap.predictive.predictive_check`.
 
@@ -108,24 +118,25 @@ def run_checks(idata, df, key, statistic, *, n_draws, n_bins, hdi_prob, seed, sp
     return pop, indiv, rows
 
 
-def ppc_stats(idata, df, *, n_draws=400, n_bins=8,
+def ppc_stats(idata, df, *, statistic=circular_sd, n_draws=400, n_bins=8,
               hdi_prob=SUMMARY_HDI_PROB, seed=123, spec=None):
     """Posterior predictive check of how closely the zebras follow the group.
 
-    The mean resultant length of the heading relative to the neighbor direction,
-    observed and in ``n_draws`` replicated data sets (:func:`simulate_rel_heading`),
-    in bins of the group alignment and for each zebra, before and after the
-    approach. Returns the two tables of :func:`run_checks`; ``alignment`` is the
+    The circular standard deviation (``statistic``, :func:`circular_sd`) of the heading
+    relative to the neighbor direction, observed and in ``n_draws`` replicated data sets
+    (:func:`simulate_rel_heading`), in bins of the group alignment and for each zebra,
+    before and after the approach. A zebra with a single step in a period has no standard
+    deviation there and is left out. Returns the two tables of :func:`run_checks`; ``alignment`` is the
     mean alignment of a bin.
     """
     alignment = df["GroupAlignment"].to_numpy(float)
-    pop, indiv, rows = run_checks(idata, df, alignment, "resultant_length", n_draws=n_draws,
+    pop, indiv, rows = run_checks(idata, df, alignment, statistic, n_draws=n_draws,
                                   n_bins=n_bins, hdi_prob=hdi_prob, seed=seed, spec=spec)
     pop["alignment"] = [float(alignment[r].mean()) for r in rows]
-    return pop, indiv
+    return pop, indiv[indiv["n"] > 1].reset_index(drop=True)
 
 
-def ppc_individual_alignment(idata, df, *, n_draws=400,
+def ppc_individual_alignment(idata, df, *, statistic=circular_sd, n_draws=400,
                              n_bins=3, hdi_prob=SUMMARY_HDI_PROB, seed=123, spec=None):
     """Posterior predictive check of each zebra's alignment effect.
 
@@ -145,7 +156,7 @@ def ppc_individual_alignment(idata, df, *, n_draws=400,
             cell = steps[bins == k]
             if cell.size < 2:
                 continue
-            table = predictive_check(rel_obs[cell], rel_pp[:, cell], prob=hdi_prob)
+            table = predictive_check(rel_obs[cell], rel_pp[:, cell], statistic=statistic, prob=hdi_prob)
             tables.append(table.assign(Track=track, Condition=PERIODS[period], bin=k,
                                        alignment=float(alignment[cell].mean())))
     return pd.concat(tables, ignore_index=True)

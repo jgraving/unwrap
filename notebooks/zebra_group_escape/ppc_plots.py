@@ -4,6 +4,7 @@ and the functions that draw its panels."""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
+from matplotlib.ticker import NullLocator
 
 from unwrap.circular import circular_mean
 from unwrap.plots import plot_interval
@@ -107,14 +108,22 @@ def draw_observed_against_simulated(ax, table):
         ax.hlines(rows["observed"], rows["ppc_low"], rows["ppc_high"], color=color, lw=0.6,
                   alpha=0.35, zorder=2)
         ax.plot(rows["ppc_mean"], rows["observed"], marker, color=color, ms=2.6, mew=0, zorder=3)
-    ax.plot([0, 1], [0, 1], color="0.6", lw=0.6, ls="--", zorder=1)
-    ax.set(xlim=(0, 1.02), xticks=[0, 0.5, 1])
-    unit_y_axis(ax)
+    ax.axline((10, 10), (100, 100), color="0.6", lw=0.6, ls="--", zorder=1)
+    spread_axis(ax.xaxis)
+    spread_axis(ax.yaxis)
 
 
-def unit_y_axis(ax):
-    """A y axis from 0 to 1 (a mean resultant length)."""
-    ax.set(ylim=(0, 1.02), yticks=[0, 0.5, 1])
+#: Limits and ticks of the circular standard deviations (degrees, log scale).
+SPREAD_LIMITS, SPREAD_TICKS = (3, 180), (5, 10, 20, 50, 100)
+
+
+def spread_axis(axis):
+    """A log axis of circular standard deviations, in degrees. On a log scale, the small
+    values after the approach are as easy to compare as the large ones before it."""
+    axis._set_axes_scale("log")
+    axis.set_minor_locator(NullLocator())
+    axis.set_ticks(SPREAD_TICKS, [f"{t}°" for t in SPREAD_TICKS])
+    axis.axes.set(**{f"{axis.axis_name}lim": SPREAD_LIMITS})
 
 
 def direction_axis(ax, limit, step):
@@ -127,19 +136,21 @@ def direction_axis(ax, limit, step):
 
 def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
              save_path="figures/zebra/zebra_group_ppc.pdf"):
-    """Posterior predictive check of the "Approach × group" model.
+    """Posterior predictive check of the full model.
 
     Headings are measured from the neighbor direction, orange before and purple
     after the approach. Open markers are the data, and filled markers the mean and
-    90% HDI of 400 simulated data sets.
+    90% HDI of 400 simulated data sets. The circular standard deviation, sqrt(-2 ln R),
+    replaces the mean resultant length R, which is bounded at 1: most values after the
+    approach are close to that bound, where their differences are hard to see.
 
-    * **a to c. Population level:** mean resultant length in eight bins of alignment
+    * **a to c. Population level:** circular standard deviation in eight bins of alignment
       (``pop``), and mean direction in the same bins (``dir_pop``) and in bins of the
       neighbor direction (``dir_pop_group``).
-    * **d, e. Individual level:** mean resultant length (``indiv``) and mean direction
+    * **d, e. Individual level:** circular standard deviation (``indiv``) and mean direction
       (``dir_ind``) of each individual, labeled by flight and track id.
     * **f to h. Low, medium and high alignment** (``thirds``, from
-      :func:`posthoc.ppc_individual_alignment`): mean resultant length of each
+      :func:`posthoc.ppc_individual_alignment`): circular standard deviation of each
       individual in the data against the model, with the individual's steps split
       into three equal groups by alignment.
     """
@@ -164,14 +175,14 @@ def plot_ppc(pop, indiv, thirds, dir_pop, dir_ind, dir_pop_group, *, save=True,
     individuals[0].set_title("Individual level")
     individuals[1].set_xlabel("Individual")
     for ax in (top[0], individuals[0]):
-        unit_y_axis(ax)
-        ax.set_ylabel("Mean resultant length")
+        spread_axis(ax.yaxis)
+        ax.set_ylabel("Circular SD")
     for ax, limit, step in ((top[1], 75, 25), (top[2], 75, 25), (individuals[1], 180, 90)):
         direction_axis(ax, limit, step)
         ax.set_ylabel("Mean direction")
     for ax, k, name in zip(bottom, range(3), ("Low", "Medium", "High")):
         draw_observed_against_simulated(ax, thirds[thirds["bin"] == k])
-        ax.set_title(f"{name} alignment\n(mean resultant length)")
+        ax.set_title(f"{name} alignment\n(circular SD)")
         ax.set_xlabel("Model")
     bottom[0].set_ylabel("Data")
 

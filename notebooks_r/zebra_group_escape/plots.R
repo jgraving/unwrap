@@ -152,8 +152,8 @@ zebra_ppc_plot <- function(ppc) {
         guide = guide_legend(order = 1, override.aes = list(size = 1.6,
           shape = unname(zebra_condition_shapes[c("pre-approach", "post-approach")])))) +
       scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
-      scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1),
-        labels = c("0", "0.5", "1.0")) +
+      scale_y_log10(breaks = c(5, 10, 20, 50, 100), labels = function(x) paste0(x, "\u00b0")) +
+      coord_cartesian(ylim = c(3, 180), expand = TRUE) +
       zebra_theme() + data_model_key()
   }
   bins <- ppc$population
@@ -164,12 +164,12 @@ zebra_ppc_plot <- function(ppc) {
   patchwork::wrap_plots(
     panel(bins, bins$bin) +
       scale_x_continuous(breaks = seq_along(centers), labels = distinct_labels(centers)) +
-      labs(x = "Neighbor alignment", y = "Mean resultant length", title = "Population level",
+      labs(x = "Neighbor alignment", y = "Circular SD", title = "Population level",
         tag = "a"),
     panel(individuals, match(individuals$Track, tracks)) +
       scale_x_continuous(breaks = NULL) +
       labs(x = "Individuals, sorted by their value before the approach",
-        y = "Mean resultant length", title = "Individual level", tag = "b"),
+        y = "Circular SD", title = "Individual level", tag = "b"),
     ncol = 1, guides = "collect") & theme(legend.position = "bottom",
     plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }

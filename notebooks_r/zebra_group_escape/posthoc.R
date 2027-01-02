@@ -78,8 +78,15 @@ rvonmises_vec <- function(mu, kappa) {
   wrap_pi(out + mu)
 }
 
-# Posterior predictive check: the mean resultant length of the headings relative to
-# the neighbor direction, observed and simulated (draws x steps; mean and HDI).
+# The circular standard deviation in degrees of each row of a matrix of angles.
+row_circular_sd <- function(angles)
+  sqrt(-2 * log(pmin(Mod(rowMeans(exp(1i * angles))), 1))) * 180 / pi
+
+# Posterior predictive check: the circular standard deviation of the headings relative to
+# the neighbor direction, observed and simulated (draws x steps; mean and HDI). The mean
+# resultant length R is bounded at 1, and most values after the approach are close to it.
+# The circular standard deviation, sqrt(-2 log(R)), has no such bound. A zebra with a single
+# step in a period has no standard deviation there and is left out.
 # `population` compares bins of alignment with zebras drawn from the population, and
 # `individual` each zebra with simulated headings of the same zebra, before and after the approach.
 zebra_ppc_tables <- function(data, population, individual, n_bins = 8L, prob = 0.9) {
@@ -87,10 +94,11 @@ zebra_ppc_tables <- function(data, population, individual, n_bins = 8L, prob = 0
   bin <- findInterval(data$GroupAlignment, edges[2:n_bins]) + 1L
   check <- function(simulated, labels) {
     rows <- split(seq_len(nrow(data)), labels[ncol(labels):1], drop = TRUE)
+    rows <- rows[lengths(rows) > 1L]
     do.call(rbind, unname(lapply(rows, function(i) data.frame(
       labels[i[1], , drop = FALSE], alignment = mean(data$GroupAlignment[i]), n = length(i),
-      observed = Mod(mean(exp(1i * data$RelHeading[i]))),
-      as.list(interval_row(Mod(rowMeans(exp(1i * simulated[, i, drop = FALSE]))), prob = prob)),
+      observed = row_circular_sd(t(data$RelHeading[i])),
+      as.list(interval_row(row_circular_sd(simulated[, i, drop = FALSE]), prob = prob)),
       row.names = NULL))))
   }
   condition <- c("pre-approach", "post-approach")[data$Approach + 1L]
