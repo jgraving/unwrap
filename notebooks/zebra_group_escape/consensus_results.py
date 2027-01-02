@@ -115,18 +115,19 @@ def approach_decomposition(idata, df, spec=SPEC, *, prob=SUMMARY_HDI_PROB, n_the
                         for k, c in states.items()}}
 
 
-def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, n_pairs=800, prob=SUMMARY_HDI_PROB, seed=0):
+def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, prob=SUMMARY_HDI_PROB):
     """The approach effect on each concentration, on the log scale, and its split.
 
     For the average zebra and the predictors of the steps of each period. ``kappa before``
-    and ``kappa after`` are the geometric means over those steps."""
+    and ``kappa after`` are the geometric means over those steps. The log concentrations are
+    linear in the predictors, so the mean predictors of each period give the exact split."""
     from unwrap.mediation import split_effect
 
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     draws = np.linspace(0, total - 1, min(n_draws, total)).astype(int)
     b, tables = population(idata, draws, spec)[0][:, None], []
     for part, name in PARTS.items():
-        terms = getattr(spec, part)
+        terms = list(getattr(spec, part))
         mediators = {k: [c for c in v if c in terms] for k, v in mediators_of(spec).items()}
         mediators = {k: v for k, v in mediators.items() if v}
 
@@ -135,8 +136,8 @@ def weight_effect(idata, df, spec=SPEC, *, n_draws=1000, n_pairs=800, prob=SUMMA
             return np.broadcast_to(log_concentrations(b, full, spec)[part], (len(b), len(table))).mean(-1)
 
         if mediators:
-            split = split_effect(response, df[["Approach", *terms]], "Approach", mediators,
-                                 n_pairs=n_pairs, seed=seed)
+            means = df.groupby("Approach", as_index=False)[terms].mean()
+            split = split_effect(response, means, "Approach", mediators, n_pairs=1)
             parts, before, after = split.contributions, split.control, split.treated
         else:
             before, after = (response(pd.DataFrame({"Approach": [a]})) for a in (0.0, 1.0))

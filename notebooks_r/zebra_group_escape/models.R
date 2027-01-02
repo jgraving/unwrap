@@ -1,6 +1,8 @@
-# Zebra escape: the five brms models of the ladder (approach only; + focal
-# speed; + neighbor speed; + neighbor distance; + neighbor alignment), their
-# priors, initial values and saved fits.
+# Zebra escape: brms models of the headings relative to the neighbors (approach
+# only; + focal speed; + neighbor speed; + neighbor distance; + neighbor
+# alignment), their priors and initial values. The notebook uses "Approach
+# only", and notebooks_r/correlated_steps the one with all predictors. The other
+# models of the notebook are in consensus.R.
 #
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb. R version
 # of notebooks/zebra_group_escape/models.py.
@@ -99,9 +101,6 @@ for (name in names(ZEBRA_MODELS))
   ZEBRA_MODELS[[name]]$kappa <- zebra_kappa_rhs(ZEBRA_MODELS[[name]]$terms)
 rm(name)
 
-# The full model, the one the effect summaries, figures and checks use.
-ZEBRA_BEST <- "+ neighbor alignment"
-
 zebra_formula <- function(name) {
   spec <- ZEBRA_MODELS[[name]]
   bf(Heading ~ mu, nlf(mu ~ GroupHeading + beta0 + bias0),
@@ -155,81 +154,9 @@ zebra_init <- function(name, n_track, anchor_seed) {
   list(b_beta0 = j(2), b_bias0 = j(n_track), kmu_intercept = 30)
 }
 
-zebra_check_stancode <- function(name, data) {
-  code <- make_stancode(zebra_formula(name), data = data,
-    prior = zebra_priors(name), stanvars = zebra_stanvars(name))
-  stopifnot(grepl("vector[K_beta0] b_beta0;", code, fixed = TRUE),
-            grepl("vector[K_bias0] b_bias0;", code, fixed = TRUE),
-            !grepl("uniform_lpdf", code, fixed = TRUE),
-            grepl("zebra_von_mises_vect_lpdf(b_bias0", code, fixed = TRUE),
-            !grepl("von_mises_lpdf(", gsub("zebra_von_mises_lpdf(", "", code, fixed = TRUE),
-                   fixed = TRUE),   # only the stable density
-            grepl("kappa = exp(kappa)", code, fixed = TRUE),
-            grepl("zebra_von_mises_lpdf(Y[n]", code, fixed = TRUE),
-            !grepl("L_1", code, fixed = TRUE))   # no correlated zebra terms
-  invisible(code)
-}
-
-# Fit-cache name of a model ("zebra_masked5m_k3_log_lin_spread_M2_v1" ...). Bump the
-# version suffix whenever a formula, prior or sampling setting changes (the
-# cache keys on name, seed, iter, warmup and a hash of the input data).
-# "_k3": group predictors from the 3 nearest neighbors (ZEBRA_NEIGHBOR_K).
-# "log_": speeds and distance on the log scale, neighbor speed a shifted
-# geometric mean (the fits without it used log1p). "lin_": own speed as a
-# straight line, no SpeedSq (the "log_" fits without it had the square).
-zebra_cache_name <- function(name) {
-  paste0("zebra_masked5m_",
-         if (is.null(ZEBRA_NEIGHBOR_K)) "" else paste0("k", ZEBRA_NEIGHBOR_K, "_"),
-         "log_lin_spread_", ZEBRA_MODELS[[name]]$code, "_v1")
-}
-
 # Initial values for every chain (zebra_init), seeded per chain.
 zebra_inits <- function(name, chains, n_track, seed) {
   lapply(seq_len(chains), function(k) zebra_init(name, n_track, seed + k))
-}
-
-# The fit of the model `name` for a formula and priors written out in the
-# notebook. The Stan code they generate must equal that of zebra_formula()
-# and zebra_priors() (the model the saved fit was sampled from), or this
-# stops. The fit is then read from the fit cache (or `fit_call` samples it
-# and saves it, unwrap_brms_fit), keyed on zebra_cache_name(name).
-zebra_load_model_fit <- function(name, formula, prior, data, seed, iter, warmup,
-                                 fit_call) {
-  code <- make_stancode(formula, data = data, prior = prior,
-                        stanvars = zebra_stanvars(name))
-  if (!identical(code, zebra_check_stancode(name, data)))
-    stop("The formula and priors differ from zebra_formula('", name,
-         "') and zebra_priors('", name, "'), which the saved fit ",
-         zebra_cache_name(name), " was sampled from.")
-  unwrap_brms_fit(zebra_cache_name(name), seed, iter, warmup, data = data, fit_call)
-}
-
-# Fit (or load) the models. `fitted` holds fits already loaded (a named
-# list, such as the notebook's final model from zebra_load_model_fit),
-# which are reused as they are.
-zebra_fit_models <- function(data, models = names(ZEBRA_MODELS), seed,
-                             chains, iter, warmup, adapt_delta,
-                             backend = getOption("brms.backend", "cmdstanr"),
-                             cores = chains, fitted = list()) {
-  n_track <- nlevels(data$Track)
-  fits <- list()
-  for (name in models) {
-    if (!is.null(fitted[[name]])) {
-      fits[[name]] <- fitted[[name]]
-      next
-    }
-    fits[[name]] <- zebra_load_model_fit(
-      name, zebra_formula(name), zebra_priors(name), data, seed, iter, warmup,
-      function() {
-        brm(zebra_formula(name), data = data,
-          prior = zebra_priors(name), stanvars = zebra_stanvars(name),
-          backend = backend, chains = chains, iter = iter, warmup = warmup,
-          cores = cores, seed = seed, refresh = 0,
-          init = zebra_inits(name, chains, n_track, seed),
-          control = list(adapt_delta = adapt_delta))
-      })
-  }
-  fits[models]
 }
 
 # What varies between the models: their concentration predictors (each with
@@ -239,16 +166,3 @@ ZEBRA_TERM_LABELS <- c(SpeedZ = "focal speed", SpeedSq = "focal speed squared",
                        NeighborSpeedZ = "neighbors' speed",
                        DistanceZ = "neighbor distance",
                        AlignmentZ = "neighbor alignment")
-zebra_model_table <- function(models = names(ZEBRA_MODELS)) {
-  before <- character(0)
-  do.call(rbind, lapply(models, function(name) {
-    spec <- ZEBRA_MODELS[[name]]
-    added <- setdiff(spec$terms, before)
-    before <<- spec$terms
-    data.frame(model = spec$label,
-               concentration_predictors = paste(c("approach", ZEBRA_TERM_LABELS[spec$terms]),
-                                                collapse = ", "),
-               adds = if (length(added)) paste(ZEBRA_TERM_LABELS[added], collapse = ", ") else "-",
-               question = spec$question)
-  }))
-}
