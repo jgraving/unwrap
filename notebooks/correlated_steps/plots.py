@@ -180,7 +180,7 @@ def plot_thinning(effects, group_loo=None, fits=("All steps", "Every 2nd step"))
     fig = plt.figure(figsize=(7.2, 9.6 if group_loo is not None else 7.6))
     outer = fig.add_gridspec(3 if group_loo is not None else 2, 2,
                              height_ratios=[1, 1, 0.62][:3 if group_loo is not None else 2],
-                             hspace=0.38, wspace=0.65, left=0.2, right=0.98, top=0.93,
+                             hspace=0.38, wspace=0.95, left=0.2, right=0.98, top=0.93,
                              bottom=0.05)
     for idx, (letter, key, title) in enumerate(THIN_PANELS):
         rows = effects[effects["study"] == key]
