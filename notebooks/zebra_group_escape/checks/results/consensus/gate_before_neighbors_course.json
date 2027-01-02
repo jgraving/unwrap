@@ -1,0 +1,14 @@
+{
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0027183755305402,
+  "min_ess_bulk": 1684.0304252956564,
+  "name": "before_neighbors_course",
+  "n_obs": 5652,
+  "seconds": 96.0,
+  "tune": 2000,
+  "draws": 2000,
+  "chains": 4,
+  "target_accept": 0.95,
+  "random_seed": 42
+}

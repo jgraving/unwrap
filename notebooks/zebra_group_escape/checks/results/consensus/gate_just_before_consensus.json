@@ -1,0 +1,14 @@
+{
+  "divergences": 0,
+  "flagged": 0,
+  "max_r_hat": 1.0027312709967904,
+  "min_ess_bulk": 2729.3601274334587,
+  "name": "just_before_consensus",
+  "n_obs": 5652,
+  "seconds": 76.5,
+  "tune": 2000,
+  "draws": 2000,
+  "chains": 4,
+  "target_accept": 0.95,
+  "random_seed": 42
+}
