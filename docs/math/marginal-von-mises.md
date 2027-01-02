@@ -337,8 +337,7 @@ The exact integral also covers some models that the family does not have:
 
 - The zebra example ([Python](../notebooks/zebra_group_escape.ipynb) ·
   [R](../notebooks_r/zebra_group_escape.ipynb)) uses the family. It has one row
-  per zebra and period, and compares both concentrations before and after an
-  approach.
+  per zebra before and after an approach, and compares both concentrations.
 - The locust marching example ([Python](../notebooks/locust_marching.ipynb) ·
   [R](../notebooks_r/locust_marching.ipynb)) writes the same likelihood in PyMC
   and Stan. Both concentrations depend on the order and density of the group.

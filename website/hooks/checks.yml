@@ -191,9 +191,11 @@ zebra_group_escape:
       less well (ELPD -212, SE 30), 0.89 [0.84, 0.95] with steps of 2 m, and 0.89
       to 0.98 with every second or fourth step. Without one feature at a time, the
       model predicts a new individual less well, by 59 (SE 13, neighbor speed) to
-      1,543 (SE 150, neighbor direction). The fits with other numbers of
-      neighbors, a squared term for speed and neighbors measured before each
-      step are still running.
+      1,543 (SE 150, neighbor direction). The total effect is smaller, 0.68
+      [0.57, 0.78], with the neighbors measured in the last half second before
+      each step, and 0.57 [0.46, 0.70] with the neighbors measured during the
+      previous step. Neighbor distance then no longer contributes. The fits with
+      other numbers of neighbors and a squared term for speed are still running.
   - script: zebra_group_escape/checks/recovery.py
     drawing: compare
     question: Does the full model find an increase in following when there is none?

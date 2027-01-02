@@ -190,7 +190,7 @@ predicts clearly better, use it. If they predict equally well, choose the one
 that answers your question more directly, and check that your conclusions hold
 with both.
 
-In our examples, the log link predicted held-out individuals much better for an earlier
+In our examples, the log link predicted held-out individuals much better for the
 model of the zebras
 ([Python](notebooks/zebra_group_escape.ipynb) ·
 [R](notebooks_r/zebra_group_escape.ipynb)) and for the concentration of each

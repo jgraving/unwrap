@@ -36,9 +36,8 @@ zebra_shifted_geometric_speed <- function(d, seconds,
   exp(mean(log((d + shift) / seconds)))
 }
 # Group predictors from each step's 3 nearest neighbors (data.py,
-# NEIGHBOR_K; leave-one-zebra-out preferred 3 over all neighbors by about
-# 1,000 ELPD, zebra_group_escape/checks/neighbors.py). NULL uses every tracked
-# group mate (the former table).
+# NEIGHBOR_K, compared with other numbers of neighbors in
+# notebooks/zebra_group_escape/checks/full_model.py). NULL uses every tracked group mate.
 ZEBRA_NEIGHBOR_K <- 3L
 
 zebra_read_parquet <- function(path, columns) {
