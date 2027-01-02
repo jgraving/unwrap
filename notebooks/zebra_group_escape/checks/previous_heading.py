@@ -25,6 +25,12 @@ window of ``lagged_predictors.py``):
 * ``just_before`` and ``just_before_own``: the predictors and the neighbor direction from
   the last half second before the step.
 
+Answer: with the neighbors during the step, the approach effect is nearly the same (0.93),
+and 0.67 [0.54, 0.81] remains with the own previous heading, relative to the neighbors, held
+as before the approach. With the neighbors of the previous step, 0.05 [0.01, 0.10] of 0.40
+remains. ``consensus.py`` goes on from here, with a concentration for each direction. The
+tables of both scripts are in ``results/consensus/``.
+
 Stages::
 
     python notebooks/zebra_group_escape/checks/previous_heading.py fit --out DIR --version same_own

@@ -255,6 +255,44 @@ zebra_group_escape:
       - zebra_group_escape/checks/results/lagged_predictors/lagged_vs_same_step.json
       - zebra_group_escape/checks/results/lagged_predictors/decomposition.csv
     fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
+  - script: zebra_group_escape/checks/previous_heading.py
+    drawing: lag
+    question: Does the effect of the approach hold if zebras also tend to keep their own heading?
+    short: >-
+      Yes with the neighbors measured during the step. With the neighbors of the
+      previous step, little of it remains.
+    answer: >-
+      The mean direction of a step lies between the neighbors' direction and the
+      zebra's own heading on its previous step. The effect is the change in the
+      density of headings at the neighbors' direction, per radian. Measured
+      during the step it is 0.93, and 0.67 [0.54, 0.81] remains if the zebras'
+      previous headings stay as they were before the approach. With the
+      neighbors of the previous step, 0.05 [0.01, 0.10] of 0.40 remains. This
+      model predicts a held-out zebra better than the study's (ELPD +822, SE 109).
+    results:
+      - zebra_group_escape/checks/results/consensus/effect.csv
+      - zebra_group_escape/checks/results/consensus/comparison.csv
+  - script: zebra_group_escape/checks/consensus.py
+    drawing: compare
+    question: Do the zebras follow their neighbors, or do they only hold the same course?
+    short: >-
+      They follow their neighbors more closely after the approach, and they also
+      keep more closely to their own heading. The change in following is not
+      clear with the neighbors of the previous step.
+    answer: >-
+      Each heading is drawn to three directions at once: the neighbors', the
+      zebra's own previous heading and a course that the zebras of a flight
+      share, each with its own concentration. After the approach, the logarithm
+      of the concentration toward the neighbors increases by 1.47 [1.29, 1.63] with the
+      neighbors measured during the step, by 1.25 [0.99, 1.52] in the half
+      second before it, and by 0.44 [-0.12, 1.06] on the previous step. In
+      simulated data, a model without the shared course finds an increase in
+      following that is not there. The model predicts a held-out zebra better
+      than the study's (ELPD +1,212, SE 129).
+    results:
+      - zebra_group_escape/checks/results/consensus/weights.csv
+      - zebra_group_escape/checks/results/consensus/comparison.csv
+      - zebra_group_escape/checks/results/consensus/recovery_summary.csv
   - script: zebra_group_escape/checks/tracking_shift.py
     drawing: noise
     question: Does the small correction to the neighbors' speed change the results?

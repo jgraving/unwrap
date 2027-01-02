@@ -37,12 +37,28 @@ Fits (:data:`FITS`), all to the same steps as ``previous_heading.py``, with the 
 during the step (``same``), in the last half second before it (``just_before``) or during
 the previous step (``before``).
 
+Answer: with the neighbors during the step or in the half second before it, zebras follow
+their neighbors more closely after the approach in every model. In ``predictors_course``
+the change in log following is 1.47 [1.29, 1.63] and 1.25 [0.99, 1.52]. With the neighbors
+of the previous step it is not clear: 0.44 [-0.12, 1.06]. Most of the increase goes with the
+zebras' speed. ``same_predictors_course`` predicts a held-out zebra better than the study's
+full model by 1,212 ELPD (SE 129, 58 of 59 zebras), and the total effect of the approach is
+nearly the same (+0.89 [0.65, 1.10] and +0.93 [0.68, 1.16]).
+
+Recovery: a model without the shared course finds an increase in following in 5 of 5 data
+sets that have none, only a course that the zebras of a flight share. The model with it
+finds none. 8 of the 40 fits to simulated data failed a convergence gate (at most 6
+divergences, R-hat 1.021), and the pattern is the same without them.
+
+The fits to the observed steps have 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed
+42: 0 divergences, max R-hat 1.0053, min bulk ESS 678 over all 30.
+
 Stages::
 
     python notebooks/zebra_group_escape/checks/consensus.py recover --out DIR --scenario both --seed 1
     python notebooks/zebra_group_escape/checks/consensus.py fit --out DIR --name same_consensus
     python notebooks/zebra_group_escape/checks/consensus.py summarize --out DIR --name same_consensus
-    python notebooks/zebra_group_escape/checks/consensus.py collect --out DIR
+    python notebooks/zebra_group_escape/checks/consensus.py collect --out DIR [--results DIR]
 
 ``recover`` simulates headings from known coefficients (:data:`SCENARIOS`) along the
 observed neighbor directions, and fits the models with and without the shared course.
@@ -620,10 +636,35 @@ def collect(out, reference="same"):
         print(s.round(3).to_string())
 
 
+#: Summaries of the fits, each one file per fit in a working folder and one table in the results.
+SUMMARIES = ("parameters", "weights", "effect", "disagreement", "correlation", "checks", "loio")
+
+
+def merge(out, results):
+    """Put the files of the working folder ``out`` into one table per summary in ``results``,
+    with the fit in the first column. The rows are copied as text, so no digit changes."""
+    out, results = Path(out), Path(results)
+    results.mkdir(parents=True, exist_ok=True)
+    names = (*previous_heading.VERSIONS, *FITS)
+    for summary in SUMMARIES:
+        tables = [(n, pd.read_csv(out / f"{summary}_{n}.csv", dtype=str, keep_default_na=False))
+                  for n in names if (out / f"{summary}_{n}.csv").exists()]
+        for n, table in tables:
+            table.rename(columns={"parameter": "quantity", "factor": "quantity"}, inplace=True)
+            table.insert(0, "fit", n)
+        pd.concat([t for _, t in tables]).to_csv(results / f"{summary}.csv", index=False)
+    gates = [{"fit": n, **json.loads((out / f"gate_{n}.json").read_text())}
+             for n in names if (out / f"gate_{n}.json").exists()]
+    pd.DataFrame(gates).drop(columns=["name", "version"], errors="ignore").to_csv(results / "gates.csv", index=False)
+    for name in ("comparison_all.csv", "recovery.csv", "recovery_summary.csv"):
+        (results / name.replace("_all", "")).write_bytes((out / name).read_bytes())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("stage", choices=("recover", "fit", "summarize", "score", "collect"))
     p.add_argument("--out", required=True)
+    p.add_argument("--results", default=None, help="with collect: folder for the merged tables")
     p.add_argument("--name", choices=tuple(FITS), default="same_consensus")
     p.add_argument("--scenario", choices=tuple(SCENARIOS), default="both")
     p.add_argument("--seed", type=int, default=1)
@@ -634,6 +675,8 @@ def main(argv=None):
     short = None if a.draws is None else {"draws": a.draws, "tune": a.draws}
     if a.stage == "collect":
         collect(a.out)
+        if a.results:
+            merge(a.out, a.results)
         return
     df = step_table("same" if a.stage == "recover" else FITS[a.name][0], data_root=a.data_root)
     if a.stage == "recover":
