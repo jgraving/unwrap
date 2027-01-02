@@ -3,7 +3,7 @@
   "data_repository": "jgraving/unwrap-data",
   "data_revision": "df425cc5feca1e05644c63e20e116f69f7268398",
   "code_revision": {
-    "commit": "7f50c18960dfe5d31ec848c8f013edc074b43f24",
+    "commit": "53adb93ec401fc49c36d55516cdd7c74900194db",
     "sources_differ_from_commit": false
   },
   "figures": [
@@ -247,7 +247,7 @@
   },
   "source_sha256": {
     "notebooks/zebra_group_escape/figures.py": "7f893a2da3d7b1210eae3d51ab54c12098d1554605bedb60a3154831f2e557f1",
-    "notebooks/zebra_group_escape/models.py": "a82674a729d7df30ac632ae156fd2c56e68aa9199385f675672f27cf9d742e98",
+    "notebooks/zebra_group_escape/models.py": "127ec3464e10f08b583536bb467a4ca4e5f4d1023aea836092dd0f3fd74805f3",
     "notebooks/zebra_group_escape/plots.py": "934a81e9de4f3d8b254edfa03c72e4a9075464a2ac958be349dd94037ce071be",
     "notebooks/zebra_group_escape/plot_common.py": "651df5b12b8be056a757737fd9993232c5add27d3f4342c8776fafc5db8e3aa5",
     "notebooks/zebra_group_escape/map_plots.py": "cc8d34ce1428662550c9f27d63e48cd4a691eece4bf0540a0690c5865dca9269",
@@ -258,7 +258,7 @@
     "notebooks/zebra_group_escape/step_terms.py": "316e45496e4a6a55b246ee5005fc25108b8314b2c5d3057d6e0f64b28083e85c",
     "notebooks/zebra_group_escape/model_comparison.py": "3569c829f1b601d790a83a2c1bb2d1ac08118b323ec1605e79c26c5146deb70d",
     "notebooks/zebra_group_escape/consensus.py": "1eb43cab65411ba4e690ef86c789b23d9309f347c1e7d83acf2d46d82bd4f4e5",
-    "notebooks/zebra_group_escape/consensus_results.py": "ee0685ec9d0e4a90895bd6e33ee978c7a45be46f91373cb8f1d89ee1c9374617",
+    "notebooks/zebra_group_escape/consensus_results.py": "8dc136ceabd399b970a763ae6c72f9d10b5460819eba117c95b991a68925b647",
     "notebooks/zebra_group_escape/joint_density.py": "aaca8f5effb0fae59f35de0e94c213a6f96406687b504604ab7e3472a8159531",
     "notebooks/zebra_group_escape/ppc.py": "74b420356d58fdf813a5696c9d5f62091a9791a8d87ec41dd3338089eac36c62",
     "notebooks/zebra_group_escape/decomposition/__init__.py": "ccda58d040619ec78b29e345bffea55ad6bd6a2ce65c5943cdd3fb51d06b9a7f",

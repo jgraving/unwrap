@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns2="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060pt" height="1286.311518pt" viewBox="0 0 1060 1286.311518" version="1.1" role="img" aria-labelledby="figure-title figure-description">
- <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of the grazing site: the steps of the focal individual in color (orange before the approach, purple after) and those of its neighbors (the rest of the group) in white. The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra (photo: Blair R. Costelloe, used with permission). (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal diagram. The approach can change a step's heading directly, or through the mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, the individual's own previous heading, and a direction that all individuals of the flight share. Every mediator can affect the heading. The shared direction also affects the neighbors' headings and the previous heading, so individuals that all move one way can look as if they follow each other. The focal individual's speed and its neighbors' speed rise together, and the data cannot separate them, so they enter g as one mediator. Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the neighbors' body orientations; the relative heading is an individual's heading minus the neighbor direction. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is the heading of each step that directly follows another (5,652 steps), and the predictors are taken over the frames of the step from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle to the individual's own previous heading, weighted by the kappa of persistence; and the same for the direction that each flight shares in each period. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals. The first model has the neighbor direction only. The next ones add the previous heading and the shared direction, then a term for each neighbor (so that neighbors that face different ways count less), then the effects of the individual's and its neighbors' speed and the neighbor distance on following, and of its speed on persistence. In every model, following and persistence can change with the approach and differ between individuals. (g) What drives the approach response: the predictive density at the neighbor direction at the population level before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach, the mediators together (the indirect effect), the contribution of each mediator (lighter bars), and the total effect, under the line. Speed combines the focal individual's speed and its neighbors' (correlation 0.81 over all steps). Total effect +0.89 [0.65, 1.10], direct −0.11 [−0.25, 0.02], indirect (all mediators together) +1.00 [0.82, 1.17] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator that is not moved keeps its value from before the approach. The contributions of the mediators are an attribution, not path-specific effects, because the mediators have no known order. Following rose from a concentration of 2.4 [2.1, 2.8] to 10.0 [8.4, 11.4] and persistence from 3.0 [2.5, 3.4] to 4.7 [3.6, 5.7] (typical individual, geometric mean over each period's steps). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. (h-j) Predictive density at the neighbor direction (rad^-1) for a typical individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors, the previous heading and the shared direction at their values observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions). The supplement has the concentrations and the curves of each individual, the density over pairs of predictors, and the posterior predictive check.</desc><title id="figure-title">Zebra escape response</title><metadata>
+ <desc id="figure-description">Escape responses of Grevy's zebra (*Equus grevyi*) filmed from overhead drones at the Mpala Conservancy, Kenya. The models pool four drone flights (observations 066, 074, 083 and 088; 59 individuals: 18, 12, 11 and 18 respectively); panels a and e show one approach (observation088, 18 tracked individuals), and panels b and f-j all four flights. (a) The 5 m steps that the models use, on the aerial orthomosaic of the grazing site: the steps of the focal individual in color (orange before the approach, purple after) and those of its neighbors (the rest of the group) in white. The circular insets show the drone video frame at the moment indicated by each callout (upper: a fast walk 33 min before the approach; lower: walking in a dense group 2.1 min after it, with six individuals within 3.5 m), 5.4 m (upper) and 5.6 m (lower) across (5.33 times the focal individual's trunk length, shoulders to hips, so it is drawn the same length in both) and centered on the focal individual, north up, with every tracked individual's posture drawn on it as an outline from its keypoints as in c (snout, head, neck, shoulders, hips, tail base and tail tip), the focal individual in color. Fainter outlines behind and ahead of the focal individual (tinted in its color) and, after the approach, its neighbors show their poses 0.8 and 1.6 s earlier and later. The photograph (top right) shows a Grevy's zebra (photo: Blair R. Costelloe, used with permission). (b) Mean directions before (orange) and after (purple) the approach, in compass directions (north at the top, clockwise, as in a). Outside the ring, the population distribution of the individuals' mean directions, a von Mises with concentration kappa_mu around the population mean direction (averaged over the posterior of kappa_mu, centered on the posterior mean direction; the height is the square root of the density); inside, each individual's mean direction (posterior mean). Right, the predictive density at the mean direction in each flight (rad^-1; posterior mean, 90% HDI; dashed, the uniform density): of the individuals' mean directions around the population mean (between, from kappa_mu; log axis), and of the headings of a typical individual around its own mean (within, from the population kappa; linear axis). In the other panels headings are measured from the neighbors at the same moment. (c) How one step's predictors come from the pose data: every tracked individual at the moment of the upper callout of a, drawn as an outline from its keypoints, the focal individual's 5 m step through it (blue arrow, start at the white dot, with its smoothed track) and its 3 nearest neighbors (dark gray, by mean log distance over the step). The tiles, zoomed on these four, show the step and its values: speed (the focal individual's step, blue, and each neighbor's net displacement over the same frames, dark gray, with the neighbors' geometric-mean speed), the neighbor distance (geometric mean over the step), the neighbor alignment (each neighbor's mean body orientation over the step, and the resultant length R of the three) and the relative heading (the step, blue, against the neighbor direction, dark gray, with the angle between them shaded), all on a simplified map of vegetation (green) and bare ground from the frame. (d) The causal diagram. The approach can change a step's heading directly, or through the mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, the individual's own previous heading, and a direction that all individuals of the flight share. Every mediator can affect the heading. The shared direction also affects the neighbors' headings and the previous heading, so individuals that all move one way can look as if they follow each other. The focal individual's speed and its neighbors' speed rise together, and the data cannot separate them, so they enter g as one mediator. Terms used throughout: the neighbor direction and neighbor alignment are the circular mean and resultant length of the neighbors' body orientations; the relative heading is an individual's heading minus the neighbor direction. (e) One approach, measured as the models measure a step: every second, each individual gets a 5 m step centered on that moment (the frame window is widened equally both ways until its ends are 5 m apart; none while it stands or across a tracking gap), and the step's speed (5 m over its duration), neighbor distance (geometric-mean distance to its 3 nearest neighbors over the step), neighbor alignment (resultant length of those neighbors' orientations) and heading are computed with the step-table code. Speed, distance and alignment are averaged per individual (thin lines; thick, the median) in 5 s bins: geometric means of speed (m/s) and distance (m), and the mean neighbor alignment. Heading alignment (blue) is the mean cosine of the steps' headings relative to their neighbors' direction (1 when steps follow the neighbors, 0 when unrelated to them, negative when they point away) over centered 30 s windows, per individual (thin) and pooled (thick). Time is in minutes from the approach (dashed line). (f-j) Each track was resampled into 5 m steps; the response is the heading of each step that directly follows another (5,652 steps), and the predictors are taken over the frames of the step from its 3 nearest neighbors (by mean distance over those frames; all of them when fewer were tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle to the individual's own previous heading, weighted by the kappa of persistence; and the same for the direction that each flight shares in each period. (f) Model comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across individuals. The first model has the neighbor direction only. The next ones add the previous heading and the shared direction, then a term for each neighbor (so that neighbors that face different ways count less), then the effects of the individual's and its neighbors' speed and the neighbor distance on following, and of its speed on persistence. In every model, following and persistence can change with the approach and differ between individuals. (g) What drives the approach response: the predictive density at the neighbor direction at the population level before and after the approach (points, 90% HDI), and the parts of the change (bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers it; each label has the color of its bar): the direct effect of the approach, the mediators together (the indirect effect), the contribution of each mediator (lighter bars), and the total effect, under the line. Speed combines the focal individual's speed and its neighbors' (correlation 0.81 over all steps). Total effect +0.91 [0.82, 1.01], direct −0.13 [−0.22, −0.02], indirect (all mediators together) +1.03 [0.94, 1.13] (rad^-1, posterior mean [90% HDI]). The split follows causal Shapley values (Heskes et al. 2020) under the ordering approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator that is not moved keeps its value from before the approach. The contributions of the mediators are an attribution, not path-specific effects, because the mediators have no known order. Following rose from a concentration of 2.4 [2.1, 2.8] to 10.0 [8.4, 11.4] and persistence from 3.0 [2.5, 3.4] to 4.7 [3.6, 5.7] (typical individual, geometric mean over each period's steps). Limitations: the focal individual and its neighbors influence each other, and the environment is not measured. (h-j) Predictive density at the neighbor direction (rad^-1) for a typical individual against speed (h; the individual's and its neighbors' speed set together), neighbor distance (i) and neighbor alignment (j), log axes for h and i; each period over the range of the predictor seen in it (2nd to 98th percentile; speeds from 0.03 m/s); each curve averages the predicted density over the other predictors, the previous heading and the shared direction at their values observed in that period; posterior mean and 90% HDI band; dashed line, uniform density 1/(2π). Below each panel, the distribution of the steps over the predictor in each period (Gaussian kernel density of logit alignment, mapped back to the 0-1 scale, median alignment 0.94 before, 0.99 after; of log speed and log distance, per unit log value), over the range of the period's curve. Above the curves, predicted relative headings (0° at the top, clockwise, density drawn outward from a gray ring) at both ends and the midpoint (geometric for h and i) of each period's curve, each tied to its point on the curve, the period whose curve is higher in the upper row. Panels g-j come from the full model (4 chains x 2,000 draws, zero divergent transitions). The supplement has the concentrations and the curves of each individual, the density over pairs of predictors, and the posterior predictive check.</desc><title id="figure-title">Zebra escape response</title><metadata>
   <rdf:RDF>
    <ns2:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
@@ -4930,28 +4930,28 @@
     <path d="M 845.502041 865.740634  L 1040 865.740634  L 1040 705.527378  L 845.502041 705.527378  z " style="fill: #ffffff" />
    </g>
    <g id="line2d_283">
-    <path d="M 885.820423 714.951687  L 885.820423 726.339394  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 885.504633 714.951687  L 885.504633 726.339394  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_284">
-    <path d="M 872.126983 734.978344  L 872.126983 742.046576  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 867.457249 734.978344  L 867.457249 742.046576  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_285">
-    <path d="M 872.126983 750.685526  L 872.126983 757.753758  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 867.457249 750.685526  L 867.457249 757.753758  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_286">
-    <path d="M 944.861004 766.392708  L 944.861004 773.46094  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 950.234824 766.392708  L 950.234824 773.46094  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_287">
-    <path d="M 972.406317 782.09989  L 972.406317 789.168122  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 981.028671 782.09989  L 981.028671 789.168122  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_288">
-    <path d="M 978.970124 797.807072  L 978.970124 804.875304  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 989.106714 797.807072  L 989.106714 804.875304  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_289">
-    <path d="M 997.824414 813.514254  L 997.824414 820.582486  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 1013.996451 813.514254  L 1013.996451 820.582486  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_290">
-    <path d="M 998.992222 829.221436  L 998.992222 840.609143  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
+    <path d="M 1016.017978 829.221436  L 1016.017978 840.609143  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #a6a6a6; stroke-width: 0.6; stroke-linecap: square" />
    </g>
    <g id="line2d_291">
     <path d="M 845.502041 848.462734  L 1040 848.462734  " style="fill: none; stroke: #404040; stroke-width: 0.7; stroke-linecap: square" />
@@ -4960,12 +4960,12 @@
     <g id="xtick_33">
      <g id="line2d_292">
       <g>
-       <use xlink:href="#m471db8a4c9" x="852.175705" y="865.740634" style="fill: #383838; stroke: #383838" />
+       <use xlink:href="#m471db8a4c9" x="847.382639" y="865.740634" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
      <g id="text_66">
       
-      <g style="fill: #383838" transform="translate(843.418705 883.413779) scale(0.126 -0.126)">
+      <g style="fill: #383838" transform="translate(838.625639 883.413779) scale(0.126 -0.126)">
        <use xlink:href="#ArialMT-13" />
        <use xlink:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use xlink:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -4975,12 +4975,12 @@
     <g id="xtick_34">
      <g id="line2d_293">
       <g>
-       <use xlink:href="#m471db8a4c9" x="915.920618" y="865.740634" style="fill: #383838; stroke: #383838" />
+       <use xlink:href="#m471db8a4c9" x="919.474702" y="865.740634" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
      <g id="text_67">
       
-      <g style="fill: #383838" transform="translate(907.163618 883.413779) scale(0.126 -0.126)">
+      <g style="fill: #383838" transform="translate(910.717702 883.413779) scale(0.126 -0.126)">
        <use xlink:href="#ArialMT-14" />
        <use xlink:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use xlink:href="#ArialMT-13" transform="translate(83.390625 0)" />
@@ -4990,12 +4990,12 @@
     <g id="xtick_35">
      <g id="line2d_294">
       <g>
-       <use xlink:href="#m471db8a4c9" x="979.665531" y="865.740634" style="fill: #383838; stroke: #383838" />
+       <use xlink:href="#m471db8a4c9" x="991.566765" y="865.740634" style="fill: #383838; stroke: #383838" />
       </g>
      </g>
      <g id="text_68">
       
-      <g style="fill: #383838" transform="translate(970.908531 883.413779) scale(0.126 -0.126)">
+      <g style="fill: #383838" transform="translate(982.809765 883.413779) scale(0.126 -0.126)">
        <use xlink:href="#ArialMT-14" />
        <use xlink:href="#ArialMT-11" transform="translate(55.609375 0)" />
        <use xlink:href="#ArialMT-18" transform="translate(83.390625 0)" />
@@ -5271,68 +5271,68 @@
     </g>
    </g>
    <g id="patch_59">
-    <path d="M 885.820423 734.978344  L 872.126983 734.978344  L 872.126983 726.339394  L 885.820423 726.339394  z " clip-path="url(#mpl-clip-20)" style="fill: #d55e00" />
+    <path d="M 885.504633 734.978344  L 867.457249 734.978344  L 867.457249 726.339394  L 885.504633 726.339394  z " clip-path="url(#mpl-clip-20)" style="fill: #d55e00" />
    </g>
    <g id="patch_60">
-    <path d="M 872.126983 750.685526  L 998.992222 750.685526  L 998.992222 742.046576  L 872.126983 742.046576  z " clip-path="url(#mpl-clip-20)" style="fill: #0173b2" />
+    <path d="M 867.457249 750.685526  L 1016.017978 750.685526  L 1016.017978 742.046576  L 867.457249 742.046576  z " clip-path="url(#mpl-clip-20)" style="fill: #0173b2" />
    </g>
    <g id="patch_61">
-    <path d="M 872.126983 765.528813  L 944.861004 765.528813  L 944.861004 758.617653  L 872.126983 758.617653  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
+    <path d="M 867.457249 765.528813  L 950.234824 765.528813  L 950.234824 758.617653  L 867.457249 758.617653  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
    </g>
    <g id="patch_62">
-    <path d="M 944.861004 781.235995  L 972.406317 781.235995  L 972.406317 774.324835  L 944.861004 774.324835  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
+    <path d="M 950.234824 781.235995  L 981.028671 781.235995  L 981.028671 774.324835  L 950.234824 774.324835  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
    </g>
    <g id="patch_63">
-    <path d="M 972.406317 796.943177  L 978.970124 796.943177  L 978.970124 790.032017  L 972.406317 790.032017  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
+    <path d="M 981.028671 796.943177  L 989.106714 796.943177  L 989.106714 790.032017  L 981.028671 790.032017  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
    </g>
    <g id="patch_64">
-    <path d="M 978.970124 812.650359  L 997.824414 812.650359  L 997.824414 805.739199  L 978.970124 805.739199  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
+    <path d="M 989.106714 812.650359  L 1013.996451 812.650359  L 1013.996451 805.739199  L 989.106714 805.739199  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
    </g>
    <g id="patch_65">
-    <path d="M 997.824414 828.357541  L 998.992222 828.357541  L 998.992222 821.446381  L 997.824414 821.446381  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
+    <path d="M 1013.996451 828.357541  L 1016.017978 828.357541  L 1016.017978 821.446381  L 1013.996451 821.446381  z " clip-path="url(#mpl-clip-20)" style="fill: #67abd1" />
    </g>
    <g id="patch_66">
-    <path d="M 885.820423 860.6358  L 998.992222 860.6358  L 998.992222 851.99685  L 885.820423 851.99685  z " clip-path="url(#mpl-clip-20)" style="fill: #0173b2" />
+    <path d="M 885.504633 860.6358  L 1016.017978 860.6358  L 1016.017978 851.99685  L 885.504633 851.99685  z " clip-path="url(#mpl-clip-20)" style="fill: #0173b2" />
    </g>
    <g id="patch_67">
     <path d="M 845.502041 865.740634  L 1040 865.740634  " style="fill: none; stroke: #383838; stroke-linejoin: miter; stroke-linecap: square" />
    </g>
    <g id="LineCollection_4">
-    <path d="M 877.366603 714.951687  L 891.744568 714.951687  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #de8f05; stroke-width: 1.2" />
+    <path d="M 882.07362 714.951687  L 889.700793 714.951687  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #de8f05; stroke-width: 1.2" />
    </g>
    <g id="line2d_305">
-    <path d="M 854.342857 730.658869  L 888.918751 730.658869  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 854.342857 730.658869  L 882.84907 730.658869  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_306">
-    <path d="M 976.947991 746.366051  L 1021.5927 746.366051  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 1003.604614 746.366051  L 1031.049027 746.366051  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_307">
-    <path d="M 930.280748 762.073233  L 960.165679 762.073233  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 940.562684 762.073233  L 958.563189 762.073233  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_308">
-    <path d="M 965.849167 777.780415  L 980.264249 777.780415  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 976.113168 777.780415  L 986.071164 777.780415  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_309">
-    <path d="M 977.502418 793.487597  L 980.5116 793.487597  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 988.308504 793.487597  L 989.999466 793.487597  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_310">
-    <path d="M 993.103167 809.194779  L 1003.476845 809.194779  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 1011.202957 809.194779  L 1016.266238 809.194779  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_311">
-    <path d="M 998.187457 824.901961  L 999.840106 824.901961  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 1015.243423 824.901961  L 1016.974833 824.901961  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="LineCollection_5">
-    <path d="M 967.39176 840.609143  L 1031.159184 840.609143  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #cc78bc; stroke-width: 1.2" />
+    <path d="M 1001.303919 840.609143  L 1029.474615 840.609143  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #cc78bc; stroke-width: 1.2" />
    </g>
    <g id="line2d_312">
-    <path d="M 968.998864 856.316325  L 1025.828922 856.316325  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
+    <path d="M 1004.022383 856.316325  L 1031.159184 856.316325  " clip-path="url(#mpl-clip-20)" style="fill: none; stroke: #000000; stroke-width: 1.2; stroke-linecap: square" />
    </g>
    <g id="line2d_313">
     <defs>
      <path id="m574f45fd09" d="M 0 3  C 0.795609 3 1.55874 2.683901 2.12132 2.12132  C 2.683901 1.55874 3 0.795609 3 0  C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132  C 1.55874 -2.683901 0.795609 -3 0 -3  C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132  C -2.683901 -1.55874 -3 -0.795609 -3 0  C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132  C -1.55874 2.683901 -0.795609 3 0 3  z " />
     </defs>
     <g clip-path="url(#mpl-clip-20)">
-     <use xlink:href="#m574f45fd09" x="885.820423" y="714.951687" style="fill: #de8f05" />
+     <use xlink:href="#m574f45fd09" x="885.504633" y="714.951687" style="fill: #de8f05" />
     </g>
    </g>
    <g id="line2d_314">
@@ -5340,7 +5340,7 @@
      <path id="me307f5cf2a" d="M 0 3  C 0.795609 3 1.55874 2.683901 2.12132 2.12132  C 2.683901 1.55874 3 0.795609 3 0  C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132  C 1.55874 -2.683901 0.795609 -3 0 -3  C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132  C -2.683901 -1.55874 -3 -0.795609 -3 0  C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132  C -1.55874 2.683901 -0.795609 3 0 3  z " />
     </defs>
     <g clip-path="url(#mpl-clip-20)">
-     <use xlink:href="#me307f5cf2a" x="998.992222" y="840.609143" style="fill: #cc78bc" />
+     <use xlink:href="#me307f5cf2a" x="1016.017978" y="840.609143" style="fill: #cc78bc" />
     </g>
    </g>
   </g>
