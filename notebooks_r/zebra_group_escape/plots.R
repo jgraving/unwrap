@@ -29,12 +29,13 @@ zebra_theme <- function(base_size = 7) {
           plot.title = element_text(hjust = 0.5, size = base_size))
 }
 
-# Locust-style forest of ELPD differences (best model at zero, on top),
+# Forest of ELPD differences, from the simplest model at the top to the best one at zero,
 # with +/- one zebra-level SE. Every model has the neighbor direction in the
 # mean, so one colour and no key (twin of Python's plot_loo_comparison).
 zebra_loo_plot <- function(loo_table) {
-  df <- loo_table[order(loo_table$delta_elpd, decreasing = TRUE), ]
+  df <- loo_table[order(loo_table$delta_elpd, decreasing = FALSE), ]
   df$y <- rev(seq_len(nrow(df)))
+  df$label[df$label == "Neighbor direction"] <- "Neighbor direction (in all)"
   ggplot(df, aes(delta_elpd, y)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
     geom_errorbar(aes(xmin = delta_elpd - se_delta_track,

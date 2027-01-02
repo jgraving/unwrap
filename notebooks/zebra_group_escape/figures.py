@@ -531,8 +531,8 @@ GROUP_CAPTION = (
     'the group direction of each flight in each period. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals. The first model has the neighbor direction only. Each of the next ones adds one feature '
-    'to the model before it: the previous heading, the group direction, the neighbor alignment (which '
+    'individuals. Every model has the neighbor direction. The top row is the model with the neighbor direction '
+    'alone, and each row below adds one feature to the model above it: the previous heading, the group direction, the neighbor alignment (which '
     "multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, "
     "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
     'distance (which can change following). In every model, following and persistence can change '
@@ -1522,7 +1522,8 @@ def draw_group_panels(page, g, sizes):
     # individuals).
     ax_e = corner_axes(page, G_LOO_RECT, zorder=5)
     style_panel_axes(ax_e, tick_color="0.22", tick_lw=1.0)
-    loo_t = g["loo"].sort_values("delta_elpd", ascending=False).reset_index(drop=True)
+    # From the neighbor direction alone, at the top, to the full model.
+    loo_t = g["loo"].set_index("model").loc[list(consensus.STUDY_FITS)].reset_index()
     ye = np.arange(len(loo_t))
     ax_e.errorbar(loo_t["delta_elpd"], ye, xerr=loo_t["se_delta"].fillna(0.0),
                   fmt="o", color=plots.OBS_COLOR, ecolor=plots.OBS_COLOR, capsize=2.5,
