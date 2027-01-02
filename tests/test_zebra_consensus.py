@@ -167,3 +167,16 @@ def test_thinned_steps_use_every_step_once():
     table = pd.DataFrame({"Track": ["a"] * 5 + ["b"] * 3, "FrameStart": [0, 10, 20, 50, 60, 0, 8, 20],
                           "FrameEnd": [10, 20, 40, 60, 70, 8, 20, 30]})
     assert list(full_model.position_in_run(table)) == [0, 1, 2, 0, 1, 0, 1, 2]
+
+
+def test_the_models_without_one_feature():
+    """Each differs from the full model only in the terms of the feature that it leaves out."""
+    terms = {"without_previous_heading": lambda part, term: part == "own",
+             "without_focal_speed": lambda part, term: term.split(":")[-1] == "SpeedZ",
+             "without_alignment": lambda part, term: False,
+             "without_neighbor_speed": lambda part, term: term.split(":")[-1] == "NeighborSpeedZ"}
+    for name, dropped in terms.items():
+        spec = study.MODELS[name]
+        assert spec.coefficients() == [c for c in study.SPEC.coefficients() if not dropped(*c)], name
+        assert spec.each_neighbor == (name != "without_alignment")
+        assert spec.course and spec.course_speed == (name != "without_focal_speed")

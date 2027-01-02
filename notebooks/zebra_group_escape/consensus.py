@@ -115,7 +115,12 @@ MODELS = {"following_course": Spec(own=None, course=True),
           "neighbor_speed_course": Spec(("SpeedZ", "NeighborSpeedZ"), ("SpeedZ",), True, True, True),
           "predictors": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True),
           "predictors_course": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True),
-          "predictors_course_slopes": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True, True)}
+          "predictors_course_slopes": Spec(NEIGHBOR_TERMS, ("SpeedZ",), True, True, True, True),
+          # the full model without one feature, in every part that it enters
+          "without_previous_heading": Spec(NEIGHBOR_TERMS, None, True, True, True),
+          "without_focal_speed": Spec(("NeighborSpeedZ", "DistanceZ"), (), True, True, False),
+          "without_alignment": Spec(NEIGHBOR_TERMS, ("SpeedZ",), False, True, True),
+          "without_neighbor_speed": Spec(("SpeedZ", "DistanceZ"), ("SpeedZ",), True, True, True)}
 
 
 #: The two log concentrations.
@@ -397,6 +402,15 @@ STUDY_FITS = {"Approach only": ("same_marginal", None),
               "+ neighbor alignment": ("same_speed_course", MODELS["speed_course"]),
               "+ neighbor speed": ("same_neighbor_speed_course", MODELS["neighbor_speed_course"]),
               "+ neighbor distance": ("same_predictors_course", MODELS["predictors_course"])}
+#: The full model without one feature: the name of each fit. Without the neighbor direction,
+#: its alignment, speed and distance are gone too, so that model is "+ focal speed".
+DROP_ONE_FITS = {"previous heading": "same_without_previous_heading",
+                 "focal speed": "same_without_focal_speed",
+                 "neighbor direction": "same_persistence_speed_course",
+                 "neighbor alignment": "same_without_alignment",
+                 "neighbor speed": "same_without_neighbor_speed",
+                 "neighbor distance": "same_neighbor_speed_course",
+                 "group mean direction": "same_predictors"}
 #: The model whose results the study reports.
 FULL = "+ neighbor distance"
 #: The full model.

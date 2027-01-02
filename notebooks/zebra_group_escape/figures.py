@@ -537,7 +537,8 @@ GROUP_CAPTION = (
     "following), the neighbor direction, the neighbor alignment (which multiplies the kappa of following, so that neighbors that "
     "face different ways count less), the neighbors' speed and the neighbor "
     'distance (which can change following). In every model, the concentrations can change with the approach and '
-    'differ between individuals. '
+    'differ between individuals. Features are added in a fixed order, from the movement of the individual itself to that of its '
+    'neighbors. Each gain is therefore conditional on the features below it and does not rank the features by importance. '
     '(g) What drives the approach response: the predictive density at the '
     'neighbor direction at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '
