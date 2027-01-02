@@ -50,19 +50,19 @@ import numpy as np
 import pandas as pd
 
 from unwrap.circular import circular_mean
-from zebra_group_escape import model_comparison, models
+from zebra_group_escape import before_after, models
 from zebra_group_escape.checks import previous_heading
 from zebra_group_escape.consensus import (
-    MODELS, PARTS, SEED, Spec, build_model, course_code, gate, group_loo, new_zebra_parameters, sample,
-    step_parameters, unit,
+    MODELS, PARTS, SEED, Spec, build_model, course_code, gate, group_loo, marginal_gate,
+    marginal_model, new_zebra_parameters, sample, step_parameters, unit,
 )
-from zebra_group_escape.consensus_results import approach_effect, coefficient_table, weight_effect
+from zebra_group_escape.consensus_results import approach_effect, coefficient_table, summary_rows, weight_effect
 
 
 #: name -> (steps of ``previous_heading.VERSIONS``, model)
 FITS = {f"{timing}_{model}": (timing, model)
         for model in ("approach_only", *MODELS) for timing in ("same", "just_before", "before")}
-FITS["same_group_direction"] = ("same", "group_direction")
+FITS["same_marginal"] = ("same", "marginal")
 #: The coefficients of ``consensus``.
 COEFFICIENTS = tuple(f"{part}_{term}" for part in PARTS for term in ("Intercept", "Approach"))
 
@@ -137,9 +137,11 @@ def fit(out, name, df, sampling=None):
 
     settings = {**models.MODEL_SAMPLING, "random_seed": SEED, **(sampling or {})}
     kind, start = FITS[name][1], time.time()
-    if kind in ("approach_only", "group_direction"):
-        model = models.build_model("Approach only", df) if kind == "approach_only" else models.group_direction_model(df)
-        idata = model.fit(progressbar=False, inference_method="numpyro",
+    if kind == "marginal":
+        idata = marginal_model(df).fit(progressbar=False, cores=settings["chains"], **settings)
+        checks = marginal_gate(idata)
+    elif kind == "approach_only":
+        idata = models.build_model("Approach only", df).fit(progressbar=False, inference_method="numpyro",
                           nuts={"chain_method": "vectorized"}, **settings)
         checks = posthoc.fit_gate(idata)
     else:
@@ -151,25 +153,12 @@ def fit(out, name, df, sampling=None):
     print(json.dumps(checks, indent=2, default=float))
 
 
-def group_direction_parameters(idata, df, draws, seed=None):
-    """``(draws, steps)`` mean direction and concentration of every step for
-    :func:`models.group_direction_model`: of the observed zebras, or with ``seed`` of zebras
-    drawn from the population."""
-    post = idata.posterior
-    mu, eta = (v[draws] for v in model_comparison.group_direction_parts(post, df))
-    zebra, tracks = pd.factorize(df["Track"].astype(str))
-    rng = None if seed is None else np.random.default_rng(seed)
-    for term, x in (("1", 1.0), ("Approach", df["Approach"].to_numpy(float))):
-        name = f"kappa_{term}|Track"
-        if rng is None:
-            effect = post[name].stack(sample=("chain", "draw")).transpose("sample", ...).to_numpy()
-            labels = [str(t) for t in post[name][post[name].dims[-1]].to_numpy()]
-            offset = effect[draws][:, [labels.index(t) for t in tracks]]
-        else:
-            sd = post[f"{name}_sigma"].stack(sample=("chain", "draw")).to_numpy()[draws]
-            offset = sd[:, None] * rng.standard_normal((len(draws), len(tracks)))
-        eta = eta + offset[:, zebra] * x
-    return mu, np.exp(eta)
+def marginal_parameters(idata, df):
+    """Mean and HDI of the log concentrations of the marginal model, between (``kappa_mu``)
+    and within zebras (``kappa``), for each flight and period."""
+    q = before_after.quantities(idata, before_after.individual_table(df))
+    return summary_rows({f"log {name}, {cell}": np.log(q[name][:, i]) for name in ("kappa_mu", "kappa")
+                         for i, cell in enumerate(before_after.FLIGHT_PERIODS)})
 
 
 def summarize(out, name, df):
@@ -185,13 +174,13 @@ def summarize(out, name, df):
         scores = posthoc.group_loo_comparison({"Approach only": (None, idata)}, df).attrs
         loio = pd.DataFrame({k: scores[k]["Approach only"] for k in ("elpd_i", "pareto_k")})
         loio.index.name = "Track"
-    elif kind == "group_direction":
-        tables = {"parameters": previous_heading.parameters(idata),
+    elif kind == "marginal":
+        tables = {"parameters": marginal_parameters(idata, df),
                   "correlation": previous_heading.left_over_correlation(
-                      idata, df, parameters_of=group_direction_parameters),
+                      idata, df, parameters_of=before_after.step_parameters),
                   "checks": previous_heading.predictive_checks(
-                      idata, df, parameters_of=group_direction_parameters)}
-        loio = model_comparison.group_direction_loo(idata, df)
+                      idata, df, parameters_of=before_after.step_parameters)}
+        loio = before_after.group_loo(idata, df)
     else:
         spec = MODELS[kind]
         tables = {"parameters": coefficient_table(idata, spec), "weights": weight_effect(idata, df, spec),

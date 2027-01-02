@@ -179,28 +179,6 @@ def estimates(idata, spec=SPEC):
             .set_index("parameter")[["mean", "low", "high", "name in the code"]])
 
 
-def group_direction_table(idata, prob=SUMMARY_HDI_PROB):
-    """The estimates of :func:`models.group_direction_model`: the group direction of each
-    flight and period (compass degrees), and the concentration on the log scale."""
-    from unwrap.circular import circular_mean
-    from unwrap.link.numpy import circular_modulo
-
-    name = "Observation:Condition"
-    directions = draws_of(idata, name)
-    rows = []
-    for k, label in enumerate(idata.posterior[name][idata.posterior[name].dims[-1]].to_numpy()):
-        mean = circular_mean(directions[:, k])
-        v = np.rad2deg(mean % (2 * np.pi) + circular_modulo(directions[:, k] - mean))
-        label = str(label).replace("pre-approach", "before").replace("post-approach", "after")
-        rows.append((f"Group direction, {label} (compass degrees)", float(v.mean()), *linear_hdi(v, prob), name))
-    for term, words in {"Intercept": "before the approach", "Approach": "change with the approach",
-                        "1|Track_sigma": "before the approach, SD between individuals",
-                        "Approach|Track_sigma": "change with the approach, SD between individuals"}.items():
-        v = draws_of(idata, f"kappa_{term}")
-        rows.append((f"Concentration: {words}", float(v.mean()), *linear_hdi(v, prob), f"kappa_{term}"))
-    return pd.DataFrame(rows, columns=["parameter", "mean", "low", "high", "name in the code"]).set_index("parameter")
-
-
 def individual_concentrations(idata, df, spec=SPEC, n_draws=400):
     """Following and persistence of every zebra in each period: the geometric mean over its
     steps (posterior mean of the log), and its number of steps."""

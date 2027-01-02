@@ -22,7 +22,9 @@ Written with a direction per zebra in Bambi's ``vonmises`` family, the model
 did not sample: after the approach the zebras' directions are so similar that
 the data set almost no upper limit on ``kappa_mu``.
 
-The reported fit is ``by_flight`` in :data:`FITS`. The ``main`` fits are the
+The reported fit is ``by_flight`` in :data:`FITS`. Fitted to the steps of the later models
+(:func:`data.with_previous_heading`), the same model is the baseline of their comparison
+(``consensus.STUDY_FITS``, :func:`group_loo`). The ``main`` fits are the
 simpler version in which all flights share ``kappa_mu_p`` and ``a_p``.
 
 Run as a script, it fits the main model and its checks and saves the fits,
@@ -207,6 +209,86 @@ def quantities(idata, individuals, agreement="main", seed=SEED):
         out["direction"][name] = (tracks, draw_group_directions(
             out["mu"][:, [i]], kappa, out["kappa_mu"][:, [i]], rows["C"], rows["S"], seed=seed + i))
     return out
+
+
+def step_parameters(idata, df, draws, seed=None):
+    """``(draws, steps)`` mean direction and concentration of the headings in every step of
+    ``df`` for the by-flight model: those of the observed zebras, or with ``seed`` of zebras
+    drawn from the population."""
+    individuals = individual_table(df)
+    rng = np.random.default_rng(SEED if seed is None else seed)
+    q = quantities(idata, individuals)
+    sd, slope_sd = (stack_draws(idata.posterior[f"kappa_{k}|Track_sigma"])[draws] for k in ("1", "Approach"))
+    tracks = sorted(df["Track"].astype(str).unique())
+    z = rng.standard_normal((2, len(draws), len(tracks)))
+    track, mu, kappa = df["Track"].astype(str).to_numpy(), *np.empty((2, len(draws), len(df)))
+    for i, name in enumerate(FLIGHT_PERIODS):
+        flight, period = name.split("_")
+        x = PERIODS.index(period)
+        rows = (df["Observation"].astype(str) == f"observation{flight}") & (df["Approach"] == x)
+        rows = np.flatnonzero(rows.to_numpy())
+        labels = q["direction"][name][0]
+        if seed is None:
+            at = [labels.index(t) for t in track[rows]]
+            mu[:, rows] = q["direction"][name][1][draws][:, at]
+            kappa[:, rows] = q["kappa_individual"][name][1][draws][:, at]
+        else:
+            at = [labels.index(t) for t in track[rows]]
+            direction = rng.vonmises(q["mu"][draws][:, [i]], q["kappa_mu"][draws][:, [i]],
+                                     (len(draws), len(labels)))
+            effect = (sd[:, None] * z[0] + x * slope_sd[:, None] * z[1])[:, [tracks.index(t) for t in track[rows]]]
+            mu[:, rows] = direction[:, at]
+            kappa[:, rows] = q["kappa"][draws][:, [i]] * np.exp(effect)
+    return mu, kappa
+
+
+def held_out_log_lik(idata, df, draws, n_points=61, limit=5.0):
+    """Log-likelihood of each zebra's headings as a zebra that was left out, for the by-flight
+    model: ``(draws, zebras)``, and the zebras.
+
+    The zebra's mean direction in each period is integrated out exactly. Its two deviations
+    in the log concentration are integrated on a grid of ``n_points`` standardized values
+    each, from ``-limit`` to ``limit``."""
+    from scipy.special import i0e, logsumexp
+
+    def log_i0(x):
+        return np.log(i0e(x)) + x
+
+    post, individuals = idata.posterior, individual_table(df)
+    mu, log_kappa, log_kappa_mu = (level_draws(post, name, LEVELS)[draws] for name in (
+        "Observation:Condition", "kappa_Observation:Condition", "kappa_mu_Observation:Condition"))
+    kappa_mu = np.exp(log_kappa_mu)
+    sd, slope_sd = (stack_draws(post[f"kappa_{k}|Track_sigma"])[draws] for k in ("1", "Approach"))
+    z = np.linspace(-limit, limit, n_points)
+    log_weight = -0.5 * z**2 - logsumexp(-0.5 * z**2)
+    grid = log_weight[:, None] + log_weight
+    tracks = sorted(individuals["Track"].astype(str).unique())
+    out = np.empty((len(draws), len(tracks)))
+    for j, track in enumerate(tracks):
+        total = np.zeros((len(draws), n_points, n_points))
+        for row in individuals[individuals["Track"].astype(str) == track].itertuples():
+            i = LEVELS.index(f"{row.Observation}, {row.Condition}")
+            kappa = np.exp(log_kappa[:, i, None, None] + sd[:, None, None] * z[:, None]
+                           + row.Approach * slope_sd[:, None, None] * z)
+            x = kappa * row.C + (kappa_mu[:, i] * np.cos(mu[:, i]))[:, None, None]
+            y = kappa * row.S + (kappa_mu[:, i] * np.sin(mu[:, i]))[:, None, None]
+            total += (log_i0(np.hypot(x, y)) - row.n * (log_i0(kappa) + np.log(2 * np.pi))
+                      - log_i0(kappa_mu[:, i])[:, None, None])
+        out[:, j] = logsumexp(total + grid, axis=(1, 2))
+    return out, tracks
+
+
+def group_loo(idata, df, n_draws=1000):
+    """Leave-one-zebra-out ELPD and Pareto k of every zebra, for the by-flight model."""
+    from unwrap.loo import psis_group_loo
+
+    chains, n = (idata.posterior.sizes[k] for k in ("chain", "draw"))
+    kept = np.arange(0, n, max(1, n * chains // n_draws))
+    draws = (np.arange(chains)[:, None] * n + kept).ravel()
+    log_lik, tracks = held_out_log_lik(idata, df, draws)
+    res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), tracks)
+    return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
+                        index=pd.Index(np.asarray(res.groups).astype(str), name="Track"))
 
 
 def summarize_angle(x):

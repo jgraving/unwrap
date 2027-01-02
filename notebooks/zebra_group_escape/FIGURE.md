@@ -83,8 +83,8 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 - f: model comparison by PSIS leave-one-individual-out cross-validation
   (`consensus.group_loo_comparison`): ELPD difference from the full model
   ± 1 SE of the paired difference, for the seven models of `consensus.STUDY_FITS`, from
-  the full model at the top to the group direction alone at the bottom. Every model has the
-  group direction, and each row adds one feature to the row below it (`plots.MODEL_LABELS`).
+  the full model at the top to the model of b at the bottom, fitted to the same steps as the others.
+  The neighbor direction and the previous heading replace the mean direction that each zebra has in b, and each row adds one feature to the row below it (`plots.MODEL_LABELS`).
 - g: contributions to the approach's effect on the predictive density at
   the neighbor direction at the population level: total, direct and indirect, with the
   indirect part attributed to neighbor distance, speed, neighbor alignment, the

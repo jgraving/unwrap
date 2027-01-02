@@ -531,12 +531,12 @@ GROUP_CAPTION = (
     'the group direction of each flight in each period. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals. Every model has the group direction. The bottom row is the model with the group direction '
-    'alone, and each row above it adds one feature to the model below: the neighbor direction, the previous heading, the neighbor alignment (which '
+    'individuals. The bottom row is the model of b, without predictors: each individual has its own mean direction '
+    'around the group direction. Each row above it adds one feature to the model below: the neighbor direction (which replaces the mean direction of each individual), the previous heading, the neighbor alignment (which '
     "multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, "
     "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
-    'distance (which can change following). Following, persistence and, in the bottom row, the '
-    'concentration around the group direction can change with the approach and differ between individuals. '
+    'distance (which can change following). In every model, the concentrations can change with the approach and '
+    'differ between individuals. '
     '(g) What drives the approach response: the predictive density at the '
     'neighbor direction at the population level before '
     'and after the approach (points, 90% HDI), and the parts of the change '
@@ -1514,7 +1514,7 @@ def draw_group_panels(page, g, sizes):
                              summary=False, label_fontsize=sizes["tick"] * 0.85)
     ax_x.spines["left"].set_visible(False)
     ax_x.tick_params(axis="x", labelsize=sizes["tick"] * 0.9)
-    ax_x.set_xlabel("Predictive density (rad$^{-1}$)", fontsize=sizes["axis"],
+    ax_x.set_xlabel("Density at neighbor direction (rad$^{-1}$)", fontsize=sizes["axis"],
                     labelpad=3)
 
     # f: leave-one-individual-out comparison of the models (ELPD

@@ -28,7 +28,7 @@ def loo_comparison(fits, df):
 
 
 #: Directions of the step-level fits, which need the circular diagnostics.
-STEP_ANGLES = ("Intercept", "Approach", "Observation", "Observation:Approach", "Observation:Condition",
+STEP_ANGLES = ("Intercept", "Approach", "Observation", "Observation:Approach",
                "1|Observation", "1|Track", "Approach|Track")
 
 
@@ -45,38 +45,6 @@ def fit_gate(idata, model=None):
                               var_names=list(idata.posterior.data_vars), min_ess_tail=0)
     return {"divergences": check.divergences, "flagged": len(check.failed),
             "max_r_hat": check.max_rhat, "min_ess_bulk": check.min_ess_bulk}
-
-
-def group_direction_parts(post, df):
-    """``(draws, steps)`` mean direction and log concentration of
-    :func:`models.group_direction_model`, without the effects of the zebras."""
-    flat = {k: post[k].stack(sample=("chain", "draw")).transpose(..., "sample")
-            for k in ("Observation:Condition", "kappa_Intercept", "kappa_Approach")}
-    directions = flat["Observation:Condition"]
-    levels = [str(v) for v in directions[directions.dims[0]].to_numpy()]
-    cell = [levels.index(f"{o}, {c}") for o, c in zip(df["Observation"], df["Condition"])]
-    eta = flat["kappa_Intercept"].to_numpy()[:, None] + (
-        flat["kappa_Approach"].to_numpy()[:, None] * df["Approach"].to_numpy(float))
-    return directions.to_numpy().T[:, cell], eta
-
-
-def group_direction_loo(idata, df, *, n_nodes=7, thin=4, backend=None):
-    """Leave-one-zebra-out ELPD and Pareto k of every zebra for
-    :func:`models.group_direction_model`, by the method of :func:`group_loo_comparison`."""
-    import importlib.util
-
-    from unwrap.loo import loo_group_marginal
-
-    idata = idata.isel(draw=slice(None, None, thin))
-    mu, eta = group_direction_parts(idata.posterior, df)
-    res = loo_group_marginal(
-        idata, df["Track"].astype(str).to_numpy(), mu=mu, eta=eta, y=df["Heading"].to_numpy(float),
-        concentration_sigma="kappa_1|Track_sigma",
-        concentration_slopes=[("kappa_Approach|Track_sigma", df["Approach"].to_numpy(float))],
-        n_nodes=n_nodes, kappa_link="exp",
-        backend=backend or ("jax" if importlib.util.find_spec("jax") else "numpy"))
-    return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
-                        index=pd.Index(np.asarray(res.groups).astype(str), name="Track"))
 
 
 def has_group_offset(post):

@@ -37,10 +37,11 @@ zebra_with_previous_heading <- function(data) {
 # The models, from simple to complex: the file of the fit, the predictors of each
 # concentration, whether the previous heading has a term (persistence), whether every neighbor counts on its own, whether there is a
 # group direction (shared), and whether its strength depends on the zebra's speed
-# (shared_speed). "Group direction" has one direction for each flight and period, and a
-# concentration that changes with the approach and differs between zebras.
+# (shared_speed). "Group direction" has no predictors: it is the marginal von Mises model of
+# before_after.R, in which each zebra has its own mean direction around the group direction.
+# In the others, the neighbor direction and the previous heading replace that direction.
 ZEBRA_STUDY_MODELS <- list(
-  "Group direction" = list(code = "group_direction"),
+  "Group direction" = list(code = "marginal"),
   "+ neighbor direction" = list(code = "following_course", nbr = character(0), persistence = FALSE,
                                 each_neighbor = FALSE, shared = TRUE, shared_speed = FALSE),
   "+ previous heading" = list(code = "consensus_course", nbr = character(0), own = character(0),
@@ -59,7 +60,14 @@ ZEBRA_STUDY_MODELS <- list(
 ZEBRA_FULL <- "+ neighbor distance"
 
 zebra_study_stanvars <- function(name) {
-  stan_zebra_von_mises
+  if (name == "Group direction") stan_marginal_von_mises else stan_zebra_von_mises
+}
+
+# The data of a model: the steps, or for "Group direction" a table with one row for each
+# zebra and period.
+zebra_study_data <- function(name, data) {
+  if (name != "Group direction") return(data)
+  resultant_vectors(data, "Heading", by = c("Observation", "Condition", "Approach", "Track"))
 }
 
 # The concentrations of a model: following (nbr), and persistence (own) if it has one.
@@ -69,10 +77,11 @@ zebra_study_parts <- function(spec) c("nbr", if (!isFALSE(spec$persistence)) "ow
 # mean resultant length of the neighbors' directions: a third of a cosine for each of
 # three neighbors adds up to one cosine times this length.
 zebra_study_formula <- function(name) {
-  # The direction of (dirc, dirs), two normal variables, is uniform on the circle.
   if (name == "Group direction")
-    return(bf(Heading ~ mu, nlf(mu ~ atan2(dirs, dirc)), dirc ~ 0 + Period, dirs ~ 0 + Period,
-              kappa ~ 0 + Intercept + Approach + (1 + Approach || Track), family = zebra_von_mises))
+    return(bf(n | vreal(C, S) ~ 0 + Observation:Condition,
+              kappa ~ 0 + Observation:Condition + (1 + Approach || Track),
+              kappamu ~ 0 + Observation:Condition,
+              family = marginal_von_mises(link_kappa = "log", link_kappamu = "log")))
   spec <- ZEBRA_STUDY_MODELS[[name]]
   parts <- zebra_study_parts(spec)
   nbr <- if (spec$each_neighbor) "exp(nbr) * GroupAlignment" else "exp(nbr)"
@@ -98,12 +107,11 @@ zebra_study_formula <- function(name) {
 # The priors of a model, those of consensus.py.
 zebra_study_priors <- function(name) {
   if (name == "Group direction")
-    return(prior_string("normal(0, 1)", class = "b", nlpar = "dirc") +
-      prior_string("normal(0, 1)", class = "b", nlpar = "dirs") +
-      prior_string("normal(log(2), 1)", class = "b", dpar = "kappa", coef = "Intercept") +
-      prior_string("normal(0, 2)", class = "b", dpar = "kappa", coef = "Approach") +
-      prior_string("normal(0, 2)", class = "sd", dpar = "kappa", group = "Track", coef = "Intercept") +
-      prior_string("normal(0, 1)", class = "sd", dpar = "kappa", group = "Track", coef = "Approach"))
+    return(prior_string("normal(0, 2 * pi())", class = "b") +
+      prior_string("normal(log(2), 1)", class = "b", dpar = "kappa") +
+      prior_string("normal(0, 2)", class = "sd", group = "Track", coef = "Intercept", dpar = "kappa") +
+      prior_string("normal(0, 1)", class = "sd", group = "Track", coef = "Approach", dpar = "kappa") +
+      prior_string("normal(log(2), 2)", class = "b", dpar = "kappamu"))
   spec <- ZEBRA_STUDY_MODELS[[name]]
   p <- if (spec$shared) prior_string("normal(0, 3)", class = "b", nlpar = "sharedc") +
     prior_string("normal(0, 3)", class = "b", nlpar = "shareds") else empty_prior()
@@ -127,10 +135,11 @@ zebra_study_cache_name <- function(name)
 zebra_study_fit <- function(name, data, seed, chains, iter, warmup, adapt_delta,
                             formula = zebra_study_formula(name), prior = zebra_study_priors(name),
                             cores = chains, backend = getOption("brms.backend", "cmdstanr")) {
+  data <- zebra_study_data(name, data)
   code <- function(f, p) make_stancode(f, data = data, prior = p, stanvars = zebra_study_stanvars(name))
   if (!identical(code(formula, prior), code(zebra_study_formula(name), zebra_study_priors(name))))
     stop("The formula and priors are not those that the saved fit '", name, "' was sampled from.")
-  init <- 0.5
+  init <- if (name == "Group direction") "random" else 0.5
   unwrap_brms_fit(zebra_study_cache_name(name), seed, iter, warmup, data = data, function()
     brm(formula, data = data, prior = prior, stanvars = zebra_study_stanvars(name),
         backend = backend, chains = chains, iter = iter, warmup = warmup, cores = cores,
@@ -208,6 +217,11 @@ zebra_some_draws <- function(fit, n) {
 
 zebra_study_gate_table <- function(fits) {
   do.call(rbind, lapply(names(fits), function(name) {
+    if (name == "Group direction") {
+      s <- zebra_before_after_checks(fits[[name]])
+      return(data.frame(model = name, divergences = s$divergences, flagged_parameters = as.integer(!s$passed),
+        max_rhat = s$max_rhat, min_ess_bulk = s$min_ess_bulk, min_ess_tail = s$min_ess_tail))
+    }
     s <- diagnose_fit(fits[[name]], character())
     data.frame(model = name, divergences = zebra_divergences(fits[[name]]),
                flagged_parameters = sum(s$rhat > 1.01 | s$ess_bulk < 400 | s$ess_tail < 400),
@@ -215,35 +229,11 @@ zebra_study_gate_table <- function(fits) {
   }))
 }
 
-# The estimates of the model "Group direction": the direction of each flight and period in
-# compass degrees, and the concentration around it on the log scale.
-zebra_group_direction_estimates <- function(d, prob = 0.9) {
-  row <- function(label, code, draws, angle = FALSE, scale = 1)
-{
-    interval <- scale * interval_row(draws, angle, prob)
-    if (angle && interval[["mean"]] < 0) interval <- interval + 360
-    data.frame(parameter = label, t(round(interval, 2)), "name in the code" = code, check.names = FALSE)
-  }
-  periods <- sub("b_dirc_Period", "", grep("^b_dirc_Period", names(d), value = TRUE))
-  do.call(rbind, c(
-    lapply(periods, function(p)
-      row(sprintf("Group direction, %s (compass degrees)", sub("(before|after)", ", \\1", p)),
-          "direction of dirc, dirs",
-          atan2(d[[paste0("b_dirs_Period", p)]], d[[paste0("b_dirc_Period", p)]]), TRUE, 180 / pi)),
-    list(row("Concentration: before the approach", "b_kappa_Intercept", d$b_kappa_Intercept),
-         row("Concentration: change with the approach", "b_kappa_Approach", d$b_kappa_Approach),
-         row("Concentration: before the approach, SD between individuals", "sd_Track__kappa_Intercept",
-             d$sd_Track__kappa_Intercept),
-         row("Concentration: change with the approach, SD between individuals",
-             "sd_Track__kappa_Approach", d$sd_Track__kappa_Approach))))
-}
-
 # The estimates of a model in words: posterior mean, 90% HDI and the name in the code.
 # The concentrations of the group directions are those at the average speed.
 zebra_study_estimates <- function(fit, name, prob = 0.9) {
   spec <- ZEBRA_STUDY_MODELS[[name]]
   d <- posterior::as_draws_df(fit)
-  if (name == "Group direction") return(zebra_group_direction_estimates(d, prob))
   words <- function(term) switch(term, Intercept = "before the approach", Approach = "change with the approach",
     if (grepl(":", term, fixed = TRUE)) paste("change in the slope of",
       ZEBRA_TERM_LABELS[[sub("Approach:", "", term, fixed = TRUE)]]) else ZEBRA_TERM_LABELS[[term]])
@@ -305,6 +295,46 @@ zebra_study_individuals <- function(fit, data, name = ZEBRA_FULL, n_draws = 400L
 }
 
 # --- leave-one-zebra-out ----------------------------------------------------
+
+# Log-likelihood of each zebra's headings as a zebra that was left out (draws x zebras), for
+# the marginal model. The mean direction of the zebra in each period is integrated out
+# exactly, and its two deviations in the log concentration on a grid of n_points
+# standardized values each. R version of held_out_log_lik in before_after.py.
+zebra_marginal_held_out <- function(fit, data, thin = 8L, cores = 1L, n_points = 61L, limit = 5) {
+  d <- posterior::as_draws_df(fit)
+  keep <- which((d$.iteration - 1L) %% thin == 0L)
+  population <- cbind(ZEBRA_BA_FLIGHT_PERIODS, n = 1, C = 0, S = 0, Track = NA)
+  average <- function(dpar) unname(brms::posterior_linpred(fit, dpar = dpar, transform = TRUE,
+    newdata = population, re_formula = NA))[keep, , drop = FALSE]
+  mu <- average("mu"); kappa <- average("kappa"); kappa_mu <- average("kappamu")
+  sd <- d$sd_Track__kappa_Intercept[keep]; slope_sd <- d$sd_Track__kappa_Approach[keep]
+  z <- seq(-limit, limit, length.out = n_points)
+  w <- exp(-0.5 * z^2); w <- w / sum(w)
+  grid <- expand.grid(u = z, v = z)
+  log_weight <- as.numeric(log(outer(w, w)))
+  table <- zebra_study_data("Group direction", data)
+  tracks <- sort(unique(as.character(table$Track)))
+  one <- function(track) {
+    rows <- table[as.character(table$Track) == track, ]
+    cells <- match(paste(rows$Observation, rows$Condition),
+                   paste(ZEBRA_BA_FLIGHT_PERIODS$Observation, ZEBRA_BA_FLIGHT_PERIODS$Condition))
+    vapply(seq_along(sd), function(s) {
+      total <- log_weight
+      for (r in seq_along(cells)) {
+        i <- cells[r]
+        k <- kappa[s, i] * exp(sd[s] * grid$u + rows$Approach[r] * slope_sd[s] * grid$v)
+        length_v <- sqrt((k * rows$C[r] + kappa_mu[s, i] * cos(mu[s, i]))^2 +
+                           (k * rows$S[r] + kappa_mu[s, i] * sin(mu[s, i]))^2)
+        total <- total + log_i0(length_v) - rows$n[r] * (log_i0(k) + log(2 * pi)) - log_i0(kappa_mu[s, i])
+      }
+      top <- max(total)
+      top + log(sum(exp(total - top)))
+    }, numeric(1))
+  }
+  out <- do.call(cbind, parallel::mclapply(tracks, one, mc.cores = cores))
+  colnames(out) <- tracks
+  out
+}
 
 # Log-likelihood of each zebra's headings as a zebra that was left out (draws x zebras).
 # The four deviations of the zebra from the population, standardized by their SDs, are
@@ -393,17 +423,8 @@ zebra_study_loo <- function(fits, data, thin = 8L, n_points = 256L, cores = 1L) 
   results <- lapply(setNames(nm = names(fits)), function(name) {
     d <- posterior::as_draws_df(fits[[name]])
     d <- d[(d$.iteration - 1L) %% thin == 0L, ]
-    if (name == "Group direction") {
-      draws <- as.data.frame(d)
-      column <- function(part) as.matrix(draws[paste0("b_", part, "_Period", as.character(data$Period))])
-      return(quiet_group_loo(loo_group_marginal(
-        data$Heading, as.character(data$Track), unname(atan2(column("dirs"), column("dirc"))),
-        eta = d$b_kappa_Intercept + outer(d$b_kappa_Approach, data$Approach), chain_id = d$.chain,
-        concentration_sigma = d$sd_Track__kappa_Intercept,
-        concentration_slopes = list(list(sigma = d$sd_Track__kappa_Approach, x = data$Approach)),
-        kappa_link = exp, chunk = 16L, cores = cores, n_nodes = 7L)))
-    }
-    ll <- zebra_study_held_out(d, data, name, n_points, cores)
+    ll <- if (name == "Group direction") zebra_marginal_held_out(fits[[name]], data, thin, cores) else
+      zebra_study_held_out(d, data, name, n_points, cores)
     fit <- quiet_group_loo(loo::loo(ll, r_eff = loo::relative_eff(exp(ll), chain_id = d$.chain)))
     group_loo_totals(list(elpd_i = fit$pointwise[, "elpd_loo"], pareto_k = fit$diagnostics$pareto_k,
                           groups = colnames(ll), threshold = 0.7))

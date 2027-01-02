@@ -36,8 +36,10 @@ The models (:data:`MODELS`) add one idea at a time:
 ``_course`` adds the group direction, and ``_slopes`` a slope per zebra for every predictor.
 
 The study reports the fits in :data:`STUDY_FITS`, which all have the group direction. The
-first has nothing else (:func:`models.group_direction_model`, in Bambi). They are sampled with 4 x 2,000 draws, tune
-2,000, target_accept 0.95 and seed 42. ``checks/consensus.py`` fits every model, also with
+first has no predictors: it is the marginal von Mises model of :mod:`before_after`, in which
+each zebra has its own mean direction around the group direction. In the others, the neighbor
+direction and the previous heading replace the zebra's own mean direction. All are sampled
+with 4 x 2,000 draws, tune 2,000, target_accept 0.95 and seed 42. ``checks/consensus.py`` fits every model, also with
 the neighbors before the step, and recovers known coefficients from simulated headings.
 """
 from __future__ import annotations
@@ -50,7 +52,7 @@ import pandas as pd
 
 from unwrap import pinned
 
-from . import data, fit, models
+from . import before_after, data, fit
 
 SEED = 42
 
@@ -352,8 +354,8 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 # --- the study's fits ------------------------------------------------------
 
 #: The models of the headings of a step, from simple to complex: the name of the fit and
-#: its ``Spec`` (None for the Bambi model :func:`models.group_direction_model`).
-STUDY_FITS = {"Group direction": ("same_group_direction", None),
+#: its ``Spec`` (None for the marginal model of :mod:`before_after`).
+STUDY_FITS = {"Group direction": ("same_marginal", None),
               "+ neighbor direction": ("same_following_course", MODELS["following_course"]),
               "+ previous heading": ("same_consensus_course", MODELS["consensus_course"]),
               "+ neighbor alignment": ("same_neighbors_course", MODELS["neighbors_course"]),
@@ -367,8 +369,8 @@ SPEC = STUDY_FITS[FULL][1]
 #: unwrap-fits commit of the fits, and the SHA-256 of each file.
 PIN_REVISION = "7239108c89577f6b65a73ef13408a3a779da0ddb"
 PIN_SHA256 = {
-    "fit_cache/zebra_consensus_same_group_direction.nc":
-        "76faa2a6cbb506017c47618ee51e77c50c014b53c83399d6106268381e328351",
+    "fit_cache/zebra_consensus_same_marginal.nc":
+        "PENDING",
     "fit_cache/zebra_consensus_same_following_course.nc":
         "3e8725987d8844e76ed31228247c8994b6d0caebc7870a1407b77a8cebc24110",
     "fit_cache/zebra_consensus_same_consensus_course.nc":
@@ -414,7 +416,7 @@ def load_fit(name, df_steps, model=None, root=None):
     if model is not None:
         df = data.with_previous_heading(df_steps)
         if spec is None:
-            pinned.check_same_model(model, models.group_direction_model(df), name)
+            pinned.check_same_model(model, marginal_model(df), name)
         elif not same_density(model, build_model(df, spec)):
             raise ValueError(f"the model is not the one of the pinned fit {name!r}")
     root = fetch_fits(root)
@@ -433,10 +435,10 @@ def load_fits(df_steps, fitted=None, root=None):
 
 def model_table():
     """What each model in :data:`STUDY_FITS` adds to the one before it."""
-    rows = {"Group direction": ("one direction for each flight and period",
-                                "Do all zebras of a flight move in one direction?"),
-            "+ neighbor direction": ("the neighbor direction",
-                                     "Do zebras also follow their neighbors?"),
+    rows = {"Group direction": ("nothing: each zebra moves in its own direction, around that of its group",
+                                "How much do the headings of a flight and period agree?"),
+            "+ neighbor direction": ("the neighbor direction (instead of the zebra's own mean direction)",
+                                     "Do zebras follow their neighbors?"),
             "+ previous heading": ("the zebra's previous heading",
                                    "Do they follow, or only keep to their own direction?"),
             "+ neighbor alignment": ("the neighbor alignment, which multiplies following (the same as one cosine per neighbor)",
@@ -448,11 +450,24 @@ def model_table():
     return pd.DataFrame([{"model": m, "adds": a, "question": q} for m, (a, q) in rows.items()])
 
 
+def marginal_model(df):
+    """The baseline: the by-flight model of :mod:`before_after` on the steps ``df``."""
+    return before_after.build_model(before_after.individual_table(df), by_flight=True)
+
+
+def marginal_gate(idata):
+    """:func:`before_after.sampling_checks` with the names of :func:`gate`."""
+    from unwrap.diagnostics import check_convergence
+
+    check = check_convergence(idata, ["Observation:Condition"], min_ess_tail=0, var_names=[
+        v for v in idata.posterior.data_vars if v not in ("mu", "kappa", "kappa_mu")])
+    return {"divergences": check.divergences, "flagged": len(check.failed),
+            "max_r_hat": check.max_rhat, "min_ess_bulk": check.min_ess_bulk}
+
+
 def gate_table(fits):
     """Divergences, flagged estimates, and the worst R-hat and bulk ESS of every fit."""
-    from .model_comparison import fit_gate
-
-    rows = [{"model": name, **(fit_gate(idata) if STUDY_FITS[name][1] is None else gate(idata))}
+    rows = [{"model": name, **(marginal_gate(idata) if STUDY_FITS[name][1] is None else gate(idata))}
             for name, idata in fits.items()]
     return pd.DataFrame(rows).rename(columns={"flagged": "flagged parameters", "max_r_hat": "max r_hat",
                                               "min_ess_bulk": "min ess_bulk"})
@@ -463,13 +478,11 @@ def group_loo_comparison(fits, df):
     :func:`model_comparison.group_loo_comparison`. Needs JAX."""
     from unwrap.loo import compare_elpd
 
-    from . import model_comparison
-
     scores = {}
     for name, idata in fits.items():
         spec = STUDY_FITS[name][1]
         if spec is None:
-            scores[name] = model_comparison.group_direction_loo(idata, df)
+            scores[name] = before_after.group_loo(idata, df)
         else:
             scores[name] = group_loo(idata, df, spec)
     table = compare_elpd({n: s["elpd_i"] for n, s in scores.items()}).drop(columns=["n", "n_better"], errors="ignore")

@@ -274,22 +274,6 @@ def build_model(name, df):
     )
 
 
-def group_direction_model(df):
-    """The Bambi model of zebras that only move in the direction of their group.
-
-    The mean direction is one compass direction for each flight and period. The
-    concentration changes with the approach and differs between zebras, with the priors of
-    :func:`model_priors`."""
-    import bambi as bmb
-
-    kappa = concentration_terms(NO_TERMS)
-    return bmb.Model(
-        bmb.Formula("Heading ~ 0 + Observation:Condition", f"kappa ~ {kappa}"), df, family="vonmises",
-        priors={"Observation:Condition": bmb.Prior("VonMises", mu=0, kappa=1e-6),
-                "kappa": model_priors("", kappa)["kappa"]},
-        link={"mu": "identity", "kappa": "log"}, center_predictors=False, noncentered=False)
-
-
 #: Readable names of the concentration predictors, for :func:`model_table`.
 TERM_LABELS = {"SpeedZ": "focal speed", "SpeedSq": "focal speed squared",
                "NeighborSpeedZ": "neighbors' speed", "DistanceZ": "neighbor distance",
