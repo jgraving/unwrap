@@ -527,13 +527,15 @@ GROUP_CAPTION = (
     'tracked). In the von Mises models, the log density of a heading is a sum of terms: the cosine of its '
     'angle to the neighbors, weighted by the concentration kappa of following; the cosine of its angle '
     "to the individual's own previous heading, weighted by the kappa of persistence; and the same for "
-    'the group direction of each flight in each period. (f) Model '
+    'the group mean direction, which the model estimates for each flight in each period. (f) Model '
     'comparison by PSIS leave-one-individual-out cross-validation: the difference in expected log '
     'predictive density (ELPD) from the best model, +/- 1 SE of the paired difference across '
-    'individuals. The bottom row is the model of b, without predictors: each individual has its own mean direction '
-    'around the group direction. Each row above it adds one feature to the model below: the neighbor direction (which replaces the mean direction of each individual), the previous heading, the neighbor alignment (which '
-    "multiplies the kappa of following, so that neighbors that face different ways count less), the individual's speed (which can change following, "
-    "persistence and the concentration of the group direction), the neighbors' speed and the neighbor "
+    'individuals. The bottom row is the model of b, which only compares the two periods: each individual has its own '
+    'mean direction around the group mean direction. Each row above it adds one feature to the model below, first those of the '
+    'individual itself and then those of its neighbors: the previous heading (which replaces the mean direction of each individual), '
+    "the individual's speed (which can change persistence, the concentration around the group mean direction and, from the next row on, "
+    "following), the neighbor direction, the neighbor alignment (which multiplies the kappa of following, so that neighbors that "
+    "face different ways count less), the neighbors' speed and the neighbor "
     'distance (which can change following). In every model, the concentrations can change with the approach and '
     'differ between individuals. '
     '(g) What drives the approach response: the predictive density at the '
@@ -541,8 +543,8 @@ GROUP_CAPTION = (
     'and after the approach (points, 90% HDI), and the parts of the change '
     '(bars, posterior mean; lines, 90% HDI; blue raises the density, red lowers '
     'it; each label has the color of its bar): the direct effect of the approach, the mediators together '
-    '(the indirect effect), the contribution of each mediator (lighter bars), and the total effect, under the '
-    "line. Speed combines the focal individual's speed and its neighbors' (correlation {speed_corr} over all "
+    '(the indirect effect), the contribution of each mediator (lighter bars), and the total effect, above the '
+    "line. The direct effect includes a change in the estimated group mean direction. Speed combines the focal individual's speed and its neighbors' (correlation {speed_corr} over all "
     'steps). {decomposition} The split follows causal Shapley values (Heskes et al. 2020) under the ordering '
     'approach, then the mediators as one block, then heading: the parts add up to the total, and a mediator '
     'that is not moved keeps its value from before the approach. The contributions of the mediators are an '
@@ -557,7 +559,7 @@ GROUP_CAPTION = (
     'together), neighbor distance (i) and neighbor alignment (j), log axes for '
     'h and i; each period over the range of the predictor seen in it (2nd to '
     '98th percentile; speeds from 0.03 m/s); each curve averages the predicted '
-    'density over the other predictors, the previous heading and the group direction at their values '
+    'density over the other predictors, the previous heading and the group mean direction at their values '
     'observed in that period; posterior mean and 90% HDI band; dashed line, '
     'uniform density 1/(2π). Below each panel, the distribution of the steps over the '
     'predictor in each period (Gaussian kernel density of logit alignment, '

@@ -61,7 +61,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   0.3 m of it.
 - d: the causal diagram (`plots.draw_dag`). The approach acts on the heading directly and
   through the mediators in the shaded box: speed (of the focal zebra and its neighbors),
-  neighbor distance, the neighbors' headings, the group direction, and the
+  neighbor distance, the neighbors' headings, and the
   zebra's own previous heading. All arrows are black. Each node carries a small vector
   icon (`design_plots.dag_icon`).
 - e: four rows over flight 088, in minutes from the approach
@@ -84,11 +84,12 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   (`consensus.group_loo_comparison`): ELPD difference from the full model
   ± 1 SE of the paired difference, for the seven models of `consensus.STUDY_FITS`, from
   the full model at the top to the model of b at the bottom, fitted to the same steps as the others.
-  The neighbor direction and the previous heading replace the mean direction that each zebra has in b, and each row adds one feature to the row below it (`plots.MODEL_LABELS`).
+  The previous heading replaces the mean direction that each zebra has in b, and each row adds one feature to the row below it, first those of the zebra and then those of its neighbors (`plots.MODEL_LABELS`).
 - g: contributions to the approach's effect on the predictive density at
   the neighbor direction at the population level: total, direct and indirect, with the
-  indirect part attributed to neighbor distance, speed, neighbor alignment, the
-  previous heading and the group direction, in the order of f (causal Shapley values, Heskes et al. 2020; an
+  indirect part attributed to the previous heading, speed, neighbor alignment and
+  neighbor distance, from bottom to top as in f. The direct effect includes the change in the
+  estimated group mean direction (causal Shapley values, Heskes et al. 2020; an
   attribution, not path-specific effects; `consensus_results.approach_decomposition`, drawn by
   `plots.draw_decomposition`). Blue bars raise the density and red
   ones lower it (seaborn's colorblind palette, as the orange and pink), each
@@ -97,7 +98,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   (`consensus_results.density_curves`), in the order of e and g: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis), neighbor distance (log
   axis) and neighbor alignment, each period over its own 2nd–98th percentile range. The
-  previous heading, the group direction and the other predictors stay as observed
+  previous heading, the group mean direction and the other predictors stay as observed
   (posterior mean, 90% HDI band). Above the curves, polars of the predicted relative
   headings (`relative_densities`) at both ends and the (geometric) midpoint of each
   period's range, in two staggered rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader

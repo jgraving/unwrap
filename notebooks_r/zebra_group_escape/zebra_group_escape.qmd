@@ -25,19 +25,20 @@ knitr::opts_chunk$set(dev = "ragg_png")
 
 When a human observer approaches a group of grazing zebras, do the zebras move in more similar directions? And do they follow their neighbors more closely? A zebra can move in the same direction as its neighbors without following them: because it keeps to its own direction, because the whole group flees in one direction, or because it moves faster.
 
-We answer these questions with seven models. All of them are von Mises models. The first has no predictors, and each of the others adds one feature to the model before it:
+We answer these questions with seven models. All of them are von Mises models. The first only compares the headings before and after the approach. Each of the others adds one feature to the model before it, first those of the zebra itself and then those of its neighbors:
 
 | Question | Model |
 | --- | --- |
-| Do the zebras agree more on a direction after the approach, and does each zebra keep more closely to its own? | **1.** [Marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/) of the compass headings, with one concentration within and one between individuals, around a group direction for each flight and period |
-| Does a zebra follow the direction that its neighbors face? | **2.** + the direction of the neighbors |
-| Does it follow them, or only keep to its own direction? | **3.** + the zebra's own previous heading |
-| Do neighbors that face different ways count less? | **4.** + the neighbor alignment |
-| What makes zebras follow more closely? | **5.** + the focal zebra's speed<br>**6.** + the neighbors' speed<br>**7.** + the neighbor distance (the full model) |
+| Do the zebras agree more on a direction after the approach, and does each zebra keep more closely to its own? | **1.** [Marginal von Mises model](https://circularstats.org/unwrap/math/marginal-von-mises/) of the compass headings, with one concentration within and one between individuals, around a group mean direction for each flight and period |
+| Does a zebra keep to the direction of its last step? | **2.** + the zebra's own previous heading |
+| Do faster zebras keep more closely to a direction? | **3.** + the focal zebra's speed |
+| Does a zebra also follow the direction that its neighbors face? | **4.** + the direction of the neighbors |
+| Do neighbors that face different ways count less? | **5.** + the neighbor alignment |
+| What makes zebras follow more closely? | **6.** + the neighbors' speed<br>**7.** + the neighbor distance (the full model) |
 
 The approach also changes how fast and how close together the zebras move, how well their neighbors are aligned, and where each zebra was heading before the step. These variables are therefore **mediators**: they can transmit an effect of the approach to the headings. In a **causal mediation analysis**, we use the full model to separate the **direct effect** of the approach from its **indirect effect** through the mediators.
 
-**What we found.** After the approach, zebras move in more similar directions. They also follow their neighbors more closely, and this is still the case when the model includes the group direction and their previous heading. Almost the whole increase goes with the changes in speed and distance: zebras follow more closely when they and their neighbors move fast and close together. Zebras also keep more closely to their own previous heading after the approach, but this changes less.
+**What we found.** After the approach, zebras move in more similar directions. They also follow their neighbors more closely, and this is still the case when the model includes the group mean direction and their previous heading. Almost the whole increase goes with the changes in speed and distance: zebras follow more closely when they and their neighbors move fast and close together. Zebras also keep more closely to their own previous heading after the approach, but this changes less.
 
 The data are four drone flights over Grevy's zebras (*Equus grevyi*) at Mpala Conservancy, Kenya (observations 066, 074, 083 and 088, with 11 to 18 zebras each), from B. Koger et al., *Journal of Animal Ecology* **92**(7), 1357–1371 (2023), [doi:10.1111/1365-2656.13904](https://doi.org/10.1111/1365-2656.13904). Body orientations (from the base of the tail to the base of the neck) come from tracking with DeepPoseKit (J. M. Graving et al., *eLife* **8**, e47994 (2019), [doi:10.7554/eLife.47994](https://doi.org/10.7554/eLife.47994)). The approach starts at the frame in which the first animal noticed the observers. We leave out the impala that appear in two flights.
 
@@ -305,11 +306,11 @@ When the zebras move in almost the same direction, as in flights 074 and 088 aft
 
 The mean directions also rotated, most clearly in flights 066 and 088. In flight 083 the interval for the rotation is wide, because the zebras hardly agreed on a direction before the approach.
 
-This model describes how the headings changed, but not why. It does not show whether zebras follow each other. They would also agree more on a direction if each of them fled from the observer on its own. The next models compare each heading with the direction of the neighbors at the same moment.
+This model describes how the headings changed, but not why. It does not show whether zebras follow each other. They would also agree more on a direction if each of them fled from the observer on its own. The next models describe what the heading of each step depends on: first the zebra's own movement, and then its neighbors.
 
 ### The same model as a baseline
 
-The model has no predictors, except that its parameters differ between the two periods. It is therefore also the **baseline** for the models that follow: they ask what the heading of each step depends on, and we compare how well they all predict the headings.
+The only predictor of this model is the approach. It is therefore also the **baseline** for the models that follow: they ask what the heading of each step depends on, and we compare how well they all predict the headings.
 
 Some of these models need the heading of each zebra on its previous step. We therefore fit all of them, and the baseline again, to the steps that directly follow another step of the same zebra. These are 5,652 of the 5,862 steps.
 
@@ -332,126 +333,163 @@ fit_study <- function(name, formula, prior)
   zebra_study_fit(name, steps, SEED, CHAINS, ITER, WARMUP, ADAPT_DELTA, formula, prior)
 
 # The model of the last section, on these steps.
-fits <- list("Group direction" = fit_study("Group direction", before_after_formula, before_after_priors))
-zebra_before_after_table(fits[["Group direction"]])
+fits <- list("Approach only" = fit_study("Approach only", before_after_formula, before_after_priors))
+zebra_before_after_table(fits[["Approach only"]])
 ```
 
 The baseline treats the steps of a zebra as independent, but the headings of successive steps are still strongly correlated after the model has explained what it can (TODO-R). The zebras rotate during a flight, and one mean direction for a whole period cannot describe that.
 
-## Do zebras follow their neighbors, or keep to a direction of their own?
+## Do zebras keep to the direction of their last step?
 
-The next two models add two more directions that a zebra can keep to, one at a time:
-
-- **The neighbor direction** (second model): the zebra follows the direction $\bar g$ that its three nearest neighbors face.
-- **The previous heading** (third model): the zebra keeps to its own heading $\theta_{t-1}$ of the previous step.
-
-Both keep a group direction $\phi^{\mathrm{grp}}$ for each flight and period. They leave out the mean direction that each zebra had of its own in the first model: where a zebra moves now depends on its neighbors and on its previous heading instead.
-
-Each of the three directions has its own concentration. The log density of a heading is a sum of cosines, one for each direction:
+The second model adds the **previous heading**: the zebra keeps to its own heading $\theta_{t-1}$ of the step before. A heading can depend on several directions at the same time, and each has its own concentration. The log density of a heading is a sum of cosines, one for each direction. Here there are two:
 
 $$
-\log p(\theta_t) = \kappa^{\mathrm{nbr}}_t \cos(\theta_t - \bar g_t) + \kappa^{\mathrm{own}}_t \cos(\theta_t - \theta_{t-1})
- + \kappa^{\mathrm{grp}} \cos(\theta_t - \phi^{\mathrm{grp}}) + \mathrm{const}.
+\log p(\theta_t) = \kappa^{\mathrm{own}}_t \cos(\theta_t - \theta_{t-1}) + \kappa^{\mathrm{grp}} \cos(\theta_t - \phi^{\mathrm{grp}}) + \mathrm{const}.
 $$
+
+- $\kappa^{\mathrm{own}}$ is the concentration around the previous heading. We call it **persistence**.
+- $\phi^{\mathrm{grp}}$ is the **group mean direction**. Like $\mu$ in the first model, it is a parameter that the model estimates for each flight and period, and $\kappa^{\mathrm{grp}}$ is the concentration around it.
+
+The model leaves out the mean direction that each zebra had of its own in the first model: where a zebra moves now depends on its previous heading instead.
 
 A sum of cosines is again a cosine, so the heading is still von Mises. Its mean direction and its concentration are the direction and the length of the vector
 
 $$
-\mathbf{V}_t = \kappa^{\mathrm{nbr}}_t \begin{pmatrix}\cos \bar g_t\\ \sin \bar g_t\end{pmatrix}
- + \kappa^{\mathrm{own}}_t \begin{pmatrix}\cos \theta_{t-1}\\ \sin \theta_{t-1}\end{pmatrix} + \mathbf{s}.
+\mathbf{V}_t = \kappa^{\mathrm{own}}_t \begin{pmatrix}\cos \theta_{t-1}\\ \sin \theta_{t-1}\end{pmatrix} + \mathbf{s}, \qquad
+\mathbf{s} = \kappa^{\mathrm{grp}} \begin{pmatrix}\cos \phi^{\mathrm{grp}}\\ \sin \phi^{\mathrm{grp}}\end{pmatrix}.
 $$
 
-When the three directions agree, the concentrations add up. When they disagree, the heading varies more. This is the **consensus model** for angular regression of Rivest et al. ([2016](https://doi.org/10.1111/rssc.12124)), and the directional part of the random walk of Nicosia et al. ([2017](https://doi.org/10.1016/j.csda.2016.07.009)) for animals that persist in a direction and are attracted to targets.
+When the directions agree, the concentrations add up. When they disagree, the heading varies more. This is the **consensus model** for angular regression of Rivest et al. ([2016](https://doi.org/10.1111/rssc.12124)), and the directional part of the random walk of Nicosia et al. ([2017](https://doi.org/10.1016/j.csda.2016.07.009)) for animals that persist in a direction and are attracted to targets.
 
-- $\kappa^{\mathrm{nbr}}$ is the concentration around the neighbor direction. We call it **following**.
-- $\kappa^{\mathrm{own}}$ is the concentration around the previous heading. We call it **persistence**.
-- $\mathbf{s}$ is a fixed vector for each flight and period. Its direction $\phi^{\mathrm{grp}}$ is the group direction, and its length $\kappa^{\mathrm{grp}}$ the concentration around it.
-
-We parameterize following and persistence to vary with the approach and between individuals, on the log scale:
+Persistence varies with the approach and between individuals, on the log scale:
 
 $$
-\log\kappa^{\mathrm{nbr}} = \alpha_0 + \alpha_1\,\mathrm{approach} + a_{0i} + a_{1i}\,\mathrm{approach}, \qquad
 \log\kappa^{\mathrm{own}} = \gamma_0 + \gamma_1\,\mathrm{approach} + c_{0i} + c_{1i}\,\mathrm{approach}.
 $$
 
-The second model has $\kappa^{\mathrm{own}}=0$.
-
-The group direction also affects the neighbors' headings and the zebra's previous heading. It is a **confounder** of following: if the model leaves it out, zebras that all move in one direction appear to follow each other. The Python notebook shows the causal diagram.
-
-In brms, this is a [nonlinear formula](https://paulbuerkner.com/brms/articles/brms_nonlinear.html). `vc` and `vs` are the two components of $\mathbf{V}$, `nbr` and `own` are $\log\kappa^{\mathrm{nbr}}$ and $\log\kappa^{\mathrm{own}}$, and `sharedc` and `shareds` are the two components of $\mathbf{s}$.
+In brms, this is a [nonlinear formula](https://paulbuerkner.com/brms/articles/brms_nonlinear.html). `vc` and `vs` are the two components of $\mathbf{V}$, `own` is $\log\kappa^{\mathrm{own}}$, and `sharedc` and `shareds` are the two components of $\mathbf{s}$.
 
 | Parameter | Prior | 90% range | Reason | Name in the code |
 | --- | --- | --- | --- | --- |
-| Following and persistence before the approach, $\exp(\alpha_0)$ and $\exp(\gamma_0)$ | LogNormal($\log 2$, 1) | 0.4 to 10 | The prior of the within-individual concentration in the first model. | `b, nbr, Intercept` and `b, own, Intercept` |
-| Their change on the log scale with the approach, $\alpha_1$ and $\gamma_1$ | Normal(0, 2) | each $\kappa$ changes by a factor of up to 27 | No expected increase or decrease. | `b, nbr, Approach` and `b, own, Approach` |
-| Differences between individuals in $\log\kappa$ (SD of $a_{0i}$ and $c_{0i}$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, nbr` and `own` |
-| Differences between individuals in the change (SD of $a_{1i}$ and $c_{1i}$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, nbr` and `own` |
-| Each of the two components of $\mathbf{s}$ | Normal(0, 3) | $\kappa^{\mathrm{grp}}$ from 1.0 to 7.3 | Every direction is equally likely, and its concentration can be as high as that of following. | `b, sharedc` and `b, shareds` |
+| Persistence before the approach, $\exp(\gamma_0)$ | LogNormal($\log 2$, 1) | 0.4 to 10 | The prior of the within-individual concentration in the first model. | `b, own, Intercept` |
+| Its change on the log scale with the approach, $\gamma_1$ | Normal(0, 2) | $\kappa$ changes by a factor of up to 27 | No expected increase or decrease. | `b, own, Approach` |
+| Differences between individuals in $\log\kappa$ (SD of $c_{0i}$) | HalfNormal(2) | 0.1 to 3.9 | Allows zebras that differ little or strongly. | `sd, Intercept, own` |
+| Differences between individuals in the change (SD of $c_{1i}$) | HalfNormal(1) | 0.06 to 2.0 | Changes are assumed to differ less than the zebras themselves. | `sd, Approach, own` |
+| Each of the two components of $\mathbf{s}$ | Normal(0, 3) | $\kappa^{\mathrm{grp}}$ from 1.0 to 7.3 | Every direction is equally likely, and its concentration can be as high as that of persistence. | `b, sharedc` and `b, shareds` |
 
 ```{r}
-#| cell-id: "own-function"
+#| cell-id: "add1984d"
 # The mean direction of V is atan2(vs, vc). kappa has a log link, so its formula is the
 # logarithm of the length of V.
-neighbor_formula <- bf(
-  Heading ~ mu,
-  nlf(mu ~ atan2(vs, vc)),
-  nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
-  nlf(vc ~ exp(nbr) * cos(GroupHeading) + sharedc),
-  nlf(vs ~ exp(nbr) * sin(GroupHeading) + shareds),
-  nbr ~ 0 + Intercept + Approach + (1 + Approach || Track),
-  sharedc ~ 0 + Period, shareds ~ 0 + Period,
-  family = zebra_von_mises)
-
-neighbor_priors <-
-  prior(normal(log(2), 1), class = b, nlpar = nbr, coef = Intercept) +
-  prior(normal(0, 2), class = b, nlpar = nbr, coef = Approach) +
-  prior(normal(0, 2), class = sd, nlpar = nbr, group = Track, coef = Intercept) +
-  prior(normal(0, 1), class = sd, nlpar = nbr, group = Track, coef = Approach) +
-  prior(normal(0, 3), class = b, nlpar = sharedc) +
-  prior(normal(0, 3), class = b, nlpar = shareds)
-
-name <- "+ neighbor direction"
-fits[[name]] <- fit_study(name, neighbor_formula, neighbor_priors)
-print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
-```
-
-Zebras follow their neighbors, and more closely after the approach: following increases from 2.1 ($e^{0.76}$) by a factor of 3.3 ($e^{1.18}$, 90% HDI 2.8 to 3.8).
-
-The correlation between successive steps that the model leaves unexplained falls from TODO-R to 0.40, but it is not gone. A zebra that keeps walking in one direction, next to neighbors that keep walking in the same direction, counts as following them on every step. The next model therefore adds the zebra's own previous heading.
-
-```{r}
-#| cell-id: "group-direction-fit"
 previous_formula <- bf(
   Heading ~ mu,
   nlf(mu ~ atan2(vs, vc)),
   nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
-  nlf(vc ~ exp(nbr) * cos(GroupHeading) + exp(own) * cos(PreviousHeading) + sharedc),
-  nlf(vs ~ exp(nbr) * sin(GroupHeading) + exp(own) * sin(PreviousHeading) + shareds),
-  nbr ~ 0 + Intercept + Approach + (1 + Approach || Track),
+  nlf(vc ~ exp(own) * cos(PreviousHeading) + sharedc),
+  nlf(vs ~ exp(own) * sin(PreviousHeading) + shareds),
   own ~ 0 + Intercept + Approach + (1 + Approach || Track),
   sharedc ~ 0 + Period, shareds ~ 0 + Period,
   family = zebra_von_mises)
 
-previous_priors <- neighbor_priors +
+previous_priors <-
   prior(normal(log(2), 1), class = b, nlpar = own, coef = Intercept) +
   prior(normal(0, 2), class = b, nlpar = own, coef = Approach) +
   prior(normal(0, 2), class = sd, nlpar = own, group = Track, coef = Intercept) +
-  prior(normal(0, 1), class = sd, nlpar = own, group = Track, coef = Approach)
+  prior(normal(0, 1), class = sd, nlpar = own, group = Track, coef = Approach) +
+  prior(normal(0, 3), class = b, nlpar = sharedc) +
+  prior(normal(0, 3), class = b, nlpar = shareds)
 
 name <- "+ previous heading"
 fits[[name]] <- fit_study(name, previous_formula, previous_priors)
 print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
 ```
 
-With their own previous heading in the model, zebras still follow their neighbors more closely after the approach. Following increases from 1.3 ($e^{0.24}$) by a factor of 4.2 ($e^{1.43}$, 90% HDI 3.5 to 5.0), and persistence from 2.5 by a factor of 1.9 ($e^{0.64}$, 1.6 to 2.3). Before the approach, a zebra keeps to its own previous heading more closely than to the direction of its neighbors. After the approach, the two are similar.
+TODO-2: persistence before and after, lag-1 correlation.
 
-The group direction matters mostly after the approach, when its concentration is 1.1 to 5.7. Before the approach it is at most 0.6. The steps that the model treats as independent are now almost independent: the correlation between successive steps that it leaves unexplained is 0.06.
+### Do faster zebras keep more closely to a direction?
 
-Can the model separate these explanations? We simulated headings along the real paths of the neighbors, from models with known parameters, and fitted the model to them ([`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)). In five simulated data sets, the zebras did not follow each other and only moved in one direction. Without $\mathbf{s}$, the model found an increase in following in all five. With $\mathbf{s}$, it found none. An increase that was part of the simulation was found every time.
+Moving zebras walk straighter than grazing ones, and the zebras move faster after the approach. The third model therefore adds the **focal zebra's speed** $x$, the standardized logarithm of its speed (`SpeedZ`). Persistence has a slope for speed and an [interaction](https://circularstats.org/unwrap/glossary/#interaction) with the approach, so the slope can change:
 
-## Do neighbors that face different ways count less?
+$$
+\log\kappa^{\mathrm{own}} = \gamma_0 + \gamma_1\,\mathrm{approach} + (\beta + \delta\,\mathrm{approach})\,x + c_{0i} + c_{1i}\,\mathrm{approach}.
+$$
 
-The models so far use only the average direction of the three neighbors. They do not distinguish three neighbors that all face north from three that face in different directions and only average to north. The fourth model therefore multiplies following by the **neighbor alignment** $R_t$ (`GroupAlignment`), the mean resultant length of the neighbors' directions. It is 1 when the neighbors all face the same way, and lower when they face in different directions.
+The concentration around the group mean direction also varies with speed: $\mathbf{s}$ is multiplied by $\exp(\lambda\,x)$.
+
+The new parameters are $\beta$, $\delta$ and $\lambda$. Each has the prior Normal(0, 1), which allows a concentration to change by a factor of up to 5 for one standard deviation of the predictor, with no expected increase or decrease. The other priors stay the same.
+
+```{r}
+#| cell-id: "66da3d93"
+speed_formula <- bf(
+  Heading ~ mu,
+  nlf(mu ~ atan2(vs, vc)),
+  nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
+  nlf(vc ~ exp(own) * cos(PreviousHeading) + sharedc * exp(speedslope)),
+  nlf(vs ~ exp(own) * sin(PreviousHeading) + shareds * exp(speedslope)),
+  own ~ 0 + Intercept + Approach * (SpeedZ) + (1 + Approach || Track),
+  sharedc ~ 0 + Period, shareds ~ 0 + Period, speedslope ~ 0 + SpeedZ,
+  family = zebra_von_mises)
+
+# The priors for class b without a coefficient are those of the slopes.
+speed_priors <- previous_priors +
+  prior(normal(0, 1), class = b, nlpar = own) +
+  prior(normal(0, 1), class = b, nlpar = speedslope)
+
+name <- "+ focal speed"
+fits[[name]] <- fit_study(name, speed_formula, speed_priors)
+print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
+```
+
+TODO-3: slope of speed, group concentration.
+
+## Do zebras also follow their neighbors?
+
+So far, zebras that move in the same direction do so because they share a group mean direction or because each keeps to its own. The fourth model adds the **neighbor direction** $\bar g$, the direction that the three nearest neighbors of a zebra face. Unlike the group mean direction, it is measured, and it changes from step to step. It adds a third cosine:
+
+$$
+\log p(\theta_t) = \kappa^{\mathrm{nbr}}_t \cos(\theta_t - \bar g_t) + \kappa^{\mathrm{own}}_t \cos(\theta_t - \theta_{t-1})
+ + \kappa^{\mathrm{grp}}_t \cos(\theta_t - \phi^{\mathrm{grp}}) + \mathrm{const}.
+$$
+
+$\kappa^{\mathrm{nbr}}$ is the concentration around the neighbor direction. We call it **following**. It has the same predictors and priors as persistence: the approach, the zebra's speed and their interaction, and differences between individuals in the intercept and in the change with the approach.
+
+The group mean direction can also affect the neighbors' headings and the zebra's previous heading. It is a **confounder** of following: if the model leaves it out, zebras that all move in one direction appear to follow each other.
+
+The Python notebook shows the causal diagram.
+
+```{r}
+#| cell-id: "652be763"
+# `nbr` is the log of following.
+neighbor_formula <- bf(
+  Heading ~ mu,
+  nlf(mu ~ atan2(vs, vc)),
+  nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
+  nlf(vc ~ exp(nbr) * cos(GroupHeading) + exp(own) * cos(PreviousHeading) + sharedc * exp(speedslope)),
+  nlf(vs ~ exp(nbr) * sin(GroupHeading) + exp(own) * sin(PreviousHeading) + shareds * exp(speedslope)),
+  nbr ~ 0 + Intercept + Approach * (SpeedZ) + (1 + Approach || Track),
+  own ~ 0 + Intercept + Approach * (SpeedZ) + (1 + Approach || Track),
+  sharedc ~ 0 + Period, shareds ~ 0 + Period, speedslope ~ 0 + SpeedZ,
+  family = zebra_von_mises)
+
+neighbor_priors <- speed_priors +
+  prior(normal(0, 1), class = b, nlpar = nbr) +
+  prior(normal(log(2), 1), class = b, nlpar = nbr, coef = Intercept) +
+  prior(normal(0, 2), class = b, nlpar = nbr, coef = Approach) +
+  prior(normal(0, 2), class = sd, nlpar = nbr, group = Track, coef = Intercept) +
+  prior(normal(0, 1), class = sd, nlpar = nbr, group = Track, coef = Approach)
+
+name <- "+ neighbor direction"
+fits[[name]] <- fit_study(name, neighbor_formula, neighbor_priors)
+print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
+```
+
+TODO-4: following before and after, persistence.
+
+Can the model separate these explanations? We simulated headings along the real paths of the neighbors, from models with known parameters, and fitted a version of this model without speed to them ([`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)). In five simulated data sets, the zebras did not follow each other and only moved in one direction. Without $\mathbf{s}$, the model found an increase in following in all five. With $\mathbf{s}$, it found none. An increase that was part of the simulation was found every time.
+
+### Do neighbors that face different ways count less?
+
+The models so far use only the average direction of the three neighbors. They do not distinguish three neighbors that all face north from three that face in different directions and only average to north. The fifth model therefore multiplies following by the **neighbor alignment** $R_t$ (`GroupAlignment`), the mean resultant length of the neighbors' directions. It is 1 when the neighbors all face the same way, and lower when they face in different directions.
 
 This is the same as a model with one cosine for each neighbor $j$, each with a third of the concentration, in which neighbors that face in different directions partly cancel out:
 
@@ -462,49 +500,9 @@ $$
 The model has no new parameter, and the priors are the same. $\kappa^{\mathrm{nbr}}$ is now the concentration around neighbors that are perfectly aligned.
 
 ```{r}
-#| cell-id: "each-fit"
-each_formula <- bf(
-  Heading ~ mu,
-  nlf(mu ~ atan2(vs, vc)),
-  nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
-  nlf(vc ~ exp(nbr) * GroupAlignment * cos(GroupHeading) + exp(own) * cos(PreviousHeading) + sharedc),
-  nlf(vs ~ exp(nbr) * GroupAlignment * sin(GroupHeading) + exp(own) * sin(PreviousHeading) + shareds),
-  nbr ~ 0 + Intercept + Approach + (1 + Approach || Track),
-  own ~ 0 + Intercept + Approach + (1 + Approach || Track),
-  sharedc ~ 0 + Period, shareds ~ 0 + Period,
-  family = zebra_von_mises)
-
-name <- "+ neighbor alignment"
-fits[[name]] <- fit_study(name, each_formula, previous_priors)
-print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
-```
-
-Following increases from 2.0 before the approach ($e^{0.67}$) by a factor of 3.4 ($e^{1.23}$, 90% HDI 2.9 to 4.0). The increase is a little smaller than in the third model, because better aligned neighbors now explain a part of it. Persistence changes as before. The [model comparison](#which-model-predicts-a-held-out-individual-best) shows that this model predicts the headings better.
-
-The model describes that zebras follow more closely after the approach, but not why. They also move faster and closer together.
-
-## What makes zebras follow more closely?
-
-The last three models add one predictor each:
-
-- the **focal zebra's speed**, which can change following, persistence and the concentration of the group direction;
-- the **neighbors' speed**, which can change following;
-- the **neighbor distance**, which can change following.
-
-The model with all three is the full model. Each predictor $x_j$ has an [interaction](https://circularstats.org/unwrap/glossary/#interaction) with the approach, so its slope can change:
-
-$$
-\log\kappa^{\mathrm{nbr}} = \alpha_0 + \alpha_1\,\mathrm{approach} + \sum_j (\beta_j + \delta_j\,\mathrm{approach})\,x_j + a_{0i} + a_{1i}\,\mathrm{approach},
-$$
-
-and the same for $\log\kappa^{\mathrm{own}}$ with the focal zebra's speed. The concentration of the group direction also varies with this speed: $\mathbf{s}$ is multiplied by $\exp(\lambda\,x_{\mathrm{speed}})$. The predictors are the standardized logarithms of the focal zebra's speed (`SpeedZ`), the neighbors' speed (`NeighborSpeedZ`) and the neighbor distance (`DistanceZ`).
-
-The priors of the fourth model stay the same. The new parameters are the slopes $\beta_j$, their changes with the approach $\delta_j$, and $\lambda$. Each has the prior Normal(0, 1), which allows a concentration to change by a factor of up to 5 for one standard deviation of the predictor, with no expected increase or decrease. The slopes are the same for all zebras. With a slope for each zebra, the predictions hardly improve (by 7 ELPD; [`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)).
-
-```{r}
-#| cell-id: "full-fit"
-# The three models differ only in the predictors of following (nbr).
-speed_formula <- function(following) bf(
+#| cell-id: "4379a89c"
+# The models from here on differ only in the predictors of following.
+alignment_formula <- function(following) bf(
   Heading ~ mu,
   nlf(mu ~ atan2(vs, vc)),
   nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
@@ -517,21 +515,40 @@ speed_formula <- function(following) bf(
   sharedc ~ 0 + Period, shareds ~ 0 + Period, speedslope ~ 0 + SpeedZ,
   family = zebra_von_mises)
 
-# The priors for class b without a coefficient are those of the slopes.
-speed_priors <- previous_priors +
-  prior(normal(0, 1), class = b, nlpar = nbr) +
-  prior(normal(0, 1), class = b, nlpar = own) +
-  prior(normal(0, 1), class = b, nlpar = speedslope)
+name <- "+ neighbor alignment"
+fits[[name]] <- fit_study(name, alignment_formula(
+  nbr ~ 0 + Intercept + Approach * (SpeedZ) + (1 + Approach || Track)), neighbor_priors)
+print(zebra_study_estimates(fits[[name]], name), row.names = FALSE)
+```
 
+TODO-5: effect of alignment.
+
+The [model comparison](#which-model-predicts-a-held-out-individual-best) shows that this model predicts the headings better.
+
+## What makes zebras follow more closely?
+
+The last two models add one predictor of following each:
+
+- the **neighbors' speed** (`NeighborSpeedZ`);
+- the **neighbor distance** (`DistanceZ`).
+
+The model with both is the full model. Like the zebra's own speed, each predictor is a standardized logarithm and has an interaction with the approach:
+
+$$
+\log\kappa^{\mathrm{nbr}} = \alpha_0 + \alpha_1\,\mathrm{approach} + \sum_j (\beta_j + \delta_j\,\mathrm{approach})\,x_j + a_{0i} + a_{1i}\,\mathrm{approach}.
+$$
+
+The priors are the same as before, with Normal(0, 1) for each new slope. The slopes are the same for all zebras. With a slope for each zebra, the predictions hardly improve (by 7 ELPD; [`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)).
+
+```{r}
+#| cell-id: "13fba0a0"
 following <- list(
-  "+ focal speed" =
-    nbr ~ 0 + Intercept + Approach * (SpeedZ) + (1 + Approach || Track),
   "+ neighbor speed" =
     nbr ~ 0 + Intercept + Approach * (SpeedZ + NeighborSpeedZ) + (1 + Approach || Track),
   "+ neighbor distance" =
     nbr ~ 0 + Intercept + Approach * (SpeedZ + NeighborSpeedZ + DistanceZ) + (1 + Approach || Track))
 for (name in names(following))
-  fits[[name]] <- fit_study(name, speed_formula(following[[name]]), speed_priors)
+  fits[[name]] <- fit_study(name, alignment_formula(following[[name]]), neighbor_priors)
 
 fit_full <- fits[["+ neighbor distance"]]
 print(zebra_study_estimates(fit_full, "+ neighbor distance"), row.names = FALSE)
@@ -561,7 +578,7 @@ Following increases in 39 of the 42 zebras with steps in both periods, and in th
 
 We compare the models by how well they predict all headings of a **held-out individual**, with [leave-one-individual-out](https://circularstats.org/unwrap/math/multilevel-circular-glms/#leave-one-individual-out) cross-validation. We remove one zebra, predict its headings from the fit to the others, and repeat this for every zebra. The score is the expected log predictive density (ELPD), and higher is better. The individual-level effects of the held-out individual are unknown, so the score integrates over their estimated distributions. PSIS approximates the result from the fit to all data, so the models do not have to be refitted. Standard errors are across the 59 zebras.
 
-The simplest model is the first one, without predictors. Each other model adds one feature to the model before it. With the first feature, the neighbor direction, each zebra also loses the mean direction of its own.
+The simplest model is the first one, with the approach only. Each other model adds one feature to the model before it. With the first feature, the previous heading, each zebra also loses the mean direction of its own.
 
 The first table shows that all models converged: no divergences, and no parameter with a bulk or tail ESS below 400 or $\hat R$ above 1.01. The figure shows the score of each model relative to the full model, from the full model at the top to the simplest at the bottom, and the last table what each model adds to the one before it.
 
@@ -580,10 +597,10 @@ zebra_study_loo_steps(loo_table)
 
 Every model predicts held-out individuals better than the one before it, so each feature is worth including:
 
-- The neighbor direction (TODO-E), the previous heading (1,097, SE 138) and the focal zebra's speed (879, SE 85) add the most.
-- The neighbor alignment adds 168 (SE 26), the neighbor distance 146 (SE 26) and the neighbors' speed 140 (SE 22).
+- TODO-E
+- The neighbor distance 146 (SE 26) and the neighbors' speed 140 (SE 22).
 
-Is the group direction still needed when the model has all other features? Without it, the full model is worse by 106 (SE 17; [`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)), and 48 of the 59 zebras are predicted less well.
+Is the group mean direction still needed when the model has all other features? Without it, the full model is worse by 106 (SE 17; [`consensus.py`](https://github.com/jgraving/unwrap/blob/main/notebooks/zebra_group_escape/checks/consensus.py)), and 48 of the 59 zebras are predicted less well.
 
 The size of a gain can depend on the order, because speed and distance are correlated.
 
@@ -604,7 +621,7 @@ The figure below shows the **posterior predictive density** of the full model at
 - the distance to the neighbors;
 - the alignment of the neighbors.
 
-The previous heading, the group direction and the other predictors keep the values that they had on the observed steps of each period, and the density is averaged over these steps. Lines and bands are posterior means and 90% HDIs, and each line covers the range of values observed in its period.
+The previous heading, the group mean direction and the other predictors keep the values that they had on the observed steps of each period, and the density is averaged over these steps. Lines and bands are posterior means and 90% HDIs, and each line covers the range of values observed in its period.
 
 ```{r}
 #| cell-id: "sweeps"
@@ -623,7 +640,7 @@ The approach changes the mediators: the zebras move faster, closer together and 
 
 We measure the effect as the change in the predicted density at the neighbor direction. **Causal Shapley values** (Heskes et al. [2020](https://arxiv.org/abs/2011.01625)) divide the indirect effect among the mediators. The Shapley value of a mediator is its average contribution to the change in the prediction, over all orders in which the predictors can be changed one after the other. This is an attribution, not a path-specific effect: the mediators also influence each other, and the data cannot separate these paths.
 
-The previous heading and the group direction are mediators of a special kind. They bring the headings closer to the neighbor direction, but not because the zebras follow their neighbors. The split shows how much of the total effect they account for.
+The previous heading is a mediator of a special kind. It brings the headings closer to the neighbor direction, but not because the zebras follow their neighbors. The split shows how much of the total effect it accounts for. The group mean direction is not a mediator here, because it is estimated and not measured. Its change with the approach is part of the direct effect.
 
 ```{r}
 #| cell-id: "split"
@@ -639,9 +656,8 @@ The density at the neighbor direction rises from 0.76 to 1.67 per radian, a tota
 
 - Speed contributes the most (+0.58 [0.52, 0.64]), followed by neighbor distance (+0.21 [0.18, 0.24]). Neighbor alignment contributes little (+0.06 [0.05, 0.06]).
 - The previous heading contributes +0.17 [0.15, 0.18]. This part of the effect is not following. After the approach, the previous heading of a zebra is already closer to the direction of its neighbors.
-- The group direction contributes only +0.01.
 
-Most of the effect therefore remains when the previous heading and the group direction are taken into account. Zebras follow their neighbors more closely after the approach because the group moves faster and closer together.
+Most of the effect therefore remains when the previous heading is taken into account. Zebras follow their neighbors more closely after the approach because the group moves faster and closer together.
 
 ## Check the model against the data
 
@@ -666,5 +682,5 @@ After an observer approaches, the headings of each zebra vary less, and differen
 The study is observational. Speed, distance and the headings of the neighbors were measured and not manipulated, so the direct and indirect effects are causal only if the causal diagram is correct and no other variable, a **confounder**, affects both the mediators and the headings. Three limits are important here:
 
 - The neighbors also respond to the focal zebra, so "following" includes turning together.
-- The group direction is constant within a flight and period. A group that changes its direction because of something that all zebras see, such as the observer moving, would still look as if the zebras follow each other.
+- The group mean direction is constant within a flight and period. A group that changes its direction because of something that all zebras see, such as the observer moving, would still look as if the zebras follow each other.
 - The data do not include the habitat or which neighbors a zebra could see.
