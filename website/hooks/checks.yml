@@ -284,9 +284,9 @@ zebra_group_escape:
       In the model of the study, each heading depends on three directions: the
       neighbors', the zebra's own previous heading and a direction that the
       zebras of a flight share, each with its own concentration. After the approach, the logarithm
-      of the concentration toward the neighbors increases by 1.47 [1.29, 1.63] with the
-      neighbors measured during the step, by 1.25 [0.99, 1.52] in the half
-      second before it, and by 0.44 [-0.12, 1.06] on the previous step. In
+      of the concentration toward the neighbors increases by 1.40 [1.23, 1.57] with the
+      neighbors measured during the step, by 1.21 [0.96, 1.48] in the half
+      second before it, and by 0.44 [-0.10, 1.08] on the previous step. In
       simulated data, a model without the shared direction finds an increase in
       following that is not there. The model predicts a held-out zebra better
       than a model without the last two directions (ELPD +1,212, SE 129).

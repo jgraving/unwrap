@@ -9,8 +9,8 @@ the previous step (``before``).
 
 Answer: with the neighbors during the step or in the half second before it, zebras follow
 their neighbors more closely after the approach in every model. In ``predictors_course``
-the change in log following is 1.47 [1.29, 1.63] and 1.25 [0.99, 1.52]. With the neighbors
-of the previous step it is not clear: 0.44 [-0.12, 1.06]. Most of the increase goes with the
+the change in log following is 1.40 [1.23, 1.57] and 1.21 [0.96, 1.48]. With the neighbors
+of the previous step it is not clear: 0.44 [-0.10, 1.08]. Most of the increase goes with the
 zebras' speed. ``same_predictors_course`` is the full model of the study. It predicts a held-out
 zebra better than the earlier Bambi model ``+ neighbor alignment`` of ``fit.py`` by 1,212 ELPD
 (SE 129, 58 of 59 zebras), and the total effect of the approach is
