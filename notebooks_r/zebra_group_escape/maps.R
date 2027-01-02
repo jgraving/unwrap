@@ -3,9 +3,9 @@
 # Sourced by notebooks_r/zebra_group_escape/zebra_group_escape.ipynb. R twin of
 # notebooks/zebra_group_escape/map_plots.py. Positions are UTM 37N meters.
 
-# The zebra drawn in the period colors on the map of each flight (Python FOCAL_INDIVIDUALS):
+# The zebra drawn in the colors before and after the approach on the map of each flight (Python FOCAL_INDIVIDUALS):
 # in flight 088, that of the paper figure, and in the others, the zebra with the
-# most steps in the period in which it has fewer.
+# most steps on the side of the approach on which it has fewer.
 ZEBRA_FOCAL_INDIVIDUALS <- c(observation066 = "observation066-3",
                              observation074 = "observation074-7",
                              observation083 = "observation083-8",
@@ -58,32 +58,32 @@ zebra_step_ends <- function(steps, step_length = ZEBRA_STEP_LENGTH_M) {
   data.frame(x = steps$X - step_length * sin(steps$Heading),
              y = steps$Y - step_length * cos(steps$Heading),
              xend = steps$X, yend = steps$Y,
-             Track = as.character(steps$Track), Condition = steps$Condition)
+             Individual = as.character(steps$Individual), approach = c("before", "after")[steps$Approach + 1L])
 }
 
 # Limits of the map of one flight: the published window for flight 088, else
 # `margin` m around its steps.
-zebra_map_window <- function(steps, observation, margin = 12) {
-  if (observation == ZEBRA_OBSERVATION) return(list(x = ZEBRA_MAP_XLIM, y = ZEBRA_MAP_YLIM))
+zebra_map_window <- function(steps, flight, margin = 12) {
+  if (flight == ZEBRA_FLIGHT) return(list(x = ZEBRA_MAP_XLIM, y = ZEBRA_MAP_YLIM))
   list(x = range(steps$X) + c(-margin, margin), y = range(steps$Y) + c(-margin, margin))
 }
 
 # Width and height (inches) of the map of one flight, for save_figure().
-zebra_map_size <- function(df_steps, observation) {
-  window <- zebra_map_window(df_steps[df_steps$Observation == observation, ], observation)
+zebra_map_size <- function(df_steps, flight) {
+  window <- zebra_map_window(df_steps[df_steps$Flight == flight, ], flight)
   c(width = diff(window$x), height = diff(window$y)) / ZEBRA_MAP_METERS_PER_INCH +
     c(0, 0.25)
 }
 
 # Map of the steps of one flight. The steps of the focal zebra are thick lines in the
-# color of the period, and those of the other zebras are thin lines. `image` is the result of zebra_map_image(), if any.
-zebra_step_map <- function(df_steps, observation, image = NULL) {
-  steps <- df_steps[df_steps$Observation == observation, ]
+# color before or after the approach, and those of the other zebras are thin lines. `image` is the result of zebra_map_image(), if any.
+zebra_step_map <- function(df_steps, flight, image = NULL) {
+  steps <- df_steps[df_steps$Flight == flight, ]
   ends <- zebra_step_ends(steps)
-  is_focal <- ends$Track == ZEBRA_FOCAL_INDIVIDUALS[[observation]]
+  is_focal <- ends$Individual == ZEBRA_FOCAL_INDIVIDUALS[[flight]]
   focal <- ends[is_focal, ]
-  window <- zebra_map_window(steps, observation)
-  layout <- ZEBRA_MAP_LAYOUT[[observation]]
+  window <- zebra_map_window(steps, flight)
+  layout <- ZEBRA_MAP_LAYOUT[[flight]]
   neighbor <- if (is.null(image)) "grey60" else "white"
   step <- aes(x, y, xend = xend, yend = yend)
 
@@ -94,7 +94,7 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
                     ymin = base, ymax = base + 3)
   label <- function(y, text) annotate("text", x = right - 10, y = y, label = text,
                                       size = 8 / .pt, family = "Arial")
-  key <- c(setNames(c(ZEBRA_PRE, ZEBRA_POST), c("pre-approach", "post-approach")),
+  key <- c(setNames(c(ZEBRA_PRE, ZEBRA_POST), c("before", "after")),
            neighbor = neighbor)
   labels <- c("Focal, pre-approach", "Focal, post-approach", "Neighbors")
   # Empty rows that only make the key.
@@ -110,7 +110,7 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
                  alpha = 0.8, lineend = "round") +
     # Slightly wider black lines under the focal zebra's lines are their outline.
     geom_segment(data = focal, step, colour = "black", linewidth = 1.45, lineend = "round") +
-    geom_segment(data = focal, step, colour = key[as.character(focal$Condition)],
+    geom_segment(data = focal, step, colour = key[as.character(focal$approach)],
                  linewidth = 0.9, lineend = "round") +
     geom_line(data = key_rows, aes(x, y, colour = kind), na.rm = TRUE) +
     scale_colour_manual(values = key, labels = labels, name = NULL, drop = FALSE,
@@ -123,7 +123,7 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
              arrow = grid::arrow(angle = 27, length = grid::unit(8, "pt"), type = "closed")) +
     label(base + 27, "N") +
     coord_fixed(xlim = window$x, ylim = window$y, expand = FALSE) +
-    ggtitle(paste("Flight", sub("observation", "", observation))) +
+    ggtitle(paste("Flight", sub("observation", "", flight))) +
     theme_void(base_size = 8, base_family = "Arial") +
     theme(plot.title = element_text(hjust = 0.5, size = 10, margin = margin(b = 3)),
           plot.background = element_rect(fill = "white", colour = NA),
@@ -141,11 +141,11 @@ zebra_step_map <- function(df_steps, observation, image = NULL) {
 # Shows the map of one flight and saves it as zebra_step_map_<flight>. In Jupyter,
 # the map with the aerial image is shown as a JPEG at twice the screen resolution
 # (`res`), because show_figure() reduces large figures to 256 colors.
-zebra_save_step_map <- function(df_steps, observation, image = NULL, res = 110) {
-  map <- zebra_step_map(df_steps, observation, image)
-  name <- paste0("zebra_step_map_", sub("observation", "", observation))
-  width <- zebra_map_size(df_steps, observation)[["width"]]
-  height <- zebra_map_size(df_steps, observation)[["height"]]
+zebra_save_step_map <- function(df_steps, flight, image = NULL, res = 110) {
+  map <- zebra_step_map(df_steps, flight, image)
+  name <- paste0("zebra_step_map_", sub("observation", "", flight))
+  width <- zebra_map_size(df_steps, flight)[["width"]]
+  height <- zebra_map_size(df_steps, flight)[["height"]]
   if (is.null(image) || !isTRUE(getOption("jupyter.in_kernel")))
     return(save_figure(map, name, width, height))
   use_arial()

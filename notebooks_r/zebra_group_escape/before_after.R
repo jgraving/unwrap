@@ -8,13 +8,12 @@
 
 ZEBRA_BA_GATES <- list(max_rhat = 1.01, min_ess = 400, max_divergences = 0)
 ZEBRA_BA_FLIGHTS <- c("066", "074", "083", "088")
-# Every flight in every period, the order of the columns of the draws below.
-ZEBRA_BA_FLIGHT_PERIODS <- data.frame(
-  Observation = rep(paste0("observation", ZEBRA_BA_FLIGHTS), each = 2),
-  Condition = rep(c("pre-approach", "post-approach"), 4),
+# Every flight before (0) and after (1) the approach, the order of the columns of the draws below.
+ZEBRA_FLIGHT_APPROACH <- data.frame(
+  Flight = rep(paste0("observation", ZEBRA_BA_FLIGHTS), each = 2),
   Approach = rep(0:1, 4))
 # Bump the version when the model changes.
-ZEBRA_BA_CACHE <- "zebra_before_after_by_flight_v2"
+ZEBRA_BA_CACHE <- "zebra_before_after_by_flight_v3"
 
 # Divergences and the worst R-hat and ESS over every parameter. The mean
 # directions are centred on their circular mean first, so the diagnostics do
@@ -22,7 +21,7 @@ ZEBRA_BA_CACHE <- "zebra_before_after_by_flight_v2"
 zebra_before_after_checks <- function(fit) {
   d <- posterior::as_draws_array(fit)
   variables <- posterior::variables(d)
-  directions <- grep("^b_Observation", variables, value = TRUE)
+  directions <- grep("^b_Flight", variables, value = TRUE)
   d <- posterior::subset_draws(d, grep("^(b|sd|r)_", variables, value = TRUE))
   for (v in directions) {
     x <- d[, , v]
@@ -42,7 +41,7 @@ zebra_before_after_checks <- function(fit) {
 # Von Mises density at the mean direction, exp(kappa) / (2 pi I0(kappa)).
 zebra_peak_density <- function(kappa) exp(kappa - log_i0(kappa)) / (2 * pi)
 
-# What was observed, before any model: one row per flight and period with the
+# What was observed, before any model: one row per flight, before and after the approach, with the
 # number of zebras and steps, how consistent the headings of one zebra are (mean
 # resultant length of each zebra, averaged with its number of steps as weight)
 # and how closely the zebras agree (mean resultant length of their mean
@@ -50,7 +49,7 @@ zebra_peak_density <- function(kappa) exp(kappa - log_i0(kappa)) / (2 * pi)
 zebra_observed_table <- function(individuals) {
   do.call(rbind, lapply(ZEBRA_BA_FLIGHTS, function(flight) {
     do.call(rbind, lapply(0:1, function(x) {
-      d <- individuals[as.character(individuals$Observation) == paste0("observation", flight) &
+      d <- individuals[as.character(individuals$Flight) == paste0("observation", flight) &
                          individuals$Approach == x, ]
       data.frame(flight = flight, approach = c("before", "after")[x + 1],
                  zebras = nrow(d), steps = sum(d$n),
@@ -60,13 +59,13 @@ zebra_observed_table <- function(individuals) {
   }))
 }
 
-# Draws (draw x flight and period) of the mean directions, the two
+# Draws (draw x rows of ZEBRA_FLIGHT_APPROACH) of the mean directions, the two
 # concentrations (between individuals, kappa_mu, and within an individual with average
 # effects, kappa) and the density at the mean direction for each. direction
 # holds the draws of each zebra's mean direction, one column per row of the
 # model's data.
 zebra_before_after_quantities <- function(fit) {
-  population <- cbind(ZEBRA_BA_FLIGHT_PERIODS, n = 1, C = 0, S = 0, Track = NA)
+  population <- cbind(ZEBRA_FLIGHT_APPROACH, n = 1, C = 0, S = 0, Individual = NA)
   draws <- function(dpar, ...) unname(brms::posterior_linpred(fit, dpar = dpar,
                                                               transform = TRUE, ...))
   average <- function(dpar) draws(dpar, newdata = population, re_formula = NA)
@@ -83,7 +82,7 @@ zebra_before_after_quantities <- function(fit) {
 # a long upper tail.
 zebra_log_hdi <- function(x) exp(linear_hdi(log(x), 0.9))
 
-# One row per flight and period: the concentrations between (kappa_mu) and
+# One row per flight, before and after the approach: the concentrations between (kappa_mu) and
 # within individuals (kappa), each with its mean resultant length, and the rotation of
 # mean direction with the approach (degrees, clockwise). Posterior mean and 90%
 # HDI, and for the concentrations the median and the 90% HDI on the log scale.
@@ -96,7 +95,7 @@ zebra_before_after_table <- function(fit) {
   concentration <- function(x) interval_text(c(median(x), zebra_log_hdi(x)), 1)
   resultant <- function(x)
     interval_text(interval_row(resultant_length_from_concentration(x), prob = 0.9), 2)
-  do.call(rbind, lapply(seq_len(nrow(ZEBRA_BA_FLIGHT_PERIODS)), function(k) {
+  do.call(rbind, lapply(seq_len(nrow(ZEBRA_FLIGHT_APPROACH)), function(k) {
     post <- k %% 2 == 0
     data.frame(flight = ZEBRA_BA_FLIGHTS[(k + 1) %/% 2],
       approach = if (post) "after" else "before",
@@ -116,24 +115,24 @@ zebra_before_after_table <- function(fit) {
 # (posterior mean, 90% HDI). Intervals are cut at 0.1.
 zebra_concentrations_plot <- function(fit) {
   q <- zebra_before_after_quantities(fit)
-  labels <- c(pre = "Before the approach", post = "After the approach")
+  labels <- c(before = "Before the approach", after = "After the approach")
   panel <- function(x, log, title = NULL, xlab = NULL, ylab = NULL) {
     d <- do.call(rbind, lapply(seq_len(ncol(x)), function(k) {
       v <- if (log) c(mean = median(x[, k]), zebra_log_hdi(x[, k])) else
         interval_row(resultant_length_from_concentration(x[, k]), prob = 0.9)
-      data.frame(flight = (k + 1) %/% 2, period = c("pre", "post")[(k - 1) %% 2 + 1],
+      data.frame(flight = (k + 1) %/% 2, approach = c("before", "after")[(k - 1) %% 2 + 1],
                  value = v[[1]], low = v[[2]], high = v[[3]])
     }))
-    d$period <- factor(d$period, levels = c("pre", "post"))
-    d$x <- d$flight + ifelse(d$period == "pre", -0.17, 0.17)
+    d$approach <- factor(d$approach, levels = c("before", "after"))
+    d$x <- d$flight + ifelse(d$approach == "before", -0.17, 0.17)
     if (log) d$low <- pmax(d$low, 0.1)
     ggplot(d, aes(x, value)) +
       geom_line(aes(group = flight), colour = "grey60", linewidth = 0.3) +
-      geom_linerange(aes(ymin = low, ymax = high, colour = period), linewidth = 0.6) +
-      geom_point(aes(colour = period, shape = period), size = 1.7) +
-      scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
+      geom_linerange(aes(ymin = low, ymax = high, colour = approach), linewidth = 0.6) +
+      geom_point(aes(colour = approach, shape = approach), size = 1.7) +
+      scale_colour_manual(values = zebra_approach_colors, breaks = names(labels),
                           labels = labels, name = NULL) +
-      scale_shape_manual(values = zebra_condition_shapes, breaks = names(labels),
+      scale_shape_manual(values = zebra_approach_shapes, breaks = names(labels),
                          labels = labels, name = NULL) +
       scale_x_continuous(breaks = 1:4, labels = ZEBRA_BA_FLIGHTS, limits = c(0.5, 4.5)) +
       (if (log) scale_y_log10(breaks = 10^(-1:3), labels = c("0.1", "1", "10", "100", "1000"),
@@ -157,7 +156,7 @@ zebra_concentrations_plot <- function(fit) {
 # each zebra's mean direction. Right, the predictive densities.
 zebra_before_after_plot <- function(fit) {
   q <- zebra_before_after_quantities(fit)
-  period <- function(j) factor(c("pre", "post")[j], levels = c("pre", "post"))
+  approach <- function(j) factor(c("before", "after")[j], levels = c("before", "after"))
   at <- function(theta, r) data.frame(x = r * sin(theta), y = r * cos(theta))
   t <- seq(-pi, pi, length.out = 721)
   circle <- at(t, 1)
@@ -167,19 +166,19 @@ zebra_before_after_plot <- function(fit) {
       # exp(kappa (cos t - 1)) times the density at the mean, averaged over draws
       p <- vapply(t, function(a) mean(exp(q$kappa_mu[, k] * (cos(a) - 1)) * q$between[, k]),
                   numeric(1))
-      cbind(at(t + circular_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), period = period(j))
+      cbind(at(t + circular_mean(q$mu[, k]), 1 + 0.32 * sqrt(p)), approach = approach(j))
     }))
     # The band between the curve and the ring: the curve, then the ring back.
-    bands <- do.call(rbind, lapply(split(curves, curves$period), function(d) {
+    bands <- do.call(rbind, lapply(split(curves, curves$approach), function(d) {
       back <- atan2(d$x, d$y)[nrow(d):1]
-      rbind(d, cbind(at(back, 1), period = d$period[1]))
+      rbind(d, cbind(at(back, 1), approach = d$approach[1]))
     }))
     dots <- do.call(rbind, lapply(1:2, function(j) {
-      this <- ZEBRA_BA_FLIGHT_PERIODS[2 * (i - 1) + j, ]
-      rows <- which(fit$data$Observation == this$Observation &
-                      fit$data$Condition == this$Condition)
+      this <- ZEBRA_FLIGHT_APPROACH[2 * (i - 1) + j, ]
+      rows <- which(fit$data$Flight == this$Flight &
+                      fit$data$Approach == this$Approach)
       theta <- vapply(rows, function(r) circular_mean(q$direction[, r]), numeric(1))
-      cbind(at(theta, 0.87 - 0.13 * (j - 1)), period = period(j))
+      cbind(at(theta, 0.87 - 0.13 * (j - 1)), approach = approach(j))
     }))
     ticks <- data.frame(at((0:3) * pi / 2, 0.93), end = at((0:3) * pi / 2, 1))
     ggplot(mapping = aes(x, y)) +
@@ -188,12 +187,12 @@ zebra_before_after_plot <- function(fit) {
                    linewidth = 0.3) +
       annotate("text", x = 0, y = 0.6, label = "N", size = 5.5 / .pt, family = "Arial",
                colour = "grey35") +
-      geom_polygon(data = bands, aes(fill = period), alpha = 0.3) +
-      geom_path(data = curves, aes(colour = period), linewidth = 0.4) +
-      geom_point(data = dots, aes(colour = period, shape = period), size = 1, alpha = 0.75) +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-      scale_fill_manual(values = zebra_condition_colors, guide = "none") +
-      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
+      geom_polygon(data = bands, aes(fill = approach), alpha = 0.3) +
+      geom_path(data = curves, aes(colour = approach), linewidth = 0.4) +
+      geom_point(data = dots, aes(colour = approach, shape = approach), size = 1, alpha = 0.75) +
+      scale_colour_manual(values = zebra_approach_colors, guide = "none") +
+      scale_fill_manual(values = zebra_approach_colors, guide = "none") +
+      scale_shape_manual(values = zebra_approach_shapes, guide = "none") +
       coord_fixed(xlim = c(-2.1, 2.1), ylim = c(-2.1, 2.1), expand = FALSE) +
       ggtitle(paste("Flight", ZEBRA_BA_FLIGHTS[i])) + theme_void(base_family = "Arial") +
       theme(plot.title = element_text(hjust = 0.5, size = 7))
@@ -201,18 +200,18 @@ zebra_before_after_plot <- function(fit) {
   density_panel <- function(x, title, ylab, y_scale) {
     d <- do.call(rbind, lapply(seq_len(ncol(x)), function(k) {
       j <- (k - 1) %% 2 + 1
-      data.frame(flight = (k + 1) %/% 2, period = period(j),
+      data.frame(flight = (k + 1) %/% 2, approach = approach(j),
                  as.list(interval_row(x[, k], prob = 0.9)))
     }))
-    d$x <- d$flight + ifelse(d$period == "pre", -0.17, 0.17)
+    d$x <- d$flight + ifelse(d$approach == "before", -0.17, 0.17)
     ggplot(d, aes(x, mean)) +
       geom_hline(yintercept = 1 / (2 * pi), colour = "grey50", linewidth = 0.3,
                  linetype = "dashed") +
       geom_line(aes(group = flight), colour = "grey60", linewidth = 0.3) +
-      geom_linerange(aes(ymin = low, ymax = high, colour = period), linewidth = 0.6) +
-      geom_point(aes(colour = period, shape = period), size = 1.7) +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
+      geom_linerange(aes(ymin = low, ymax = high, colour = approach), linewidth = 0.6) +
+      geom_point(aes(colour = approach, shape = approach), size = 1.7) +
+      scale_colour_manual(values = zebra_approach_colors, guide = "none") +
+      scale_shape_manual(values = zebra_approach_shapes, guide = "none") +
       scale_x_continuous(breaks = 1:4, labels = ZEBRA_BA_FLIGHTS, limits = c(0.5, 4.5)) +
       y_scale + labs(x = "Flight", y = ylab, title = title) + zebra_theme()
   }

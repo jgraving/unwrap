@@ -9,10 +9,8 @@
 ZEBRA_PRE <- "#DE8F05"    # seaborn colorblind[1], Python PRE_COLOR
 ZEBRA_POST <- "#CC78BC"   # seaborn colorblind[4], Python POST_COLOR
 ZEBRA_OBS <- "#3a3a3a"
-zebra_condition_colors <- c("pre-approach" = ZEBRA_PRE, "post-approach" = ZEBRA_POST,
-                            pre = ZEBRA_PRE, post = ZEBRA_POST)
-zebra_condition_shapes <- c("pre-approach" = 15, "post-approach" = 16,
-                            pre = 15, post = 16)
+zebra_approach_colors <- c(before = ZEBRA_PRE, after = ZEBRA_POST)
+zebra_approach_shapes <- c(before = 15, after = 16)
 
 # The Type-1 pdf() device (Rscript's default device, and the pdf(NULL)
 # device some kernels record plots on) has no "Arial" entry and fails on
@@ -37,8 +35,8 @@ zebra_loo_plot <- function(loo_table) {
   df$y <- rev(seq_len(nrow(df)))
   ggplot(df, aes(delta_elpd, y)) +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
-    geom_errorbar(aes(xmin = delta_elpd - se_delta_track,
-                      xmax = delta_elpd + se_delta_track),
+    geom_errorbar(aes(xmin = delta_elpd - se_delta,
+                      xmax = delta_elpd + se_delta),
                   orientation = "y", width = 0.25, linewidth = 0.4, colour = ZEBRA_OBS) +
     geom_point(size = 1.8, colour = ZEBRA_OBS) +
     scale_y_continuous(breaks = df$y, labels = df$label,
@@ -48,22 +46,22 @@ zebra_loo_plot <- function(loo_table) {
 }
 
 # Posterior predictive density at the neighbor direction against speed, neighbor
-# distance and neighbor alignment (zebra_study_density_response): posterior mean and
+# distance and neighbor alignment (zebra_density_response): posterior mean and
 # 90% HDI before and after the approach. The dashed line is the uniform density.
 zebra_density_response_plot <- function(response) {
-  labels <- c(pre = "Before the approach", post = "After the approach")
+  labels <- c(before = "Before the approach", after = "After the approach")
   top <- max(response$high)
   panel <- function(name, xlab, scale, ylab = NULL) {
     ggplot(response[response$predictor == name, ],
-           aes(value, mean, colour = condition, fill = condition)) +
+           aes(value, mean, colour = approach, fill = approach)) +
       geom_hline(yintercept = 1 / (2 * pi), linetype = "dashed", linewidth = 0.3,
                  colour = "grey50") +
       geom_ribbon(aes(ymin = low, ymax = high), alpha = 0.25, colour = NA) +
       geom_line(linewidth = 0.6) + scale +
       scale_y_continuous(limits = c(0, top), expand = expansion(mult = c(0, 0.03))) +
-      scale_colour_manual(values = zebra_condition_colors, breaks = names(labels),
+      scale_colour_manual(values = zebra_approach_colors, breaks = names(labels),
                           labels = labels, name = NULL) +
-      scale_fill_manual(values = zebra_condition_colors, guide = "none") +
+      scale_fill_manual(values = zebra_approach_colors, guide = "none") +
       labs(x = xlab, y = ylab) + zebra_theme()
   }
   patchwork::wrap_plots(
@@ -76,47 +74,48 @@ zebra_density_response_plot <- function(response) {
     nrow = 1, guides = "collect") & theme(legend.position = "bottom")
 }
 
-# Following and persistence (concentrations, log axis) before and after the approach.
-# a. A typical individual: mean and 90% HDI of zebra_study_concentrations(). b, c. Every
-# individual of zebra_study_individuals(), by flight, and the geometric mean of the flight in
+# kappa_neighbor and kappa_previous (log axis) before and after the approach.
+# a. A typical individual: mean and 90% HDI of zebra_concentrations(). b, c. Every
+# individual of zebra_individuals(), by flight, and the geometric mean of the flight in
 # black.
-zebra_following_plot <- function(concentrations, individuals) {
+zebra_kappa_plot <- function(concentrations, individuals) {
   breaks <- c(0.1, 1, 10, 100)
+  labels <- expression(kappa[neighbor], kappa[previous])
   log_axis <- function(limits) scale_y_log10(breaks = breaks, labels = c("0.1", "1", "10", "100"),
                                              limits = limits)
-  periods <- c("before the approach" = "pre", "after the approach" = "post")
-  typical <- concentrations[concentrations$quantity %in% names(periods), ]
-  typical$period <- unname(periods[typical$quantity])
-  typical$x <- match(typical$concentration, c("Following", "Persistence")) +
-    ifelse(typical$period == "pre", -0.12, 0.12)
-  limits <- range(individuals$nbr, individuals$own)
-  a <- ggplot(typical, aes(x, mean, colour = period)) +
+  typical <- concentrations[concentrations$quantity != "change on the log scale", ]
+  typical$approach <- sub(" the approach", "", typical$quantity)
+  typical$x <- match(typical$concentration, c("kappa_neighbor", "kappa_previous")) +
+    ifelse(typical$approach == "before", -0.12, 0.12)
+  limits <- range(individuals$kappa_neighbor, individuals$kappa_previous)
+  a <- ggplot(typical, aes(x, mean, colour = approach)) +
     geom_linerange(aes(ymin = low, ymax = high), linewidth = 0.5) +
-    geom_point(aes(shape = period), size = 1.8) + log_axis(limits) +
-    scale_x_continuous(breaks = 1:2, labels = c("Following", "Persistence"), limits = c(0.6, 2.4)) +
-    scale_colour_manual(values = zebra_condition_colors, breaks = c("pre", "post"),
+    geom_point(aes(shape = approach), size = 1.8) + log_axis(limits) +
+    scale_x_continuous(breaks = 1:2, labels = labels, limits = c(0.6, 2.4)) +
+    scale_colour_manual(values = zebra_approach_colors, breaks = c("before", "after"),
                         labels = c("Before the approach", "After the approach"), name = NULL) +
-    scale_shape_manual(values = zebra_condition_shapes, breaks = c("pre", "post"),
+    scale_shape_manual(values = zebra_approach_shapes, breaks = c("before", "after"),
                        labels = c("Before the approach", "After the approach"), name = NULL) +
     labs(x = NULL, y = "Concentration", title = "Typical individual", tag = "a") + zebra_theme()
-  flights <- sort(unique(individuals$Observation))
-  individuals$flight <- match(individuals$Observation, flights)
+  flights <- sort(unique(individuals$Flight))
+  individuals$flight <- match(individuals$Flight, flights)
   individuals$x <- individuals$flight + ifelse(individuals$Approach == 1, 0.18, -0.18)
-  individuals$period <- ifelse(individuals$Approach == 1, "post", "pre")
-  panel <- function(part, title, tag) {
-    individuals$value <- individuals[[part]]
+  individuals$approach <- ifelse(individuals$Approach == 1, "after", "before")
+  panel <- function(kappa, title, tag) {
+    individuals$value <- individuals[[kappa]]
     means <- aggregate(value ~ flight + x, individuals, function(v) exp(mean(log(v))))
     ggplot(individuals, aes(x, value)) +
-      geom_line(aes(group = Track), colour = "grey75", linewidth = 0.25) +
-      geom_point(aes(colour = period, shape = period), size = 0.9, alpha = 0.7) +
+      geom_line(aes(group = Individual), colour = "grey75", linewidth = 0.25) +
+      geom_point(aes(colour = approach, shape = approach), size = 0.9, alpha = 0.7) +
       geom_segment(data = means, aes(x = x - 0.14, xend = x + 0.14, yend = value), linewidth = 0.7) +
       log_axis(limits) +
       scale_x_continuous(breaks = seq_along(flights), labels = sub("observation", "", flights)) +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
-      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
+      scale_colour_manual(values = zebra_approach_colors, guide = "none") +
+      scale_shape_manual(values = zebra_approach_shapes, guide = "none") +
       labs(x = "Flight", y = NULL, title = title, tag = tag) + zebra_theme()
   }
-  patchwork::wrap_plots(a, panel("nbr", "Following", "b"), panel("own", "Persistence", "c"),
+  patchwork::wrap_plots(a, panel("kappa_neighbor", labels[1], "b"),
+                        panel("kappa_previous", labels[2], "c"),
                         widths = c(1, 1.6, 1.6), guides = "collect") &
     theme(legend.position = "bottom", plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
@@ -134,24 +133,24 @@ distinct_labels <- function(values, digits = 2L) vapply(unname(values), function
   }
 }, character(1))
 
-# Posterior predictive check of zebra_study_ppc(): open markers are the data, and
+# Posterior predictive check of zebra_ppc(): open markers are the data, and
 # filled markers the mean and 90% HDI of the simulations. a. Zebras drawn from the
 # population, by bin of neighbor alignment. b. Each zebra, ordered by its observed value before the approach.
 zebra_ppc_plot <- function(ppc) {
   panel <- function(table, x) {
-    before <- table$condition == "pre-approach"
+    before <- table$approach == "before"
     table$x <- x + ifelse(before, -0.2, 0.2)
-    ggplot(table, aes(colour = condition)) +
+    ggplot(table, aes(colour = approach)) +
       geom_linerange(aes(x + 0.08, ymin = low, ymax = high), linewidth = 0.35,
         show.legend = FALSE) +
-      geom_point(aes(x + 0.08, mean, shape = condition, alpha = "Model"), size = 1.1) +
+      geom_point(aes(x + 0.08, mean, shape = approach, alpha = "Model"), size = 1.1) +
       geom_point(aes(x - 0.08, observed, alpha = "Data"), shape = ifelse(before, 22, 21),
         fill = "white", size = 1.1, stroke = 0.4) +
-      scale_colour_manual(values = zebra_condition_colors, name = NULL,
-        breaks = c("pre-approach", "post-approach"), labels = c("Pre", "Post"),
+      scale_colour_manual(values = zebra_approach_colors, name = NULL,
+        breaks = c("before", "after"), labels = c("Pre", "Post"),
         guide = guide_legend(order = 1, override.aes = list(size = 1.6,
-          shape = unname(zebra_condition_shapes[c("pre-approach", "post-approach")])))) +
-      scale_shape_manual(values = zebra_condition_shapes, guide = "none") +
+          shape = unname(zebra_approach_shapes[c("before", "after")])))) +
+      scale_shape_manual(values = zebra_approach_shapes, guide = "none") +
       scale_y_log10(breaks = c(5, 10, 20, 50, 100), labels = function(x) paste0(x, "\u00b0")) +
       coord_cartesian(ylim = c(3, 180), expand = TRUE) +
       zebra_theme() + data_model_key()
@@ -159,14 +158,14 @@ zebra_ppc_plot <- function(ppc) {
   bins <- ppc$population
   centers <- tapply(bins$alignment, bins$bin, mean)
   individuals <- ppc$individual
-  before <- individuals[individuals$condition == "pre-approach", ]
-  tracks <- unique(c(before$Track[order(before$observed)], individuals$Track))
+  before <- individuals[individuals$approach == "before", ]
+  tracks <- unique(c(before$Individual[order(before$observed)], individuals$Individual))
   patchwork::wrap_plots(
     panel(bins, bins$bin) +
       scale_x_continuous(breaks = seq_along(centers), labels = distinct_labels(centers)) +
       labs(x = "Neighbor alignment", y = "Circular SD", title = "Population level",
         tag = "a"),
-    panel(individuals, match(individuals$Track, tracks)) +
+    panel(individuals, match(individuals$Individual, tracks)) +
       scale_x_continuous(breaks = NULL) +
       labs(x = "Individuals, sorted by their value before the approach",
         y = "Circular SD", title = "Individual level", tag = "b"),
@@ -174,7 +173,7 @@ zebra_ppc_plot <- function(ppc) {
     plot.tag = element_text(face = "bold", size = 10, family = "Arial"))
 }
 
-# Horizontal waterfall of zebra_study_decomposition (twin of Python's
+# Horizontal waterfall of zebra_decomposition (twin of Python's
 # draw_decomposition): the pre-approach level (orange point, 90% HDI), the
 # contributions of the approach itself (Direct) and of the three mediators
 # (blue bars, posterior mean; black lines, 90% HDI), and the post-approach
@@ -196,8 +195,8 @@ zebra_decomposition_plot <- function(dec) {
   rownames(R) <- R$state
   # From bottom to top in the order of the model comparison: the zebra's own features, then
   # its neighbors'. Speed is that of both.
-  mediators <- intersect(c("Previous heading", "Speed", "Neighbor alignment", "Neighbor distance"), c$factor)
-  shown <- ifelse(mediators == "Speed", "Speed (focal & neighbors)", mediators)
+  mediators <- intersect(c("Previous heading", "FocalSpeed_mps", "Neighbor alignment", "Neighbor distance"), c$factor)
+  shown <- ifelse(mediators == "FocalSpeed_mps", "Speed (focal & neighbors)", mediators)
   rows <- c("Pre-approach", "Direct effect", "Mediators", shown, "Post-approach", "Total effect")
   y <- stats::setNames(rev(seq_along(rows)), rows)
   lighten <- function(col) {
@@ -213,7 +212,7 @@ zebra_decomposition_plot <- function(dec) {
                end = left + m, lo = left + c[key, "lo"], hi = left + c[key, "hi"],
                half = h, colour = col)
   }
-  pre <- R["pre", "mean"]
+  pre <- R["before", "mean"]
   bars <- bar("Direct effect", "Direct", pre)
   level <- bars$end
   bars <- rbind(bars, bar("Mediators", "Indirect", level))
@@ -223,11 +222,11 @@ zebra_decomposition_plot <- function(dec) {
     level <- b$end
   }
   bars <- rbind(bars, bar("Total effect", "Total", pre))
-  ends <- data.frame(row = c("Pre-approach", "Post-approach"), state = c("pre", "post"),
+  ends <- data.frame(row = c("Pre-approach", "Post-approach"), state = c("before", "after"),
                      y = y[c("Pre-approach", "Post-approach")],
-                     x = R[c("pre", "post"), "mean"],
-                     lo = R[c("pre", "post"), "lo"], hi = R[c("pre", "post"), "hi"])
-  ends$colour <- zebra_condition_colors[ends$state]
+                     x = R[c("before", "after"), "mean"],
+                     lo = R[c("before", "after"), "lo"], hi = R[c("before", "after"), "hi"])
+  ends$colour <- zebra_approach_colors[ends$state]
   # Grey connectors from each step's end down to the next row.
   top <- function(r) y[[r]] + bars$half[bars$row == r]
   bottom <- function(r) y[[r]] - bars$half[bars$row == r]
@@ -285,17 +284,17 @@ ZEBRA_ESTIMATE <- "#0173B2"   # seaborn colorblind[0], Python ESTIMATE_COLOR
 zebra_time_series_plot <- function(ts) {
   sp <- ts$speeds; gr <- ts$group
   sp$minute <- sp$time_s / 60; gr$minute <- gr$time_s / 60
-  period <- function(t) factor(ifelse(t < 0, "pre", "post"), levels = c("pre", "post"))
-  sp$period <- period(sp$time_s); gr$period <- period(gr$time_s)
-  sp$line <- interaction(sp$Track, sp$period, drop = TRUE)
+  approach <- function(t) factor(ifelse(t < 0, "before", "after"), levels = c("before", "after"))
+  sp$approach <- approach(sp$time_s); gr$approach <- approach(gr$time_s)
+  sp$line <- interaction(sp$Individual, sp$approach, drop = TRUE)
   # Speed lines above the axis are cut at its top (the panel is unclipped
-  # for the period labels).
+  # for the labels above it).
   top_cap <- function(v, hi) ifelse(v > hi, hi, v)
   med <- function(col) {
     m <- tapply(sp[[col]], sp$time_s, function(v) {
       v <- v[!is.na(v)]; if (length(v)) stats::median(v) else NA_real_ })
     t <- as.numeric(names(m))
-    data.frame(minute = t / 60, value = as.numeric(m), period = period(t))
+    data.frame(minute = t / 60, value = as.numeric(m), approach = approach(t))
   }
   ticks3 <- function(hi) {
     step <- max(c(0.5, 1, 2, 2.5, 5, 10, 20, 25, 50)[c(0.5, 1, 2, 2.5, 5, 10, 20, 25, 50) * 2 <= hi |
@@ -305,11 +304,11 @@ zebra_time_series_plot <- function(ts) {
   row <- function(col, ylab, ylim, breaks, labels = waiver(), thick = med(col)) {
     ggplot() +
       geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
-      geom_line(data = sp, aes(minute, .data[[col]], group = line, colour = period),
+      geom_line(data = sp, aes(minute, .data[[col]], group = line, colour = approach),
                 linewidth = 0.2, alpha = 0.35, na.rm = TRUE) +
-      geom_line(data = thick, aes(minute, value, colour = period), linewidth = 0.7,
+      geom_line(data = thick, aes(minute, value, colour = approach), linewidth = 0.7,
                 na.rm = TRUE) +
-      scale_colour_manual(values = zebra_condition_colors, guide = "none") +
+      scale_colour_manual(values = zebra_approach_colors, guide = "none") +
       scale_y_continuous(breaks = breaks, labels = labels) +
       coord_cartesian(ylim = ylim, clip = if (col == "speed") "off" else "on") +
       labs(x = NULL, y = ylab) + zebra_theme() +
@@ -325,15 +324,15 @@ zebra_time_series_plot <- function(ts) {
              colour = c(ZEBRA_PRE, ZEBRA_POST), fontface = "bold", size = 7 / .pt,
              family = "Arial")
   p_d <- row("distance", "Neighbor\ndistance (m)", c(0, top_d), ticks3(top_d), thick = m_d)
-  g_a <- data.frame(minute = gr$minute, value = gr$alignment, period = gr$period)
+  g_a <- data.frame(minute = gr$minute, value = gr$alignment, approach = gr$approach)
   p_a <- row("alignment", "Neighbor\nalignment", c(0, 1.05), c(0, 0.5, 1),
              c("0", "0.5", "1.0"), thick = g_a)
   p_f <- ggplot() +
     geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.35) +
     geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.25, linetype = "22") +
-    geom_line(data = sp, aes(minute, following, group = Track), colour = ZEBRA_ESTIMATE,
+    geom_line(data = sp, aes(minute, heading_alignment, group = Individual), colour = ZEBRA_ESTIMATE,
               linewidth = 0.16, alpha = 0.35, na.rm = TRUE) +
-    geom_line(data = gr, aes(minute, following), colour = ZEBRA_ESTIMATE, linewidth = 0.55,
+    geom_line(data = gr, aes(minute, heading_alignment), colour = ZEBRA_ESTIMATE, linewidth = 0.55,
               na.rm = TRUE) +
     scale_y_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1.0")) +
     coord_cartesian(ylim = c(-0.5, 1.05)) +

@@ -15,9 +15,8 @@
 # Python twin so both notebooks fit the same table; the constants are
 # documented there.
 
-ZEBRA_OBSERVATION <- "observation088"
-ZEBRA_OBSERVATIONS <- c("observation066", "observation074", "observation083",
-                        "observation088")
+ZEBRA_FLIGHT <- "observation088"
+ZEBRA_FLIGHTS <- c("observation066", "observation074", "observation083", "observation088")
 ZEBRA_FRAME_MAX <- 90698L   # observation088 only
 ZEBRA_FPS <- 30
 ZEBRA_STEP_LENGTH_M <- 5
@@ -85,7 +84,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
                                          approach,
                                          step_length = ZEBRA_STEP_LENGTH_M,
                                          tolerance = ZEBRA_TOLERANCE_M,
-                                         observation = ZEBRA_OBSERVATION,
+                                         flight = ZEBRA_FLIGHT,
                                          segments = NULL) {
   # pos_x, pos_y, bearings: n_tracks x n_frames matrices (NA = untracked);
   # approach: logical per frame (TRUE after the approach began). segments
@@ -132,27 +131,24 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
     post0 <- approach[f0]
     post1 <- approach[f1]
     rows[[length(rows) + 1L]] <- data.frame(
-      Track = tracks[t], Observation = observation,
+      Individual = tracks[t], Flight = flight,
       Step = step0[t] + seq_along(f0) - 1L,
       FrameStart = f0 - 1L, FrameEnd = f1 - 1L,  # 0-based video frames
       X = r$X[-1], Y = r$Y[-1],
       Approach = as.integer(post1),
       Heading = wrap_pi(atan2(diff(r$X), diff(r$Y))),
-      GroupHeading = atan2(mx, my),
-      GroupAlignment = sqrt(mx^2 + my^2),
+      NeighborDirection = atan2(mx, my),
+      NeighborAlignment_R = sqrt(mx^2 + my^2),
       NNeighbors = n_nb,
       straddles = (post0 != post1) | (f1 <= f0),
       stringsAsFactors = FALSE)
     step0[t] <- step0[t] + length(f0)
   }
   df <- do.call(rbind, rows)
-  df <- df[!df$straddles & is.finite(df$Heading) & is.finite(df$GroupHeading), ]
+  df <- df[!df$straddles & is.finite(df$Heading) & is.finite(df$NeighborDirection), ]
   df$straddles <- NULL
-  df$Condition <- factor(ifelse(df$Approach == 1L, "post-approach", "pre-approach"),
-                         levels = c("pre-approach", "post-approach"))
-  df$RelHeading <- wrap_pi(df$Heading - df$GroupHeading)
+  df$RelativeHeading <- wrap_pi(df$Heading - df$NeighborDirection)
   df$StepSeconds <- (df$FrameEnd - df$FrameStart) / ZEBRA_FPS
-  df$AlignmentZ <- zscore(zebra_alignment_predictor(df$GroupAlignment))
   rownames(df) <- NULL
   df
 }
@@ -163,7 +159,7 @@ build_step_table_from_arrays <- function(tracks, pos_x, pos_y, bearings,
 # ZEBRA_DISTANCE_CLIP_M), averaged over the step's frames with a frame,
 # then exponentiated. NA when no other zebra is tracked during the step.
 step_group_distance <- function(tracks, pos_x, pos_y, steps) {
-  ti <- match(as.character(steps$Track), tracks)
+  ti <- match(as.character(steps$Individual), tracks)
   out <- rep(NA_real_, nrow(steps))
   for (r in seq_len(nrow(steps))) {
     fr <- (steps$FrameStart[r]:steps$FrameEnd[r]) + 1L
@@ -188,7 +184,7 @@ step_group_distance <- function(tracks, pos_x, pos_y, steps) {
 # positions over the step's duration (at least one frame); the step's value is
 # the shifted geometric mean over those zebras (zebra_shifted_geometric_speed). NA when none is tracked at both ends.
 step_neighbor_speed <- function(tracks, pos_x, pos_y, steps) {
-  ti <- match(as.character(steps$Track), tracks)
+  ti <- match(as.character(steps$Individual), tracks)
   f0 <- steps$FrameStart + 1L
   f1 <- steps$FrameEnd + 1L
   dt <- pmax(f1 - f0, 1L) / ZEBRA_FPS
@@ -219,7 +215,7 @@ zebra_mask_glitches <- function(p, max_speed = ZEBRA_MAX_SPEED_MS,
   list(kept = p[keep, ], dropped = p$frame[!keep])
 }
 
-# {observation: approach frame} from scare_frames.csv (the frame when the
+# {flight: approach frame} from scare_frames.csv (the frame when the
 # first animal became aware of the observers; the raw pre_scare flag is not
 # used, as in the Python twin).
 zebra_scare_frames <- function(data_dir) {
@@ -227,10 +223,10 @@ zebra_scare_frames <- function(data_dir) {
   setNames(as.integer(sf$scare_frame), as.character(sf$observation))
 }
 
-# Grevy's zebra (gz) track names of one observation, in track-number order.
-zebra_grevys_individuals <- function(data_dir, observation) {
+# Grevy's zebra (gz) track names of one flight, in track-number order.
+zebra_grevys_individuals <- function(data_dir, flight) {
   sp <- read.csv(file.path(data_dir, "spp_ids.csv"), fileEncoding = "UTF-8-BOM")
-  tr <- as.character(sp$track[sp$observation == observation & sp$species == "gz"])
+  tr <- as.character(sp$track[sp$observation == flight & sp$species == "gz"])
   tr[order(as.integer(sub(".*-", "", tr)))]
 }
 
@@ -239,10 +235,10 @@ zebra_grevys_individuals <- function(data_dir, observation) {
 # zebras with a body orientation in the step's window and at least one frame
 # where both are tracked, ranked by mean log distance over the window
 # (clipped at ZEBRA_DISTANCE_CLIP_M; a stable order, as numpy's); the first
-# min(k, available) give GroupHeading and GroupAlignment (circular mean and
-# resultant length of their mean orientations), GroupDistance (per frame the
+# min(k, available) give NeighborDirection and NeighborAlignment_R (circular mean and
+# resultant length of their mean orientations), NeighborDistance_m (per frame the
 # mean log distance to those tracked, averaged over frames, exponentiated)
-# and NeighborSpeed (shifted geometric mean, zebra_shifted_geometric_speed,
+# and NeighborSpeed_mps (shifted geometric mean, zebra_shifted_geometric_speed,
 # of the net displacements of those tracked at both ends over the step's
 # duration). Returns a data frame with those four columns.
 zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
@@ -250,13 +246,13 @@ zebra_knn_features <- function(tracks, pos_x, pos_y, bearings, steps, k) {
   cum_c <- cumulative_frames(ifelse(valid_b, cos(bearings), 0))
   cum_s <- cumulative_frames(ifelse(valid_b, sin(bearings), 0))
   cum_n <- cumulative_frames(valid_b * 1)
-  ti <- match(as.character(steps$Track), tracks)
+  ti <- match(as.character(steps$Individual), tracks)
   f0 <- steps$FrameStart + 1L
   f1 <- steps$FrameEnd + 1L
   dt <- pmax(f1 - f0, 1L) / ZEBRA_FPS
   out <- matrix(NA_real_, nrow(steps), 4L,
-                dimnames = list(NULL, c("GroupHeading", "GroupAlignment",
-                                        "GroupDistance", "NeighborSpeed")))
+                dimnames = list(NULL, c("NeighborDirection", "NeighborAlignment_R",
+                                        "NeighborDistance_m", "NeighborSpeed_mps")))
   for (r in seq_len(nrow(steps))) {
     t <- ti[r]
     others <- setdiff(seq_along(tracks), t)
@@ -301,8 +297,19 @@ zscore <- function(v) (v - mean(v)) / sd(v)
 # Neighbor alignment on the scale it enters the models, before standardizing:
 # the angular spread (mean angular deviation, sqrt(2 (1 - R)) in radians) of
 # the neighbors' headings, with its sign reversed so that larger is more
-# aligned. R is the 0 to 1 alignment (GroupAlignment).
+# aligned. R is the 0 to 1 alignment (NeighborAlignment_R).
 zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 1)))
+
+# The predictors of the models, each standardized over the table: the logarithms of the
+# focal speed, of the speed of the neighbors and of their distance, and the alignment of
+# the neighbors (zebra_alignment_predictor). R version of data.with_predictors.
+zebra_with_predictors <- function(df) {
+  df$FocalSpeed <- zscore(log(df$FocalSpeed_mps))
+  df$NeighborSpeed <- zscore(log(df$NeighborSpeed_mps))
+  df$NeighborDistance <- zscore(log(df$NeighborDistance_m))
+  df$NeighborAlignment <- zscore(zebra_alignment_predictor(df$NeighborAlignment_R))
+  df
+}
 
 # The centres, bearings and tracking pieces of one flight on its frame grid
 # (tracks x frames, column f + 1 for frame f), built exactly as the step
@@ -310,10 +317,10 @@ zebra_alignment_predictor <- function(alignment) -sqrt(2 * (1 - pmin(alignment, 
 # with glitches cut (zebra_mask_glitches) and a rolling median within each
 # piece, the bearings with the glitch frames masked, segments -1 where
 # untracked, and the approach flag of every frame.
-zebra_flight_arrays <- function(data_dir, obs, frame_max = ZEBRA_FRAME_MAX,
+zebra_flight_arrays <- function(data_dir, flight, frame_max = ZEBRA_FRAME_MAX,
                                 smooth_frames = ZEBRA_SMOOTH_FRAMES,
                                 scare = zebra_scare_frames(data_dir)) {
-  tracks <- zebra_grevys_individuals(data_dir, obs)
+  tracks <- zebra_grevys_individuals(data_dir, flight)
   stopifnot(length(tracks) > 0L)
   pos <- lapply(tracks, function(tr) {
     p <- zebra_read_parquet(file.path(data_dir, "postures", paste0(tr, ".parquet")),
@@ -321,7 +328,7 @@ zebra_flight_arrays <- function(data_dir, obs, frame_max = ZEBRA_FRAME_MAX,
     p[is.finite(p$kp0_x) & is.finite(p$kp0_y), ]
   })
   last <- max(vapply(pos, function(p) max(p$frame), numeric(1)))
-  if (obs == ZEBRA_OBSERVATION) last <- min(last, frame_max)
+  if (flight == ZEBRA_FLIGHT) last <- min(last, frame_max)
   n_frames <- as.integer(last) + 1L
   pos_x <- pos_y <- bearings <- matrix(NA_real_, length(tracks), n_frames)
   segments <- matrix(-1L, length(tracks), n_frames)
@@ -351,14 +358,14 @@ zebra_flight_arrays <- function(data_dir, obs, frame_max = ZEBRA_FRAME_MAX,
     b <- b[b$frame >= 0 & b$frame < n_frames & !(b$frame %in% mg$dropped), ]
     bearings[t, b$frame + 1L] <- b$compass_bearing * pi / 180
   }
-  approach <- (seq_len(n_frames) - 1L) >= scare[[obs]]
+  approach <- (seq_len(n_frames) - 1L) >= scare[[flight]]
   list(tracks = tracks, pos_x = pos_x, pos_y = pos_y, bearings = bearings,
        segments = segments, approach = approach, n_frames = n_frames)
 }
 
 build_step_table <- function(data_dir,
                                    step_length = ZEBRA_STEP_LENGTH_M,
-                                   observations = ZEBRA_OBSERVATIONS,
+                                   flights = ZEBRA_FLIGHTS,
                                    frame_max = ZEBRA_FRAME_MAX,
                                    tolerance = ZEBRA_TOLERANCE_M,
                                    smooth_frames = ZEBRA_SMOOTH_FRAMES,
@@ -372,42 +379,31 @@ build_step_table <- function(data_dir,
   # scare_frames.csv and the species of each track from spp_ids.csv.
   scare <- zebra_scare_frames(data_dir)
   parts <- list()
-  for (obs in observations) {
-    fa <- zebra_flight_arrays(data_dir, obs, frame_max = frame_max,
+  for (flight in flights) {
+    fa <- zebra_flight_arrays(data_dir, flight, frame_max = frame_max,
                               smooth_frames = smooth_frames, scare = scare)
     tracks <- fa$tracks; pos_x <- fa$pos_x; pos_y <- fa$pos_y
     bearings <- fa$bearings; segments <- fa$segments; approach <- fa$approach
     part <- build_step_table_from_arrays(tracks, pos_x, pos_y, bearings, approach,
                                          step_length = step_length,
-                                         tolerance = tolerance, observation = obs,
+                                         tolerance = tolerance, flight = flight,
                                          segments = segments)
     part <- part[part$NNeighbors >= min_neighbors, ]
-    part$GroupDistance <- step_group_distance(tracks, pos_x, pos_y, part)
-    part$NeighborSpeed <- step_neighbor_speed(tracks, pos_x, pos_y, part)
+    part$NeighborDistance_m <- step_group_distance(tracks, pos_x, pos_y, part)
+    part$NeighborSpeed_mps <- step_neighbor_speed(tracks, pos_x, pos_y, part)
     if (!is.null(neighbor_k)) {
       knn <- zebra_knn_features(tracks, pos_x, pos_y, bearings, part, neighbor_k)
       part[names(knn)] <- knn
-      part$RelHeading <- wrap_pi(part$Heading - part$GroupHeading)
+      part$RelativeHeading <- wrap_pi(part$Heading - part$NeighborDirection)
     }
-    parts[[obs]] <- part
+    parts[[flight]] <- part
   }
   df <- do.call(rbind, parts)
   rownames(df) <- NULL
-  df$Observation <- factor(df$Observation, levels = observations)
-  # Alignment enters the concentration model as the angular spread of the
-  # neighbors' headings (zebra_alignment_predictor), centered and scaled.
-  df$AlignmentZ <- zscore(zebra_alignment_predictor(df$GroupAlignment))
-  # Step speed (m/s), at least one frame per step (never zero); SpeedZ
-  # standardizes log(speed). DistanceZ standardizes log(group distance).
-  df$Speed <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)
-  df$SpeedZ <- zscore(log(df$Speed))
-  # The square of SpeedZ, standardized, lets the speed effect level off at
-  # flight speeds, which the pre-approach steps hardly reach.
-  df$SpeedSq <- zscore(df$SpeedZ^2)
-  df$DistanceZ <- zscore(log(df$GroupDistance))
-  # The neighbors' shifted geometric-mean speed, on the scale of the focal
-  # speed: NeighborSpeedZ standardizes its log.
-  df$NeighborSpeedZ <- zscore(log(df$NeighborSpeed))
+  df$Flight <- factor(df$Flight, levels = flights)
+  # Step speed (m/s), at least one frame per step (never zero).
+  df$FocalSpeed_mps <- step_length / pmax(df$StepSeconds, 1 / ZEBRA_FPS)
+  df <- zebra_with_predictors(df)
   df
 }
 
@@ -454,7 +450,7 @@ zebra_centered_steps <- function(pos_x, pos_y, segments, sample_s = 1,
     cc <- c0[sel]; h <- found[sel]
     dx <- pos_x[k, cc + h + 1L] - pos_x[k, cc - h + 1L]
     dy <- pos_y[k, cc + h + 1L] - pos_y[k, cc - h + 1L]
-    rows[[length(rows) + 1L]] <- data.frame(Track = k, FrameCentre = cc,
+    rows[[length(rows) + 1L]] <- data.frame(Individual = k, FrameCentre = cc,
       FrameStart = cc - h, FrameEnd = cc + h, StepSeconds = 2 * h / ZEBRA_FPS,
       Heading = atan2(dx, dy))
   }
@@ -478,12 +474,12 @@ zebra_centered_steps <- function(pos_x, pos_y, segments, sample_s = 1,
 # follow_min_steps steps). Time is in seconds from the approach. Returns
 # list(speeds = per zebra and bin, group = per bin, steps = the centred
 # steps with their predictors).
-zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
+zebra_flight_time_series <- function(data_dir, flight = ZEBRA_FLIGHT,
                                      bin_s = 5, sample_s = 1, follow_window_s = 30,
                                      follow_min_steps = 5L, neighbor_k = ZEBRA_NEIGHBOR_K,
                                      max_step_s = NULL, step_table = NULL) {
   scare <- zebra_scare_frames(data_dir)
-  fa <- zebra_flight_arrays(data_dir, observation, scare = scare)
+  fa <- zebra_flight_arrays(data_dir, flight, scare = scare)
   if (is.null(max_step_s)) {
     if (is.null(step_table))
       step_table <- build_step_table(data_dir, neighbor_k = neighbor_k)
@@ -491,16 +487,16 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   }
   steps <- zebra_centered_steps(fa$pos_x, fa$pos_y, fa$segments, sample_s = sample_s,
                                 max_step_s = max_step_s)
-  steps$Track <- fa$tracks[steps$Track]
+  steps$Individual <- fa$tracks[steps$Individual]
   k <- if (is.null(neighbor_k)) 1e6L else as.integer(neighbor_k)
   steps <- cbind(steps, zebra_knn_features(fa$tracks, fa$pos_x, fa$pos_y, fa$bearings,
                                            steps, k))
-  steps$Speed <- ZEBRA_STEP_LENGTH_M / pmax(steps$StepSeconds, 1 / ZEBRA_FPS)
-  steps$Following <- cos(wrap_pi(steps$Heading - steps$GroupHeading))
-  steps$time_s <- (steps$FrameCentre - scare[[observation]]) / ZEBRA_FPS
+  steps$FocalSpeed_mps <- ZEBRA_STEP_LENGTH_M / pmax(steps$StepSeconds, 1 / ZEBRA_FPS)
+  steps$HeadingAlignment <- cos(wrap_pi(steps$Heading - steps$NeighborDirection))
+  steps$time_s <- (steps$FrameCentre - scare[[flight]]) / ZEBRA_FPS
   steps$bin <- floor(steps$time_s / bin_s)
-  steps$LogSpeed <- log(steps$Speed)
-  steps$LogDistance <- log(steps$GroupDistance)
+  steps$LogSpeed <- log(steps$FocalSpeed_mps)
+  steps$LogDistance <- log(steps$NeighborDistance_m)
   all_bins <- seq(min(steps$bin), max(steps$bin))
   half <- max(as.integer(round(follow_window_s / bin_s / 2)), 0L)
   # Centred rolling sum over 2 * half + 1 bins, partial at the ends.
@@ -516,42 +512,43 @@ zebra_flight_time_series <- function(data_dir, observation = ZEBRA_OBSERVATION,
   }
   rolling_cos <- function(sub) {
     # Steps without a neighbor direction add nothing but count, as in pandas.
-    sc <- per_bin(sub$Following, sub$bin, function(v) sum(v, na.rm = TRUE)); sc[is.na(sc)] <- 0
-    n <- per_bin(sub$Following, sub$bin, length); n[is.na(n)] <- 0
+    sc <- per_bin(sub$HeadingAlignment, sub$bin, function(v) sum(v, na.rm = TRUE)); sc[is.na(sc)] <- 0
+    n <- per_bin(sub$HeadingAlignment, sub$bin, length); n[is.na(n)] <- 0
     sc <- roll_sum(sc); n <- roll_sum(n)
     ifelse(n >= follow_min_steps, sc / n, NA_real_)
   }
   gmean <- function(v) { v <- v[!is.na(v)]; if (length(v)) mean(v) else NA_real_ }
-  rows <- lapply(unique(steps$Track), function(tr) {
-    sub <- steps[steps$Track == tr, ]
-    data.frame(time_s = (all_bins + 0.5) * bin_s, Track = tr,
+  rows <- lapply(unique(steps$Individual), function(tr) {
+    sub <- steps[steps$Individual == tr, ]
+    data.frame(time_s = (all_bins + 0.5) * bin_s, Individual = tr,
                speed = exp(per_bin(sub$LogSpeed, sub$bin, gmean)),
                distance = exp(per_bin(sub$LogDistance, sub$bin, gmean)),
-               alignment = per_bin(sub$GroupAlignment, sub$bin, gmean),
-               following = rolling_cos(sub))
+               alignment = per_bin(sub$NeighborAlignment_R, sub$bin, gmean),
+               heading_alignment = rolling_cos(sub))
   })
   speeds <- do.call(rbind, rows)
   med <- tapply(speeds$alignment, speeds$time_s, function(v) {
     v <- v[!is.na(v)]; if (length(v)) stats::median(v) else NA_real_ })
   group <- data.frame(time_s = (all_bins + 0.5) * bin_s)
   group$alignment <- as.numeric(med[match(group$time_s, as.numeric(names(med)))])
-  group$following <- rolling_cos(steps)
-  nt <- per_bin(steps$Track, steps$bin, function(v) length(unique(v)))
+  group$heading_alignment <- rolling_cos(steps)
+  nt <- per_bin(steps$Individual, steps$bin, function(v) length(unique(v)))
   group$n_tracked <- ifelse(is.na(nt), 0L, nt)
   list(speeds = speeds, group = group, steps = steps)
 }
 
 # Steps, zebras, median step duration and speeds, median neighbor distance
-# and mean alignment per flight and period of the step table.
+# and mean alignment per flight, before (Approach 0) and after
+# (1) the approach, from the step table.
 zebra_flight_table <- function(df_steps) {
-  do.call(rbind, lapply(split(df_steps, list(df_steps$Observation, df_steps$Condition),
+  do.call(rbind, lapply(split(df_steps, list(df_steps$Flight, df_steps$Approach),
                               drop = TRUE), function(g) {
-    data.frame(Observation = g$Observation[1], Condition = g$Condition[1],
-               steps = nrow(g), zebras = length(unique(g$Track)),
+    data.frame(Flight = g$Flight[1], Approach = g$Approach[1],
+               steps = nrow(g), zebras = length(unique(g$Individual)),
                median_step_s = median(g$StepSeconds),
-               median_speed = median(g$Speed),
-               median_neighbor_speed = median(g$NeighborSpeed),
-               median_neighbor_distance_m = median(g$GroupDistance),
-               mean_alignment = mean(g$GroupAlignment))
+               median_speed = median(g$FocalSpeed_mps),
+               median_neighbor_speed = median(g$NeighborSpeed_mps),
+               median_neighbor_distance_m = median(g$NeighborDistance_m),
+               mean_alignment = mean(g$NeighborAlignment_R))
   }))
 }
