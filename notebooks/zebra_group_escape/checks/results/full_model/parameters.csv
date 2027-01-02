@@ -1,0 +1,939 @@
+variant,quantity,mean,lo,hi,probability_above_0
+study,kappa_neighbor_Intercept,1.81866,1.6759,1.98118,1.0
+study,kappa_neighbor_Approach,-0.69599,-0.89466,-0.47751,0.0
+study,kappa_neighbor_FocalSpeed,0.35128,0.22838,0.47342,1.0
+study,kappa_neighbor_NeighborSpeed,0.75686,0.6015,0.90414,1.0
+study,kappa_neighbor_NeighborDistance,-0.41775,-0.51545,-0.31707,0.0
+study,kappa_neighbor_NeighborAlignment,0.67866,0.54698,0.80633,1.0
+study,kappa_neighbor_Approach:FocalSpeed,0.11836,-0.08314,0.32352,0.82838
+study,kappa_neighbor_Approach:NeighborSpeed,-0.11911,-0.36805,0.11579,0.2045
+study,kappa_neighbor_Approach:NeighborDistance,-0.26516,-0.39805,-0.13704,0.0005
+study,kappa_neighbor_Approach:NeighborAlignment,0.44299,0.24396,0.64113,0.99975
+study,kappa_previous_Intercept,1.70596,1.55016,1.86859,1.0
+study,kappa_previous_Approach,-0.54641,-0.76952,-0.30468,0.0
+study,kappa_previous_FocalSpeed,1.12381,1.01549,1.22246,1.0
+study,kappa_previous_Approach:FocalSpeed,-0.40083,-0.55846,-0.22869,0.0
+study,kappa_neighbor_Intercept_sd,0.36925,0.26351,0.48716,1.0
+study,kappa_neighbor_Approach_sd,0.34621,0.19638,0.50748,1.0
+study,kappa_previous_Intercept_sd,0.56235,0.41763,0.71699,1.0
+study,kappa_previous_Approach_sd,0.64104,0.39888,0.87781,1.0
+study,"kappa_group, observation066, 1",0.84232,0.54612,1.15324,1.0
+study,"kappa_group, observation066, 0",0.22206,0.10054,0.344,1.0
+study,"kappa_group, observation074, 1",1.32099,1.07424,1.56964,1.0
+study,"kappa_group, observation074, 0",0.35461,0.10812,0.58528,1.0
+study,"kappa_group, observation083, 1",3.45137,1.626,5.19595,1.0
+study,"kappa_group, observation083, 0",0.18322,0.06916,0.29817,1.0
+study,"kappa_group, observation088, 1",0.52098,0.34157,0.70605,1.0
+study,"kappa_group, observation088, 0",0.22786,0.14258,0.3105,1.0
+study,kappa_group_FocalSpeed,-0.37479,-0.49596,-0.24715,0.0
+without_previous_heading,kappa_neighbor_Intercept,2.15897,2.03502,2.28939,1.0
+without_previous_heading,kappa_neighbor_Approach,-0.63324,-0.77958,-0.47816,0.0
+without_previous_heading,kappa_neighbor_FocalSpeed,0.32853,0.25978,0.40519,1.0
+without_previous_heading,kappa_neighbor_NeighborSpeed,0.74743,0.65738,0.83347,1.0
+without_previous_heading,kappa_neighbor_NeighborDistance,-0.35476,-0.41698,-0.28789,0.0
+without_previous_heading,kappa_neighbor_NeighborAlignment,0.51573,0.45738,0.57384,1.0
+without_previous_heading,kappa_neighbor_Approach:FocalSpeed,0.16645,0.02738,0.29588,0.977
+without_previous_heading,kappa_neighbor_Approach:NeighborSpeed,-0.23621,-0.39083,-0.08069,0.00712
+without_previous_heading,kappa_neighbor_Approach:NeighborDistance,-0.19667,-0.29233,-0.10709,0.0
+without_previous_heading,kappa_neighbor_Approach:NeighborAlignment,0.44868,0.32164,0.57556,1.0
+without_previous_heading,kappa_neighbor_Intercept_sd,0.40316,0.31584,0.49736,1.0
+without_previous_heading,kappa_neighbor_Approach_sd,0.30447,0.19118,0.42095,1.0
+without_previous_heading,"kappa_group, observation066, 1",1.72855,1.37572,2.07884,1.0
+without_previous_heading,"kappa_group, observation066, 0",0.28697,0.14401,0.4188,1.0
+without_previous_heading,"kappa_group, observation074, 1",1.63008,1.37876,1.87337,1.0
+without_previous_heading,"kappa_group, observation074, 0",0.60941,0.19796,0.98624,1.0
+without_previous_heading,"kappa_group, observation083, 1",7.65949,5.67274,9.56855,1.0
+without_previous_heading,"kappa_group, observation083, 0",0.14317,0.02223,0.24941,1.0
+without_previous_heading,"kappa_group, observation088, 1",1.21656,1.01102,1.42215,1.0
+without_previous_heading,"kappa_group, observation088, 0",0.67746,0.53475,0.82952,1.0
+without_previous_heading,kappa_group_FocalSpeed,-0.01234,-0.10603,0.08499,0.41338
+without_focal_speed,kappa_neighbor_Intercept,1.79261,1.63733,1.94627,1.0
+without_focal_speed,kappa_neighbor_Approach,-0.81473,-1.01963,-0.60232,0.0
+without_focal_speed,kappa_neighbor_NeighborSpeed,1.16436,1.03808,1.28762,1.0
+without_focal_speed,kappa_neighbor_NeighborDistance,-0.36729,-0.46046,-0.27377,0.0
+without_focal_speed,kappa_neighbor_NeighborAlignment,0.68104,0.55965,0.79552,1.0
+without_focal_speed,kappa_neighbor_Approach:NeighborSpeed,0.06485,-0.08792,0.23071,0.74825
+without_focal_speed,kappa_neighbor_Approach:NeighborDistance,-0.31165,-0.43976,-0.19523,0.0
+without_focal_speed,kappa_neighbor_Approach:NeighborAlignment,0.46251,0.26237,0.65886,1.0
+without_focal_speed,kappa_previous_Intercept,0.71309,0.57774,0.85356,1.0
+without_focal_speed,kappa_previous_Approach,0.44524,0.22996,0.6891,0.9975
+without_focal_speed,kappa_neighbor_Intercept_sd,0.45335,0.33494,0.56721,1.0
+without_focal_speed,kappa_neighbor_Approach_sd,0.34631,0.18703,0.50531,1.0
+without_focal_speed,kappa_previous_Intercept_sd,0.47761,0.32518,0.61401,1.0
+without_focal_speed,kappa_previous_Approach_sd,0.70671,0.47567,0.94664,1.0
+without_focal_speed,"kappa_group, observation066, 1",1.04445,0.66387,1.42355,1.0
+without_focal_speed,"kappa_group, observation066, 0",0.23257,0.04513,0.40258,1.0
+without_focal_speed,"kappa_group, observation074, 1",1.31795,1.05611,1.59022,1.0
+without_focal_speed,"kappa_group, observation074, 0",0.44807,0.07371,0.7971,1.0
+without_focal_speed,"kappa_group, observation083, 1",5.02589,2.63467,7.157,1.0
+without_focal_speed,"kappa_group, observation083, 0",0.17453,0.0211,0.3007,1.0
+without_focal_speed,"kappa_group, observation088, 1",0.64655,0.41864,0.87373,1.0
+without_focal_speed,"kappa_group, observation088, 0",0.38942,0.25784,0.51349,1.0
+without_neighbor_direction,kappa_previous_Intercept,1.92692,1.79217,2.05748,1.0
+without_neighbor_direction,kappa_previous_Approach,-0.2229,-0.35238,-0.09117,0.00125
+without_neighbor_direction,kappa_previous_FocalSpeed,0.94879,0.884,1.01065,1.0
+without_neighbor_direction,kappa_previous_Approach:FocalSpeed,-0.11238,-0.20966,-0.02213,0.02462
+without_neighbor_direction,kappa_previous_Intercept_sd,0.50568,0.3996,0.61864,1.0
+without_neighbor_direction,kappa_previous_Approach_sd,0.29817,0.14976,0.46147,1.0
+without_neighbor_direction,"kappa_group, observation066, 1",1.16568,0.7947,1.54819,1.0
+without_neighbor_direction,"kappa_group, observation066, 0",0.33487,0.18397,0.48094,1.0
+without_neighbor_direction,"kappa_group, observation074, 1",1.36884,1.17191,1.56282,1.0
+without_neighbor_direction,"kappa_group, observation074, 0",0.69463,0.2793,1.06427,1.0
+without_neighbor_direction,"kappa_group, observation083, 1",4.42357,2.47988,6.38187,1.0
+without_neighbor_direction,"kappa_group, observation083, 0",0.20066,0.05955,0.33332,1.0
+without_neighbor_direction,"kappa_group, observation088, 1",1.06674,0.85427,1.28353,1.0
+without_neighbor_direction,"kappa_group, observation088, 0",0.36348,0.24163,0.47282,1.0
+without_neighbor_direction,kappa_group_FocalSpeed,-0.17722,-0.30715,-0.06403,0.01138
+without_neighbor_alignment,kappa_neighbor_Intercept,1.69308,1.55064,1.84441,1.0
+without_neighbor_alignment,kappa_neighbor_Approach,-0.67536,-0.89684,-0.45591,0.0
+without_neighbor_alignment,kappa_neighbor_FocalSpeed,0.23288,0.10318,0.3602,0.99825
+without_neighbor_alignment,kappa_neighbor_NeighborSpeed,1.16996,0.99963,1.35536,1.0
+without_neighbor_alignment,kappa_neighbor_NeighborDistance,-0.40903,-0.51769,-0.30567,0.0
+without_neighbor_alignment,kappa_neighbor_Approach:FocalSpeed,-0.05764,-0.28783,0.15918,0.341
+without_neighbor_alignment,kappa_neighbor_Approach:NeighborSpeed,0.26703,-0.01201,0.55439,0.94125
+without_neighbor_alignment,kappa_neighbor_Approach:NeighborDistance,-0.43191,-0.56818,-0.29172,0.0
+without_neighbor_alignment,kappa_previous_Intercept,1.77023,1.61415,1.91982,1.0
+without_neighbor_alignment,kappa_previous_Approach,-0.53369,-0.76383,-0.31039,0.0
+without_neighbor_alignment,kappa_previous_FocalSpeed,1.11183,1.01386,1.20546,1.0
+without_neighbor_alignment,kappa_previous_Approach:FocalSpeed,-0.36682,-0.51734,-0.21217,0.0
+without_neighbor_alignment,kappa_neighbor_Intercept_sd,0.33142,0.21692,0.44919,1.0
+without_neighbor_alignment,kappa_neighbor_Approach_sd,0.45551,0.29984,0.5985,1.0
+without_neighbor_alignment,kappa_previous_Intercept_sd,0.54648,0.40086,0.68444,1.0
+without_neighbor_alignment,kappa_previous_Approach_sd,0.65286,0.41882,0.88289,1.0
+without_neighbor_alignment,"kappa_group, observation066, 1",0.73264,0.39872,1.04449,1.0
+without_neighbor_alignment,"kappa_group, observation066, 0",0.22366,0.10999,0.34383,1.0
+without_neighbor_alignment,"kappa_group, observation074, 1",1.47914,1.21492,1.71508,1.0
+without_neighbor_alignment,"kappa_group, observation074, 0",0.32033,0.09911,0.52755,1.0
+without_neighbor_alignment,"kappa_group, observation083, 1",3.30358,1.53745,4.96454,1.0
+without_neighbor_alignment,"kappa_group, observation083, 0",0.16039,0.06239,0.26533,1.0
+without_neighbor_alignment,"kappa_group, observation088, 1",0.4975,0.31935,0.66766,1.0
+without_neighbor_alignment,"kappa_group, observation088, 0",0.20172,0.12264,0.2795,1.0
+without_neighbor_alignment,kappa_group_FocalSpeed,-0.41571,-0.54305,-0.30595,0.0
+without_neighbor_speed,kappa_neighbor_Intercept,1.424,1.27255,1.59387,1.0
+without_neighbor_speed,kappa_neighbor_Approach,-0.26017,-0.45067,-0.06234,0.01212
+without_neighbor_speed,kappa_neighbor_FocalSpeed,0.68332,0.56429,0.79763,1.0
+without_neighbor_speed,kappa_neighbor_NeighborDistance,-0.41359,-0.5252,-0.30971,0.0
+without_neighbor_speed,kappa_neighbor_NeighborAlignment,0.8223,0.67708,0.96219,1.0
+without_neighbor_speed,kappa_neighbor_Approach:FocalSpeed,0.30184,0.15847,0.44907,0.99975
+without_neighbor_speed,kappa_neighbor_Approach:NeighborDistance,-0.28443,-0.41605,-0.13755,0.00062
+without_neighbor_speed,kappa_neighbor_Approach:NeighborAlignment,0.48331,0.2831,0.70214,0.99988
+without_neighbor_speed,kappa_previous_Intercept,1.75021,1.5919,1.9024,1.0
+without_neighbor_speed,kappa_previous_Approach,-0.57472,-0.80158,-0.34482,0.0
+without_neighbor_speed,kappa_previous_FocalSpeed,1.1046,1.01227,1.20232,1.0
+without_neighbor_speed,kappa_previous_Approach:FocalSpeed,-0.39412,-0.54694,-0.23863,0.0
+without_neighbor_speed,kappa_neighbor_Intercept_sd,0.46772,0.36138,0.58675,1.0
+without_neighbor_speed,kappa_neighbor_Approach_sd,0.24296,0.05225,0.41487,1.0
+without_neighbor_speed,kappa_previous_Intercept_sd,0.54826,0.39903,0.69523,1.0
+without_neighbor_speed,kappa_previous_Approach_sd,0.64886,0.39472,0.8819,1.0
+without_neighbor_speed,"kappa_group, observation066, 1",0.8693,0.55593,1.19255,1.0
+without_neighbor_speed,"kappa_group, observation066, 0",0.21805,0.10265,0.34887,1.0
+without_neighbor_speed,"kappa_group, observation074, 1",1.27103,1.02606,1.50668,1.0
+without_neighbor_speed,"kappa_group, observation074, 0",0.36326,0.10548,0.60595,1.0
+without_neighbor_speed,"kappa_group, observation083, 1",3.61305,1.76983,5.41128,1.0
+without_neighbor_speed,"kappa_group, observation083, 0",0.18336,0.06539,0.29896,1.0
+without_neighbor_speed,"kappa_group, observation088, 1",0.55015,0.34942,0.71837,1.0
+without_neighbor_speed,"kappa_group, observation088, 0",0.24134,0.15503,0.33771,1.0
+without_neighbor_speed,kappa_group_FocalSpeed,-0.35347,-0.47456,-0.22318,0.0
+without_neighbor_distance,kappa_neighbor_Intercept,1.57532,1.43488,1.71986,1.0
+without_neighbor_distance,kappa_neighbor_Approach,-0.17011,-0.3562,0.02064,0.07325
+without_neighbor_distance,kappa_neighbor_FocalSpeed,0.28193,0.16324,0.39962,0.99988
+without_neighbor_distance,kappa_neighbor_NeighborSpeed,0.73077,0.57878,0.88004,1.0
+without_neighbor_distance,kappa_neighbor_NeighborAlignment,0.66368,0.53456,0.79218,1.0
+without_neighbor_distance,kappa_neighbor_Approach:FocalSpeed,0.08454,-0.09088,0.26307,0.78412
+without_neighbor_distance,kappa_neighbor_Approach:NeighborSpeed,-0.21378,-0.42254,0.00043,0.04938
+without_neighbor_distance,kappa_neighbor_Approach:NeighborAlignment,0.63164,0.41804,0.83446,1.0
+without_neighbor_distance,kappa_previous_Intercept,1.71126,1.56058,1.86967,1.0
+without_neighbor_distance,kappa_previous_Approach,-0.57329,-0.80552,-0.33903,0.00012
+without_neighbor_distance,kappa_previous_FocalSpeed,1.10366,1.00882,1.20242,1.0
+without_neighbor_distance,kappa_previous_Approach:FocalSpeed,-0.36323,-0.53101,-0.20353,0.00025
+without_neighbor_distance,kappa_neighbor_Intercept_sd,0.35051,0.25434,0.45411,1.0
+without_neighbor_distance,kappa_neighbor_Approach_sd,0.3084,0.16882,0.43912,1.0
+without_neighbor_distance,kappa_previous_Intercept_sd,0.54779,0.39757,0.68654,1.0
+without_neighbor_distance,kappa_previous_Approach_sd,0.64517,0.39575,0.88088,1.0
+without_neighbor_distance,"kappa_group, observation066, 1",0.79179,0.48558,1.06983,1.0
+without_neighbor_distance,"kappa_group, observation066, 0",0.24612,0.11141,0.37077,1.0
+without_neighbor_distance,"kappa_group, observation074, 1",1.26935,1.01664,1.50597,1.0
+without_neighbor_distance,"kappa_group, observation074, 0",0.40004,0.12295,0.65046,1.0
+without_neighbor_distance,"kappa_group, observation083, 1",3.59822,1.79346,5.3402,1.0
+without_neighbor_distance,"kappa_group, observation083, 0",0.19216,0.07233,0.30768,1.0
+without_neighbor_distance,"kappa_group, observation088, 1",0.55551,0.36871,0.73461,1.0
+without_neighbor_distance,"kappa_group, observation088, 0",0.23196,0.14298,0.32165,1.0
+without_neighbor_distance,kappa_group_FocalSpeed,-0.34619,-0.47097,-0.22495,0.0
+without_group_mean_direction,kappa_neighbor_Intercept,1.82078,1.67142,1.96964,1.0
+without_group_mean_direction,kappa_neighbor_Approach,-0.74947,-0.94372,-0.54209,0.0
+without_group_mean_direction,kappa_neighbor_FocalSpeed,0.31645,0.1922,0.43109,1.0
+without_group_mean_direction,kappa_neighbor_NeighborSpeed,0.74525,0.59797,0.89943,1.0
+without_group_mean_direction,kappa_neighbor_NeighborDistance,-0.41385,-0.51098,-0.31344,0.0
+without_group_mean_direction,kappa_neighbor_NeighborAlignment,0.64938,0.52305,0.76794,1.0
+without_group_mean_direction,kappa_neighbor_Approach:FocalSpeed,0.21087,0.00115,0.40855,0.95475
+without_group_mean_direction,kappa_neighbor_Approach:NeighborSpeed,-0.13266,-0.36422,0.11572,0.18075
+without_group_mean_direction,kappa_neighbor_Approach:NeighborDistance,-0.24744,-0.37841,-0.12031,0.00088
+without_group_mean_direction,kappa_neighbor_Approach:NeighborAlignment,0.53454,0.33731,0.73625,1.0
+without_group_mean_direction,kappa_previous_Intercept,1.72151,1.58017,1.87316,1.0
+without_group_mean_direction,kappa_previous_Approach,-0.32614,-0.50277,-0.13252,0.001
+without_group_mean_direction,kappa_previous_FocalSpeed,1.0748,0.9757,1.17329,1.0
+without_group_mean_direction,kappa_previous_Approach:FocalSpeed,-0.5474,-0.67842,-0.40322,0.0
+without_group_mean_direction,kappa_neighbor_Intercept_sd,0.35103,0.2353,0.45634,1.0
+without_group_mean_direction,kappa_neighbor_Approach_sd,0.34241,0.19216,0.49019,1.0
+without_group_mean_direction,kappa_previous_Intercept_sd,0.51963,0.38494,0.64988,1.0
+without_group_mean_direction,kappa_previous_Approach_sd,0.50831,0.32038,0.70914,1.0
+k2,kappa_neighbor_Intercept,1.74301,1.59939,1.89833,1.0
+k2,kappa_neighbor_Approach,-0.50061,-0.71006,-0.29848,0.0
+k2,kappa_neighbor_FocalSpeed,0.27698,0.14608,0.39585,1.0
+k2,kappa_neighbor_NeighborSpeed,0.89462,0.74514,1.05792,1.0
+k2,kappa_neighbor_NeighborDistance,-0.39136,-0.49021,-0.30656,0.0
+k2,kappa_neighbor_NeighborAlignment,0.49052,0.38737,0.60708,1.0
+k2,kappa_neighbor_Approach:FocalSpeed,0.05028,-0.1656,0.27176,0.652
+k2,kappa_neighbor_Approach:NeighborSpeed,0.13812,-0.1472,0.4002,0.79912
+k2,kappa_neighbor_Approach:NeighborDistance,-0.33327,-0.45743,-0.20968,0.0
+k2,kappa_neighbor_Approach:NeighborAlignment,0.25852,0.09164,0.42297,0.99238
+k2,kappa_previous_Intercept,1.72366,1.56866,1.87826,1.0
+k2,kappa_previous_Approach,-0.55654,-0.78459,-0.32812,0.0
+k2,kappa_previous_FocalSpeed,1.11677,1.01749,1.22187,1.0
+k2,kappa_previous_Approach:FocalSpeed,-0.38322,-0.54656,-0.22354,0.0
+k2,kappa_neighbor_Intercept_sd,0.38365,0.26872,0.4905,1.0
+k2,kappa_neighbor_Approach_sd,0.37948,0.23579,0.52652,1.0
+k2,kappa_previous_Intercept_sd,0.5445,0.40755,0.6907,1.0
+k2,kappa_previous_Approach_sd,0.6287,0.39595,0.85162,1.0
+k2,"kappa_group, observation066, 1",0.84094,0.51035,1.17241,1.0
+k2,"kappa_group, observation066, 0",0.23352,0.10047,0.36435,1.0
+k2,"kappa_group, observation074, 1",1.4496,1.17665,1.69237,1.0
+k2,"kappa_group, observation074, 0",0.39489,0.1259,0.6439,1.0
+k2,"kappa_group, observation083, 1",3.95695,2.04053,5.88071,1.0
+k2,"kappa_group, observation083, 0",0.1818,0.06105,0.29776,1.0
+k2,"kappa_group, observation088, 1",0.57041,0.37771,0.76317,1.0
+k2,"kappa_group, observation088, 0",0.26437,0.1689,0.35779,1.0
+k2,kappa_group_FocalSpeed,-0.34107,-0.4601,-0.2142,0.0
+k4,kappa_neighbor_Intercept,1.73552,1.5831,1.89144,1.0
+k4,kappa_neighbor_Approach,-0.71196,-0.91411,-0.49866,0.0
+k4,kappa_neighbor_FocalSpeed,0.28802,0.16838,0.40767,1.0
+k4,kappa_neighbor_NeighborSpeed,0.65359,0.50058,0.81654,1.0
+k4,kappa_neighbor_NeighborDistance,-0.36267,-0.46189,-0.25683,0.0
+k4,kappa_neighbor_NeighborAlignment,0.60996,0.49547,0.71483,1.0
+k4,kappa_neighbor_Approach:FocalSpeed,0.20636,0.00193,0.40336,0.95312
+k4,kappa_neighbor_Approach:NeighborSpeed,-0.11736,-0.37143,0.11139,0.21262
+k4,kappa_neighbor_Approach:NeighborDistance,-0.24714,-0.37631,-0.10859,0.00188
+k4,kappa_neighbor_Approach:NeighborAlignment,0.50578,0.32082,0.6982,1.0
+k4,kappa_previous_Intercept,1.71729,1.55745,1.87539,1.0
+k4,kappa_previous_Approach,-0.54241,-0.77699,-0.30556,0.0
+k4,kappa_previous_FocalSpeed,1.13611,1.02598,1.23398,1.0
+k4,kappa_previous_Approach:FocalSpeed,-0.39426,-0.57587,-0.24393,0.0
+k4,kappa_neighbor_Intercept_sd,0.34601,0.23521,0.45003,1.0
+k4,kappa_neighbor_Approach_sd,0.24644,0.05817,0.41791,1.0
+k4,kappa_previous_Intercept_sd,0.56012,0.41624,0.70919,1.0
+k4,kappa_previous_Approach_sd,0.66447,0.42803,0.90805,1.0
+k4,"kappa_group, observation066, 1",0.77295,0.48706,1.0607,1.0
+k4,"kappa_group, observation066, 0",0.18788,0.07551,0.30366,1.0
+k4,"kappa_group, observation074, 1",1.23365,0.99376,1.47394,1.0
+k4,"kappa_group, observation074, 0",0.28962,0.08051,0.48413,1.0
+k4,"kappa_group, observation083, 1",3.21424,1.50116,4.91344,1.0
+k4,"kappa_group, observation083, 0",0.15164,0.04282,0.2433,1.0
+k4,"kappa_group, observation088, 1",0.49716,0.32108,0.67989,1.0
+k4,"kappa_group, observation088, 0",0.1897,0.10847,0.26335,1.0
+k4,kappa_group_FocalSpeed,-0.42225,-0.55006,-0.29579,0.0
+k6,kappa_neighbor_Intercept,1.71938,1.56049,1.88531,1.0
+k6,kappa_neighbor_Approach,-0.8979,-1.11376,-0.66574,0.0
+k6,kappa_neighbor_FocalSpeed,0.28003,0.17104,0.39057,1.0
+k6,kappa_neighbor_NeighborSpeed,0.56636,0.41997,0.72552,1.0
+k6,kappa_neighbor_NeighborDistance,-0.38741,-0.5026,-0.28375,0.0
+k6,kappa_neighbor_NeighborAlignment,0.55639,0.4588,0.66051,1.0
+k6,kappa_neighbor_Approach:FocalSpeed,0.24611,0.04348,0.42198,0.98262
+k6,kappa_neighbor_Approach:NeighborSpeed,-0.26376,-0.48827,-0.03449,0.02875
+k6,kappa_neighbor_Approach:NeighborDistance,-0.21774,-0.36153,-0.0819,0.004
+k6,kappa_neighbor_Approach:NeighborAlignment,0.71137,0.51763,0.91944,1.0
+k6,kappa_previous_Intercept,1.72236,1.56647,1.88221,1.0
+k6,kappa_previous_Approach,-0.52043,-0.75137,-0.27153,0.00012
+k6,kappa_previous_FocalSpeed,1.11958,1.01993,1.22018,1.0
+k6,kappa_previous_Approach:FocalSpeed,-0.33485,-0.50535,-0.18372,0.0005
+k6,kappa_neighbor_Intercept_sd,0.37122,0.26449,0.47621,1.0
+k6,kappa_neighbor_Approach_sd,0.20702,0.00579,0.34346,1.0
+k6,kappa_previous_Intercept_sd,0.55853,0.41023,0.70916,1.0
+k6,kappa_previous_Approach_sd,0.6767,0.42779,0.9001,1.0
+k6,"kappa_group, observation066, 1",0.72046,0.45286,1.00284,1.0
+k6,"kappa_group, observation066, 0",0.20506,0.07995,0.31752,1.0
+k6,"kappa_group, observation074, 1",1.15843,0.91989,1.37669,1.0
+k6,"kappa_group, observation074, 0",0.27667,0.08008,0.46633,1.0
+k6,"kappa_group, observation083, 1",3.22087,1.48959,4.91963,1.0
+k6,"kappa_group, observation083, 0",0.16329,0.06441,0.26576,1.0
+k6,"kappa_group, observation088, 1",0.47734,0.31124,0.65616,1.0
+k6,"kappa_group, observation088, 0",0.15359,0.07996,0.22646,1.0
+k6,kappa_group_FocalSpeed,-0.43465,-0.56294,-0.30893,0.0
+k8,kappa_neighbor_Intercept,1.72098,1.54455,1.88573,1.0
+k8,kappa_neighbor_Approach,-1.06343,-1.30879,-0.81511,0.0
+k8,kappa_neighbor_FocalSpeed,0.26818,0.16109,0.37321,1.0
+k8,kappa_neighbor_NeighborSpeed,0.57434,0.41474,0.74099,1.0
+k8,kappa_neighbor_NeighborDistance,-0.36427,-0.47515,-0.25048,0.0
+k8,kappa_neighbor_NeighborAlignment,0.53458,0.43472,0.63456,1.0
+k8,kappa_neighbor_Approach:FocalSpeed,0.22554,0.0383,0.40207,0.97575
+k8,kappa_neighbor_Approach:NeighborSpeed,-0.39774,-0.63894,-0.18071,0.00238
+k8,kappa_neighbor_Approach:NeighborDistance,-0.15508,-0.30154,-0.01223,0.03712
+k8,kappa_neighbor_Approach:NeighborAlignment,0.91079,0.68614,1.11415,1.0
+k8,kappa_previous_Intercept,1.7317,1.57449,1.88535,1.0
+k8,kappa_previous_Approach,-0.47013,-0.69188,-0.2336,0.00012
+k8,kappa_previous_FocalSpeed,1.10382,1.01018,1.2043,1.0
+k8,kappa_previous_Approach:FocalSpeed,-0.28562,-0.44553,-0.13471,0.0015
+k8,kappa_neighbor_Intercept_sd,0.35829,0.24961,0.46291,1.0
+k8,kappa_neighbor_Approach_sd,0.198,0.00083,0.33219,1.0
+k8,kappa_previous_Intercept_sd,0.54785,0.40298,0.6977,1.0
+k8,kappa_previous_Approach_sd,0.64378,0.419,0.87048,1.0
+k8,"kappa_group, observation066, 1",0.69461,0.42839,0.96176,1.0
+k8,"kappa_group, observation066, 0",0.20796,0.08608,0.32759,1.0
+k8,"kappa_group, observation074, 1",1.10158,0.87711,1.32002,1.0
+k8,"kappa_group, observation074, 0",0.2835,0.08391,0.48051,1.0
+k8,"kappa_group, observation083, 1",3.27087,1.49346,4.96796,1.0
+k8,"kappa_group, observation083, 0",0.15488,0.05521,0.25586,1.0
+k8,"kappa_group, observation088, 1",0.44759,0.27937,0.61339,1.0
+k8,"kappa_group, observation088, 0",0.13868,0.06703,0.21103,1.0
+k8,kappa_group_FocalSpeed,-0.42753,-0.55865,-0.30034,0.0
+k12,kappa_neighbor_Intercept,1.60334,1.43296,1.77978,1.0
+k12,kappa_neighbor_Approach,-0.87246,-1.12013,-0.63649,0.0
+k12,kappa_neighbor_FocalSpeed,0.22786,0.12576,0.33797,0.99988
+k12,kappa_neighbor_NeighborSpeed,0.541,0.36373,0.70204,1.0
+k12,kappa_neighbor_NeighborDistance,-0.29199,-0.39733,-0.18652,0.0
+k12,kappa_neighbor_NeighborAlignment,0.51559,0.41641,0.61699,1.0
+k12,kappa_neighbor_Approach:FocalSpeed,0.13278,-0.05108,0.3005,0.89375
+k12,kappa_neighbor_Approach:NeighborSpeed,-0.44024,-0.67096,-0.22538,0.001
+k12,kappa_neighbor_Approach:NeighborDistance,-0.12568,-0.26394,0.01458,0.067
+k12,kappa_neighbor_Approach:NeighborAlignment,0.81395,0.62425,1.00871,1.0
+k12,kappa_previous_Intercept,1.73921,1.59144,1.89162,1.0
+k12,kappa_previous_Approach,-0.46367,-0.68025,-0.24943,0.00038
+k12,kappa_previous_FocalSpeed,1.08627,0.99188,1.17963,1.0
+k12,kappa_previous_Approach:FocalSpeed,-0.18621,-0.3439,-0.02787,0.028
+k12,kappa_neighbor_Intercept_sd,0.33464,0.24053,0.43469,1.0
+k12,kappa_neighbor_Approach_sd,0.17149,0.00099,0.29914,1.0
+k12,kappa_previous_Intercept_sd,0.5314,0.38642,0.6697,1.0
+k12,kappa_previous_Approach_sd,0.59129,0.37206,0.79393,1.0
+k12,"kappa_group, observation066, 1",0.79099,0.51917,1.07509,1.0
+k12,"kappa_group, observation066, 0",0.21086,0.08686,0.33555,1.0
+k12,"kappa_group, observation074, 1",1.05753,0.84119,1.26262,1.0
+k12,"kappa_group, observation074, 0",0.26974,0.08046,0.45668,1.0
+k12,"kappa_group, observation083, 1",3.33933,1.57089,5.06493,1.0
+k12,"kappa_group, observation083, 0",0.15392,0.0538,0.25184,1.0
+k12,"kappa_group, observation088, 1",0.40486,0.23767,0.5602,1.0
+k12,"kappa_group, observation088, 0",0.13178,0.06059,0.20225,1.0
+k12,kappa_group_FocalSpeed,-0.4349,-0.56545,-0.30151,0.0
+all,kappa_neighbor_Intercept,1.51967,1.34499,1.69622,1.0
+all,kappa_neighbor_Approach,-0.86677,-1.1108,-0.61385,0.0
+all,kappa_neighbor_FocalSpeed,0.22276,0.11918,0.32854,0.9995
+all,kappa_neighbor_NeighborSpeed,0.4809,0.30044,0.63916,1.0
+all,kappa_neighbor_NeighborDistance,-0.24964,-0.35531,-0.14203,0.0
+all,kappa_neighbor_NeighborAlignment,0.53008,0.42912,0.63213,1.0
+all,kappa_neighbor_Approach:FocalSpeed,0.00839,-0.15232,0.18465,0.532
+all,kappa_neighbor_Approach:NeighborSpeed,-0.44405,-0.66227,-0.21819,0.00062
+all,kappa_neighbor_Approach:NeighborDistance,-0.14227,-0.28039,0.00562,0.0505
+all,kappa_neighbor_Approach:NeighborAlignment,0.90419,0.71669,1.10229,1.0
+all,kappa_previous_Intercept,1.73824,1.59303,1.90291,1.0
+all,kappa_previous_Approach,-0.49316,-0.71782,-0.2763,0.00012
+all,kappa_previous_FocalSpeed,1.07314,0.97761,1.16231,1.0
+all,kappa_previous_Approach:FocalSpeed,-0.05802,-0.20932,0.10161,0.26462
+all,kappa_neighbor_Intercept_sd,0.35966,0.25528,0.45474,1.0
+all,kappa_neighbor_Approach_sd,0.15459,0.00074,0.28012,1.0
+all,kappa_previous_Intercept_sd,0.53801,0.39213,0.69469,1.0
+all,kappa_previous_Approach_sd,0.57952,0.35033,0.80873,1.0
+all,"kappa_group, observation066, 1",0.90826,0.60292,1.19679,1.0
+all,"kappa_group, observation066, 0",0.2282,0.09618,0.36405,1.0
+all,"kappa_group, observation074, 1",1.07231,0.85545,1.278,1.0
+all,"kappa_group, observation074, 0",0.28626,0.08611,0.49114,1.0
+all,"kappa_group, observation083, 1",3.61472,1.74348,5.40493,1.0
+all,"kappa_group, observation083, 0",0.15813,0.04882,0.25736,1.0
+all,"kappa_group, observation088, 1",0.38619,0.22675,0.53913,1.0
+all,"kappa_group, observation088, 0",0.10662,0.03706,0.17544,1.0
+all,kappa_group_FocalSpeed,-0.40955,-0.54491,-0.27359,0.0
+heading3,kappa_neighbor_Intercept,1.77953,1.58071,1.97781,1.0
+heading3,kappa_neighbor_Approach,-0.68184,-0.9327,-0.45357,0.0
+heading3,kappa_neighbor_FocalSpeed,0.40045,0.28261,0.51832,1.0
+heading3,kappa_neighbor_NeighborSpeed,0.61735,0.43027,0.80803,1.0
+heading3,kappa_neighbor_NeighborDistance,-0.34535,-0.45789,-0.23166,0.0
+heading3,kappa_neighbor_NeighborAlignment,0.48338,0.36669,0.59763,1.0
+heading3,kappa_neighbor_Approach:FocalSpeed,0.22766,0.04643,0.40273,0.97962
+heading3,kappa_neighbor_Approach:NeighborSpeed,-0.18884,-0.4357,0.03869,0.09538
+heading3,kappa_neighbor_Approach:NeighborDistance,-0.20179,-0.34113,-0.05504,0.01075
+heading3,kappa_neighbor_Approach:NeighborAlignment,0.23773,0.07261,0.40699,0.98838
+heading3,kappa_previous_Intercept,1.7207,1.56869,1.87682,1.0
+heading3,kappa_previous_Approach,-0.53064,-0.75069,-0.28688,0.0
+heading3,kappa_previous_FocalSpeed,1.08311,0.98971,1.18228,1.0
+heading3,kappa_previous_Approach:FocalSpeed,-0.27725,-0.44111,-0.12,0.0025
+heading3,kappa_neighbor_Intercept_sd,0.50007,0.37552,0.6345,1.0
+heading3,kappa_neighbor_Approach_sd,0.3726,0.20533,0.53214,1.0
+heading3,kappa_previous_Intercept_sd,0.54485,0.3957,0.69645,1.0
+heading3,kappa_previous_Approach_sd,0.64175,0.39597,0.88097,1.0
+heading3,"kappa_group, observation066, 1",0.85258,0.55187,1.16883,1.0
+heading3,"kappa_group, observation066, 0",0.22972,0.1037,0.35867,1.0
+heading3,"kappa_group, observation074, 1",1.33556,1.09533,1.58433,1.0
+heading3,"kappa_group, observation074, 0",0.33734,0.093,0.55099,1.0
+heading3,"kappa_group, observation083, 1",3.60105,1.65251,5.39401,1.0
+heading3,"kappa_group, observation083, 0",0.16453,0.06062,0.27674,1.0
+heading3,"kappa_group, observation088, 1",0.50722,0.33527,0.68752,1.0
+heading3,"kappa_group, observation088, 0",0.21819,0.13356,0.29932,1.0
+heading3,kappa_group_FocalSpeed,-0.37353,-0.49447,-0.24953,0.0
+half_second_before,kappa_neighbor_Intercept,1.0778,0.81677,1.3188,1.0
+half_second_before,kappa_neighbor_Approach,-0.73635,-1.09359,-0.3557,0.00025
+half_second_before,kappa_neighbor_FocalSpeed,0.06618,-0.12172,0.24754,0.71875
+half_second_before,kappa_neighbor_NeighborSpeed,1.2375,1.03674,1.44951,1.0
+half_second_before,kappa_neighbor_NeighborDistance,0.07458,-0.03145,0.18489,0.87075
+half_second_before,kappa_neighbor_NeighborAlignment,0.8268,0.66683,0.98807,1.0
+half_second_before,kappa_neighbor_Approach:FocalSpeed,0.09401,-0.15068,0.34197,0.7365
+half_second_before,kappa_neighbor_Approach:NeighborSpeed,-0.59611,-0.87804,-0.32485,0.00025
+half_second_before,kappa_neighbor_Approach:NeighborDistance,-0.15608,-0.30539,-0.0054,0.04325
+half_second_before,kappa_neighbor_Approach:NeighborAlignment,0.68667,0.41581,0.99354,1.0
+half_second_before,kappa_previous_Intercept,1.54455,1.39269,1.70299,1.0
+half_second_before,kappa_previous_Approach,-0.43625,-0.67484,-0.18901,0.00088
+half_second_before,kappa_previous_FocalSpeed,0.85983,0.76518,0.96805,1.0
+half_second_before,kappa_previous_Approach:FocalSpeed,-0.21399,-0.38385,-0.03113,0.02175
+half_second_before,kappa_neighbor_Intercept_sd,0.64212,0.4518,0.82282,1.0
+half_second_before,kappa_neighbor_Approach_sd,0.74308,0.51011,0.9685,1.0
+half_second_before,kappa_previous_Intercept_sd,0.54232,0.39902,0.68781,1.0
+half_second_before,kappa_previous_Approach_sd,0.66093,0.4365,0.88911,1.0
+half_second_before,"kappa_group, observation066, 1",0.87586,0.47816,1.25743,1.0
+half_second_before,"kappa_group, observation066, 0",0.1716,0.04139,0.28667,1.0
+half_second_before,"kappa_group, observation074, 1",1.50744,1.27611,1.72013,1.0
+half_second_before,"kappa_group, observation074, 0",0.4489,0.09414,0.75994,1.0
+half_second_before,"kappa_group, observation083, 1",4.35,2.34995,6.21435,1.0
+half_second_before,"kappa_group, observation083, 0",0.16142,0.03943,0.27571,1.0
+half_second_before,"kappa_group, observation088, 1",0.69553,0.48353,0.88609,1.0
+half_second_before,"kappa_group, observation088, 0",0.27839,0.17793,0.37289,1.0
+half_second_before,kappa_group_FocalSpeed,-0.31343,-0.43311,-0.19146,0.0
+previous_step,kappa_neighbor_Intercept,0.07969,-0.32886,0.52678,0.6365
+previous_step,kappa_neighbor_Approach,-1.73338,-2.38913,-1.13372,0.0
+previous_step,kappa_neighbor_FocalSpeed,0.63632,0.27277,0.97959,0.99988
+previous_step,kappa_neighbor_NeighborSpeed,1.09942,0.81117,1.40649,1.0
+previous_step,kappa_neighbor_NeighborDistance,0.10012,-0.04529,0.23756,0.87912
+previous_step,kappa_neighbor_NeighborAlignment,1.7093,1.19226,2.19384,1.0
+previous_step,kappa_neighbor_Approach:FocalSpeed,0.80859,0.26218,1.32339,0.99125
+previous_step,kappa_neighbor_Approach:NeighborSpeed,-1.14134,-1.65613,-0.61177,0.0015
+previous_step,kappa_neighbor_Approach:NeighborDistance,0.18653,-0.01426,0.39481,0.92925
+previous_step,kappa_neighbor_Approach:NeighborAlignment,1.19384,0.52729,1.83368,0.99838
+previous_step,kappa_previous_Intercept,1.51786,1.39364,1.64035,1.0
+previous_step,kappa_previous_Approach,-0.00524,-0.17055,0.16212,0.48812
+previous_step,kappa_previous_FocalSpeed,0.65631,0.57974,0.73134,1.0
+previous_step,kappa_previous_Approach:FocalSpeed,-0.18169,-0.30648,-0.06212,0.00812
+previous_step,kappa_neighbor_Intercept_sd,1.06512,0.77815,1.33834,1.0
+previous_step,kappa_neighbor_Approach_sd,0.86149,0.47037,1.24053,1.0
+previous_step,kappa_previous_Intercept_sd,0.40398,0.2796,0.51147,1.0
+previous_step,kappa_previous_Approach_sd,0.46498,0.30769,0.64199,1.0
+previous_step,"kappa_group, observation066, 1",0.78741,0.40404,1.16174,1.0
+previous_step,"kappa_group, observation066, 0",0.25825,0.12077,0.39021,1.0
+previous_step,"kappa_group, observation074, 1",1.4017,1.18032,1.59903,1.0
+previous_step,"kappa_group, observation074, 0",0.43893,0.14304,0.75987,1.0
+previous_step,"kappa_group, observation083, 1",4.35313,2.3173,6.30197,1.0
+previous_step,"kappa_group, observation083, 0",0.1785,0.0459,0.29172,1.0
+previous_step,"kappa_group, observation088, 1",0.87203,0.65074,1.07542,1.0
+previous_step,"kappa_group, observation088, 0",0.29233,0.19125,0.39346,1.0
+previous_step,kappa_group_FocalSpeed,-0.25992,-0.38935,-0.12346,0.00075
+alignment_r,kappa_neighbor_Intercept,1.69983,1.53093,1.87224,1.0
+alignment_r,kappa_neighbor_Approach,-1.17569,-1.47609,-0.89143,0.0
+alignment_r,kappa_neighbor_FocalSpeed,0.35314,0.22447,0.47636,1.0
+alignment_r,kappa_neighbor_NeighborAlignment,0.89143,0.63808,1.14795,1.0
+alignment_r,kappa_neighbor_NeighborSpeed,0.79481,0.63461,0.93956,1.0
+alignment_r,kappa_neighbor_NeighborDistance,-0.43365,-0.53067,-0.33063,0.0
+alignment_r,kappa_neighbor_Approach:FocalSpeed,0.10172,-0.10868,0.31464,0.78838
+alignment_r,kappa_neighbor_Approach:NeighborAlignment,1.57264,1.04058,2.1286,1.0
+alignment_r,kappa_neighbor_Approach:NeighborSpeed,-0.08988,-0.3361,0.15899,0.2685
+alignment_r,kappa_neighbor_Approach:NeighborDistance,-0.29634,-0.4281,-0.16314,0.00038
+alignment_r,kappa_previous_Intercept,1.7088,1.55223,1.87453,1.0
+alignment_r,kappa_previous_Approach,-0.51092,-0.73205,-0.28217,0.0
+alignment_r,kappa_previous_FocalSpeed,1.11996,1.02375,1.22848,1.0
+alignment_r,kappa_previous_Approach:FocalSpeed,-0.4038,-0.56563,-0.24258,0.0
+alignment_r,kappa_neighbor_Intercept_sd,0.3702,0.25771,0.49506,1.0
+alignment_r,kappa_neighbor_Approach_sd,0.36708,0.20998,0.5205,1.0
+alignment_r,kappa_previous_Intercept_sd,0.5659,0.40362,0.70734,1.0
+alignment_r,kappa_previous_Approach_sd,0.61396,0.38435,0.85605,1.0
+alignment_r,"kappa_group, observation066, 0",0.22542,0.10042,0.34424,1.0
+alignment_r,"kappa_group, observation066, 1",0.80982,0.49658,1.10245,1.0
+alignment_r,"kappa_group, observation074, 0",0.36215,0.10542,0.59736,1.0
+alignment_r,"kappa_group, observation074, 1",1.30059,1.04554,1.54026,1.0
+alignment_r,"kappa_group, observation083, 0",0.18355,0.07108,0.29591,1.0
+alignment_r,"kappa_group, observation083, 1",3.47108,1.69393,5.28872,1.0
+alignment_r,"kappa_group, observation088, 0",0.22754,0.13769,0.31298,1.0
+alignment_r,"kappa_group, observation088, 1",0.52378,0.34715,0.71554,1.0
+alignment_r,kappa_group_FocalSpeed,-0.37506,-0.49699,-0.24733,0.0
+speed_squared,kappa_neighbor_Intercept,1.8128,1.64231,1.98509,1.0
+speed_squared,kappa_neighbor_Approach,-0.65133,-0.87865,-0.43166,0.0
+speed_squared,kappa_neighbor_FocalSpeed,0.36899,0.16041,0.57728,0.99712
+speed_squared,kappa_neighbor_NeighborSpeed,0.74428,0.59454,0.90245,1.0
+speed_squared,kappa_neighbor_NeighborDistance,-0.40033,-0.50092,-0.29878,0.0
+speed_squared,kappa_neighbor_NeighborAlignment,0.67816,0.54484,0.81065,1.0
+speed_squared,kappa_neighbor_FocalSpeedSquared,0.04545,-0.08967,0.18641,0.71938
+speed_squared,kappa_neighbor_Approach:FocalSpeed,0.1205,-0.12963,0.38518,0.77688
+speed_squared,kappa_neighbor_Approach:NeighborSpeed,-0.16661,-0.39675,0.07395,0.12275
+speed_squared,kappa_neighbor_Approach:NeighborDistance,-0.28748,-0.42421,-0.15526,0.00012
+speed_squared,kappa_neighbor_Approach:NeighborAlignment,0.44134,0.23563,0.64103,0.99975
+speed_squared,kappa_neighbor_Approach:FocalSpeedSquared,0.02049,-0.16898,0.20616,0.56988
+speed_squared,kappa_previous_Intercept,1.54899,1.36607,1.74819,1.0
+speed_squared,kappa_previous_Approach,-0.35462,-0.6335,-0.09006,0.01525
+speed_squared,kappa_previous_FocalSpeed,0.89069,0.70225,1.06499,1.0
+speed_squared,kappa_previous_FocalSpeedSquared,-0.30748,-0.49797,-0.10167,0.00188
+speed_squared,kappa_previous_Approach:FocalSpeed,-0.13286,-0.34261,0.07191,0.147
+speed_squared,kappa_previous_Approach:FocalSpeedSquared,0.75343,0.50663,1.00621,1.0
+speed_squared,kappa_neighbor_Intercept_sd,0.37884,0.25834,0.48593,1.0
+speed_squared,kappa_neighbor_Approach_sd,0.33573,0.18317,0.50208,1.0
+speed_squared,kappa_previous_Intercept_sd,0.51878,0.36843,0.66039,1.0
+speed_squared,kappa_previous_Approach_sd,0.70925,0.4498,0.95241,1.0
+speed_squared,"kappa_group, observation066, 1",0.90698,0.60442,1.21695,1.0
+speed_squared,"kappa_group, observation066, 0",0.22196,0.10532,0.34563,1.0
+speed_squared,"kappa_group, observation074, 1",1.33845,1.09782,1.59626,1.0
+speed_squared,"kappa_group, observation074, 0",0.36296,0.12981,0.60481,1.0
+speed_squared,"kappa_group, observation083, 1",3.53368,1.67082,5.25588,1.0
+speed_squared,"kappa_group, observation083, 0",0.18399,0.06364,0.2927,1.0
+speed_squared,"kappa_group, observation088, 1",0.50721,0.32542,0.689,1.0
+speed_squared,"kappa_group, observation088, 0",0.23203,0.14472,0.31748,1.0
+speed_squared,kappa_group_FocalSpeed,-0.38219,-0.50498,-0.25367,0.0
+softplus,kappa_neighbor_Intercept,7.00571,5.90736,8.05971,1.0
+softplus,kappa_neighbor_Approach,-11.33542,-15.52829,-6.83403,0.0
+softplus,kappa_neighbor_FocalSpeed,1.24765,0.6997,1.76262,1.0
+softplus,kappa_neighbor_NeighborSpeed,3.60287,2.71312,4.49762,1.0
+softplus,kappa_neighbor_NeighborDistance,-1.94636,-2.56736,-1.34271,0.0
+softplus,kappa_neighbor_NeighborAlignment,2.69375,2.0334,3.42148,1.0
+softplus,kappa_neighbor_Approach:FocalSpeed,7.04119,4.24656,9.72821,0.99988
+softplus,kappa_neighbor_Approach:NeighborSpeed,4.89643,0.74004,8.93203,0.99112
+softplus,kappa_neighbor_Approach:NeighborDistance,-8.37204,-10.80476,-5.77707,0.0
+softplus,kappa_neighbor_Approach:NeighborAlignment,14.05188,11.10327,16.99422,1.0
+softplus,kappa_previous_Intercept,5.8536,5.26989,6.42099,1.0
+softplus,kappa_previous_Approach,-1.1678,-1.96525,-0.3818,0.01125
+softplus,kappa_previous_FocalSpeed,3.35771,2.89168,3.80836,1.0
+softplus,kappa_previous_Approach:FocalSpeed,-1.84212,-2.44814,-1.26756,0.0
+softplus,kappa_neighbor_Intercept_sd,2.12543,1.3673,2.87151,1.0
+softplus,kappa_neighbor_Approach_sd,8.33027,6.42468,10.31107,1.0
+softplus,kappa_previous_Intercept_sd,1.50958,0.95982,2.03095,1.0
+softplus,kappa_previous_Approach_sd,1.96565,1.06974,2.88277,1.0
+softplus,"kappa_group, observation066, 1",0.63024,0.31386,0.953,1.0
+softplus,"kappa_group, observation066, 0",0.2365,0.12109,0.34771,1.0
+softplus,"kappa_group, observation074, 1",1.31638,1.07402,1.56059,1.0
+softplus,"kappa_group, observation074, 0",0.35016,0.12398,0.56864,1.0
+softplus,"kappa_group, observation083, 1",3.05305,1.36069,4.71054,1.0
+softplus,"kappa_group, observation083, 0",0.20067,0.09443,0.31282,1.0
+softplus,"kappa_group, observation088, 1",0.65109,0.4497,0.83917,1.0
+softplus,"kappa_group, observation088, 0",0.25854,0.16888,0.33858,1.0
+softplus,kappa_group_FocalSpeed,-0.42842,-0.54628,-0.30912,0.0
+shift10cm,kappa_neighbor_Intercept,1.82145,1.67593,1.98413,1.0
+shift10cm,kappa_neighbor_Approach,-0.69452,-0.90929,-0.49115,0.0
+shift10cm,kappa_neighbor_FocalSpeed,0.3208,0.19444,0.44357,1.0
+shift10cm,kappa_neighbor_NeighborSpeed,0.78335,0.62805,0.93801,1.0
+shift10cm,kappa_neighbor_NeighborDistance,-0.42014,-0.52097,-0.32002,0.0
+shift10cm,kappa_neighbor_NeighborAlignment,0.67877,0.54864,0.80414,1.0
+shift10cm,kappa_neighbor_Approach:FocalSpeed,0.12464,-0.07944,0.34058,0.83562
+shift10cm,kappa_neighbor_Approach:NeighborSpeed,-0.12902,-0.37048,0.11918,0.196
+shift10cm,kappa_neighbor_Approach:NeighborDistance,-0.26423,-0.39133,-0.13071,0.00075
+shift10cm,kappa_neighbor_Approach:NeighborAlignment,0.44054,0.23289,0.62926,0.9995
+shift10cm,kappa_previous_Intercept,1.70611,1.54811,1.86652,1.0
+shift10cm,kappa_previous_Approach,-0.5462,-0.77818,-0.3129,0.0
+shift10cm,kappa_previous_FocalSpeed,1.1233,1.01505,1.22315,1.0
+shift10cm,kappa_previous_Approach:FocalSpeed,-0.39889,-0.56164,-0.23026,0.0
+shift10cm,kappa_neighbor_Intercept_sd,0.37016,0.25836,0.48414,1.0
+shift10cm,kappa_neighbor_Approach_sd,0.34654,0.19097,0.49536,1.0
+shift10cm,kappa_previous_Intercept_sd,0.56233,0.41525,0.7133,1.0
+shift10cm,kappa_previous_Approach_sd,0.64314,0.40431,0.88535,1.0
+shift10cm,"kappa_group, observation066, 1",0.84444,0.53738,1.147,1.0
+shift10cm,"kappa_group, observation066, 0",0.22227,0.09516,0.34266,1.0
+shift10cm,"kappa_group, observation074, 1",1.32051,1.06909,1.56603,1.0
+shift10cm,"kappa_group, observation074, 0",0.35483,0.11163,0.57982,1.0
+shift10cm,"kappa_group, observation083, 1",3.44787,1.62265,5.16621,1.0
+shift10cm,"kappa_group, observation083, 0",0.18403,0.06707,0.29481,1.0
+shift10cm,"kappa_group, observation088, 1",0.52053,0.33668,0.70356,1.0
+shift10cm,"kappa_group, observation088, 0",0.22855,0.14505,0.31382,1.0
+shift10cm,kappa_group_FocalSpeed,-0.37476,-0.4946,-0.24542,0.0
+step2m,kappa_neighbor_Intercept,1.39759,1.27264,1.52542,1.0
+step2m,kappa_neighbor_Approach,-0.64729,-0.8326,-0.451,0.0
+step2m,kappa_neighbor_FocalSpeed,0.18496,0.09804,0.27349,1.0
+step2m,kappa_neighbor_NeighborSpeed,0.85321,0.72766,0.97352,1.0
+step2m,kappa_neighbor_NeighborDistance,-0.38353,-0.46111,-0.30492,0.0
+step2m,kappa_neighbor_NeighborAlignment,0.6204,0.52869,0.71192,1.0
+step2m,kappa_neighbor_Approach:FocalSpeed,-0.03369,-0.17804,0.10305,0.35062
+step2m,kappa_neighbor_Approach:NeighborSpeed,0.09465,-0.08839,0.28131,0.80175
+step2m,kappa_neighbor_Approach:NeighborDistance,-0.33062,-0.44097,-0.2192,0.0
+step2m,kappa_neighbor_Approach:NeighborAlignment,0.27559,0.11937,0.42442,0.99838
+step2m,kappa_previous_Intercept,2.32794,2.19306,2.45425,1.0
+step2m,kappa_previous_Approach,-0.13198,-0.2803,-0.00042,0.05625
+step2m,kappa_previous_FocalSpeed,0.96779,0.92556,1.0141,1.0
+step2m,kappa_previous_Approach:FocalSpeed,0.35823,0.2808,0.44098,1.0
+step2m,kappa_neighbor_Intercept_sd,0.35031,0.23938,0.45405,1.0
+step2m,kappa_neighbor_Approach_sd,0.35245,0.21965,0.49283,1.0
+step2m,kappa_previous_Intercept_sd,0.54445,0.44042,0.64379,1.0
+step2m,kappa_previous_Approach_sd,0.45013,0.32747,0.5665,1.0
+step2m,"kappa_group, observation066, 1",0.36189,0.1372,0.57722,1.0
+step2m,"kappa_group, observation066, 0",0.13616,0.04033,0.22676,1.0
+step2m,"kappa_group, observation074, 1",0.83945,0.68545,0.98843,1.0
+step2m,"kappa_group, observation074, 0",0.29489,0.11465,0.46839,1.0
+step2m,"kappa_group, observation083, 1",1.75237,0.91765,2.55002,1.0
+step2m,"kappa_group, observation083, 0",0.09068,0.01577,0.15673,1.0
+step2m,"kappa_group, observation088, 1",0.40862,0.27646,0.53106,1.0
+step2m,"kappa_group, observation088, 0",0.16213,0.09585,0.22246,1.0
+step2m,kappa_group_FocalSpeed,-0.28882,-0.38945,-0.18995,0.0
+every2_0,kappa_neighbor_Intercept,1.71063,1.53428,1.9031,1.0
+every2_0,kappa_neighbor_Approach,-0.58987,-0.87292,-0.28693,0.00038
+every2_0,kappa_neighbor_FocalSpeed,0.32894,0.14428,0.51629,0.99775
+every2_0,kappa_neighbor_NeighborSpeed,0.8072,0.5781,1.0488,1.0
+every2_0,kappa_neighbor_NeighborDistance,-0.43395,-0.57152,-0.2871,0.0
+every2_0,kappa_neighbor_NeighborAlignment,0.7538,0.53282,0.96259,1.0
+every2_0,kappa_neighbor_Approach:FocalSpeed,0.09625,-0.21735,0.39448,0.698
+every2_0,kappa_neighbor_Approach:NeighborSpeed,-0.15952,-0.53572,0.20263,0.23575
+every2_0,kappa_neighbor_Approach:NeighborDistance,-0.20562,-0.38965,-0.01338,0.03612
+every2_0,kappa_neighbor_Approach:NeighborAlignment,0.37223,0.06245,0.66252,0.97588
+every2_0,kappa_previous_Intercept,1.63884,1.47716,1.80462,1.0
+every2_0,kappa_previous_Approach,-0.62101,-0.91211,-0.35102,0.0
+every2_0,kappa_previous_FocalSpeed,0.97687,0.84144,1.11142,1.0
+every2_0,kappa_previous_Approach:FocalSpeed,-0.19747,-0.41362,0.02854,0.07275
+every2_0,kappa_neighbor_Intercept_sd,0.26135,0.07119,0.45801,1.0
+every2_0,kappa_neighbor_Approach_sd,0.51597,0.33787,0.69051,1.0
+every2_0,kappa_previous_Intercept_sd,0.49927,0.35594,0.66308,1.0
+every2_0,kappa_previous_Approach_sd,0.55539,0.26564,0.84539,1.0
+every2_0,"kappa_group, observation066, 1",0.87814,0.44003,1.30375,1.0
+every2_0,"kappa_group, observation066, 0",0.36671,0.16424,0.58692,1.0
+every2_0,"kappa_group, observation074, 1",1.39513,1.04413,1.75753,1.0
+every2_0,"kappa_group, observation074, 0",1.04916,0.44419,1.6514,1.0
+every2_0,"kappa_group, observation083, 1",4.37746,1.94052,6.49355,1.0
+every2_0,"kappa_group, observation083, 0",0.16811,0.02271,0.30125,1.0
+every2_0,"kappa_group, observation088, 1",0.7519,0.47224,1.04696,1.0
+every2_0,"kappa_group, observation088, 0",0.37844,0.22771,0.52426,1.0
+every2_0,kappa_group_FocalSpeed,-0.22663,-0.36839,-0.081,0.00638
+every2_1,kappa_neighbor_Intercept,1.88001,1.68479,2.07303,1.0
+every2_1,kappa_neighbor_Approach,-0.74475,-1.00939,-0.4943,0.0
+every2_1,kappa_neighbor_FocalSpeed,0.30514,0.13724,0.48007,0.99838
+every2_1,kappa_neighbor_NeighborSpeed,0.75242,0.55122,0.93902,1.0
+every2_1,kappa_neighbor_NeighborDistance,-0.35118,-0.49535,-0.21703,0.0
+every2_1,kappa_neighbor_NeighborAlignment,0.65416,0.48155,0.81934,1.0
+every2_1,kappa_neighbor_Approach:FocalSpeed,0.11701,-0.16803,0.37744,0.75525
+every2_1,kappa_neighbor_Approach:NeighborSpeed,-0.10641,-0.42689,0.19531,0.28125
+every2_1,kappa_neighbor_Approach:NeighborDistance,-0.2898,-0.46974,-0.10469,0.00488
+every2_1,kappa_neighbor_Approach:NeighborAlignment,0.58333,0.29411,0.86952,0.99988
+every2_1,kappa_previous_Intercept,1.81569,1.61178,2.04117,1.0
+every2_1,kappa_previous_Approach,-0.588,-0.84684,-0.31695,0.0
+every2_1,kappa_previous_FocalSpeed,1.3592,1.20214,1.52785,1.0
+every2_1,kappa_previous_Approach:FocalSpeed,-0.61654,-0.8731,-0.36778,0.00038
+every2_1,kappa_neighbor_Intercept_sd,0.34181,0.22557,0.47167,1.0
+every2_1,kappa_neighbor_Approach_sd,0.16949,0.00036,0.31746,1.0
+every2_1,kappa_previous_Intercept_sd,0.74339,0.54242,0.95809,1.0
+every2_1,kappa_previous_Approach_sd,0.55183,0.1606,0.91626,1.0
+every2_1,"kappa_group, observation066, 1",1.05978,0.54006,1.54096,1.0
+every2_1,"kappa_group, observation066, 0",0.2004,0.03362,0.34369,1.0
+every2_1,"kappa_group, observation074, 1",1.36647,1.02329,1.74714,1.0
+every2_1,"kappa_group, observation074, 0",0.44075,0.06691,0.82572,1.0
+every2_1,"kappa_group, observation083, 1",3.15534,0.97124,5.34187,1.0
+every2_1,"kappa_group, observation083, 0",0.32339,0.12858,0.51429,1.0
+every2_1,"kappa_group, observation088, 1",0.46074,0.22001,0.70766,1.0
+every2_1,"kappa_group, observation088, 0",0.17051,0.05651,0.28743,1.0
+every2_1,kappa_group_FocalSpeed,-0.34605,-0.54241,-0.16237,0.00225
+every4_0,kappa_neighbor_Intercept,1.79418,1.5857,2.03029,1.0
+every4_0,kappa_neighbor_Approach,-0.65523,-1.04363,-0.26018,0.00213
+every4_0,kappa_neighbor_FocalSpeed,0.10725,-0.14958,0.35681,0.76425
+every4_0,kappa_neighbor_NeighborSpeed,1.04717,0.71082,1.3734,1.0
+every4_0,kappa_neighbor_NeighborDistance,-0.31441,-0.50412,-0.12771,0.00262
+every4_0,kappa_neighbor_NeighborAlignment,0.804,0.53372,1.05421,1.0
+every4_0,kappa_neighbor_Approach:FocalSpeed,0.23024,-0.20258,0.67508,0.80562
+every4_0,kappa_neighbor_Approach:NeighborSpeed,-0.31513,-0.85265,0.22006,0.16475
+every4_0,kappa_neighbor_Approach:NeighborDistance,-0.25748,-0.5134,0.00011,0.05238
+every4_0,kappa_neighbor_Approach:NeighborAlignment,0.38219,-0.01181,0.74953,0.94625
+every4_0,kappa_previous_Intercept,1.52959,1.33736,1.73279,1.0
+every4_0,kappa_previous_Approach,-0.45602,-0.87281,-0.06945,0.02225
+every4_0,kappa_previous_FocalSpeed,1.03511,0.82538,1.24051,1.0
+every4_0,kappa_previous_Approach:FocalSpeed,-0.36788,-0.6798,-0.05472,0.02938
+every4_0,kappa_neighbor_Intercept_sd,0.23869,0.00027,0.42883,1.0
+every4_0,kappa_neighbor_Approach_sd,0.57843,0.35546,0.81347,1.0
+every4_0,kappa_previous_Intercept_sd,0.49587,0.28021,0.70162,1.0
+every4_0,kappa_previous_Approach_sd,0.90557,0.56805,1.22923,1.0
+every4_0,"kappa_group, observation066, 1",0.68922,0.12864,1.19217,1.0
+every4_0,"kappa_group, observation066, 0",0.49512,0.2054,0.78368,1.0
+every4_0,"kappa_group, observation074, 1",1.09935,0.65877,1.54165,1.0
+every4_0,"kappa_group, observation074, 0",0.95168,0.3217,1.52406,1.0
+every4_0,"kappa_group, observation083, 1",3.25426,0.76772,5.61968,1.0
+every4_0,"kappa_group, observation083, 0",0.23625,0.03332,0.41449,1.0
+every4_0,"kappa_group, observation088, 1",0.68181,0.29546,1.07677,1.0
+every4_0,"kappa_group, observation088, 0",0.3347,0.16044,0.50555,1.0
+every4_0,kappa_group_FocalSpeed,-0.35844,-0.57461,-0.14073,0.00688
+every4_1,kappa_neighbor_Intercept,1.98674,1.74238,2.25378,1.0
+every4_1,kappa_neighbor_Approach,-1.00428,-1.38318,-0.61844,0.0
+every4_1,kappa_neighbor_FocalSpeed,0.09255,-0.16211,0.33302,0.73588
+every4_1,kappa_neighbor_NeighborSpeed,0.96454,0.6332,1.27959,1.0
+every4_1,kappa_neighbor_NeighborDistance,-0.67569,-0.89528,-0.4492,0.0
+every4_1,kappa_neighbor_NeighborAlignment,0.74875,0.5107,0.98089,1.0
+every4_1,kappa_neighbor_Approach:FocalSpeed,0.09169,-0.33778,0.49847,0.63675
+every4_1,kappa_neighbor_Approach:NeighborSpeed,-0.23897,-0.73288,0.25244,0.21288
+every4_1,kappa_neighbor_Approach:NeighborDistance,0.09715,-0.17138,0.38893,0.71
+every4_1,kappa_neighbor_Approach:NeighborAlignment,0.86273,0.42456,1.32262,0.9995
+every4_1,kappa_previous_Intercept,1.95525,1.73302,2.19888,1.0
+every4_1,kappa_previous_Approach,-0.9393,-1.43319,-0.45995,0.0
+every4_1,kappa_previous_FocalSpeed,1.4394,1.19839,1.6541,1.0
+every4_1,kappa_previous_Approach:FocalSpeed,-0.29716,-0.73552,0.12608,0.13112
+every4_1,kappa_neighbor_Intercept_sd,0.41164,0.25375,0.58012,1.0
+every4_1,kappa_neighbor_Approach_sd,0.2082,0.00016,0.3931,1.0
+every4_1,kappa_previous_Intercept_sd,0.67781,0.4345,0.90918,1.0
+every4_1,kappa_previous_Approach_sd,1.09003,0.65949,1.53452,1.0
+every4_1,"kappa_group, observation066, 1",1.03831,0.20199,1.79481,1.0
+every4_1,"kappa_group, observation066, 0",0.51261,0.19796,0.80727,1.0
+every4_1,"kappa_group, observation074, 1",1.38832,0.86857,1.89461,1.0
+every4_1,"kappa_group, observation074, 0",0.58017,0.03697,1.0769,1.0
+every4_1,"kappa_group, observation083, 1",3.635,0.75748,6.41991,1.0
+every4_1,"kappa_group, observation083, 0",0.34992,0.06884,0.60138,1.0
+every4_1,"kappa_group, observation088, 1",0.66481,0.27144,1.03035,1.0
+every4_1,"kappa_group, observation088, 0",0.19024,0.03047,0.34266,1.0
+every4_1,kappa_group_FocalSpeed,-0.26293,-0.50457,-0.0335,0.042
+every4_2,kappa_neighbor_Intercept,1.4762,1.15319,1.81221,1.0
+every4_2,kappa_neighbor_Approach,-0.42725,-0.85663,-0.00783,0.0515
+every4_2,kappa_neighbor_FocalSpeed,0.52302,0.21105,0.84624,0.99612
+every4_2,kappa_neighbor_NeighborSpeed,0.565,0.2024,0.93755,0.99412
+every4_2,kappa_neighbor_NeighborDistance,-0.50028,-0.75598,-0.25088,0.00025
+every4_2,kappa_neighbor_NeighborAlignment,0.79325,0.41311,1.20454,1.0
+every4_2,kappa_neighbor_Approach:FocalSpeed,0.0452,-0.41015,0.51299,0.57525
+every4_2,kappa_neighbor_Approach:NeighborSpeed,-0.06167,-0.59307,0.46585,0.41738
+every4_2,kappa_neighbor_Approach:NeighborDistance,-0.191,-0.498,0.0959,0.1455
+every4_2,kappa_neighbor_Approach:NeighborAlignment,0.41357,-0.09329,0.94635,0.90262
+every4_2,kappa_previous_Intercept,1.87473,1.66665,2.07412,1.0
+every4_2,kappa_previous_Approach,-0.9109,-1.23925,-0.56593,0.0
+every4_2,kappa_previous_FocalSpeed,0.96633,0.79562,1.15304,1.0
+every4_2,kappa_previous_Approach:FocalSpeed,-0.09318,-0.43284,0.2494,0.31575
+every4_2,kappa_neighbor_Intercept_sd,0.47982,0.26744,0.71485,1.0
+every4_2,kappa_neighbor_Approach_sd,0.29367,2e-05,0.52998,1.0
+every4_2,kappa_previous_Intercept_sd,0.55947,0.37156,0.76046,1.0
+every4_2,kappa_previous_Approach_sd,0.34457,9e-05,0.64588,1.0
+every4_2,"kappa_group, observation066, 1",1.35252,0.68797,2.04045,1.0
+every4_2,"kappa_group, observation066, 0",0.38233,0.06395,0.67414,1.0
+every4_2,"kappa_group, observation074, 1",1.93633,1.33689,2.54681,1.0
+every4_2,"kappa_group, observation074, 0",3.2312,1.02985,5.37897,1.0
+every4_2,"kappa_group, observation083, 1",4.36274,1.54155,7.06934,1.0
+every4_2,"kappa_group, observation083, 0",0.44189,0.07524,0.79148,1.0
+every4_2,"kappa_group, observation088, 1",1.03034,0.55559,1.45202,1.0
+every4_2,"kappa_group, observation088, 0",0.58392,0.25825,0.90709,1.0
+every4_2,kappa_group_FocalSpeed,0.0156,-0.16473,0.19156,0.54962
+every4_3,kappa_neighbor_Intercept,1.77677,1.50836,2.05331,1.0
+every4_3,kappa_neighbor_Approach,-0.38516,-0.73591,-0.03604,0.03738
+every4_3,kappa_neighbor_FocalSpeed,0.50953,0.19979,0.79688,0.99838
+every4_3,kappa_neighbor_NeighborSpeed,0.68368,0.41989,0.97724,1.0
+every4_3,kappa_neighbor_NeighborDistance,-0.18613,-0.39718,0.02422,0.0685
+every4_3,kappa_neighbor_NeighborAlignment,0.63198,0.3421,0.87261,1.0
+every4_3,kappa_neighbor_Approach:FocalSpeed,0.1125,-0.26818,0.52509,0.6905
+every4_3,kappa_neighbor_Approach:NeighborSpeed,-0.18045,-0.59743,0.20589,0.22725
+every4_3,kappa_neighbor_Approach:NeighborDistance,-0.43767,-0.71391,-0.19191,0.0035
+every4_3,kappa_neighbor_Approach:NeighborAlignment,0.31807,-0.06142,0.68659,0.9195
+every4_3,kappa_previous_Intercept,1.75881,1.54812,2.00139,1.0
+every4_3,kappa_previous_Approach,-0.63152,-0.95904,-0.31683,0.0005
+every4_3,kappa_previous_FocalSpeed,1.07565,0.8914,1.27648,1.0
+every4_3,kappa_previous_Approach:FocalSpeed,-0.47304,-0.77582,-0.14946,0.0075
+every4_3,kappa_neighbor_Intercept_sd,0.40299,0.24076,0.58587,1.0
+every4_3,kappa_neighbor_Approach_sd,0.17316,2e-05,0.34332,1.0
+every4_3,kappa_previous_Intercept_sd,0.64959,0.45917,0.83942,1.0
+every4_3,kappa_previous_Approach_sd,0.47802,0.01907,0.80698,1.0
+every4_3,"kappa_group, observation066, 1",1.71509,0.95951,2.42771,1.0
+every4_3,"kappa_group, observation066, 0",0.58722,0.14108,0.96436,1.0
+every4_3,"kappa_group, observation074, 1",1.4805,0.9343,2.04448,1.0
+every4_3,"kappa_group, observation074, 0",1.94496,0.47804,3.28568,1.0
+every4_3,"kappa_group, observation083, 1",3.37421,0.6873,5.93501,1.0
+every4_3,"kappa_group, observation083, 0",0.57824,0.15854,0.96622,1.0
+every4_3,"kappa_group, observation088, 1",0.53379,0.14805,0.89838,1.0
+every4_3,"kappa_group, observation088, 0",0.27998,0.05706,0.49362,1.0
+every4_3,kappa_group_FocalSpeed,-0.17707,-0.41896,0.08139,0.1285
+every8_0,kappa_neighbor_Intercept,1.71661,1.42969,2.01688,1.0
+every8_0,kappa_neighbor_Approach,-0.52733,-1.04529,0.00897,0.04862
+every8_0,kappa_neighbor_FocalSpeed,0.13125,-0.17964,0.44046,0.754
+every8_0,kappa_neighbor_NeighborSpeed,0.9905,0.58217,1.37486,1.0
+every8_0,kappa_neighbor_NeighborDistance,-0.36406,-0.60788,-0.12591,0.00488
+every8_0,kappa_neighbor_NeighborAlignment,0.85631,0.52638,1.18623,1.0
+every8_0,kappa_neighbor_Approach:FocalSpeed,0.08894,-0.46343,0.65428,0.61225
+every8_0,kappa_neighbor_Approach:NeighborSpeed,-0.25436,-0.90055,0.37833,0.25625
+every8_0,kappa_neighbor_Approach:NeighborDistance,-0.4176,-0.77193,-0.06892,0.02762
+every8_0,kappa_neighbor_Approach:NeighborAlignment,0.45822,-0.08388,1.02919,0.913
+every8_0,kappa_previous_Intercept,1.46277,1.24418,1.68318,1.0
+every8_0,kappa_previous_Approach,-0.4799,-1.14043,0.18819,0.09862
+every8_0,kappa_previous_FocalSpeed,1.07993,0.81227,1.32527,1.0
+every8_0,kappa_previous_Approach:FocalSpeed,-0.20761,-0.73243,0.34043,0.24138
+every8_0,kappa_neighbor_Intercept_sd,0.31207,8e-05,0.57137,1.0
+every8_0,kappa_neighbor_Approach_sd,0.86619,0.56401,1.17387,1.0
+every8_0,kappa_previous_Intercept_sd,0.30348,0.00214,0.54565,1.0
+every8_0,kappa_previous_Approach_sd,1.29769,0.78791,1.81582,1.0
+every8_0,"kappa_group, observation066, 1",1.13784,0.23959,2.00355,1.0
+every8_0,"kappa_group, observation066, 0",0.58757,0.20075,0.99061,1.0
+every8_0,"kappa_group, observation074, 1",0.78634,0.22602,1.32314,1.0
+every8_0,"kappa_group, observation074, 0",2.61629,0.8875,4.2447,1.0
+every8_0,"kappa_group, observation083, 1",2.88152,0.42688,5.26446,1.0
+every8_0,"kappa_group, observation083, 0",0.53578,0.03187,1.02814,1.0
+every8_0,"kappa_group, observation088, 1",0.74983,0.16002,1.31934,1.0
+every8_0,"kappa_group, observation088, 0",0.57063,0.23289,0.8972,1.0
+every8_0,kappa_group_FocalSpeed,-0.11713,-0.45752,0.21798,0.26138
+every8_1,kappa_neighbor_Intercept,1.91117,1.59397,2.2441,1.0
+every8_1,kappa_neighbor_Approach,-0.90159,-1.39033,-0.3726,0.0025
+every8_1,kappa_neighbor_FocalSpeed,0.14439,-0.2072,0.49942,0.75688
+every8_1,kappa_neighbor_NeighborSpeed,1.06192,0.64254,1.50034,1.0
+every8_1,kappa_neighbor_NeighborDistance,-0.78854,-1.09305,-0.47068,0.0
+every8_1,kappa_neighbor_NeighborAlignment,0.76388,0.44922,1.08483,1.0
+every8_1,kappa_neighbor_Approach:FocalSpeed,0.01591,-0.55874,0.6132,0.52012
+every8_1,kappa_neighbor_Approach:NeighborSpeed,-0.28059,-0.99987,0.3758,0.24438
+every8_1,kappa_neighbor_Approach:NeighborDistance,0.14724,-0.26281,0.534,0.72888
+every8_1,kappa_neighbor_Approach:NeighborAlignment,0.77007,0.2158,1.30746,0.988
+every8_1,kappa_previous_Intercept,1.67014,1.40201,1.97401,1.0
+every8_1,kappa_previous_Approach,-0.4258,-0.99736,0.13645,0.09462
+every8_1,kappa_previous_FocalSpeed,1.29689,1.01079,1.60939,1.0
+every8_1,kappa_previous_Approach:FocalSpeed,-0.53946,-1.20577,0.06648,0.09488
+every8_1,kappa_neighbor_Intercept_sd,0.42538,0.16183,0.6747,1.0
+every8_1,kappa_neighbor_Approach_sd,0.2708,0.00013,0.51039,1.0
+every8_1,kappa_previous_Intercept_sd,0.68888,0.36641,0.98188,1.0
+every8_1,kappa_previous_Approach_sd,0.8701,0.21886,1.45789,1.0
+every8_1,"kappa_group, observation066, 1",0.7487,0.08862,1.36819,1.0
+every8_1,"kappa_group, observation066, 0",0.69416,0.13847,1.1781,1.0
+every8_1,"kappa_group, observation074, 1",0.86059,0.1217,1.5333,1.0
+every8_1,"kappa_group, observation074, 0",2.14966,0.13149,4.26447,1.0
+every8_1,"kappa_group, observation083, 1",4.23242,0.78088,7.45761,1.0
+every8_1,"kappa_group, observation083, 0",1.01918,0.27423,1.73502,1.0
+every8_1,"kappa_group, observation088, 1",1.20289,0.48654,1.89669,1.0
+every8_1,"kappa_group, observation088, 0",0.42255,0.04421,0.79791,1.0
+every8_1,kappa_group_FocalSpeed,0.29819,-0.11735,0.72174,0.89088
+every8_2,kappa_neighbor_Intercept,1.50415,1.0764,1.95581,1.0
+every8_2,kappa_neighbor_Approach,-0.3236,-0.90898,0.22735,0.169
+every8_2,kappa_neighbor_FocalSpeed,0.35364,-0.09577,0.74797,0.91562
+every8_2,kappa_neighbor_NeighborSpeed,0.58757,0.08002,1.08941,0.97738
+every8_2,kappa_neighbor_NeighborDistance,-0.63503,-0.97887,-0.26888,0.00188
+every8_2,kappa_neighbor_NeighborAlignment,0.84453,0.27396,1.44397,0.99888
+every8_2,kappa_neighbor_Approach:FocalSpeed,-0.06985,-0.65363,0.52374,0.4305
+every8_2,kappa_neighbor_Approach:NeighborSpeed,0.17789,-0.52603,0.88397,0.65038
+every8_2,kappa_neighbor_Approach:NeighborDistance,-0.02831,-0.43409,0.38032,0.456
+every8_2,kappa_neighbor_Approach:NeighborAlignment,0.20703,-0.5165,0.90514,0.70512
+every8_2,kappa_previous_Intercept,1.81712,1.54464,2.08503,1.0
+every8_2,kappa_previous_Approach,-0.95694,-1.55433,-0.40911,0.00062
+every8_2,kappa_previous_FocalSpeed,0.9371,0.687,1.18019,1.0
+every8_2,kappa_previous_Approach:FocalSpeed,-0.03897,-0.56973,0.48044,0.43188
+every8_2,kappa_neighbor_Intercept_sd,0.50635,0.27806,0.74325,1.0
+every8_2,kappa_neighbor_Approach_sd,0.23462,5e-05,0.46113,1.0
+every8_2,kappa_previous_Intercept_sd,0.6847,0.4233,0.92201,1.0
+every8_2,kappa_previous_Approach_sd,0.95192,0.41608,1.50481,1.0
+every8_2,"kappa_group, observation066, 1",1.36631,0.43256,2.26585,1.0
+every8_2,"kappa_group, observation066, 0",0.53678,0.07044,0.9809,1.0
+every8_2,"kappa_group, observation074, 1",2.2412,1.21147,3.14776,1.0
+every8_2,"kappa_group, observation074, 0",3.06677,0.61301,5.4619,1.0
+every8_2,"kappa_group, observation083, 1",3.5364,0.57874,6.28089,1.0
+every8_2,"kappa_group, observation083, 0",0.57698,0.07642,1.0572,1.0
+every8_2,"kappa_group, observation088, 1",0.87902,0.23465,1.48561,1.0
+every8_2,"kappa_group, observation088, 0",0.8198,0.14586,1.39219,1.0
+every8_2,kappa_group_FocalSpeed,0.21062,-0.08708,0.51852,0.88225
+every8_3,kappa_neighbor_Intercept,1.66122,1.23703,2.06782,1.0
+every8_3,kappa_neighbor_Approach,-0.42808,-0.96425,0.09491,0.09175
+every8_3,kappa_neighbor_FocalSpeed,0.81293,0.35827,1.26551,0.99938
+every8_3,kappa_neighbor_NeighborSpeed,0.62236,0.19773,1.0607,0.99325
+every8_3,kappa_neighbor_NeighborDistance,-0.29011,-0.60019,0.00968,0.05688
+every8_3,kappa_neighbor_NeighborAlignment,1.037,0.64751,1.43427,1.0
+every8_3,kappa_neighbor_Approach:FocalSpeed,-0.25949,-0.79879,0.36903,0.23588
+every8_3,kappa_neighbor_Approach:NeighborSpeed,-0.00419,-0.62202,0.59603,0.49025
+every8_3,kappa_neighbor_Approach:NeighborDistance,-0.44644,-0.83565,-0.07817,0.0255
+every8_3,kappa_neighbor_Approach:NeighborAlignment,-0.14306,-0.65515,0.39275,0.32
+every8_3,kappa_previous_Intercept,1.74806,1.46537,2.05732,1.0
+every8_3,kappa_previous_Approach,-0.63905,-1.07339,-0.22206,0.00288
+every8_3,kappa_previous_FocalSpeed,1.06768,0.8048,1.31985,1.0
+every8_3,kappa_previous_Approach:FocalSpeed,-0.17368,-0.5822,0.24892,0.233
+every8_3,kappa_neighbor_Intercept_sd,0.64183,0.36759,0.89845,1.0
+every8_3,kappa_neighbor_Approach_sd,0.26059,4e-05,0.52363,1.0
+every8_3,kappa_previous_Intercept_sd,0.82535,0.53882,1.0608,1.0
+every8_3,kappa_previous_Approach_sd,0.42411,0.00036,0.81825,1.0
+every8_3,"kappa_group, observation066, 1",1.80804,0.68335,2.82752,1.0
+every8_3,"kappa_group, observation066, 0",1.09045,0.31131,1.88224,1.0
+every8_3,"kappa_group, observation074, 1",1.62769,0.88452,2.36632,1.0
+every8_3,"kappa_group, observation074, 0",2.63243,0.69929,4.57773,1.0
+every8_3,"kappa_group, observation083, 1",2.73261,0.35166,4.99028,1.0
+every8_3,"kappa_group, observation083, 0",0.67218,0.09387,1.22741,1.0
+every8_3,"kappa_group, observation088, 1",0.76116,0.20863,1.30182,1.0
+every8_3,"kappa_group, observation088, 0",0.60992,0.19041,1.05516,1.0
+every8_3,kappa_group_FocalSpeed,-0.00802,-0.32258,0.31186,0.46288
+every8_4,kappa_neighbor_Intercept,1.70188,1.307,2.07357,1.0
+every8_4,kappa_neighbor_Approach,-0.52441,-1.0748,0.0829,0.066
+every8_4,kappa_neighbor_FocalSpeed,0.02572,-0.37771,0.47514,0.54875
+every8_4,kappa_neighbor_NeighborSpeed,1.03147,0.42581,1.5914,0.99988
+every8_4,kappa_neighbor_NeighborDistance,-0.27849,-0.6568,0.11353,0.117
+every8_4,kappa_neighbor_NeighborAlignment,0.89837,0.4482,1.41069,1.0
+every8_4,kappa_neighbor_Approach:FocalSpeed,-0.14617,-0.84202,0.53094,0.363
+every8_4,kappa_neighbor_Approach:NeighborSpeed,0.09751,-0.78558,0.96864,0.57388
+every8_4,kappa_neighbor_Approach:NeighborDistance,-0.15657,-0.6233,0.29049,0.2865
+every8_4,kappa_neighbor_Approach:NeighborAlignment,0.18797,-0.46093,0.77788,0.70688
+every8_4,kappa_previous_Intercept,1.86027,1.51221,2.18542,1.0
+every8_4,kappa_previous_Approach,-0.95851,-1.55466,-0.36684,0.001
+every8_4,kappa_previous_FocalSpeed,1.05008,0.73388,1.35214,1.0
+every8_4,kappa_previous_Approach:FocalSpeed,-0.05166,-0.59949,0.47206,0.421
+every8_4,kappa_neighbor_Intercept_sd,0.26352,0.00085,0.51256,1.0
+every8_4,kappa_neighbor_Approach_sd,0.51483,0.12465,0.83984,1.0
+every8_4,kappa_previous_Intercept_sd,1.01114,0.68445,1.32496,1.0
+every8_4,kappa_previous_Approach_sd,0.58536,0.00872,1.03205,1.0
+every8_4,"kappa_group, observation066, 1",0.93377,0.12997,1.67749,1.0
+every8_4,"kappa_group, observation066, 0",1.19394,0.39443,1.97039,1.0
+every8_4,"kappa_group, observation074, 1",1.78717,0.93822,2.65437,1.0
+every8_4,"kappa_group, observation074, 0",1.90879,0.22911,3.59496,1.0
+every8_4,"kappa_group, observation083, 1",4.54595,1.35756,7.29882,1.0
+every8_4,"kappa_group, observation083, 0",0.74952,0.17956,1.28298,1.0
+every8_4,"kappa_group, observation088, 1",1.00316,0.44578,1.60854,1.0
+every8_4,"kappa_group, observation088, 0",0.41925,0.02705,0.74132,1.0
+every8_4,kappa_group_FocalSpeed,-0.08563,-0.44444,0.23236,0.28913
+every8_5,kappa_neighbor_Intercept,1.95461,1.50916,2.38978,1.0
+every8_5,kappa_neighbor_Approach,-1.00224,-1.67991,-0.40522,0.00488
+every8_5,kappa_neighbor_FocalSpeed,0.14251,-0.24532,0.54008,0.72962
+every8_5,kappa_neighbor_NeighborSpeed,0.71297,0.21882,1.15444,0.9955
+every8_5,kappa_neighbor_NeighborDistance,-0.42376,-0.76795,-0.06044,0.02125
+every8_5,kappa_neighbor_NeighborAlignment,0.93799,0.40329,1.47574,0.99988
+every8_5,kappa_neighbor_Approach:FocalSpeed,0.21978,-0.3338,0.80122,0.73988
+every8_5,kappa_neighbor_Approach:NeighborSpeed,-0.0926,-0.75535,0.52686,0.4065
+every8_5,kappa_neighbor_Approach:NeighborDistance,0.0303,-0.40205,0.46697,0.54
+every8_5,kappa_neighbor_Approach:NeighborAlignment,0.8152,-0.0101,1.62723,0.94938
+every8_5,kappa_previous_Intercept,2.42946,2.18953,2.6722,1.0
+every8_5,kappa_previous_Approach,-1.16002,-1.7227,-0.6347,0.0
+every8_5,kappa_previous_FocalSpeed,1.37628,1.09535,1.63944,1.0
+every8_5,kappa_previous_Approach:FocalSpeed,-0.41032,-0.92763,0.10122,0.10412
+every8_5,kappa_neighbor_Intercept_sd,0.36547,0.07903,0.63208,1.0
+every8_5,kappa_neighbor_Approach_sd,0.25269,0.00023,0.48556,1.0
+every8_5,kappa_previous_Intercept_sd,0.45071,0.11967,0.74311,1.0
+every8_5,kappa_previous_Approach_sd,1.12999,0.67372,1.55501,1.0
+every8_5,"kappa_group, observation066, 1",1.74711,0.35267,3.21007,1.0
+every8_5,"kappa_group, observation066, 0",0.89735,0.07827,1.65162,1.0
+every8_5,"kappa_group, observation074, 1",0.84123,0.06116,1.78015,1.0
+every8_5,"kappa_group, observation074, 0",2.8111,0.31791,5.00086,1.0
+every8_5,"kappa_group, observation083, 1",3.58136,0.37273,6.47877,1.0
+every8_5,"kappa_group, observation083, 0",1.63365,0.08318,3.12667,1.0
+every8_5,"kappa_group, observation088, 1",0.61038,0.10405,1.10284,1.0
+every8_5,"kappa_group, observation088, 0",0.84585,0.06974,1.67439,1.0
+every8_5,kappa_group_FocalSpeed,0.56285,-0.34381,1.36408,0.76975
+every8_6,kappa_neighbor_Intercept,1.32097,0.7837,1.90342,0.998
+every8_6,kappa_neighbor_Approach,-0.61024,-1.34443,0.11425,0.08912
+every8_6,kappa_neighbor_FocalSpeed,0.65289,0.12693,1.13154,0.987
+every8_6,kappa_neighbor_NeighborSpeed,0.69247,0.12043,1.20566,0.98862
+every8_6,kappa_neighbor_NeighborDistance,-0.18276,-0.5661,0.24697,0.23088
+every8_6,kappa_neighbor_NeighborAlignment,0.89038,0.2952,1.44584,0.99988
+every8_6,kappa_neighbor_Approach:FocalSpeed,0.2743,-0.39725,0.93887,0.7565
+every8_6,kappa_neighbor_Approach:NeighborSpeed,-0.4508,-1.15603,0.24106,0.13912
+every8_6,kappa_neighbor_Approach:NeighborDistance,-0.4974,-0.99533,-0.00635,0.04862
+every8_6,kappa_neighbor_Approach:NeighborAlignment,0.78501,0.01905,1.57391,0.94662
+every8_6,kappa_previous_Intercept,2.04908,1.80403,2.28968,1.0
+every8_6,kappa_previous_Approach,-0.94085,-1.34142,-0.5278,0.00012
+every8_6,kappa_previous_FocalSpeed,0.89179,0.63648,1.15189,1.0
+every8_6,kappa_previous_Approach:FocalSpeed,-0.17578,-0.60275,0.2563,0.238
+every8_6,kappa_neighbor_Intercept_sd,0.32475,0.00044,0.66985,1.0
+every8_6,kappa_neighbor_Approach_sd,0.6506,0.2441,1.02,1.0
+every8_6,kappa_previous_Intercept_sd,0.39402,0.12725,0.65599,1.0
+every8_6,kappa_previous_Approach_sd,0.39071,9e-05,0.73657,1.0
+every8_6,"kappa_group, observation066, 1",1.54212,0.48459,2.4799,1.0
+every8_6,"kappa_group, observation066, 0",0.94002,0.24991,1.56571,1.0
+every8_6,"kappa_group, observation074, 1",1.64053,0.86232,2.41007,1.0
+every8_6,"kappa_group, observation074, 0",4.03338,1.31785,6.73436,1.0
+every8_6,"kappa_group, observation083, 1",4.18129,0.8918,7.11501,1.0
+every8_6,"kappa_group, observation083, 0",0.72693,0.08017,1.3056,1.0
+every8_6,"kappa_group, observation088, 1",1.45991,0.76036,2.12098,1.0
+every8_6,"kappa_group, observation088, 0",0.84027,0.3252,1.3665,1.0
+every8_6,kappa_group_FocalSpeed,0.03731,-0.24441,0.30436,0.58612
+every8_7,kappa_neighbor_Intercept,1.75941,1.37518,2.16492,1.0
+every8_7,kappa_neighbor_Approach,-0.16333,-0.64235,0.34927,0.28288
+every8_7,kappa_neighbor_FocalSpeed,0.14653,-0.15747,0.43041,0.79788
+every8_7,kappa_neighbor_NeighborSpeed,0.67589,0.30353,1.06005,0.999
+every8_7,kappa_neighbor_NeighborDistance,-0.13057,-0.37757,0.14602,0.20825
+every8_7,kappa_neighbor_NeighborAlignment,-0.0286,-0.23171,0.17187,0.40238
+every8_7,kappa_neighbor_Approach:FocalSpeed,0.65451,0.17976,1.0772,0.99162
+every8_7,kappa_neighbor_Approach:NeighborSpeed,-0.36223,-0.87204,0.12834,0.11338
+every8_7,kappa_neighbor_Approach:NeighborDistance,-0.39416,-0.72111,-0.0857,0.0235
+every8_7,kappa_neighbor_Approach:NeighborAlignment,1.01134,0.54716,1.44367,1.0
+every8_7,kappa_previous_Intercept,2.2675,1.97758,2.57982,1.0
+every8_7,kappa_previous_Approach,-1.18502,-1.76527,-0.67339,0.00012
+every8_7,kappa_previous_FocalSpeed,1.39181,1.06832,1.69845,1.0
+every8_7,kappa_previous_Approach:FocalSpeed,-1.08797,-1.63177,-0.54334,0.00075
+every8_7,kappa_neighbor_Intercept_sd,0.15821,2e-05,0.31056,1.0
+every8_7,kappa_neighbor_Approach_sd,0.11738,3e-05,0.23809,1.0
+every8_7,kappa_previous_Intercept_sd,0.72365,0.44485,1.00517,1.0
+every8_7,kappa_previous_Approach_sd,0.79644,0.12704,1.37464,1.0
+every8_7,"kappa_group, observation066, 1",1.44747,0.25637,2.4807,1.0
+every8_7,"kappa_group, observation066, 0",0.89617,0.13617,1.59789,1.0
+every8_7,"kappa_group, observation074, 1",0.94392,0.17875,1.6482,1.0
+every8_7,"kappa_group, observation074, 0",3.35743,0.51925,6.07839,1.0
+every8_7,"kappa_group, observation083, 1",5.07263,1.22301,8.68976,1.0
+every8_7,"kappa_group, observation083, 0",1.27161,0.24777,2.20932,1.0
+every8_7,"kappa_group, observation088, 1",0.61156,0.09793,1.10965,1.0
+every8_7,"kappa_group, observation088, 0",1.52442,0.25624,2.69385,1.0
+every8_7,kappa_group_FocalSpeed,0.55873,-0.04335,1.20348,0.93175

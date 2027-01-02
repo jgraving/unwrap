@@ -1,0 +1,418 @@
+variant,quantity,mean,lo,hi,probability_above_0,concentration
+study,Direct,-0.73711,-0.92757,-0.53086,0.0,kappa_neighbor
+study,Speed,1.24179,1.15201,1.34162,1.0,kappa_neighbor
+study,Neighbor distance,0.51164,0.44773,0.57378,1.0,kappa_neighbor
+study,Neighbor alignment,0.71206,0.63473,0.78955,1.0,kappa_neighbor
+study,Total,1.72837,1.52758,1.88909,1.0,kappa_neighbor
+study,kappa before,1.80569,1.49126,2.08561,1.0,kappa_neighbor
+study,kappa after,10.15521,8.78459,11.70706,1.0,kappa_neighbor
+study,Direct,-0.51883,-0.73296,-0.27522,0.0,kappa_previous
+study,Speed,0.92572,0.84048,1.00552,1.0,kappa_previous
+study,Total,0.40688,0.19481,0.6306,0.995,kappa_previous
+study,kappa before,2.91701,2.44542,3.37494,1.0,kappa_previous
+study,kappa after,4.40407,3.4645,5.48714,1.0,kappa_previous
+without_previous_heading,Direct,-0.65834,-0.80645,-0.51594,0.0,kappa_neighbor
+without_previous_heading,Speed,1.16222,1.09957,1.22956,1.0,kappa_neighbor
+without_previous_heading,Neighbor distance,0.4197,0.38128,0.46557,1.0,kappa_neighbor
+without_previous_heading,Neighbor alignment,0.58448,0.53619,0.63162,1.0,kappa_neighbor
+without_previous_heading,Total,1.50806,1.39896,1.64207,1.0,kappa_neighbor
+without_previous_heading,kappa before,2.86742,2.55928,3.20483,1.0,kappa_neighbor
+without_previous_heading,kappa after,12.96304,11.38026,14.7057,1.0,kappa_neighbor
+without_focal_speed,Direct,-0.85998,-1.05812,-0.65011,0.0,kappa_neighbor
+without_focal_speed,Speed,1.42595,1.32696,1.50738,1.0,kappa_neighbor
+without_focal_speed,Neighbor distance,0.48291,0.42309,0.54422,1.0,kappa_neighbor
+without_focal_speed,Neighbor alignment,0.72041,0.63829,0.79147,1.0,kappa_neighbor
+without_focal_speed,Total,1.76929,1.5865,1.946,1.0,kappa_neighbor
+without_focal_speed,kappa before,1.67297,1.41112,1.95151,1.0,kappa_neighbor
+without_focal_speed,kappa after,9.81183,8.37109,11.45847,1.0,kappa_neighbor
+without_focal_speed,Direct,0.44854,0.23393,0.68336,0.998,kappa_previous
+without_focal_speed,Total,0.44854,0.23393,0.68336,0.998,kappa_previous
+without_focal_speed,kappa before,2.04403,1.78457,2.33606,1.0,kappa_previous
+without_focal_speed,kappa after,3.22506,2.553,4.10133,1.0,kappa_previous
+without_neighbor_direction,Direct,-0.21366,-0.34634,-0.09071,0.002,kappa_previous
+without_neighbor_direction,Speed,0.89173,0.83872,0.93262,1.0,kappa_previous
+without_neighbor_direction,Total,0.67807,0.54199,0.78393,1.0,kappa_previous
+without_neighbor_direction,kappa before,4.02139,3.50492,4.55414,1.0,kappa_previous
+without_neighbor_direction,kappa after,7.92886,6.85036,9.11902,1.0,kappa_previous
+without_neighbor_alignment,Direct,-0.71969,-0.95059,-0.51097,0.0,kappa_neighbor
+without_neighbor_alignment,Speed,1.75642,1.63053,1.85635,1.0,kappa_neighbor
+without_neighbor_alignment,Neighbor distance,0.57841,0.50642,0.64177,1.0,kappa_neighbor
+without_neighbor_alignment,Total,1.61514,1.42957,1.79053,1.0,kappa_neighbor
+without_neighbor_alignment,kappa before,1.75811,1.50514,2.00161,1.0,kappa_neighbor
+without_neighbor_alignment,kappa after,8.84779,7.29846,10.10335,1.0,kappa_neighbor
+without_neighbor_alignment,Direct,-0.50997,-0.71498,-0.26857,0.0,kappa_previous
+without_neighbor_alignment,Speed,0.9298,0.85899,1.00926,1.0,kappa_previous
+without_neighbor_alignment,Total,0.41983,0.20389,0.64791,1.0,kappa_previous
+without_neighbor_alignment,kappa before,3.14357,2.67502,3.63227,1.0,kappa_previous
+without_neighbor_alignment,kappa after,4.80718,3.7665,5.87008,1.0,kappa_previous
+without_neighbor_speed,Direct,-0.32748,-0.51279,-0.12985,0.001,kappa_neighbor
+without_neighbor_speed,Speed,0.83499,0.7676,0.90798,1.0,kappa_neighbor
+without_neighbor_speed,Neighbor distance,0.51701,0.45127,0.57523,1.0,kappa_neighbor
+without_neighbor_speed,Neighbor alignment,0.83991,0.75795,0.91675,1.0,kappa_neighbor
+without_neighbor_speed,Total,1.86443,1.70858,2.06555,1.0,kappa_neighbor
+without_neighbor_speed,kappa before,1.58188,1.31656,1.85316,1.0,kappa_neighbor
+without_neighbor_speed,kappa after,10.18989,8.6764,11.62145,1.0,kappa_neighbor
+without_neighbor_speed,Direct,-0.55031,-0.78515,-0.32442,0.0,kappa_previous
+without_neighbor_speed,Speed,0.90979,0.83593,0.99197,1.0,kappa_previous
+without_neighbor_speed,Total,0.35948,0.16025,0.61334,0.995,kappa_previous
+without_neighbor_speed,kappa before,3.09045,2.61591,3.55071,1.0,kappa_previous
+without_neighbor_speed,kappa after,4.451,3.41716,5.45269,1.0,kappa_previous
+without_neighbor_distance,Direct,-0.19294,-0.37671,0.00569,0.051,kappa_neighbor
+without_neighbor_distance,Speed,1.06835,0.97908,1.16007,1.0,kappa_neighbor
+without_neighbor_distance,Neighbor alignment,0.77596,0.6873,0.85944,1.0,kappa_neighbor
+without_neighbor_distance,Total,1.65137,1.48396,1.82552,1.0,kappa_neighbor
+without_neighbor_distance,kappa before,1.87662,1.59658,2.13811,1.0,kappa_neighbor
+without_neighbor_distance,kappa after,9.77542,8.50655,11.09833,1.0,kappa_neighbor
+without_neighbor_distance,Direct,-0.54921,-0.76794,-0.30426,0.0,kappa_previous
+without_neighbor_distance,Speed,0.92124,0.83556,1.00246,1.0,kappa_previous
+without_neighbor_distance,Total,0.37203,0.14591,0.59351,0.996,kappa_previous
+without_neighbor_distance,kappa before,2.98319,2.51189,3.42344,1.0,kappa_previous
+without_neighbor_distance,kappa after,4.35107,3.39368,5.37682,1.0,kappa_previous
+without_group_mean_direction,Direct,-0.80189,-1.00245,-0.6049,0.0,kappa_neighbor
+without_group_mean_direction,Speed,1.23305,1.13907,1.31819,1.0,kappa_neighbor
+without_group_mean_direction,Neighbor distance,0.50017,0.43621,0.56009,1.0,kappa_neighbor
+without_group_mean_direction,Neighbor alignment,0.72426,0.64648,0.79661,1.0,kappa_neighbor
+without_group_mean_direction,Total,1.65559,1.49787,1.83423,1.0,kappa_neighbor
+without_group_mean_direction,kappa before,1.88726,1.616,2.17055,1.0,kappa_neighbor
+without_group_mean_direction,kappa after,9.87561,8.47633,11.16139,1.0,kappa_neighbor
+without_group_mean_direction,Direct,-0.28777,-0.4621,-0.09215,0.005,kappa_previous
+without_group_mean_direction,Speed,0.80126,0.7297,0.86702,1.0,kappa_previous
+without_group_mean_direction,Total,0.51349,0.33132,0.70775,1.0,kappa_previous
+without_group_mean_direction,kappa before,3.05335,2.5921,3.49028,1.0,kappa_previous
+without_group_mean_direction,kappa after,5.11772,4.12967,6.07715,1.0,kappa_previous
+k2,Direct,-0.54904,-0.74969,-0.33964,0.0,kappa_neighbor
+k2,Speed,1.41029,1.31673,1.50215,1.0,kappa_neighbor
+k2,Neighbor distance,0.48224,0.43098,0.54451,1.0,kappa_neighbor
+k2,Neighbor alignment,0.37655,0.32854,0.42832,1.0,kappa_neighbor
+k2,Total,1.72005,1.53949,1.89549,1.0,kappa_neighbor
+k2,kappa before,1.91699,1.6332,2.1957,1.0,kappa_neighbor
+k2,kappa after,10.70552,9.27188,12.45694,1.0,kappa_neighbor
+k2,Direct,-0.52863,-0.73048,-0.28355,0.0,kappa_previous
+k2,Speed,0.92747,0.84591,1.00607,1.0,kappa_previous
+k2,Total,0.39884,0.18588,0.60733,0.998,kappa_previous
+k2,kappa before,2.97792,2.53237,3.45833,1.0,kappa_previous
+k2,kappa after,4.45931,3.42956,5.39264,1.0,kappa_previous
+k4,Direct,-0.76578,-0.96684,-0.56159,0.0,kappa_neighbor
+k4,Speed,1.11112,1.01038,1.20919,1.0,kappa_neighbor
+k4,Neighbor distance,0.47231,0.39736,0.5353,1.0,kappa_neighbor
+k4,Neighbor alignment,0.75612,0.68322,0.83925,1.0,kappa_neighbor
+k4,Total,1.57378,1.42051,1.72877,1.0,kappa_neighbor
+k4,kappa before,1.8784,1.60378,2.14362,1.0,kappa_neighbor
+k4,kappa after,9.05597,7.89404,10.19953,1.0,kappa_neighbor
+k4,Direct,-0.5175,-0.75243,-0.27392,0.0,kappa_previous
+k4,Speed,0.93989,0.84805,1.01479,1.0,kappa_previous
+k4,Total,0.42239,0.18237,0.62216,0.995,kappa_previous
+k4,kappa before,2.92762,2.42833,3.40404,1.0,kappa_previous
+k4,kappa after,4.48929,3.4524,5.5113,1.0,kappa_previous
+k6,Direct,-0.95777,-1.16795,-0.73117,0.0,kappa_neighbor
+k6,Speed,0.93791,0.8486,1.04465,1.0,kappa_neighbor
+k6,Neighbor distance,0.50635,0.43463,0.58699,1.0,kappa_neighbor
+k6,Neighbor alignment,0.89505,0.80415,0.9982,1.0,kappa_neighbor
+k6,Total,1.38154,1.22898,1.54017,1.0,kappa_neighbor
+k6,kappa before,1.89409,1.63294,2.16673,1.0,kappa_neighbor
+k6,kappa after,7.53532,6.58387,8.50787,1.0,kappa_neighbor
+k6,Direct,-0.49807,-0.74239,-0.26144,0.0,kappa_previous
+k6,Speed,0.95358,0.8782,1.03931,1.0,kappa_previous
+k6,Total,0.45551,0.22269,0.67002,0.997,kappa_previous
+k6,kappa before,2.976,2.50872,3.47385,1.0,kappa_previous
+k6,kappa after,4.71742,3.63954,5.81423,1.0,kappa_previous
+k8,Direct,-1.12346,-1.36404,-0.87472,0.0,kappa_neighbor
+k8,Speed,0.85496,0.74641,0.96054,1.0,kappa_neighbor
+k8,Neighbor distance,0.47514,0.39785,0.56486,1.0,kappa_neighbor
+k8,Neighbor alignment,1.02541,0.9154,1.13037,1.0,kappa_neighbor
+k8,Total,1.23205,1.07919,1.39937,1.0,kappa_neighbor
+k8,kappa before,1.87584,1.62474,2.13948,1.0,kappa_neighbor
+k8,kappa after,6.42959,5.56453,7.30177,1.0,kappa_neighbor
+k8,Direct,-0.44969,-0.683,-0.22171,0.0,kappa_previous
+k8,Speed,0.96228,0.88807,1.04142,1.0,kappa_previous
+k8,Total,0.51259,0.31587,0.74757,0.999,kappa_previous
+k8,kappa before,3.0309,2.56249,3.49636,1.0,kappa_previous
+k8,kappa after,5.08371,3.88005,6.11449,1.0,kappa_previous
+k12,Direct,-0.91018,-1.14946,-0.68786,0.0,kappa_neighbor
+k12,Speed,0.6972,0.56946,0.80277,1.0,kappa_neighbor
+k12,Neighbor distance,0.38211,0.30984,0.45932,1.0,kappa_neighbor
+k12,Neighbor alignment,0.91476,0.82489,1.00754,1.0,kappa_neighbor
+k12,Total,1.08389,0.93424,1.23862,1.0,kappa_neighbor
+k12,kappa before,1.87139,1.63156,2.12684,1.0,kappa_neighbor
+k12,kappa after,5.52972,4.87348,6.24992,1.0,kappa_neighbor
+k12,Direct,-0.45443,-0.68605,-0.26294,0.0,kappa_previous
+k12,Speed,0.99512,0.91926,1.0713,1.0,kappa_previous
+k12,Total,0.54069,0.32894,0.72182,0.999,kappa_previous
+k12,kappa before,3.08578,2.62541,3.55005,1.0,kappa_previous
+k12,kappa after,5.3201,4.12876,6.38986,1.0,kappa_previous
+all,Direct,-0.90577,-1.17031,-0.67692,0.0,kappa_neighbor
+all,Speed,0.55415,0.44861,0.67805,1.0,kappa_neighbor
+all,Neighbor distance,0.34315,0.26607,0.41827,1.0,kappa_neighbor
+all,Neighbor alignment,0.95923,0.85646,1.04873,1.0,kappa_neighbor
+all,Total,0.95077,0.79312,1.10494,1.0,kappa_neighbor
+all,kappa before,1.84475,1.59781,2.08144,1.0,kappa_neighbor
+all,kappa after,4.77392,4.11094,5.41241,1.0,kappa_neighbor
+all,Direct,-0.48974,-0.68876,-0.26029,0.0,kappa_previous
+all,Speed,1.04529,0.97356,1.12783,1.0,kappa_previous
+all,Total,0.55555,0.37117,0.75255,1.0,kappa_previous
+all,kappa before,3.10656,2.64827,3.58283,1.0,kappa_previous
+all,kappa after,5.43228,4.16594,6.37919,1.0,kappa_previous
+heading3,Direct,-0.71611,-0.9566,-0.50204,0.0,kappa_neighbor
+heading3,Speed,1.17475,1.04833,1.32195,1.0,kappa_neighbor
+heading3,Neighbor distance,0.47581,0.38453,0.55079,1.0,kappa_neighbor
+heading3,Neighbor alignment,0.58814,0.5039,0.66814,1.0,kappa_neighbor
+heading3,Total,1.5226,1.36347,1.68537,1.0,kappa_neighbor
+heading3,kappa before,1.90808,1.60671,2.20541,1.0,kappa_neighbor
+heading3,kappa after,8.74982,7.26909,10.15649,1.0,kappa_neighbor
+heading3,Direct,-0.51257,-0.75867,-0.29444,0.0,kappa_previous
+heading3,Speed,0.9443,0.86001,1.01909,1.0,kappa_previous
+heading3,Total,0.43173,0.22881,0.66428,0.998,kappa_previous
+heading3,kappa before,3.03437,2.52152,3.48323,1.0,kappa_previous
+heading3,kappa after,4.69611,3.57476,5.68154,1.0,kappa_previous
+half_second_before,Direct,-0.74243,-1.12521,-0.36991,0.0,kappa_neighbor
+half_second_before,Speed,1.27344,1.13303,1.41699,1.0,kappa_neighbor
+half_second_before,Neighbor distance,0.00063,-0.08008,0.06133,0.516,kappa_neighbor
+half_second_before,Neighbor alignment,0.95639,0.84121,1.07545,1.0,kappa_neighbor
+half_second_before,Total,1.48803,1.13459,1.79668,1.0,kappa_neighbor
+half_second_before,kappa before,0.86481,0.63674,1.10378,1.0,kappa_neighbor
+half_second_before,kappa after,3.82985,2.64575,4.75204,1.0,kappa_neighbor
+half_second_before,Direct,-0.42108,-0.66322,-0.17208,0.002,kappa_previous
+half_second_before,Speed,0.86652,0.76581,0.97403,1.0,kappa_previous
+half_second_before,Total,0.44544,0.22953,0.66705,0.999,kappa_previous
+half_second_before,kappa before,2.68435,2.28024,3.07258,1.0,kappa_previous
+half_second_before,kappa after,4.2165,3.22228,5.21859,1.0,kappa_previous
+previous_step,Direct,-1.73874,-2.43251,-1.08858,0.0,kappa_neighbor
+previous_step,Speed,1.7123,1.4663,1.97143,1.0,kappa_neighbor
+previous_step,Neighbor distance,-0.17871,-0.27283,-0.07551,0.001,kappa_neighbor
+previous_step,Neighbor alignment,1.81721,1.54899,2.10313,1.0,kappa_neighbor
+previous_step,Total,1.61206,0.8852,2.2981,1.0,kappa_neighbor
+previous_step,kappa before,0.1855,0.07295,0.29268,1.0,kappa_neighbor
+previous_step,kappa after,0.89179,0.52326,1.27122,1.0,kappa_neighbor
+previous_step,Direct,0.00847,-0.14926,0.18346,0.534,kappa_previous
+previous_step,Speed,0.58158,0.51564,0.64482,1.0,kappa_previous
+previous_step,Total,0.59005,0.43867,0.76477,1.0,kappa_previous
+previous_step,kappa before,3.11541,2.76696,3.4944,1.0,kappa_previous
+previous_step,kappa after,5.63513,4.67152,6.53756,1.0,kappa_previous
+alignment_r,Direct,-1.27109,-1.559,-0.9476,0.0,kappa_neighbor
+alignment_r,Speed,1.30095,1.19779,1.38655,1.0,kappa_neighbor
+alignment_r,Neighbor distance,0.53946,0.48183,0.59904,1.0,kappa_neighbor
+alignment_r,Neighbor alignment,1.15488,0.96508,1.34482,1.0,kappa_neighbor
+alignment_r,Total,1.72421,1.44914,1.9601,1.0,kappa_neighbor
+alignment_r,kappa before,1.49672,1.1428,1.84925,1.0,kappa_neighbor
+alignment_r,kappa after,8.34751,6.93867,9.64045,1.0,kappa_neighbor
+alignment_r,Direct,-0.48337,-0.70653,-0.24882,0.0,kappa_previous
+alignment_r,Speed,0.91913,0.83922,1.00851,1.0,kappa_previous
+alignment_r,Total,0.43575,0.21569,0.64697,0.999,kappa_previous
+alignment_r,kappa before,2.93401,2.43287,3.38339,1.0,kappa_previous
+alignment_r,kappa after,4.55746,3.44603,5.48698,1.0,kappa_previous
+speed_squared,Direct,-0.68989,-0.92192,-0.47286,0.0,kappa_neighbor
+speed_squared,Speed,1.21058,1.09815,1.33135,1.0,kappa_neighbor
+speed_squared,Neighbor distance,0.50371,0.44132,0.56933,1.0,kappa_neighbor
+speed_squared,Neighbor alignment,0.71026,0.64012,0.79075,1.0,kappa_neighbor
+speed_squared,Total,1.73467,1.54651,1.91388,1.0,kappa_neighbor
+speed_squared,kappa before,1.82126,1.53183,2.11091,1.0,kappa_neighbor
+speed_squared,kappa after,10.30818,8.8318,11.71605,1.0,kappa_neighbor
+speed_squared,Direct,-0.32649,-0.57974,-0.05613,0.02,kappa_previous
+speed_squared,Speed,0.81379,0.71653,0.90706,1.0,kappa_previous
+speed_squared,Total,0.4873,0.2373,0.72367,1.0,kappa_previous
+speed_squared,kappa before,2.77382,2.30326,3.22081,1.0,kappa_previous
+speed_squared,kappa after,4.53783,3.41767,5.50174,1.0,kappa_previous
+softplus,Direct,-13.38568,-18.1098,-8.93582,0.0,kappa_neighbor
+softplus,Speed,11.95209,9.54819,14.22045,1.0,kappa_neighbor
+softplus,Neighbor distance,5.68153,4.56528,6.92622,1.0,kappa_neighbor
+softplus,Neighbor alignment,7.68106,6.44368,8.7175,1.0,kappa_neighbor
+softplus,Total,11.929,9.67802,14.28578,1.0,kappa_neighbor
+softplus,kappa before,1.85045,1.17801,2.50863,1.0,kappa_neighbor
+softplus,kappa after,13.58772,11.42017,15.75821,1.0,kappa_neighbor
+softplus,Direct,-1.06127,-1.79496,-0.27695,0.012,kappa_previous
+softplus,Speed,2.44334,2.16461,2.76262,1.0,kappa_previous
+softplus,Total,1.38206,0.57394,2.0714,0.999,kappa_previous
+softplus,kappa before,3.97532,3.52398,4.45826,1.0,kappa_previous
+softplus,kappa after,5.34301,4.50831,6.02555,1.0,kappa_previous
+shift10cm,Direct,-0.73668,-0.9174,-0.50729,0.0,kappa_neighbor
+shift10cm,Speed,1.24259,1.15696,1.34344,1.0,kappa_neighbor
+shift10cm,Neighbor distance,0.51347,0.45011,0.57952,1.0,kappa_neighbor
+shift10cm,Neighbor alignment,0.71031,0.63351,0.78701,1.0,kappa_neighbor
+shift10cm,Total,1.7297,1.55327,1.91279,1.0,kappa_neighbor
+shift10cm,kappa before,1.80699,1.53111,2.11035,1.0,kappa_neighbor
+shift10cm,kappa after,10.17706,8.86059,11.73728,1.0,kappa_neighbor
+shift10cm,Direct,-0.516,-0.73398,-0.27287,0.0,kappa_previous
+shift10cm,Speed,0.92506,0.83638,0.99917,1.0,kappa_previous
+shift10cm,Total,0.40906,0.1793,0.61007,0.997,kappa_previous
+shift10cm,kappa before,2.92007,2.44743,3.41108,1.0,kappa_previous
+shift10cm,kappa after,4.41614,3.38427,5.34026,1.0,kappa_previous
+step2m,Direct,-0.67742,-0.86137,-0.4869,0.0,kappa_neighbor
+step2m,Speed,1.23979,1.16997,1.32078,1.0,kappa_neighbor
+step2m,Neighbor distance,0.48448,0.43494,0.53613,1.0,kappa_neighbor
+step2m,Neighbor alignment,0.62324,0.56153,0.68106,1.0,kappa_neighbor
+step2m,Total,1.67009,1.50709,1.83812,1.0,kappa_neighbor
+step2m,kappa before,1.32555,1.13018,1.4938,1.0,kappa_neighbor
+step2m,kappa after,7.04221,6.05391,8.02157,1.0,kappa_neighbor
+step2m,Direct,-0.1494,-0.29868,-0.01918,0.046,kappa_previous
+step2m,Speed,1.12271,1.08233,1.15896,1.0,kappa_previous
+step2m,Total,0.97332,0.84267,1.10646,1.0,kappa_previous
+step2m,kappa before,6.11777,5.33105,6.89256,1.0,kappa_previous
+step2m,kappa after,16.22704,13.26526,18.53423,1.0,kappa_previous
+every2_0,Direct,-0.62236,-0.90891,-0.33035,0.0,kappa_neighbor
+every2_0,Speed,1.25553,1.11314,1.3849,1.0,kappa_neighbor
+every2_0,Neighbor distance,0.49276,0.40289,0.58258,1.0,kappa_neighbor
+every2_0,Neighbor alignment,0.72649,0.60651,0.83755,1.0,kappa_neighbor
+every2_0,Total,1.85242,1.59374,2.15698,1.0,kappa_neighbor
+every2_0,kappa before,1.53066,1.15314,1.84532,1.0,kappa_neighbor
+every2_0,kappa after,9.72511,7.8972,11.45781,1.0,kappa_neighbor
+every2_0,Direct,-0.60442,-0.86061,-0.30898,0.0,kappa_previous
+every2_0,Speed,0.88732,0.77963,1.01233,1.0,kappa_previous
+every2_0,Total,0.2829,0.03545,0.51783,0.964,kappa_previous
+every2_0,kappa before,2.92464,2.49188,3.43855,1.0,kappa_previous
+every2_0,kappa after,3.90248,2.93023,4.79821,1.0,kappa_previous
+every2_1,Direct,-0.79397,-1.05589,-0.51829,0.0,kappa_neighbor
+every2_1,Speed,1.19155,1.06925,1.32259,1.0,kappa_neighbor
+every2_1,Neighbor distance,0.46436,0.37036,0.54626,1.0,kappa_neighbor
+every2_1,Neighbor alignment,0.76339,0.64989,0.88945,1.0,kappa_neighbor
+every2_1,Total,1.62533,1.43868,1.84451,1.0,kappa_neighbor
+every2_1,kappa before,2.08119,1.69031,2.42339,1.0,kappa_neighbor
+every2_1,kappa after,10.54773,9.05236,11.9894,1.0,kappa_neighbor
+every2_1,Direct,-0.55836,-0.82853,-0.29129,0.0,kappa_previous
+every2_1,Speed,1.03957,0.92238,1.17932,1.0,kappa_previous
+every2_1,Total,0.48121,0.22826,0.73198,0.997,kappa_previous
+every2_1,kappa before,2.9476,2.28204,3.56264,1.0,kappa_previous
+every2_1,kappa after,4.79294,3.54885,6.19473,1.0,kappa_previous
+every4_0,Direct,-0.70219,-1.09532,-0.30643,0.001,kappa_neighbor
+every4_0,Speed,1.32849,1.13439,1.50166,1.0,kappa_neighbor
+every4_0,Neighbor distance,0.39522,0.2709,0.50754,1.0,kappa_neighbor
+every4_0,Neighbor alignment,0.79766,0.63635,0.94494,1.0,kappa_neighbor
+every4_0,Total,1.81918,1.46875,2.15794,1.0,kappa_neighbor
+every4_0,kappa before,1.60621,1.14735,2.02749,1.0,kappa_neighbor
+every4_0,kappa after,9.85019,7.60701,11.83245,1.0,kappa_neighbor
+every4_0,Direct,-0.41906,-0.82507,-0.01729,0.038,kappa_previous
+every4_0,Speed,0.90319,0.73223,1.07796,1.0,kappa_previous
+every4_0,Total,0.48413,0.14697,0.86676,0.967,kappa_previous
+every4_0,kappa before,2.4404,1.91486,2.90347,1.0,kappa_previous
+every4_0,kappa after,4.01464,2.73567,5.35733,1.0,kappa_previous
+every4_1,Direct,-1.03463,-1.4388,-0.66645,0.0,kappa_neighbor
+every4_1,Speed,1.16546,0.94328,1.34869,1.0,kappa_neighbor
+every4_1,Neighbor distance,0.56691,0.43098,0.69716,1.0,kappa_neighbor
+every4_1,Neighbor alignment,1.00495,0.79935,1.19828,1.0,kappa_neighbor
+every4_1,Total,1.7027,1.40519,2.02729,1.0,kappa_neighbor
+every4_1,kappa before,1.83886,1.31415,2.3062,1.0,kappa_neighbor
+every4_1,kappa after,10.02519,8.03782,11.92325,1.0,kappa_neighbor
+every4_1,Direct,-0.92458,-1.39377,-0.42127,0.0,kappa_previous
+every4_1,Speed,1.36996,1.1453,1.60326,1.0,kappa_previous
+every4_1,Total,0.44539,0.09075,0.91428,0.95,kappa_previous
+every4_1,kappa before,3.02901,2.27405,3.7628,1.0,kappa_previous
+every4_1,kappa after,4.81384,3.0322,6.66027,1.0,kappa_previous
+every4_2,Direct,-0.45716,-0.965,-0.09734,0.045,kappa_neighbor
+every4_2,Speed,1.14749,0.93494,1.35777,1.0,kappa_neighbor
+every4_2,Neighbor distance,0.56448,0.39673,0.70724,1.0,kappa_neighbor
+every4_2,Neighbor alignment,0.74284,0.53678,0.96089,1.0,kappa_neighbor
+every4_2,Total,1.99765,1.61507,2.45478,1.0,kappa_neighbor
+every4_2,kappa before,1.30368,0.81096,1.81281,1.0,kappa_neighbor
+every4_2,kappa after,9.4161,7.22216,11.28815,1.0,kappa_neighbor
+every4_2,Direct,-0.90602,-1.20597,-0.54403,0.0,kappa_previous
+every4_2,Speed,0.88015,0.69824,1.04263,1.0,kappa_previous
+every4_2,Total,-0.02587,-0.26773,0.30154,0.461,kappa_previous
+every4_2,kappa before,3.88218,3.16471,4.72997,1.0,kappa_previous
+every4_2,kappa after,3.81129,2.66606,4.8185,1.0,kappa_previous
+every4_3,Direct,-0.43277,-0.82174,-0.10608,0.026,kappa_neighbor
+every4_3,Speed,1.21422,1.03841,1.39615,1.0,kappa_neighbor
+every4_3,Neighbor distance,0.39872,0.25965,0.53133,1.0,kappa_neighbor
+every4_3,Neighbor alignment,0.60393,0.4473,0.74373,1.0,kappa_neighbor
+every4_3,Total,1.7841,1.49422,2.07928,1.0,kappa_neighbor
+every4_3,kappa before,2.00066,1.47687,2.54693,1.0,kappa_neighbor
+every4_3,kappa after,11.80796,9.73791,13.57728,1.0,kappa_neighbor
+every4_3,Direct,-0.60585,-0.93776,-0.2888,0.0,kappa_previous
+every4_3,Speed,0.76996,0.6243,0.91704,1.0,kappa_previous
+every4_3,Total,0.16411,-0.11346,0.51331,0.815,kappa_previous
+every4_3,kappa before,3.42584,2.6529,4.22175,1.0,kappa_previous
+every4_3,kappa after,4.06373,2.92896,5.30373,1.0,kappa_previous
+every8_0,Direct,-0.57695,-1.08175,0.00089,0.033,kappa_neighbor
+every8_0,Speed,1.32633,1.08726,1.5948,1.0,kappa_neighbor
+every8_0,Neighbor distance,0.47743,0.33112,0.62698,1.0,kappa_neighbor
+every8_0,Neighbor alignment,0.93903,0.67358,1.18545,1.0,kappa_neighbor
+every8_0,Total,2.16584,1.68912,2.69449,1.0,kappa_neighbor
+every8_0,kappa before,1.39605,0.85019,1.93565,1.0,kappa_neighbor
+every8_0,kappa after,12.03032,8.56744,15.95962,1.0,kappa_neighbor
+every8_0,Direct,-0.46441,-1.18684,0.18834,0.109,kappa_previous
+every8_0,Speed,1.16594,0.82907,1.49883,1.0,kappa_previous
+every8_0,Total,0.70153,0.20001,1.2778,0.966,kappa_previous
+every8_0,kappa before,2.01302,1.50077,2.51839,1.0,kappa_previous
+every8_0,kappa after,4.21223,2.19671,6.30869,1.0,kappa_previous
+every8_1,Direct,-0.93583,-1.41498,-0.38554,0.0,kappa_neighbor
+every8_1,Speed,1.33137,0.98431,1.60781,1.0,kappa_neighbor
+every8_1,Neighbor distance,0.59937,0.41233,0.78882,1.0,kappa_neighbor
+every8_1,Neighbor alignment,0.97865,0.73943,1.23161,1.0,kappa_neighbor
+every8_1,Total,1.97356,1.57153,2.44862,1.0,kappa_neighbor
+every8_1,kappa before,1.45786,0.91112,1.99723,1.0,kappa_neighbor
+every8_1,kappa after,10.3333,7.47069,12.75116,1.0,kappa_neighbor
+every8_1,Direct,-0.39266,-1.01216,0.15522,0.112,kappa_previous
+every8_1,Speed,1.17935,0.85124,1.56011,1.0,kappa_previous
+every8_1,Total,0.78669,0.30229,1.24748,0.987,kappa_previous
+every8_1,kappa before,2.35644,1.7374,3.17702,1.0,kappa_previous
+every8_1,kappa after,5.26619,3.13355,7.36283,1.0,kappa_previous
+every8_2,Direct,-0.3553,-0.89981,0.26204,0.14,kappa_neighbor
+every8_2,Speed,1.14376,0.85395,1.40395,1.0,kappa_neighbor
+every8_2,Neighbor distance,0.58686,0.38415,0.77587,1.0,kappa_neighbor
+every8_2,Neighbor alignment,0.74831,0.44665,1.06587,1.0,kappa_neighbor
+every8_2,Total,2.12364,1.58025,2.67361,1.0,kappa_neighbor
+every8_2,kappa before,1.26883,0.6067,1.81021,1.0,kappa_neighbor
+every8_2,kappa after,10.25631,7.39796,12.73997,1.0,kappa_neighbor
+every8_2,Direct,-0.94868,-1.53298,-0.43249,0.001,kappa_previous
+every8_2,Speed,0.93842,0.67265,1.20411,1.0,kappa_previous
+every8_2,Total,-0.01026,-0.49121,0.45721,0.526,kappa_previous
+every8_2,kappa before,3.6017,2.64809,4.48221,1.0,kappa_previous
+every8_2,kappa after,3.67036,2.03067,5.32716,1.0,kappa_previous
+every8_3,Direct,-0.45057,-1.0336,0.08174,0.079,kappa_neighbor
+every8_3,Speed,1.30174,0.99584,1.57135,1.0,kappa_neighbor
+every8_3,Neighbor distance,0.49293,0.3275,0.71632,1.0,kappa_neighbor
+every8_3,Neighbor alignment,0.70349,0.51245,0.92741,1.0,kappa_neighbor
+every8_3,Total,2.04759,1.57076,2.60134,1.0,kappa_neighbor
+every8_3,kappa before,1.29928,0.67322,1.81952,1.0,kappa_neighbor
+every8_3,kappa after,9.79836,7.16586,12.361,1.0,kappa_neighbor
+every8_3,Direct,-0.62772,-1.06821,-0.21239,0.003,kappa_previous
+every8_3,Speed,0.83995,0.65029,1.01442,1.0,kappa_previous
+every8_3,Total,0.21224,-0.18878,0.58023,0.812,kappa_previous
+every8_3,kappa before,3.56421,2.53319,4.59339,1.0,kappa_previous
+every8_3,kappa after,4.44796,2.81329,5.89911,1.0,kappa_previous
+every8_4,Direct,-0.56389,-1.08494,0.13884,0.069,kappa_neighbor
+every8_4,Speed,1.18148,0.85209,1.50981,1.0,kappa_neighbor
+every8_4,Neighbor distance,0.34919,0.1148,0.56302,0.998,kappa_neighbor
+every8_4,Neighbor alignment,0.72727,0.49793,0.96287,1.0,kappa_neighbor
+every8_4,Total,1.69405,1.18395,2.30069,1.0,kappa_neighbor
+every8_4,kappa before,1.68437,0.91376,2.39962,1.0,kappa_neighbor
+every8_4,kappa after,8.89558,6.65636,11.46932,1.0,kappa_neighbor
+every8_4,Direct,-0.96791,-1.56995,-0.36501,0.0,kappa_previous
+every8_4,Speed,0.92632,0.62102,1.1731,1.0,kappa_previous
+every8_4,Total,-0.04158,-0.48839,0.43607,0.466,kappa_previous
+every8_4,kappa before,3.87206,2.62142,5.02523,1.0,kappa_previous
+every8_4,kappa after,3.78752,2.06778,5.3988,1.0,kappa_previous
+every8_5,Direct,-1.02213,-1.61718,-0.37931,0.0,kappa_neighbor
+every8_5,Speed,1.00508,0.75067,1.2949,1.0,kappa_neighbor
+every8_5,Neighbor distance,0.40004,0.18472,0.61775,1.0,kappa_neighbor
+every8_5,Neighbor alignment,1.13636,0.76904,1.58167,1.0,kappa_neighbor
+every8_5,Total,1.51936,0.96645,2.02005,1.0,kappa_neighbor
+every8_5,kappa before,2.28897,1.22531,3.3118,1.0,kappa_neighbor
+every8_5,kappa after,10.12637,7.57857,12.578,1.0,kappa_neighbor
+every8_5,Direct,-1.13957,-1.67071,-0.5583,0.0,kappa_previous
+every8_5,Speed,1.13063,0.87844,1.37101,1.0,kappa_previous
+every8_5,Total,-0.00894,-0.46511,0.47812,0.521,kappa_previous
+every8_5,kappa before,5.46429,4.13488,6.74921,1.0,kappa_previous
+every8_5,kappa after,5.56658,3.05224,7.92561,1.0,kappa_previous
+every8_6,Direct,-0.62743,-1.28222,0.13824,0.081,kappa_neighbor
+every8_6,Speed,1.21278,0.76742,1.53498,1.0,kappa_neighbor
+every8_6,Neighbor distance,0.43207,0.1747,0.69945,0.999,kappa_neighbor
+every8_6,Neighbor alignment,0.91192,0.62054,1.24038,1.0,kappa_neighbor
+every8_6,Total,1.92934,1.14406,2.65692,1.0,kappa_neighbor
+every8_6,kappa before,1.24507,0.53098,2.19715,1.0,kappa_neighbor
+every8_6,kappa after,7.95678,5.63688,10.60401,1.0,kappa_neighbor
+every8_6,Direct,-0.93518,-1.29089,-0.45898,0.0,kappa_previous
+every8_6,Speed,0.70231,0.51581,0.9074,1.0,kappa_previous
+every8_6,Total,-0.23286,-0.60766,0.14425,0.143,kappa_previous
+every8_6,kappa before,5.08259,4.01486,6.19594,1.0,kappa_previous
+every8_6,kappa after,4.07636,2.73797,5.32018,1.0,kappa_previous
+every8_7,Direct,-0.19584,-0.61305,0.34905,0.248,kappa_neighbor
+every8_7,Speed,1.0428,0.81375,1.27297,1.0,kappa_neighbor
+every8_7,Neighbor distance,0.32233,0.14247,0.46023,1.0,kappa_neighbor
+every8_7,Neighbor alignment,0.38664,0.20987,0.55806,1.0,kappa_neighbor
+every8_7,Total,1.55594,1.27964,1.87712,1.0,kappa_neighbor
+every8_7,kappa before,3.27242,2.45937,4.09597,1.0,kappa_neighbor
+every8_7,kappa after,15.40008,12.62828,17.81985,1.0,kappa_neighbor
+every8_7,Direct,-1.13216,-1.67786,-0.5867,0.0,kappa_previous
+every8_7,Speed,0.83005,0.52713,1.11882,1.0,kappa_previous
+every8_7,Total,-0.30212,-0.84436,0.33152,0.194,kappa_previous
+every8_7,kappa before,4.57449,3.34233,6.03874,1.0,kappa_previous
+every8_7,kappa after,3.51573,1.71815,5.276,1.0,kappa_previous

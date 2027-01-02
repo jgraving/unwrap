@@ -1,0 +1,22 @@
+variant,n,elpd,se,delta_elpd,se_delta,n_better,pareto_k_above_0.7
+k2,59,-1428.122,213.31,54.235,27.726,38,
+speed_squared,59,-1471.838,219.968,10.519,7.225,28,observation074-7 observation083-3
+shift10cm,59,-1481.987,218.015,0.37,0.439,31,observation083-5
+study,59,-1482.357,218.066,0.0,0.0,0,
+alignment_r,59,-1507.824,214.676,-25.467,7.134,15,
+without_neighbor_speed,59,-1541.633,221.281,-59.276,13.434,17,
+without_group_mean_direction,59,-1579.479,216.196,-97.122,14.995,11,
+without_neighbor_distance,59,-1599.112,216.603,-116.756,23.09,13,observation088-16
+k4,59,-1616.114,217.716,-133.757,24.531,12,observation066-2
+without_neighbor_alignment,59,-1658.006,211.648,-175.649,33.564,15,
+softplus,59,-1694.406,220.005,-212.049,29.581,7,observation074-7 observation088-15 observation088-16
+heading3,59,-1712.61,219.029,-230.253,35.14,13,
+k6,59,-1786.021,211.524,-303.664,44.402,9,
+without_focal_speed,59,-1863.41,224.946,-381.053,55.399,8,observation083-8
+k8,59,-1928.863,214.083,-446.507,57.257,6,
+k12,59,-2098.122,226.59,-615.765,66.359,5,observation074-7 observation083-3
+all,59,-2162.677,234.675,-680.321,71.622,6,observation083-3
+without_previous_heading,59,-2521.646,263.191,-1039.289,125.655,3,observation066-4 observation066-9 observation074-7 observation083-66 observation083-9
+half_second_before,59,-2721.996,232.74,-1239.64,121.924,1,observation066-1 observation074-7
+previous_step,59,-3005.205,249.771,-1522.849,142.485,4,
+without_neighbor_direction,59,-3025.608,242.326,-1543.252,149.912,2,
