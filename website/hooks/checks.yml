@@ -204,12 +204,20 @@ zebra_group_escape:
     drawing: compare
     question: Does the full model find an increase in following when there is none?
     short: >-
-      The fits are still running. The results will follow here.
+      No, in none of ten simulated data sets. Without the group mean direction, it
+      does in all five data sets in which headings do not depend on the neighbors.
     answer: >-
-      The script simulates headings from known parameters, with following that
-      increases after the approach, that stays the same, and without following.
-      It fits the full model to them, and the full model without the group mean
-      direction and without the previous heading.
+      Headings were simulated from known parameters, five data sets for each of
+      three cases. When the concentration around the neighbor direction rises from
+      1.8 to 10.1, the full model estimates a rise from 1.8 to 10.4. When it stays
+      at 1.8, the estimates are 1.8 before and 1.7 after the approach. When headings
+      do not depend on the neighbors, they are at most 0.13 and 0.03, but without the
+      group mean direction they rise from 0.17 to 0.51. Leaving out the previous
+      heading gives no false increase. All 45 fits converged.
+    results:
+      - zebra_group_escape/checks/results/recovery/summary.csv
+      - zebra_group_escape/checks/results/recovery/concentrations.csv
+      - zebra_group_escape/checks/results/recovery/gates.csv
 
 locust_marching:
   - script: locust_marching/checks/link.py

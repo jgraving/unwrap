@@ -1,0 +1,10 @@
+scenario,model,kappa before mean,kappa before min,kappa before max,kappa after mean,kappa after min,kappa after max,true before,true after,data sets,increase,decrease,passed
+constant,full,1.7782,1.6754,1.9024,1.7264,1.5442,1.81,1.7926,1.7926,5,0,0,5
+constant,without group mean direction,1.7823,1.6731,1.8894,1.8405,1.6727,1.9284,1.7926,1.7926,5,0,0,5
+constant,without previous heading,1.801,1.7287,1.9283,1.7941,1.7095,1.9281,1.7926,1.7926,5,0,0,5
+increase,full,1.7613,1.4607,1.9258,10.3602,9.4646,11.3118,1.7926,10.1118,5,5,0,5
+increase,without group mean direction,1.8194,1.5181,1.9988,10.2187,9.3899,11.1885,1.7926,10.1118,5,5,0,5
+increase,without previous heading,1.6787,1.4377,1.8058,10.8471,9.4267,11.8652,1.7926,10.1118,5,5,0,5
+without_neighbors,full,0.0754,0.0449,0.1292,0.0226,0.0147,0.034,0.0,0.0,5,0,1,5
+without_neighbors,without group mean direction,0.1688,0.11,0.2712,0.5103,0.4464,0.5885,0.0,0.0,5,5,0,5
+without_neighbors,without previous heading,0.1528,0.0859,0.2385,0.0629,0.0218,0.135,0.0,0.0,5,0,3,5
