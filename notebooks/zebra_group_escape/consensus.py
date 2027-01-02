@@ -34,7 +34,8 @@ from formulae import design_matrices
 
 from unwrap import pinned
 
-from . import before_after, data, fit
+from . import before_after, data
+from .before_after import SAMPLING  # noqa: F401 (the settings of every fit)
 
 SEED = 42
 
@@ -525,7 +526,7 @@ def load_fit(name, df_steps, model=None, root=None):
         elif not same_density(model, build_model(df, MODELS[name])):
             raise ValueError(f"the model is not the one of the pinned fit {name!r}")
     root = fetch_fits(root)
-    fit.check_step_table(df_steps, root, name)
+    data.check_step_table(df_steps, root, name)
     idata = az.from_netcdf(Path(root) / "fit_cache" / f"zebra_consensus_{FIT_FILES[name]}.nc")
     return before_after.with_code_names(idata) if MODELS[name] is None else with_code_names(idata)
 

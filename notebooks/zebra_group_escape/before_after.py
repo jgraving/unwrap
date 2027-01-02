@@ -24,7 +24,7 @@ the data set almost no upper limit on ``kappa_mu``.
 
 The reported fit is ``by_flight`` in :data:`FITS`. Fitted to the steps of the later models
 (:func:`data.with_previous_heading`), the same model is the baseline of their comparison
-(``consensus.STUDY_FITS``, :func:`group_loo`). The ``main`` fits are the
+(``consensus.MODELS``, :func:`group_loo`). The ``main`` fits are the
 simpler version in which all flights share ``kappa_mu_p`` and ``a_p``.
 
 Run as a script, it fits the main model and its checks and saves the fits,
@@ -59,7 +59,7 @@ HDI_PROB = 0.9
 #: radians: 1,268 divergences, max R-hat 1.065, min bulk ESS 42. With this one:
 #: 0, 1.0068 and 742 (both seed 42 and the settings below, PyMC's sampler).
 DIRECTION_SD = 2 * np.pi
-#: The sampler settings of the study's other models (``models.MODEL_SAMPLING``).
+#: The sampler settings of all models of the study.
 SAMPLING = {"tune": 2000, "draws": 2000, "chains": 4, "target_accept": 0.95}
 GATES = {"max_rhat": 1.01, "min_ess": 400, "max_divergences": 0}
 
@@ -67,8 +67,8 @@ FLIGHTS = ("066", "074", "083", "088")
 PERIODS = ("pre", "post")
 #: Every flight in every period, the order of the columns of :func:`quantities`.
 FLIGHT_PERIODS = [f"{f}_{p}" for f in FLIGHTS for p in PERIODS]
-#: The same as levels of ``Observation:Condition`` in the Bambi model.
-LEVELS = [f"observation{f}, {p}-approach" for f in FLIGHTS for p in PERIODS]
+#: The same as levels of ``Flight:C(Approach)`` in the Bambi model.
+LEVELS = [f"observation{f}, {x}" for f in FLIGHTS for x in (0, 1)]
 
 #: Priors on the between-individual concentration, ``kappa_mu``. ``main`` is centred
 #: on 2 with a wide spread (90% between 0.07 and 54) and is the same before
@@ -108,12 +108,12 @@ PIN_CACHE = Path.home() / ".cache" / "unwrap-fits" / PIN_REVISION
 
 def individual_table(df, every=1):
     """One row per zebra and period, from every ``every``-th step: the flight
-    (``Observation``), the period (``Condition``, and ``Approach``, 0 before and
-    1 after), the zebra (``Track``), its number of headings ``n`` and the sums
+    (``Flight``), the approach (``Approach``, 0 before and
+    1 after), the zebra (``Individual``) (``Individual``), its number of headings ``n`` and the sums
     ``C`` and ``S`` of their cosines and sines."""
-    d = df.sort_values(["Track", "Approach", "Step"])
-    d = d[d.groupby(["Track", "Approach"], observed=True).cumcount() % every == 0]
-    return resultant_vectors(d, "Heading", by=["Observation", "Condition", "Approach", "Track"])
+    d = df.sort_values(["Individual", "Approach", "Step"])
+    d = d[d.groupby(["Individual", "Approach"], observed=True).cumcount() % every == 0]
+    return resultant_vectors(d, "Heading", by=["Flight", "Approach", "Individual"])
 
 
 def agreement_link(agreement):
@@ -126,10 +126,10 @@ def build_model(individuals, agreement="main", by_flight=False):
     import bambi as bmb
 
     if by_flight:
-        kappa_rhs = kappa_mu_rhs = "0 + Observation:Condition"
-        kappa = {"Observation:Condition": bmb.Prior("Normal", mu=np.log(2), sigma=1)}
+        kappa_rhs = kappa_mu_rhs = "0 + Flight:C(Approach)"
+        kappa = {"Flight:C(Approach)": bmb.Prior("Normal", mu=np.log(2), sigma=1)}
     else:
-        kappa_rhs, kappa_mu_rhs = "Approach", "0 + Condition"
+        kappa_rhs, kappa_mu_rhs = "Approach", "0 + C(Approach)"
         kappa = {"Intercept": bmb.Prior("Normal", mu=np.log(2), sigma=1),
                  "Approach": bmb.Prior("Normal", mu=0, sigma=2)}
     # A LogNormal prior on kappa_mu is a Normal prior on its logarithm. The
@@ -137,18 +137,18 @@ def build_model(individuals, agreement="main", by_flight=False):
     family, kw = AGREEMENT_PRIORS[agreement]
     link = agreement_link(agreement)
     return bmb.Model(
-        bmb.Formula("c(n, C, S) ~ 0 + Observation:Condition",
-                    f"kappa ~ {kappa_rhs} + (1 + Approach | Track)",
+        bmb.Formula("c(n, C, S) ~ 0 + Flight:C(Approach)",
+                    f"kappa ~ {kappa_rhs} + (1 + Approach | Individual)",
                     f"kappa_mu ~ {kappa_mu_rhs}"),
         individuals,
         family=MarginalVonMises({"kappa": "log", "kappa_mu": link}),
         priors={
-            "Observation:Condition": bmb.Prior("Normal", mu=0, sigma=DIRECTION_SD),
+            "Flight:C(Approach)": bmb.Prior("Normal", mu=0, sigma=DIRECTION_SD),
             "kappa": {
                 **kappa,
-                "1|Track": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=2),
+                "1|Individual": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=2),
                                      noncentered=True),
-                "Approach|Track": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1),
+                "Approach|Individual": bmb.Prior("Normal", mu=0, sigma=bmb.Prior("HalfNormal", sigma=1),
                                             noncentered=True),
             },
             "kappa_mu": {kappa_mu_rhs.removeprefix("0 + "): bmb.Prior(
@@ -165,7 +165,7 @@ def sampling_checks(idata):
 
     post = idata.posterior
     names = [v for v in post.data_vars if v not in ("mu", "kappa", "kappa_mu")]
-    check = check_convergence(idata, ["Observation:Condition"], var_names=names, **GATES)
+    check = check_convergence(idata, ["Flight:C(Approach)"], var_names=names, **GATES)
     return check.as_dict()
 
 
@@ -184,26 +184,25 @@ def quantities(idata, individuals, agreement="main", seed=SEED):
     zebras in the table ``individuals`` from :func:`individual_table`. ``agreement`` is
     the prior of the fit, as in :func:`build_model`."""
     post = idata.posterior
-    out = {"mu": wrap_pi(level_draws(post, "Observation:Condition", LEVELS)),
+    out = {"mu": wrap_pi(level_draws(post, "Flight:C(Approach)", LEVELS)),
            "direction": {}, "kappa_individual": {}}
-    if "kappa_Observation:Condition" in post:
-        log_kappa = level_draws(post, "kappa_Observation:Condition", LEVELS)
-        kappa_mu = level_draws(post, "kappa_mu_Observation:Condition", LEVELS)
+    if "kappa_Flight:C(Approach)" in post:
+        log_kappa = level_draws(post, "kappa_Flight:C(Approach)", LEVELS)
+        kappa_mu = level_draws(post, "kappa_mu_Flight:C(Approach)", LEVELS)
     else:
         a = stack_draws(post["kappa_Intercept"])
         log_kappa = np.column_stack([a, a + stack_draws(post["kappa_Approach"])] * len(FLIGHTS))
-        kappa_mu = level_draws(post, "kappa_mu_Condition",
-                               [f"{p}-approach" for p in PERIODS] * len(FLIGHTS))
+        kappa_mu = level_draws(post, "kappa_mu_C(Approach)", ["0", "1"] * len(FLIGHTS))
     out["kappa"] = np.exp(log_kappa)
     out["kappa_mu"] = np.exp(kappa_mu) if agreement_link(agreement) == "log" else kappa_mu
     for i, name in enumerate(FLIGHT_PERIODS):
         flight, period = name.split("_")
-        rows = individuals[(individuals["Observation"].astype(str) == f"observation{flight}")
-                      & (individuals["Approach"] == PERIODS.index(period))].sort_values("Track")
-        tracks = rows["Track"].astype(str).tolist()
-        effect = level_draws(post, "kappa_1|Track", tracks)
+        rows = individuals[(individuals["Flight"].astype(str) == f"observation{flight}")
+                      & (individuals["Approach"] == PERIODS.index(period))].sort_values("Individual")
+        tracks = rows["Individual"].astype(str).tolist()
+        effect = level_draws(post, "kappa_1|Individual", tracks)
         if period == "post":
-            effect = effect + level_draws(post, "kappa_Approach|Track", tracks)
+            effect = effect + level_draws(post, "kappa_Approach|Individual", tracks)
         kappa = np.exp(log_kappa[:, [i]] + effect)
         out["kappa_individual"][name] = (tracks, kappa)
         out["direction"][name] = (tracks, draw_group_directions(
@@ -218,14 +217,14 @@ def step_parameters(idata, df, draws, seed=None):
     individuals = individual_table(df)
     rng = np.random.default_rng(SEED if seed is None else seed)
     q = quantities(idata, individuals)
-    sd, slope_sd = (stack_draws(idata.posterior[f"kappa_{k}|Track_sigma"])[draws] for k in ("1", "Approach"))
-    tracks = sorted(df["Track"].astype(str).unique())
+    sd, slope_sd = (stack_draws(idata.posterior[f"kappa_{k}|Individual_sigma"])[draws] for k in ("1", "Approach"))
+    tracks = sorted(df["Individual"].astype(str).unique())
     z = rng.standard_normal((2, len(draws), len(tracks)))
-    track, mu, kappa = df["Track"].astype(str).to_numpy(), *np.empty((2, len(draws), len(df)))
+    track, mu, kappa = df["Individual"].astype(str).to_numpy(), *np.empty((2, len(draws), len(df)))
     for i, name in enumerate(FLIGHT_PERIODS):
         flight, period = name.split("_")
         x = PERIODS.index(period)
-        rows = (df["Observation"].astype(str) == f"observation{flight}") & (df["Approach"] == x)
+        rows = (df["Flight"].astype(str) == f"observation{flight}") & (df["Approach"] == x)
         rows = np.flatnonzero(rows.to_numpy())
         labels = q["direction"][name][0]
         if seed is None:
@@ -256,18 +255,18 @@ def held_out_log_lik(idata, df, draws, n_points=61, limit=5.0):
 
     post, individuals = idata.posterior, individual_table(df)
     mu, log_kappa, log_kappa_mu = (level_draws(post, name, LEVELS)[draws] for name in (
-        "Observation:Condition", "kappa_Observation:Condition", "kappa_mu_Observation:Condition"))
+        "Flight:C(Approach)", "kappa_Flight:C(Approach)", "kappa_mu_Flight:C(Approach)"))
     kappa_mu = np.exp(log_kappa_mu)
-    sd, slope_sd = (stack_draws(post[f"kappa_{k}|Track_sigma"])[draws] for k in ("1", "Approach"))
+    sd, slope_sd = (stack_draws(post[f"kappa_{k}|Individual_sigma"])[draws] for k in ("1", "Approach"))
     z = np.linspace(-limit, limit, n_points)
     log_weight = -0.5 * z**2 - logsumexp(-0.5 * z**2)
     grid = log_weight[:, None] + log_weight
-    tracks = sorted(individuals["Track"].astype(str).unique())
+    tracks = sorted(individuals["Individual"].astype(str).unique())
     out = np.empty((len(draws), len(tracks)))
     for j, track in enumerate(tracks):
         total = np.zeros((len(draws), n_points, n_points))
-        for row in individuals[individuals["Track"].astype(str) == track].itertuples():
-            i = LEVELS.index(f"{row.Observation}, {row.Condition}")
+        for row in individuals[individuals["Individual"].astype(str) == track].itertuples():
+            i = LEVELS.index(f"{row.Flight}, {row.Approach}")
             kappa = np.exp(log_kappa[:, i, None, None] + sd[:, None, None] * z[:, None]
                            + row.Approach * slope_sd[:, None, None] * z)
             x = kappa * row.C + (kappa_mu[:, i] * np.cos(mu[:, i]))[:, None, None]
@@ -288,7 +287,7 @@ def group_loo(idata, df, n_draws=1000):
     log_lik, tracks = held_out_log_lik(idata, df, draws)
     res = psis_group_loo(log_lik.reshape(chains, kept.size, -1), tracks)
     return pd.DataFrame({"elpd_i": np.asarray(res.elpd_i, float), "pareto_k": np.asarray(res.pareto_k, float)},
-                        index=pd.Index(np.asarray(res.groups).astype(str), name="Track"))
+                        index=pd.Index(np.asarray(res.groups).astype(str), name="Individual"))
 
 
 def summarize_angle(x):
@@ -315,6 +314,25 @@ def fetch_fit(root=None) -> Path:
     return root / PIN_FILE
 
 
+def with_code_names(idata):
+    """A saved fit with the names of :func:`build_model` instead of those in its file."""
+    def new_name(name):
+        return (name.replace("Observation:Condition", "Flight:C(Approach)").replace("|Track", "|Individual")
+                .replace("Observation", "Flight").replace("Condition", "C(Approach)").replace("Track", "Individual"))
+
+    out = {}
+    for group in idata.children:
+        ds = idata[group].to_dataset()
+        names = [str(v) for v in (*ds.variables, *ds.dims)]
+        ds = ds.rename({v: new_name(v) for v in dict.fromkeys(names) if new_name(v) != v})
+        for name, values in ds.coords.items():
+            if "Approach" in str(name) and values.dtype.kind in "OUT":
+                ds = ds.assign_coords({name: [str(v).replace("pre-approach", "0").replace("post-approach", "1")
+                                              for v in values.to_numpy()]})
+        out[group] = ds
+    return type(idata).from_dict(out)
+
+
 def load_fit(df, model=None, root=None):
     """The pinned fit of the reported model (:data:`PIN_FILE`: every flight has
     its own ``kappa`` and ``kappa_mu``); never refits. The step table ``df`` is checked against the one the zebra
@@ -323,17 +341,15 @@ def load_fit(df, model=None, root=None):
     import arviz as az
 
     from unwrap import pinned
-    from zebra_group_escape import fit
+    from zebra_group_escape import data
 
     if model is not None:
         pinned.check_same_model(model, build_model(individual_table(df), by_flight=True),
                                 Path(PIN_FILE).stem)
     path = fetch_fit(root)
-    pinned.check_table(path.parents[1], df, fit.STEP_TABLE_SHA256, rows_hashes=fit.PIN_ROWS_SHA256,
-                       revision=fit.ROWS_REVISION, download=True, label=Path(PIN_FILE).stem,
-                       repo=pinned.FITS_REPO)
+    data.check_step_table(df, path.parents[1], Path(PIN_FILE).stem)
     print(f"Pinned fit: zebra before/after <- unwrap-fits {PIN_REVISION[:8]}")
-    return az.from_netcdf(path)
+    return with_code_names(az.from_netcdf(path))
 
 
 def log_hdi(x):
@@ -376,7 +392,7 @@ def observed_table(individuals):
     rows = {}
     for name in FLIGHT_PERIODS:
         flight, period = name.split("_")
-        d = individuals[(individuals["Observation"].astype(str) == f"observation{flight}")
+        d = individuals[(individuals["Flight"].astype(str) == f"observation{flight}")
                         & (individuals["Approach"] == PERIODS.index(period))]
         rows[flight, {"pre": "before", "post": "after"}[period]] = {
             "zebras": len(d), "steps": int(d["n"].sum()),
@@ -430,31 +446,31 @@ def raw_summaries(df, block_min=10.0, moment_s=30.0, data_root=None):
     from zebra_group_escape import data
 
     def mean_directions(d):
-        return np.array([np.exp(1j * h).mean() for _, h in d.groupby("Track")["Heading"]])
+        return np.array([np.exp(1j * h).mean() for _, h in d.groupby("Individual")["Heading"]])
 
     scare = data.load_scare_frames(data_root)
     frame = (df["FrameStart"] + df["FrameEnd"]) / 2
-    minutes = (frame - df["Observation"].astype(str).map(scare)) / (60 * data.FPS)
-    df = df.assign(Track=df["Track"].astype(str), Observation=df["Observation"].astype(str),
+    minutes = (frame - df["Flight"].astype(str).map(scare)) / (60 * data.FPS)
+    df = df.assign(Individual=df["Individual"].astype(str), Flight=df["Flight"].astype(str),
                    block=np.floor(minutes / block_min) * block_min,
                    moment=np.floor(minutes * 60 / moment_s))
     blocks = {}
-    for flight, d in df.groupby("Observation"):
+    for flight, d in df.groupby("Flight"):
         rows = []
         for start, b in d.groupby("block"):
-            b = b[b.groupby("Track")["Track"].transform("size") >= 3]
-            if b["Track"].nunique() < 3:
+            b = b[b.groupby("Individual")["Individual"].transform("size") >= 3]
+            if b["Individual"].nunique() < 3:
                 continue
             z = mean_directions(b)
             z = np.mean(z / np.abs(z))
-            rows.append({"start_min": float(start), "zebras": int(b["Track"].nunique()),
+            rows.append({"start_min": float(start), "zebras": int(b["Individual"].nunique()),
                          "steps": len(b), "direction": float(np.degrees(np.angle(z)) % 360),
                          "agreement": float(np.abs(z))})
         blocks[flight[-3:]] = rows
     same = {}
     for approach, d in df.groupby("Approach"):
         r2 = []
-        for _, m in d.groupby(["Observation", "moment"]):
+        for _, m in d.groupby(["Flight", "moment"]):
             z = mean_directions(m)
             if len(z) >= 4:
                 n, r = len(z), np.abs(np.mean(z / np.abs(z)))

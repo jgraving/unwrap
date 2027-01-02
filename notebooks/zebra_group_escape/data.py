@@ -1,33 +1,20 @@
-"""Data loading for the zebra group-escape notebook
-(notebooks/zebra_group_escape/zebra_group_escape.ipynb).
+"""The step table of the zebra group-escape study.
 
-The notebook models spatial steps with time-aligned group predictors,
-built from the raw positions and bearings by :func:`build_step_table`
-(see that function for the method). The block-averaged table below,
-:func:`load_model_table`, is the original escape-response table; the
-notebook and the paper figures no longer read it.
+The study models spatial steps with the direction, alignment, speed and distance of the
+neighbors over the time of each step. :func:`build_step_table` builds them from the raw
+positions and bearings in ``jgraving/unwrap-data`` (4 flights, 59 individuals, 30 frames per
+second), and :func:`with_previous_heading` adds the heading of the step before. Columns:
 
-The study fits a hierarchical von Mises GLM to block-averaged body
-orientations of a focal group of Grevy's zebra recorded by an overhead drone
-at the Mpala Conservancy. The preprocessed table (one row per 10 s window,
-per track and condition) is published in the ``jgraving/unwrap-data``
-repository; :func:`load_model_table` pulls it end to end through
-:func:`unwrap.datasets.load_zebra_group_escape` (the data repository is
-shallow-cloned to ``~/.cache/unwrap-data`` on first use; afterwards the load
-resolves to local files with no network access).
-
-The block averaging was done once when the table was published and is
-documented here for provenance: body orientations are circularly averaged per
-track and condition over non-overlapping 300-frame windows (10 s at 30 Hz),
-
-    theta = atan2(mean_t(sin b_t), mean_t(cos b_t)),
-
-giving approximately independent observations; each window is labelled
-pre-approach (baseline) or post-approach (escape response); and tracks
-appearing in only one condition are dropped. The raw source is still
-available frame by frame through ``unwrap.datasets.load_zebra_group_escape_raw``
-(4 flights, 59 tracks, 3,897,536 frames) and
-``tools/label_zebra_approach.py`` reproduces the averaging.
+* ``Individual``, ``Flight``, ``Step`` (its number within the individual), ``FrameStart``,
+  ``FrameEnd``, ``StepSeconds``, and ``X``, ``Y`` (m) of the end of the step;
+* ``Approach``: 0 before and 1 after the approach;
+* ``Heading`` and ``PreviousHeading`` (radians, clockwise from north), and
+  ``NeighborDirection``, the circular mean of the neighbors' body orientations.
+  ``RelativeHeading`` and ``RelativePreviousHeading`` are relative to ``NeighborDirection``;
+* ``FocalSpeed_mps``, ``NeighborSpeed_mps``, ``NeighborDistance_m`` and ``NeighborAlignment_R``
+  (mean resultant length, 0 to 1) as measured;
+* ``FocalSpeed``, ``NeighborSpeed``, ``NeighborDistance`` and ``NeighborAlignment``: the
+  predictors of the models, standardized (:func:`with_predictors`).
 """
 
 import os
@@ -37,7 +24,6 @@ import pandas as pd
 
 from unwrap.circular import wrap_pi
 from unwrap.datasets import (
-    load_zebra_group_escape,
     load_zebra_group_escape_raw,
     load_zebra_group_escape_postures,
 )
@@ -137,11 +123,31 @@ SAVED_COLUMNS = {
 
 def saved_step_table(df):
     """The step table as it was when the fits were sampled, to check ``df`` against the
-    fingerprint and the stored rows of that table (:func:`fit.check_step_table`)."""
+    fingerprint and the stored rows of that table (:func:`check_step_table`)."""
     return df.assign(
         Condition=pd.Categorical(np.where(df["Approach"] == 1, "post-approach", "pre-approach"),
                                  categories=["pre-approach", "post-approach"], ordered=True),
         SpeedSq=standardize(df["FocalSpeed"] ** 2)).rename(columns=SAVED_COLUMNS)[list(SAVED_COLUMNS.values())]
+
+
+#: Fingerprint (:func:`unwrap.cache.data_fingerprint`) of the step table that the saved fits
+#: were sampled on. The bearings and headings come from ``arctan2``, whose last bits differ
+#: between CPUs and NumPy builds, so a table with another fingerprint is compared row by row
+#: with the stored rows (:func:`unwrap.pinned.check_table`): float values to 1e-9, others exactly.
+STEP_TABLE_SHA256 = "b23c3b16101ac2398b426dbc862c561197ec9ed75b5fc99ac505eb59bb887eee"
+#: unwrap-fits commit with the stored rows, and the SHA-256 of the file.
+ROWS_REVISION = "4985ac2550699f78043814232555b890acdeb960"
+ROWS_SHA256 = {f"fit_cache/data_rows/{STEP_TABLE_SHA256}.json.gz":
+               "1b989aa0c0134d885686dd09a43f9da8f29d98092d2221d93540f904487a7110"}
+
+
+def check_step_table(df_steps, root, label):
+    """Stop if ``df_steps`` (:func:`build_step_table`) is not the table that the saved fits were
+    sampled on. ``root``: the folder with the ``fit_cache/`` of the fit ``label``."""
+    from unwrap import pinned
+
+    pinned.check_table(root, saved_step_table(df_steps), STEP_TABLE_SHA256, rows_hashes=ROWS_SHA256,
+                       revision=ROWS_REVISION, download=True, label=label, repo=pinned.FITS_REPO)
 
 
 def frame_grid(df, value_cols, tracks, n_frames):
