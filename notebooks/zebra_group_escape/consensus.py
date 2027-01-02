@@ -390,7 +390,7 @@ def group_loo(idata, df, spec=Spec(), n_points=1024, n_draws=1000):
 
 #: The models of the headings of a step, from simple to complex: the name of the fit and
 #: its ``Spec`` (None for the marginal model of :mod:`before_after`).
-STUDY_FITS = {"Group direction": ("same_marginal", None),
+STUDY_FITS = {"Approach only": ("same_marginal", None),
               "+ previous heading": ("same_persistence_course", MODELS["persistence_course"]),
               "+ focal speed": ("same_persistence_speed_course", MODELS["persistence_speed_course"]),
               "+ neighbor direction": ("same_following_speed_course", MODELS["following_speed_course"]),
@@ -470,15 +470,15 @@ def load_fits(df_steps, fitted=None, root=None):
 
 def model_table():
     """What each model in :data:`STUDY_FITS` adds to the one before it."""
-    rows = {"Group direction": ("nothing: each zebra moves in its own direction, around that of its group",
+    rows = {"Approach only": ("nothing: each zebra moves in its own direction, around the mean direction of its group",
                                 "How much do the headings of a flight and period agree?"),
-            "+ neighbor direction": ("the neighbor direction (instead of the zebra's own mean direction)",
-                                     "Do zebras follow their neighbors?"),
-            "+ previous heading": ("the zebra's previous heading",
-                                   "Do they follow, or only keep to their own direction?"),
+            "+ previous heading": ("the zebra's previous heading (instead of its own mean direction)",
+                                   "Do zebras keep to the direction of their last step?"),
+            "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to a direction?"),
+            "+ neighbor direction": ("the neighbor direction, with the zebra's speed as a predictor of following",
+                                     "Do zebras also follow their neighbors?"),
             "+ neighbor alignment": ("the neighbor alignment, which multiplies following (the same as one cosine per neighbor)",
                                 "Do neighbors that face different ways count less?"),
-            "+ focal speed": ("the zebra's speed", "Do faster zebras keep more closely to each direction?"),
             "+ neighbor speed": ("the neighbors' speed", "Do zebras follow faster neighbors more closely?"),
             "+ neighbor distance": ("the distance to the neighbors",
                                     "Do zebras follow closer neighbors more closely?")}

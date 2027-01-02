@@ -35,21 +35,21 @@ zebra_with_previous_heading <- function(data) {
 }
 
 # The models, from simple to complex: the file of the fit, the predictors of each
-# concentration, whether the previous heading has a term (persistence), whether every neighbor counts on its own, whether there is a
+# concentration, whether the neighbor direction has a term (following), whether every neighbor counts on its own, whether there is a
 # group direction (shared), and whether its strength depends on the zebra's speed
-# (shared_speed). "Group direction" has no predictors: it is the marginal von Mises model of
+# (shared_speed). "Approach only" has no other predictors: it is the marginal von Mises model of
 # before_after.R, in which each zebra has its own mean direction around the group direction.
-# In the others, the neighbor direction and the previous heading replace that direction.
+# In the others, the previous heading and then the neighbor direction replace that direction.
 ZEBRA_STUDY_MODELS <- list(
-  "Group direction" = list(code = "marginal"),
-  "+ neighbor direction" = list(code = "following_course", nbr = character(0), persistence = FALSE,
-                                each_neighbor = FALSE, shared = TRUE, shared_speed = FALSE),
-  "+ previous heading" = list(code = "consensus_course", nbr = character(0), own = character(0),
+  "Approach only" = list(code = "marginal"),
+  "+ previous heading" = list(code = "persistence_course", own = character(0), following = FALSE,
                               each_neighbor = FALSE, shared = TRUE, shared_speed = FALSE),
-  "+ neighbor alignment" = list(code = "neighbors_course", nbr = character(0), own = character(0),
-                           each_neighbor = TRUE, shared = TRUE, shared_speed = FALSE),
-  "+ focal speed" = list(code = "speed_course", nbr = "SpeedZ", own = "SpeedZ",
-                         each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
+  "+ focal speed" = list(code = "persistence_speed_course", own = "SpeedZ", following = FALSE,
+                         each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
+  "+ neighbor direction" = list(code = "following_speed_course", nbr = "SpeedZ", own = "SpeedZ",
+                                each_neighbor = FALSE, shared = TRUE, shared_speed = TRUE),
+  "+ neighbor alignment" = list(code = "speed_course", nbr = "SpeedZ", own = "SpeedZ",
+                                each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
   "+ neighbor speed" = list(code = "neighbor_speed_course",
                             nbr = c("SpeedZ", "NeighborSpeedZ"), own = "SpeedZ",
                             each_neighbor = TRUE, shared = TRUE, shared_speed = TRUE),
@@ -60,24 +60,24 @@ ZEBRA_STUDY_MODELS <- list(
 ZEBRA_FULL <- "+ neighbor distance"
 
 zebra_study_stanvars <- function(name) {
-  if (name == "Group direction") stan_marginal_von_mises else stan_zebra_von_mises
+  if (name == "Approach only") stan_marginal_von_mises else stan_zebra_von_mises
 }
 
-# The data of a model: the steps, or for "Group direction" a table with one row for each
+# The data of a model: the steps, or for "Approach only" a table with one row for each
 # zebra and period.
 zebra_study_data <- function(name, data) {
-  if (name != "Group direction") return(data)
+  if (name != "Approach only") return(data)
   resultant_vectors(data, "Heading", by = c("Observation", "Condition", "Approach", "Track"))
 }
 
-# The concentrations of a model: following (nbr), and persistence (own) if it has one.
-zebra_study_parts <- function(spec) c("nbr", if (!isFALSE(spec$persistence)) "own")
+# The concentrations of a model: following (nbr) if it has one, and persistence (own).
+zebra_study_parts <- function(spec) c(if (!isFALSE(spec$following)) "nbr", "own")
 
 # The formula of a model. C and S are the two components of V. GroupAlignment is the
 # mean resultant length of the neighbors' directions: a third of a cosine for each of
 # three neighbors adds up to one cosine times this length.
 zebra_study_formula <- function(name) {
-  if (name == "Group direction")
+  if (name == "Approach only")
     return(bf(n | vreal(C, S) ~ 0 + Observation:Condition,
               kappa ~ 0 + Observation:Condition + (1 + Approach || Track),
               kappamu ~ 0 + Observation:Condition,
@@ -87,18 +87,19 @@ zebra_study_formula <- function(name) {
   nbr <- if (spec$each_neighbor) "exp(nbr) * GroupAlignment" else "exp(nbr)"
   strength <- if (spec$shared_speed) " * exp(speedslope)" else ""
   component <- function(out, fun, shared)
-    as.formula(paste0(sprintf("%s ~ %s * %s(GroupHeading)", out, nbr, fun),
-                      if ("own" %in% parts) sprintf(" + exp(own) * %s(PreviousHeading)", fun),
-                      if (spec$shared) paste0(" + ", shared, strength)), env = globalenv())
+    as.formula(paste(out, "~", paste(c(
+      if ("nbr" %in% parts) sprintf("%s * %s(GroupHeading)", nbr, fun),
+      sprintf("exp(own) * %s(PreviousHeading)", fun),
+      if (spec$shared) paste0(shared, strength)), collapse = " + ")), env = globalenv())
   rhs <- function(terms) paste0("0 + Intercept + Approach",
     if (length(terms)) paste0(" * (", paste(terms, collapse = " + "), ")"),
     " + (1 + Approach || Track)")
   form <- bf(Heading ~ mu, nlf(mu ~ atan2(vs, vc)),
              nlf(kappa ~ 0.5 * log(vc^2 + vs^2)),
              nlf(component("vc", "cos", "sharedc")), nlf(component("vs", "sin", "shareds")),
-             as.formula(paste("nbr ~", rhs(spec$nbr)), env = globalenv()),
              family = zebra_von_mises)
-  if ("own" %in% parts) form <- form + lf(as.formula(paste("own ~", rhs(spec$own)), env = globalenv()))
+  for (part in parts)
+    form <- form + lf(as.formula(paste(part, "~", rhs(spec[[part]])), env = globalenv()))
   if (spec$shared) form <- form + lf(sharedc ~ 0 + Period) + lf(shareds ~ 0 + Period)
   if (spec$shared_speed) form <- form + lf(speedslope ~ 0 + SpeedZ)
   form
@@ -106,7 +107,7 @@ zebra_study_formula <- function(name) {
 
 # The priors of a model, those of consensus.py.
 zebra_study_priors <- function(name) {
-  if (name == "Group direction")
+  if (name == "Approach only")
     return(prior_string("normal(0, 2 * pi())", class = "b") +
       prior_string("normal(log(2), 1)", class = "b", dpar = "kappa") +
       prior_string("normal(0, 2)", class = "sd", group = "Track", coef = "Intercept", dpar = "kappa") +
@@ -139,7 +140,7 @@ zebra_study_fit <- function(name, data, seed, chains, iter, warmup, adapt_delta,
   code <- function(f, p) make_stancode(f, data = data, prior = p, stanvars = zebra_study_stanvars(name))
   if (!identical(code(formula, prior), code(zebra_study_formula(name), zebra_study_priors(name))))
     stop("The formula and priors are not those that the saved fit '", name, "' was sampled from.")
-  init <- if (name == "Group direction") "random" else 0.5
+  init <- if (name == "Approach only") "random" else 0.5
   unwrap_brms_fit(zebra_study_cache_name(name), seed, iter, warmup, data = data, function()
     brm(formula, data = data, prior = prior, stanvars = zebra_study_stanvars(name),
         backend = backend, chains = chains, iter = iter, warmup = warmup, cores = cores,
@@ -191,9 +192,9 @@ zebra_shared <- function(d, data, spec) {
 zebra_resultant <- function(d, data, spec, nbr = NULL, own = NULL, shared = zebra_shared(d, data, spec)) {
   each <- nrow(d)
   aligned <- if (spec$each_neighbor) data$GroupAlignment else rep(1, nrow(data))
-  V <- exp(zebra_log_concentration(d, data, spec, "nbr", nbr)) * rep(aligned, each = each) + shared
-  if (!"own" %in% zebra_study_parts(spec)) return(V)
-  V + exp(zebra_log_concentration(d, data, spec, "own", own)) * rep(exp(1i * data$OwnRel), each = each)
+  V <- exp(zebra_log_concentration(d, data, spec, "own", own)) * rep(exp(1i * data$OwnRel), each = each) + shared
+  if (!"nbr" %in% zebra_study_parts(spec)) return(V)
+  V + exp(zebra_log_concentration(d, data, spec, "nbr", nbr)) * rep(aligned, each = each)
 }
 
 # The deviations of each step's zebra (draws x steps): of the observed zebras, or of
@@ -217,7 +218,7 @@ zebra_some_draws <- function(fit, n) {
 
 zebra_study_gate_table <- function(fits) {
   do.call(rbind, lapply(names(fits), function(name) {
-    if (name == "Group direction") {
+    if (name == "Approach only") {
       s <- zebra_before_after_checks(fits[[name]])
       return(data.frame(model = name, divergences = s$divergences, flagged_parameters = as.integer(!s$passed),
         max_rhat = s$max_rhat, min_ess_bulk = s$min_ess_bulk, min_ess_tail = s$min_ess_tail))
@@ -252,11 +253,11 @@ zebra_study_estimates <- function(fit, name, prob = 0.9) {
   }
   for (code in grep("^b_sharedc_", names(d), value = TRUE)) {
     period <- sub("b_sharedc_Period", "", code)
-    add(sprintf("Group direction, flight %s: concentration", sub("(before|after)", ", \\1", period)),
+    add(sprintf("Group mean direction, flight %s: concentration", sub("(before|after)", ", \\1", period)),
         paste0("length of sharedc, shareds"), Mod(complex(real = d[[code]],
           imaginary = d[[sub("sharedc", "shareds", code)]])))
   }
-  if (spec$shared_speed) add("Group direction: focal speed", "b_speedslope_SpeedZ", d$b_speedslope_SpeedZ)
+  if (spec$shared_speed) add("Group mean direction: focal speed", "b_speedslope_SpeedZ", d$b_speedslope_SpeedZ)
   out <- do.call(rbind, rows)
   out[c("mean", "low", "high")] <- round(out[c("mean", "low", "high")], 2)
   out[c("parameter", "mean", "low", "high", "name in the code")]
@@ -312,7 +313,7 @@ zebra_marginal_held_out <- function(fit, data, thin = 8L, cores = 1L, n_points =
   w <- exp(-0.5 * z^2); w <- w / sum(w)
   grid <- expand.grid(u = z, v = z)
   log_weight <- as.numeric(log(outer(w, w)))
-  table <- zebra_study_data("Group direction", data)
+  table <- zebra_study_data("Approach only", data)
   tracks <- sort(unique(as.character(table$Track)))
   one <- function(track) {
     rows <- table[as.character(table$Track) == track, ]
@@ -349,7 +350,7 @@ zebra_study_held_out <- function(d, data, name, n_points = 256L, cores = 1L, see
   tt <- qnorm(u[, 1:4]) / sqrt(qchisq(u[, 5], dof) / dof)
   log_t <- lgamma((dof + 4) / 2) - lgamma(dof / 2) - 2 * log(dof * pi) -
     0.5 * (dof + 4) * log1p(rowSums(tt^2) / dof)
-  # A model without persistence has a concentration of 0 there, with no deviations.
+  # A model without following has a concentration of 0 there, with no deviations.
   absent <- setdiff(c("nbr", "own"), zebra_study_parts(spec))
   sds <- vapply(c("nbr_Intercept", "nbr_Approach", "own_Intercept", "own_Approach"), function(term)
     if (sub("_.*", "", term) %in% absent) rep(0, nrow(d)) else d[[paste0("sd_Track__", term)]],
@@ -423,7 +424,7 @@ zebra_study_loo <- function(fits, data, thin = 8L, n_points = 256L, cores = 1L) 
   results <- lapply(setNames(nm = names(fits)), function(name) {
     d <- posterior::as_draws_df(fits[[name]])
     d <- d[(d$.iteration - 1L) %% thin == 0L, ]
-    ll <- if (name == "Group direction") zebra_marginal_held_out(fits[[name]], data, thin, cores) else
+    ll <- if (name == "Approach only") zebra_marginal_held_out(fits[[name]], data, thin, cores) else
       zebra_study_held_out(d, data, name, n_points, cores)
     fit <- quiet_group_loo(loo::loo(ll, r_eff = loo::relative_eff(exp(ll), chain_id = d$.chain)))
     group_loo_totals(list(elpd_i = fit$pointwise[, "elpd_loo"], pareto_k = fit$diagnostics$pareto_k,
@@ -510,8 +511,7 @@ zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 40
   spec <- ZEBRA_STUDY_MODELS[[name]]
   d <- zebra_some_draws(fit, n_draws)
   mediators <- list(Speed = c("SpeedZ", "NeighborSpeedZ"), "Neighbor distance" = "DistanceZ",
-                    "Neighbor alignment" = "GroupAlignment", "Previous heading" = "OwnRel",
-                    "Group direction" = "step")
+                    "Neighbor alignment" = "GroupAlignment", "Previous heading" = "OwnRel")
   data$step <- seq_len(nrow(data))
   pick <- function(x) { rows <- which(data$Approach == x); rows[sample.int(length(rows), n_pairs, replace = TRUE)] }
   before <- data[pick(0), ]
@@ -525,6 +525,8 @@ zebra_study_decomposition <- function(fit, data, name = ZEBRA_FULL, n_draws = 40
     steps <- before
     for (m in intersect(names(mediators), moved)) steps[mediators[[m]]] <- after[mediators[[m]]]
     steps$Approach <- as.numeric("Direct" %in% moved)
+    # the group mean direction is estimated, not measured, so it changes with the approach
+    if ("Direct" %in% moved) steps$step <- after$step
     part <- function(p) exp(zebra_log_concentration(d, steps, spec, p, deviations[[p]]))
     V <- part("nbr") * rep(steps$GroupAlignment, each = nrow(d)) +
       part("own") * rep(exp(1i * steps$OwnRel), each = nrow(d)) + shared[, steps$step]

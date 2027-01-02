@@ -184,9 +184,9 @@ ZEBRA_MEDIATOR_ALPHA <- 0.6   # Python MEDIATOR_ALPHA
 # The approach-effect waterfall (twin of Python's draw_decomposition, panel f
 # of the publication figure): the pre-approach level (orange point); the
 # direct effect and the joint effect of the mediators as bars, each
-# mediator's share as a lighter bar under them; the post-approach level
+# mediator's share as a lighter bar above them; the post-approach level
 # (purple point); and the total effect, a bar from the pre- to the
-# post-approach level under a rule. Bars carry their 90% HDI at the bar's
+# post-approach level above a rule. Bars carry their 90% HDI at the bar's
 # end and are blue when they raise the density, red when they lower it;
 # each row's label has the colour of its bar or point.
 zebra_decomposition_plot <- function(dec) {
@@ -194,9 +194,9 @@ zebra_decomposition_plot <- function(dec) {
   rownames(c) <- c$factor
   R <- dec$R
   rownames(R) <- R$state
-  # In the order of the model comparison: the last feature added is at the top.
-  mediators <- intersect(c("Neighbor distance", "Speed", "Neighbor alignment", "Previous heading",
-                           "Group direction"), c$factor)
+  # From bottom to top in the order of the model comparison: the zebra's own features, then
+  # its neighbors'. Speed is that of both.
+  mediators <- intersect(c("Previous heading", "Speed", "Neighbor alignment", "Neighbor distance"), c$factor)
   shown <- ifelse(mediators == "Speed", "Speed (focal & neighbors)", mediators)
   rows <- c("Pre-approach", "Direct effect", "Mediators", shown, "Post-approach", "Total effect")
   y <- stats::setNames(rev(seq_along(rows)), rows)
@@ -262,7 +262,7 @@ zebra_decomposition_plot <- function(dec) {
              linewidth = 0.3) +
     geom_text(data = labels, aes(x = -Inf, y = y, label = paste0(row, "  "), colour = I(colour)),
               hjust = 1, size = 7 / .pt, family = "Arial") +
-    scale_y_continuous(limits = c(0.5, length(rows) + 0.5), expand = c(0, 0)) +
+    scale_y_reverse(limits = c(length(rows) + 0.5, 0.5), expand = c(0, 0)) +
     coord_cartesian(clip = "off") +
     labs(x = xlab, y = NULL, title = "Approach effect contribution",
          caption = paste0("Total effect ", fmt("Total"), ", direct ", fmt("Direct"),

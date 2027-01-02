@@ -498,10 +498,9 @@ GROUP_CAPTION = (
     'a simplified map of vegetation (green) and bare ground from the frame. '
     "(d) The causal diagram. The approach can change a step's heading directly, or through the "
     'mediators (shaded box): speed, the neighbor distance, the directions the neighbors face, '
-    "the individual's own previous heading, and a group direction that is the same for all "
-    'individuals of the flight. Every mediator can affect the heading. The group direction also affects the '
-    "neighbors' headings and the previous heading, so individuals that all move one way can look "
-    "as if they follow each other. The focal individual's speed and its neighbors' speed rise "
+    "and the individual's own previous heading. Every mediator can affect the heading. The direct "
+    'effect includes a change in the group mean direction, which the model estimates for each flight '
+    "before and after the approach. The focal individual's speed and its neighbors' speed rise "
     'together, and the data cannot separate them, so they enter g as one mediator. '
     'Terms used throughout: the neighbor direction and neighbor alignment are the circular mean '
     "and resultant length of the neighbors' body orientations; the relative heading is an "

@@ -77,7 +77,6 @@ MODEL_LABELS = {"Approach only": "Approach only", "+ focal speed": "+ Focal spee
                 "+ neighbor speed": "+ Neighbor speed",
                 "+ neighbor distance": "+ Neighbor distance",
                 "+ neighbor alignment": "+ Neighbor alignment",
-                "Group direction": "Group direction",
                 "+ neighbor direction": "+ Neighbor direction",
                 "+ previous heading": "+ Previous heading"}
 

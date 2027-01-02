@@ -48,8 +48,6 @@ def mediators_of(spec):
         out["Neighbor alignment"] = ["AlignmentZ"]
     if spec.own is not None:
         out[OWN] = ["OwnRel"]
-    if spec.course:
-        out[COURSE] = ["course_step"]
     return out
 
 
@@ -60,14 +58,18 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
     """The approach effect on the density at the neighbor direction, split into its parts.
 
     The split is that of the study (:func:`unwrap.mediation.split_effect`) for zebras
-    drawn from the population, a new one for each pair of steps and posterior draw. ``Direct`` is the change in both concentrations that the
-    predictors do not explain. The approach also changes where a zebra was heading before the
-    step, and the group direction. Neither is following, so both are mediators.
-    The group direction has the strength that it has at the speed of its own step.
+    drawn from the population, a new one for each pair of steps and posterior draw. ``Direct`` is
+    what the measured mediators do not explain: the change in both concentrations and that in
+    the group mean direction, which the model estimates for each flight and period. In every
+    pair, the group mean direction changes together with the approach, from that of the step
+    before to that of the step after it, each with the strength at the speed of its own step.
 
-    Returns the split and a function with the mean directions (relative to the neighbors) and
-    concentrations of a table of steps."""
-    from unwrap.mediation import split_effect
+    Returns the split, the responses with the group mean direction as a factor of its own, and a
+    function with the mean directions (relative to the neighbors) and concentrations of the steps
+    with a set of factors after the approach."""
+    from copy import copy
+
+    from unwrap.mediation import EffectSplit, split_effect
 
     rng = np.random.default_rng(seed)
     total = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
@@ -84,22 +86,31 @@ def split_approach(idata, df, spec=Spec(), *, n_draws=400, n_pairs=20_000, seed=
         return np.angle(V), np.abs(V)
 
     mediators = mediators_of(spec)
+    if spec.course:
+        mediators[COURSE] = ["course_step"]
     columns = [c for cs in mediators.values() for c in cs]
     split = split_effect(lambda table: window_density(*parameters(table)).mean(1),
                          steps[["Approach", *columns]], "Approach", mediators, n_pairs=n_pairs, seed=rng)
-    return split, parameters
+    def both(factors):
+        """The group mean direction changes with the approach."""
+        return frozenset(factors) | ({COURSE} if spec.course and "Direct" in factors else set())
+
+    measured = copy(split.pairs)
+    measured.mediators = mediators_of(spec)
+    merged = EffectSplit({S - {COURSE}: r for S, r in split.responses.items() if S == both(S - {COURSE})}, measured)
+    return merged, split.responses, lambda factors: parameters(split.pairs.table(both(factors)))
 
 
 def approach_effect(idata, df, spec=Spec(), *, prob=SUMMARY_HDI_PROB, **settings):
-    """Mean and HDI of the parts of :func:`split_approach`. ``Without own heading and shared
+    """Mean and HDI of the parts of :func:`split_approach`. ``Without own heading and group
     direction`` is the effect with both as before the approach."""
-    split, _ = split_approach(idata, df, spec, **settings)
+    split, responses, _ = split_approach(idata, df, spec, **settings)
     everything = frozenset(split.contributions)
     rows = {**split.contributions, "Total": split.total, "Before the approach": split.control,
             "After the approach": split.treated,
             "Without own heading": split.responses[everything - {OWN}] - split.control,
             "Without own heading and group direction":
-                split.responses[everything - {OWN, COURSE}] - split.control}
+                responses[everything - {OWN, COURSE}] - split.control}
     return summary_rows(rows, prob)
 
 
@@ -108,14 +119,14 @@ def approach_decomposition(idata, df, spec=SPEC, *, prob=SUMMARY_HDI_PROB, n_the
     density at the neighbor direction (``R``) and the distribution of the relative headings
     (``density``) before the approach, with the direct effect alone, and after the approach, and
     the contributions (``contrib``)."""
-    split, parameters = split_approach(idata, df, spec, **settings)
+    split, _, parameters = split_approach(idata, df, spec, **settings)
     theta = np.linspace(-np.pi, np.pi, n_theta)
     states = {"pre": frozenset(), "direct": frozenset({"Direct"}), "post": frozenset(split.contributions)}
     some = (slice(None, None, 4), slice(None, None, 40))
     return {"R": {k: (float(split.responses[c].mean()), *linear_hdi(split.responses[c], prob))
                   for k, c in states.items()},
             "contrib": split.table(prob), "theta": theta, "stat": "density",
-            "density": {k: average_density(*(v[some] for v in parameters(split.pairs.table(c))), theta)
+            "density": {k: average_density(*(v[some] for v in parameters(c)), theta)
                         for k, c in states.items()}}
 
 
@@ -163,9 +174,9 @@ def estimates(idata, spec=SPEC):
     """:func:`coefficient_table` with a description of each parameter."""
     def words(name):
         if name.startswith("course length, "):
-            return f"Group direction, {name.split(', ', 1)[1]}: concentration"
+            return f"Group mean direction, {name.split(', ', 1)[1]}: concentration"
         if name == "course_SpeedZ":
-            return "Group direction: focal speed"
+            return "Group mean direction: focal speed"
         part, term = name.split("_", 1)
         sd = term.endswith("_sd")
         term = term.removesuffix("_sd")

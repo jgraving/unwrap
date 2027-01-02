@@ -52,10 +52,6 @@ def dag_icon(ax, key, color):
         ax.plot([-0.75, -0.15], [-0.8, -0.1], color=color, lw=lw * 1.6, solid_capstyle="round")
         ax.add_patch(Circle((-0.15, -0.1), 0.13, color=color, lw=0))
         ax.plot([-0.15, 0.55], [-0.1, 0.8], color=color, lw=lw, ls=(0, (1.5, 1.2)))
-    elif key == "shared":        # one direction for a whole group
-        arrow((-0.9, 0.35), (0.95, 0.35), scale=8.0)
-        for x in (-0.55, 0.0, 0.55):
-            ax.add_patch(Circle((x, -0.4), 0.18, color=color, lw=0))
     elif key == "kappa":         # a peaked von Mises density on a ring
         th = np.linspace(0.0, 2 * np.pi, 361)
         c, r0 = -0.25, 0.42
@@ -76,11 +72,9 @@ DAG_NODES = {"approach": (0.115, 0.74, "Approach", "approach"),
              "speed": (0.43, 0.78, "Speed (focal\n& neighbors)", "speed"),
              "distance": (0.43, 0.18, "Neighbor\ndistance", "spacing"),
              "neighbors": (0.655, 0.48, "Neighbors'\nheadings", "align"),
-             "shared": (0.88, 0.78, "Group\ndirection", "shared"),
-             "previous": (0.88, 0.18, "Previous\nheading", "previous")}
+             "previous": (0.88, 0.48, "Previous\nheading", "previous")}
 #: The arrows between the mediators.
-DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"), ("shared", "neighbors"),
-              ("shared", "previous"))
+DAG_ARROWS = (("speed", "neighbors"), ("distance", "neighbors"))
 
 
 def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
@@ -90,10 +84,8 @@ def draw_dag(ax, *, fontsize=7.5, icon_pt=18.0):
     Each mediator can affect the heading, so the box has one arrow for all of them: the speed of
     the zebra and its neighbors (moved as one, because the data cannot separate them), the
     neighbor distance, the directions that the neighbors face (their mean and their alignment),
-    the zebra's own previous heading, and a group direction for all zebras of the flight, such
-    as away from the observer. The group direction also affects the neighbors' headings and the
-    previous heading: without it in the model, zebras that all move one way look as if they
-    follow each other.
+    and the zebra's own previous heading. The model also estimates a group mean direction for
+    each flight and period. It is not measured, so its change is part of the direct effect.
     """
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 

@@ -71,19 +71,19 @@ DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)",
                         "Own previous heading": "Previous heading"}
 
 
-#: Rows of the mediators in :func:`draw_decomposition`, from top to bottom: the order of the
-#: model comparison (``consensus.STUDY_FITS``), where the last feature added is at the top.
-MEDIATOR_ROWS = ("Neighbor distance", "Speed", "Neighbor alignment", "Own previous heading",
-                 "Group direction")
+#: Rows of the mediators in :func:`draw_decomposition`, from bottom to top, as in the
+#: model comparison (``consensus.STUDY_FITS``): the zebra's own features, then its neighbors'.
+#: Speed is that of both, so it is between them.
+MEDIATOR_ROWS = ("Own previous heading", "Speed", "Neighbor alignment", "Neighbor distance")
 
 
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
                        summary="full", summary_fontsize=None, label_fontsize=None):
     """Horizontal waterfall of :func:`consensus_results.approach_decomposition`.
 
-    Top to bottom: the pre-approach level (orange point, 90% HDI); the
+    Bottom to top: the pre-approach level (orange point, 90% HDI); the
     direct effect; the mediators together (the indirect effect), then each
-    mediator's share of it as a lighter bar under it, in the order of
+    mediator's share of it as a lighter bar above it, in the order of
     :data:`MEDIATOR_ROWS`; the post-approach
     level (purple point); and the total effect, a bar from the pre- to the
     post-approach level. Bars start where the previous one ended, carry
@@ -92,7 +92,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     its bar or point. Thin grey connectors join the steps; direct plus
     mediators is the total, set off by a rule across the
     bars, like the total of an invoice. ``summary`` writes the
-    total, direct and joint indirect effects in the panel's top right:
+    total, direct and joint indirect effects in the panel's bottom right:
     ``"full"`` with 90% HDIs, ``"short"`` means only, ``False`` none.
     """
     c = dec["contrib"].set_index("factor")
@@ -140,9 +140,9 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     top, bottom = y["Pre-approach"], y["Total effect"]
-    # Headroom above the top row so the summary text clears the HDI bars.
-    ax.set_ylim(bottom - 0.6, top + (2.3 if summary == "short" else 0.6))
-    # The rule above the total, like the total line of an invoice: across
+    # The rows build up from the bottom, with room there for the summary text.
+    ax.set_ylim(top + (2.3 if summary == "short" else 0.6), bottom - 0.6)
+    # The rule between the total and the parts, like the total line of an invoice: across
     # the bars only, not the labels.
     ax.plot([0.0, 1.0], [y["Total effect"] + 0.5] * 2,
             transform=ax.get_yaxis_transform(), color="0.25", lw=0.7,
@@ -156,7 +156,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
         names = {"Direct": "Direct effect", "Indirect": "Mediators", "Total": "Total effect"}
         lines = [f"{names.get(k, k)} {fmt(k)}" for k in ("Total", "Direct", "Indirect")
                  if k in c.index]
-        x0, y0, ha, va = 1.0, 1.0, "right", "top"
+        x0, y0, ha, va = 1.0, 0.0, "right", "bottom"
         ax.text(x0, y0, "\n".join(lines), transform=ax.transAxes, ha=ha, va=va,
                 fontsize=summary_fontsize or plt.rcParams["font.size"], linespacing=1.3)
     if xlabel:

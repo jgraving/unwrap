@@ -19,8 +19,8 @@ choice changed, with the priors, sampler settings and seed of the study:
 ``study`` is the model of the study itself. The variants with the same held-out headings
 (all but ``every*`` and ``step2m``) are compared by leave-one-individual-out ELPD.
 
-Each variant writes its files to ``--out`` and is skipped if they exist, so a stopped run
-continues where it was and the variants can be split between machines::
+Each variant writes its files to ``--out`` and is skipped if ``gate_<variant>.json`` exists.
+A saved fit is not sampled again, so a stopped run continues where it was and the variants can be split between machines::
 
     python notebooks/zebra_group_escape/checks/full_model.py run --out DIR --only k2 k4 ...
     python notebooks/zebra_group_escape/checks/full_model.py collect --out DIR
@@ -43,7 +43,7 @@ import pandas as pd
 
 from unwrap.loo import compare_elpd
 from zebra_group_escape import data, models
-from zebra_group_escape.checks.previous_heading import left_over_correlation
+from zebra_group_escape.checks.previous_heading import left_over_correlation, load_fit
 from zebra_group_escape.consensus import (
     NEIGHBOR_TERMS, SEED, SPEC, build_model, gate, group_loo, sample, step_parameters,
 )
@@ -99,8 +99,10 @@ def run(out, variant, data_root=None, sampling=None):
     start, out = time.time(), Path(out)
     spec, df = SPECS.get(variant, SPEC), step_table(variant, data_root)
     settings = {**models.MODEL_SAMPLING, "random_seed": SEED, **(sampling or {})}
-    idata = sample(build_model(df, spec), **settings)
-    idata.to_netcdf(out / f"fit_{variant}.nc")
+    saved = out / f"fit_{variant}.nc"
+    if not saved.exists():
+        sample(build_model(df, spec), **settings).to_netcdf(saved)
+    idata = load_fit(out, variant)
     checks = {"steps": len(df), "zebras": int(df["Track"].nunique()), **gate(idata), **settings,
               "seconds": round(time.time() - start)}
     checks["passed"] = bool(checks["divergences"] == 0 and checks["max_r_hat"] <= MAX_RHAT
