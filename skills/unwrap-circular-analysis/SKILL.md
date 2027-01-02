@@ -84,9 +84,9 @@ type, and anything odd in the plots.
   `beetle_light_pollution` (treatment within individuals, multilevel),
   `locust_marching` (continuous predictors, multilevel, model comparison
   with LOO), `zebra_group_escape` (a before/after treatment with
-  continuous predictors and their interactions; neighbor direction as an offset;
-  then a mean direction that combines the neighbors' direction, the animal's own
-  previous heading and a group direction, written in PyMC and as a nonlinear
+  continuous predictors and their interactions; a mean direction that combines
+  the neighbors' direction, the animal's previous heading and a group mean
+  direction, each with its own concentration, written in PyMC and as a nonlinear
   brms formula; causal mediation; multilevel by individual),
   `bat_homing` (von Mises plus uniform mixture),
   `locust_decision` (two-direction mixture),

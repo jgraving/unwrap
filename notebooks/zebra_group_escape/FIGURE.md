@@ -13,7 +13,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   callouts show the real drone frames 13,100 and 76,470 (`G_INSET_FRAMES`,
   `zebra_group_escape/callouts/` in unwrap-data) with the postures drawn on them as in c
   (`pose_outline`, `G_INSET_POSE`): every zebra's current pose filled
-  white with a dark edge (the focal zebra's in the period colour), and the
+  white with a dark edge (the focal zebra's in the colour of before or after the approach), and the
   focal zebra's (after the approach also its moving neighbors') poses two
   steps either way every 24 frames (`G_GHOST_N`, `G_GHOST_STEP`) as
   fading outlines (the focal zebra's filled with a pale tint of the period
@@ -62,7 +62,7 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 - d: the causal diagram (`plots.draw_dag`). The approach acts on the heading directly and
   through the mediators in the shaded box: speed (of the focal zebra and its neighbors),
   neighbor distance, the neighbors' headings, and the
-  zebra's own previous heading. All arrows are black. Each node carries a small vector
+  zebra's previous heading. All arrows are black. Each node carries a small vector
   icon (`design_plots.dag_icon`).
 - e: four rows over flight 088, in minutes from the approach
   (`data.flight_time_series`, `plots.draw_time_series`). Every second,
@@ -76,13 +76,13 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   (`data.neighbor_features`). Rows: speed, neighbor distance and neighbor
   alignment of each individual (thin; thick, the median) in 5 s bins,
   averaged on the model scale and converted back (geometric means of
-  speed and distance; the plain mean of the alignment score), and heading alignment in blue: the mean cosine of
+  speed and distance; the plain mean of the alignment $R$), and heading alignment in blue: the mean cosine of
   the step's heading minus its neighbor direction (1 when steps follow the
   neighbors, 0 when unrelated, negative when they point away), over
   centred 30 s windows, per individual (thin) and pooled (thick).
 - f: model comparison by PSIS leave-one-individual-out cross-validation
   (`consensus.group_loo_comparison`): ELPD difference from the full model
-  ± 1 SE of the paired difference, for the seven models of `consensus.STUDY_FITS`, from
+  ± 1 SE of the paired difference, for the seven models of `consensus.FIT_FILES`, from
   the full model at the top to the model of b at the bottom, fitted to the same steps as the others.
   The previous heading replaces the mean direction that each zebra has in b, and each row adds one feature to the row below it, first those of the zebra and then those of its neighbors (`plots.MODEL_LABELS`).
 - g: contributions to the approach's effect on the predictive density at
@@ -97,16 +97,16 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
 - h, i, j: predictive density at the neighbor direction for a typical zebra
   (`consensus_results.density_curves`), in the order of e and g: against speed
   (own and neighbors' speed set together, from 0.03 m/s, log axis), neighbor distance (log
-  axis) and neighbor alignment, each period over its own 2nd–98th percentile range. The
+  axis) and neighbor alignment, before and after the approach each over its own 2nd–98th percentile range. The
   previous heading, the group mean direction and the other predictors stay as observed
   (posterior mean, 90% HDI band). Above the curves, polars of the predicted relative
   headings (`relative_densities`) at both ends and the (geometric) midpoint of each
-  period's range, in two staggered rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader
+  range, in two staggered rows (`G_MINI_ROWS`, `G_MINI_EDGE`), tied by light leader
   lines to their points on the curves. Under the curves, the steps' distribution over the
-  predictor in each period: a Gaussian KDE of logit alignment (mapped back with the
+  predictor before and after the approach: a Gaussian KDE of logit alignment (mapped back with the
   Jacobian) or of log speed / log distance (per unit log value), cut at the curve's end points.
-- Supplementary: following and persistence of a typical zebra and of every zebra
-  (`plots.plot_following`, `zebra_concentrations.png`); each individual's curves against the
+- Supplementary: `kappa_neighbor` and `kappa_previous` of a typical zebra and of every zebra
+  (`plots.plot_kappas`, `zebra_concentrations.png`); each individual's curves against the
   three predictors (`plots.plot_density_curves_supplement`, `zebra_density_curves.png`); the
   density over each pair of predictors (`consensus_results.joint_density`,
   `plot_joint_maps`, `zebra_joint_density.png`); and the posterior predictive checks
@@ -147,7 +147,7 @@ provenance JSON records it. Font files are not redistributed, and all
 lettering is outlined to paths in the SVG/PDF. CairoSVG requires the
 Cairo system library.
 
-The fits are the `zebra_consensus_same_*` files of `consensus.STUDY_FITS`, in
+The fits are the `zebra_consensus_same_*` files of `consensus.FIT_FILES`, in
 `jgraving/unwrap-fits` at `consensus.PIN_REVISION` (SHA-256 in `consensus.PIN_SHA256`).
 Their group predictors come from each step's 3 nearest neighbors (`data.NEIGHBOR_K`). Each
 fit must pass the notebook gates (0 divergences, R-hat ≤ 1.01 and ESS ≥ 400) before the

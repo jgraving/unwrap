@@ -141,10 +141,11 @@ The [angle basics page](circular-data-basics.md#choose-a-reference-and-convert-t
 has the worked example. When the reference changes from one observation to
 the next, such as the direction of the rest of the group, there are two
 options: subtract it from each heading, or enter it as an offset in the
-mean direction. The [zebra example](notebooks/zebra_group_escape.ipynb)
-enters the direction of the nearest neighbors as an offset in its first model of the steps, and the
-[bat example](notebooks/bat_homing.ipynb) from the direction to each bat's
-goal.
+mean direction. The [bat example](notebooks/bat_homing.ipynb) subtracts the
+direction to each bat's goal. The
+[zebra example](notebooks/zebra_group_escape.ipynb) goes one step further: the
+direction of the nearest neighbors is one of several directions that a heading
+can depend on, each with its own concentration.
 
 </details>
 

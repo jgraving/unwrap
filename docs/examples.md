@@ -124,10 +124,9 @@ concentration within and between zebras before and after the approach. The
 next six describe what the heading of a step depends on. Each adds one
 feature to the model before it, and all seven are compared with
 leave-one-individual-out cross-validation. The features are first
-those of the zebra itself, its own previous heading and its speed, and then
-those of its three nearest neighbors: their average direction, their alignment,
-which multiplies the concentration around that direction, their speed and their
-distance. The approach's effect is split into a direct part and the parts that
+those of the zebra itself, its previous heading and its speed, and then
+those of its three nearest neighbors: their average direction, and then their
+alignment, speed and distance, which change the concentration around that direction. The approach's effect is split into a direct part and the parts that
 run through the previous heading, speed, alignment and distance. The
 Python notebook also maps the tracks and the focal animal's body
 orientation over an aerial image of the site. These maps show the recorded

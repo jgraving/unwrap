@@ -177,134 +177,23 @@ bat_homing:
       - bat_homing/checks/results/direction_prior.csv
 
 zebra_group_escape:
-  - script: zebra_group_escape/checks/neighbors.py
-    drawing: neighbors
-    question: How many neighbors should describe the group around a zebra?
-    short: >-
-      Two or three. Models with the two or three nearest neighbors predict a new
-      zebra best. The study uses three.
-    answer: >-
-      Two or three predict a new individual about equally well (ELPD +15 for
-      two, SE 44). The study uses three, because with two, alignment is only the
-      agreement of two directions. Three predict much better than four (ELPD
-      +161) and than all tracked group mates (ELPD +1,031, SE 106).
-    results:
-      - zebra_group_escape/checks/results/neighbors/loio_summary.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
-  - script: zebra_group_escape/checks/alignment_measure.py
-    drawing: spread
-    question: How should we measure how well a zebra's neighbors are aligned?
-    short: >-
-      By the angular spread of their headings. It predicts the headings of a new
-      zebra better than a 0 to 1 alignment score.
-    answer: >-
-      As the angular spread of their headings, which predicts a new individual
-      better than the 0 to 1 alignment score (ELPD +57, SE 12). The effect of
-      the approach and its parts are nearly the same.
-    results:
-      - zebra_group_escape/checks/results/alignment_measure/alignment_measure.json
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
-  - script: zebra_group_escape/checks/speed_shape.py
-    drawing: shape
-    question: Is a straight line enough for the effect of a zebra's own speed?
-    short: >-
-      For prediction, yes. With a curve, the direct effect of the observer's
-      approach is less certain.
-    answer: >-
-      Adding a squared term does not improve the prediction of a new individual
-      (ELPD -0.2, SE 2.8). The total effect of the approach and its parts
-      through speed, distance and alignment stay nearly the same. The direct
-      effect becomes less certain: it changes from -0.16 [-0.28, -0.04] to -0.12
-      [-0.25, 0.02] (mean and 90% HDI), so its interval then includes zero.
-    results:
-      - zebra_group_escape/checks/results/speed_shape.json
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
-  - script: zebra_group_escape/checks/link.py
-    drawing: link
-    question: Do the effects of the observer's approach depend on the link function for the concentration?
-    short: >-
-      In part. With both links, the zebras head more closely in the direction of
-      their neighbors after the approach, but the direct effect changes sign.
-    answer: >-
-      The total effect of the approach is positive with both links (0.91 with
-      the study's log link, 0.70 with softplus), and so are its parts through
-      speed, distance and alignment. The direct effect is not: it is -0.16
-      [-0.28, -0.04] with the log link and 0.10 [0.00, 0.19] with softplus (mean
-      and 90% HDI). The study uses the log link because it predicts a new
-      individual much better (ELPD +326, SE 30).
-    results:
-      - zebra_group_escape/checks/results/link/link.json
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
-  - script: zebra_group_escape/checks/lagged_predictors.py
-    drawing: lag
-    question: Does the approach still align the zebras if speed, distance and alignment are measured before each step?
-    short: >-
-      Yes, but less strongly. The total effect of the approach is 0.48 to 0.64
-      instead of 0.91.
-    answer: >-
-      The total effect is the change in the density of headings at the
-      neighbors' direction, per radian. The script measures speed, distance and
-      alignment before each step instead of during it. The approach still aligns
-      the zebras with their neighbors, mainly through their speed, but the total
-      effect is 0.48 to 0.64 instead of 0.91, and the direct effect is close to
-      zero. The earlier measurements also predict the headings much worse. When
-      the neighbors' direction is taken from before the step as well, the total
-      effect is smaller again (0.13 to 0.45) and the direct effect is negative,
-      as in the study.
-    results:
-      - zebra_group_escape/checks/results/lagged_predictors/lagged_vs_same_step.json
-      - zebra_group_escape/checks/results/lagged_predictors/decomposition.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
-  - script: zebra_group_escape/checks/previous_heading.py
-    drawing: lag
-    question: Does the effect of the approach hold if zebras also tend to keep their own heading?
-    short: >-
-      Yes with the neighbors measured during the step. With the neighbors of the
-      previous step, little of it remains.
-    answer: >-
-      The mean direction of a step lies between the neighbors' direction and the
-      zebra's own heading on its previous step. The effect is the change in the
-      density of headings at the neighbors' direction, per radian. Measured
-      during the step it is 0.93, and 0.67 [0.54, 0.81] remains if the zebras'
-      previous headings stay as they were before the approach. With the
-      neighbors of the previous step, 0.05 [0.01, 0.10] of 0.40 remains. This
-      model was a step toward the model of the study, which has a concentration for
-      each direction.
-    results:
-      - zebra_group_escape/checks/results/consensus/effect.csv
-      - zebra_group_escape/checks/results/consensus/comparison.csv
-  - script: zebra_group_escape/checks/consensus.py
-    drawing: compare
-    question: Do the zebras follow their neighbors, or do they only move in one group direction?
-    short: >-
-      They follow their neighbors more closely after the approach, and they also
-      keep more closely to their own heading. The change in following is not
-      clear with the neighbors of the previous step.
-    answer: >-
-      In the model of the study, each heading depends on three directions: the
-      neighbors', the zebra's own previous heading and a group direction for
-      each flight and period, each with its own concentration. After the approach, the logarithm
-      of the concentration toward the neighbors increases by 1.40 [1.23, 1.57] with the
-      neighbors measured during the step, by 1.21 [0.96, 1.48] in the half
-      second before it, and by 0.44 [-0.10, 1.08] on the previous step. In
-      simulated data, a model without the group direction finds an increase in
-      following that is not there. The model predicts a held-out zebra better
-      than a model without the last two directions (ELPD +1,212, SE 129).
-    results:
-      - zebra_group_escape/checks/results/consensus/weights.csv
-      - zebra_group_escape/checks/results/consensus/comparison.csv
-      - zebra_group_escape/checks/results/consensus/recovery_summary.csv
   - script: zebra_group_escape/checks/full_model.py
     drawing: compare
     question: Do the results of the full model depend on choices made before fitting it?
     short: >-
-      The fits are still running. The results will follow here.
+      The link function and the step length change the size of the approach's
+      effect only a little. Every feature of the model improves the prediction.
     answer: >-
       The script fits the full model again with one choice changed at a time. The
-      choices are the link function for the concentrations, the number of
-      neighbors, the measure of their alignment, a squared term for the zebra's
-      own speed, the correction to the neighbors' speed, the step length, and the
-      use of every second, fourth or eighth step.
+      total effect of the approach is 0.96 [0.87, 1.07] (change in the density of
+      headings at the neighbor direction, per radian, with the 90% HDI). It is
+      0.86 [0.77, 0.94] with a softplus link, which predicts a new individual
+      less well (ELPD -212, SE 30), 0.89 [0.84, 0.95] with steps of 2 m, and 0.89
+      to 0.98 with every second or fourth step. Without one feature at a time, the
+      model predicts a new individual less well, by 59 (SE 13, neighbor speed) to
+      1,543 (SE 150, neighbor direction). The fits with other numbers of
+      neighbors, a squared term for speed and neighbors measured before each
+      step are still running.
   - script: zebra_group_escape/checks/recovery.py
     drawing: compare
     question: Does the full model find an increase in following when there is none?
@@ -315,25 +204,6 @@ zebra_group_escape:
       increases after the approach, that stays the same, and without following.
       It fits the full model to them, and the full model without the group mean
       direction and without the previous heading.
-  - script: zebra_group_escape/checks/tracking_shift.py
-    drawing: noise
-    question: Does the small correction to the neighbors' speed change the results?
-    short: >-
-      Only slightly. The study adds 5 cm to each neighbor's movement during a
-      step. With 10 cm, the largest change in a coefficient is from 0.32 to
-      0.29.
-    answer: >-
-      The neighbors' speed is averaged on a log scale, where a zebra that stands
-      still would have a speed of zero, which has no logarithm. We therefore add
-      0.05 m to each neighbor's movement during a step, about the tracking error
-      of a standing zebra. The script doubles this to 0.1 m. The largest change
-      is in the coefficient of the zebra's own speed, from 0.32 [0.25, 0.39] to
-      0.29 [0.22, 0.37] (mean and 90% HDI). No coefficient changes sign, and
-      every interval excludes zero with both values. The script compares the
-      coefficients, not the split of the approach's effect into its parts.
-    results:
-      - zebra_group_escape/checks/results/tracking_shift.csv
-    fits: https://github.com/jgraving/unwrap-fits/tree/2521b22f54a6957cf62939ab44dc742c6de47678/fit_cache
 
 locust_marching:
   - script: locust_marching/checks/link.py
@@ -498,18 +368,16 @@ correlated_steps:
       8th for the zebras, every 9th for the locust mixture and every 30th for the
       bats, where the residual autocorrelation is still 0.09. Each fit is repeated
       from six to nine starting steps. The effects of order on the locusts, of the
-      approach on the zebras through speed and neighbor alignment, and of covered
+      approach on the zebras through speed, neighbor distance and alignment, and of covered
       eyes on the bats' headings toward the goal exclude zero in every converged
       fit, and the two directions of the locust mixture stay 158° to 168° apart.
       The effect of density × order on the agreement between locusts excludes zero
-      in 3 of 7 fits, and the direct effect of the approach on the zebras in 3 of 8.
+      in 3 of 7 fits, and the direct effect of the approach on the zebras in 1 of 8.
       None of the bat fits to every 15th step converged. At every 30th step, one of
       six did not converge with one effect of covered eyes, and two of six with
-      separate treatments. For the zebras, some estimates vary 1.4 to 1.5 times as
-      much between starting steps as their intervals suggest, so those intervals
-      are probably too narrow.
+      separate treatments. The fits of the zebras are among those of
+      `zebra_group_escape/checks/full_model.py`.
     results:
       - correlated_steps/checks/results/wide_spacing_fits.csv
       - correlated_steps/checks/results/wide_spacing_effects.csv
-      - correlated_steps/checks/results/wide_spacing_decomposition.csv
       - correlated_steps/checks/results/wide_spacing_scatter.csv

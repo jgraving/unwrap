@@ -85,7 +85,8 @@ zebra_group_escape:
     After an approach, zebras follow their neighbors more closely.
   detail: >-
     This is not only because each zebra keeps to its own direction or the whole
-    group flees in one. Zebras follow more closely when they move fast and close together.
+    group flees in one. Zebras follow more closely when they move fast, close together and in the same
+    direction.
   section: direct-and-indirect-effects-of-the-approach
   panel:
     figure: assets/zebra_group_escape/zebra_publication.pdf
