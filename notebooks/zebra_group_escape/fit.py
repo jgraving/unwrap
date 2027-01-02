@@ -1,7 +1,7 @@
-"""Fit, or load, the models of the zebra group-escape study.
+"""Fit, or load, the models of :mod:`models`.
 
-The notebook, this script and ``figures.py`` share one definition of the
-fits: the seed, the sampler settings (:data:`models.MODEL_SAMPLING`), the
+The fits of the study are in :mod:`consensus`. The scripts in ``checks/`` and the
+correlated-steps study use the fits here, which are defined once: the seed, the sampler settings (:data:`models.MODEL_SAMPLING`), the
 fit-cache names (``zebra_masked5m_<code>``, :data:`models.CACHE_CODES`) and
 metadata, and the pinned snapshots in ``jgraving/unwrap-data``
 (:data:`PIN_REVISION`, :data:`PIN_SHA256`).

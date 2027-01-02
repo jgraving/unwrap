@@ -1,9 +1,9 @@
-"""The models of the zebra group-escape study.
+"""Models of the headings relative to the neighbors, without the previous heading.
 
-``zebra_group_escape.ipynb``, ``fit.py``, ``posthoc.py`` and ``figures.py``
-build the models from here, so they cannot drift apart. They model the step
-table from :func:`data.build_step_table`; every model has the same
-response (the step's travel direction), so PSIS-LOO compares them directly.
+The study uses "Approach only" from here (:mod:`consensus` has its other models). The other
+four, with predictors of one concentration, were the models of the study before it included
+the zebra's previous heading. The scripts in ``checks/`` and the correlated-steps study use
+them. They model the step table from :func:`data.build_step_table`.
 
 * :data:`MODELS`: the five nested concentration models, ``name -> (response,
   mu formula rhs, kappa formula rhs, question)``, with their fit-cache codes
