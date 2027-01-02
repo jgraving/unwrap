@@ -87,8 +87,8 @@ which is committed as `notebooks/zebra_group_escape/assets/reference.pdf`.
   neighbor direction, and each row adds one feature to the row below it (`plots.MODEL_LABELS`).
 - g: contributions to the approach's effect on the predictive density at
   the neighbor direction at the population level: total, direct and indirect, with the
-  indirect part attributed to speed, neighbor distance, neighbor alignment, the previous
-  heading and the group direction (causal Shapley values, Heskes et al. 2020; an
+  indirect part attributed to neighbor distance, speed, neighbor alignment, the group
+  direction and the previous heading, in the order of f (causal Shapley values, Heskes et al. 2020; an
   attribution, not path-specific effects; `consensus_results.approach_decomposition`, drawn by
   `plots.draw_decomposition`). Blue bars raise the density and red
   ones lower it (seaborn's colorblind palette, as the orange and pink), each

@@ -194,7 +194,9 @@ zebra_decomposition_plot <- function(dec) {
   rownames(c) <- c$factor
   R <- dec$R
   rownames(R) <- R$state
-  mediators <- setdiff(c$factor, c("Total", "Indirect", "Direct"))
+  # In the order of the model comparison: the last feature added is at the top.
+  mediators <- intersect(c("Neighbor distance", "Speed", "Neighbor alignment", "Group direction",
+                           "Previous heading"), c$factor)
   shown <- ifelse(mediators == "Speed", "Speed (focal & neighbors)", mediators)
   rows <- c("Pre-approach", "Direct effect", "Mediators", shown, "Post-approach", "Total effect")
   y <- stats::setNames(rev(seq_along(rows)), rows)

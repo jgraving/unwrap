@@ -71,13 +71,20 @@ DECOMPOSITION_LABELS = {"Speed": "Speed (focal & neighbors)",
                         "Own previous heading": "Previous heading"}
 
 
+#: Rows of the mediators in :func:`draw_decomposition`, from top to bottom: the order of the
+#: model comparison (``consensus.STUDY_FITS``), where the last feature added is at the top.
+MEDIATOR_ROWS = ("Neighbor distance", "Speed", "Neighbor alignment", "Group direction",
+                 "Own previous heading")
+
+
 def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
                        summary="full", summary_fontsize=None, label_fontsize=None):
     """Horizontal waterfall of :func:`consensus_results.approach_decomposition`.
 
     Top to bottom: the pre-approach level (orange point, 90% HDI); the
     direct effect; the mediators together (the indirect effect), then each
-    mediator's share of it as a lighter bar under it; the post-approach
+    mediator's share of it as a lighter bar under it, in the order of
+    :data:`MEDIATOR_ROWS`; the post-approach
     level (purple point); and the total effect, a bar from the pre- to the
     post-approach level. Bars start where the previous one ended, carry
     their 90% HDI at the bar's end, and are blue when they raise the
@@ -91,6 +98,7 @@ def draw_decomposition(ax, dec, *, ms=6.0, lw=1.0, bar_height=0.55, xlabel=True,
     c = dec["contrib"].set_index("factor")
     pre, post = dec["R"]["pre"], dec["R"]["post"]
     factors = [f for f in c.index if f not in ("Total", "Indirect", "Direct")]
+    factors.sort(key=lambda f: MEDIATOR_ROWS.index(f) if f in MEDIATOR_ROWS else len(MEDIATOR_ROWS))
     mediators = [DECOMPOSITION_LABELS.get(f, f) for f in factors]
     labels = (["Pre-approach", "Direct effect", "Mediators"] + mediators
               + ["Post-approach", "Total effect"])
