@@ -186,8 +186,8 @@ The marks show the residual autocorrelation of the examples with an effect of th
 zebra model has predictors that change from step to step, and those of the locusts (density and
 order) and the bats (treatment) differ between individuals.
 
-- **Step-level effects.** The figure shows the correlations around that of the zebra data (0.42). At 0.38,
-  the estimates are 8.5° on average for a true effect of 8.6° on direction, and 0.39 for a true effect of 0.40
+- **Step-level effects.** The residual autocorrelation of the zebras is 0.04, because their model includes the
+  previous heading. The figure also shows two higher correlations, 0.38 and 0.58. At 0.38, the estimates are 8.5° on average for a true effect of 8.6° on direction, and 0.39 for a true effect of 0.40
   on κ. The intervals of an effect on κ cover the truth in 86% of the datasets, as without correlation,
   and those of an effect on direction in 78% (88% without correlation). The step-level predictors
   of the zebra model affect κ only. The tables also hold the correlations of 0.70 and 0.82, which are above
